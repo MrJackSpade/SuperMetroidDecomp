@@ -17,49 +17,59 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/oasis_in_sandy_maridia.json"
   },
-  "ToEastSandHall": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/east_sand_hall.room",
-   "leads_to_exit": "ToOasis",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [96, 48]
   },
-  "ToToilet": {
-   "kind": "door",
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToEastSandHall"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToWestSandHall"
+  },
+  "DoorToToilet": {
+   "kind": "standard_door",
    "at": [96, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
+   "facing": "down",
+   "way_out": "ToToilet",
    "leads_to_room": "rooms/maridia/toilet.room",
    "leads_to_exit": "ToOasis",
-   "arrival_offset": [32, 40]
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "oasis_green_door_facing_down"
+    }
+   }
   },
-  "ToWestSandHall": {
-   "kind": "door",
+  "DoorToWestSandHall": {
+   "kind": "standard_door",
    "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToWestSandHall",
    "leads_to_room": "rooms/maridia/west_sand_hall.room",
    "leads_to_exit": "ToOasis",
-   "arrival_offset": [40, 40]
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_down.json",
-   "at": [96, 32],
-   "remembered": "plain",
-   "closes_behind_entry": "ToToilet",
-   "remembered_as": "oasis_green_door_facing_down"
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToWestSandHall"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 352],
-   "closes_behind_entry": "ToEastSandHall"
+  "DoorToEastSandHall": {
+   "kind": "standard_door",
+   "at": [240, 352],
+   "facing": "left",
+   "way_out": "ToEastSandHall",
+   "leads_to_room": "rooms/maridia/east_sand_hall.room",
+   "leads_to_exit": "ToOasis",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -100,19 +110,13 @@
    "at_entry": "ToToilet"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_green.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "MaridiaSandPits": {
    "kind": "colour_effect",

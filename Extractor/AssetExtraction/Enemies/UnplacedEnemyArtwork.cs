@@ -10,12 +10,6 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal enum UnplacedEnemyArtwork
 {
     /// <summary>
-    /// The mini-Crocomire's tiles and colours, which both Final Missile Bombway sets load into the palette row the face
-    /// blocks and the room's explosions and drops draw in, so those show its colours.
-    /// </summary>
-    Stoke,
-
-    /// <summary>
     /// The large Sidehopper's tiles, which Big Boy's room's set loads after the dead Sidehopper's own, and from which the
     /// dead Sidehopper's living frames draw.
     /// </summary>

@@ -9,6 +9,7 @@ public readonly record struct ExitRef(string Room, string Exit)
     public string Written => $"{Room}|{Exit}";
 
     /// <summary>The exit <paramref name="written"/> gives, as <see cref="Written"/> writes it.</summary>
+    /// <param name="written">The text, parted at its last bar, so that a room's scene may have one in it.</param>
     /// <exception cref="InvalidDataException">The text is not a room and an exit with a bar between them.</exception>
     public static ExitRef Read(string written)
     {

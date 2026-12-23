@@ -109,6 +109,7 @@ internal static partial class TorizoFacedAnimations
     ];
 
     /// <summary>Bomb Torizo standing in <paramref name="stance"/> starts spewing Chozo orbs: it lowers its head, opens its mouth, thrusts and draws back its arm, and its shot sounds.</summary>
+    /// <param name="stance">The pictures facing one way with one foot forward, of which the six of its spewing are used.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] BombSpewing(TorizoStance stance) =>
     [
         Cue(new TorizoCue.Signal(K.StartStanding)),
@@ -122,6 +123,8 @@ internal static partial class TorizoFacedAnimations
     ];
 
     /// <summary>Bomb Torizo standing in <paramref name="stance"/> lowers its arm after spewing and walks on in <paramref name="walk"/>.</summary>
+    /// <param name="stance">The stance it spewed in, four of whose pictures show again in reverse.</param>
+    /// <param name="walk">The walk that starts with the leg this stance leaves behind.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] BombSpewingEnd(TorizoStance stance, TorizoAnimation walk) =>
     [
         Show(stance.ArmRaised, 8),
@@ -132,6 +135,7 @@ internal static partial class TorizoFacedAnimations
     ];
 
     /// <summary>Bomb Torizo standing in <paramref name="stance"/> throws a sonic boom with each arm, the near arm's first.</summary>
+    /// <param name="stance">The pictures facing one way with one foot forward, of which its two arms' are used.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] BombSonicBooms(TorizoStance stance) =>
     [
         .. SonicBoomThrow(stance.HeadLowered, stance.NearArm, poseUpdates: 6, snapUpdates: 2, loweredUpdates: 24, K.SpawnBombTorizoSonicBoom),
@@ -143,6 +147,7 @@ internal static partial class TorizoFacedAnimations
     /// starts walking and resumes the walk it interrupted. The hand's places are a left-facing Torizo's, which a right-facing
     /// one's swipe mirrors.
     /// </summary>
+    /// <param name="stance">The stance the swipe interrupts the walk in, of which its two arms' pictures are used.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] ExplosiveSwipe(TorizoStance stance) =>
     [
         Cue(new TorizoCue.Signal(K.StartStanding)),
@@ -181,6 +186,8 @@ internal static partial class TorizoFacedAnimations
     ];
 
     /// <summary>A Torizo facing <paramref name="side"/>'s way leaps, naming <paramref name="fall"/>, the fall its rise ends in, then crouches and springs.</summary>
+    /// <param name="side">The facing whose crouching and springing pictures show, whichever way the jump goes.</param>
+    /// <param name="fall">The fall, which in its turn names where the jump lands.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] JumpingOff(TorizoSide side, TorizoAnimation fall) =>
     [
         Cue(new TorizoCue.Signal(K.StartLeaping)),
@@ -193,6 +200,7 @@ internal static partial class TorizoFacedAnimations
     /// A rising Torizo facing <paramref name="side"/>'s way shows its leaping pose, then marks it shown: its jump loops on the
     /// pose, and its owner starts its fall once it no longer rises (#2411).
     /// </summary>
+    /// <param name="side">The facing whose leaping picture shows.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] Rising(TorizoSide side) =>
     [
         Show(side.Leaping, 1),
@@ -200,6 +208,7 @@ internal static partial class TorizoFacedAnimations
     ];
 
     /// <summary>A Torizo starts falling, naming <paramref name="landing"/>, the animation its fall lands it in.</summary>
+    /// <param name="landing">What its owner starts when its feet meet the floor.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] Falling(TorizoAnimation landing) =>
     [
         Cue(new TorizoCue.Signal(K.StartLeaping)),
@@ -207,6 +216,7 @@ internal static partial class TorizoFacedAnimations
     ];
 
     /// <summary>A Torizo falling facing <paramref name="side"/>'s way, the pose its fall rests in.</summary>
+    /// <param name="side">The facing whose springing picture shows.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] FallingPose(TorizoSide side) =>
     [
         Show(side.Springing, 5),
@@ -216,6 +226,8 @@ internal static partial class TorizoFacedAnimations
     /// A Torizo lands: its footstep sounds and its feet raise dust; faceless Bomb Torizo walks on in <paramref name="faceless"/>,
     /// Golden Torizo in <paramref name="golden"/>, and Bomb Torizo with its face runs on into its own walk.
     /// </summary>
+    /// <param name="faceless">The walk of a Bomb Torizo that has lost its face.</param>
+    /// <param name="golden">What Golden Torizo goes on to.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] Landing(TorizoAnimation faceless, TorizoAnimation golden) =>
     [
         Cue(new TorizoCue.Signal(K.PlayFootstepSound)),
@@ -227,6 +239,10 @@ internal static partial class TorizoFacedAnimations
     /// A Torizo lands from its backward jump: as <see cref="Landing"/>, but Bomb Torizo with its face then attacks, spewing in
     /// <paramref name="spewing"/> or throwing in <paramref name="sonicBooms"/>.
     /// </summary>
+    /// <param name="faceless">The walk of a Bomb Torizo that has lost its face, which makes no attack.</param>
+    /// <param name="golden">What Golden Torizo goes on to: its own choice of attack.</param>
+    /// <param name="spewing">Bomb Torizo's orb attack in the stance it lands in.</param>
+    /// <param name="sonicBooms">Bomb Torizo's sonic boom attack in the same stance.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] LandingBackward(
         TorizoAnimation faceless, TorizoAnimation golden, TorizoAnimation spewing, TorizoAnimation sonicBooms) =>
     [
@@ -239,6 +255,9 @@ internal static partial class TorizoFacedAnimations
     /// walks, drools when its health is low and its footstep sounds; as its leg lifts it may swipe at Samus behind it in
     /// <paramref name="swipe"/>, and it moves forward after each pose.
     /// </summary>
+    /// <param name="side">The way it walks.</param>
+    /// <param name="stride">The moving leg's pictures, the foot stood on and the pixels moved after each picture.</param>
+    /// <param name="swipe">The swipe in the stance this step leaves it in.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] FacelessStep(TorizoSide side, TorizoStride stride, TorizoAnimation swipe) =>
     [
         Cue(new TorizoCue.Stepped(side.Facing, Foot: stride.Foot)),
@@ -265,6 +284,10 @@ internal static partial class TorizoFacedAnimations
     /// <paramref name="swipe"/>, before each of its first four paces it may jump back from Samus close in front, and before its
     /// last it decides as <paramref name="beforeLastPace"/> says.
     /// </summary>
+    /// <param name="side">The way it walks.</param>
+    /// <param name="stride">The moving leg's pictures, the foot stood on and the pixels moved after each picture.</param>
+    /// <param name="swipe">The swipe in the stance this step leaves it in.</param>
+    /// <param name="beforeLastPace">Beats raised before the body's last move: the jump back once more, or none.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] BombStep(
         TorizoSide side, TorizoStride stride, TorizoAnimation swipe, AnimationBeat<EnemyFrameId, TorizoCue>[] beforeLastPace) =>
     [

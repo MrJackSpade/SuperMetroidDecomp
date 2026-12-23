@@ -18,6 +18,7 @@ internal static partial class GreyDoorCaps
     internal readonly partial record struct Draw(ColoredDoorOrientation Orientation, DoorCapLook Look)
     {
         /// <summary>The cleared opening facing <paramref name="orientation"/>, which draws no cap.</summary>
+        /// <param name="orientation">The way the cap that stood there faced.</param>
         internal static Draw ClearedOf(ColoredDoorOrientation orientation) => new(orientation, DoorCapLook.Cleared);
 
         /// <summary>Whether this is the cleared opening rather than the grey cap.</summary>

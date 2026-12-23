@@ -27,6 +27,7 @@ internal static partial class WorkRobotShades
     /// The shade of glow place <paramref name="place"/> (#2393), named by the place (#2451), as Kraid's shades are named by
     /// his health band (#2297).
     /// </summary>
+    /// <param name="place">How far the glow is between its ends; the places between are passed twice a cycle, in one shade.</param>
     /// <exception cref="ArgumentOutOfRangeException">The place has no written name.</exception>
     internal static PictureShade Glow(WorkRobotGlowPlace place) => new(GlowKeys[place], 0);
 }

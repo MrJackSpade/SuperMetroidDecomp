@@ -10,16 +10,37 @@ namespace Game.Enemies;
 /// </summary>
 public partial class CrocomireSpikePiece : Projectile
 {
+    /// <summary>How much its quickening across grows each update.</summary>
     private Pixels _growth;
+
+    /// <summary>The most its quickening across grows to.</summary>
     private Pixels _mostQuickening;
+
+    /// <summary>The most whole pixels an update it moves across.</summary>
     private int _fastest;
+
+    /// <summary>How much speed across it gains this update, its whole 256ths alone counted.</summary>
     private Pixels _quickening;
+
+    /// <summary>Its speed across, to the right.</summary>
     private Pixels _across;
+
+    /// <summary>Its speed down; up, while less than nothing.</summary>
     private Pixels _fall;
+
+    /// <summary>The speed down it gains each update.</summary>
     private Pixels _gravity;
+
+    /// <summary>The height in the room it lands at, in pixels.</summary>
     private int _landingY;
+
+    /// <summary>The effect it leaves where it lands, by the data file of its timeline; empty for none.</summary>
     private string _dust = "";
+
+    /// <summary>The sound of it crumbling as it lands, by name; empty for none.</summary>
     private string _crumbleSound = "";
+
+    /// <summary>The sound of its landing, by name; empty for none.</summary>
     private string _landingSound = "";
 
     /// <summary>Sets the piece off.</summary>

@@ -27,32 +27,40 @@
    "kind": "terrain",
    "layout_file": "rooms/wrecked_ship/sponge_bath_in_wrecked_ship_power_off.json"
   },
-  "ToSpikyDeath": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/spiky_death.room",
-   "leads_to_exit": "ToSpongeBath",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToSpikyDeath"
   },
-  "ToWreckedShipMainShaft": {
-   "kind": "door",
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToWreckedShipMainShaft"
+  },
+  "DoorToWreckedShipMainShaft": {
+   "kind": "standard_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToWreckedShipMainShaft",
    "leads_to_room": "rooms/wrecked_ship/wrecked_ship_main_shaft.room",
    "leads_to_exit": "ToSpongeBath",
-   "arrival_offset": [40, 40]
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToWreckedShipMainShaft"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToSpikyDeath"
+  "DoorToSpikyDeath": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToSpikyDeath",
+   "leads_to_room": "rooms/wrecked_ship/spiky_death.room",
+   "leads_to_exit": "ToSpongeBath",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x0": {
    "kind": "camera_zone",
@@ -95,7 +103,9 @@
    "always_active": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 168,
    "high_surface": 168,
@@ -103,20 +113,6 @@
     "fact_recorded": "phantoon_defeated"
    },
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water",
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   }
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave",
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   }
   }
  }
 }

@@ -14,8 +14,10 @@ internal static partial class EnemyAuxiliaryColorDefinitions
     internal static readonly EnemyAuxiliaryPaletteDefinition GoldenTorizoBody = new(EnemyAuxiliaryPalette.GoldenTorizoBody, 8, 16);
     /// <summary>Golden Torizo belly health bands, eight sixteen-color sets.</summary>
     internal static readonly EnemyAuxiliaryPaletteDefinition GoldenTorizoBelly = new(EnemyAuxiliaryPalette.GoldenTorizoBelly, 8, 16);
+    /// <summary>The Reflecs' four-colour glow, the eight steps of it that are shown.</summary>
+    internal static readonly EnemyAuxiliaryPaletteDefinition Reflec = new(EnemyAuxiliaryPalette.Reflec, 8, 4);
 
-    /// <summary>Four extracted palette families in stable face-block, corpse, body, and belly order.</summary>
+    /// <summary>Five extracted palette families in stable face-block, corpse, body, belly and Reflec order.</summary>
     internal static ImmutableArray<EnemyAuxiliaryPaletteDefinition> All { get; } =
-        [FaceBlock, DeadSidehopper, GoldenTorizoBody, GoldenTorizoBelly];
+        [FaceBlock, DeadSidehopper, GoldenTorizoBody, GoldenTorizoBelly, Reflec];
 }

@@ -15,36 +15,35 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/brinstar/first_missile_in_green_blue_brinstar.json",
-   "lit_through": ["tiles/green_blue_brinstar/100_h.png", "tiles/green_blue_brinstar/101_h.png", "tiles/green_blue_brinstar/102_h.png", "tiles/green_blue_brinstar/69_h.png", "tiles/green_blue_brinstar/70_h.png", "tiles/green_blue_brinstar/71_h.png", "tiles/green_blue_brinstar/72_h.png", "tiles/green_blue_brinstar/73_h.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToConstructionZone": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/construction_zone.room",
-   "leads_to_exit": "ToFirstMissile",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToConstructionZone"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo_mirrored.json",
+   "at": [80, 112]
   },
   "MissileTank": {
    "definition": "items/missile_tank.json",
    "at": [72, 120],
+   "in_ball": true,
    "remembered_as": "first_missile_chozo_missile_tank"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [64, 112],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "first_missile_chozo_missile_tank"
-     }
-    ]
+  "DoorToConstructionZone": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToConstructionZone",
+   "leads_to_room": "rooms/brinstar/construction_zone.room",
+   "leads_to_exit": "ToFirstMissile",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
    }
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToConstructionZone"
   },
   "Backdrop": {
    "kind": "backdrop",

@@ -32,6 +32,7 @@ public readonly partial struct SoundAcknowledgements<TLibrary, TSound> : IEquata
         byLibrary = new SoundAcceptanceClock<TLibrary, TSound>.ByLibrary<SoundAcknowledgement<TSound>>(libraries, acknowledgementOf);
 
     /// <summary>Two acknowledgements are equal when every library acknowledges the same in both.</summary>
+    /// <param name="other">The acknowledgements compared; a library missing from one counts as acknowledging nothing.</param>
     public bool Equals(SoundAcknowledgements<TLibrary, TSound> other) => byLibrary.Equals(other.byLibrary);
 
     /// <inheritdoc />

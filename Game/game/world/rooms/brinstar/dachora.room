@@ -17,31 +17,20 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/dachora_in_green_blue_brinstar.json"
   },
-  "ToBigPink": {
-   "kind": "door",
-   "at": [1776, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink.room",
-   "leads_to_exit": "ToDachora",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1760, 96],
+   "doorway_of": "ToBigPink"
   },
-  "ToDachoraEnergyRefill": {
-   "kind": "door",
-   "at": [0, 1632],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/dachora_energy_refill.room",
-   "leads_to_exit": "ToDachora",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToGreenBrinstarMainShaft"
   },
-  "ToGreenBrinstarMainShaft": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
-   "leads_to_exit": "ToDachora",
-   "arrival_offset": [40, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1632],
+   "doorway_of": "ToDachoraEnergyRefill"
   },
   "Zeela": {
    "definition": "enemies/zeela.json",
@@ -86,20 +75,42 @@
    "starts_facing": "right",
    "turns_with_enemies": true
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToGreenBrinstarMainShaft"
+  "DoorToGreenBrinstarMainShaft": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToGreenBrinstarMainShaft",
+   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
+   "leads_to_exit": "ToDachora",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1760, 96],
-   "closes_behind_entry": "ToBigPink"
+  "DoorToBigPink": {
+   "kind": "standard_door",
+   "at": [1776, 96],
+   "facing": "left",
+   "way_out": "ToBigPink",
+   "leads_to_room": "rooms/brinstar/big_pink.room",
+   "leads_to_exit": "ToDachora",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 1632],
-   "closes_behind_entry": "ToDachoraEnergyRefill"
+  "DoorToDachoraEnergyRefill": {
+   "kind": "standard_door",
+   "at": [0, 1632],
+   "way_out": "ToDachoraEnergyRefill",
+   "leads_to_room": "rooms/brinstar/dachora_energy_refill.room",
+   "leads_to_exit": "ToDachora",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen4x0": {
    "kind": "camera_zone",

@@ -22,34 +22,41 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/ceres/dead_scientist_in_blue_ceres.json"
+   "layout_file": "rooms/ceres/dead_scientist_in_blue_ceres.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToCeresRidleyHallway": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/ceres/ceres_ridley_hallway.room",
-   "leads_to_exit": "ToDeadScientist",
-   "arrival_offset": [-24, 40]
+  "MachineTop": {
+   "definition": "objects/laboratory_machine_top.json",
+   "at": [208, 0]
   },
-  "ToMagnetStairs": {
-   "kind": "door",
+  "MachineBottom": {
+   "definition": "objects/laboratory_machine_bottom.json",
+   "at": [176, 128]
+  },
+  "DoorFrame": {
+   "definition": "objects/ceres_door_frame.json",
+   "at": [0, 96]
+  },
+  "MirroredDoorFrame": {
+   "definition": "objects/ceres_door_frame_mirrored.json",
+   "at": [512, 96]
+  },
+  "DoorToMagnetStairs": {
+   "kind": "ceres_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "sliding_door": "CeresDoor",
+   "way_out": "ToMagnetStairs",
    "leads_to_room": "rooms/ceres/magnet_stairs.room",
-   "leads_to_exit": "ToDeadScientist",
-   "arrival_offset": [40, 40]
+   "leads_to_exit": "ToDeadScientist"
   },
-  "CeresDoor": {
-   "definition": "objects/ceres_door_right.json",
-   "at": [32, 127],
-   "turns_with_enemies": true
-  },
-  "CeresDoor2": {
-   "definition": "objects/ceres_door_left.json",
-   "at": [480, 127],
-   "turns_with_enemies": true
+  "DoorToCeresRidleyHallway": {
+   "kind": "ceres_door",
+   "at": [496, 96],
+   "sliding_door": "CeresDoor2",
+   "facing": "left",
+   "way_out": "ToCeresRidleyHallway",
+   "leads_to_room": "rooms/ceres/ceres_ridley_hallway.room",
+   "leads_to_exit": "ToDeadScientist"
   },
   "Backdrop": {
    "kind": "backdrop",

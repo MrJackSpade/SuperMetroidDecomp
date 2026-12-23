@@ -13,6 +13,8 @@ public static partial class PauseEquipmentBaseTiles
     /// and 13 to 16, boots rows 19 to 21. All own nine cells on the cartridge's page, where a nine-cell write dispatched from
     /// the suit or boot column reaches along a beam row; the game shows each label's picture whole (#1515).
     /// </summary>
+    /// <param name="cell">The cell, counted row by row from 0; one off the page is no label's.</param>
+    /// <returns>Whether an upgrade's label may be written there.</returns>
     internal static bool IsEquipmentLabelCell(int cell)
     {
         if ((uint)cell >= Cells) return false;
@@ -24,6 +26,8 @@ public static partial class PauseEquipmentBaseTiles
     }
 
     /// <summary>$82:C068/$C06A reserve labels occupy seven columns on rows 10 and 11; supply digits use their own anchor.</summary>
+    /// <param name="cell">The cell, counted row by row from 0.</param>
+    /// <returns>Whether a reserve label or digit may be written there.</returns>
     private static bool IsReserveCell(int cell)
     {
         if ((uint)(cell - PauseReserveUiDefinitions.DigitCell) < PauseReserveUiDefinitions.SupplyDigitPlaces)

@@ -13,6 +13,8 @@ namespace Game;
 public partial class Samus
 {
     /// <summary>Her turn's pictures: her turn standing with her arm level has its own, and every other turn the turn's.</summary>
+    /// <param name="turn">The turn she makes: on the ground, standing or crouched, or in the air.</param>
+    /// <returns>How many updates each picture of it lasts, in order.</returns>
     public override int[] TurnPicturesFor(PlayerState turn) =>
         turn is TurningState { Crouched: false } && Aim == Aim.Forward ? Values.StandingTurnPictures : Values.TurnPictures;
 
@@ -42,6 +44,7 @@ public partial class Samus
     /// with her arm out or aiming down, any fall, and a stop at a wall facing left aiming diagonally down, as Redux's lists
     /// have it (poses 01, 02, 11, 12, 13, 14, 17, 18, 6B, 6C, the falls and D2).
     /// </summary>
+    /// <param name="current">What she is doing, looked at with her aim and the way she faces.</param>
     private bool QuickMorphs(PlayerState current) =>
         Decides(Decisions.QuickMorph) && MayCrawl && current switch
         {
@@ -123,6 +126,8 @@ public partial class Samus
     /// and a Super Missile fired straight down in the air sends her up at three pixels an update, the part of a pixel of
     /// her speed kept ($90:FAA0).
     /// </summary>
+    /// <param name="weapon">What was fired, known by its name in her arsenal.</param>
+    /// <param name="shots">What the firing launched: the bomb, or bombs, whose fuse is cut short.</param>
     private void FireByRules(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
         if (Decides(Decisions.InstantBomb) && weapon.Name == Arsenal.Bomb && IsOnGround && Input.IsHeld(Engine.Input.GameAction.Down))
@@ -137,6 +142,10 @@ public partial class Samus
     }
 
     /// <summary>The picture of the spring ball's roll on the ground the boost's count is at, and the updates it has left.</summary>
+    /// <remarks>
+    /// Counted here and not by a <see cref="PictureCount"/>: the roll comes round again, each picture's length is taken
+    /// from her speed as it begins, and the count is held, not stepped, while her speed has no part of a pixel.
+    /// </remarks>
     private int _rollAt, _rollLeft = 1;
 
     /// <summary>Whether she began this update rolling on the ground in the spring ball where the roll counts as a run, counting the boost's stages.</summary>

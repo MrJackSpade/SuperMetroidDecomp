@@ -7,6 +7,7 @@ namespace SuperMetroid.Core.Frontend.Intro;
 internal static partial class IntroEggMotion
 {
     /// <summary>Where <paramref name="fragment"/> appears as the egg hatches.</summary>
+    /// <param name="fragment">One of the shell's six pieces, named by the part of the egg it breaks from.</param>
     public static Offset16<ScreenPixels> FragmentInitialPosition(IntroEggShellFragment fragment) =>
         IntroEggMotionDefinitions.ShellPiece(fragment).Start;
 }

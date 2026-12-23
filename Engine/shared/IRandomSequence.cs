@@ -13,5 +13,6 @@ public interface IRandomSequence
     uint Current { get; }
 
     /// <summary>Starts the sequence again from <paramref name="seed"/>.</summary>
+    /// <param name="seed">What the sequence goes on from; what it makes of it is its own.</param>
     void Restart(uint seed);
 }

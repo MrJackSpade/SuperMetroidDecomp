@@ -48,6 +48,8 @@ public sealed partial class CrocomireColorCatalog
     }
 
     /// <summary>The extracted colour <paramref name="index"/> of transfer <paramref name="band"/>.</summary>
+    /// <param name="band">Which of the five colour loads of the fight the colour is read from.</param>
+    /// <param name="index">The colour's place in it, from 0 to below its count (<see cref="Counts"/>).</param>
     /// <exception cref="ArgumentOutOfRangeException">The index is outside the transfer.</exception>
     internal RgbColor Get(Band band, int index)
     {

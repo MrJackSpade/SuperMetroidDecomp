@@ -9,6 +9,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Pause.Artwork;
 public static partial class PauseEquipmentLabelWidths
 {
     /// <summary>The strip width <paramref name="width"/> names, in sixteen-bit tile words.</summary>
+    /// <param name="width">A beam's label's width, or any other's.</param>
     internal static int WordCount(PauseEquipmentLabelWidth width) => width switch
     {
         PauseEquipmentLabelWidth.Beam => PauseEquipmentLabelArtworkDefinitions.BeamWords,

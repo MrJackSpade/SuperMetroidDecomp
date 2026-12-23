@@ -19,6 +19,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class RoomArtworkDecoder
 {
     /// <summary>The common room elements' characters, each character set's, and the Tourian statue ghost's.</summary>
+    /// <param name="bus">The cartridge, which holds them compressed, all but the ghost's.</param>
     internal static RoomCharacterAtlases Characters(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -42,6 +43,7 @@ internal static partial class RoomArtworkDecoder
     }
 
     /// <summary>The common room elements' blocks and each block set's.</summary>
+    /// <param name="bus">The cartridge the compressed block tables are read from.</param>
     internal static RoomMetatileCatalog Blocks(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -56,6 +58,7 @@ internal static partial class RoomArtworkDecoder
     }
 
     /// <summary>Each room palette's 128 base background colours.</summary>
+    /// <param name="bus">The cartridge, which holds each palette as a compressed run of BGR555 words.</param>
     internal static RoomStaticPalettes Palettes(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -82,6 +85,7 @@ internal static partial class RoomArtworkDecoder
     }
 
     /// <summary>Every background tilemap, keyed by the background it pictures.</summary>
+    /// <param name="bus">The cartridge the compressed tilemaps are read from.</param>
     internal static RoomBackgroundTilemaps Backgrounds(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -92,6 +96,7 @@ internal static partial class RoomArtworkDecoder
     }
 
     /// <summary>The seven contiguous bank-$8A scrolling-sky pages.</summary>
+    /// <param name="bus">The cartridge, which holds the pages uncompressed.</param>
     internal static RoomSkyTilemaps Skies(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);

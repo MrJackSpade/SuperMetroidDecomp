@@ -18,12 +18,18 @@ public static partial class RomDataReader
     /// Copies a fixed-length cartridge range without crossing into the bank's mutable
     /// low window. Mixed-source DMA uses the typed PPU transfer path instead.
     /// </summary>
+    /// <param name="cartridge">The cartridge the bytes are copied out of.</param>
+    /// <param name="sourceAddress">The 24-bit SNES address of the first byte, in a bank's upper half ($8000 and up).</param>
+    /// <param name="byteCount">How many bytes; more than the bank holds from there throws.</param>
     public static byte[] ReadFixedBank(ICartridgeSource cartridge, int sourceAddress, int byteCount)
     {
         return ReadFixedBank(cartridge, SnesAddress.FromBusAddress(sourceAddress), byteCount);
     }
 
     /// <summary>Typed overload of <see cref="ReadFixedBank(ICartridgeSource,int,int)"/>.</summary>
+    /// <param name="cartridge">The cartridge the range is read from, byte by byte; null throws.</param>
+    /// <param name="sourceAddress">The first byte, in a bank's upper half ($8000 and up).</param>
+    /// <param name="byteCount">How many bytes; more than the bank holds from there throws.</param>
     public static byte[] ReadFixedBank(ICartridgeSource cartridge, SnesAddress sourceAddress, int byteCount)
     {
         Ensure.NotNull(cartridge);
@@ -41,12 +47,16 @@ public static partial class RomDataReader
     }
 
     /// <summary>Reads one little-endian cartridge word without carrying out of its native data bank.</summary>
+    /// <param name="cartridge">The cartridge the word's two bytes are read from.</param>
+    /// <param name="address">The 24-bit SNES address of the low byte, from $8000 through $FFFE of its bank.</param>
     public static ushort ReadWordFixedBank(ICartridgeSource cartridge, int address)
     {
         return ReadWordFixedBank(cartridge, SnesAddress.FromBusAddress(address));
     }
 
     /// <summary>Typed cartridge word read; a low-window wrap is not a cartridge import.</summary>
+    /// <param name="cartridge">The cartridge the word lies in; null throws.</param>
+    /// <param name="address">The low byte, from $8000 through $FFFE of its bank.</param>
     public static ushort ReadWordFixedBank(ICartridgeSource cartridge, SnesAddress address)
     {
         Ensure.NotNull(cartridge);
@@ -57,12 +67,16 @@ public static partial class RomDataReader
     }
 
     /// <summary>Reads one little-endian 24-bit cartridge pointer without carrying out of its data bank.</summary>
+    /// <param name="cartridge">The cartridge the pointer's three bytes are read from.</param>
+    /// <param name="address">The 24-bit SNES address of the lowest byte, from $8000 through $FFFD of its bank.</param>
     public static int ReadLongFixedBank(ICartridgeSource cartridge, int address)
     {
         return ReadLongFixedBank(cartridge, SnesAddress.FromBusAddress(address));
     }
 
     /// <summary>Typed 24-bit cartridge pointer read; a low-window wrap is not a cartridge import.</summary>
+    /// <param name="cartridge">The cartridge the pointer lies in; null throws.</param>
+    /// <param name="address">The lowest byte, from $8000 through $FFFD of its bank.</param>
     public static int ReadLongFixedBank(ICartridgeSource cartridge, SnesAddress address)
     {
         Ensure.NotNull(cartridge);
@@ -96,6 +110,10 @@ public static partial class RomDataReader
     }
 
     /// <summary>Typed overload for one compressed upper-LoROM stream.</summary>
+    /// <param name="cartridge">The cartridge the stream is read from, up to and with its $FF terminator.</param>
+    /// <param name="sourceAddress">The first compressed byte, in a bank's upper half; the stream may run on into the next bank.</param>
+    /// <param name="maximumCompressedBytes">The most compressed bytes read, from 1 to one LoROM bank's; a longer stream throws.</param>
+    /// <param name="maximumOutputBytes">The most decompressed bytes; a stream that makes more throws.</param>
     public static byte[] Decompress(
         ICartridgeSource cartridge,
         SnesAddress sourceAddress,

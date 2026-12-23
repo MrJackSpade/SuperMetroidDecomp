@@ -6,6 +6,8 @@ namespace Engine.Core;
 /// <summary>
 /// What is asked of the notice: to show <paramref name="Message"/>, or to put it away if it is the one up.
 /// </summary>
+/// <param name="Message">The message, by name.</param>
+/// <param name="Shows">True to show it, false to put it away.</param>
 public readonly record struct NoticeRequest(string Message, bool Shows);
 
 /// <summary>
@@ -17,10 +19,19 @@ public partial class MessageNotice : Node
     /// <summary>How many updates a notice stays fully open before it closes on its own.</summary>
     public const int OpenUpdates = 120;
 
+    /// <summary>What shows the notice; null while none is up.</summary>
     private MessageBox? _box;
+
+    /// <summary>How the game's messages are shown, for the notice up; null while none is.</summary>
     private MessageBoxStyle? _style;
+
+    /// <summary>How far open its window is, from its middle, in pixels; 0 for shut.</summary>
     private int _radius;
+
+    /// <summary>The updates left for which it stays fully open.</summary>
     private int _open;
+
+    /// <summary>Whether it is closing: put away, or its time run out.</summary>
     private bool _closing;
 
     /// <summary>Whether a notice is shown, opening, open or closing.</summary>
@@ -32,6 +43,8 @@ public partial class MessageNotice : Node
     /// <summary>
     /// Shows <paramref name="message"/> as <paramref name="session"/> shows its messages, in place of any notice up.
     /// </summary>
+    /// <param name="session">The session being played, whose words and style it is in.</param>
+    /// <param name="message">The message, by name.</param>
     public void Show(GameSession session, string message)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -44,11 +57,13 @@ public partial class MessageNotice : Node
         AddChild(_box);
         _box.Show(session.Definition.ShowsMessage(session, message, asks: false, style)
             ?? new BoxedMessage(message, false, session.Definition.WritesMessage(session, message, style.Lettering), style, session.Content, session.Text));
+        _box.Shown?.Holds(OpenUpdates);
         (_style, _radius, _open, _closing, Message) = (style, 0, OpenUpdates, false, message);
         Draw();
     }
 
     /// <summary>Has the notice of <paramref name="message"/>, if it is the one up, close from where it is.</summary>
+    /// <param name="message">The message, by the name it was shown by.</param>
     public void Dismiss(string message) => _closing |= IsUp && Message == message;
 
     /// <summary>Takes the notice up, if one is, away at once.</summary>
@@ -80,6 +95,7 @@ public partial class MessageNotice : Node
         Draw();
     }
 
+    /// <summary>Shows the notice as far open as its window now is.</summary>
     private void Draw()
     {
         if (_box?.Shown is { } shown && _style is { } style)

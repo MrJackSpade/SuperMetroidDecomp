@@ -18,6 +18,7 @@ using System.Text;
 
 return BuildTemplate.Start(args);
 
+/// <summary>Puts the game's Android engine, and how its activity starts, into Godot's Android build template.</summary>
 internal static class BuildTemplate
 {
     /// <summary>The fork.</summary>
@@ -52,11 +53,19 @@ internal static class BuildTemplate
     /// game's down; singleTask runs one at a time, and the launcher brings it back.
     /// </summary>
     private const string Manifest = "src/main/AndroidManifest.xml";
+
+    /// <summary>The manifest's words that say how the activity starts: Godot's, and those put in their place.</summary>
     private const string GodotLaunch = "android:launchMode=\"singleInstancePerTask\"", GameLaunch = "android:launchMode=\"singleTask\"";
 
+    /// <summary>Windows's own: which failures of this program it shows in a dialog.</summary>
+    /// <param name="mode">The failures kept from being shown, a bit each.</param>
+    /// <returns>What they were before.</returns>
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);
 
+    /// <summary>Makes the template; what goes wrong is written whole to the console's error output.</summary>
+    /// <param name="args">Godot's <c>android_source.zip</c>, and the template to write.</param>
+    /// <returns>The program's exit code: 0 when it is made, 1 when something failed.</returns>
     public static int Start(string[] args)
     {
         if (OperatingSystem.IsWindows())
@@ -75,6 +84,9 @@ internal static class BuildTemplate
         }
     }
 
+    /// <summary>Fetches the engine, puts it in the template and writes that, or on a failure removes what stood at its path.</summary>
+    /// <param name="source">The path of Godot's own template.</param>
+    /// <param name="output">The path of the one written, whose folder is made where there is none.</param>
     private static void Build(string source, string output)
     {
         string engine = Path.Combine(Path.GetTempPath(), $"rebirth-android-engine-{Environment.ProcessId}");
@@ -105,6 +117,9 @@ internal static class BuildTemplate
     }
 
     /// <summary>Downloads the engine's release into <paramref name="folder"/> and gives the files the package takes, every file checked.</summary>
+    /// <param name="folder">A folder of this run's own, there already.</param>
+    /// <returns>Each file's bytes, by its name in the release.</returns>
+    /// <exception cref="InvalidDataException">A file is not the one its sum was kept of, or the engine was built with another profile.</exception>
     private static Dictionary<string, byte[]> Fetch(string folder)
     {
         string[] names = [.. InPackage.Values, Profile];
@@ -139,11 +154,19 @@ internal static class BuildTemplate
     }
 
     /// <summary>What the template's entries become: the release's files in its library package, and its manifest's activity started once.</summary>
+    /// <param name="ours">The release's files, by their names in it.</param>
     private sealed class Swap(Dictionary<string, byte[]> ours)
     {
+        /// <summary>The entries of the library package replaced so far.</summary>
         private readonly List<string> _swapped = [];
+
+        /// <summary>Whether the manifest has been come to.</summary>
         private bool _manifest;
 
+        /// <summary>What an entry of the template becomes: itself, but for the library package and the manifest.</summary>
+        /// <param name="name">The entry's path in the template.</param>
+        /// <param name="data">What it holds.</param>
+        /// <exception cref="InvalidDataException">The manifest does not say once how the activity starts.</exception>
         public byte[] Replace(string name, byte[] data)
         {
             if (name == Package)
@@ -178,6 +201,8 @@ internal static class BuildTemplate
     }
 
     /// <summary>The same archive, entry for entry with the same names, dates and storage, but for what <paramref name="replace"/> gives each.</summary>
+    /// <param name="archive">A zip's bytes, or an Android library's, which is one.</param>
+    /// <param name="replace">Gives what each entry is to hold, from its path and what it holds.</param>
     private static byte[] Rewrite(byte[] archive, Func<string, byte[], byte[]> replace)
     {
         using var input = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
@@ -206,6 +231,7 @@ internal static class BuildTemplate
     }
 
     /// <summary>This tool's folder, beside the engine's sums and profile.</summary>
+    /// <param name="file">Left out: the compiler gives the path of the file that calls, which is this one.</param>
     private static string Folder([CallerFilePath] string file = "") =>
         Path.GetDirectoryName(file) ?? throw new InvalidOperationException($"{file} is in no folder.");
 }

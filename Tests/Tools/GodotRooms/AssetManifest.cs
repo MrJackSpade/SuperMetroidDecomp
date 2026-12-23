@@ -22,13 +22,17 @@ namespace GodotRooms;
 /// </remarks>
 internal static class AssetManifest
 {
+    /// <summary>A string that names an asset: a path of at least one folder, in small letters, to a JSON, PNG, OGG or WAV file.</summary>
     private static readonly Regex Asset = new(@"""([a-z0-9_]+(?:/[a-z0-9_{}]+)+\.(?:json|png|ogg|wav))""");
 
+    /// <summary>The project's files of one kind, but Godot's own, the checks' and the assets.</summary>
+    /// <param name="extension">What the files' names end with, its dot included.</param>
     private static List<ProjectFile> Files(string extension) =>
         Project.Files([extension], folder => folder.Contains(".godot", StringComparison.Ordinal) || folder.Contains("/tests", StringComparison.Ordinal)
                                              || folder.Contains("/assets", StringComparison.Ordinal));
 
     /// <summary>A property's name in snake case, as the generated JSON reader writes it (Rebirth.Json.Generator's Snake).</summary>
+    /// <param name="name">A property's name in C#, such as <c>ContactSpeed</c>.</param>
     private static string Snake(string name)
     {
         var output = new StringBuilder();
@@ -52,12 +56,16 @@ internal static class AssetManifest
     /// <summary>The values classes of Shared/Core/Values: each one's base, and the names its JSON reader reads.</summary>
     private sealed class ValueClasses
     {
+        /// <summary>A property that can be set, by its name.</summary>
         private static readonly Regex Property = new(@"\b(\w+)\s*\{\s*get;\s*(?:\w+\s+)?set;");
 
+        /// <summary>The class each values class builds on, by name; empty for one that names none.</summary>
         public Dictionary<string, string> Base { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>The names each values class itself reads from its JSON, by the class's name, those of its base left out.</summary>
         public Dictionary<string, List<string>> Names { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>Reads every values class of the repository.</summary>
         public ValueClasses()
         {
             foreach (string folder in Folders(Project.Values))
@@ -67,6 +75,8 @@ internal static class AssetManifest
             }
         }
 
+        /// <summary>A folder and every one below it, each before its own, in the order of their names.</summary>
+        /// <param name="root">The folder begun from.</param>
         private static IEnumerable<string> Folders(string root)
         {
             yield return root;
@@ -77,6 +87,11 @@ internal static class AssetManifest
             }
         }
 
+        /// <summary>
+        /// Takes the first class of a file: its base, and a name for each property that can be set, the one its JsonName gives or
+        /// else its own in the class's case. A static property, or one marked JsonIgnore, is passed over.
+        /// </summary>
+        /// <param name="text">The whole of a C# file; one with no class adds nothing.</param>
         private void Read(string text)
         {
             Match declared = Regex.Match(text, @"\bclass (\w+)\s*(?::\s*(\w+))?");
@@ -107,6 +122,8 @@ internal static class AssetManifest
             }
         }
 
+        /// <summary>The names a values class reads, its own first and then those of each class it builds on.</summary>
+        /// <param name="name">The class's name; one not among the values classes has none.</param>
         public List<string> AllNames(string name)
         {
             var names = new List<string>();
@@ -122,14 +139,19 @@ internal static class AssetManifest
     /// <summary>The project's types that take values from data files: each one's base, and the values class it reads them into.</summary>
     private sealed class Types
     {
+        /// <summary>The class each of the project's classes builds on, by name; empty for one that names none.</summary>
         public Dictionary<string, string> Base { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>The values class a type itself reads its data file into, by the type's name; a type that leaves it to its base is not here.</summary>
         public Dictionary<string, string> Reads { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>The name of the first class of each script, by the script's <c>res://</c> path.</summary>
         public Dictionary<string, string> OfScript { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>The values classes, for the names each reads.</summary>
         private readonly ValueClasses _classes = new();
 
+        /// <summary>Reads the first class of every script of the project.</summary>
         public Types()
         {
             foreach (ProjectFile file in Files(".cs"))
@@ -152,6 +174,8 @@ internal static class AssetManifest
             }
         }
 
+        /// <summary>The names of every value a type takes from its data file, in order, each once.</summary>
+        /// <param name="name">The type's name; one that reads no values, nor any it builds on, has none.</param>
         public List<string> AllValues(string name)
         {
             while (name.Length > 0 && !Reads.ContainsKey(name))
@@ -161,6 +185,8 @@ internal static class AssetManifest
     }
 
     /// <summary>Each node of a scene that has a script or is an instance: its type's name, its properties, and the scene it places.</summary>
+    /// <param name="path">The scene's <c>.tscn</c> file on the disk.</param>
+    /// <param name="types">The project's types, by which a node's script gives its type.</param>
     private static IEnumerable<(string Kind, Dictionary<string, string> Properties, string? Instanced)> SceneNodes(string path, Types types)
     {
         string text = Project.Read(path);
@@ -186,6 +212,8 @@ internal static class AssetManifest
     }
 
     /// <summary>Every text in a data file's values, with the name it is given by: that of the list, for one in a list.</summary>
+    /// <param name="value">The file's JSON, or a part of it; null has no text in it.</param>
+    /// <param name="key">The name <paramref name="value"/> itself is given by; empty for a whole file.</param>
     private static IEnumerable<(string Key, string Text)> Strings(JsonNode? value, string key = "")
     {
         switch (value)
@@ -210,6 +238,10 @@ internal static class AssetManifest
         }
     }
 
+    /// <summary>Lists a file, and something of it where there is something to tell.</summary>
+    /// <param name="into">One of the manifest's lists, by the file's path.</param>
+    /// <param name="key">The file's path among the assets.</param>
+    /// <param name="value">What reads or names the file; null to list the file alone.</param>
     private static void Add(Dictionary<string, HashSet<string>> into, string key, string? value = null)
     {
         if (!into.TryGetValue(key, out HashSet<string>? set))
@@ -218,6 +250,7 @@ internal static class AssetManifest
             set.Add(value);
     }
 
+    /// <summary>Reads the project and writes the manifest over the one there is, and gives the exit code.</summary>
     public static int Run()
     {
         var types = new Types();

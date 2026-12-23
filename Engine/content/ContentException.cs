@@ -1,6 +1,9 @@
 namespace Engine.Content;
 
 /// <summary>An asset or a value in it is missing, misspelt or of the wrong kind. The message names the file and what is wrong.</summary>
+/// <param name="file">The file, by its path in the assets.</param>
+/// <param name="problem">What is wrong, as the rest of a sentence the file's name begins.</param>
+/// <param name="cause">What was thrown as it was found; null for nothing.</param>
 public sealed class ContentException(string file, string problem, Exception? cause = null) : Exception($"{file}: {problem}", cause)
 {
     /// <summary>The file, by its path in the assets.</summary>

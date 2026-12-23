@@ -13,9 +13,8 @@ namespace SuperMetroid.AssetExtraction.Frontend.Pause;
 public static partial class PauseWireframeExtractor
 {
     /// <summary>Each of the four wireframes' cells, read through the cartridge's suit wireframe pointers.</summary>
-    /// <param name="bus">The cartridge.</param>
-    /// <exception cref="InvalidDataException">A word names a character neither page loads.</exception>
     /// <param name="bus">Supported-cartridge address space containing wireframe pointers and fixed-size tilemaps.</param>
+    /// <exception cref="InvalidDataException">A word names a character neither page loads.</exception>
     internal static PauseWireframePresentation Decode(ISnesAddressSpace bus)
     {
         static int TablePlace(PauseWireframe wireframe) => wireframe switch

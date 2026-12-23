@@ -9,7 +9,7 @@ namespace Engine.Actors;
 /// a jump aiming level in the stance of steering the way the player now faces, and one begun aiming diagonally down
 /// aiming straight down.
 /// </summary>
-public sealed class AirTurningState : PlayerState
+public class AirTurningState : PlayerState
 {
     /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
     public override string? MovesWhenThrown => TurningMoves;
@@ -18,6 +18,7 @@ public sealed class AirTurningState : PlayerState
     private PictureCount _left;
 
     /// <summary>A turn in the air out of a jump or out of a fall.</summary>
+    /// <param name="fromJump">Whether it comes out of a jump; otherwise out of a fall.</param>
     public AirTurningState(bool fromJump) => FromJump = fromJump;
 
     /// <summary>Whether the turn came from a jump, and gives way to one; otherwise from a fall.</summary>
@@ -27,6 +28,7 @@ public sealed class AirTurningState : PlayerState
     /// Whether the input asks a player in the air to turn: it steers against the way they face. A state asks it before
     /// it reads the aim from what is held, so the turn is made with the aim the player had.
     /// </summary>
+    /// <param name="owner">The player in the air whose input is asked.</param>
     public static bool IsAskedFor(Player owner) => owner.Intent != 0 && (owner.Intent > 0) != (owner.Facing == Facing.Right);
 
     /// <inheritdoc/>
@@ -48,6 +50,7 @@ public sealed class AirTurningState : PlayerState
     }
 
     /// <summary>Anything held keeps the turn as it is; with nothing held at all the player stops reversing.</summary>
+    /// <param name="owner">The turning player, of whose input only whether anything is held counts.</param>
     public override PlayerState? Asked(Player owner) => owner.Input.AnyHeld ? this : null;
 
     /// <inheritdoc/>
@@ -67,6 +70,7 @@ public sealed class AirTurningState : PlayerState
     /// acts on the player's speed, and a floor or ceiling stops the move but leaves the speed as gravity left it. A
     /// player adrift is held as one on the ground is: pressed down, gravity left out of it.
     /// </summary>
+    /// <param name="owner">The turning player.</param>
     internal static void MoveDown(Player owner)
     {
         if (owner.IsAdrift)

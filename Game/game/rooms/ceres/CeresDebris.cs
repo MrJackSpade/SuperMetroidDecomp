@@ -28,6 +28,7 @@ public partial class CeresDebris : RoomSequence
     /// <summary>The columns a piece may fall in, by how far across the room.</summary>
     private static readonly int[] Columns = [80, 96, 112, 128, 144, 160, 176, 192, 208, 224, 240, 272, 304, 336, 368, 400];
 
+    /// <summary>How many updates are left until the next piece, the one it falls on counted.</summary>
     private int _wait;
 
     /// <inheritdoc/>

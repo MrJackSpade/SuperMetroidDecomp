@@ -33,6 +33,7 @@ public static partial class GrappleSpriteExtractor
     /// The cartridge address of rope frame <paramref name="frame"/>'s attribute word, past the duration word of its timed
     /// record.
     /// </summary>
+    /// <param name="frame">The rope's frame, in the order its animation shows them, from 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The rope has no such frame.</exception>
     internal static int SegmentAttributeAddress(int frame) =>
         SamusSourceDefinitions.GrappleSegmentAttributes.Value

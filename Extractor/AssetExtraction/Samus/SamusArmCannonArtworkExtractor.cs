@@ -17,10 +17,8 @@ namespace SuperMetroid.AssetExtraction.Samus;
 /// </summary>
 public static partial class SamusArmCannonArtworkExtractor
 {
-    /// <summary>Decodes each pose's selector, the bounded bank-$90 drawing descriptors and the ten direction styles and tile lists.</summary>
-
-
     /// <summary>Reads each pose's selector, the bounded bank-$90 drawing descriptors and the ten direction styles and tile lists.</summary>
+    /// <param name="bus">The cartridge, of which bank $90's tables at $C7DF (poses), $C9D9 (drawing data), $C791 (attributes) and $C7A5 (tile lists) are read.</param>
     internal static SamusArmCannonSourceArtwork Decode(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -41,6 +39,8 @@ public static partial class SamusArmCannonArtworkExtractor
     }
 
     /// <summary>The cover characters of <paramref name="cannon"/>, read from the cartridge in the order it keeps the cover pictures (#1636).</summary>
+    /// <param name="cannon">The decoded arm cannon the characters are bound to, whose tile selections name them.</param>
+    /// <param name="bus">The cartridge, whose bank $9A holds the twelve 32-byte characters.</param>
     internal static SamusArmCannonCoverCharacters DecodeCoverCharacters(SamusArmCannonSourceArtwork cannon, ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -53,6 +53,8 @@ public static partial class SamusArmCannonArtworkExtractor
     /// The orientation whose opening <paramref name="direction"/>'s cartridge tile list uploads (#2556): its closed frame
     /// uploads nothing and each opening frame the orientation's picture for that frame.
     /// </summary>
+    /// <param name="bus">The cartridge, whose bank-$90 list for the direction, named at $90:C7A5, is read a word a frame.</param>
+    /// <param name="direction">The aim whose list is read, by its place in the cartridge's aim order.</param>
     /// <exception cref="InvalidDataException">The list uploads a closed-cover picture, names a source that is no cover picture, or does not open one orientation's pictures in order.</exception>
     private static SamusArmCannonCoverOrientation CoverOrientation(ISnesAddressSpace bus, SamusProjectileDirection direction)
     {

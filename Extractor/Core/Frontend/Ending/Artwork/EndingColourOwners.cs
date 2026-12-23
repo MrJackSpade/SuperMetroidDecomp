@@ -15,14 +15,19 @@ internal static partial class EndingColourOwners
     private static readonly FrozenDictionary<string, ShadeOwners> ByEffect = Listed();
 
     /// <summary>Whether the pictures of the actors drawn in <paramref name="colouring"/> show <paramref name="shade"/>.</summary>
+    /// <param name="colouring">The colours the actors are drawn in, by which the owners list them.</param>
+    /// <param name="shade">Any step of an effect: a load, a fade, a flash, the crossfade or a colour effect's frame.</param>
     /// <exception cref="InvalidDataException">The shade is of no colour effect the ending shows.</exception>
     internal static bool Shows(EndingSpriteColouring colouring, PictureShade shade) => OwnersOf(shade).Actors.Contains(colouring);
 
     /// <summary>Whether <paramref name="scenery"/> shows <paramref name="shade"/>.</summary>
+    /// <param name="scenery">One background picture or floor.</param>
+    /// <param name="shade">Any step of an effect, all of whose steps have the same owners.</param>
     /// <exception cref="InvalidDataException">The shade is of no colour effect the ending shows.</exception>
     internal static bool Shows(EndingScenery scenery, PictureShade shade) => OwnersOf(shade).Scenery.Contains(scenery);
 
     /// <summary>What the family of <paramref name="shade"/> is authored for.</summary>
+    /// <param name="shade">The shade, of which only the effect's name is read.</param>
     /// <exception cref="InvalidDataException">The shade is of no colour effect the ending shows.</exception>
     private static ShadeOwners OwnersOf(PictureShade shade) => ByEffect.TryGetValue(shade.Effect, out ShadeOwners? owners)
         ? owners
@@ -59,6 +64,9 @@ internal static partial class EndingColourOwners
     }
 
     /// <summary>What <paramref name="listing"/> lists for <paramref name="effect"/>.</summary>
+    /// <param name="listing">The authored owners of the loads, of the fades or of the flashes.</param>
+    /// <param name="effect">The one looked up, named in the failure.</param>
+    /// <typeparam name="TEffect">Which kind of effect the listing is of.</typeparam>
     /// <exception cref="InvalidDataException">The listing lists no owners for it.</exception>
     private static EndingEffectOwners Required<TEffect>(FrozenDictionary<TEffect, EndingEffectOwners> listing, TEffect effect)
         where TEffect : struct, Enum =>

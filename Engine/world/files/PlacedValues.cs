@@ -12,22 +12,32 @@ namespace Engine.World;
 public sealed class PlacedValues(JsonObject values, string at)
 {
     /// <summary>The text <paramref name="name"/>; empty where it is not given.</summary>
+    /// <param name="name">The setting's name as the file writes it; it is an error where it is given and is not text.</param>
     public string Text(string name) => values[name] is { } value ? PlacedSettings.Text(value, At(name)) : "";
 
     /// <summary>The number <paramref name="name"/>; 0 where it is not given.</summary>
+    /// <param name="name">The setting's name as the file writes it; it is an error where it is given and is no number.</param>
     public double Number(string name) => values[name] is { } value ? PlacedSettings.Number(value, At(name)) : 0;
 
     /// <summary>Whether <paramref name="name"/> is true; <paramref name="missing"/> where it is not given.</summary>
+    /// <param name="name">The setting's name as the file writes it; it is an error where it is given and is neither true nor false.</param>
+    /// <param name="missing">What a thing of the kind has where its file says nothing.</param>
     public bool Flag(string name, bool missing) => values[name] is { } value ? PlacedSettings.Flag(value, At(name)) : missing;
 
     /// <summary>The whole numbers across and down <paramref name="name"/> is; <paramref name="missing"/> where it is not given.</summary>
+    /// <param name="name">The setting's name as the file writes it; it is an error where it is given and is not two whole numbers.</param>
+    /// <param name="missing">What a thing of the kind has where its file says nothing.</param>
     public Vector2I Cell(string name, Vector2I missing) => values[name] is { } value ? PlacedSettings.Cell(value, At(name)) : missing;
 
     /// <summary>The list of whole numbers across and down <paramref name="name"/> is; empty where it is not given.</summary>
+    /// <param name="name">The setting's name as the file writes it; it is an error where any of the list is not two whole numbers.</param>
     public IReadOnlyList<Vector2I> Cells(string name) =>
         values[name] is { } value ? [.. PlacedSettings.Items(value, At(name)).Select((item, index) => PlacedSettings.Cell(item, $"{At(name)}[{index}]"))] : [];
 
     /// <summary>The choice <paramref name="name"/> is, written as its word; the first where it is not given.</summary>
+    /// <typeparam name="T">The choices there are, whose names in lower-case words joined by underscores are the words.</typeparam>
+    /// <param name="name">The setting's name as the file writes it.</param>
+    /// <exception cref="JsonReadException">It is given and is none of the choices' words.</exception>
     public T Choice<T>(string name)
         where T : struct, Enum
     {
@@ -56,7 +66,11 @@ public sealed class PlacedValues(JsonObject values, string at)
     }
 
     /// <summary>The failure of the thing, or the room, as a whole: that it <paramref name="what"/>.</summary>
+    /// <param name="what">What is wrong, read on after the thing's place in the file, as "leads to a room but names no exit there".</param>
+    /// <returns>The exception to throw.</returns>
     public JsonReadException Wrong(string what) => new(at, values.Line, what);
 
+    /// <summary>Where in the file the setting <paramref name="name"/> is written, for an error to name.</summary>
+    /// <param name="name">The setting's name; one of the room's own has no place before it.</param>
     private string At(string name) => at.Length == 0 ? name : $"{at}.{name}";
 }

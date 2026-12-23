@@ -44,5 +44,6 @@ public abstract partial record EnemyGrappleResponse
     }
 
     /// <summary>The response of an enemy that reacts to the beam in <paramref name="reaction"/>'s way.</summary>
+    /// <param name="reaction">What the beam does on touching the enemy.</param>
     public static implicit operator EnemyGrappleResponse(GrappleEnemyReaction reaction) => new Reacting(reaction);
 }

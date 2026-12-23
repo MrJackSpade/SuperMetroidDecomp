@@ -30,5 +30,6 @@ public readonly record struct MoveResult(Pixels Moved, bool Blocked, bool Blocke
     public PixelRect? Reached { get; init; }
 
     /// <summary>A move that went the whole way.</summary>
+    /// <param name="moved">How far that was, its sign the way it went.</param>
     public static MoveResult Free(Pixels moved) => new(moved, false, false, null);
 }

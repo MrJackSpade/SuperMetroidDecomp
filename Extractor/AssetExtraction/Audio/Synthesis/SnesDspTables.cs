@@ -13,6 +13,7 @@ internal static partial class SnesDspTables
     /// Number of native DSP sample cycles between envelope or noise updates for each five-bit
     /// hardware rate selector. Selector zero disables the corresponding timer.
     /// </summary>
+    /// <param name="selector">The rate selector, 0 through 31, faster as it rises; any other throws.</param>
     /// <remarks>
     /// Pinned upstream-sm/src/snes/dsp.c rateValues: repeating 8:6:5 periods halve
     /// every three selectors. Integer shifts preserve the final truncated period.
@@ -34,6 +35,7 @@ internal static partial class SnesDspTables
     private static readonly GaussianTaps[] GaussianTapsByPhase = BuildGaussianTaps();
 
     /// <summary>The four S-DSP interpolation taps for one 8-bit sample phase.</summary>
+    /// <param name="phase">How far past a sample the voice reads, in 256ths of one, 0 through 255; any other throws.</param>
     /// <remarks>Every voice interpolates every output sample, and there are only 256 phases: calculating the taps
     /// per sample (four sines and eight cosines each) dominated audio rendering.</remarks>
     internal static GaussianTaps GaussianCoefficients(int phase)
@@ -52,6 +54,8 @@ internal static partial class SnesDspTables
     }
 
     /// <summary>Calculates the four S-DSP interpolation taps for one 8-bit sample phase.</summary>
+    /// <param name="phase">The phase, 0 through 255.</param>
+    /// <returns>The taps, oldest sample first, scaled to come to about 2048 together.</returns>
     /// <remarks>The native order is indices 255-phase, 511-phase, 256+phase, phase.
     /// Share the four raw values and their normalization across the sample.</remarks>
     private static GaussianTaps CalculateGaussianTaps(int phase)
@@ -70,6 +74,7 @@ internal static partial class SnesDspTables
     }
 
     /// <summary>Evaluates the windowed sinc sample used before four-tap phase normalization.</summary>
+    /// <param name="index">The entry of the hardware's 512-entry table, 0 at the filter's edge through 511 at its centre.</param>
     private static double GaussianRaw(int index)
     {
         double k = 511.5 - index;

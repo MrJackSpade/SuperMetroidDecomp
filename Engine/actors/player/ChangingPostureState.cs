@@ -11,12 +11,21 @@ namespace Engine.Actors;
 /// A change into or out of the low form made in the air goes on falling, unless the player is adrift, who is pressed
 /// down as one on the ground is. Then the state it leads to follows.
 /// </summary>
-public sealed class ChangingPostureState : PlayerState
+public class ChangingPostureState : PlayerState
 {
+    /// <summary>The form the body takes as the change begins, by its name.</summary>
     private readonly string _form;
+
+    /// <summary>Whether a change made in the air goes on rising and falling; otherwise the player hangs for its length.</summary>
     private readonly bool _fallsInAir;
+
+    /// <summary>Whether the player can attack through the change.</summary>
     private readonly bool _attacks;
+
+    /// <summary>How many updates each of the change's pictures is held.</summary>
     private readonly IReadOnlyList<int> _pictures;
+
+    /// <summary>What is left of the change, counted by its pictures from the moment it is entered.</summary>
     private PictureCount _left;
 
     /// <summary>A change of posture.</summary>
@@ -50,6 +59,7 @@ public sealed class ChangingPostureState : PlayerState
     /// player: with no room for it there the change is not begun, and they stay as they are. A smaller form is taken
     /// as the state is entered.
     /// </summary>
+    /// <param name="owner">The player, still in the form they change from.</param>
     public override FormAsked? EntersIn(Player owner) =>
         _form != Player.Crawling && owner.HalfHeightOf(_form) > owner.HalfHeight ? new FormAsked(_form) : null;
 
@@ -65,12 +75,19 @@ public sealed class ChangingPostureState : PlayerState
     /// Takes the change's form, and begins the count of its pictures where that form then lies: a taller form fitted
     /// about the middle in the air and by the feet on the ground, a smaller one by the feet, the low form dropped.
     /// </summary>
+    /// <param name="owner">The player whose posture changes.</param>
     public override void Enter(Player owner)
     {
         TakeForm(owner);
         _left = PictureCount.Begin(owner, _pictures, inForm: _form);
     }
 
+    /// <summary>
+    /// Takes the change's form, having first settled whether the change is made in the air (<see cref="_inAir"/>): a
+    /// taller form where it has been fitted, a smaller one shrunk about the middle and then dropped to where its feet
+    /// belong. The view takes the player to have stood where this leaves them.
+    /// </summary>
+    /// <param name="owner">The player whose posture changes.</param>
     private void TakeForm(Player owner)
     {
         // Whether they are on the ground is asked of the form they are in: a taller one has been fitted already, and
@@ -138,6 +155,7 @@ public sealed class ChangingPostureState : PlayerState
     }
 
     /// <summary>A change of posture begun by a player being thrown goes on while the throw moves them.</summary>
+    /// <param name="owner">The thrown player, whose medium holds the change's pictures.</param>
     public override void WhileMovedInItsPlace(Player owner) => _left = _left.Stepped(owner);
 
     /// <summary>
@@ -145,6 +163,7 @@ public sealed class ChangingPostureState : PlayerState
     /// throw leaves them falling from rest, and the cartridge's change then moves them by gravity until ground stops
     /// the fall, as it does a change begun falling.
     /// </summary>
+    /// <param name="owner">The player the throw has let go.</param>
     public override void OnThrowOver(Player owner) => _inAir = _fallsInAir;
 
     /// <summary>A throw that goes on through a change of posture carries the player by the change's own move values.</summary>

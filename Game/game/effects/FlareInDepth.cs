@@ -1,3 +1,4 @@
+using Engine.World.Effects;
 using Engine.Content;
 using Engine.Core;
 using Engine.Actors.Components;
@@ -29,14 +30,26 @@ public sealed class FlareInDepth
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName ColourUniform = "colour";
+
+    /// <summary>The uniform of the colour a solid piece gives off of itself.</summary>
     private static readonly StringName GlowUniform = "glow";
+
+    /// <summary>The uniform of where in the noise a piece's roughness is taken from.</summary>
     private static readonly StringName SeedUniform = "seed";
+
+    /// <summary>The uniform of the size a piece's roughness is reckoned at: a sphere's radius or a point's width.</summary>
     private static readonly StringName SizeUniform = "size";
+
+    /// <summary>The uniform of how far a piece's unit form is stretched each way.</summary>
     private static readonly StringName StretchUniform = "stretch";
 
     /// <summary>A picture's colours: its most coloured, its brightest that is not white, and each opaque pixel with its place from the picture's middle.</summary>
-    private sealed record Colours(Color Beam, Color Light, (Vector2 At, Color Colour)[] Pixels);
+    /// <param name="Beam">Its most coloured pixel's colour.</param>
+    /// <param name="Light">Its brightest coloured pixel's colour; the same as the first where none is coloured.</param>
+    /// <param name="Pixels">Its opaque pixels: each one's middle from the picture's middle, in pixels, its colour, and the region of the picture it lies in.</param>
+    private sealed record Colours(Color Beam, Color Light, (Vector2 At, Color Colour, int Region)[] Pixels);
 
+    /// <summary>The colours of each picture asked about so far.</summary>
     private static readonly PerPicture<Colours> Known = new();
 
     /// <summary>
@@ -87,6 +100,7 @@ public sealed class FlareInDepth
         }
         """;
 
+    /// <summary>The solid pieces' look: lit by Godot, or working its light out where the card cannot be given Godot's.</summary>
     private static readonly Shader SolidLook = KeptShaders.Of(CardFault.LightingIn3D.IsHere ? SolidUnlitCode : SolidCode);
 
     /// <summary>A see-through shell, added on; rough about its outside.</summary>
@@ -101,22 +115,42 @@ public sealed class FlareInDepth
         }
         """);
 
+    /// <summary>What holds all of its pieces, standing where the flare does in the scene.</summary>
     private readonly Node3D _root = new() { Name = "Flare" };
+
+    /// <summary>The solid ball at its middle.</summary>
     private readonly MeshInstance3D _core = Solid();
+
+    /// <summary>The see-through shell about the ball, at the stages that have one.</summary>
     private readonly MeshInstance3D _shell = Glowing();
+
+    /// <summary>The soft round glow behind it.</summary>
     private readonly MeshInstance3D _halo = Halo();
+
+    /// <summary>Its spikes: all eight at the starburst, four at the glow, none at the other stages.</summary>
     private readonly MeshInstance3D[] _points = [.. Enumerable.Range(0, 8).Select(_ => Solid())];
+
+    /// <summary>The pieces the motes are shown by, a small ball and its glow for each, made as they are first needed and kept.</summary>
     private readonly List<(MeshInstance3D Spark, MeshInstance3D Halo)> _sparks = [];
 
     /// <summary>
     /// A spark of the charge, in the room: where it is in the room's pixels, how far it goes an update, its colour, and
     /// the updates it has lived.
     /// </summary>
+    /// <param name="at">Where it is born, in the room's pixels.</param>
+    /// <param name="colour">Its colour, which it keeps.</param>
     private sealed class Mote(Vector2 at, Color colour)
     {
+        /// <summary>Where it is, in the room's pixels.</summary>
         public Vector2 At = at;
+
+        /// <summary>How far it goes an update, in pixels; it is born still.</summary>
         public Vector2 Speed;
+
+        /// <summary>Its colour: that of the picture's pixel it is born of.</summary>
         public readonly Color Colour = colour;
+
+        /// <summary>How many updates it has lived.</summary>
         public int Age;
     }
 
@@ -147,24 +181,30 @@ public sealed class FlareInDepth
     /// <summary>The cannon's place in the room as last seen, which the motes are drawn toward and fade away from.</summary>
     private Vector2? _cannonAt;
 
+    /// <summary>The sparks of the charge in the room now.</summary>
     private readonly List<Mote> _motes = [];
 
-    /// <summary>The picture each ring showed when last looked at, to tell when it begins again.</summary>
-    private readonly Dictionary<string, Texture2D> _ringShown = [];
+    /// <summary>How far each ring's sparks lay from the flare's place when last looked at, to tell when it begins again.</summary>
+    private readonly Dictionary<string, float> _ringSpread = [];
 
-    /// <summary>The update the motes were last moved on; -1 while none have been.</summary>
+    /// <summary>The update of the look clock the motes were last moved on (<see cref="Engine.Core.GameSession.PlayedUpdates"/>), so they hold while play is held; -1 while none have been.</summary>
     private long _movedOn = -1;
+
+    /// <summary>Its own generator, never the game's random number.</summary>
     private readonly RandomNumberGenerator _random = new();
 
     /// <summary>The share of its strength its light is given, as last shown (<see cref="Engine.World.WorldLight.Given"/>).</summary>
     private float _given = 1;
 
+    /// <summary>The light it gives the room, casting the shadows of what stands in it.</summary>
     private readonly PointLight2D _light = new()
     {
         Texture = LightPictures.Round, Height = 40, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
     /// <summary>The flare's pieces, put into <paramref name="scene"/>, its light among <paramref name="lights"/>.</summary>
+    /// <param name="scene">The 3D scene it lies in, drawn a unit to a game pixel.</param>
+    /// <param name="lights">The node the lights of the effects in depth stand under.</param>
     public FlareInDepth(Node scene, Node lights)
     {
         _root.AddChild(_halo);
@@ -188,6 +228,10 @@ public sealed class FlareInDepth
     /// <paramref name="colour"/>, its light the colour made lighter, with no sparks: the burst at her cannon as her
     /// grapple beam leaves it.
     /// </summary>
+    /// <param name="middle">Its middle on the canvas, where its light stands.</param>
+    /// <param name="at">The same place in the 3D scene.</param>
+    /// <param name="colour">The burst's colour.</param>
+    /// <param name="given">The share of its strength its light is given.</param>
     public void ShowBurst(Vector2 middle, Vector3 at, Color colour, float given)
     {
         _given = given;
@@ -199,6 +243,9 @@ public sealed class FlareInDepth
     /// Shows the flare as Samus's is now, its pictures made clear; nothing while it shows nothing. Its light is given at
     /// <paramref name="given"/> of its strength, the share every light is (<see cref="Engine.World.WorldLight.Given"/>, #4673).
     /// </summary>
+    /// <param name="samus">Samus, whose flare it is.</param>
+    /// <param name="inScene">What takes a place on the canvas to the 3D scene.</param>
+    /// <param name="given">The share of its strength its light is given.</param>
     public void Show(Samus samus, Func<Vector2, Vector3> inScene, float given)
     {
         _given = given;
@@ -206,7 +253,7 @@ public sealed class FlareInDepth
         if (samus.Flare is not { } flare)
         {
             _motes.Clear();
-            _ringShown.Clear();
+            _ringSpread.Clear();
             _movedOn = -1;
             HideSparksFrom(0);
             return;
@@ -235,7 +282,7 @@ public sealed class FlareInDepth
         if (glow is null)
         {
             _motes.Clear();
-            _ringShown.Clear();
+            _ringSpread.Clear();
             _movedOn = -1;
             HideSparksFrom(0);
             _root.Visible = false;
@@ -243,7 +290,7 @@ public sealed class FlareInDepth
         }
 
         // Once an update: rings begun again give their motes, and every mote moves.
-        long update = room.Session.UpdateNumber;
+        long update = room.Session.PlayedUpdates;
         if (update != _movedOn)
         {
             _movedOn = update;
@@ -272,40 +319,39 @@ public sealed class FlareInDepth
     }
 
     /// <summary>
-    /// Each ring that has begun again from its widest, its picture now further out than the one it showed before, gives
-    /// a mote where each of its pixels is in the room.
+    /// Each ring that has begun again from its widest, its sparks now further out than those it showed before, gives a mote
+    /// where each of its pixels is in the room, in the colour it is shown in.
     /// </summary>
+    /// <param name="flare">Samus's own flare, whose rings are its "SlowSparks" and "FastSparks".</param>
+    /// <param name="room">The room she is in.</param>
     private void BeginMotes(Node2D flare, Room room)
     {
         foreach (string ring in new[] { "SlowSparks", "FastSparks" })
         {
             if (flare.GetNodeOrNull<ActorVisual>(ring) is not { Visible: true, ShownPicture: { } picture } visual)
             {
-                _ringShown.Remove(ring);
+                _ringSpread.Remove(ring);
                 continue;
             }
 
-            Colours now = ColoursOf(picture);
-            bool begun = !_ringShown.TryGetValue(ring, out Texture2D? before)
-                || (before != picture && Spread(now) > Spread(ColoursOf(before)));
-            _ringShown[ring] = picture;
+            // How far they lie on the whole, from the flare's place and not the picture's middle, which is not at that place
+            // for every beam: a ring lies as far out on either side of her, and does not begin again as she turns.
+            (Vector2 At, Color Colour, int Region)[] sparks = ColoursOf(picture).Pixels;
+            float spread = sparks.Average(spark => (visual.ShownMiddle + spark.At).Length());
+            bool begun = !_ringSpread.TryGetValue(ring, out float before) || spread > before;
+            _ringSpread[ring] = spread;
             if (!begun)
                 continue;
-            foreach ((Vector2 at, Color colour) in now.Pixels)
-            {
-                Vector2 place = visual.ToGlobal(visual.ShownMiddle + (visual.ShownMirrored ? new Vector2(-at.X, at.Y) : at));
-                _motes.Add(new Mote(room.ToLocal(place), colour));
-            }
+            foreach ((Vector2 at, Color colour, int region) in sparks)
+                _motes.Add(new Mote(room.ToLocal(visual.ToGlobal(visual.ShownMiddle + at)), visual.ShownAs(colour, region)));
         }
-
-        // How far a picture's pixels lie from its middle, on the whole.
-        static float Spread(Colours colours) => colours.Pixels.Length == 0 ? 0 : colours.Pixels.Average(pixel => pixel.At.Length());
     }
 
     /// <summary>
     /// Moves every mote an update: drawn toward the cannon at <paramref name="cannon"/> (none while no glow shows), as
     /// strongly as it is near, slowed a little; taken in once at the cannon, and gone once it has lived its life.
     /// </summary>
+    /// <param name="cannon">The end of her arm cannon, in the room's pixels; null for none.</param>
     private void MoveMotes(Vector2? cannon)
     {
         foreach (Mote mote in _motes)
@@ -327,11 +373,14 @@ public sealed class FlareInDepth
     }
 
     /// <summary>How much of a mote is left by its distance from the cannon: all of it near, none past its reach.</summary>
+    /// <param name="mote">The mote, by where it is now.</param>
+    /// <returns>The share of it left, 0 to 1; all of it while the cannon has not been seen.</returns>
     private float Near(Mote mote) => _cannonAt is { } at
         ? Math.Clamp((MoteGoneAt - mote.At.DistanceTo(at)) / (MoteGoneAt - MoteFadesFrom), 0, 1)
         : 1;
 
     /// <summary>Hides the sparks from the one numbered <paramref name="first"/> on.</summary>
+    /// <param name="first">The first one's number, counted from none.</param>
     private void HideSparksFrom(int first)
     {
         for (int unused = first; unused < _sparks.Count; unused++)
@@ -342,6 +391,10 @@ public sealed class FlareInDepth
     }
 
     /// <summary>Lays the flare's glow at a stage, at <paramref name="middle"/> (<paramref name="at"/> in the scene), in its colours.</summary>
+    /// <param name="middle">Its middle on the canvas, where its light stands.</param>
+    /// <param name="at">The same place in the 3D scene.</param>
+    /// <param name="stage">The stage, by its picture's file name with no folder or ending; one it is not built for throws.</param>
+    /// <param name="colours">The colours it is shown in.</param>
     private void Lay(Vector2 middle, Vector3 at, string stage, Colours colours)
     {
         _root.Visible = true;
@@ -394,6 +447,8 @@ public sealed class FlareInDepth
         _light.TextureScale = 0.1f + 0.12f * light;
     }
 
+    /// <summary>The ball and the glow that show one mote, both made visible, made now where there are not so many yet.</summary>
+    /// <param name="index">The number of the mote among those shown, counted from none.</param>
     private (MeshInstance3D Spark, MeshInstance3D Halo) Spark(int index)
     {
         while (_sparks.Count <= index)
@@ -416,9 +471,12 @@ public sealed class FlareInDepth
     /// a new mesh on the graphics card for every one it ever took (#4103).
     /// </summary>
     private static readonly SphereMesh UnitSphere = new() { Radius = 1, Height = 2, RadialSegments = 20, Rings = 10 };
+
+    /// <summary>The form of a spike: a cone a unit tall along its up, a unit in radius at its foot and coming to a point.</summary>
     private static readonly CylinderMesh UnitPoint = new() { TopRadius = 0, BottomRadius = 1, Height = 1, RadialSegments = 12, Rings = 8 };
 
     /// <summary>A turn that stands a point (made along its up) pointing <paramref name="way"/>.</summary>
+    /// <param name="way">The way it is to point in the scene, a unit long.</param>
     private static Basis Pointing(Vector3 way)
     {
         Vector3 side = way.Cross(Mathf.Abs(way.Z) < 0.9f ? Vector3.Back : Vector3.Right).Normalized();
@@ -432,6 +490,7 @@ public sealed class FlareInDepth
     private static MeshInstance3D Glowing() => new() { MaterialOverride = Rough(ShellLook) };
 
     /// <summary>A rough look of its own, its noise begun at a place of its own so no two pieces move alike.</summary>
+    /// <param name="look">The shader it is made with, which must have the uniforms of <see cref="RoughCode"/>.</param>
     private static ShaderMaterial Rough(Shader look)
     {
         var made = new ShaderMaterial { Shader = look };
@@ -439,8 +498,14 @@ public sealed class FlareInDepth
         return made;
     }
 
-    /// <summary>Gives a rough piece its form, and the size its noise is reckoned at.</summary>
-    /// <summary>Shows <paramref name="form"/> on <paramref name="piece"/> stretched by <paramref name="stretch"/>, rough at <paramref name="size"/>.</summary>
+    /// <summary>
+    /// Gives a rough piece its form, and the size its noise is reckoned at: shows <paramref name="form"/> on
+    /// <paramref name="piece"/> stretched by <paramref name="stretch"/>, rough at <paramref name="size"/>.
+    /// </summary>
+    /// <param name="piece">The piece, one with a rough look.</param>
+    /// <param name="form">The unit form it shows.</param>
+    /// <param name="stretch">How far the form is stretched each way, in pixels; nothing any way leaves it no form.</param>
+    /// <param name="size">What its roughness is reckoned at, in pixels: a sphere's radius or a point's width.</param>
     private static void Shape(MeshInstance3D piece, Mesh form, Vector3 stretch, float size)
     {
         piece.Mesh = form;
@@ -462,6 +527,10 @@ public sealed class FlareInDepth
         },
     };
 
+    /// <summary>Gives a solid piece its colours.</summary>
+    /// <param name="piece">The piece, one of <see cref="Solid"/>'s.</param>
+    /// <param name="colour">The colour light shows it in.</param>
+    /// <param name="glow">The colour it gives off of itself.</param>
     private static void Paint(MeshInstance3D piece, Color colour, Color glow)
     {
         var look = (ShaderMaterial)piece.MaterialOverride;
@@ -470,6 +539,8 @@ public sealed class FlareInDepth
     }
 
     /// <summary>Gives a shell or a halo its colour, its alpha how much of it is added.</summary>
+    /// <param name="piece">The shell or the halo.</param>
+    /// <param name="colour">What is added over the room: a colour of the flare's, at the strength of its alpha.</param>
     private static void Tint(MeshInstance3D piece, Color colour)
     {
         if (piece.MaterialOverride is ShaderMaterial shell)
@@ -479,6 +550,7 @@ public sealed class FlareInDepth
     }
 
     /// <summary>A picture's colours and opaque pixels, worked out once.</summary>
+    /// <param name="picture">The picture, which must have an opaque pixel.</param>
     private static Colours ColoursOf(Texture2D picture)
     {
         if (Known.TryGetValue(picture, out Colours? known))
@@ -490,14 +562,24 @@ public sealed class FlareInDepth
         image.Convert(Image.Format.Rgba8);
         int width = image.GetWidth(), height = image.GetHeight();
         byte[] data = image.GetData();
-        var pixels = new List<(Vector2, Color)>();
+
+        // A region is its map's red counted down from 255; a picture without a map is of the first alone.
+        byte[]? regions = null;
+        if (picture is CanvasTexture { SpecularTexture: { } map })
+        {
+            Image regionImage = ContentLibrary.PixelsOf(map);
+            regionImage.Convert(Image.Format.Rgba8);
+            regions = regionImage.GetData();
+        }
+
+        var pixels = new List<(Vector2, Color, int)>();
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
             {
                 int i = (y * width + x) * 4;
                 if (data[i + 3] >= 128)
-                    pixels.Add((new Vector2(x + 0.5f - width / 2f, y + 0.5f - height / 2f), Color.Color8(data[i], data[i + 1], data[i + 2])));
+                    pixels.Add((new Vector2(x + 0.5f - width / 2f, y + 0.5f - height / 2f), Color.Color8(data[i], data[i + 1], data[i + 2]), regions is null ? 0 : 255 - regions[i]));
             }
         }
 

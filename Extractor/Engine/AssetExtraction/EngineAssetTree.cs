@@ -11,8 +11,8 @@ using SuperMetroid.Core.Spatial;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// The tree of files the Godot game loads its assets from: pictures as PNG and data as JSON, each named by its path
-/// within the tree, with forward slashes, as the game names it.
+/// The tree of files the Godot game loads its assets from: pictures as PNG, sounds as Ogg Vorbis, fonts as TrueType and
+/// data as JSON, each named by its path within the tree, with forward slashes, as the game names it.
 /// </summary>
 /// <remarks>
 /// A file is taken at once and made on one of the tree's own threads, one for each of the processor's, so that the
@@ -30,7 +30,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// is listed with that id, and the turn that makes what it shows from the file, in one data file at the tree's root
 /// (<see cref="PictureNamesPath"/>, written by <see cref="WritePictureNames"/>), which the game reads whole as it
 /// starts. Names that show the same pixels, or a flip or rotation of them, name one file, so no picture is on the disk
-/// twice, the right way round or turned.
+/// twice, the right way round or turned. A picture that is others laid together is stored in no file: its name is listed
+/// with the pictures it is drawn from and where each lies (<see cref="WriteDrawnFrom"/>, #5565).
 /// The first file that fails to be written fails the next thing given to the tree or read from it, and
 /// <see cref="Finish"/> waits for every file and fails with every failure. Disposing the tree ends its threads.
 /// </remarks>
@@ -84,6 +85,9 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// </summary>
     private readonly Dictionary<string, (int Width, int Height)> _pictureSizes = new(StringComparer.Ordinal);
 
+    /// <summary>Each name drawn from other pictures in place of a file of its own (<see cref="WriteDrawnFrom"/>), as the list of names gives it. Taken around by <see cref="_writtenGate"/>.</summary>
+    private readonly Dictionary<string, PictureNameData> _drawnFrom = new(StringComparer.Ordinal);
+
     /// <summary>Each picture stored, with every flip and rotation of it, by its id (<see cref="StoredPicture"/>).</summary>
     private readonly ConcurrentDictionary<string, StoredPicture> _stored = new(StringComparer.Ordinal);
 
@@ -93,7 +97,8 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// <summary>
     /// The data file of the pictures' names, at the root of the tree: <c>{ "pictures": { name: { "id": id, "turn": turn, "size": [width, height] } } }</c>.
     /// The game asks for a picture by its name, reads the file of its id (<see cref="PictureFile"/>) and turns it by the
-    /// name's turn (<see cref="PictureTurn"/>, as its number).
+    /// name's turn (<see cref="PictureTurn"/>, as its number). A name drawn from other pictures (<see cref="WriteDrawnFrom"/>)
+    /// has <c>"parts": [ { "picture", "x", "y" } ]</c> in place of an id and a turn.
     /// </summary>
     internal const string PictureNamesPath = "pictures.json";
 
@@ -121,6 +126,8 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// that plays on afterwards (#4898). Four of each size are kept, where fifty of each held 300 MB the whole writing long.
     /// </summary>
     private readonly ArrayPool<RgbaPixel> _colourBuffers = ArrayPool<RgbaPixel>.Create(1 << 21, 4);
+
+    /// <summary>The buffers the turns of the maps of regions are held in, a byte a pixel, lent as <see cref="_colourBuffers"/> are.</summary>
     private readonly ArrayPool<byte> _greyBuffers = ArrayPool<byte>.Create(1 << 21, 4);
 
     /// <summary>The buffers every picture is encoded with on this thread.</summary>
@@ -140,12 +147,12 @@ internal sealed partial class EngineAssetTree : IDisposable
     private Func<string, bool> _regionsRead = static _ => false;
 
     /// <summary>
-    /// The names of the pictures drawn so far, where the tree refuses a picture drawn twice (<see cref="WritePicture"/>);
+    /// The names of the pictures and fonts drawn so far, where the tree refuses one drawn twice (<see cref="WritePicture"/>);
     /// null where it does not. Taken around by <see cref="_writtenGate"/>.
     /// </summary>
     private readonly HashSet<string>? _drawn;
 
-    /// <summary>Each picture's name drawn more than once, with how many times more. Taken around by <see cref="_writtenGate"/>.</summary>
+    /// <summary>Each picture's or font's name drawn more than once, with how many times more. Taken around by <see cref="_writtenGate"/>.</summary>
     private readonly SortedDictionary<string, int> _redrawn = new(StringComparer.Ordinal);
 
     /// <summary>A tree rooted at <paramref name="root"/>, which is created if it is not there.</summary>
@@ -208,10 +215,11 @@ internal sealed partial class EngineAssetTree : IDisposable
     private readonly string _root;
 
     /// <summary>Whether a file, or a picture by its name, has been given at <paramref name="path"/>.</summary>
+    /// <param name="path">The path within the tree, with forward slashes; it counts as given before it is on the disk.</param>
     internal bool Holds(string path)
     {
         lock (_writtenGate)
-            return _written.ContainsKey(path) || _pictureNames.ContainsKey(path);
+            return _written.ContainsKey(path) || _pictureNames.ContainsKey(path) || _drawnFrom.ContainsKey(path);
     }
 
     /// <summary>
@@ -228,15 +236,21 @@ internal sealed partial class EngineAssetTree : IDisposable
     }
 
     /// <summary>The file of the picture whose id is <paramref name="id"/>, in a folder of the ids beginning with its first two digits.</summary>
+    /// <param name="id">The first <see cref="IdDigits"/> hexadecimal digits of the picture's SHA-256.</param>
     internal static string PictureFile(string id) => $"pictures/{id[..2]}/{id}.png";
 
     /// <summary>What is done with a picture as it is given: its path, its size and its pixels row by row, for the while of the call.</summary>
+    /// <param name="path">The name the picture was given by.</param>
+    /// <param name="size">Its width and height.</param>
+    /// <param name="pixels">Its colours, which must be copied to be kept past the call.</param>
     internal delegate void PictureGiven(string path, Extent16<ImagePixels> size, ReadOnlySpan<RgbaPixel> pixels);
 
     /// <summary>
     /// Does <paramref name="given"/> with every picture given from now on whose path <paramref name="pictures"/> takes,
     /// on the thread that gives it, before the picture is written. Declared before the pictures are given.
     /// </summary>
+    /// <param name="pictures">Told the path of each picture and map in colours; true for one to be taken.</param>
+    /// <param name="given">What is done with one taken; it may be called on several threads at once.</param>
     internal void WhenGiven(Func<string, bool> pictures, PictureGiven given)
     {
         ArgumentNullException.ThrowIfNull(pictures);
@@ -249,10 +263,13 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// Keeps, as given, every picture given from now on whose path <paramref name="pictures"/> takes, for a part that
     /// reads it back once others are done (<see cref="ReadPicture"/>). Declared before the pictures are given.
     /// </summary>
+    /// <param name="pictures">Told the path of each picture given; true for one to be kept in memory, as it was first given.</param>
     internal void KeepForReading(Func<string, bool> pictures) =>
         WhenGiven(pictures, (path, size, pixels) => _kept.TryAdd(path, (size, pixels.ToArray())));
 
     /// <summary>The pixels of the picture given at <paramref name="path"/>, as given: the reader's own copy, to change as it will.</summary>
+    /// <param name="path">The name the picture was given by.</param>
+    /// <param name="size">Its width and height.</param>
     /// <exception cref="InvalidOperationException">
     /// No picture is kept at the path: none was given there, or no part that reads pictures back declared it
     /// (<see cref="KeepForReading"/>).
@@ -267,6 +284,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     }
 
     /// <summary>The greys of the map of regions written at <paramref name="path"/> (<see cref="RegionMapPath"/>), one a pixel.</summary>
+    /// <param name="path">The map's own path, not its picture's; the picture must have been declared (<see cref="KeepRegionsForReading"/>).</param>
     /// <exception cref="InvalidOperationException">No map of regions is written at the path.</exception>
     internal byte[] ReadRegionMap(string path)
     {
@@ -279,6 +297,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     }
 
     /// <summary>Keeps the maps of regions of the pictures <paramref name="pictures"/> takes, by their paths, for reading back (<see cref="ReadRegionMap"/>).</summary>
+    /// <param name="pictures">Told the path of a picture whose map is given; true for the map's greys to be kept. It replaces the rule given before.</param>
     internal void KeepRegionsForReading(Func<string, bool> pictures) => _regionsRead = pictures;
 
     /// <summary>
@@ -312,21 +331,48 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// tells them all. What goes with a picture, beside it or over a layout (its front part, what of it gives off light,
     /// what glows), is not a picture of its own and is given by <see cref="WriteMap"/>.
     /// </summary>
+    /// <param name="path">The name, a path within the tree ending in <c>.png</c>.</param>
+    /// <param name="width">How many pixels a row has.</param>
+    /// <param name="height">How many rows there are.</param>
+    /// <param name="pixels">The colours, copied before the call returns.</param>
+    /// <param name="source">Where it comes from, for the sidecar of tags.</param>
     /// <exception cref="InvalidOperationException">(From the writing) A different picture was given by the name.</exception>
     internal void WritePicture(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels, PictureSource source)
     {
         CheckPicture(path, width, height, pixels.Length);
-        if (_drawn is not null)
-        {
-            lock (_writtenGate)
-            {
-                if (!_drawn.Add(path))
-                    _redrawn[path] = _redrawn.GetValueOrDefault(path) + 1;
-            }
-        }
-
+        NoteGiven(path);
         NoteKind(path, PictureKind.Picture, source);
         GiveColours(path, width, height, pixels);
+    }
+
+    /// <summary>
+    /// Gives the name <paramref name="path"/> to a picture of <paramref name="width"/> by <paramref name="height"/> pixels
+    /// that is other pictures laid together (#5565): it is stored in no file, and the game draws it from them when it is
+    /// asked for by its name, clear where none of them is.
+    /// </summary>
+    /// <param name="path">The name, a path within the tree ending in <c>.png</c>, given to no other picture.</param>
+    /// <param name="width">How many pixels wide it is.</param>
+    /// <param name="height">How many pixels high it is.</param>
+    /// <param name="parts">The pictures it is drawn from, each given by <see cref="WritePicture"/>, the first the furthest beneath.</param>
+    internal void WriteDrawnFrom(string path, int width, int height, List<PicturePartData> parts)
+    {
+        CheckPictureName(path);
+        NoteGiven(path);
+        lock (_writtenGate)
+            _drawnFrom.Add(path, new PictureNameData { Size = [width, height], Parts = parts });
+    }
+
+    /// <summary>Notes that a picture or a font is given by the name <paramref name="path"/>, and how many times more than once, where the tree refuses that.</summary>
+    /// <param name="path">The name it is given by.</param>
+    private void NoteGiven(string path)
+    {
+        if (_drawn is null)
+            return;
+        lock (_writtenGate)
+        {
+            if (!_drawn.Add(path))
+                _redrawn[path] = _redrawn.GetValueOrDefault(path) + 1;
+        }
     }
 
     /// <summary>
@@ -335,6 +381,11 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// <see cref="EmissionPath"/>) or over a layout, and is shown only with it. It is stored once by what it shows, as a
     /// picture is.
     /// </summary>
+    /// <param name="path">The map's own name, a path within the tree ending in <c>.png</c>.</param>
+    /// <param name="width">How many pixels a row has.</param>
+    /// <param name="height">How many rows there are.</param>
+    /// <param name="pixels">The colours, copied before the call returns.</param>
+    /// <param name="source">Where it comes from, for the sidecar of tags.</param>
     /// <exception cref="InvalidOperationException">(From the writing) A different map was given by the name.</exception>
     internal void WriteMap(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels, PictureSource source)
     {
@@ -343,17 +394,34 @@ internal sealed partial class EngineAssetTree : IDisposable
         GiveColours(path, width, height, pixels);
     }
 
+    /// <summary>Refuses a picture whose pixels do not fill its size, or whose name is not a PNG's within the tree.</summary>
+    /// <param name="path">The name it is given by.</param>
+    /// <param name="width">How many pixels a row has.</param>
+    /// <param name="height">How many rows there are.</param>
+    /// <param name="pixels">How many pixels were given in all.</param>
     /// <exception cref="ArgumentException">The pixels are not as many as the size holds, or the name is not a path within the tree.</exception>
     private static void CheckPicture(string path, int width, int height, int pixels)
     {
         if (pixels != width * height)
             throw new ArgumentException($"The picture {path} is {width} by {height} but has {pixels} pixels.", nameof(pixels));
+        CheckPictureName(path);
+    }
+
+    /// <summary>Refuses a picture's name that is not a PNG's within the tree.</summary>
+    /// <param name="path">The name it is given by.</param>
+    /// <exception cref="ArgumentException">The name is not a path within the tree that ends as a PNG's does.</exception>
+    private static void CheckPictureName(string path)
+    {
         if (!path.EndsWith(".png", StringComparison.Ordinal))
             throw new ArgumentException($"A picture is named as a PNG is: {path}", nameof(path));
         CheckPath(path);
     }
 
     /// <summary>Gives a picture or map in colours, checked: tells those who take what is given, and stores it.</summary>
+    /// <param name="path">The name it is given by.</param>
+    /// <param name="width">How many pixels a row has.</param>
+    /// <param name="height">How many rows there are.</param>
+    /// <param name="pixels">The colours, copied into a lent buffer for the thread that stores them.</param>
     private void GiveColours(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels)
     {
         var size = new Extent16<ImagePixels>(width, height);
@@ -381,6 +449,16 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// it is drawn. A name given again must show the same. Its turns are held in a buffer of <paramref name="buffers"/>.
     /// <paramref name="done"/> is called once it is dealt with, whatever happened.
     /// </summary>
+    /// <typeparam name="TPixel">What a pixel is held as: a colour, or a byte of grey.</typeparam>
+    /// <param name="path">The name it is given by.</param>
+    /// <param name="width">How many pixels a row has as given, before any turn.</param>
+    /// <param name="height">How many rows there are as given, before any turn.</param>
+    /// <param name="grey">Whether it is in greys, which keeps it apart from a picture in colours whose bytes are the same.</param>
+    /// <param name="pixels">The buffer that holds it, left alone by the caller until <paramref name="done"/> is called; it may be longer than the picture.</param>
+    /// <param name="count">How many of the buffer's pixels are the picture's.</param>
+    /// <param name="buffers">Where the buffer for its turns is lent from and given back to.</param>
+    /// <param name="encode">Makes the PNG file of a picture of the size and pixels given.</param>
+    /// <param name="done">Called on the storing thread, to give the pixels' own buffer back.</param>
     private void GiveStored<TPixel>(
         string path, int width, int height, bool grey, TPixel[] pixels, int count, ArrayPool<TPixel> buffers,
         Func<Extent16<ImagePixels>, ReadOnlySpan<TPixel>, byte[]> encode, Action done)
@@ -478,43 +556,51 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// Writes the pictures' names, each with the id of the file that holds what it shows and the turn that makes it from
     /// the file, as its number, and its size as the name shows it, in the game's pixels (<see cref="PictureNamesPath"/>),
     /// once every picture and map has been given: <c>{ "pictures": { name: { "id": id, "turn": turn, "size": [width,
-    /// height] } } }</c>, in order of name, without spaces, as only the game reads it. The game draws a picture at its
+    /// height] } } }</c>, in order of name, without spaces, as only the game reads it. A name drawn from other pictures
+    /// (<see cref="WriteDrawnFrom"/>) is listed with those in place of an id and a turn. The game draws a picture at its
     /// size, so one whose file is redrawn at a higher resolution shows the finer detail at the size of the old (#4759).
     /// </summary>
-    /// <exception cref="InvalidDataException">The tree refuses a picture drawn twice, and a name was drawn more than once.</exception>
+    /// <exception cref="InvalidDataException">The tree refuses a picture or a font drawn twice, and a name was drawn more than once.</exception>
     internal void WritePictureNames()
     {
         (string Name, Task<(string Id, PictureTurn Turn)> Shown)[] names;
         Dictionary<string, (int Width, int Height)> sizes;
+        Dictionary<string, PictureNameData> drawnFrom;
         lock (_writtenGate)
         {
             if (_redrawn.Count > 0)
             {
                 throw new InvalidDataException(
-                    $"{_redrawn.Count} pictures were drawn more than once, each by a name given before. A picture is drawn once " +
+                    $"{_redrawn.Count} pictures or fonts were drawn more than once, each by a name given before. A picture is drawn once " +
                     "(#1635, #4749): whatever shows it again names the picture already drawn. Drawn again (times more):" +
                     string.Concat(_redrawn.Select(each => $"{Environment.NewLine}  {each.Key} ({each.Value})")));
             }
 
             names = [.. _pictureNames.Select(each => (each.Key, each.Value))];
             sizes = new Dictionary<string, (int Width, int Height)>(_pictureSizes, StringComparer.Ordinal);
+            drawnFrom = new Dictionary<string, PictureNameData>(_drawnFrom, StringComparer.Ordinal);
         }
 
         // Every name is stored once its making is done: each stored picture is now kept the way round it is written.
         (string Name, string Id, PictureTurn Turn)[] shown =
             [.. names.Select(each => (each.Name, each.Shown.GetAwaiter().GetResult())).Select(each => (each.Name, each.Item2.Id, each.Item2.Turn))];
-        var pictures = new PictureNamesData();
+        var listed = new Dictionary<string, PictureNameData>(drawnFrom, StringComparer.Ordinal);
         var tagged = new List<(string Name, string Id, PictureTurn FromFile, (int Width, int Height) Size)>();
         foreach ((string name, string id, PictureTurn turn) in shown.OrderBy(each => each.Name, StringComparer.Ordinal))
         {
             // The name shows its picture turned from the least turn; the file holds it turned another way: undone, then turned.
             PictureTurn fromFile = PictureTurns.After(turn, PictureTurns.Undoing(_stored[id].Kept));
             (int width, int height) = sizes[name];
-            pictures.Pictures[name] = new PictureNameData { Id = id, Turn = (int)fromFile, Size = [width, height] };
+            listed.Add(name, new PictureNameData { Id = id, Turn = (int)fromFile, Size = [width, height] });
             tagged.Add((name, id, fromFile, (width, height)));
         }
 
+        var pictures = new PictureNamesData();
+        foreach ((string name, PictureNameData picture) in listed.OrderBy(each => each.Key, StringComparer.Ordinal))
+            pictures.Pictures.Add(name, picture);
         Write(PictureNamesPath, Encoding.UTF8.GetBytes(pictures.Serialize()));
+        // What a picture drawn from others is drawn from is drawn by the list of names, as another is by a data file.
+        NoteDrawn(PictureNamesPath, new PictureNamesData { Pictures = drawnFrom }.Serialize());
         WritePictureTags(tagged);
     }
 
@@ -522,6 +608,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// The path of the part of the picture at <paramref name="picture"/> that lies in front of the things standing in a
     /// room, which lies beside it: a picture of a room's tiles has one where some of it is drawn over what stands there.
     /// </summary>
+    /// <param name="picture">The picture's path, ending in <c>.png</c>; any other throws.</param>
     internal static string FrontPath(string picture) => picture.EndsWith(".png", StringComparison.Ordinal)
         ? picture[..^4] + ".front.png"
         : throw new ArgumentException($"A front part lies beside a picture, which {picture} is not.", nameof(picture));
@@ -530,12 +617,15 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// The path of the emission map that lies beside the picture at <paramref name="picture"/>: the picture's own pixels
     /// where it gives off light of its own, clear elsewhere (the experiment of #3999).
     /// </summary>
+    /// <param name="picture">The path of the picture that glows, ending in <c>.png</c>.</param>
     internal static string EmissionPath(string picture) => MapPath(picture, "emission");
 
     /// <summary>
     /// The path of the map named <paramref name="map"/> that lies beside the picture at <paramref name="picture"/>, as
     /// the game's content library looks for it (<c>ContentLibrary.LoadMapOf</c>): its name before the picture's ending.
     /// </summary>
+    /// <param name="picture">The picture's path, ending in <c>.png</c>.</param>
+    /// <param name="map">What the map tells of the picture, such as <c>emission</c>, without dots.</param>
     /// <exception cref="ArgumentException"><paramref name="picture"/> is not a picture.</exception>
     internal static string MapPath(string picture, string map) => picture.EndsWith(".png", StringComparison.Ordinal)
         ? picture[..^4] + $".{map}.png"
@@ -545,6 +635,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     internal const int MostRegions = 256;
 
     /// <summary>The path of the map of regions that lies beside the picture at <paramref name="picture"/>.</summary>
+    /// <param name="picture">The picture's path, ending in <c>.png</c>; any other throws.</param>
     internal static string RegionMapPath(string picture) => picture.EndsWith(".png", StringComparison.Ordinal)
         ? picture[..^4] + ".regions.png"
         : throw new ArgumentException($"A map of regions lies beside a picture, which {picture} is not.", nameof(picture));
@@ -554,12 +645,19 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// a map of the same size in greys, each pixel as far from white as the number of the region the picture's pixel
     /// there lies in, so the first region is white. What changes a picture's colours where it is drawn reads it to tell
     /// apart two parts of the picture that have one colour and are changed differently. A map of the first region alone
-    /// tells nothing apart, and none is written: a picture with no map reads as all in the first region. It is stored
+    /// tells nothing apart, and none is written: a picture with no map reads as all in the first region. The exception is
+    /// a sprite shown together with others that have maps (<paramref name="ofOneRegionToo"/>). It is stored
     /// once by what it shows, as a picture is, so a boss's pose drawn in each of its states of colour shares one map.
     /// </summary>
+    /// <param name="picture">The path of the picture the map belongs to, not the map's own.</param>
+    /// <param name="width">How many pixels a row of the picture has.</param>
+    /// <param name="height">How many rows it has.</param>
+    /// <param name="regions">The region of each pixel, row by row, 0 through <see cref="MostRegions"/> less one.</param>
+    /// <param name="source">Where the picture comes from, for the sidecar of tags.</param>
+    /// <param name="ofOneRegionToo">Whether a map of the first region alone is written too: pieces the game lays as one picture have a map each or none has.</param>
     /// <exception cref="InvalidDataException">A region's number is not one a map can hold.</exception>
     /// <exception cref="InvalidOperationException">A different map was already given for the picture.</exception>
-    internal void WriteRegionMap(string picture, int width, int height, ReadOnlySpan<int> regions, PictureSource source)
+    internal void WriteRegionMap(string picture, int width, int height, ReadOnlySpan<int> regions, PictureSource source, bool ofOneRegionToo = false)
     {
         if (regions.Length != width * height)
             throw new ArgumentException($"The picture {picture} is {width} by {height} but has {regions.Length} regions.", nameof(regions));
@@ -574,7 +672,7 @@ internal sealed partial class EngineAssetTree : IDisposable
             tellsApart |= region != 0;
         }
 
-        if (!tellsApart)
+        if (!tellsApart && !ofOneRegionToo)
             return;
         string path = RegionMapPath(picture);
         CheckPicture(path, width, height, greys.Length);
@@ -597,6 +695,8 @@ internal sealed partial class EngineAssetTree : IDisposable
     }
 
     /// <summary>Writes a data file: <paramref name="json"/>, the class the Godot game reads it as, serialized.</summary>
+    /// <param name="path">The file's path within the tree, with forward slashes.</param>
+    /// <param name="json">The whole file, whose names of pictures are noted for the sidecar of tags.</param>
     /// <exception cref="InvalidOperationException">Different data was already written at the path.</exception>
     internal void WriteData(string path, string json)
     {
@@ -606,6 +706,8 @@ internal sealed partial class EngineAssetTree : IDisposable
     }
 
     /// <summary>Writes a file's bytes, once; writing the same bytes again changes nothing.</summary>
+    /// <param name="path">The file's path within the tree, checked to be one.</param>
+    /// <param name="bytes">The whole file, not changed by the caller afterwards.</param>
     private void Write(string path, byte[] bytes)
     {
         CheckPath(path);
@@ -615,6 +717,8 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// <summary>The buffers pictures are encoded with on the calling thread.</summary>
     private static RgbaPngBuffers Buffers => t_buffers ??= new RgbaPngBuffers();
 
+    /// <summary>Refuses a path that has a backslash, starts at a root or climbs with two dots.</summary>
+    /// <param name="path">The path a file or picture is given at.</param>
     /// <exception cref="ArgumentException"><paramref name="path"/> is not a path within the tree with forward slashes.</exception>
     private static void CheckPath(string path)
     {
@@ -627,6 +731,9 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// thread, once: a second file given at the path is made too, and must have the same bytes as the first.
     /// <paramref name="done"/> is called once the bytes are made and dealt with, whatever happened.
     /// </summary>
+    /// <param name="path">The file's path within the tree, already checked.</param>
+    /// <param name="make">Makes the whole file, on one of the tree's threads.</param>
+    /// <param name="done">Called on that thread after it, a failure included; null for nothing.</param>
     /// <exception cref="InvalidOperationException">(From the writing) A different file was already given at the path.</exception>
     private void Write(string path, Func<byte[]> make, Action? done = null)
     {
@@ -682,6 +789,10 @@ internal sealed partial class EngineAssetTree : IDisposable
     }
 
     /// <summary>Gives the file at <paramref name="path"/>, made, to its folder's turn on the disk; <paramref name="onDisk"/> is done once it is there.</summary>
+    /// <param name="path">The file's path within the tree.</param>
+    /// <param name="bytes">The whole file.</param>
+    /// <param name="onDisk">Completed, or failed, by the thread that puts the file on the disk.</param>
+    /// <param name="again">Whether it takes the place of a file put there before, which is not counted twice.</param>
     private void Put(string path, byte[] bytes, TaskCompletionSource onDisk, bool again = false)
     {
         string full = Path.Combine(_root, path.Replace('/', Path.DirectorySeparatorChar));
@@ -699,8 +810,13 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// <param name="whole">The whole SHA-256 of its turn that hashes least, which tells two that share an id apart.</param>
     private sealed partial class StoredPicture(string whole)
     {
+        /// <summary>How many names show it each way round, by the turn's number.</summary>
         private readonly int[] _shown = new int[PictureTurns.All.Length];
+
+        /// <summary>The first by name of the names that show it each way round, by the turn's number; null where none does.</summary>
         private readonly string?[] _firstNames = new string?[PictureTurns.All.Length];
+
+        /// <summary>Whether it has been kept any way round yet; <see cref="Kept"/> means nothing until it has.</summary>
         private bool _kept;
 
         /// <summary>The whole SHA-256 of its turn that hashes least.</summary>
@@ -713,6 +829,8 @@ internal sealed partial class EngineAssetTree : IDisposable
         /// Counts the name <paramref name="name"/>, which shows it turned by <paramref name="turn"/>; true where that way
         /// round is now the most shown and was not kept, and must be kept (<see cref="Keep"/>) from that name's pixels.
         /// </summary>
+        /// <param name="turn">The turn that makes what the name shows from the turn that hashes least.</param>
+        /// <param name="name">The name, counted once.</param>
         internal bool Show(PictureTurn turn, string name)
         {
             int way = (int)turn;
@@ -723,6 +841,7 @@ internal sealed partial class EngineAssetTree : IDisposable
         }
 
         /// <summary>Whether the way round <paramref name="way"/> is shown by more names than any other, or by as many with the first name.</summary>
+        /// <param name="way">The turn's number, of a way round that some name shows.</param>
         private bool Leads(int way)
         {
             for (int other = 0; other < _shown.Length; other++)
@@ -736,6 +855,7 @@ internal sealed partial class EngineAssetTree : IDisposable
         }
 
         /// <summary>Keeps it the way round <paramref name="turn"/>; true where it was kept another way round before.</summary>
+        /// <param name="turn">The way round its file is to hold, from the turn that hashes least.</param>
         internal bool Keep(PictureTurn turn)
         {
             bool again = _kept;
@@ -757,6 +877,8 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// creating files in one folder at once wait on each other, and in turn hold up every thread making files, so a
     /// folder's files are put in by one thread at a time, while the folders are filled at once.
     /// </summary>
+    /// <param name="tree">The tree the folder is in, told of each file put and of the first failure.</param>
+    /// <param name="folder">The folder's full path, made on the disk as its first file is put in.</param>
     private sealed partial class FolderWrites(EngineAssetTree tree, string folder)
     {
         /// <summary>The files waiting, in the order they were made.</summary>
@@ -772,6 +894,7 @@ internal sealed partial class EngineAssetTree : IDisposable
         /// Gives the folder <paramref name="file"/>; true when the folder was idle and must now be given to a disk writer,
         /// false when one already holds it, or is to, and will put the file in.
         /// </summary>
+        /// <param name="file">A file whose path is in this folder.</param>
         internal bool Give(FileWrite file)
         {
             _waiting.Enqueue(file);
@@ -794,6 +917,7 @@ internal sealed partial class EngineAssetTree : IDisposable
         }
 
         /// <summary>Puts <paramref name="file"/> on the disk: one create, with its whole length given at once, and one write.</summary>
+        /// <param name="file">The file, whose task is completed once it is there, or failed with what stopped it.</param>
         private void Put(FileWrite file)
         {
             try

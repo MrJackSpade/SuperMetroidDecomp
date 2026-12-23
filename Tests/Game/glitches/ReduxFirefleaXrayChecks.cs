@@ -56,6 +56,8 @@ public sealed class ReduxFirefleaXrayChecks
     /// above her within its reach or behind her; whether the backdrop itself is shown; and how dark the room is, out of
     /// thirty-one, in the cone and outside it while it looks, and once it is put away.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the scope's option on or off.</param>
+    /// <param name="fireflea">Whether the room has the darkness of a Fireflea room.</param>
     private static string Look(ProjectMod mod, bool fireflea)
     {
         GlitchRoom room = GlitchRoom.Open("redux_fireflea_xray", 16, 16, (_, row) => row == 12) with
@@ -96,5 +98,7 @@ public sealed class ReduxFirefleaXrayChecks
     private static Backdrop Rock() => new() { Name = "Backdrop", Picture = "backdrops/{graphics}/crateria_brick_room.png" };
 
     /// <summary>A share of a colour taken as many of thirty-one levels.</summary>
+    /// <param name="share">The share, from 0 to 1.</param>
+    /// <returns>The nearest level, as the SNES counts a colour's strength, 31 being all of it.</returns>
     private static int Of31(float share) => (int)Math.Round(share * 31);
 }

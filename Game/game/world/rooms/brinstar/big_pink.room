@@ -12,14 +12,68 @@
   }
  },
  "player_in_view": [96, 160],
- "shown_against_right": true,
- "priority_screens": [[0, 0]],
  "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/brinstar/big_pink_in_green_blue_brinstar.json",
-   "lit_through": ["tiles/green_blue_brinstar/100_h.png", "tiles/green_blue_brinstar/101_h.png", "tiles/green_blue_brinstar/102_h.png", "tiles/green_blue_brinstar/69_h.png", "tiles/green_blue_brinstar/70_h.png", "tiles/green_blue_brinstar/71_h.png", "tiles/green_blue_brinstar/72_h.png", "tiles/green_blue_brinstar/73_h.png"]
+   "lit_through": ["tiles/clear.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 96],
+   "doorway_of": "ToSporeSpawnKihunters"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 1120],
+   "doorway_of": "ToPinkBrinstarHoppers"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 1632],
+   "doorway_of": "ToGreenHillZone"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_left.json",
+   "at": [1248, 1376],
+   "doorway_of": "ToSporeSpawnFarming"
+  },
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 2400],
+   "doorway_of": "ToWaterwayEnergyTank"
+  },
+  "Doorway6": {
+   "definition": "objects/doorway_right.json",
+   "at": [288, 96],
+   "doorway_of": "ToBigPinkSaveRoom"
+  },
+  "Doorway7": {
+   "definition": "objects/doorway_right.json",
+   "at": [544, 608],
+   "doorway_of": "ToDachora"
+  },
+  "Doorway8": {
+   "definition": "objects/doorway_right.json",
+   "at": [544, 1120],
+   "doorway_of": "ToPinkBrinstarPowerBombsLower"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo_mirrored.json",
+   "at": [608, 1888]
+  },
+  "PipeOpening": {
+   "definition": "objects/pipe_opening.json",
+   "at": [688, 144]
+  },
+  "PipeOpening2": {
+   "definition": "objects/pipe_opening.json",
+   "at": [672, 544]
+  },
+  "PipeOpening3": {
+   "definition": "objects/pipe_opening.json",
+   "at": [784, 1344]
   },
   "HiddenChargeBeam": {
    "kind": "hidden_area",
@@ -33,82 +87,13 @@
    "reveals": [[256, 1792, 256, 256]],
    "remembered_as": "big_pink_hidden_behind_charge_beam"
   },
-  "ToBigPinkSaveRoom": {
-   "kind": "door",
-   "at": [256, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink_save_room.room",
-   "leads_to_exit": "ToBigPink",
-   "arrival_offset": [40, 40]
-  },
-  "ToDachora": {
-   "kind": "door",
-   "at": [512, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/dachora.room",
-   "leads_to_exit": "ToBigPink",
-   "arrival_offset": [40, 40]
-  },
-  "ToGreenHillZone": {
-   "kind": "door",
-   "at": [1008, 1632],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_hill_zone.room",
-   "leads_to_exit": "ToBigPink",
-   "arrival_offset": [-24, 40]
-  },
-  "ToPinkBrinstarHoppers": {
-   "kind": "door",
-   "at": [1008, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/pink_brinstar_hoppers.room",
-   "leads_to_exit": "ToBigPink",
-   "arrival_offset": [-24, 40]
-  },
-  "ToPinkBrinstarPowerBombsLower": {
-   "kind": "door",
-   "at": [512, 1120],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/pink_brinstar_power_bombs.room",
-   "leads_to_exit": "ToBigPinkLower",
-   "arrival_offset": [40, 40]
-  },
-  "ToPinkBrinstarPowerBombsUpper": {
-   "kind": "door",
+  "DoorToPinkBrinstarPowerBombsUpper": {
+   "kind": "standard_door",
    "at": [512, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "way_out": "ToPinkBrinstarPowerBombsUpper",
    "leads_to_room": "rooms/brinstar/pink_brinstar_power_bombs.room",
-   "leads_to_exit": "ToBigPinkUpper",
-   "arrival_offset": [40, 40]
-  },
-  "ToSporeSpawnFarming": {
-   "kind": "door",
-   "at": [1264, 1376],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/spore_spawn_farming.room",
-   "leads_to_exit": "ToBigPink",
-   "arrival_offset": [-24, 40]
-  },
-  "ToSporeSpawnKihunters": {
-   "kind": "door",
-   "at": [1008, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/spore_spawn_kihunters.room",
-   "leads_to_exit": "ToBigPink",
-   "arrival_offset": [-24, 40]
-  },
-  "ToWaterwayEnergyTank": {
-   "kind": "door",
-   "at": [0, 2400],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/waterway_energy_tank.room",
-   "leads_to_exit": "ToBigPink",
-   "arrival_offset": [40, 40]
+   "leads_to_exit": "ToBigPinkUpper"
   },
   "Rio": {
    "definition": "enemies/rio.json",
@@ -169,66 +154,116 @@
   "ChargeBeam": {
    "definition": "items/charge_beam.json",
    "at": [600, 1896],
+   "in_ball": true,
    "remembered_as": "big_pink_chozo_charge_beam"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [592, 1888],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "big_pink_chozo_charge_beam"
-     }
-    ]
+  "DoorToPinkBrinstarHoppers": {
+   "kind": "standard_door",
+   "at": [1008, 1120],
+   "facing": "left",
+   "way_out": "ToPinkBrinstarHoppers",
+   "leads_to_room": "rooms/brinstar/pink_brinstar_hoppers.room",
+   "leads_to_exit": "ToBigPink",
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "remembered_as": "big_pink_yellow_door_facing_left"
+    }
    }
   },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_left.json",
-   "at": [992, 1120],
-   "remembered": "plain",
-   "closes_behind_entry": "ToPinkBrinstarHoppers",
-   "remembered_as": "big_pink_yellow_door_facing_left"
+  "DoorToGreenHillZone": {
+   "kind": "standard_door",
+   "at": [1008, 1632],
+   "facing": "left",
+   "way_out": "ToGreenHillZone",
+   "leads_to_room": "rooms/brinstar/green_hill_zone.room",
+   "leads_to_exit": "ToBigPink",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "big_pink_green_door_facing_left"
+    }
+   }
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [992, 1632],
-   "remembered": "plain",
-   "closes_behind_entry": "ToGreenHillZone",
-   "remembered_as": "big_pink_green_door_facing_left"
+  "DoorToSporeSpawnKihunters": {
+   "kind": "standard_door",
+   "at": [1008, 96],
+   "facing": "left",
+   "way_out": "ToSporeSpawnKihunters",
+   "leads_to_room": "rooms/brinstar/spore_spawn_kihunters.room",
+   "leads_to_exit": "ToBigPink",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "big_pink_red_door_facing_left"
+    }
+   }
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [992, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToSporeSpawnKihunters",
-   "remembered_as": "big_pink_red_door_facing_left"
+  "DoorToWaterwayEnergyTank": {
+   "kind": "standard_door",
+   "at": [0, 2400],
+   "way_out": "ToWaterwayEnergyTank",
+   "leads_to_room": "rooms/brinstar/waterway_energy_tank.room",
+   "leads_to_exit": "ToBigPink",
+   "parts": {
+    "RedCap2": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "big_pink_red_door_facing_right"
+    }
+   }
   },
-  "RedCap2": {
-   "definition": "objects/door_cap_red_right.json",
-   "at": [16, 2400],
-   "remembered": "plain",
-   "closes_behind_entry": "ToWaterwayEnergyTank",
-   "remembered_as": "big_pink_red_door_facing_right"
+  "DoorToBigPinkSaveRoom": {
+   "kind": "standard_door",
+   "at": [256, 96],
+   "way_out": "ToBigPinkSaveRoom",
+   "leads_to_room": "rooms/brinstar/big_pink_save_room.room",
+   "leads_to_exit": "ToBigPink",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [272, 96],
-   "closes_behind_entry": "ToBigPinkSaveRoom"
+  "DoorToDachora": {
+   "kind": "standard_door",
+   "at": [512, 608],
+   "way_out": "ToDachora",
+   "leads_to_room": "rooms/brinstar/dachora.room",
+   "leads_to_exit": "ToBigPink",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [528, 608],
-   "closes_behind_entry": "ToDachora"
+  "DoorToPinkBrinstarPowerBombsLower": {
+   "kind": "standard_door",
+   "at": [512, 1120],
+   "way_out": "ToPinkBrinstarPowerBombsLower",
+   "leads_to_room": "rooms/brinstar/pink_brinstar_power_bombs.room",
+   "leads_to_exit": "ToBigPinkLower",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [528, 1120],
-   "closes_behind_entry": "ToPinkBrinstarPowerBombsLower"
-  },
-  "BlueCap4": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1248, 1376],
-   "closes_behind_entry": "ToSporeSpawnFarming"
+  "DoorToSporeSpawnFarming": {
+   "kind": "standard_door",
+   "at": [1264, 1376],
+   "facing": "left",
+   "way_out": "ToSporeSpawnFarming",
+   "leads_to_room": "rooms/brinstar/spore_spawn_farming.room",
+   "leads_to_exit": "ToBigPink",
+   "parts": {
+    "BlueCap4": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -507,6 +542,11 @@
    "starts_when": {
     "all": []
    }
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "priority_screens": [[0, 0]],
+   "shown_against_right": true
   }
  }
 }

@@ -30,9 +30,13 @@ internal static partial class ZoaAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Rising or shooting across, facing one way; each loops.</param>
     internal static Animation<ZoaSegment> StartingWith(ZoaSegment segment) => StartingAt[segment];
 
     /// <summary>A Zoa shooting over a facing's poses, <paramref name="tailTucked"/>, <paramref name="tailKicking"/>, <paramref name="tailExtended"/>.</summary>
+    /// <param name="tailTucked">Shown for 64 updates at the slow launch speed.</param>
+    /// <param name="tailKicking">Shown for 8 at the middle speed.</param>
+    /// <param name="tailExtended">Shown for 48 at the fast speed.</param>
     private static AnimationBeat<EnemyFrameId, ZoaCue>[] Shooting(EnemyFrameId tailTucked, EnemyFrameId tailKicking, EnemyFrameId tailExtended) =>
     [
         Cue(new(ZoaSpeedDefinitions.SlowLaunchSpeed)),
@@ -44,6 +48,9 @@ internal static partial class ZoaAnimations
     ];
 
     /// <summary>A Zoa rising over a facing's poses, <paramref name="legsIn"/>, <paramref name="legsPaddling"/>, <paramref name="legsOut"/>.</summary>
+    /// <param name="legsIn">Shown first, for 4 updates as each is.</param>
+    /// <param name="legsPaddling">The legs halfway through their stroke.</param>
+    /// <param name="legsOut">The end of the stroke, after which it starts again.</param>
     private static AnimationBeat<EnemyFrameId, ZoaCue>[] Rising(EnemyFrameId legsIn, EnemyFrameId legsPaddling, EnemyFrameId legsOut) =>
     [
         Show(legsIn, 4),
@@ -52,8 +59,11 @@ internal static partial class ZoaAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its legs or its tail at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, ZoaCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, ZoaCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The speed the launch moves at from this beat on.</param>
     private static AnimationBeat<EnemyFrameId, ZoaCue> Cue(ZoaCue cue) => new AnimationBeat<EnemyFrameId, ZoaCue>.Event(cue);
 }

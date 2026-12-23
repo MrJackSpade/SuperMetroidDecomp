@@ -20,6 +20,7 @@ internal static partial class IntroEggMotionDefinitions
         });
 
     /// <summary>The definition of <paramref name="fragment"/>.</summary>
+    /// <param name="fragment">One of the shell's six pieces, looked up in <see cref="ShellPieces"/>.</param>
     internal static IntroEggShellPiece ShellPiece(IntroEggShellFragment fragment) => ShellPieces[fragment];
 
     /// <summary>

@@ -22,6 +22,8 @@ public static partial class IntroNarrationExtractor
     }
 
     /// <summary>Walks one bounded bank-$8C page script and groups consecutive single-tile glyphs by row.</summary>
+    /// <param name="bus">The cartridge the script's six-byte records and the glyphs they point to are read from.</param>
+    /// <param name="page">Where the page's script starts and the commands it begins and ends with.</param>
     private static IntroNarrationPresentation.NarrationPage ExtractPage(
         ISnesAddressSpace bus,
         IntroNarrationScriptPage page)
@@ -106,6 +108,12 @@ public static partial class IntroNarrationExtractor
     }
 
     /// <summary>Checks a marker record's duration, packed position, data pointer, and draw callback.</summary>
+    /// <param name="bus">The cartridge the record, and the word its data pointer names, are read from.</param>
+    /// <param name="pointer">The record's address within bank $8C.</param>
+    /// <param name="duration">The updates it must wait.</param>
+    /// <param name="packedPosition">The position it must hold, its column in the low byte and its row in the high.</param>
+    /// <param name="dataPointer">The address within the bank it must point at.</param>
+    /// <param name="drawFunction">The word that must stand there.</param>
     private static void RequireRecord(
         ISnesAddressSpace bus,
         int pointer,
@@ -125,6 +133,10 @@ public static partial class IntroNarrationExtractor
     }
 
     /// <summary>Requires an exact native opcode at a page-script address.</summary>
+    /// <param name="bus">The cartridge the word is compared in.</param>
+    /// <param name="pointer">The word's address within bank $8C.</param>
+    /// <param name="expected">The word it must be.</param>
+    /// <param name="identity">What the word is, for the error.</param>
     private static void RequireWord(
         ISnesAddressSpace bus,
         int pointer,
@@ -138,15 +150,21 @@ public static partial class IntroNarrationExtractor
     }
 
     /// <summary>Reads one script byte from the fixed narration bank.</summary>
+    /// <param name="bus">The cartridge, of which only bank $8C is read.</param>
+    /// <param name="pointer">The byte's address within bank $8C.</param>
     private static byte ReadByte(ICartridgeSource bus, int pointer) =>
         bus.ReadCartridgeByte((int)SnesAddress.InBank(
             IntroNarrationScriptDefinitions.ScriptBank, pointer));
 
     /// <summary>Reads a little-endian narration word with bank-local address wrapping.</summary>
+    /// <param name="bus">The cartridge both bytes are read from, the second at $8C:0000 where the first is at $FFFF.</param>
+    /// <param name="pointer">The low byte's address within bank $8C.</param>
     private static ushort ReadWord(ISnesAddressSpace bus, int pointer) =>
         bus.ReadCartridgeWordFixedBank((int)SnesAddress.InBank(IntroNarrationScriptDefinitions.ScriptBank, pointer));
 
     /// <summary>Advances a script pointer with native 16-bit bank-local wrapping.</summary>
+    /// <param name="pointer">The address within the bank.</param>
+    /// <param name="bytes">The bytes to move on by.</param>
     private static int Add(int pointer, int bytes) =>
         unchecked((ushort)(pointer + bytes));
 }

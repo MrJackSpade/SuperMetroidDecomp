@@ -81,6 +81,11 @@ public static partial class RgbaPng
     /// Writes <paramref name="here"/> filtered by <paramref name="filter"/> against <paramref name="above"/> into
     /// <paramref name="filtered"/>, as <see cref="BestFilter"/> takes the rows.
     /// </summary>
+    /// <param name="filter">The filter to write with, one of the five.</param>
+    /// <param name="here">The row's bytes as the image holds them.</param>
+    /// <param name="above">The row above, as long; zeros for the first row.</param>
+    /// <param name="filtered">Where the filtered bytes go, as long as the row, its filter byte not among them.</param>
+    /// <param name="channels">The bytes of a pixel.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void ApplyFilter(PngRowFilter filter, ReadOnlySpan<byte> here, ReadOnlySpan<byte> above, Span<byte> filtered, int channels)
     {
@@ -128,6 +133,7 @@ public static partial class RgbaPng
     }
 
     /// <summary>The size of a filtered byte taken as signed: of <paramref name="difference"/>'s low byte, 0 through 128.</summary>
+    /// <param name="difference">A byte less its prediction, not yet cut to a byte.</param>
     private static int Size(int difference)
     {
         int value = difference & 0xFF;
@@ -135,6 +141,9 @@ public static partial class RgbaPng
     }
 
     /// <summary>The sixteen bytes at <paramref name="offset"/> from <paramref name="start"/>, each widened to a lane of its own.</summary>
+    /// <param name="start">The first byte of a row.</param>
+    /// <param name="offset">How many bytes into the row to read from; the sixteen must lie within it, which is not checked.</param>
+    /// <returns>The first eight bytes in the low half and the last eight in the high, each 0 through 255.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static (Vector128<short> Low, Vector128<short> High) Widened(ref byte start, int offset)
     {
@@ -143,6 +152,7 @@ public static partial class RgbaPng
     }
 
     /// <summary>Each lane's filtered byte's size taken as signed, as <see cref="Size(int)"/> gives it, from the lane's difference.</summary>
+    /// <param name="difference">In each lane, a byte less its prediction, not yet cut to a byte.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<short> Size(Vector128<short> difference)
     {
@@ -151,6 +161,7 @@ public static partial class RgbaPng
     }
 
     /// <summary>The lanes of a sum of two sizes, each 0 through 256, added in pairs into four wider lanes.</summary>
+    /// <param name="sizes">Eight lanes, each the sum of two filtered bytes' sizes.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<uint> Summed(Vector128<short> sizes)
     {
@@ -159,10 +170,15 @@ public static partial class RgbaPng
     }
 
     /// <summary>The Average filter's prediction in each lane: the left and upper bytes' sum, halved down.</summary>
+    /// <param name="left">In each lane, the same channel's byte of the pixel to the left.</param>
+    /// <param name="up">In each lane, the byte above.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<short> Average(Vector128<short> left, Vector128<short> up) => Vector128.ShiftRightLogical(left + up, 1);
 
     /// <summary>The Paeth predictor in each lane, as <see cref="Paeth(int, int, int)"/> takes it.</summary>
+    /// <param name="left">In each lane, the same channel's byte of the pixel to the left.</param>
+    /// <param name="up">In each lane, the byte above.</param>
+    /// <param name="upLeft">In each lane, the byte above the one to the left.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<short> Paeth(Vector128<short> left, Vector128<short> up, Vector128<short> upLeft)
     {

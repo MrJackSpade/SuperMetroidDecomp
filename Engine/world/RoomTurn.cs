@@ -13,9 +13,11 @@ namespace Engine.World;
 public readonly record struct RoomTurn(double Radians, PixelPosition Centre, IReadOnlyCollection<RoomObject>? Objects = null)
 {
     /// <summary>Whether an object of the room is one of those shown turned.</summary>
+    /// <param name="thing">An object of the room this is the turn of.</param>
     public bool Turns(RoomObject thing) => Objects is not null && Objects.Contains(thing);
 
     /// <summary>Where a place in the room is shown under this turn, to the whole pixel.</summary>
+    /// <param name="place">Where the thing is, of which only the whole pixels count.</param>
     public PixelPosition Turned(PixelPosition place)
     {
         int across = place.X.Whole - Centre.X.Whole, down = place.Y.Whole - Centre.Y.Whole;

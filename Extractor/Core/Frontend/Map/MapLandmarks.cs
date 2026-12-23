@@ -10,6 +10,7 @@ namespace SuperMetroid.Core.Frontend.Map;
 public static partial class MapLandmarks
 {
     /// <summary>Whether <paramref name="area"/>'s map shows the gunship, where it landed.</summary>
+    /// <param name="area">The area whose map is drawn.</param>
     public static bool ShowsGunship(AreaId area) => MapLandmarkDefinitions.GunshipAreas.Contains(area);
 
     /// <summary>The boss markers of each area.</summary>
@@ -25,9 +26,11 @@ public static partial class MapLandmarks
     });
 
     /// <summary>The boss markers of <paramref name="area"/>'s map; Crateria and Tourian show none.</summary>
+    /// <param name="area">The area whose map is drawn; one without a boss marker answers an empty list.</param>
     public static ImmutableArray<MapBossMarker> BossMarkers(AreaId area) => BossMarkersByArea[area];
 
     /// <summary>The elevator labels of one of the six Zebes areas' maps, in drawing order; Ceres has none.</summary>
+    /// <param name="area">The area whose elevators, leading to other areas, are labelled.</param>
     public static ImmutableArray<MapElevatorLabel> Elevators(ZebesArea area) => ElevatorsByArea[area];
 
     /// <summary>The elevator labels of each of the six Zebes areas' maps.</summary>
@@ -42,6 +45,7 @@ public static partial class MapLandmarks
     });
 
     /// <summary>The map picture of the elevator label leading to <paramref name="destination"/>.</summary>
+    /// <param name="destination">Where the elevator goes, which its label spells out.</param>
     public static MapSpriteId ElevatorPicture(MapElevatorDestination destination) => ElevatorPictures[destination];
 
     /// <summary>The picture of each area an elevator label can lead to.</summary>

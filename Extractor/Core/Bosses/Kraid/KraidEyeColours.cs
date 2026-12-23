@@ -47,9 +47,12 @@ public sealed partial class KraidEyeColours
     internal ReadOnlySpan<RgbColor> Shaded => bands[KraidHealthBandDefinitions.BelowQuarter];
 
     /// <summary>The eyes' colours under health band <paramref name="band"/>.</summary>
+    /// <param name="band">One of his eight bands, the very object of <see cref="KraidHealthBandDefinitions.HighestFirst"/>.</param>
     internal ReadOnlySpan<RgbColor> Of(KraidHealthBand band) => bands[Ensure.NotNull(band)];
 
     /// <summary>A copy of one eye colour set, which must hold one colour per eye.</summary>
+    /// <param name="colours">The set copied, three colours.</param>
+    /// <param name="parameter">The constructor's parameter it came from, which the exception names.</param>
     private static RgbColor[] Eyes(IReadOnlyList<RgbColor> colours, string parameter)
     {
         Ensure.NotNull(colours);

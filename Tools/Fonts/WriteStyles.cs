@@ -33,6 +33,8 @@ internal static class WriteStyles
     /// <summary>The characters a style is written with: those a lettering of the game can be completed with.</summary>
     private static readonly HashSet<char> Wanted = [.. "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'-:()"];
 
+    /// <summary>Writes every style over the extractor's.</summary>
+    /// <param name="root">The repository's folder.</param>
     public static void Run(string root)
     {
         string styles = Path.Combine(root, "Extractor", "Engine", "AssetExtraction", "Styles");
@@ -42,6 +44,13 @@ internal static class WriteStyles
         Console.WriteLine($"{Fonts.Length} styles written to {styles}");
     }
 
+    /// <summary>Writes one style, its pixel being the greatest measure its characters' outlines and advances share.</summary>
+    /// <param name="root">The repository's folder.</param>
+    /// <param name="styles">The folder it is written into.</param>
+    /// <param name="name">Its name in the extractor, which its file has.</param>
+    /// <param name="path">Its font's path in the repository.</param>
+    /// <param name="title">The font's name, which the file says it is from.</param>
+    /// <param name="page">The page it was published on; empty to say none.</param>
     private static void Write(string root, string styles, string name, string path, string title, string page)
     {
         TrueTypeFont font = TrueTypeFont.Read(Path.Combine(root, path));

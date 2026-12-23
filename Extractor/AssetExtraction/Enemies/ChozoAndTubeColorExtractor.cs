@@ -16,6 +16,9 @@ public static partial class ChozoAndTubeColorExtractor
         Row(bus, EnemySpeciesSourceDefinitions.ChozoAndTube.WreckedShipColors),
         Row(bus, EnemySpeciesSourceDefinitions.ChozoAndTube.LowerNorfairColors));
 
+    /// <summary>Reads one of the three colour rows, <see cref="ChozoAndTubeColorDefinitions.ColorCount"/> colours long.</summary>
+    /// <param name="bus">The cartridge the row's colour words are read from.</param>
+    /// <param name="source">The 24-bit SNES address of the row's first BGR555 colour word.</param>
     private static Core.Assets.RgbColor[] Row(ISnesAddressSpace bus, int source) =>
         CartridgeColours.Row(bus, source, ChozoAndTubeColorDefinitions.ColorCount, "Chozo/tube");
 }

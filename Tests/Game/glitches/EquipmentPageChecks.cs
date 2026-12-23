@@ -82,7 +82,6 @@ public sealed class EquipmentPageChecks
         }
 
         var options = Options.Load(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json"), ProjectDefinition.Loaded.StandardBindings);
-        options.AddMissingControls(ProjectDefinition.Loaded.StandardControls);
         var devices = new DeviceInputSource();
         try
         {
@@ -144,6 +143,11 @@ public sealed class EquipmentPageChecks
     /// page and plays <paramref name="presses"/>, by the update of the page in use each is pressed on. Returns the beams
     /// switched on, as the cartridge's beam word writes them.
     /// </summary>
+    /// <param name="room">The room she pauses in.</param>
+    /// <param name="assets">The folder the room's layout is written into, shared by the check's plays.</param>
+    /// <param name="presses">What is held on an update of the page; the first forty turn to it, and any without an entry hold nothing.</param>
+    /// <param name="had">The equipment she has.</param>
+    /// <param name="on">Which of it is switched on as she pauses.</param>
     private static string PlayTheEquipmentPage(GlitchRoom room, GlitchAssets assets, Dictionary<int, GameAction[]> presses, string[] had, string[] on)
     {
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right, assets: assets);

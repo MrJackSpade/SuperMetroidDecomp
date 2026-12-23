@@ -10,6 +10,7 @@ internal static partial class EnemyDeathExplosions
     /// The explosion a Super Missile kill raises <paramref name="explosion"/> to: the small, contact and normal
     /// explosions become the normal explosion, and Fake Kraid's and the big explosion stay.
     /// </summary>
+    /// <param name="explosion">The explosion the enemy's definition names for an ordinary kill.</param>
     internal static EnemyDeathExplosion RaisedBySuperMissile(EnemyDeathExplosion explosion) => explosion switch
     {
         EnemyDeathExplosion.Small or EnemyDeathExplosion.SamusContact or EnemyDeathExplosion.Normal =>

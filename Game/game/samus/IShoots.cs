@@ -9,5 +9,6 @@ public interface IShoots
     PixelPosition FirstShotStands { get; }
 
     /// <summary>Where the shot in the highest of their shots' places that holds one stands, of those still flying or of all; null for none.</summary>
+    /// <param name="flyingOnly">Whether a place held only by what a shot left behind it is passed over.</param>
     PixelPosition? HighestShotStands(bool flyingOnly);
 }

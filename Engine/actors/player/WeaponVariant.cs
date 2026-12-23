@@ -49,6 +49,9 @@ public sealed record WeaponVariant(
     /// Reads the variant named <paramref name="name"/> from a weapon's data file. A shot that gives no projectile uses
     /// <paramref name="weaponProjectile"/>.
     /// </summary>
+    /// <param name="name">Its name among the weapon's variants.</param>
+    /// <param name="data">Its values as the file writes them; one that lists no charged shots launches its plain ones charged.</param>
+    /// <param name="weaponProjectile">How the weapon's own projectile behaves.</param>
     public static WeaponVariant From(string name, WeaponVariantData data, ProjectileSettings weaponProjectile)
     {
         ArgumentNullException.ThrowIfNull(data);

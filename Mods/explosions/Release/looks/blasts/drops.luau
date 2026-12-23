@@ -1,0 +1,244 @@
+--!strict
+-- Drops: what an enemy leaves to be taken drawn going, as benwolfram's pull request #5267 draws it with EXPLOSIONS set to
+-- ENHANCED (its PickupLeaving, and the blinking it gives a drop before it runs out). Taken, a drop's pixels are drawn into
+-- Samus, speeding up and brightening as they go; run out, they lift away, swaying, darkening and fading. Over its last 90
+-- updates a drop blinks, faster over its last 30, slower with SOFT FLASHES on. Lying, it does not flash: its picture shows on, a
+-- faint glow over it all the time, a pale outline in its own colour breathing about it (lying.gdshader), and a light touch toward
+-- white five times less often than it flashed; one the game draws in depth, as energy is with the 3D effects on, is the game's
+-- alone. The drop itself lies, is taken and goes where
+-- and when the game has it. Each pixel's way is worked out by the pen's shader (leaving.gdshader) from the drop's picture as
+-- it last showed, not flashing, which the code keeps as the drop lies. A drop a death drawn anew left forms of what was left of
+-- the death (forming.luau), shown faintly beneath until it is formed. A part of the look of the blasts (blasts.luau), which
+-- hands it the functions below.
+local forming = require("looks/blasts/forming.luau")
+local numbers = require("looks/blasts/numbers.luau")
+
+local Drops = {}
+
+-- How many updates a drop's pixels are drawn going for: drawn in, and lifting away, as the pull request has them.
+local DRAWN_IN, LIFTED = 7, 22
+
+-- How often a drop's outline breathes and its light touch comes, how long the touch lasts, in updates, how strong the outline is at
+-- least and at most, how far toward white the touch goes at most, and the white both turn toward.
+local TOUCH_EVERY, TOUCH_FOR, OUTLINE_LEAST, OUTLINE_MOST, TOUCH_WHITE = 50, 10, 0.08, 0.4, 0.35
+local WHITE = { red = 248 / 255, green = 248 / 255, blue = 240 / 255 }
+
+type Colour = { red: number, green: number, blue: number }
+
+-- A drop lying, as it last showed not flashing: its picture and where its top left corner lay.
+type Lying = { picture: string, x: number, y: number, pale: Colour }
+
+-- A drop going: its picture and where it lay, the update of the look clock it went on, whether it was taken, and its own chance.
+type Going = { picture: string, x: number, y: number, began: number, taken: boolean, seed: number }
+
+-- The look's own state: each drop lying, by where it lies, and the drops going, in the order they went; and each drop forming,
+-- by the handle the look sees it by, until it has settled, and the formings drawn, in the order they began; the colour of the
+-- outline about each picture of a drop; and, by its handle, whether each drop the game drew last frame is drawn in depth, with
+-- whether the 3D effects were on, and where in the room each thing stands that the game began drawing in depth last frame and this.
+local function begin(look)
+	if look.lying == nil then
+		look.lying = {}
+		look.going = {}
+		look.forming = setmetatable({}, { __mode = "k" })
+		look.formings = {}
+		look.pale = {}
+		look.games = setmetatable({}, { __mode = "k" })
+		look.in_depth_before, look.in_depth_now = {}, {}
+	end
+end
+
+-- Where a drop lies, as the room it takes up names it: the same for the drop as it lies and as it is taken or runs out.
+local function place_of(body): string
+	return body.x .. "," .. body.y
+end
+
+-- A drop a death drawn anew left begins forming of what was left of the death, pieces where they lie in the room, or of nothing
+-- in the death's colours.
+function Drops.form(look, drop, pieces, colours)
+	begin(look)
+	local made = forming.begin(look, drop, pieces, colours)
+	if made ~= nil then
+		made.place = place_of(drop:body())
+		look.forming[drop] = made
+		table.insert(look.formings, made)
+	end
+end
+
+-- Whether a drop with so many updates left shows no picture this update, as the pull request blinks it.
+local function blinked_out(look, left: number): boolean
+	if left > 90 then
+		return false
+	end
+	if look:shows("soft_flashes") then
+		return left % 16 >= 10
+	end
+	if left < 30 then
+		return left % 4 >= 2
+	end
+	return left % 8 >= 5
+end
+
+-- What an enemy spits begins to be drawn in depth, or a drop of energy: it stays the game's, and where it stands is kept, so that
+-- the drop drawn so is known.
+function Drops.load_spit_in_depth(self, seen)
+	begin(self)
+	local x, y = seen:position()
+	table.insert(self.in_depth_now, { x = math.floor(x), y = math.floor(y) })
+	self:draw_base()
+end
+
+-- Whether what the look draws over a drop may be drawn over the game's own: not over one the game draws in depth, which is known
+-- from the frame after the game first draws it.
+local function over_games(look, drop, body): boolean
+	local effects = look:shows("effects_3d")
+	local games = look.games[drop]
+	if games == nil or games.effects ~= effects then
+		look.games[drop] = { effects = effects, in_depth = false }
+		return not effects
+	end
+	if effects and not games.in_depth then
+		local x, y = body.x + body.width / 2, body.y + body.height / 2
+		for _, at in look.in_depth_before do
+			if at.x == x and at.y == y then
+				games.in_depth = true
+			end
+		end
+	end
+	return not games.in_depth
+end
+
+-- The colour of the outline about a drop's picture, as the drop shows it: its most vivid colour, turned toward white.
+local function pale_of(look, seen): Colour
+	local picture = seen:picture()
+	local pale = look.pale[picture]
+	if pale == nil then
+		local own = numbers.most_coloured(seen:pixels())
+		pale = {
+			red = own.red + (WHITE.red - own.red) * 0.6, green = own.green + (WHITE.green - own.green) * 0.6,
+			blue = own.blue + (WHITE.blue - own.blue) * 0.6,
+		}
+		look.pale[picture] = pale
+	end
+	return pale
+end
+
+-- Up and back down over a share from 0 to 1, eased.
+local function rise(share: number): number
+	local s = if share < 0.5 then share * 2 else 2 - share * 2
+	return s * s * (3 - 2 * s)
+end
+
+-- A drop lying: drawn as the game draws it, but on the updates it blinks out, and where it flashes as it last showed not flashing;
+-- its picture kept while it shows one not flashing; and over it its glow, and once it has formed its outline and its light touch.
+function Drops.draw_pickup(self, drop)
+	begin(self)
+	if blinked_out(self, drop:updates_left()) then
+		return
+	end
+	-- Forming, it shows faintly beneath its pieces, and settles to full; formed, it is the game's.
+	local formed = self.forming[drop]
+	local faint = if formed ~= nil then forming.faint(self, formed) else nil
+	local at = drop:picture_rect()
+	local body = drop:body()
+	local flashes = drop:flashes()
+	-- The picture as the drop shows it: a missile's is the one fired, turned to point up, and its own path is that of one flying.
+	local seen = drop:picture_seen()
+	if at ~= nil and seen ~= nil and not flashes then
+		self.lying[place_of(body)] = { picture = seen:picture(), x = at.x, y = at.y, pale = pale_of(self, seen) }
+	end
+	-- One that has flashed since it was left is shown so until it stops.
+	local lying: Lying? = self.lying[place_of(body)]
+	local over = true
+	if faint ~= nil then
+		if lying ~= nil then
+			local pen = self:pen("drop")
+			pen:tint(1, 1, 1, faint)
+			pen:picture(lying.picture, lying.x, lying.y)
+		end
+	else
+		self.forming[drop] = nil
+		if flashes and lying ~= nil then
+			local pen = self:pen("drop")
+			pen:tint(1, 1, 1)
+			pen:picture(lying.picture, lying.x, lying.y)
+		else
+			self:draw_base()
+			over = over_games(self, drop, body)
+		end
+	end
+	if lying == nil or not over then
+		return
+	end
+	if faint == nil then
+		local pen = self:pen("lying")
+		pen:tint(lying.pale.red, lying.pale.green, lying.pale.blue)
+		pen:picture(lying.picture, lying.x, lying.y)
+	end
+	if self:shows("lighting") then
+		local glow = self:pen("glow")
+		glow:tint(1, 1, 1, if faint ~= nil then faint else 1)
+		glow:picture(lying.picture, lying.x, lying.y)
+	end
+end
+
+-- A drop is gone, taken or run out: drawn going from its picture as it last showed, where it showed none it is not.
+local function goes(look, drop, taken: boolean)
+	begin(look)
+	local place = place_of(drop.body)
+	-- Gone before it formed, its pieces go with it.
+	for _, made in look.formings do
+		if made.place == place then
+			made.stopped = true
+		end
+	end
+	local lying: Lying? = look.lying[place]
+	if lying == nil then
+		return
+	end
+	look.lying[place] = nil
+	table.insert(look.going, { picture = lying.picture, x = lying.x, y = lying.y, began = look:updates(), taken = taken, seed = look:random_below(256) })
+end
+
+function Drops.on_drop_taken(self, x, y, drop)
+	goes(self, drop, true)
+end
+
+function Drops.on_drop_ran_out(self, x, y, drop)
+	goes(self, drop, false)
+end
+
+-- A frame begins: each drop going is drawn so many updates after it went, its picture where it lay, its tint saying how many
+-- updates in 255ths, whether it was taken, and its chance in 255ths; one done is let go of. What was taken is drawn into
+-- where she stands now. Every drop's outline breathes and its touch comes with the look clock; with SOFT FLASHES the outline holds
+-- still at its middle and no touch comes.
+function Drops.draw(self)
+	begin(self)
+	self.in_depth_before, self.in_depth_now = self.in_depth_now, {}
+	local lying = self:pen("lying")
+	local at = self:updates() % TOUCH_EVERY
+	local steady = self:shows("soft_flashes")
+	lying:set("outline", if steady then (OUTLINE_LEAST + OUTLINE_MOST) / 2 else OUTLINE_LEAST + (OUTLINE_MOST - OUTLINE_LEAST) * rise(at / TOUCH_EVERY))
+	lying:set("touch", if steady or at >= TOUCH_FOR then 0 else rise(at / TOUCH_FOR) * TOUCH_WHITE)
+	local pen = self:pen("leaving")
+	local x, y = self:room():player():position()
+	pen:set("taker", math.floor(x), math.floor(y))
+	local going = {}
+	for _, drop: Going in self.going do
+		local age = self:updates() - drop.began
+		if age <= (if drop.taken then DRAWN_IN else LIFTED) then
+			pen:tint(age / 255, if drop.taken then 1 else 0, drop.seed / 255, 1)
+			pen:picture(drop.picture, drop.x, drop.y)
+			table.insert(going, drop)
+		end
+	end
+	self.going = going
+	local formings = {}
+	for _, made in self.formings do
+		if not made.stopped and forming.draw(self, made) then
+			table.insert(formings, made)
+		end
+	end
+	self.formings = formings
+end
+
+return Drops

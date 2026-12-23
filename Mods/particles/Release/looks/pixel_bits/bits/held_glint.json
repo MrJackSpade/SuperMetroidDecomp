@@ -1,0 +1,11 @@
+// A white point of light on Mother Brain's glass, for the one update it shows: a shard's end turned square to the light, or a
+// sparkle's heart. It gives its own light, and passes over what it meets.
+{
+  "palette": [[1.0, 1.0, 1.0, 1.0]],
+  "cooling": 2,
+  "step": 1,
+  "size": 1,
+  "depth": "blasts",
+  "drag": 1,
+  "lit": false
+}

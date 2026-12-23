@@ -17,6 +17,8 @@ public abstract partial class ScreenControl : Control
     /// The intents pressed, for the update, by the pointer pressed at <paramref name="at"/>, in this control's own
     /// coordinates.
     /// </summary>
+    /// <param name="at">Where the pointer was pressed, from the control's own corner; it may be outside the control.</param>
+    /// <returns>The intents; none where the control is not pressed there.</returns>
     public abstract IReadOnlySet<GameAction> PressedBy(Vector2 at);
 }
 

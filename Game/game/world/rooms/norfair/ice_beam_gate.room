@@ -18,42 +18,36 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/norfair/ice_beam_gate_in_unheated_norfair.json"
+   "layout_file": "rooms/norfair/ice_beam_gate_in_unheated_norfair.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBusinessCenter": {
-   "kind": "door",
-   "at": [1776, 608],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/business_center.room",
-   "leads_to_exit": "ToIceBeamGate",
-   "arrival_offset": [-24, 40]
+  "ShutterHousing": {
+   "definition": "objects/growing_shutter_housing.json",
+   "at": [1008, 592]
   },
-  "ToCrumbleShaft": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/crumble_shaft.room",
-   "leads_to_exit": "ToIceBeamGate",
-   "arrival_offset": [40, 40]
+  "ShutterHousing2": {
+   "definition": "objects/growing_shutter_housing.json",
+   "at": [1520, 592]
   },
-  "ToIceBeamAcid": {
-   "kind": "door",
-   "at": [768, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/ice_beam_acid.room",
-   "leads_to_exit": "ToIceBeamGate",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1760, 608],
+   "doorway_of": "ToBusinessCenter"
   },
-  "ToIceBeamTutorial": {
-   "kind": "door",
-   "at": [768, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/ice_beam_tutorial.room",
-   "leads_to_exit": "ToIceBeamGate",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToCrumbleShaft"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [800, 96],
+   "doorway_of": "ToIceBeamTutorial"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [800, 608],
+   "doorway_of": "ToIceBeamAcid"
   },
   "GrowingShutter": {
    "definition": "enemies/shutter_growing.json",
@@ -113,25 +107,54 @@
    "crawl_speed": 1,
    "always_active": true
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [784, 96],
-   "closes_behind_entry": "ToIceBeamTutorial"
+  "DoorToIceBeamTutorial": {
+   "kind": "standard_door",
+   "at": [768, 96],
+   "way_out": "ToIceBeamTutorial",
+   "leads_to_room": "rooms/norfair/ice_beam_tutorial.room",
+   "leads_to_exit": "ToIceBeamGate",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [784, 608],
-   "closes_behind_entry": "ToIceBeamAcid"
+  "DoorToIceBeamAcid": {
+   "kind": "standard_door",
+   "at": [768, 608],
+   "way_out": "ToIceBeamAcid",
+   "leads_to_room": "rooms/norfair/ice_beam_acid.room",
+   "leads_to_exit": "ToIceBeamGate",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1760, 608],
-   "closes_behind_entry": "ToBusinessCenter"
+  "DoorToBusinessCenter": {
+   "kind": "standard_door",
+   "at": [1776, 608],
+   "facing": "left",
+   "way_out": "ToBusinessCenter",
+   "leads_to_room": "rooms/norfair/business_center.room",
+   "leads_to_exit": "ToIceBeamGate",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap4": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 864],
-   "closes_behind_entry": "ToCrumbleShaft"
+  "DoorToCrumbleShaft": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToCrumbleShaft",
+   "leads_to_room": "rooms/norfair/crumble_shaft.room",
+   "leads_to_exit": "ToIceBeamGate",
+   "parts": {
+    "BlueCap4": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"

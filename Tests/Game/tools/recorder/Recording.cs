@@ -30,18 +30,31 @@ public sealed class Recording
     /// <summary>Sound frames each update is: the mix rate's share of a sixtieth of a second, a whole number.</summary>
     private const int SoundFramesPerUpdate = MixedSoundOutput.SampleRate / FramesPerSecond;
 
+    /// <summary>The viewport whose frames are recorded.</summary>
     private readonly Viewport _viewport;
+    /// <summary>The width and height every frame must have, in pixels.</summary>
     private readonly Vector2I _size;
+    /// <summary>What each frame is handed to, in this order, one at least.</summary>
     private readonly IReadOnlyList<IFrameSink> _sinks;
+    /// <summary>
+    /// The frames read back and waiting for the writer: where each lies and the reader's buffer it is in. Full, it holds the game
+    /// back; closed, no frame is to come.
+    /// </summary>
     private readonly BlockingCollection<(nint Frame, int Buffer)> _frames = new(FramesAhead);
+    /// <summary>The thread that hands the frames to the sinks (<see cref="Write"/>).</summary>
     private readonly System.Threading.Thread _writer;
 
     /// <summary>The WAV file the sound is written to; null where the sound is mixed and not kept.</summary>
     private readonly FileStream? _sound;
+    /// <summary>Room for the sound of one update, its samples left and right by turns.</summary>
     private readonly short[] _update = new short[SoundFramesPerUpdate * 2];
+    /// <summary>The same samples as the WAV file holds them, the low byte first.</summary>
     private readonly byte[] _updateBytes = new byte[SoundFramesPerUpdate * 4];
+    /// <summary>What stopped the writer, for the game's thread to throw; null while nothing has.</summary>
     private Exception? _writeFailed;
+    /// <summary>The frames drawn and asked for, some perhaps not yet read back.</summary>
     private long _framesRecorded;
+    /// <summary>The updates whose sound has been mixed, which at the end must be as many as the frames.</summary>
     private long _updatesRecorded;
 
     /// <summary>Godot's own measure of the time spent drawing the frames, on the processor and on the graphics card, in milliseconds.</summary>
@@ -68,6 +81,10 @@ public sealed class Recording
     /// sixteen-bit stereo, or mixed and not kept where it is null.
     /// </summary>
     /// <exception cref="ArgumentException">No sink is given.</exception>
+    /// <param name="viewport">What is recorded, drawn by Godot with native OpenGL.</param>
+    /// <param name="size">Its width and height in pixels.</param>
+    /// <param name="sinks">Where the frames go, each finished as the recording is.</param>
+    /// <param name="sound">The path of the WAV file; one already there is written over.</param>
     public Recording(Viewport viewport, Vector2I size, IReadOnlyList<IFrameSink> sinks, string? sound)
     {
         ArgumentNullException.ThrowIfNull(viewport);
@@ -99,6 +116,7 @@ public sealed class Recording
     public MixedSoundOutput Sound { get; }
 
     /// <summary>Runs one update of the game, <paramref name="update"/>, timed as the game's share of the recording.</summary>
+    /// <param name="update">Plays the update, its sounds asked for but not yet mixed.</param>
     public void Update(Action update)
     {
         ArgumentNullException.ThrowIfNull(update);
@@ -133,7 +151,7 @@ public sealed class Recording
         {
             Image first = _viewport.GetTexture().GetImage();
             if (first.GetSize() != _size)
-                throw new InvalidDataException($"The window drew a frame of {first.GetSize()}, not the recording's {_size}; is the screen too small for it?");
+                throw new InvalidDataException($"The window drew a frame of {first.GetSize()}, not the recording's {_size}");
             if (first.GetFormat() != Image.Format.Rgba8)
                 first.Convert(Image.Format.Rgba8);
             _firstAsGodotReadsIt = first.GetData();
@@ -149,6 +167,7 @@ public sealed class Recording
 
     /// <summary>Hands a frame read back to the sinks, waiting while they are that far behind.</summary>
     /// <exception cref="InvalidDataException">The first frame read back is not what Godot reads back for it.</exception>
+    /// <param name="frame">Where the frame lies, and the number of the reader's buffer it is in.</param>
     private void Hand((nint Frame, int Buffer) frame)
     {
         if (_firstAsGodotReadsIt is { } godots)
@@ -230,6 +249,7 @@ public sealed class Recording
     }
 
     /// <summary>Writes the WAV header of the sound recorded, now that its length is known, and closes the file.</summary>
+    /// <param name="sound">The WAV file, its first 44 bytes kept empty for the header.</param>
     private void WriteSoundHeader(FileStream sound)
     {
         long dataBytes = _updatesRecorded * SoundFramesPerUpdate * 4;

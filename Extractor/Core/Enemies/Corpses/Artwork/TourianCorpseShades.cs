@@ -25,5 +25,6 @@ internal static partial class TourianCorpseShades
     /// The shade the victim shows at drain stage <paramref name="stage"/> (#2369): one of six draining steps, then the
     /// corpse's paint.
     /// </summary>
+    /// <param name="stage">A stage past latching on; untouched or latched on, it has no draining shade and this throws.</param>
     internal static PictureShade SidehopperDrain(SidehopperDrainStage stage) => new(SidehopperDrainEffect, stage.ShadeStep);
 }

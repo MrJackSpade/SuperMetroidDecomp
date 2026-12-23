@@ -19,21 +19,15 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/crumble_shaft_in_heated_norfair.json"
   },
-  "ToCrocomireSpeedway": {
-   "kind": "door",
-   "at": [240, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/crocomire_speedway.room",
-   "leads_to_exit": "ToCrumbleShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToIceBeamGate"
   },
-  "ToIceBeamGate": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/ice_beam_gate.room",
-   "leads_to_exit": "ToCrumbleShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 864],
+   "doorway_of": "ToCrocomireSpeedway"
   },
   "Sova": {
    "definition": "enemies/sova.json",
@@ -72,55 +66,39 @@
    "at": [24, 136],
    "remembered_as": "crumble_shaft_shot_block_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToIceBeamGate"
+  "DoorToIceBeamGate": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToIceBeamGate",
+   "leads_to_room": "rooms/norfair/ice_beam_gate.room",
+   "leads_to_exit": "ToCrumbleShaft",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 864],
-   "closes_behind_entry": "ToCrocomireSpeedway"
+  "DoorToCrocomireSpeedway": {
+   "kind": "standard_door",
+   "at": [240, 864],
+   "facing": "left",
+   "way_out": "ToCrocomireSpeedway",
+   "leads_to_room": "rooms/norfair/crocomire_speedway.room",
+   "leads_to_exit": "ToCrumbleShaft",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
    "kind": "liquid",
    "type_file": "liquids/lava.json",
    "lies_below_room": true
   },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer"
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase"
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow"
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow"
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow"
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"]
+  "RoomHeat": {
+   "kind": "room_heat"
   },
   "Backdrop": {
    "kind": "backdrop",

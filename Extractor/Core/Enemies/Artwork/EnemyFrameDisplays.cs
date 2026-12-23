@@ -23,6 +23,9 @@ public sealed partial class EnemyFrameDisplays
     /// Every binding displays an extracted frame (#1627): the assets are complete, so no frame falls back to
     /// displaying itself in place of the frame its binding names.
     /// </summary>
+    /// <param name="frames">Every extracted frame, with a picture or without.</param>
+    /// <param name="pictured">Those of them that an enemy sheet has a picture for.</param>
+    /// <param name="displayFrames">The frame displayed, by the frame an enemy shows; a frame bound to none is left out.</param>
     /// <exception cref="InvalidDataException">A binding names a frame the assets do not hold.</exception>
     internal EnemyFrameDisplays(HashSet<EnemyFrameId> frames, HashSet<EnemyFrameId> pictured,
         Dictionary<EnemyFrameId, EnemyFrameId> displayFrames)

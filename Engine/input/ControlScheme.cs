@@ -1,6 +1,10 @@
 namespace Engine.Input;
 
 /// <summary>What one input of a control scheme is doing in an update: whether it is held, whether it was newly pressed, and, for a stick, how far it is pulled each way as a share of its reach, from -1 to 1, right and down being more.</summary>
+/// <param name="Held">Whether it is held.</param>
+/// <param name="Pressed">Whether it went down since the update before, even if it has been let go again.</param>
+/// <param name="X">How far a stick is pulled across, from -1, all the way left, to 1; 0 for what is no stick.</param>
+/// <param name="Y">How far a stick is pulled down, from -1, all the way up, to 1; 0 for what is no stick.</param>
 public readonly record struct InputState(bool Held, bool Pressed, float X = 0, float Y = 0);
 
 /// <summary>
@@ -18,9 +22,11 @@ public readonly record struct InputState(bool Held, bool Pressed, float X = 0, f
 public sealed record SchemeInput(string Name, string Words, IReadOnlyList<string> Buttons, bool Fixed = false);
 
 /// <summary>What each input of a control scheme is doing in an update, by name: one nothing was read for does nothing.</summary>
+/// <param name="states">What each input read is doing, by its name.</param>
 public sealed class SchemeInputs(IReadOnlyDictionary<string, InputState> states)
 {
     /// <summary>What the input named <paramref name="name"/> is doing.</summary>
+    /// <param name="name">The input's name, as the scheme names it (<see cref="SchemeInput.Name"/>).</param>
     public InputState this[string name] => states.GetValueOrDefault(name);
 }
 
@@ -30,6 +36,7 @@ public sealed class SchemeInputs(IReadOnlyDictionary<string, InputState> states)
 /// </summary>
 public sealed class SchemeIntents
 {
+    /// <summary>The intents held, those newly pressed, and every one answered, as they have been given so far.</summary>
     private readonly HashSet<GameAction> _held = [], _pressed = [], _answered = [];
 
     /// <summary>The intents held.</summary>
@@ -42,6 +49,8 @@ public sealed class SchemeIntents
     public IReadOnlySet<GameAction> Answered => _answered;
 
     /// <summary>Answers <paramref name="intent"/> as <paramref name="state"/> has it. Answered more than once, it is held where any answer holds it.</summary>
+    /// <param name="intent">What the player means to do, counted as answered from now on even where it is not held.</param>
+    /// <param name="state">Whether it is held and whether it is newly pressed; how far a stick is pulled is not read.</param>
     public void Give(GameAction intent, InputState state)
     {
         _answered.Add(intent);
@@ -75,7 +84,16 @@ public abstract class ControlScheme
     /// </summary>
     public virtual bool IsOnGameControls => false;
 
+    /// <summary>
+    /// The name the buttons of its input <paramref name="input"/> are kept under among those the options have always kept
+    /// (<see cref="Core.Options.Bindings"/>), for a scheme that is on them (<see cref="IsOnGameControls"/>): the input's
+    /// own, unless the scheme keeps its inputs' buttons under other names.
+    /// </summary>
+    /// <param name="input">The input's name.</param>
+    public virtual string SharedNameOf(string input) => input;
+
     /// <summary>Whether it has an input named <paramref name="name"/>.</summary>
+    /// <param name="name">The input's name.</param>
     public bool Has(string name) => Inputs.Any(input => input.Name == name);
 
     /// <summary>
@@ -83,6 +101,9 @@ public abstract class ControlScheme
     /// and the player's <paramref name="situation"/> as the update's input is read. Called once an update while the scheme
     /// is in use.
     /// </summary>
+    /// <param name="inputs">What each of the scheme's inputs is doing.</param>
+    /// <param name="situation">How the player stands; <see cref="SchemeSituation.None"/> with no player.</param>
+    /// <param name="intents">What the scheme answers into (<see cref="SchemeIntents.Give"/>).</param>
     public abstract void Step(SchemeInputs inputs, SchemeSituation situation, SchemeIntents intents);
 
     /// <summary>
@@ -91,10 +112,15 @@ public abstract class ControlScheme
     /// the player's configuration, settled into what the player is to do. Asked once each played update, of the scheme
     /// play is in. A scheme each of whose intents is a command gives them as they are.
     /// </summary>
+    /// <param name="intents">The update's intents.</param>
+    /// <param name="situation">How the player stands as their update begins.</param>
+    /// <returns>The commands; <paramref name="intents"/> itself unless the scheme says otherwise.</returns>
     public virtual GameInput Settle(GameInput intents, SchemeSituation situation) => intents;
 }
 
 /// <summary>A scheme each of whose inputs is the intent of its own name, as the menus' controls are.</summary>
+/// <param name="name">The scheme's name.</param>
+/// <param name="inputs">Its inputs, each named for the intent it is, in the order the player is shown them.</param>
 public sealed class DirectScheme(string name, IReadOnlyList<SchemeInput> inputs) : ControlScheme
 {
     /// <inheritdoc/>

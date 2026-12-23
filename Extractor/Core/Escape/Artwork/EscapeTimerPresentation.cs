@@ -9,6 +9,8 @@ public sealed partial class EscapeTimerPresentation
     internal readonly Dictionary<EscapeTimerAnchor, Offset16<ScreenPixels>> anchors;
 
     /// <summary>Holds every extracted anchor and the digit spacing the extractor validated.</summary>
+    /// <param name="anchors">Screen pixels from the timer's origin, one for every anchor; kept without copying.</param>
+    /// <param name="digitSpacing">Pixels from a pair's tens digit to its ones digit, not checked here.</param>
     /// <exception cref="InvalidDataException">An anchor has no extracted offset.</exception>
     internal EscapeTimerPresentation(Dictionary<EscapeTimerAnchor, Offset16<ScreenPixels>> anchors, int digitSpacing)
     {

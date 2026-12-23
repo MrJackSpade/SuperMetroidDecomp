@@ -18,6 +18,7 @@ public sealed class LauncherSettingsChecks
     /// <summary>The options file's layer the launcher writes into.</summary>
     private const string Layer = "Settings/";
 
+    /// <summary>Each setting the launcher lists has the default the game has, and each of its choices sets that same setting to a value the game reads back unchanged.</summary>
     [Check]
     public void EverySettingTheLauncherShowsIsOneOfTheGamesWithItsChoicesAndDefault()
     {
@@ -37,6 +38,7 @@ public sealed class LauncherSettingsChecks
         }
     }
 
+    /// <summary>An options file with nothing but a resolution, full screen and a darkness, all written as text as the launcher does, gives the game those settings.</summary>
     [Check]
     public void AnOptionsFileWrittenAsTheLauncherWritesItIsReadByTheGame()
     {
@@ -69,6 +71,8 @@ public sealed class LauncherSettingsChecks
     /// The one key a setting's values name and the value given it, which is text in the options file: the launcher reads
     /// the value as JSON, so it is written quoted.
     /// </summary>
+    /// <param name="values">The object of the launcher's file, of one key; more, or a key outside the settings, fails the check.</param>
+    /// <returns>The setting's path within the options file's settings, its group and its name with a colon between, and the value's text.</returns>
     private static (string Path, string Value) Default(JsonElement values)
     {
         JsonProperty only = values.EnumerateObject().Single();
@@ -79,6 +83,9 @@ public sealed class LauncherSettingsChecks
     }
 
     /// <summary>The setting at <paramref name="path"/>, a group and a setting of it, as the game reads it from <paramref name="kept"/>, written as text.</summary>
+    /// <param name="path">The group's name and the setting's, with a colon between.</param>
+    /// <param name="kept">The settings the player has set, by their paths, as text; empty for the defaults.</param>
+    /// <returns>"true" or "false" for a switch, a number's figures, a choice's name, and nothing for a setting with no value.</returns>
     private static string ReadAs(string path, Dictionary<string, string> kept)
     {
         var configuration = new ConfigurationRoot(kept, SettingNames.Now);
@@ -87,7 +94,7 @@ public sealed class LauncherSettingsChecks
         object group = parts[0] switch
         {
             nameof(DisplaySettings) => configuration.Get<DisplaySettings>(),
-            nameof(AudioSettings) => configuration.Get<AudioSettings>(),
+            nameof(Engine.Settings.AudioSettings) => configuration.Get<Engine.Settings.AudioSettings>(),
             nameof(ControlSettings) => configuration.Get<ControlSettings>(),
             nameof(PlaySettings) => configuration.Get<PlaySettings>(),
             nameof(TextSettings) => configuration.Get<TextSettings>(),

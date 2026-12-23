@@ -26,6 +26,7 @@ public sealed partial class RoomFxBlendInks
     }
 
     /// <summary>The inks <paramref name="selection"/> loads: its three colours, or the cleared black of no blend.</summary>
+    /// <param name="selection">The blend an effect record names; one that is neither held nor none throws.</param>
     internal IReadOnlyList<RgbColor> Inks(RoomEffectTint selection) => selection == RoomEffectTint.None
         ? [RgbColor.Black]
         : inks.TryGetValue(selection, out RgbColor[]? colours)

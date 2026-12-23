@@ -189,6 +189,8 @@ public enum EnemySound
     ShotCoven,
     /// <summary>The Baby Metroid's remorse.</summary>
     BabyMetroidRemorse,
+    /// <summary>A Stoke hit; nothing of the game's own rooms plays it, as none places a Stoke (#5472).</summary>
+    ShotStoke,
     /// <summary>A Beetom hit.</summary>
     ShotBeetom,
     /// <summary>A suit acquired: the Varia or Gravity Suit's transformation.</summary>

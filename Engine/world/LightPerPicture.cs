@@ -15,13 +15,17 @@ namespace Engine.World;
 /// <param name="make">Makes a light, set as every one of them is, before it is handed its picture.</param>
 public sealed class LightPerPicture(Node holder, Func<PointLight2D> make)
 {
+    /// <summary>The light of each picture given so far, kept as long as this is.</summary>
     private readonly Dictionary<Texture2D, PointLight2D> _lights = [];
+
+    /// <summary>The light last asked for, the only one that may be on; null before the first.</summary>
     private PointLight2D? _on;
 
     /// <summary>
     /// The light of <paramref name="picture"/>, made the first time, with the light shown before it turned off: the
     /// caller sets it (where it stands, its colour, whether it is on).
     /// </summary>
+    /// <param name="picture">The picture the light is shaped as; the same picture always gives the same light.</param>
     public PointLight2D Of(Texture2D picture)
     {
         ArgumentNullException.ThrowIfNull(picture);

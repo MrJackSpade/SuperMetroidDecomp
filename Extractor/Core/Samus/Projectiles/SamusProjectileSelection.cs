@@ -10,6 +10,8 @@ internal static partial class SamusProjectileSelection
     /// The kind a shot of <paramref name="beams"/> is, charged when <paramref name="charged"/>. Each Spazer and Plasma
     /// combination fires the kind <see cref="UnauthoredBeamShots{TBeams, TProjectile}"/> gives it.
     /// </summary>
+    /// <param name="beams">The beams equipped, Spazer and Plasma together among them.</param>
+    /// <param name="charged">Whether the shot was released from a full charge.</param>
     internal static SamusProjectileKind BeamShot(SamusBeamCombination beams, bool charged) => beams.CanBeEquipped
         ? (charged ? ChargedShots : UnchargedShots)[beams]
         : UnauthoredShots.Shot(beams, charged);
@@ -24,30 +26,38 @@ internal static partial class SamusProjectileSelection
     /// Whether a shot of <paramref name="beams"/>, charged when <paramref name="charged"/>, is the Murder Beam's: the charged
     /// shot of every beam at once.
     /// </summary>
+    /// <param name="beams">The beams equipped; a single one missing makes it an ordinary shot.</param>
+    /// <param name="charged">Whether the shot was released from a full charge.</param>
     internal static bool IsMurderBeam(SamusBeamCombination beams, bool charged) => charged && beams.HoldsEveryBeam;
 
     /// <summary>The kind a fired missile is: a Super Missile when <paramref name="super"/>, else a missile.</summary>
+    /// <param name="super">Whether Super Missiles were the HUD item fired.</param>
     internal static SamusProjectileKind Missile(bool super) => super ? SamusProjectileKind.SuperMissile : SamusProjectileKind.Missile;
 
     /// <summary>The kind a placed bomb of <paramref name="kind"/> is.</summary>
+    /// <param name="kind">Which bomb she laid.</param>
     internal static SamusProjectileKind Bomb(SamusBombKind kind) => Bombs[kind];
 
     /// <summary>
     /// The kind of the particles of the special attack <paramref name="beams"/> fires, or null for a combination whose attack
     /// has no particles of its own.
     /// </summary>
+    /// <param name="beams">The beams equipped as the attack is made, a combination that can be equipped.</param>
     /// <exception cref="InvalidOperationException">The combination pairs Spazer with Plasma, which fires no special attack.</exception>
     internal static SamusProjectileKind? SpecialAttack(SamusBeamCombination beams) =>
         !beams.CanBeEquipped ? throw new InvalidOperationException($"{beams} fires no special attack.")
             : SpecialAttacks.TryGetValue(beams, out SamusProjectileKind kind) ? kind : null;
 
     /// <summary>The kind of the particles of the special attack <paramref name="beams"/> fires, a combination whose attack has its own.</summary>
+    /// <param name="beams">The beams equipped; a combination with no particles of its own throws.</param>
     internal static SamusProjectileKind SpecialAttackParticles(SamusBeamCombination beams) => SpecialAttacks[beams];
 
     /// <summary>The kind <paramref name="echo"/> is.</summary>
+    /// <param name="echo">Which of the echoes that hit as projectiles it is.</param>
     internal static SamusProjectileKind Echo(SamusBeamEcho echo) => Echoes[echo];
 
     /// <summary>Returns <paramref name="shots"/> once it names a kind for every combination Samus can equip.</summary>
+    /// <param name="shots">The kind each combination fires, for charged shots or for uncharged ones.</param>
     /// <exception cref="InvalidDataException">An equippable combination has no kind.</exception>
     private static IReadOnlyDictionary<SamusBeamCombination, SamusProjectileKind> EveryEquippable(
         IReadOnlyDictionary<SamusBeamCombination, SamusProjectileKind> shots)

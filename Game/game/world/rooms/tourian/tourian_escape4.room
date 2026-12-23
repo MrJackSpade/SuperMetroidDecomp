@@ -17,22 +17,15 @@
    "kind": "terrain",
    "layout_file": "rooms/tourian/tourian_escape4_in_tourian.json"
   },
-  "ToClimb": {
-   "kind": "door",
-   "at": [752, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/climb.room",
-   "leads_to_exit": "ToTourianEscape4",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 352],
+   "doorway_of": "ToClimb"
   },
-  "ToTourianEscape3": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/tourian_escape3.room",
-   "leads_to_exit": "ToTourianEscape4",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToTourianEscape3"
   },
   "PirateSilverWall": {
    "definition": "enemies/wall_pirate_silver.json",
@@ -102,30 +95,44 @@
    "at": [632, 1104],
    "patrol_reach": 16
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 864],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToTourianEscape3"
+  "DoorToTourianEscape3": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToTourianEscape3",
+   "leads_to_room": "rooms/tourian/tourian_escape3.room",
+   "leads_to_exit": "ToTourianEscape4",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "any": []
+     }
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 352],
-   "closes_behind_entry": "ToClimb"
+  "DoorToClimb": {
+   "kind": "standard_door",
+   "at": [752, 352],
+   "facing": "left",
+   "way_out": "ToClimb",
+   "leads_to_room": "rooms/crateria/climb.room",
+   "leads_to_exit": "ToTourianEscape4",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "silent",
    "type_file": "liquids/acid.json",
    "low_surface": 1504,
    "high_surface": 16,
    "move_speed": 0.40625,
    "move_delay": 16
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
   },
   "TourianBackgroundRedFlashing": {
    "kind": "colour_effect",
@@ -155,14 +162,6 @@
    "target": "Liquid",
    "what": "rise",
    "meets_middle": true
-  },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "silent": true,
-   "starts_when": {
-    "all": []
-   }
   },
   "Backdrop": {
    "kind": "backdrop",

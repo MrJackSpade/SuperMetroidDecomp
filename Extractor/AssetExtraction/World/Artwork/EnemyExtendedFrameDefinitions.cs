@@ -22,6 +22,7 @@ internal static partial class EnemyExtendedFrameDefinitions
     /// <summary>OAM component bound for ordinary extended frames outside Crocomire's skeleton.</summary>
     internal const int MaximumComponents = 8;
     /// <summary><paramref name="frame"/> with its document name.</summary>
+    /// <param name="frame">The frame's identity, for which the name table must have an entry.</param>
     private static EnemyFrameName Named(EnemyFrameId frame) => new(frame, EnemyFrameNameDefinitions.Names[frame]);
 
     /// <summary>$10: the high byte of Ceres steam's spritemap headers, cartridge drawing metadata after the component count (#1415).</summary>

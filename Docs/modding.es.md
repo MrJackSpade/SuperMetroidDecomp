@@ -3,7 +3,7 @@
 [English](modding.md) · **Español**
 
 Un mod es una carpeta de archivos que el juego coloca sobre sus propios recursos. Puede cambiar las imágenes, la música,
-los sonidos, los textos y los filtros del juego, y los valores de los que está hecha su jugabilidad; y puede añadir enemigos,
+los sonidos, los textos, las fuentes y los filtros del juego, y los valores de los que está hecha su jugabilidad; y puede añadir enemigos,
 objetos, salas, reglas y código, de lo que trata [Añadir cosas al juego](modding-new-things.es.md). Esta guía es para
 crear y publicar mods. Para buscarlos, instalarlos y activarlos, consulta [Mods](mods.es.md).
 
@@ -11,15 +11,15 @@ crear y publicar mods. Para buscarlos, instalarlos y activarlos, consulta [Mods]
 
 Los recursos del juego son todos los archivos que lee. Se crean a partir de tu ROM la primera vez que el juego arranca,
 y se guardan en una carpeta llamada `assets`: junto al ejecutable del juego en Windows y Linux, y en la carpeta propia
-del juego en el almacenamiento del dispositivo en Android. Son JSON, PNG y OGG sencillos, hechos para leerlos y
-cambiarlos.
+del juego en el almacenamiento del dispositivo en Android. Son JSON, PNG, OGG y fuentes TrueType sencillos, hechos para
+leerlos y cambiarlos.
 
 Un mod da archivos en las mismas rutas que los recursos. Para saber qué cambiar, busca en `assets` el archivo que lo
 contiene. Los formatos de los archivos de datos se describen en [los formatos de los recursos](../godot/engine/content/asset-formats.md).
 
 ## Cómo se colocan los archivos de un mod sobre los del juego
 
-- **Un archivo** (una imagen, un sonido, una pieza de música) se lee entero del primer mod que lo tiene.
+- **Un archivo** (una imagen, un sonido, una pieza de música, una fuente) se lee entero del primer mod que lo tiene.
 - **Un archivo de datos** (`.json`) se lee valor por valor. Da solo los valores que cambias: cada valor viene del primer
   mod cuya copia del archivo lo da, y un valor que ningún mod da viene del propio juego. Un objeto se coloca clave por
   clave por profundo que esté, así que un mod cambia un valor dentro de él y deja el resto.
@@ -54,6 +54,71 @@ ejes cambiados) y su tamaño en píxeles del juego. Un mod cambia imágenes de u
   anteriores, dentro del `size` del nombre. Así un mod dibuja una imagen que el juego no tiene a partir de las del
   juego. El mod más alto que da a un
   nombre un `id` o `parts` dice cuál de los dos tiene.
+
+Varias cosas pueden mostrar la imagen de un mismo nombre, y cambiarla las cambia todas: una Power Bomb que espera a ser
+recogida muestra las imágenes de una que Samus ha puesto (`samus/shots/shared/pictures/power_bomb_bright.png`,
+`power_bomb_dimming.png`, `power_bomb_dark.png`), salvo su destello, y la energía pequeña y la grande se dispersan en una
+misma imagen. Un misil y un supermisil que esperan a ser recogidos muestran, salvo en su destello, la imagen de uno en vuelo
+(`missile_right.png` y `super_missile_right.png`, en la misma carpeta), girada para que apunte hacia arriba: un mod que cambia
+cómo se ve un misil disparado cambia también el que se recoge, y al revés. De esa imagen, el que se recoge muestra los 16 por 8
+píxeles alrededor del misil que da su línea de tiempo (`from`). Para que solo una de estas cosas se vea distinta, un mod da a
+su línea de tiempo (`pickups/power_bomb_timeline.json`, `pickups/missile_timeline.json`) imágenes de otros nombres.
+
+### Fuentes
+
+Una **tipografía** es un juego de letras tal como se muestra: un archivo de datos que nombra un archivo de fuente y dice el
+tamaño y los colores con que se dibujan sus letras. Esta es `menus/lettering/large_0.json`, las letras grandes de la
+selección de partida:
+
+```json
+{
+  "font": "menus/lettering/large_0.ttf",
+  "size": 16,
+  "colours": ["ffffff", "29398c"],
+  "cell": { "width": 8, "height": 16 }
+}
+```
+
+Un mod cambia las letras de una de dos maneras:
+
+- **Por el archivo de fuente:** una fuente TrueType u OpenType en la misma ruta que la del juego, aquí
+  `menus/lettering/large_0.ttf`, se dibuja en su lugar, con los tamaños y los colores que tiene el juego. Varias tipografías pueden
+  nombrar un mismo archivo de fuente, cada una con sus colores, y reemplazarlo las cambia todas. El archivo lleva el mismo
+  nombre que el del juego, acabado en `.ttf`, sea de cuál de las dos clases sea.
+- **Por la tipografía:** la copia del archivo de datos que da el mod nombra un archivo de fuente propio, en cualquier ruta
+  del mod, y da lo demás que deba cambiar. Así cambia solo esa tipografía:
+
+```json
+// menus/lettering/large_0.json
+{ "font": "fonts/my_letters.otf", "size": 16, "colours": ["ffffff", "8c2929"] }
+```
+
+Lo que dice el archivo de datos:
+
+- **font**: el archivo de fuente, por su ruta.
+- **size**: el tamaño con que se dibuja la fuente. Las letras tienen bordes duros, así que para una fuente dibujada en una
+  cuadrícula de píxeles da el tamaño con el que un píxel de su cuadrícula es uno del juego. Las del juego tienen 1024 unidades
+  por em: un píxel son 128 unidades en una que se dibuja a 8, y 64 en una que se dibuja a 16. A qué distancia bajo el
+  borde superior de una línea se apoyan sus letras lo dice el ascendente (ascent) de la propia fuente.
+- **colours**: de uno a tres, como `rrggbb`. El primero es el de las propias letras. El segundo es el de su sombra o su
+  contorno, que la fuente dibuja como su conjunto estilístico 1 (la característica OpenType `ss01`), y el tercero se dibuja como
+  su conjunto 2 (`ss02`). Una fuente sin esos conjuntos muestra sus letras solo en el primer color.
+- **cell**: el ancho y el alto de la cuadrícula en la que se colocan sus palabras.
+- **line_height**: a qué distancia están sus líneas; el alto de una celda si se omite.
+- **proportional**: `true` si cada letra es tan ancha como está dibujada. Si se omite, las palabras se colocan como si cada letra
+  midiera una celda de ancho, así que dibújalas todas de ese ancho.
+
+Da a la fuente todos los caracteres que se escriben en la tipografía, entre ellos las mayúsculas acentuadas de los idiomas que las tienen.
+Ninguna fuente del sistema suple uno que le falte: la mayoría de las pantallas que tienen que escribir ese carácter se detienen con un
+error, y el resto, entre ellos un mensaje de MODERN BANNERS y el `pen:words` de un look, deja vacío su sitio.
+
+Las letras de los botones que dibujan los mensajes también son letras: la imagen de un botón, `messages/lettering/button_a.png`, es solo
+su fondo, y el archivo de datos que está a su lado, `messages/lettering/button_a.json`, dice qué palabras lleva encima, dónde y en qué
+tipografía. Las teclas con que el visor muestra los botones (`key_a.png` y `key_a.json`) son iguales, con las letras recortadas en la
+tecla; el color de su tipografía debe seguir siendo blanco. Un botón sin ese archivo, como una flecha, es todo imagen.
+
+Las palabras de los menús que añade Rebirth, entre ellos sus opciones y la página MODS, usan fuentes que son parte del propio juego y no
+de sus recursos, y un mod no las reemplaza.
 
 ## La carpeta de un mod
 
@@ -148,6 +213,7 @@ apartado. Los archivos propios de un mod, y cada una de sus opciones, se juzgan 
 aspecto o de sonido, y sigue activa con TAS SYNC, cuando todos sus archivos son de estos tipos (el código, `.luau`, nunca lo es, salvo el de un esquema de control):
 
 - imágenes (`.png`);
+- fuentes (`.ttf`, `.otf`);
 - sonidos y música (`.ogg`), y pistas de música (`.pcm`, `.wav`);
 - la lista de capas de un sonido (`.layers.json`);
 - idiomas (`languages/`);
@@ -155,6 +221,9 @@ aspecto o de sonido, y sigue activa con TAS SYNC, cuando todos sus archivos son 
 - los colores de Samus (`samus/colours.json`);
 - los nombres de las imágenes (`pictures.json`);
 - esquemas de control (`controls/`), aunque TAS SYNC se juega con CLASSIC.
+
+El archivo de datos de una tipografía no es uno de ellos, así que para que una fuente siga activa con TAS SYNC, dala en la ruta de
+la fuente del juego ([Fuentes](#fuentes)).
 
 Un mod con cualquier otra parte muestra CHANGES PLAY entre sus detalles. Para que los jugadores conserven el aspecto de
 un mod con TAS SYNC, pon lo que cambia el juego en una opción.
@@ -272,7 +341,7 @@ La carpeta [`Mods`](../Mods) del repositorio propio del juego lleva tres:
 - **Example** hace cada cosa que un mod puede hacer, para leerlo y copiar de él: en **New Things**, una sala tras el Lugar de
   Aterrizaje con un enemigo y un objeto nuevos, todo datos; en **Rules**, decisiones y una regla, todo datos; en **Code**, un jefe en
   su arena, con sus disparos, un ascensor que lleva a Samus, un final, una forma de jugar y una página de consejos.
-- **Super Metroid Redux** está hecho de opciones, su **Physics**, su **Heavy Physics** (colocada sobre la física cuando
+- **Super Metroid Redux** da a Ridley en Ceres el triple de golpes que el juego base (`bosses/ceres_ridley.json`: `hits_to_drive_off` 300, y sus `health_bands` a 210 y 150 golpes, #5380), cada uno contado `own_play_hits_times` veces, 3 en el archivo del juego base, así que aguanta 900 en total (#5394), y por lo demás está hecho de opciones, su **Physics**, su **Heavy Physics** (colocada sobre la física cuando
   las dos están activadas), su **Classic Booster** (colocada también sobre la física: el parche opcional de Redux que
   devuelve al Speed Booster el del cartucho, su `boost_stage_step` 1 y las reglas `boost_outlasts_spin_turn` y
   `spark_costs_nothing` desactivadas), su **Weapon Cooldown**, su **Weapon Tuning**, su **One-Shot Doors**, su **Coloured Samus**, su **X-ray
@@ -280,8 +349,21 @@ La carpeta [`Mods`](../Mods) del repositorio propio del juego lleva tres:
   Page**, su **Clear Time**, su **Item Sounds**, su **Fireflea X-ray**, su **Power Bomb Reveal**, su **Missile
   Station**, su **Save Refill**, su **Skip Ceres**, su **Tourian Doors**, su **Enemy Drops**, su **Quicksand**, su
   **Spazer + Plasma** y su **Reserve Tanks**, cada una una carpeta de archivos de datos que dan solo los valores que
-  Redux cambia. One-Shot Doors da como 1 la `health` de cada tapa de puerta roja (`objects/door_cap_red_<lado>.json`),
-  así que un misil la abre. Weapon Tuning da las mechas y los lanzamientos de su bomb spread y, desde la versión
+  Redux cambia. Physics, desde la versión 2.1.0 del juego, responde que sí a la decisión
+  `body_attack_breaks_bomb_blocks` (`decisions.json`): un bloque de bomba se rompe con su cuerpo siempre que este sea un
+  ataque del speed booster, del shinespark o del screw attack, el screw attack de un salto de pared incluido, como el de
+  Redux ($84:CE83); el del cartucho se rompe solo con el screw attack de un salto giratorio, un shinespark o la cuenta
+  completa del speed booster, así que el screw attack de un salto de pared se detiene en él. Con ella, un impulso a
+  cuenta completa cuyo movimiento no avanza la carrera, de pie o cayendo, no rompe ninguno. También responde que sí a
+  `spit_bursts_with_its_eye`: el escupitajo de una puerta ojo revienta cuando su ojo es destruido, como lo tiene el
+  arreglo de Redux ($86:B704); el del cartucho sigue volando hasta dar con el terreno, porque su rutina escribe el
+  reventón en el lugar de otro disparo ($86:B6B9). Y responde que sí a `speed_glow_kept_to_its_colours`: al dejar en el
+  aire el giro de un screw attack a impulso completo, el brillo de su speed booster sigue desde el lugar que el brillo del
+  screw attack dejó en los colores que los dos comparten, y no pasa de su color más brillante (el $91:DA89 de Redux). El
+  del cartucho sigue leyendo más allá de sus cuatro, así que durante cuatro actualizaciones ella puede mostrar colores que
+  no son suyos: los del speed booster del traje siguiente o, con el Gravity Suit, negro o colores sueltos. One-Shot Doors da como 1 la `health` de cada tapa de puerta roja
+  (`objects/door_cap_red_<lado>.json`), así que un misil la abre. Weapon Tuning da
+  las mechas y los lanzamientos de su bomb spread y, desde la versión
   2.1.0 del juego, como 44 el `charge_updates` del rayo y el `charge_pulse_updates` de ella, la `speed` y la
   `diagonal_speed` propias de cada variante del rayo (`samus/weapons/beam.json`) y el círculo del ataque especial de
   hielo, `ice_special_attack_circle_radius` 96 e `ice_special_attack_circle_hold_updates` 1 (`samus/samus.json`). X-ray
@@ -403,11 +485,11 @@ La carpeta [`Mods`](../Mods) del repositorio propio del juego lleva tres:
   selector sale de la línea de vertido, como la página de Redux pone a cero su cuenta siempre que el selector está fuera
   de esa línea ($82:AC52, $82:DC60), y con una pulsación mientras vierte, volviendo el selector a la línea de arriba
   ($82:AF57); la del cartucho sigue sola cuando el selector vuelve y no hace caso de una pulsación.
-  Coloured Samus no trae imágenes. El extractor dibuja a Samus en color para cada una de las cuatro siluetas de la
-  página de equipo (`pause/pause_equipment_samus_<traje>_<botas>.png`), a partir de la Samus del final que espera con
-  su traje, con las líneas de la silueta que señalan su equipo encima. El `pictures.json` de la opción da a los nombres
-  de las siluetas (`pause/pause_equipment_wireframe_<traje>_<botas>.png`) los ids de esas imágenes, y las coloraciones
-  de los trajes (`suit_power_0`, `suit_varia_0`, `suit_gravity_0` en `samus/colours.json`) cambian en ellas los colores
+  Coloured Samus no trae imágenes. El extractor dibuja una de Samus en color para la página de equipo
+  (`pause/pause_equipment_samus.png`), a partir de la Samus del final de pie con toda su armadura, con las líneas de las
+  siluetas que señalan su equipo encima. El `pictures.json` de la opción da a los nombres
+  de las cuatro siluetas de la página (`pause/pause_equipment_wireframe_<traje>_<botas>.png`) el id de esa imagen, y las coloraciones
+  de los trajes (`suit_power_0`, `suit_varia_0`, `suit_gravity_0` en `samus/colours.json`) cambian en ella los colores
   del final por los de cada traje. Necesita la versión 2.1.0 del juego, cuya página muestra la silueta en la coloración
   del traje con que se la ve, así que cualquier mod de sus colores puede colorearla también; Redux 1.0.0 y 1.1.0 la
   listan, y allí no cambia nada.

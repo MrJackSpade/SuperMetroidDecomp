@@ -17,22 +17,15 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/east_pants_in_sandy_maridia.json"
   },
-  "ToPants": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/pants.room",
-   "leads_to_exit": "ToEastPants",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToShaktool"
   },
-  "ToShaktool": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/shaktool.room",
-   "leads_to_exit": "ToEastPants",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToPants"
   },
   "Puyo": {
    "definition": "enemies/puyo.json",
@@ -68,15 +61,30 @@
    "big_hop_distance": 8,
    "look": "pants"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 352],
-   "closes_behind_entry": "ToShaktool"
+  "DoorToShaktool": {
+   "kind": "standard_door",
+   "at": [240, 352],
+   "facing": "left",
+   "way_out": "ToShaktool",
+   "leads_to_room": "rooms/maridia/shaktool.room",
+   "leads_to_exit": "ToEastPants",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToPants"
+  "DoorToPants": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToPants",
+   "leads_to_room": "rooms/maridia/pants.room",
+   "leads_to_exit": "ToEastPants",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x1": {
    "kind": "camera_zone",
@@ -127,19 +135,13 @@
    "at_entry": "ToShaktool"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_green.json",
    "low_surface": 176,
    "high_surface": 176,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "MaridiaSandPits": {
    "kind": "colour_effect",

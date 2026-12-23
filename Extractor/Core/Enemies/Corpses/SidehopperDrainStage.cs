@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Enemies.Corpses;
 public readonly partial record struct SidehopperDrainStage
 {
     /// <summary>The stage <paramref name="stage"/> steps into the drain.</summary>
+    /// <param name="stage">1, latched on, through 8, drained; the default value is 0, untouched.</param>
     private SidehopperDrainStage(int stage) => Stage = stage;
 
     /// <summary>How many steps into the drain the stage is, from none (untouched) through eight (drained).</summary>

@@ -50,6 +50,7 @@ public static partial class RoomObjectCollectibleFrames
         RoomObjectFrameExtractor.DrawFamily("Collectible", Frames, draw => VisualId(RoomObjectDrawIdentity.FrameOf<CollectibleDraw>(draw, "collectible")));
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -57,12 +58,14 @@ public static partial class RoomObjectCollectibleFrames
     /// The artwork identifier of a draw: the extracted file's name for an editable frame, and for a block-pair frame, which
     /// the file does not hold, the name its native checks report.
     /// </summary>
+    /// <param name="draw">A collectible's frame, whose written key the name is spelled from.</param>
     /// <exception cref="InvalidOperationException">The draw is no collectible's frame.</exception>
     internal static string VisualId(CollectibleDraw draw) => Enum.IsDefined(draw)
         ? Kebab(CollectibleDrawKeys.Written.Of(draw))
         : throw new InvalidOperationException($"Undefined {nameof(CollectibleDraw)} {draw}.");
 
     /// <summary>A key's words in lower case with a hyphen between each two: <c>ChozoOrbDim</c> is <c>chozo-orb-dim</c>.</summary>
+    /// <param name="key">The key, each of its words starting with a capital.</param>
     private static string Kebab(string key)
     {
         var words = new System.Text.StringBuilder(key.Length + 4);
@@ -77,6 +80,7 @@ public static partial class RoomObjectCollectibleFrames
     }
 
     /// <summary>Whether the extracted file holds <paramref name="draw"/>: every frame but a block pair's, which lies under the item's own picture (#1538).</summary>
+    /// <param name="draw">A collectible's frame, told by the group it belongs to.</param>
     internal static bool IsEditable(CollectibleDraw draw) => CollectibleObjectDraws.GroupOf(draw) != DrawGroup.OwnPicture;
 
     /// <summary>The sixteen frames the extracted file holds, in their published order.</summary>
@@ -101,6 +105,7 @@ public static partial class RoomObjectCollectibleFrames
     /// and that each frame lying under the item's own picture is one horizontal cell writing the terrain the game writes
     /// there, its pair's block stored as the number the extractor gives it (<see cref="CollectiblePairBlockNumbers"/>).
     /// </summary>
+    /// <param name="bus">The cartridge, whose bank $84 holds the two selector tables and the frames.</param>
     /// <exception cref="InvalidDataException">A selector or a block pair's frame differs from the cartridge.</exception>
     internal static void VerifyBlockPairs(ISnesAddressSpace bus)
     {

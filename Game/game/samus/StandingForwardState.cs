@@ -17,7 +17,7 @@ namespace Game;
 /// Whether she is turned to face the screen as she is put in it. Not when an elevator lets her go: she faces it
 /// already, in the body she boarded with, and nothing of her place changes.
 /// </param>
-public sealed class StandingForwardState(string look = "facing_forward", bool turns = true) : PlayerState, ISamusLook
+public sealed class StandingForwardState(string look = "facing_forward", bool turns = true) : PlayerState, IPlayerLook
 {
     /// <inheritdoc/>
     public string Look => look;
@@ -26,12 +26,14 @@ public sealed class StandingForwardState(string look = "facing_forward", bool tu
     public override bool CanAttack => false;
 
     /// <summary>The front view's own body, taken with no feeling for room, as the cartridge sets the front pose outright.</summary>
+    /// <param name="owner">Samus as she is let go; the form asked for is the same whatever she is.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Samus.FacingForward, Unfitted: true);
 
     /// <summary>
     /// Put in it out of another body (a demo that starts her so), she turns to face the screen where she stands, as
     /// the cartridge's turn does; let go in the front view, as by an elevator, nothing of her place changes.
     /// </summary>
+    /// <param name="owner">Samus, brought to rest with her aim made level.</param>
     public override void Enter(Player owner)
     {
         owner.Velocity = PixelVelocity.Zero;
@@ -59,4 +61,15 @@ public sealed class StandingForwardState(string look = "facing_forward", bool tu
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner) => null;
+
+    /// <summary>
+    /// Lets her fall from rest out of the front view, for a movement that goes on beneath it and finds no ground: she faces
+    /// right, as the cartridge's fall faces left only out of a pose that does, and the front view faces neither way.
+    /// </summary>
+    public static FallingState LetFall(Player owner)
+    {
+        owner.Facing = Facing.Right;
+        owner.FallFromRest();
+        return new FallingState();
+    }
 }

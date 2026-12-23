@@ -43,6 +43,9 @@ public sealed class TitleLarvaChecks
     });
 
     /// <summary>The larva's cries asked for over the next <paramref name="updates"/> updates with nothing pressed, each with the update it was asked for on.</summary>
+    /// <param name="session">The title's session, which is played on.</param>
+    /// <param name="updates">How many updates it is played for.</param>
+    /// <returns>Each cry's update, the first being 1, and its sound, with a space between.</returns>
     private static List<string> Cries(GameSession session, int updates)
     {
         var cries = new List<string>();
@@ -56,6 +59,9 @@ public sealed class TitleLarvaChecks
         return cries;
     }
 
+    /// <summary>Starts the game at its title in a throwaway folder, its first update played and its sounds so far passed over, runs a check on it and puts it away.</summary>
+    /// <param name="lights">Whether the player's lights are on, by which the title is lit.</param>
+    /// <param name="check">What is done with the title's session.</param>
     private static void OnTitle(bool lights, Action<GameSession> check)
     {
         string saves = Path.Combine(Path.GetTempPath(), "title-larva-" + Guid.NewGuid().ToString("N"));

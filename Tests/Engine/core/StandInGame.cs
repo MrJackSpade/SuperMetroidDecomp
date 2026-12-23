@@ -13,16 +13,23 @@ namespace Engine.Tests.Core;
 /// </summary>
 public sealed class StandInGame : IDisposable
 {
+    /// <summary>The terrain of both rooms: a floor whose top is at pixel 80, and nothing else.</summary>
     private static readonly string[] OpenRoom =
     [
         "................", "................", "................", "................", "................", "################",
     ];
 
+    /// <summary>The loop, whether or not the game has been started in it.</summary>
     private readonly GameLoop _loop = new();
+
+    /// <summary>The game played in it.</summary>
     private readonly TwoRoomDefinition _definition;
+
+    /// <summary>Whether it has been started, as the loop is first asked for.</summary>
     private bool _started;
 
     /// <summary>A game whose first mode is made by <paramref name="firstMode"/>; play itself when none is given.</summary>
+    /// <param name="firstMode">Makes the mode the game starts in; null for play in room "a" at "Start".</param>
     public StandInGame(Func<GameMode>? firstMode = null)
     {
         StandInRoom.WriteAssets(Assets, OpenRoom);
@@ -33,6 +40,9 @@ public sealed class StandInGame : IDisposable
             First = firstMode ?? (() => new PlayingMode("a", "Start")),
         };
     }
+
+    /// <summary>The game's definition, for a check that sets something of it before the game starts.</summary>
+    public TwoRoomDefinition Definition => _definition;
 
     /// <summary>The game's assets.</summary>
     public TempAssets Assets { get; } = new();
@@ -68,6 +78,8 @@ public sealed class StandInGame : IDisposable
     public GameMode Mode => Session.Mode;
 
     /// <summary>Plays <paramref name="updates"/> updates with the given actions down throughout, and nothing down afterwards.</summary>
+    /// <param name="updates">How many updates are played.</param>
+    /// <param name="down">The actions down, in place of any that were.</param>
     public void Step(int updates, params GameAction[] down)
     {
         Input.Down.Clear();
@@ -78,6 +90,7 @@ public sealed class StandInGame : IDisposable
     }
 
     /// <summary>Plays one update in which the given actions are newly pressed, having first played one with nothing down.</summary>
+    /// <param name="pressed">The actions, all pressed on the one update and let go after it.</param>
     public void Press(params GameAction[] pressed)
     {
         Step(1);
@@ -85,6 +98,9 @@ public sealed class StandInGame : IDisposable
     }
 
     /// <summary>Plays updates, with the given actions down, until <paramref name="reached"/> holds or a limit is passed.</summary>
+    /// <param name="reached">What is waited for, asked before each update.</param>
+    /// <param name="down">The actions down throughout.</param>
+    /// <exception cref="CheckFailedException">It does not hold within six hundred updates.</exception>
     public void StepUntil(Func<bool> reached, params GameAction[] down)
     {
         for (int update = 0; update < 600; update++)

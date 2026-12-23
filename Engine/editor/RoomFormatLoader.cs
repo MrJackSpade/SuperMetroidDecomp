@@ -9,6 +9,7 @@ namespace Engine.Editor;
 [GlobalClass]
 public partial class RoomFormatLoader : ResourceFormatLoader
 {
+    /// <summary>The name of the kind of resource a room is opened as: a scene.</summary>
     private const string Scene = nameof(PackedScene);
 
     /// <inheritdoc/>
@@ -21,6 +22,7 @@ public partial class RoomFormatLoader : ResourceFormatLoader
     public override string _GetResourceType(string path) => path.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal) ? Scene : "";
 
     /// <summary>None: a room is known by its file's path alone, and Godot, told so, writes no file of one beside it.</summary>
+    /// <param name="path">The file's path in the project, which changes nothing.</param>
     public override long _GetResourceUid(string path) => ResourceUid.InvalidId;
 
     /// <inheritdoc/>

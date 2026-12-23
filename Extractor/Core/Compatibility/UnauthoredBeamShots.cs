@@ -42,6 +42,8 @@ public sealed partial class UnauthoredBeamShots<TBeams, TProjectile>
     }
 
     /// <summary>The projectile a shot of <paramref name="beams"/> fires, charged when <paramref name="charged"/>.</summary>
+    /// <param name="beams">A combination with both Spazer and Plasma; any other has shots of its own and throws.</param>
+    /// <param name="charged">Whether the shot was charged, which here makes it a missile, Super Missile or Power Bomb.</param>
     /// <exception cref="ArgumentOutOfRangeException">The beam selectors author the combination's shots.</exception>
     public TProjectile Shot(TBeams beams, bool charged) =>
         (charged ? _charged : _uncharged).TryGetValue(beams, out TProjectile projectile)

@@ -35,65 +35,144 @@ public partial class MotherBrain : ITriggerTarget
     [Export]
     public Vector2I EscapeDoorPlace { get; set; } = new(16, 128);
 
+    /// <summary>What she is doing in her last form.</summary>
     private enum Third
     {
+        /// <summary>The giant Metroid is dead, and she takes her last form and a step back.</summary>
         RecoverMakeSomeDistance,
+
+        /// <summary>A short pause before the fight goes on.</summary>
         RecoverSetupForFighting,
+
+        /// <summary>She walks, bobs, and attacks as chance has it, until her health is gone.</summary>
         FightingMain,
+
+        /// <summary>She stands where she is after an attack.</summary>
         FightingAttackCooldown,
     }
 
+    /// <summary>How she walks in her last form.</summary>
     private enum ThirdWalk
     {
+        /// <summary>She does not walk, as before the fight goes on.</summary>
         Inactive,
+
+        /// <summary>She earns her way to a step forward, unless Samus's shots have spent her advance.</summary>
         TryToInchForward,
+
+        /// <summary>She backs off at her fastest.</summary>
         RetreatQuickly,
+
+        /// <summary>She backs off a little more, not quite so fast.</summary>
         RetreatSlowly,
     }
 
+    /// <summary>What her neck does in her last form.</summary>
     private enum ThirdNeck
     {
+        /// <summary>It goes on with what it was last told.</summary>
         Inactive,
+
+        /// <summary>It is told to bob.</summary>
         Normal,
+
+        /// <summary>Her head, thrown back, begins to swing down again.</summary>
         StartRecoilRecovery,
+
+        /// <summary>Her head swings down, and she fires a volley of rings at the end of it.</summary>
         RecoilRecovery,
+
+        /// <summary>A shot of the hyper beam throws her head back.</summary>
         StartHyperBeamRecoil,
+
+        /// <summary>Her head is thrown back, and she begins no attack.</summary>
         HyperBeamRecoil,
     }
 
+    /// <summary>The steps of her death and of the escape's beginning, in order.</summary>
     private enum Death
     {
+        /// <summary>She backs to the end of the room; nothing of her can be met any more.</summary>
         MoveToBackOfRoom,
+
+        /// <summary>She stands there bursting.</summary>
         IdleWhilstExploding,
+
+        /// <summary>She stumbles forward, bursting.</summary>
         StumbleToMiddleOfRoom,
+
+        /// <summary>Her head hangs, and at the end of it her brain is no longer her body's.</summary>
         BrainComesAway,
+
+        /// <summary>The bursts grow, and her body is about to fade.</summary>
         ExplodesBeforeBodyFades,
+
+        /// <summary>Her body flickers and fades a step at a time.</summary>
         FadeOutBody,
+
+        /// <summary>Her body is gone, and the last bursts go off.</summary>
         FinalFewExplosions,
+
+        /// <summary>Her brain finds nothing under it.</summary>
         RealizeDecapitation,
+
+        /// <summary>Her brain drops to the floor.</summary>
         BrainFallsToGround,
+
+        /// <summary>A few updates pass as it comes to rest.</summary>
         BrainSettles,
+
+        /// <summary>It lies still in its own colours.</summary>
         LiesStillBeforeGreying,
+
+        /// <summary>It greys a step at a time.</summary>
         FadeToGrey,
+
+        /// <summary>It tips over, a corpse.</summary>
         CorpseTipsOver,
+
+        /// <summary>It crumbles to dust.</summary>
         CorpseRotsAway,
+
+        /// <summary>A pause, the escape's music being loaded.</summary>
         PauseBeforeEscape,
+
+        /// <summary>Another short pause.</summary>
         HoldBeforeEscape,
+
+        /// <summary>The alarm begins: the music plays, the room shakes and what writes the warning out is told to.</summary>
         StartEscape,
+
+        /// <summary>The warning is written out.</summary>
         TypeOutEscapeText,
+
+        /// <summary>Dust and blasts go off at the way out, at the end of which the escape begins.</summary>
         EscapeDoorBursts,
+
+        /// <summary>The way out is blown open.</summary>
         BlowUpEscapeDoor,
+
+        /// <summary>All is done but the shaking, which she keeps going while Samus is in the room.</summary>
         KeepEarthquakeGoing,
     }
 
+    /// <summary>One of the pieces thrown from the way out as it is blown open.</summary>
+    /// <param name="Down">How far below the way out's place it starts, in pixels.</param>
+    /// <param name="Rise">The speed down it starts with; up, where less than nothing.</param>
     private sealed record DoorFragment(int Down, Pixels Rise);
 
+    /// <summary>A piece of the way out in flight.</summary>
+    /// <param name="sprite">The effect that shows it.</param>
+    /// <param name="speed">How fast it sets off, across and down.</param>
     private sealed class FlyingFragment(Effect sprite, PixelVelocity speed)
     {
+        /// <summary>The effect that shows it, whose place is where it is.</summary>
         public Effect Sprite { get; } = sprite;
 
+        /// <summary>How fast it flies: slower across and faster down each update.</summary>
         public PixelVelocity Speed { get; set; } = speed;
 
+        /// <summary>How many more updates it flies.</summary>
         public int Left { get; set; } = 33;
     }
 
@@ -106,28 +185,71 @@ public partial class MotherBrain : ITriggerTarget
     /// <summary>How many rows of her corpse crumble away.</summary>
     private const int CorpseRows = 48;
 
+    /// <summary>Where she bursts as she dies, from her body, in groups of four taken in turn.</summary>
     private readonly List<PixelOffset[]> _deathExplosions = [];
+
+    /// <summary>Where the dust and blasts go off at the way out, in the room, taken in turn.</summary>
     private readonly List<PixelPosition> _escapeDoorDust = [];
+
+    /// <summary>The pieces the way out is blown into, all thrown at once.</summary>
     private readonly List<DoorFragment> _doorFragments = [];
+
+    /// <summary>The pieces of the way out in flight now.</summary>
     private readonly List<FlyingFragment> _flyingFragments = [];
+
+    /// <summary>The bursts of her death still playing, each with where it stays from her body.</summary>
     private readonly List<(Effect Blast, PixelOffset From)> _bodyBlasts = [];
+
+    /// <summary>The change to the terrain that opens the way out; null until her values are read.</summary>
     private PatchSequence? _escapeDoorChange;
+
+    /// <summary>What she is doing in her last form.</summary>
     private Third _third;
+
+    /// <summary>How she walks in her last form.</summary>
     private ThirdWalk _thirdWalk;
+
+    /// <summary>What her neck does in her last form.</summary>
     private ThirdNeck _thirdNeck;
+
+    /// <summary>How many more updates her neck is thrown back, or swings down after it.</summary>
     private int _thirdNeckTimer;
+
+    /// <summary>How far across the room her step takes her in her last form, in pixels.</summary>
     private int _thirdTargetX;
+
+    /// <summary>The step of her death she is at.</summary>
     private Death _death;
+
+    /// <summary>How many more updates until she next bursts, or the way out does.</summary>
     private int _burstWait = 1;
+
+    /// <summary>The number in <see cref="_deathExplosions"/> of the group she next bursts at.</summary>
     private int _nextBurst;
+
+    /// <summary>The number in <see cref="_escapeDoorDust"/> of the place the way out next bursts at.</summary>
     private int _nextDoorDust;
+
+    /// <summary>The step of her body's fading, or of her brain's greying, that comes next.</summary>
     private int _fadeStep;
+
+    /// <summary>How many more updates until that step.</summary>
     private int _fadeWait;
+
+    /// <summary>How fast her brain falls to the floor, its whole pixels alone moving it.</summary>
     private Pixels _brainFall;
+
+    /// <summary>Whether her brain has come away from her body; nothing asks it.</summary>
     private bool _brainDetached;
+
+    /// <summary>The crumbling of her corpse's rows; null until it begins.</summary>
     private RowCrumble? _rot;
+
+    /// <summary>Whether she has been told that the escape's warning is written out.</summary>
     private bool _escapeTextDone;
 
+    /// <summary>Takes what her values give of her death and of the way out.</summary>
+    /// <exception cref="InvalidDataException">A group of the places she bursts at is not four.</exception>
     private void ReadDeathValues()
     {
         _deathExplosions.Clear();
@@ -153,6 +275,8 @@ public partial class MotherBrain : ITriggerTarget
 
     // ---- Her last form ----
 
+    /// <summary>Plays one step of her fight in her last form.</summary>
+    /// <returns>Whether the next step is played within this update too.</returns>
     private bool StepThirdPhase()
     {
         switch (_third)
@@ -199,6 +323,7 @@ public partial class MotherBrain : ITriggerTarget
     /// Her walking in her last form. Left alone she earns her way to a step forward and then keeps coming; with her
     /// advance spent by Samus's shots she backs off fast, then a little more, and starts again.
     /// </summary>
+    /// <param name="roll">The number last drawn, whose second binary digit says how fast a step forward is.</param>
     private void StepThirdWalk(uint roll)
     {
         if (CurrentPose != Pose.Standing)
@@ -299,6 +424,9 @@ public partial class MotherBrain : ITriggerTarget
 
     // ---- Her death ----
 
+    /// <summary>Plays one step of her death and of the escape's beginning.</summary>
+    /// <param name="samus">The player, let go of as the escape begins if she is still on her knees.</param>
+    /// <returns>Whether the next step is played within this update too.</returns>
     private bool StepDeath(Player samus)
     {
         switch (_death)
@@ -449,11 +577,7 @@ public partial class MotherBrain : ITriggerTarget
                 Room.ChangeShake(2, ShakeWay.Both, ShakeReach.Tiles);
                 Room.RunShakeOn();
                 _escapeTextDone = false;
-                foreach (NodePath path in ToldWhenEscapeBegins)
-                {
-                    (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"Mother Brain is to tell \"{path}\" that her alarm begins, but that is nothing that can be told."))
-                        .Triggered("start");
-                }
+                this.Tell(ToldWhenEscapeBegins, "start");
 
                 _death = Death.TypeOutEscapeText;
                 return false;
@@ -476,7 +600,7 @@ public partial class MotherBrain : ITriggerTarget
                     samus.Release();
                 Room.Session.Progress.Record(StoryEvents.EscapeStarted);
                 Escape.BeginLaid(Room.Session);
-                Room.MarkGone(Name);
+                RecordWon();
                 Room.Session.Service<Escape>().Begin(Escape.ZebesTimeOf(Room.Session));
                 _death = Death.BlowUpEscapeDoor;
                 return false;
@@ -519,6 +643,7 @@ public partial class MotherBrain : ITriggerTarget
     /// She bursts every so often at the next group of places in turn: smoke at two of them early on; later, at all
     /// four, smoke mostly, a small blast sometimes and now and then a big one.
     /// </summary>
+    /// <param name="mixed">Whether it is the later kind, at all four places of a group and nearly twice as often.</param>
     private void Burst(bool mixed)
     {
         if (--_burstWait > 0 || _deathExplosions.Count == 0)
@@ -536,7 +661,7 @@ public partial class MotherBrain : ITriggerTarget
             // The blasts of her death lie behind everything that stands in the room, as the cartridge draws them.
             if (effect.Length > 0 && LeaveHoldingPlace(effect, Position + group[place], Standing.Hindmost) is { } blast)
             {
-                blast.SpeedLeftInPlace = SpeedLeftByFollowing(group[place]);
+                Compatibility.CartridgeEnemySlots.Of(Room).LeaveSpeed(blast, SpeedLeftByFollowing(group[place]));
                 _bodyBlasts.Add((blast, group[place]));
             }
             Sound(Values.ExplosionSound, SoundPriority.Low);

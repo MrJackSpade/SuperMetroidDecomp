@@ -12,6 +12,8 @@ namespace Engine.Ui;
 public readonly record struct MessagePauseUpdate(bool MusicTurn, int SoundTurns, bool OpensRoom)
 {
     /// <summary>Reads an update from its group in a style's data file.</summary>
+    /// <param name="data">The group as the data file writes it.</param>
+    /// <exception cref="InvalidDataException">It gives the sounds fewer turns than none.</exception>
     public static MessagePauseUpdate From(MessagePauseUpdateData data)
     {
         ArgumentNullException.ThrowIfNull(data);

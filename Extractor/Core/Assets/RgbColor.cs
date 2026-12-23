@@ -12,6 +12,9 @@ public readonly partial record struct RgbColor
     public const int FullChannel = 255;
 
     /// <summary>Makes a colour from its three channels, each 0-<see cref="FullChannel"/>.</summary>
+    /// <param name="red">How strong the red is, 0 for none to 255.</param>
+    /// <param name="green">How strong the green is, 0 for none to 255.</param>
+    /// <param name="blue">How strong the blue is, 0 for none to 255.</param>
     /// <exception cref="ArgumentOutOfRangeException">A channel is outside 0-<see cref="FullChannel"/>.</exception>
     public RgbColor(int red, int green, int blue)
     {
@@ -42,6 +45,8 @@ public readonly partial record struct RgbColor
     public override string ToString() => $"Rgb(r{Red}, g{Green}, b{Blue})";
 
     /// <summary>Rejects a channel outside 0-<see cref="FullChannel"/>.</summary>
+    /// <param name="value">The channel's strength, returned when it is within range.</param>
+    /// <param name="name">The constructor's parameter it came from, which the exception names.</param>
     private static int Channel(int value, string name) =>
         value is >= 0 and <= FullChannel
             ? value

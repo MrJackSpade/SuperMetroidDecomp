@@ -46,7 +46,7 @@ public sealed class FlashingChecks
         {
             using var play = new GlitchPlay("rooms/brinstar/morph_ball.room", PixelPosition.FromWhole(64, 64), Facing.Right);
             play.Session.Configuration.Update<DisplaySettings>(group => group with { Flashing = flashing });
-            var journey = ElevatorJourney.Of(play.Session);
+            var journey = play.Session.Service<ElevatorJourney>();
             journey.Begin(goesDown: true);
             journey.PassDoor();
             play.Samus.ChangeState(new RidingElevatorState());
@@ -71,5 +71,7 @@ public sealed class FlashingChecks
         }
     }
 
+    /// <summary>The part of Samus that shows her body's picture, whose being shown or not is her flashing.</summary>
+    /// <param name="play">The play she is in.</param>
     private static ActorVisual PictureOf(GlitchPlay play) => play.Samus.GetNode<ActorVisual>("Visual/Picture");
 }

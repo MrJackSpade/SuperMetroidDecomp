@@ -19,6 +19,7 @@ public readonly partial record struct QuadraticSpeedCurvePlace : IComparable<Qua
     private const int TwoHundredFiftySixthsPerMark = 1 << TwoHundredFiftySixthsPerMarkExponent;
 
     /// <summary>Keeps the place's reading in 256ths of a mark.</summary>
+    /// <param name="twoHundredFiftySixthsOfMark">The reading, 256 to a mark, not checked against the curve's ends.</param>
     private QuadraticSpeedCurvePlace(int twoHundredFiftySixthsOfMark) => InTwoHundredFiftySixthsOfMark = twoHundredFiftySixthsOfMark;
 
     /// <summary>The place in 256ths of a mark, below zero only for a mover that keeps a place it took before the start.</summary>
@@ -28,12 +29,15 @@ public readonly partial record struct QuadraticSpeedCurvePlace : IComparable<Qua
     public static QuadraticSpeedCurvePlace Start => default;
 
     /// <summary>The place <paramref name="marks"/> whole marks along the curve, or the step of that many marks.</summary>
+    /// <param name="marks">Whole marks from the curve's start, or between two places.</param>
     public static QuadraticSpeedCurvePlace FromMarks(int marks) => new(checked(marks * TwoHundredFiftySixthsPerMark));
 
     /// <summary>
     /// The place <paramref name="numerator"/> <paramref name="denominator"/>ths of a mark along the curve, or the step of that
     /// much (#2555), the denominator a power of two from 1 through 256: a mark and a half, or three quarters of a mark.
     /// </summary>
+    /// <param name="numerator">How many of those parts; more than the denominator makes more than one mark.</param>
+    /// <param name="denominator">How many parts a mark is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">The denominator is no power of two from 1 through 256.</exception>
     public static QuadraticSpeedCurvePlace FromMarkFraction(int numerator, int denominator) =>
         new(PowerOfTwoFraction.InFinestUnits(numerator, denominator, TwoHundredFiftySixthsPerMark));
@@ -42,5 +46,7 @@ public readonly partial record struct QuadraticSpeedCurvePlace : IComparable<Qua
     public int WholeMarks => InTwoHundredFiftySixthsOfMark >> TwoHundredFiftySixthsPerMarkExponent;
 
     /// <summary>Orders places by how far along the curve they lie.</summary>
+    /// <param name="other">The place compared, to the 256th of a mark.</param>
+    /// <returns>Negative when this place comes first, positive when it lies further along, 0 when they are the same.</returns>
     public int CompareTo(QuadraticSpeedCurvePlace other) => InTwoHundredFiftySixthsOfMark.CompareTo(other.InTwoHundredFiftySixthsOfMark);
 }

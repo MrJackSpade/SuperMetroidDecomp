@@ -6,6 +6,7 @@ namespace Engine.Tests.Diagnostic;
 /// <summary>Checks of what a diagnostic run's host says to it (#4907): each line it says, and every other refused.</summary>
 public sealed class DiagnosticHostChecks
 {
+    /// <summary>"begin", a step with a measure and without, "done" and "failed" are each read as what they say, with their words, share, folder and reason.</summary>
     [Check]
     public void EachLineTheHostSaysIsRead()
     {
@@ -29,6 +30,7 @@ public sealed class DiagnosticHostChecks
         Expect.Equal("wpr -start failed with 5: access denied", failed.Text);
     }
 
+    /// <summary>A step of no such name, a share outside 0 to 100, a line with too much or too little, and a word the host has not, all throw.</summary>
     [Check]
     public void ALineTheHostDoesNotSayIsRefused()
     {

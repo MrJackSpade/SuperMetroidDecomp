@@ -105,41 +105,51 @@ internal static partial class EndingScreenInks
     };
 
     /// <summary>The screen colours <paramref name="load"/> writes.</summary>
+    /// <param name="load">A load of new colours the ending makes between or during its scenes.</param>
     /// <exception cref="ArgumentOutOfRangeException">The load is not one the ending makes.</exception>
     internal static int[] Load(EndingColourLoad load) => Loads.TryGetValue(load, out int[]? inks)
         ? inks
         : throw new ArgumentOutOfRangeException(nameof(load), load, "Not an ending colour load.");
 
     /// <summary>The screen colours <paramref name="colours"/> scales.</summary>
+    /// <param name="colours">The group of colours the ending fades together.</param>
     /// <exception cref="ArgumentOutOfRangeException">The group is not one the ending fades.</exception>
     internal static int[] Fade(EndingFade colours) => Fades.TryGetValue(colours, out int[]? inks)
         ? inks
         : throw new ArgumentOutOfRangeException(nameof(colours), colours, "Not a faded ending group.");
 
     /// <summary>The screen colours <paramref name="flash"/> covers.</summary>
+    /// <param name="flash">A moment the ending shows some of the screen in one flat colour.</param>
     /// <exception cref="ArgumentOutOfRangeException">The flash is not one the ending shows.</exception>
     internal static int[] Flash(EndingFlash flash) => Flashes.TryGetValue(flash, out int[]? inks)
         ? inks
         : throw new ArgumentOutOfRangeException(nameof(flash), flash, "Not an ending flash.");
 
     /// <summary>The sprite group <paramref name="colouring"/> draws in.</summary>
+    /// <param name="colouring">The actor's colouring.</param>
+    /// <returns>The group, 0 through 7 of the sprites'.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The colouring is not an ending actor colouring.</exception>
     internal static int SpriteSet(EndingSpriteColouring colouring) => Sets.TryGetValue(colouring, out int set)
         ? set
         : throw new ArgumentOutOfRangeException(nameof(colouring), colouring, "Not an ending actor colouring.");
 
     /// <summary>Where <paramref name="colours"/> writes its first colour, and the colour after the last it may write.</summary>
+    /// <param name="colours">The colours a colour effect writes.</param>
     /// <exception cref="InvalidDataException">The ending shows a record of a group no ending colour holds.</exception>
     internal static InkRange PaletteFx(ColourEffectColours colours) => PaletteFxGroups.TryGetValue(colours, out var group)
         ? group
         : throw new InvalidDataException($"The ending shows {colours}, which no ending colour holds.");
 
     /// <summary>The screen colours of background group <paramref name="group"/>.</summary>
+    /// <param name="group">The group, 0 through 7, of sixteen colours.</param>
     private static int[] Background(int group) => Range(group * GroupColours, GroupColours);
 
     /// <summary>The screen colours of sprite group <paramref name="group"/>.</summary>
+    /// <param name="group">The group, 0 through 7, of sixteen colours.</param>
     private static int[] Sprite(int group) => Range(SpriteFirst + group * GroupColours, GroupColours);
 
     /// <summary><paramref name="count"/> screen colours from <paramref name="first"/>.</summary>
+    /// <param name="first">The first, 0 through 255.</param>
+    /// <param name="count">How many.</param>
     private static int[] Range(int first, int count) => [.. Enumerable.Range(first, count)];
 }

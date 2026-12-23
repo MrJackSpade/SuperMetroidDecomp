@@ -16,6 +16,7 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class EnemyExtendedFrameExtractor
 {
     /// <summary>Each named extended frame's sprite components, each frame displayed as itself.</summary>
+    /// <param name="bus">The cartridge, whose enemy banks hold the frames.</param>
     /// <exception cref="InvalidDataException">A frame's header or components are not as its run requires.</exception>
     internal static EnemyExtendedFrameCatalog Decode(ISnesAddressSpace bus)
     {
@@ -30,6 +31,12 @@ internal static partial class EnemyExtendedFrameExtractor
     }
 
     /// <summary>The sprite components of one extended frame, without its gameplay-owned hitboxes.</summary>
+    /// <param name="bus">
+    /// The cartridge, which holds at the frame a two-byte header and eight bytes a component: its offsets, the address of
+    /// its spritemap, and its hitboxes', which are not read.
+    /// </param>
+    /// <param name="definition">The frame, whose run says how many components it may have and whether some are on BG2.</param>
+    /// <returns>The components in drawing order; none for a frame drawn only on BG2.</returns>
     private static EnemyExtendedDrawComponent[] ExtractComponents(
         ISnesAddressSpace bus, EnemyFrameName definition)
     {

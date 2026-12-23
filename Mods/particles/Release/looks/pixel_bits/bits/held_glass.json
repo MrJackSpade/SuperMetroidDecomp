@@ -1,0 +1,11 @@
+// A pixel of glass drawn where a shard of Mother Brain's glass or a sparkle off it stands, for the one update it stands
+// there: it catches the light as it flies, so it gives its own light, and passes over what it meets.
+{
+  "palette": [[0.78, 0.95, 1.0, 0.9]],
+  "cooling": 2,
+  "step": 1,
+  "size": 1,
+  "depth": "blasts",
+  "drag": 1,
+  "lit": false
+}

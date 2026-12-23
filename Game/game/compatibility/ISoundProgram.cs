@@ -11,9 +11,12 @@ namespace Game.Compatibility;
 public interface ISoundProgram
 {
     /// <summary>What <paramref name="library"/> reports back as taken up: a sound, or nothing.</summary>
+    /// <param name="library">The library's name: "samus", "enemy" or "room".</param>
     string? Reported(string library);
 
     /// <summary>Sets what <paramref name="library"/> is asked for now; nothing withdraws what was asked.</summary>
+    /// <param name="library">The library's name: "samus", "enemy" or "room".</param>
+    /// <param name="sound">The sound's name; null to withdraw.</param>
     void Ask(string library, string? sound);
 
     /// <summary>Loading music stops the program: what every library is asked for is dropped.</summary>

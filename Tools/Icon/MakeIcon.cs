@@ -27,46 +27,98 @@ using System.Text.Json.Nodes;
 
 return MakeIcon.Start();
 
+/// <summary>Draws the icon and writes it in every form the exports take.</summary>
 internal static class MakeIcon
 {
+    /// <summary>How many units the icon's grid is across, and down; it is drawn a pixel a unit at this size.</summary>
     private const int Size = 512;
+
+    /// <summary>The middle of the grid, where the disc's slices meet.</summary>
     private const double Cx = Size / 2.0, Cy = Size / 2.0;
+
+    /// <summary>How far the disc's slices reach from the middle, in the grid's units.</summary>
     private const int Radius = 192;          // disc radius, inside the black rim; the R's corners overhang it
+
+    /// <summary>How many slices the disc is cut into.</summary>
     private const int Slices = 8;
+
+    /// <summary>How far round, in radians, the middle of a slice's edge is from its end.</summary>
     private static readonly double Swirl = 18 * Math.PI / 180;   // how far each slice edge bends, for a spinning shutter
+
+    /// <summary>The slices' colours, red, orange and gold, gone through in turn.</summary>
     private static readonly string[] Colours = ["#D8261C", "#F28A1A", "#F6B41C"];
+
+    /// <summary>How large a rivet is, from its middle to its edge.</summary>
     private const int RivetRadius = 7;
+
+    /// <summary>How far the rivets' middles are from the disc's.</summary>
     private const int RivetDistance = 177;
 
+    /// <summary>The colour of the R.</summary>
     private const string Yellow = "#FFE422";
+
+    /// <summary>The colour of the R's edge.</summary>
     private const string Blue = "#2F8FE0";
+
+    /// <summary>The colour of the rim, the rivets, the lines between the slices and the R's outline.</summary>
     private const string Black = "#111111";
 
     // The R, drawn on its own grid: a straight stem, a chamfered bowl with a counter, a diagonal leg.
+
+    /// <summary>The corners of the R's outside, in order.</summary>
     private static readonly (int X, int Y)[] ROuter =
         [(150, 106), (320, 106), (370, 156), (370, 224), (336, 258), (380, 406), (302, 406), (264, 276), (222, 276), (222, 406), (150, 406)];
+
+    /// <summary>The corners of the hole in the R's bowl.</summary>
     private static readonly (int X, int Y)[] RCounter = [(222, 156), (288, 156), (302, 170), (302, 212), (288, 226), (222, 226)];
+
+    /// <summary>How far across the R's grid is laid on the icon's.</summary>
     private const int RShiftX = -9;
+
+    /// <summary>How wide the R's black outline is, in and out of it together.</summary>
     private const int ROutline = 34;        // the black outline's stroke; half of it lies outside the R
+
+    /// <summary>How wide the R's blue edge is, likewise.</summary>
     private const int REdge = 16;           // the blue edge's stroke
 
     // Android's adaptive icon: 108 dp drawn at 432 px. Launchers mask it to as little as the middle 66 dp (264 px), so the
     // whole badge, overhanging corners and all, is fitted inside that circle.
+
+    /// <summary>How many pixels each of the adaptive icon's layers is across, and down.</summary>
     private const int Adaptive = 432;
+
+    /// <summary>How far from its middle no launcher masks anything, in the same.</summary>
     private const int AdaptiveSafeRadius = 132;
+
+    /// <summary>The colour of its background layer.</summary>
     private const string AdaptiveBackground = "#161B29";
+
+    /// <summary>How wide a gap is left about the R in its layer of one colour, on the icon's grid.</summary>
     private const int MonochromeGap = 14;   // the clear gap between the R and the rim in the monochrome layer
 
+    /// <summary>The sizes the Windows icon holds, in pixels.</summary>
     private static readonly int[] IcoSizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
+
+    /// <summary>The size of Android's main icon, in pixels.</summary>
     private const int LauncherSize = 192;
 
+    /// <summary>The repository's folder.</summary>
     private static readonly string Repository = Path.GetFullPath(Path.Combine(Folder(), "..", ".."));
+
+    /// <summary>The folder every form of the icon is written into.</summary>
     private static readonly string Out = Path.Combine(Repository, "Game", "game", "icon");
+
+    /// <summary>The script Godot runs to draw the vectors as pictures.</summary>
     private static readonly string Rasterizer = Path.Combine(Folder(), "rasterize.gd");
 
+    /// <summary>Windows's own: which failures of this program it shows in a dialog.</summary>
+    /// <param name="mode">The failures kept from being shown, a bit each.</param>
+    /// <returns>What they were before.</returns>
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);
 
+    /// <summary>Makes the icon; what goes wrong is written whole to the console's error output.</summary>
+    /// <returns>The program's exit code: 0 when it is made, 1 when something failed.</returns>
     public static int Start()
     {
         if (OperatingSystem.IsWindows())
@@ -83,19 +135,32 @@ internal static class MakeIcon
         }
     }
 
+    /// <summary>The folder of this tool's source.</summary>
+    /// <param name="file">Left out: the compiler gives the path of the file that calls, which is this one.</param>
     private static string Folder([CallerFilePath] string file = "") =>
         Path.GetDirectoryName(file) ?? throw new InvalidOperationException("The tool's own folder is unknown.");
 
     /// <summary>A number as the icon's text has always written it: a whole one with ".0", any other as briefly as it is exact.</summary>
+    /// <param name="value">The number, on the icon's grid.</param>
     private static string Number(double value) =>
         value == Math.Floor(value) && Math.Abs(value) < 1e16 ? value.ToString("0.0", CultureInfo.InvariantCulture) : value.ToString("R", CultureInfo.InvariantCulture);
 
+    /// <summary>A number with so many figures after its point, whatever this machine's language.</summary>
+    /// <param name="value">What is written, rounded to those figures.</param>
+    /// <param name="places">How many figures.</param>
     private static string Fixed(double value, int places) => value.ToString("F" + places.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 
+    /// <summary>The place so far from the disc's middle in a direction.</summary>
+    /// <param name="angle">The direction in radians, from right round clockwise, as the grid's rows go down.</param>
+    /// <param name="distance">How far, in the grid's units.</param>
     private static (double X, double Y) Point(double angle, double distance) => (Cx + distance * Math.Cos(angle), Cy + distance * Math.Sin(angle));
 
+    /// <summary>A place as a path of an SVG writes it, to two figures.</summary>
+    /// <param name="p">The place, on the grid.</param>
     private static string Format((double X, double Y) p) => $"{Fixed(p.X, 2)},{Fixed(p.Y, 2)}";
 
+    /// <summary>The path of one slice: from the middle by a bent edge to the rim, along it, and back by another.</summary>
+    /// <param name="i">Which slice, from 0, clockwise from the top.</param>
     private static string SlicePath(int i)
     {
         double a0 = 2 * Math.PI * i / Slices - Math.PI / 2;
@@ -107,12 +172,20 @@ internal static class MakeIcon
                + $"Q{Format(control1)} {Number(Cx)},{Number(Cy)} Z";
     }
 
+    /// <summary>Corners of the R as they lie on the icon's grid.</summary>
+    /// <param name="points">The corners on the R's own.</param>
     private static (int X, int Y)[] Shifted((int X, int Y)[] points) => [.. points.Select(point => (point.X + RShiftX, point.Y))];
 
+    /// <summary>The closed path of some corners of the R.</summary>
+    /// <param name="points">The corners on the R's own grid, in order.</param>
     private static string Polygon((int X, int Y)[] points) => "M" + string.Join(" L", Shifted(points).Select(point => $"{point.X},{point.Y}")) + " Z";
 
+    /// <summary>The path of the whole R, its outside and the hole in its bowl.</summary>
     private static string RPath() => Polygon(ROuter) + " " + Polygon(RCounter);
 
+    /// <summary>Whether a place is inside a shape of straight edges.</summary>
+    /// <param name="p">The place, on the same grid as the corners.</param>
+    /// <param name="polygon">The shape's corners, in order.</param>
     private static bool Inside((double X, double Y) p, (int X, int Y)[] polygon)
     {
         bool hit = false;
@@ -126,6 +199,9 @@ internal static class MakeIcon
         return hit;
     }
 
+    /// <summary>How far a place is from the nearest edge of a shape, whether in it or out.</summary>
+    /// <param name="p">The place measured from, on the same grid as the corners.</param>
+    /// <param name="polygon">The shape's corners, in order.</param>
     private static double DistanceToOutline((double X, double Y) p, (int X, int Y)[] polygon)
     {
         double best = double.PositiveInfinity;
@@ -141,6 +217,7 @@ internal static class MakeIcon
     }
 
     /// <summary>The rivet nearest the slice's middle that sits clear of the R; none where the R covers the slice's rivet.</summary>
+    /// <param name="i">Which slice, from 0, clockwise from the top.</param>
     private static (double X, double Y)? Rivet(int i)
     {
         (int X, int Y)[] polygon = Shifted(ROuter);
@@ -184,10 +261,14 @@ internal static class MakeIcon
         return Math.Max(corners + ROutline / 2.0 * Math.Sqrt(2), Radius + 8);
     }
 
+    /// <summary>The text of an SVG, a line for each of its parts.</summary>
+    /// <param name="size">How many units it is across, and down.</param>
+    /// <param name="parts">What it draws, the first undermost, each an element of its own or a piece of one.</param>
     private static string Svg(int size, IEnumerable<string> parts) =>
         string.Join("\n", [$"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{size}\" height=\"{size}\" viewBox=\"0 0 {size} {size}\">", .. parts, "</svg>"]) + "\n";
 
     /// <summary>Parts drawn on the 512 grid, fitted into the adaptive icon's safe circle.</summary>
+    /// <param name="parts">The elements drawn, which reach no farther from the middle than the badge does.</param>
     private static List<string> Fitted(IEnumerable<string> parts)
     {
         double scale = AdaptiveSafeRadius / BadgeReach();
@@ -195,10 +276,13 @@ internal static class MakeIcon
         return [$"<g transform=\"translate({Fixed(offset, 3)},{Fixed(offset, 3)}) scale({Fixed(scale, 5)})\">", .. parts, "</g>"];
     }
 
+    /// <summary>The icon itself: the badge on nothing.</summary>
     private static string IconSvg() => Svg(Size, Badge());
 
+    /// <summary>The adaptive icon's upper layer: the badge, fitted where no launcher masks it.</summary>
     private static string ForegroundSvg() => Svg(Adaptive, Fitted(Badge()));
 
+    /// <summary>The adaptive icon's lower layer: one colour all over.</summary>
     private static string BackgroundSvg() => Svg(Adaptive, [$"<rect width=\"{Adaptive}\" height=\"{Adaptive}\" fill=\"{AdaptiveBackground}\"/>"]);
 
     /// <summary>The rim and the R in one colour, a clear gap cut around the R where it crosses the rim.</summary>
@@ -224,6 +308,8 @@ internal static class MakeIcon
     }
 
     /// <summary>An .ico of PNG images, one per size, as Windows Vista and later read them.</summary>
+    /// <param name="path">The file written, over whatever is there.</param>
+    /// <param name="pngs">Each picture's size in pixels, no more than 256, and its PNG.</param>
     private static void WriteIco(string path, IReadOnlyList<(int Size, byte[] Png)> pngs)
     {
         using var file = new MemoryStream();
@@ -250,6 +336,9 @@ internal static class MakeIcon
         File.WriteAllBytes(path, file.ToArray());
     }
 
+    /// <summary>How many pixels a PNG is across and down, as its header says.</summary>
+    /// <param name="png">The file's bytes.</param>
+    /// <exception cref="InvalidDataException">They are no PNG's.</exception>
     private static (uint Width, uint Height) PngSize(byte[] png)
     {
         ReadOnlySpan<byte> signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
@@ -258,6 +347,11 @@ internal static class MakeIcon
         return (BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(16)), BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(20)));
     }
 
+    /// <summary>Has Godot draw vectors as pictures, and confirms that each came out the size asked for.</summary>
+    /// <param name="godot">Godot's own path.</param>
+    /// <param name="jobs">Each picture: its <c>svg</c>, the <c>png</c> to write, its <c>size</c> in pixels and the <c>scale</c> that makes it.</param>
+    /// <exception cref="InvalidOperationException">Godot could not be started, or failed.</exception>
+    /// <exception cref="InvalidDataException">A picture is of another size.</exception>
     private static void Rasterize(string godot, JsonArray jobs)
     {
         string work = Directory.CreateTempSubdirectory("rasterize-").FullName;
@@ -288,6 +382,8 @@ internal static class MakeIcon
         }
     }
 
+    /// <summary>Writes the vector, then every picture drawn from it, then the Windows icon of some of them.</summary>
+    /// <exception cref="InvalidOperationException">GODOT4_BIN is not set, or Godot failed.</exception>
     private static void Make()
     {
         string godot = Environment.GetEnvironmentVariable("GODOT4_BIN") is { Length: > 0 } given ? given : throw new InvalidOperationException("GODOT4_BIN is not set");

@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Actors.Movement;
+using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
 using Godot;
@@ -27,20 +28,41 @@ public partial class Hopper : Enemy
     [Export]
     public bool OnCeiling { get; set; }
 
+    /// <summary>What it is doing; the four steps before a hop take an update each.</summary>
     private enum Doing
     {
+        /// <summary>It settles by a number drawn whether its next hop is a small one or a big one.</summary>
         ChoosingHop,
+
+        /// <summary>It takes the pace along its speed curve of the hop chosen.</summary>
         Preparing,
+
+        /// <summary>It turns toward Samus.</summary>
         ChoosingDirection,
+
+        /// <summary>It starts the hop chosen, the way it has turned, and shows itself leaping.</summary>
         Starting,
+
+        /// <summary>It is away from its floor or ceiling, until the hop brings it back.</summary>
         Hopping,
+
+        /// <summary>It has come back to its surface, and starts to settle.</summary>
         Landed,
+
+        /// <summary>It settles, until its timeline's cue "ready".</summary>
         Waiting,
     }
 
-    private readonly Hop _hop = new() { WaitUpdates = 0 };
+    // Its moves are tried only where they end, as the cartridge's are: it passes what is thinner than its step.
+    private readonly Hop _hop = new() { WaitUpdates = 0, Tries = WayTried.WhereItEnds };
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Whether the hop chosen last is a big one.</summary>
     private bool _big;
+
+    /// <summary>Whether its timeline has given the cue "ready" since it last landed, so that it may hop again.</summary>
     private bool _ready;
 
     /// <inheritdoc/>
@@ -62,6 +84,8 @@ public partial class Hopper : Enemy
     {
         if (cue == "ready")
             _ready = true;
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>

@@ -23,6 +23,9 @@ public static partial class CrystalFlashColorExtractor
             CartridgeColours.RowAsShown(bus, BubbleAddress(bus, frame), CrystalFlashColorFormat.BubbleColorCount))]);
 
     /// <summary>Where the cartridge holds the body colours of crystal flash frame <paramref name="frame"/>, named by its record.</summary>
+    /// <param name="bus">The cartridge the frame's four-byte record is read from.</param>
+    /// <param name="frame">The body's frame, 0 through 9.</param>
+    /// <returns>The 24-bit SNES address of the first colour word.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is past the flash's frames.</exception>
     internal static int BodyAddress(ISnesAddressSpace bus, int frame)
     {
@@ -34,6 +37,9 @@ public static partial class CrystalFlashColorExtractor
     }
 
     /// <summary>Where the cartridge holds the bubble colours of crystal flash frame <paramref name="frame"/>, named by its pointer.</summary>
+    /// <param name="bus">The cartridge the frame's pointer is read from.</param>
+    /// <param name="frame">The bubble's frame, 0 through 5.</param>
+    /// <returns>The 24-bit SNES address of the first colour word.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is past the bubble's frames.</exception>
     internal static int BubbleAddress(ISnesAddressSpace bus, int frame)
     {

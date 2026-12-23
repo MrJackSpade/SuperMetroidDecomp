@@ -33,6 +33,8 @@ public sealed class ReduxDoorChecks
     /// How many missiles, fired one at a time by Samus facing <paramref name="facing"/> at the red door cap that faces her,
     /// open it, with <paramref name="mod"/> laid.
     /// </summary>
+    /// <param name="mod">The Redux mod, with ONE-SHOT DOORS on or off.</param>
+    /// <param name="facing">The way she faces, the cap facing back at her.</param>
     private static int MissilesToOpen(ProjectMod mod, Facing facing)
     {
         bool right = facing == Facing.Right;

@@ -39,15 +39,20 @@ internal static partial class ArmCannonTileSources
         Sources.ToFrozenDictionary(entry => (int)entry.Value, entry => entry.Key);
 
     /// <summary>The bank-$9A source of <paramref name="tile"/>.</summary>
+    /// <param name="tile">The orientation, and the frame of its opening.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="tile"/> is no cover picture.</exception>
     internal static ushort Source(SamusArmCannonCoverTile tile) => Sources.TryGetValue(tile, out ushort source)
         ? source
         : throw new ArgumentOutOfRangeException(nameof(tile), tile, "No cover picture is kept there.");
 
     /// <summary>The cover picture whose bank-$9A source is <paramref name="source"/>, if one's is.</summary>
+    /// <param name="source">The address within bank $9A.</param>
+    /// <param name="tile">The cover picture, or the default value where none is kept there.</param>
+    /// <returns>Whether a cover picture is kept there.</returns>
     internal static bool TryDecode(int source, out SamusArmCannonCoverTile tile) => Tiles.TryGetValue(source, out tile);
 
     /// <summary>Each cover picture's characters on <paramref name="page"/>, which holds them in source order.</summary>
+    /// <param name="page">The twelve four-bit characters, end to end; the pictures returned are slices of it.</param>
     /// <exception cref="InvalidDataException">The page does not hold one character of each cover picture.</exception>
     internal static FrozenDictionary<SamusArmCannonCoverTile, ReadOnlyMemory<byte>> SplitPage(ReadOnlyMemory<byte> page)
     {

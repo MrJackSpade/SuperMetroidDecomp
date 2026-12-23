@@ -3,7 +3,7 @@
 Open a ticket on [GitHub Issues](https://github.com/MrJackSpade/SuperMetroidDecomp/issues/new). In every ticket, say:
 
 - the version you played, from the name of the release you downloaded (`v1.5.9`, for example);
-- your platform: Windows, Linux or Android, and on Android the device's model;
+- your platform: Windows, Linux, macOS or Android, and on Android the device's model;
 - what happened, and how to make it happen again.
 
 Then attach the files for your kind of problem, by dragging them into the ticket's text box:
@@ -21,6 +21,7 @@ Anything attached to a ticket is public.
 | --- | --- |
 | Windows | `%APPDATA%\Godot\app_userdata\Engine\logs\godot.log` |
 | Linux | `~/.local/share/godot/app_userdata/Engine/logs/godot.log` |
+| macOS | `~/Library/Application Support/Godot/app_userdata/Super Metroid Rebirth/logs/godot.log` |
 | Android (v1.3.5 or later) | `Android/data/org.supermetroid.rebirth/files/Documents/logs/godot.log`, on the internal storage |
 
 - **Windows:** paste the path into File Explorer's address bar to open the file, or leave `godot.log` off the end to

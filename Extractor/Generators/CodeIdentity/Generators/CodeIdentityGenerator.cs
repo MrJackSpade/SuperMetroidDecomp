@@ -23,6 +23,7 @@ namespace SuperMetroid.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class CodeIdentityGenerator : IIncrementalGenerator
 {
+    /// <summary>The name of the class a compilation declares to be given its identity.</summary>
     private const string ClassName = "CodeIdentity";
 
     /// <summary>The metadata that marks an additional file as code whose tokens count.</summary>
@@ -58,6 +59,10 @@ public sealed class CodeIdentityGenerator : IIncrementalGenerator
         });
     }
 
+    /// <summary>The source that gives a declared class's <c>Value</c> its body.</summary>
+    /// <param name="type">The class as it was declared.</param>
+    /// <param name="value">The identity, in hexadecimal.</param>
+    /// <exception cref="InvalidOperationException">The class declares another static partial property without a body.</exception>
     private static string Emit(INamedTypeSymbol type, string value)
     {
         var members = new StringBuilder();
@@ -82,6 +87,9 @@ public sealed class CodeIdentityGenerator : IIncrementalGenerator
     }
 
     /// <summary>The SHA-256, in hexadecimal, of the tokens of the compilation's authored sources and then of the marked files.</summary>
+    /// <param name="compilation">The compilation; its files under an <c>obj</c> folder are left out.</param>
+    /// <param name="additional">The marked files, read with the compilation's own options and hashed in the order of their paths.</param>
+    /// <param name="cancellation">Stops the reading when the compiler no longer wants the result.</param>
     private static string Identity(Compilation compilation, ImmutableArray<AdditionalText> additional, CancellationToken cancellation)
     {
         CSharpParseOptions options = compilation.SyntaxTrees.Select(tree => tree.Options).OfType<CSharpParseOptions>().FirstOrDefault()
@@ -104,6 +112,8 @@ public sealed class CodeIdentityGenerator : IIncrementalGenerator
     }
 
     /// <summary>Adds each token's text, then a separator, and a mark at the file's end.</summary>
+    /// <param name="hash">The hash being made, which is not finished here.</param>
+    /// <param name="root">The whole of one file; its comments and white space are passed over.</param>
     private static void Add(HashAlgorithm hash, SyntaxNode root)
     {
         foreach (SyntaxToken token in root.DescendantTokens(descendIntoTrivia: false))

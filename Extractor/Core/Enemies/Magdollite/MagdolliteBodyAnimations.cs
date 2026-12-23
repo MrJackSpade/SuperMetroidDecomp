@@ -63,5 +63,6 @@ internal static partial class MagdolliteBodyAnimations
 
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The pillar at one height; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 }

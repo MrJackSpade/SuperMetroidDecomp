@@ -10,14 +10,19 @@ public partial class TapFlash : Node2D
 {
     /// <summary>How many updates it fades over, and how light it is as it begins.</summary>
     public const int Updates = 12;
+
+    /// <summary>How opaque its white is as it begins.</summary>
     private const float Lightest = 0.6f;
 
+    /// <summary>How many updates it has left before it is gone.</summary>
     private int _left = Updates;
 
     /// <summary>The rectangle it flashes, in its parent's coordinates.</summary>
     public Rect2 Area { get; init; }
 
     /// <summary>Flashes <paramref name="area"/>, given in <paramref name="parent"/>'s coordinates, over what else it shows.</summary>
+    /// <param name="parent">What the choice is shown on, which the flash is put under until it has faded.</param>
+    /// <param name="area">The choice's rectangle.</param>
     public static void Over(Node parent, Rect2 area)
     {
         ArgumentNullException.ThrowIfNull(parent);
@@ -46,6 +51,7 @@ public partial class TapFlash : Node2D
 /// </summary>
 public sealed class TapTake
 {
+    /// <summary>How many updates are left before a tap's take is due; 0 while none waits.</summary>
     private int _left;
 
     /// <summary>
@@ -53,6 +59,9 @@ public sealed class TapTake
     /// <paramref name="tapped"/>), or one a tap took, its flash played out. A tap's take begins the flash
     /// (<paramref name="flash"/>) and waits it out.
     /// </summary>
+    /// <param name="takes">Whether a choice is taken this update, by the pointer (<see cref="Input.Pointer.Asks"/>).</param>
+    /// <param name="tapped">Whether the pointer's press was a tap on a touch screen.</param>
+    /// <param name="flash">Flashes the choice; called only as a tap takes one.</param>
     public bool Taken(bool takes, bool tapped, Action flash)
     {
         ArgumentNullException.ThrowIfNull(flash);

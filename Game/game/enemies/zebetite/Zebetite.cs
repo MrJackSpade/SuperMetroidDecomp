@@ -21,6 +21,8 @@ namespace Game.Enemies;
 /// ("half_height") and whether it is a "pair", whose stubs sit "pair_offset" pixels above and below the middle; and
 /// "health_pictures" for a single one and "pair_health_pictures" for a stub of a pair, each with the least "health" a
 /// "picture" is shown from, highest first. Its visual is "Visual", its hurtbox "Hurtbox" and its solid "Solid".
+/// <para>It shows its looks (#5311) the cues "zebetite_chipped", as a hit takes some of its health, and "zebetite_fell", as
+/// it falls, each of itself as it is then.</para>
 /// </remarks>
 public partial class Zebetite : Enemy
 {
@@ -34,11 +36,19 @@ public partial class Zebetite : Enemy
     [Export]
     public string FallenFact { get; set; } = "zebetite_destroyed_";
 
+    /// <summary>One of the barriers that stand in turn, as its data gives it.</summary>
+    /// <param name="X">Where in the room its middle is across, in pixels.</param>
+    /// <param name="Y">Where in the room its middle is down, in pixels; for a pair, the middle between its stubs.</param>
+    /// <param name="HalfHeight">Half the height of its column, or of each of its stubs, in pixels.</param>
+    /// <param name="Pair">Whether it is a pair of stubs, one above and one below, and not a single column.</param>
     private sealed record Barrier(int X, int Y, int HalfHeight, bool Pair);
 
+    /// <summary>The barriers, in the order they stand.</summary>
     private readonly List<Barrier> _barriers = [];
-    private readonly List<(int Health, string Picture)> _pictures = [];
-    private readonly List<(int Health, string Picture)> _pairPictures = [];
+    private readonly HealthBands<string> _pictures = new();
+    private readonly HealthBands<string> _pairPictures = new();
+
+    /// <summary>Which of the barriers stands, counted from nought; as many as there are once all have fallen.</summary>
     private int _standing;
 
     /// <summary>The upper stub of the pair this is the lower stub of; none for the Zebetite itself.</summary>
@@ -56,13 +66,14 @@ public partial class Zebetite : Enemy
         base.ReadValues(content);
         _barriers.Clear();
         _barriers.AddRange(Values.Barriers.Select(barrier => new Barrier(barrier.X, barrier.Y, barrier.HalfHeight, barrier.Pair)));
-        foreach ((List<(int, string)> pictures, List<ZebetitePictureData> given, string name) in new[]
+        foreach ((HealthBands<string> pictures, List<ZebetitePictureData> given, string name) in new[]
         {
             (_pictures, Values.HealthPictures, "health pictures"), (_pairPictures, Values.PairHealthPictures, "pair health pictures"),
         })
         {
             pictures.Clear();
-            pictures.AddRange(given.Select(picture => (picture.Health, picture.Picture)));
+            foreach (ZebetitePictureData picture in given)
+                pictures.Add(picture.Health, picture.Picture);
             if (pictures.Count == 0)
                 throw new InvalidDataException($"A Zebetite must be given at least one of its {name}.");
         }
@@ -97,9 +108,12 @@ public partial class Zebetite : Enemy
     protected override bool TouchesWithoutDamage => true;
 
     /// <summary>A hit on one stub of a pair leaves the other at the health it left this one, and flashing as it does.</summary>
+    /// <param name="hit">The hit, whose harm is already taken.</param>
+    /// <param name="part">The collider of this stub's it met, which makes no difference.</param>
     protected override void OnHurt(Hit hit, Collider part)
     {
         Sound(Values.ShotSound);
+        ShowChipped();
         ShareHealth();
     }
 
@@ -108,6 +122,8 @@ public partial class Zebetite : Enemy
     /// stub at its health, as the cartridge's answer to any shot does: one into an emptied lower stub, lying after its
     /// upper has fallen and the next Zebetite stood, empties that Zebetite too.
     /// </summary>
+    /// <param name="hit">The harmless hit, of any kind.</param>
+    /// <param name="part">The collider of this stub's it met, which makes no difference.</param>
     protected override void OnAbsorbed(Hit hit, Collider part)
     {
         Sound(Values.ShotSound);
@@ -122,6 +138,7 @@ public partial class Zebetite : Enemy
     protected override bool DiesAtOnce(Hit hit)
     {
         Sound(Values.ShotSound);
+        ShowChipped();
         ShareHealth();
         return false;
     }
@@ -131,9 +148,19 @@ public partial class Zebetite : Enemy
     {
         if (_partner is not { IsDead: false } partner || !IsInstanceValid(partner))
             return;
-        partner.Health.Take(partner.Health.Current - Health.Current);
+        int before = partner.Health.Current;
+        partner.Health.Take(before - Health.Current);
+        if (partner.Health.Current < before)
+            partner.ShowChipped();
         partner.FlashFor(HurtFlashLeft);
         partner.ShowHealth();
+    }
+
+    /// <summary>Shows its looks that a hit has taken some of its health.</summary>
+    private void ShowChipped()
+    {
+        if (Room.TellsLooks)
+            Room.Shows("zebetite_chipped", Position, LookFacts);
     }
 
     /// <inheritdoc/>
@@ -171,6 +198,8 @@ public partial class Zebetite : Enemy
     /// </summary>
     private void Fall()
     {
+        if (Room.TellsLooks)
+            Room.Shows("zebetite_fell", Position, LookFacts);
         LeaveFallEffect();
         _partner = null;
         if (_upper is not null)
@@ -211,6 +240,7 @@ public partial class Zebetite : Enemy
     }
 
     /// <summary>Sizes its column.</summary>
+    /// <param name="halfHeight">How far its hurtbox and its solid reach above and below its middle, in pixels; their width stays.</param>
     private void Shape(int halfHeight)
     {
         foreach (string name in new[] { "Hurtbox", "Solid" })
@@ -226,18 +256,8 @@ public partial class Zebetite : Enemy
     {
         if (_standing >= _barriers.Count)
             return;
-        List<(int Health, string Picture)> pictures = _barriers[_standing].Pair ? _pairPictures : _pictures;
-        string picture = pictures[^1].Picture;
-        foreach ((int health, string candidate) in pictures)
-        {
-            if (Health.Current >= health)
-            {
-                picture = candidate;
-                break;
-            }
-        }
-
-        GetNodeOrNull<ActorVisual>("Visual")?.Show(picture);
+        HealthBands<string> pictures = _barriers[_standing].Pair ? _pairPictures : _pictures;
+        GetNodeOrNull<ActorVisual>("Visual")?.Show(pictures.At(Health.Current));
     }
 
     /// <summary>Leaves the effect of its fall where it stood.</summary>

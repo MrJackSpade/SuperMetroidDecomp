@@ -133,6 +133,7 @@ public static class TitleEntrance
     /// (<see cref="ThemeGain"/>), but dipped to half from the larva's showing's swell, over 0.3 seconds, until 1.6
     /// seconds past its boom, after its cry, then back over 0.4.
     /// </summary>
+    /// <param name="update">Counted from the entrance's first, which is 0.</param>
     public static float ThemeGainAt(int update)
     {
         const int down = 18, up = 24, back = RevealHitUpdate + 96;
@@ -155,6 +156,9 @@ public static class TitleEntrance
     public const float NeonReachWhole = 440;
 
     /// <summary>How the title shows its lab, begun as <paramref name="beginning"/> says, with the lighting on or not and play held to the cartridge's or not.</summary>
+    /// <param name="beginning">Where the title begins: come back to at its rest, it is lit from the first.</param>
+    /// <param name="lightingOn">Whether the player has the lighting on.</param>
+    /// <param name="heldToCartridge">Whether play is held to the cartridge's, whose title is unlit.</param>
     public static TitleLighting LightingOf(TitleMode.Beginning beginning, bool lightingOn, bool heldToCartridge) =>
         !lightingOn || heldToCartridge ? TitleLighting.Unlit
         : beginning == TitleMode.Beginning.AtRest ? TitleLighting.LitAtOnce
@@ -188,6 +192,10 @@ public static class TitleEntrance
     /// What shows on <paramref name="update"/>, counted from the first of it, timed to its theme's beat if
     /// <paramref name="onTheme"/>; past its end, its last look with its lights still moving.
     /// </summary>
+    /// <param name="update">0 for the first; it may go on for ever.</param>
+    /// <param name="onTheme">Whether the theme plays, on whose bars the logo opens and REBIRTH strikes.</param>
+    /// <param name="music">How far into the theme its music is, in seconds, by which the larva breathes and swells; null for it to go by its own time.</param>
+    /// <param name="still">Whether motion is reduced: the screens then do not glitch at rest.</param>
     public static TitleEntranceLook At(int update, bool onTheme = false, double? music = null, bool still = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(update);
@@ -264,6 +272,9 @@ public static class TitleEntrance
     /// second it takes to show; and how far, in whole pixels, it and the logo are knocked as it lands, shaking out over a
     /// quarter of a second.
     /// </summary>
+    /// <param name="t">Before it strikes, it stands at its biggest and nothing is knocked.</param>
+    /// <param name="onTheme">Whether it strikes at <see cref="RebirthOnTheBeat"/>, and not at <see cref="RebirthAt"/>.</param>
+    /// <param name="still">Whether motion is reduced: it is then at its own size throughout, and nothing is knocked.</param>
     public static (float Scale, Godot.Vector2I Knock) RebirthStrikeAt(double t, bool onTheme, bool still = false)
     {
         // With motion reduced, REBIRTH only fades in, at its own size, and nothing is knocked.
@@ -295,9 +306,12 @@ public static class TitleEntrance
     public const double ThemeFirstBar = 25.18, ThemeBar = 2.04;
 
     /// <summary>The theme <paramref name="seconds"/> in, an update later, gone round its loop where it ends.</summary>
+    /// <param name="seconds">How far into the theme its music is, from its first note.</param>
     public static double ThemeAfterUpdate(double seconds) => ThemeAfter(seconds, 1.0 / UpdatesPerSecond);
 
     /// <summary>How far into the theme its music is <paramref name="by"/> seconds after <paramref name="seconds"/> into it, its loop gone round as often as it has.</summary>
+    /// <param name="seconds">How far into the theme its music is, from its first note.</param>
+    /// <param name="by">How much later is asked about, in seconds.</param>
     public static double ThemeAfter(double seconds, double by)
     {
         double next = seconds + by;
@@ -308,6 +322,7 @@ public static class TitleEntrance
     }
 
     /// <summary>How many bars of the theme have passed since its first bar's hit, <paramref name="seconds"/> into it: whole on each bar's first beat.</summary>
+    /// <param name="seconds">How far into the theme its music is; before the hit, the bars are less than nothing.</param>
     public static double BarsAt(double seconds) => (seconds - ThemeFirstBar) / ThemeBar;
 
     /// <summary>When the title has rested, in seconds from its entrance's start, before anything happens of itself.</summary>
@@ -324,6 +339,8 @@ public static class TitleEntrance
     /// between 5 and 11 seconds into the rest, before the demos take over at 15, then every 20 to 40 seconds a screen
     /// glitches, or the larva heaves hard and the lights sag. The same every time.
     /// </summary>
+    /// <param name="t">Any moment of the entrance or the rest.</param>
+    /// <returns>What is happening then, for as long as the longest happening lasts; null for nothing.</returns>
     public static RestEvent? RestEventAt(double t)
     {
         double start = RestEventsFrom + FirstEventAfter + FirstEventWithin * Noise(0, 1);
@@ -338,16 +355,24 @@ public static class TitleEntrance
     }
 
     /// <summary>What starts of itself at rest on <paramref name="update"/> of the entrance, if anything does.</summary>
+    /// <param name="update">Counted from the entrance's first, which is 0, on through the rest.</param>
     public static RestEventKind? RestEventStartingOn(int update) =>
         RestEventAt((double)update / UpdatesPerSecond) is { } happening && (int)Math.Ceiling(happening.Start * UpdatesPerSecond) == update ? happening.Kind : null;
 
+    /// <summary>How long after the happening before it one starts, in seconds: 20 to 40.</summary>
+    /// <param name="k">Which happening, the first of the rest being 0.</param>
     private static double Gap(int k) => 20 + 20 * Noise(k, 1);
 
     /// <summary>How soon into the rest the first happening may come, in seconds, and within how long after that.</summary>
     public const double FirstEventAfter = 5, FirstEventWithin = 6;
 
+    /// <summary>What a happening is: the larva's heave half the time, and otherwise either screen's glitch as often.</summary>
+    /// <param name="k">Which happening, the first of the rest being 0.</param>
     private static RestEventKind KindOf(int k) => Noise(k, 2) < 0.5 ? RestEventKind.Heave : Noise(k, 3) < 0.5 ? RestEventKind.LeftScreen : RestEventKind.RightScreen;
 
+    /// <summary>A number from 0 to 1 that stands for one of a happening's chances, the same every time.</summary>
+    /// <param name="k">Which happening.</param>
+    /// <param name="salt">Which of its chances, so that each is a number of its own.</param>
     private static double Noise(int k, int salt)
     {
         uint h = (uint)(k * 73856093) ^ (uint)(salt * 19349663);
@@ -367,6 +392,8 @@ public static class TitleEntrance
     /// The lab <paramref name="look"/> powering down <paramref name="update"/> updates after the title is left: the
     /// screens die at once with a last stutter, the lamps stutter off, the strips and fog fade, the larva last.
     /// </summary>
+    /// <param name="look">The lab as it would show then if it were not powering down.</param>
+    /// <param name="update">0 for the update it is left on.</param>
     public static TitleEntranceLook PoweredDown(TitleEntranceLook look, int update)
     {
         double t = (double)update / UpdatesPerSecond;
@@ -383,15 +410,24 @@ public static class TitleEntrance
     }
 
     /// <summary>How far through <paramref name="lasting"/> seconds from <paramref name="from"/> it is at <paramref name="t"/>, from none to all.</summary>
+    /// <param name="t">The moment asked about, in seconds.</param>
+    /// <param name="from">When the span begins, on the same clock; before it, none.</param>
+    /// <param name="lasting">How long the span is, past which it is all.</param>
     internal static double Part(double t, double from, double lasting) => Math.Clamp((t - from) / lasting, 0, 1);
 
     /// <summary>A part that comes in fast and slows to its end.</summary>
+    /// <param name="t">The moment asked about, in seconds.</param>
+    /// <param name="from">When it begins to come in, on the same clock.</param>
+    /// <param name="lasting">How long it takes to be all there.</param>
     internal static double Fade(double t, double from, double lasting) => 1 - Math.Pow(1 - Part(t, from, lasting), 3);
 
     /// <summary>A part eased in and out: slow at both ends.</summary>
+    /// <param name="part">How much of its time has passed, from 0 to 1.</param>
     internal static double Smooth(double part) => part < 0.5 ? 4 * part * part * part : 1 - Math.Pow(-2 * part + 2, 3) / 2;
 
     /// <summary>Whether <paramref name="t"/> falls in any of the spans in which a light stuttering on is lit.</summary>
+    /// <param name="t">The moment asked about, in seconds.</param>
+    /// <param name="spans">On the same clock, each lit from its beginning until just before its end.</param>
     internal static bool Lit(double t, params (double From, double Until)[] spans) => spans.Any(span => t >= span.From && t < span.Until);
 }
 
@@ -465,4 +501,6 @@ public enum RestEventKind
 }
 
 /// <summary>A happening at rest, of a <paramref name="Kind"/>, starting <paramref name="Start"/> seconds from the entrance's start.</summary>
+/// <param name="Kind">What happens.</param>
+/// <param name="Start">On the entrance's clock, not the rest's.</param>
 public readonly record struct RestEvent(RestEventKind Kind, double Start);

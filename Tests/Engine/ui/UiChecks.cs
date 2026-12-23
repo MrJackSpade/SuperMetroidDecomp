@@ -13,6 +13,7 @@ namespace Engine.Tests.Ui;
 /// <summary>Checks of the building blocks for screens: fades, typed text, the map, and the audio director.</summary>
 public sealed class UiChecks
 {
+    /// <summary>An area of three cells in a row, the last of them secret, with a marker on the middle one, revealed by the fact "caves map seen".</summary>
     private const string CavesMap = """
         { "name": "caves", "revealed_by": "caves map seen",
           "sheet": "maps/tiles.png", "fill_sheet": "maps/tiles.png", "tile_size": 8,
@@ -23,6 +24,7 @@ public sealed class UiChecks
           "markers": [ { "column": 4, "row": 2, "shows": "save" } ] }
         """;
 
+    /// <summary>A fade out of four updates covers a step more on each and stays covered; one in of two is clear after two; and one of none throws.</summary>
     [Check]
     public void AFadeCoversTheScreenOverItsUpdatesThenUncoversIt()
     {
@@ -52,11 +54,12 @@ public sealed class UiChecks
         fade.Free();
     }
 
+    /// <summary>Text typed at two updates a character shows its first on the first update and one more every second after; four characters, one a space, ask for three sounds.</summary>
     [Check]
     public void TypedTextShowsACharacterAtATimeWithASoundForEachThatIsNotASpace()
     {
         var text = new TypedText { UpdatesPerCharacter = 2, Sound = "tick" };
-        var sounds = new SoundRequests(new Engine.Tests.Core.ImmediateSoundFlow());
+        var sounds = new SoundRequests(new Engine.Core.ImmediateSoundFlow());
         text.Type("ab c");
         Expect.Equal(0, text.Shown);
 
@@ -74,6 +77,7 @@ public sealed class UiChecks
         text.Free();
     }
 
+    /// <summary>The map draws nothing at first, then the cell explored, then with the area revealed every cell but the secret one, with the marker, and the secret one once it is explored.</summary>
     [Check]
     public void TheMapShowsWhatIsExploredAndWhatIsRevealedButNeverASecretCellUnexplored()
     {
@@ -99,6 +103,7 @@ public sealed class UiChecks
         map.Free();
     }
 
+    /// <summary>A marker that names two facts has its first picture with one of them held, and its changed one with both.</summary>
     [Check]
     public void AMarkerChangesItsPictureOnceEveryFactThatChangesItIsHeld()
     {
@@ -126,6 +131,7 @@ public sealed class UiChecks
         map.Free();
     }
 
+    /// <summary>A marker shown when explored is not drawn on a revealed cell, is once the cell is explored, and is not again once the fact it names as its "unless" is held.</summary>
     [Check]
     public void AMarkerShowsOnceItsCellIsExploredAndHidesOnceItsHidingFactIsHeld()
     {
@@ -151,6 +157,7 @@ public sealed class UiChecks
         map.Free();
     }
 
+    /// <summary>A window of three cells by three draws the one cell within it, and two once it is moved over them.</summary>
     [Check]
     public void TheMapDrawsOnlyTheCellsInsideItsWindow()
     {
@@ -168,6 +175,7 @@ public sealed class UiChecks
         map.Free();
     }
 
+    /// <summary>A picture in the sheet's second column is its second eight pixels; the area has no cell at a place none was given for, and says which is secret.</summary>
     [Check]
     public void AnAreaKnowsWhereOnItsSheetEachPictureIs()
     {
@@ -178,6 +186,7 @@ public sealed class UiChecks
         Expect.True(area.CellAt(5, 2)!.Secret);
     }
 
+    /// <summary>An area with a cell that names a picture not among its tiles throws as it is read.</summary>
     [Check]
     public void AnAreaWhoseCellShowsAPictureItDoesNotHaveIsRefused()
     {
@@ -189,6 +198,10 @@ public sealed class UiChecks
         Expect.Throws<ContentException>(() => Area.Read(assets.Library, "area.json"));
     }
 
+    /// <summary>
+    /// A step of the director takes the sounds accepted and gives the first channel and the music each a stream; it is stepped
+    /// with no music asked for without failing; and a sound there is no file of throws.
+    /// </summary>
     [Check]
     public void TheAudioDirectorPlaysWhatWasAcceptedAndFollowsTheMusic()
     {

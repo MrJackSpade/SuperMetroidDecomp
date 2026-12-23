@@ -88,18 +88,24 @@ internal static partial class GerutaAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A stage of the body's swoop, its idling, or its flames burning up or down.</param>
     internal static Animation<GerutaSegment> StartingWith(GerutaSegment segment) => StartingAt[segment];
 
     /// <summary>One wing pose of a swoop's start, for one update, its flames placed as the pose places them.</summary>
+    /// <param name="pose">The wings' picture, with where the flames sit beside it and which way they burn.</param>
     private static AnimationBeat<EnemyFrameId, GerutaCue>[] Swept(GerutaSwoopWing pose) =>
         [Cue(new GerutaCue.PlaceFlames(pose.FlameOffset, pose.Flames)), Show(pose.Wings, 1)];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The wings or the flames at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, GerutaCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, GerutaCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The pose of a dive or a climb; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, GerutaCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, GerutaCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: place the flames, or end the start of a swoop.</param>
     private static AnimationBeat<EnemyFrameId, GerutaCue> Cue(GerutaCue cue) => new AnimationBeat<EnemyFrameId, GerutaCue>.Event(cue);
 }

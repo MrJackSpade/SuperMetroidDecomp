@@ -99,9 +99,11 @@ public sealed class ReduxWeightChecks
     }
 
     /// <summary>The project's mods a play with Heavy Physics or without has.</summary>
+    /// <param name="heavy">Whether HEAVY PHYSICS is on; without it no mod is laid.</param>
     private static ProjectMod[] Profiles(bool heavy) => heavy ? [Profile] : [];
 
     /// <summary>Has her fall from high in a tall plain room until she lands: the most whole pixels of speed down she reached.</summary>
+    /// <param name="heavy">Whether HEAVY PHYSICS is on.</param>
     private static int FastestFall(bool heavy)
     {
         using var play = ReduxPhysicsChecks.Play(GlitchRoom.Open("redux_heavy_fall", 16, 40, (_, row) => row == 38), PixelPosition.FromWhole(128, 587), Profiles(heavy));
@@ -121,6 +123,8 @@ public sealed class ReduxWeightChecks
     }
 
     /// <summary>Lays a bomb and then a power bomb through her weapons, curled up: the fuse each was laid with.</summary>
+    /// <param name="heavy">Whether HEAVY PHYSICS is on.</param>
+    /// <returns>Each fuse in updates.</returns>
     private static (int Bomb, int PowerBomb) FusesLaid(bool heavy)
     {
         using var play = ReduxPhysicsChecks.Play("redux_heavy_fuses", Profiles(heavy));
@@ -139,6 +143,7 @@ public sealed class ReduxWeightChecks
     }
 
     /// <summary>Curls her up, lays a bomb under her by the attack, and counts the updates until it throws her.</summary>
+    /// <param name="heavy">Whether HEAVY PHYSICS is on.</param>
     private static int UpdatesToBombJump(bool heavy)
     {
         using var play = ReduxPhysicsChecks.Play("redux_heavy_bomb_jump", Profiles(heavy));
@@ -160,5 +165,8 @@ public sealed class ReduxWeightChecks
         throw new CheckFailedException($"Her bomb did not throw her within {Most} updates (Heavy Physics {heavy}).");
     }
 
+    /// <summary>The one of several media with a name; none or two with it fail the check.</summary>
+    /// <param name="mediums">What her values give for each medium she moves in.</param>
+    /// <param name="name">The medium's name, as her data file gives it.</param>
     private static PlayerMedium Of(IEnumerable<PlayerMedium> mediums, string name) => mediums.Single(medium => medium.MediumName == name);
 }

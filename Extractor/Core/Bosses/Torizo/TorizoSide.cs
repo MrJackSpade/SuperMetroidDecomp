@@ -83,9 +83,11 @@ internal sealed partial record TorizoSide(
             TorizoStrideDefinitions.FarLeg));
 
     /// <summary><paramref name="pixels"/> forward, the way this side faces: negative to the left.</summary>
+    /// <param name="pixels">The distance ahead of it; a negative one is behind.</param>
     internal int Forward(int pixels) => pixels.Toward(Facing);
 
     /// <summary>A Torizo facing right's <paramref name="facingRight"/> move, mirrored for a side facing left.</summary>
+    /// <param name="facingRight">Pixels right and down, as they are for one facing right; the drop stays the same.</param>
     internal Offset16<RoomPixels> Forward(Offset16<RoomPixels> facingRight) =>
         Facing == HorizontalDirection.Right ? facingRight : facingRight.MirroredX();
 }

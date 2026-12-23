@@ -1,25 +1,43 @@
 ﻿namespace OggVorbisEncoder.Setup.Templates;
 
+/// <summary>
+///     The masking that the setups for 26 kilohertz and up share. Each table but the last has twelve values, for their
+///     qualities -0.1, 0, 0.1 and on to 1; the setups below, which have fewer steps, go by the first few of some of them.
+/// </summary>
 public static class Psy
 {
+    /// <summary>How far under the block's loudest the threshold of hearing is put, in decibels (<see cref="ISetupTemplate.PsyAthFloat"/>).</summary>
     public static readonly int[] AthFloater =
     {
         -100, -100, -100, -100, -100, -100, -105, -105, -105, -105, -110,
         -120
     };
 
+    /// <summary>The least that threshold's place may sink to, in decibels (<see cref="ISetupTemplate.PsyAthAbs"/>).</summary>
     internal static readonly int[] AthAbs =
     {
         -130, -130, -130, -130, -140, -140, -140, -140, -140, -140, -140, -150
     };
 
+    /// <summary>Which table of how noise masks a short block goes by: the first three, 0 to 2, mixed between them.</summary>
     public static readonly double[] CompandShortMapping = { 0.5, 1, 1, 1.3, 1.6, 2, 2, 2, 2, 2, 2, 2 };
+
+    /// <summary>Which table of how noise masks a long block goes by: the last three, 3 to 5, mixed between them.</summary>
     public static readonly double[] CompandLongMapping = { 3.5, 4, 4, 4.3, 4.6, 5, 5, 5, 5, 5, 5, 5 };
 
+    /// <summary>The most a tone's mask may reach, in decibels (<see cref="ISetupTemplate.PsyToneDecibelSuppress"/>).</summary>
     public static readonly int[] ToneSuppress = { -20, -20, -20, -20, -20, -24, -30, -40, -40, -45, -45, -45 };
+
+    /// <summary>The level the block's loudest is taken to be played at, in decibels (<see cref="ISetupTemplate.PsyTone0Decibel"/>).</summary>
     public static readonly int[] ToneZeroDecibel = { 90, 90, 95, 95, 95, 95, 105, 105, 105, 105, 105, 105 };
+
+    /// <summary>The most the noise's mask may reach, in decibels (<see cref="ISetupTemplate.PsyNoiseDecibelSuppress"/>).</summary>
     public static readonly int[] NoiseSuppress = { -20, -20, -24, -24, -24, -24, -30, -40, -40, -45, -45, -45 };
 
+    /// <summary>
+    ///     How the noise's mask is changed in a short block where the sound jumps, in decibels: at each quality, a row for
+    ///     each of three bit rates, of which the middle one is used, over the seventeen half-octave bands from 63 hertz.
+    /// </summary>
     public static readonly Noise3[] NoiseBiasImpulse =
     {
         /*  63     125     250     500      1k      2k      4k      8k     16k*/
@@ -109,6 +127,7 @@ public static class Psy
         })
     };
 
+    /// <summary>The same in a short block where the sound does not jump.</summary>
     public static readonly Noise3[] NoiseBiasPadding =
     {
         /*  63     125     250     500      1k       2k      4k      8k     16k*/
@@ -198,6 +217,7 @@ public static class Psy
         })
     };
 
+    /// <summary>The same in a long block beside a short one.</summary>
     public static readonly Noise3[] NoiseBiasTransition =
     {
         //  63     125     250     500      1k       2k      4k      8k     16k
@@ -287,6 +307,7 @@ public static class Psy
         })
     };
 
+    /// <summary>The same in a long block between long ones.</summary>
     public static readonly Noise3[] NoiseBiasLongBlock =
     {
         // 63     125     250     500      1k       2k      4k      8k     16k
@@ -376,6 +397,7 @@ public static class Psy
         })
     };
 
+    /// <summary>The masking of a kind of block before a setup is laid over it: each stream's kinds of block begin as a copy.</summary>
     public static readonly PsyInfo PsyInfoTemplate =
         new PsyInfo(
             -1,

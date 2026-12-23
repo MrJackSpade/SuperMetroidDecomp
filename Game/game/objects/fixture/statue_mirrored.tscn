@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://engine/world/objects/fixture/Fixture.cs" id="1"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="2"]
+
+[node name="StatueMirrored" type="Node2D"]
+z_index = -10
+script = ExtResource("1")
+DataFile = "objects/demon_head_post_mirrored.json"
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2")
+LitAsOneBody = true
+Turned = 1

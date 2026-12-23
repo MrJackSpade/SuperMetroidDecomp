@@ -13,6 +13,9 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class RoomObjectRunContinuationCodec
 {
     /// <summary>The offset word the cartridge stores after run <paramref name="run"/> of a pictured frame's <paramref name="layout"/> (#1557).</summary>
+    /// <param name="layout">The frame's runs.</param>
+    /// <param name="run">The run the word follows, counted from 0.</param>
+    /// <returns>The next run's X in the low byte and its Y in the high, or 0 after the last run.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="run"/> is not one of the layout's runs, or an axis does not fit a signed byte.</exception>
     internal static ushort Encode(RoomObjectFrameLayout layout, int run)
     {

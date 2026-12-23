@@ -21,6 +21,8 @@ public readonly partial record struct HeatPhase
     ];
 
     /// <summary>Names the phase whose look frame <paramref name="look"/> of the pulse shows for <paramref name="lookUpdates"/> updates.</summary>
+    /// <param name="look">The number of the pulse's frame that shows it.</param>
+    /// <param name="lookUpdates">How long the glow stays on it.</param>
     private HeatPhase(int look, int lookUpdates)
     {
         Look = look;

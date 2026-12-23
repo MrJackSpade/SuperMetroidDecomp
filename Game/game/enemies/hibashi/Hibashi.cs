@@ -28,14 +28,23 @@ public partial class Hibashi : Enemy
     [Export]
     public int RestUpdates { get; set; } = 64;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It is out of sight, counting down to its next burst.</summary>
         Resting,
+
+        /// <summary>Its jet is up, until its timeline's cue "done".</summary>
         Bursting,
+
+        /// <summary>Its burst is over, and its next turn starts its rest.</summary>
         Spent,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left before it bursts, at first as its data says and after that as it is placed with.</summary>
     private Countdown _rest;
 
     /// <summary>
@@ -63,10 +72,14 @@ public partial class Hibashi : Enemy
             return;
         }
 
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         if (parts.Length != 3 || parts[0] != "reach")
+        {
+            base.OnCue(cue);
             return;
-        int rise = int.Parse(parts[1], CultureInfo.InvariantCulture), halfHeight = int.Parse(parts[2], CultureInfo.InvariantCulture);
+        }
+
+        int rise = parts.Whole(1), halfHeight = parts.Whole(2);
         Flame.Rect = new PixelRect(-Values.HalfWidth, -rise - halfHeight, Values.HalfWidth * 2, halfHeight * 2);
         Flame.Enabled = true;
     }

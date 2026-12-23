@@ -33,6 +33,7 @@ public static partial class RoomObjectChozoStatueFrames
         RoomObjectFrameExtractor.DrawFamily("Chozo statue", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -57,6 +58,7 @@ public static partial class RoomObjectChozoStatueFrames
     }
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the Chozo statue draws.</summary>
+    /// <param name="draw">The statue's hand cleared, or its slope open or blocked.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a Chozo statue draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a Chozo statue draw.");
@@ -66,6 +68,9 @@ public static partial class RoomObjectChozoStatueFrames
     /// colliding as the game's block shape for the frame says (#1622). The run form is the cartridge's; the game draws
     /// the shape.
     /// </summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is a statue's.</returns>
     internal static bool TryGet(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         if (!RoomObjectDrawIdentity.TryShape(ChozoStatueDraws.Family, request, out RoomBlockShape? described))
@@ -79,6 +84,7 @@ public static partial class RoomObjectChozoStatueFrames
     }
 
     /// <summary>Names the cleared hand or blocked/clear slope layout without changing collision ownership.</summary>
+    /// <param name="request">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw request) =>
         ChozoStatueDrawKeys.Written.Of(RoomObjectDrawIdentity.FrameOf<ChozoStatueDraw>(request, "Chozo statue draw with a visual ID"));
 }

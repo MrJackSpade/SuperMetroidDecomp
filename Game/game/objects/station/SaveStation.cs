@@ -1,7 +1,9 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.World;
 using Engine.World.Objects;
 using Game.Settings;
+using Godot;
 
 namespace Game;
 
@@ -13,9 +15,25 @@ namespace Game;
 /// refused in it: a save station fills only what it fills before it asks.
 /// Through the escape of a randomizer game it does not work, as Map Rando has it: a game saved then would be taken up
 /// with no countdown.
+/// It is set in the room's rock (<see cref="ISetInRock"/>), which it was drawn as a part of, and shakes with it.
+/// It lays the place a game saved at it resumes at (<see cref="Lays"/>), which a room's file does not place.
 /// </summary>
-public partial class SaveStation : Station
+public partial class SaveStation : Station, ISetInRock, Rooms.ILaysThings
 {
+    /// <summary>
+    /// The entry point it names (<see cref="Station.ResumesAt"/>), at its own middle, with the view put at the room's top left:
+    /// there whether or not the station is, as a saved game may resume in a room whose station is not there now.
+    /// </summary>
+    /// <param name="content">Not needed: an entry point has no definition.</param>
+    public IEnumerable<Rooms.LaidThing> Lays(ContentLibrary content)
+    {
+        if (ResumesAt.Length > 0)
+        {
+            yield return new Rooms.LaidThing(ResumesAt, Rooms.LaidPlace.Last,
+                () => new EntryPoint { Position = ((Node2D)this).Position + (Vector2)Size / 2, PlacesView = true });
+        }
+    }
+
     /// <inheritdoc/>
     protected override bool CanBeUsed(Player player) => Escape.LaidUnderWay(Room.Session) is not { StationsSave: false } && base.CanBeUsed(player);
 

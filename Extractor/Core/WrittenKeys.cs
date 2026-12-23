@@ -38,9 +38,12 @@ public sealed partial class WrittenKeys<TIdentity>
     }
 
     /// <summary>The written key of <paramref name="identity"/>, which the table built from every member holds.</summary>
+    /// <param name="identity">The member to spell; a number that is no member of the enum throws.</param>
     public string Of(TIdentity identity) => keys[identity];
 
     /// <summary>Whether <paramref name="key"/> is the written key of a member, and that member.</summary>
+    /// <param name="key">The name read, matched letter for letter; null matches none.</param>
+    /// <param name="identity">Receives the member it spells, or the enum's zero when false.</param>
     public bool TryParse(string? key, out TIdentity identity)
     {
         if (key is not null && identities.TryGetValue(key, out identity))

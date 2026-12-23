@@ -47,7 +47,8 @@ namespace Game.Menus;
 /// "move_x" and "move_y"; and when it "ends": "x_below" or "y_at_least" the number "at") or a "zoom" (the same
 /// start, and how much more of the floor there is to a pixel, "grows_by", on every so many updates, "every", until
 /// the floor is its own size); the "haze" over the floor (<see cref="Effects.TitleHaze"/>) and the lab's green
-/// "screens" (<see cref="TitleScreenLight"/>); the "logo" and the "copyright" as they fade in (each a place, a "picture" and a "fade", steps of colours whose
+/// "screens" (<see cref="TitleScreenLight"/>); the "logo" and the "copyright" as they fade in (each a place, a "picture", which the copyright, all words, has none of
+/// (<see cref="TitleCopyright"/>), and a "fade", steps of colours whose
 /// first look shows on the update each first shows) and
 /// how long each is given ("logo_hold", "copyright_hold"); and how long the fades take when the opening is cut
 /// short ("skip_fade_updates") and when the title is left ("leave_fade_updates"), and the levels of brightness the
@@ -55,8 +56,10 @@ namespace Game.Menus;
 /// </remarks>
 public partial class TitleMode : GameMode
 {
+    /// <summary>What a cue of the larva's timeline begins with; the name of the sound it asks for follows.</summary>
     private const string SoundCue = "sound:";
 
+    /// <summary>How this title was begun; from its opening, afresh, unless it was made otherwise.</summary>
     private readonly Beginning _beginning;
 
     /// <summary>The title, from its opening, as the game starts or starts again.</summary>
@@ -65,6 +68,7 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>The title, begun as <paramref name="beginning"/> says.</summary>
+    /// <param name="beginning">From its opening, or straight at its rest where the player comes back to it.</param>
     public TitleMode(Beginning beginning) => _beginning = beginning;
 
     /// <summary>How the title begins.</summary>
@@ -127,9 +131,16 @@ public partial class TitleMode : GameMode
         ToDemo,
     }
 
+    /// <summary>What <see cref="DataFile"/> says of the title; null until it is shown.</summary>
     private TitleData? _data;
+
+    /// <summary>The lab behind the title, which the larva, the haze and the lights lie on; null until the title is shown.</summary>
     private TurningFloor? _floor;
+
+    /// <summary>The larva in its tube, on the floor; null until the title is shown.</summary>
     private CinematicSprite? _baby;
+
+    /// <summary>The larva's looks and cues, begun again where it would cry through the lit opening; null until the title is shown.</summary>
     private FrameTimeline? _babyTimeline;
 
     /// <summary>
@@ -141,6 +152,7 @@ public partial class TitleMode : GameMode
     /// <summary>What the larva's rim is drawn with: its shape flat in one colour (<see cref="TintUniform"/>).</summary>
     private ShaderMaterial? _babyRimLook;
 
+    /// <summary>The uniform of <see cref="FlatCode"/> that gives the colour the rim is drawn in, and how much of it shows.</summary>
     private static readonly StringName TintUniform = "tint";
 
     /// <summary>The larva's rim drawn flat in one colour: its shape, in the tint.</summary>
@@ -155,12 +167,20 @@ public partial class TitleMode : GameMode
 
     /// <summary>The lights of the lab's green screens, with the lighting on (#4537); none with it off.</summary>
     private TitleScreenLight[] _screenLights = [];
-    private Node2D? _card;
-    private CinematicSprite? _logo;
-    private CinematicSprite? _copyright;
 
-    /// <summary>The steps of colours the title and the copyright come up by, each shown on its one picture.</summary>
+    /// <summary>What holds the words of the card being typed; null until the title is shown.</summary>
+    private Node2D? _card;
+
+    /// <summary>The title's logo, unseen until its turn; null until the title is shown.</summary>
+    private CinematicSprite? _logo;
+
+    /// <summary>The copyright, unseen until its turn; null until the title is shown.</summary>
+    private TitleCopyright? _copyright;
+
+    /// <summary>The steps of colours the title comes up by, shown on its one picture; null until the title is shown.</summary>
     private ColourSteps? _logoFade;
+
+    /// <summary>The steps of colours the copyright comes up by; null until the title is shown.</summary>
     private ColourSteps? _copyrightFade;
 
     /// <summary>REBIRTH under the logo, and the logo's steps of colours it fades in by; none where play is held to the cartridge's.</summary>
@@ -168,7 +188,11 @@ public partial class TitleMode : GameMode
 
     /// <summary>Where the logo and REBIRTH lie, unknocked (<see cref="Strike"/>).</summary>
     private Vector2 _logoAt, _rebirthAt;
+
+    /// <summary>The logo's steps of colours, by which REBIRTH fades in; null where there is no REBIRTH.</summary>
     private ColourSteps? _rebirthFade;
+
+    /// <summary>What the screen goes dark by as the opening is cut short and as the title is left; null until it is shown.</summary>
     private ScreenFade? _fade;
 
     /// <summary>
@@ -178,10 +202,14 @@ public partial class TitleMode : GameMode
     /// has it. None where the lab shows unlit.
     /// </summary>
     private TitleEntranceLight? _entranceLight;
+
+    /// <summary>What holds the logo where the lab shows lit, as wide as the entrance has opened it; null where it shows unlit.</summary>
     private Control? _logoClip;
 
     /// <summary>How many updates of the lit entrance have played, which goes on counting at rest as its lights do; whether the lab shows lit.</summary>
     private int _entered;
+
+    /// <summary>Whether the lab shows lit now, the haze and the screens' own lights hidden for it.</summary>
     private bool _lit;
 
     /// <summary>
@@ -195,6 +223,8 @@ public partial class TitleMode : GameMode
     /// entrance the opening runs into goes on with it rather than starting it again.
     /// </summary>
     private int _openingAge;
+
+    /// <summary>Whether the entrance's theme has begun, so that the entrance does not begin it again.</summary>
     private bool _themePlaying;
 
     /// <summary>The lit opening's scene under way (<see cref="TitleCloseUps"/>) and how many updates it lasts.</summary>
@@ -234,6 +264,8 @@ public partial class TitleMode : GameMode
     /// plays its own sound.
     /// </summary>
     private bool EntranceHasMusic => _entranceHasMusic ??= !Session.Content.HasPlayersTrack(ThemeFile);
+
+    /// <summary>What <see cref="EntranceHasMusic"/> found, looked for once; null until it is first asked.</summary>
     private bool? _entranceHasMusic;
 
     /// <summary>The file of the entrance's theme in the music folder.</summary>
@@ -243,6 +275,8 @@ public partial class TitleMode : GameMode
     /// Plays the title's own sound at <paramref name="path"/> in the assets, one of the project's, on
     /// <paramref name="channel"/>: read once and kept, so that no update of the opening reads a file again.
     /// </summary>
+    /// <param name="channel">What plays on it already is cut off.</param>
+    /// <param name="path">Where the sound lies in the assets tree, within <see cref="TitleEntrance.Sounds"/>.</param>
     private void PlayOwn(string channel, string path)
     {
         if (!_ownSounds.TryGetValue(path, out AudioStream? sound))
@@ -250,6 +284,7 @@ public partial class TitleMode : GameMode
         Session.Sounds.PlayMade(channel, sound);
     }
 
+    /// <summary>The title's own sounds read so far, by their paths.</summary>
     private readonly Dictionary<string, AudioStream> _ownSounds = new(StringComparer.Ordinal);
 
     /// <summary>Stops the sounds of the lit opening's scenes, which a press cuts short.</summary>
@@ -270,6 +305,7 @@ public partial class TitleMode : GameMode
     /// Plays the entrance's theme from <paramref name="from"/> seconds into it, looping on its own loop, as the
     /// music: a player's own recording of it in its place, if they have one.
     /// </summary>
+    /// <param name="from">0 as the opening begins, and <see cref="TitleEntrance.ThemeEntranceCut"/> where the entrance begins without it.</param>
     private void PlayTheme(double from)
     {
         _theme ??= Session.Content.LoadMusic(ThemeFile, loops: true);
@@ -277,22 +313,43 @@ public partial class TitleMode : GameMode
         _themeAt = from;
     }
 
+    /// <summary>The entrance's theme, read once; null until it is first played.</summary>
     private AudioStream? _theme;
 
     /// <summary>Whether it is at rest, offering to begin, come in from its opening or from wherever it was left for.</summary>
     public bool IsAtRest => _doing == Doing.Resting && _fade is { IsDone: true };
+
+    /// <summary>What the title is doing now.</summary>
     private Doing _doing;
+
+    /// <summary>Whether a press has cut the unlit opening short, which goes on beneath the fade until it is black.</summary>
     private bool _skipping;
+
+    /// <summary>Which of the opening's steps is under way, the first being 0; past the last once the title fades in.</summary>
     private int _step;
+
+    /// <summary>How many updates of that step have played.</summary>
     private int _age;
 
     /// <summary>Updates since the lit opening's first scene began, the cards between going on: how long its capsule's cold has been pouring (<see cref="TitleCloseUps.VentsAt"/>).</summary>
     private int _opened;
+
+    /// <summary>How many letters of the card have been typed, its spaces counted.</summary>
     private int _typed;
+
+    /// <summary>How many updates are left of the logo's hold, or of the copyright's.</summary>
     private int _hold;
+
+    /// <summary>How much of the floor there is to a pixel of the screen, 1 at its own size.</summary>
     private double _perPixel;
+
+    /// <summary>How far the floor is moved, in the floor's points, of which only whole ones show.</summary>
     private Vector2 _pan;
+
+    /// <summary>How many updates it has been left alone at rest, by which its demos begin.</summary>
     private int _idle;
+
+    /// <summary>Whether the update that starts everything over is still to be played, before the opening's first.</summary>
     private bool _starting;
 
     /// <summary>
@@ -300,9 +357,17 @@ public partial class TitleMode : GameMode
     /// of it waiting out its flash; and the options' data, whose sounds it makes.
     /// </summary>
     private TitleRestLook? _look;
+
+    /// <summary>Where the title stands at rest: whether it asks whether to quit, and which answer is chosen.</summary>
     private TitleRest _rest;
+
+    /// <summary>The button a tap was last on, taken once its flash has played; null before the first.</summary>
     private TitleSpot? _tapped;
+
+    /// <summary>That tap, waiting out its flash (#4838).</summary>
     private readonly TapTake _tapTake = new();
+
+    /// <summary>The options' data, whose sounds the title makes at rest; null in a movie, and until the title is shown.</summary>
     private OptionsMenuData? _menuData;
 
     /// <summary>
@@ -421,10 +486,11 @@ public partial class TitleMode : GameMode
             _rebirthAt = _rebirth.Position;
         }
 
-        (_copyright, _copyrightFade) = Fading("Copyright", opening.Copyright);
-        if (_remade)
-            Outlined(_copyright, Session.Content.LoadTexture(opening.Copyright.Picture));
-        layer.AddChild(_copyright);
+        var copyright = new TitleCopyright(Session.Content, Session.Text, Place(opening.Copyright), outlined: _remade);
+        _copyrightFade = ContentLibrary.Made(DataFile, () => new ColourSteps(opening.Copyright.Fade, FadeName(copyright)));
+        _copyrightFade.ShowOn(copyright);
+        layer.AddChild(copyright);
+        _copyright = copyright;
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
         if (!CartridgePlay.PlaysMovie(Session))
@@ -506,7 +572,7 @@ public partial class TitleMode : GameMode
             Session.Clock.Restart();
             Session.Random.Next();
             Compatibility.CartridgeSounds.Of(Session).Reset();
-            Compatibility.KeptExploredMaps.Of(Session).ClearAll();
+            Session.Service<Compatibility.KeptExploredMaps>().ClearAll();
             Session.Service<DemoSchedule>().StartOver(Session.Saves);
             AskForMusic(opening);
             return this;
@@ -516,6 +582,9 @@ public partial class TitleMode : GameMode
         Session.OpenUpdate();
         ScreenFade fade = _fade ?? throw NotShown();
         StepBaby();
+        // The haze drifts by the look clock.
+        if (_haze is not null)
+            Session.GiveLookClock();
         // Once the lit entrance has played, the lab rests lit as it ended, its lights breathing on.
         if (_lit && _leaving < 0 && _doing is not (Doing.Entering or Doing.Card or Doing.Pan or Doing.Zoom))
             ShowLit(TitleEntrance.At(++_entered, EntranceHasMusic, Music, Still), whole: false);
@@ -727,6 +796,8 @@ public partial class TitleMode : GameMode
     /// Select and Y are read from the buttons bound to them, so that the corner's marks name what is pressed. Says what
     /// the title goes on to do, if it leaves.
     /// </summary>
+    /// <param name="input">The update's input: presses, the buttons behind them and the pointer are read.</param>
+    /// <returns>What it is to do from now on; null to stay at rest.</returns>
     private Doing? StepRest(GameInput input)
     {
         TitleRestLook look = _look ?? throw NotShown();
@@ -829,6 +900,7 @@ public partial class TitleMode : GameMode
     /// Ends the lit entrance, at its end or cut short by a press (<paramref name="cut"/>), which stops its sounds: the
     /// title rests as the entrance ends, and asks for its music.
     /// </summary>
+    /// <param name="cut">False where it has played to its end, whose sounds are left to ring out.</param>
     private void EndEntrance(bool cut)
     {
         // The theme plays on into the title at rest, and the music waits until it is left.
@@ -865,7 +937,7 @@ public partial class TitleMode : GameMode
     /// <summary>The larva's rim's colour, the tank's cold light, and how much of it shows while the larva is unlit.</summary>
     private static readonly Color RimColour = new(0.35f, 0.55f, 0.9f, 0.05f);
 
-    /// <summary>Whether the player asked for less motion (<see cref="PlayerSettings.ReducedMotion"/>): the lights hold steady and nothing shakes.</summary>
+    /// <summary>Whether the player asked for less motion (<see cref="DisplaySettings.ReducedMotion"/>): the lights hold steady and nothing shakes.</summary>
     private bool Still => Session.Configuration.Get<DisplaySettings>().ReducedMotion;
 
     /// <summary>
@@ -873,6 +945,8 @@ public partial class TitleMode : GameMode
     /// as their own lights do; and, for the <paramref name="whole"/> entrance, the logo opening and burning, REBIRTH
     /// striking in, and PRESS START, the copyright and the corner coming in.
     /// </summary>
+    /// <param name="look">The entrance's, one of the opening's scenes' or the power-down's, on this update.</param>
+    /// <param name="whole">False to light the lab alone, what lies over it left as it is.</param>
     private void ShowLit(TitleEntranceLook look, bool whole)
     {
         float Flicker(int screen) => !Still && screen < _screenLights.Length ? _screenLights[screen].Flicker : 1;
@@ -898,6 +972,7 @@ public partial class TitleMode : GameMode
     /// Stands REBIRTH <paramref name="strike"/>'s scale about its own middle, and knocks it and the logo as far as it
     /// says, from where each lies.
     /// </summary>
+    /// <param name="strike">REBIRTH's size, 1 its own, and how far both are knocked, in pixels (<see cref="TitleEntrance.RebirthStrikeAt"/>).</param>
     private void Strike((float Scale, Vector2I Knock) strike)
     {
         (_logo ?? throw NotShown()).Position = _logoAt + strike.Knock;
@@ -911,6 +986,7 @@ public partial class TitleMode : GameMode
     /// Opens the logo from the middle of the standard screen out, <paramref name="open"/> of the way: none of it at
     /// none, the width of a display 320 wide at all, and the whole of it on the widest display beyond.
     /// </summary>
+    /// <param name="open">From 0 to 1; where the lab shows unlit nothing holds the logo, and it does nothing.</param>
     private void OpenLogo(float open)
     {
         if (_logoClip is not { } clip)
@@ -948,9 +1024,12 @@ public partial class TitleMode : GameMode
             PlayOwn(EntranceChannel, EntranceSound);
     }
 
+    /// <summary>Asks for one of the menus' sounds.</summary>
+    /// <param name="sound">Which, picked from the options' data.</param>
     private void MenuSound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_menuData ?? throw NotShown()), channel: "menu");
 
     /// <summary>Asks for the opening's music, with the set it is in.</summary>
+    /// <param name="opening">The opening's data, which names the music; it is not asked for where the theme plays in its place.</param>
     private void AskForMusic(TitleOpeningData opening)
     {
         Compatibility.CartridgeSounds.Of(Session).AskMusicSet("title_sequence");
@@ -960,6 +1039,7 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>Begins a step of the opening; past the last of them the title fades in.</summary>
+    /// <param name="step">Which of the data's steps, the first being 0.</param>
     private void Begin(int step)
     {
         TitleOpeningData opening = Data().Opening;
@@ -1022,6 +1102,7 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>Plays one update of a card: nothing at first, then its letters one after another, the last staying a while.</summary>
+    /// <param name="opening">The opening's data: the card of the step under way, and how fast letters are typed and moved along.</param>
     private void StepCard(TitleOpeningData opening)
     {
         TitleCardData card = opening.Steps[_step].Card ?? throw new InvalidOperationException("The title plays a card on a step that is no card.");
@@ -1053,7 +1134,7 @@ public partial class TitleMode : GameMode
 
         // The letter just typed lies at the card's place, and each typed before it is moved along once more for each
         // typed after it (#4829): the words, as far as they are typed, laid back from there.
-        PixelFont font = PixelFont.Read(Session.Content, words.Lettering);
+        LetterFont font = LetterFont.Read(Session.Content, words.Lettering);
         var at = new Vector2(words.X + scroll.X * (typed - 1), words.Y + scroll.Y * (typed - 1));
         if (IsLit)
         {
@@ -1091,9 +1172,11 @@ public partial class TitleMode : GameMode
         }
         """;
 
+    /// <summary>The material of <see cref="CardGlowCode"/>, one for every card.</summary>
     private static readonly ShaderMaterial CardGlowMaterial = new() { Shader = KeptShaders.Of(CardGlowCode) };
 
     /// <summary>How brightly the card's words show on <paramref name="update"/> of it, from none to all: mostly steady, now and then dipping.</summary>
+    /// <param name="update">Counted from the card's first; it changes every third, the same each time a card is shown.</param>
     internal static float CardFlicker(int update)
     {
         uint h = (uint)(update / 3) * 2654435761u;
@@ -1107,6 +1190,7 @@ public partial class TitleMode : GameMode
     /// buzz as it first stutters on and its dying as the scene ends, the left's on a channel of its own so the right's
     /// cuts none of it off.
     /// </summary>
+    /// <param name="age">Counted from the scene's first update.</param>
     private static (string Channel, string Sound)? MonitorSoundAt(int age) => age switch
     {
         TitleCloseUps.MonitorsBuzzUpdate => (BuzzChannel, TitleEntrance.BuzzPath),
@@ -1153,6 +1237,7 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>Plays one update of the floor drawing back: a little on every so many updates, and on the first such update that finds it at its own size the title begins to fade in.</summary>
+    /// <param name="opening">The opening's data, whose step under way says how much the floor draws back and how often.</param>
     private void StepZoom(TitleOpeningData opening)
     {
         TitleZoomData zoom = opening.Steps[_step].Zoom ?? throw new InvalidOperationException("The title zooms on a step that is no zoom.");
@@ -1172,6 +1257,7 @@ public partial class TitleMode : GameMode
     /// Plays an update of the lab powering down as the title is left lit: it starts the screen's fade partway through,
     /// and says whether the fade is still to start.
     /// </summary>
+    /// <param name="opening">The opening's data, which says how long the title's fade as it is left takes and in how many levels.</param>
     private bool PowersDown(TitleOpeningData opening)
     {
         if (_leaving < 0)
@@ -1209,10 +1295,13 @@ public partial class TitleMode : GameMode
     /// How long <paramref name="card"/>, step <paramref name="step"/> of the opening, waits in the dark before typing: lit,
     /// the first types almost at once, so the opening does not begin on a second of black.
     /// </summary>
+    /// <param name="card">The card, whose own wait is the most it waits.</param>
+    /// <param name="step">The first being 0.</param>
     private int OpeningUpdatesOf(TitleCardData card, int step) =>
         IsLit && step == 0 ? Math.Min(card.OpeningUpdates, FirstCardWait) : card.OpeningUpdates;
 
     /// <summary>How long <paramref name="card"/> stays once typed: lit, no card longer than <see cref="LitCardHold"/>, so the last does not leave the screen black.</summary>
+    /// <param name="card">The card, whose own hold is the most it stays, in updates.</param>
     private int HoldUpdatesOf(TitleCardData card) => IsLit ? Math.Min(card.HoldUpdates, LitCardHold) : card.HoldUpdates;
 
     /// <summary>The longest a card stays once typed in the lit opening, in updates: as long as the cartridge's first three.</summary>
@@ -1222,6 +1311,7 @@ public partial class TitleMode : GameMode
     private const int FirstCardWait = 12;
 
     /// <summary>How many updates the opening's cards last together, each from its first update to its last, in the words they are typed in.</summary>
+    /// <param name="opening">The opening's data, of whose steps only the cards are counted.</param>
     private int CardUpdates(TitleOpeningData opening) => opening.Steps.Select((step, at) => step.Card is { } card
         ? OpeningUpdatesOf(card, at) + (Session.Text.Get(card.Words.Words).Length - 1) * opening.LetterUpdates + HoldUpdatesOf(card) + 1
         : 0).Sum();
@@ -1250,6 +1340,7 @@ public partial class TitleMode : GameMode
     /// by itself, the copyright keeps the look its fade had reached; rebuilt after a skip, or as a demo comes back, it
     /// shows its fade's last look at once.
     /// </summary>
+    /// <param name="rebuilt">False only where the opening has run out into it.</param>
     private void Rest(bool rebuilt)
     {
         TitleData data = Data();
@@ -1269,7 +1360,7 @@ public partial class TitleMode : GameMode
             ShowFaded(rebirth, _rebirthFade, data.Opening.Logo);
         }
 
-        CinematicSprite copyright = _copyright ?? throw NotShown();
+        TitleCopyright copyright = _copyright ?? throw NotShown();
         copyright.Visible = true;
         if (rebuilt)
             ShowFaded(copyright, _copyrightFade, data.Opening.Copyright);
@@ -1287,8 +1378,7 @@ public partial class TitleMode : GameMode
     {
         if (_look is not { } look || _copyright is not { } copyright || !copyright.IsInsideTree())
             return;
-        copyright.Place = look.BottomLeftOf(ScreenLayer.WholeDisplayAround(copyright), Session.Content.LoadTexture(Data().Opening.Copyright.Picture));
-        copyright.ShowPlace();
+        copyright.Position = look.BottomLeftOf(ScreenLayer.WholeDisplayAround(copyright), copyright.Ink).ToDisplay();
     }
 
     /// <summary>Takes the letters of a card away.</summary>
@@ -1306,6 +1396,10 @@ public partial class TitleMode : GameMode
     /// Shows one of the two in the colours its fade ends on, at once: the fade is stopped and its last step's colours
     /// are shown under the fade's own name, so that they stand in its place.
     /// </summary>
+    /// <typeparam name="T">A node whose colours can be changed: the logo's sprite, the copyright and REBIRTH.</typeparam>
+    /// <param name="sprite">What is shown so.</param>
+    /// <param name="fade">Its steps of colours; null before the title is shown, which is an error.</param>
+    /// <param name="named">What the data says of it, whose fade's last step gives the colours.</param>
     private static void ShowFaded<T>(T sprite, ColourSteps? fade, TitleFadingData named)
         where T : Node, IRecoloured
     {
@@ -1314,6 +1408,7 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>The name a sprite's colours are changed under, by its fade and by the rest.</summary>
+    /// <param name="sprite">The logo, the copyright or REBIRTH, whose node's own name it is made of.</param>
     private static string FadeName(Node sprite) => sprite.Name + "Fade";
 
     /// <summary>
@@ -1338,6 +1433,8 @@ public partial class TitleMode : GameMode
     /// A picture that fades in where the data puts it, unseen until its turn, with the steps of colours it comes up
     /// by: one picture, whose colours the steps change.
     /// </summary>
+    /// <param name="name">What its node is called, and its fade after it.</param>
+    /// <param name="placed">Its picture, the place of its corner and its steps of colours.</param>
     private (CinematicSprite Sprite, ColourSteps Fade) Fading(string name, TitleFadingData placed)
     {
         var shown = new FrameTimeline([new TimelineStep(placed.Picture, 1, [])], 0);
@@ -1350,32 +1447,21 @@ public partial class TitleMode : GameMode
         return (sprite, fade);
     }
 
-    /// <summary>
-    /// Outlines <paramref name="sprite"/>, which shows <paramref name="picture"/>, a pixel all about in black, drawn
-    /// behind it, as the title's corner words are outlined, so the copyright stands off the lab as they do.
-    /// </summary>
-    private static void Outlined(CinematicSprite sprite, Texture2D picture)
-    {
-        var outline = new Node2D { Name = "Outline" };
-        foreach (Vector2 way in Around)
-            outline.AddChild(new Sprite2D { Texture = picture, Centered = false, Position = way, Modulate = Colors.Black, TextureFilter = CanvasItem.TextureFilterEnum.Nearest });
-        sprite.AddChild(outline);
-        sprite.MoveChild(outline, 0);
-    }
-
-    /// <summary>The eight ways a pixel lies about another.</summary>
-    private static readonly Vector2[] Around = [new(-1, -1), new(0, -1), new(1, -1), new(-1, 0), new(1, 0), new(-1, 1), new(0, 1), new(1, 1)];
-
+    /// <summary>A place of the data as the floor is laid by.</summary>
+    /// <param name="at">Whole points of the floor, across and down.</param>
     private static Vector2 Place(PlaceData at) => new(at.X, at.Y);
 
+    /// <summary>What <see cref="DataFile"/> says of the title; an error before it is shown.</summary>
     private TitleData Data() => _data ?? throw NotShown();
 
+    /// <summary>The error of using the title before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The title has not been shown.");
 
     /// <summary>
     /// The sets of demos the title goes through now, each the files of its demos: its own, and after them those of a
     /// completed game where the schedule has them shown.
     /// </summary>
+    /// <param name="data">The title's data, which lists both kinds of set.</param>
     private IReadOnlyList<IReadOnlyList<string>> DemoSets(TitleData data)
     {
         IEnumerable<List<string>> sets = data.DemoSets;

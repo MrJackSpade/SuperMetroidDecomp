@@ -32,8 +32,11 @@ internal static partial class SaveStationElectricityAnimations
     internal static Animation<SaveStationElectricitySegment> Discharge { get; } = new([Segments.Repeated(P.Cycle, 20), Segments.Whole(P.Deletion)], AnimationEnd.Holds);
 
     /// <summary>Shows the band at <paramref name="placement"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="placement">Room pixels from the electricity's origin, straight below it.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue>.Unpaused Show(Offset16<RoomPixels> placement, int duration) => new AnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue>.Frame(placement, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The electricity's deletion after its last sweep.</param>
     private static AnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue>.Unpaused Cue(EnemyProjectileCommonCue cue) => new AnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue>.Event(cue);
 }

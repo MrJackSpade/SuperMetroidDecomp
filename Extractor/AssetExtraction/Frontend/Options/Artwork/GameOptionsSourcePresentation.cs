@@ -49,6 +49,18 @@ public sealed partial class GameOptionsSourcePresentation
     public int CursorPalette { get; }
 
     /// <summary>Retains the layout, the pages and labels, the recoloured cells, the colour sets and the compositions.</summary>
+    /// <param name="presentation">The layout the game is given.</param>
+    /// <param name="cursorPalette">The sprite palette the cursor and headings are composed in, 0 through 7.</param>
+    /// <param name="pages">Each page's 32-by-32 tiles, row by row.</param>
+    /// <param name="background">The backdrop's 32-by-32 tiles, row by row.</param>
+    /// <param name="controllerLabels">The tiles of each button's label, two rows of them.</param>
+    /// <param name="controllerLabelAnchors">The page cell each action's label starts at.</param>
+    /// <param name="languageRegions">The cells of each row of the two language labels.</param>
+    /// <param name="specialToggles">The cells of each toggle's two choices.</param>
+    /// <param name="selectedPalette">The background palette of what is chosen, 0 through 7.</param>
+    /// <param name="unselectedPalette">The background palette of what is not, 0 through 7.</param>
+    /// <param name="headingSprites">Each menu page's heading.</param>
+    /// <param name="cursorSprites">Each frame of the missile cursor's roll.</param>
     internal GameOptionsSourcePresentation(GameOptionsPresentation presentation, int cursorPalette, Dictionary<GameOptionsScreen, BackgroundTile[]> pages,
         BackgroundTile[] background, Dictionary<ControllerButton, BackgroundTile[]> controllerLabels,
         Dictionary<ControllerAction, Position16<CharacterCells>> controllerLabelAnchors, GameOptionsLanguageCells[] languageRegions,
@@ -75,9 +87,12 @@ public sealed partial class GameOptionsSourcePresentation
     public int UnselectedPalette { get; }
 
     /// <summary>Returns an independent mutable copy of one foreground page.</summary>
+    /// <param name="tilemap">The page, in one of the two languages where it has both.</param>
     internal BackgroundTile[] CreatePage(GameOptionsScreen tilemap) => (BackgroundTile[])pages[tilemap].Clone();
 
     /// <summary>Recolors English and Japanese text regions according to the selected language.</summary>
+    /// <param name="primaryPage">The primary page's tiles; written in place.</param>
+    /// <param name="language">The language selected.</param>
     internal void ApplyLanguage(Span<BackgroundTile> primaryPage, TextLanguage language)
     {
         foreach (GameOptionsLanguageCells region in languageRegions)
@@ -88,6 +103,9 @@ public sealed partial class GameOptionsSourcePresentation
     private int[] LanguageCells() => [.. languageRegions.SelectMany(region => region.Cells)];
 
     /// <summary>Writes the selected button glyph into one controller action's two-row label area.</summary>
+    /// <param name="page">The controller page's tiles; written in place.</param>
+    /// <param name="action">The action; one the page does not assign throws.</param>
+    /// <param name="button">The button its label names.</param>
     internal void ApplyControllerLabel(Span<BackgroundTile> page, ControllerAction action, ControllerButton button)
     {
         if (!controllerLabelAnchors.ContainsKey(action))
@@ -98,6 +116,7 @@ public sealed partial class GameOptionsSourcePresentation
     }
 
     /// <summary>Each page cell of controller action <paramref name="action"/>'s label, with its place in the label's glyph.</summary>
+    /// <param name="action">An action the controller page assigns; one it does not throws.</param>
     private IEnumerable<GameOptionsLabelCell> ControllerLabelCells(ControllerAction action)
     {
         Position16<CharacterCells> anchor = Ensure.Listed(controllerLabelAnchors, action);
@@ -108,6 +127,9 @@ public sealed partial class GameOptionsSourcePresentation
     }
 
     /// <summary>Recolors the enabled and disabled labels for one special setting.</summary>
+    /// <param name="page">The special page's tiles; written in place.</param>
+    /// <param name="name">Which of the special page's two-way settings has its choices recoloured.</param>
+    /// <param name="enabled">Whether it is on, which its first choice says.</param>
     internal void ApplySpecialToggle(Span<BackgroundTile> page, GameOptionsToggle name, bool enabled)
     {
         ApplyPalette(page, ToggleChoiceCells(name, GameOptionsToggleState.Enabled), enabled ? SelectedPalette : UnselectedPalette);
@@ -115,10 +137,15 @@ public sealed partial class GameOptionsSourcePresentation
     }
 
     /// <summary>The page cells of <paramref name="name"/>'s <paramref name="state"/> choice.</summary>
+    /// <param name="name">The special page's setting the choice belongs to.</param>
+    /// <param name="state">The choice, on or off.</param>
     private int[] ToggleChoiceCells(GameOptionsToggle name, GameOptionsToggleState state) =>
         state == GameOptionsToggleState.Enabled ? specialToggles[name].EnabledCells : specialToggles[name].DisabledCells;
 
     /// <summary>Changes only the colour variant of selected tilemap cells, preserving their artwork and mirroring.</summary>
+    /// <param name="page">The page's tiles; written in place.</param>
+    /// <param name="cells">The cells changed, counted row by row from 0.</param>
+    /// <param name="palette">The background palette, 0 through 7.</param>
     private static void ApplyPalette(Span<BackgroundTile> page, IEnumerable<int> cells, int palette)
     {
         foreach (int cell in cells)
@@ -186,6 +213,7 @@ public sealed partial class GameOptionsSourcePresentation
     }
 
     /// <summary>The cells of <paramref name="tilemap"/> its pictures over it show instead of the page's own picture.</summary>
+    /// <param name="tilemap">The primary, controller or special page; its language makes no difference here.</param>
     private IEnumerable<int> DynamicCells(GameOptionsScreen tilemap) => tilemap.Page switch
     {
         GameOptionsPage.Primary => LanguageCells(),

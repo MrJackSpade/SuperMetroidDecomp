@@ -13,6 +13,8 @@ namespace Engine.World;
 /// and the enemies act, shows its first step on its first update, and affects play in no way of its own. One active as
 /// the room is set up shows its first step's colours from then on, so that the room is never shown in its pictures'
 /// own colours while a door brings it in before its first update: East Cactus Alley's waterfalls showed green (#4604).
+/// With SOFT FLASHES on (<see cref="WorldLight.SoftensFlashes"/>) each step's colours are neared a fifth of a full channel
+/// an update (<see cref="ColourSteps.Steadies"/>), so a lightning's recolouring rises and falls gently.
 /// </summary>
 /// <remarks>
 /// Its steps are a data file, played by the engine's <see cref="ColourSteps"/>, which says how they are written: each
@@ -59,9 +61,39 @@ public partial class ColourEffect : RoomEffect
     /// <summary>Its steps, read as the room is set up; they keep their changes under the effect's name.</summary>
     private ColourSteps? _colours;
 
+    /// <summary>Its steps; an error before the effect is set up.</summary>
     private ColourSteps Colours => _colours ?? throw new InvalidOperationException($"The colour effect \"{Name}\" has not been set up.");
 
+    /// <summary>How bright each of its steps shows, from its dimmest (nought) to its brightest (one); worked out the first time a look asks.</summary>
+    private float[]? _brightness;
+
+    /// <summary>
+    /// How bright the step it shows now is among its steps, from its dimmest step's colours (nought) to its brightest's (one),
+    /// each step's being the colours it shows taken together, as a lightning's flash is seen to rise and fall; none while it does
+    /// not run or has not begun. Worked out from its file of steps the first time it is asked, and asked only by a look.
+    /// </summary>
+    internal float? Brightness
+    {
+        get
+        {
+            if (!IsActive || _colours is not { HasBegun: true } colours || _room is not { } room)
+                return null;
+            if (_brightness is null)
+            {
+                float[] each = [.. room.Content.Data<ColourStepsData>(StepsFile).Steps.Select(step => step.Colours.Values.SelectMany(ColourChange.SwapsFrom).Select(swap => swap.To.Luminance).DefaultIfEmpty(0).Average())];
+                float least = each.Min(), most = each.Max();
+                _brightness = [.. each.Select(bright => most > least ? (bright - least) / (most - least) : 0)];
+            }
+
+            return _brightness[colours.At];
+        }
+    }
+
+    /// <summary>The room it was set up in.</summary>
+    private Room? _room;
+
     /// <summary>Shows the effect on <paramref name="target"/> as well, from its next step on.</summary>
+    /// <param name="target">What it is shown on; one it is shown on already changes nothing.</param>
     public void ShowOn(IRecoloured target) => Colours.ShowOn(target);
 
     /// <inheritdoc/>
@@ -70,6 +102,7 @@ public partial class ColourEffect : RoomEffect
         if (StepsFile.Length == 0)
             throw new InvalidOperationException($"The colour effect \"{Name}\" names no file of steps.");
         ColourStepsData steps = room.Content.Data<ColourStepsData>(StepsFile);
+        _room = room;
         _colours = ContentLibrary.Made(StepsFile, () => new ColourSteps(steps, Name));
         if (OnTerrain)
             _colours.ShowOn(room.Terrain);
@@ -98,11 +131,15 @@ public partial class ColourEffect : RoomEffect
     protected override void OnStep(Room room)
     {
         ColourSteps colours = Colours;
+        // With SOFT FLASHES its colours are neared a fifth an update, not shown at once: only what is shown, which nothing
+        // of play reads; its steps, their sounds and when it ends are as they are.
+        colours.Steadies = room.Session.Light.SoftensFlashes;
 
         // Its first update shows its first step.
         if (!colours.HasBegun)
         {
             Ask(room, colours.Step());
+            colours.Steady();
             return;
         }
 
@@ -115,10 +152,12 @@ public partial class ColourEffect : RoomEffect
         if (RestartsWhile is { } restarts && restarts.IsTrue(room))
         {
             Ask(room, colours.Restart());
+            colours.Steady();
             return;
         }
 
         Ask(room, colours.Step());
+        colours.Steady();
     }
 
     /// <inheritdoc/>
@@ -131,6 +170,8 @@ public partial class ColourEffect : RoomEffect
     }
 
     /// <summary>Asks for the sound of a step that has just begun, where it names one.</summary>
+    /// <param name="room">The room, whose session's sounds are asked.</param>
+    /// <param name="sound">The sound, by name; empty for none.</param>
     private static void Ask(Room room, string sound)
     {
         if (sound.Length > 0)

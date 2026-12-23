@@ -35,6 +35,9 @@ public sealed partial class XrayOverlays
     }
 
     /// <summary>Copies validated tank and room overlays and requires each of <paramref name="requiredOverlays"/>.</summary>
+    /// <param name="tankBlocks">The block revealed for each tank kind: one for each of <see cref="TankKinds"/> and no other.</param>
+    /// <param name="rooms">The blocks of each room overlay, none empty and no overlay twice; each list is copied.</param>
+    /// <param name="requiredOverlays">The overlays <paramref name="rooms"/> may not leave out.</param>
     internal XrayOverlays(IReadOnlyDictionary<InWorldCollectibleKind, RoomBlockAppearance> tankBlocks,
         IEnumerable<XrayRoomOverlayBlocks> rooms,
         IEnumerable<XrayRoomOverlayDefinition> requiredOverlays)
@@ -63,6 +66,7 @@ public sealed partial class XrayOverlays
         [InWorldCollectibleKind.EnergyTank, InWorldCollectibleKind.MissileTank, InWorldCollectibleKind.SuperMissileTank, InWorldCollectibleKind.PowerBombTank];
 
     /// <summary>Selects the extracted reveal block of tank kind <paramref name="tank"/>, independently of whether it has been collected.</summary>
+    /// <param name="tank">One of <see cref="TankKinds"/>.</param>
     /// <returns>The selected appearance.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The kind is not a tank.</exception>
     public RoomBlockAppearance TankBlock(InWorldCollectibleKind tank) =>

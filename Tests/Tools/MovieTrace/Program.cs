@@ -9,9 +9,12 @@ namespace MovieTrace;
 internal static partial class Program
 {
     /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="errorMode">Bits for the failures Windows is to say nothing of: 1 critical errors, 2 crashes, 0x8000 files not found.</param>
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
+    /// <summary>Runs the tool named and gives its exit code; 1 for an error, which is printed whole, and 2 for no such tool.</summary>
+    /// <param name="args">The tool's name, and for <c>decode-trace</c> its own arguments.</param>
     private static int Main(string[] args)
     {
         try
@@ -34,6 +37,7 @@ internal static partial class Program
         }
     }
 
+    /// <summary>Prints how the program is run, as an error, and gives the exit code for that.</summary>
     private static int Usage()
     {
         Console.Error.WriteLine("usage: dotnet run --project Tests/Tools/MovieTrace -- trace-layouts|cartridge-rooms|cartridge-progress|decode-trace <trace folder> [first update] [count]");

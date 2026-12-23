@@ -22,6 +22,8 @@ public static partial class SamusDeathPaletteExtractor
     /// Decodes three ten-row suited families, ten suitless rows, twenty-two whiteout shades, and nine explosion death steps
     /// from bank $9B. Suited order is Power, Varia, Gravity.
     /// </summary>
+    /// <param name="bus">The cartridge, whose pointer lists at $9B:B7D3 (suited) and $B80F (suitless), whiteout words at $B835 and explosion records at $B823 are read.</param>
+    /// <exception cref="InvalidDataException">A colour word sets its top bit, or an explosion picture shows in two death steps.</exception>
     internal static SamusDeathPalettes Decode(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -58,11 +60,14 @@ public static partial class SamusDeathPaletteExtractor
     }
 
     /// <summary>The colour of one of the cartridge's colour words, which must be a fifteen-bit colour.</summary>
+    /// <param name="word">Five bits each of red (lowest), green and blue; one with the sixteenth bit set throws.</param>
     private static RgbColor Color(ushort word) =>
         RgbColor.IsColorWord(word) ? RgbColor.FromWord(word)
             : throw new InvalidDataException($"Samus death-palette color ${word:X4} sets bit 15.");
 
     /// <summary>Decodes all colors in one native sixteen-entry death palette row.</summary>
+    /// <param name="bus">The cartridge, whose bank $9B holds the row.</param>
+    /// <param name="address">Where colour zero's word lies; only its low sixteen bits are used.</param>
     private static RgbColor[] ReadPalette(ISnesAddressSpace bus, int address)
     {
         var colors = new RgbColor[SamusDeathPalettes.ColorCount];
@@ -76,6 +81,9 @@ public static partial class SamusDeathPaletteExtractor
     /// Where the cartridge holds <paramref name="suit"/>'s colours at death step <paramref name="step"/> in bank $9B, its
     /// colour zero's word, named by the suit's list of step pointers.
     /// </summary>
+    /// <param name="bus">The cartridge, whose list of ten pointers a suit at $9B:B7D3 is read.</param>
+    /// <param name="suit">The suit she dies in, which picks the ten pointers.</param>
+    /// <param name="step">The death step, 0 through 9.</param>
     /// <exception cref="ArgumentOutOfRangeException">The suit is none Samus wears, or the step is past the death's.</exception>
     internal static int SuitedAddress(ISnesAddressSpace bus, SamusSuit suit, int step)
     {
@@ -90,6 +98,8 @@ public static partial class SamusDeathPaletteExtractor
     }
 
     /// <summary>Where the cartridge holds her suitless body's colours at death step <paramref name="step"/> in bank $9B.</summary>
+    /// <param name="bus">The cartridge, whose list of ten pointers at $9B:B80F is read.</param>
+    /// <param name="step">The death step, 0 through 9.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="step"/> is past the death's steps.</exception>
     internal static int SuitlessAddress(ISnesAddressSpace bus, int step)
     {
@@ -101,6 +111,7 @@ public static partial class SamusDeathPaletteExtractor
     }
 
     /// <summary>Where the cartridge holds the colour of whiteout step <paramref name="step"/>.</summary>
+    /// <param name="step">The whiteout step, 0 through 21, each one word of the run from $9B:B835.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="step"/> is past the whiteout's steps.</exception>
     internal static int WhiteoutAddress(int step) => (uint)step < SamusShadeDefinitions.Death.WhiteoutShadeCount
         ? SamusSourceDefinitions.DeathWhiteoutShades.Value + step * sizeof(ushort)

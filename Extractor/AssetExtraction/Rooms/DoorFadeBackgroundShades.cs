@@ -33,8 +33,11 @@ internal static partial class DoorFadeBackgroundShades
     ];
 
     /// <summary>The background inks a door fades: all but <paramref name="kept"/>, in rising order.</summary>
+    /// <param name="kept">The inks that stay lit.</param>
     private static int[] Faded(ImmutableArray<int> kept) => [.. Enumerable.Range(0, BackgroundInks).Except(kept)];
 
     /// <summary><paramref name="inks"/> black, as a door's fade out leaves them.</summary>
+    /// <param name="shade">The shade's identity.</param>
+    /// <param name="inks">The inks the shade blackens.</param>
     private static SheetShade Dark(PictureShade shade, int[] inks) => SheetShade.Of(shade, inks, _ => RgbColor.Black);
 }

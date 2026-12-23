@@ -9,11 +9,11 @@ public abstract partial class Creature
     /// <param name="distance">How far, in pixels; less than nothing for leftward.</param>
     /// <returns>Whether the room's blocks stopped it short.</returns>
     [ForMods("move_across")]
-    private bool MoveAcrossFor(Pixels distance) => MoveAcrossBy(distance);
+    private bool MoveAcrossFor(Pixels distance) => MoveAcrossBy(distance).Blocked;
 
     /// <summary>Moves it down by <paramref name="distance"/>, or up where that is less than nothing, as far as the room's blocks let it, and says whether they stopped it.</summary>
     /// <param name="distance">How far, in pixels; less than nothing for upward.</param>
     /// <returns>Whether the room's blocks stopped it short.</returns>
     [ForMods("move_down")]
-    private bool MoveDownFor(Pixels distance) => MoveDownBy(distance);
+    private bool MoveDownFor(Pixels distance) => MoveDownBy(distance).Blocked;
 }

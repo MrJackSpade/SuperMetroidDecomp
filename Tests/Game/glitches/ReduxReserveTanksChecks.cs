@@ -97,6 +97,7 @@ public sealed class ReduxReserveTanksChecks
     /// Pauses with 50 energy of 399 and her reserves holding 200, poured by hand, turns to the equipment page, presses
     /// down and confirm, and confirm again 220 updates later: her energy and reserves then, and how they refill.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the reserve tanks' option on or off.</param>
     private static string PouredAll(ProjectMod mod)
     {
         using GlitchPlay play = ReduxEquipmentPageChecks.Paused([mod], found: 0, setup: samus =>
@@ -136,6 +137,7 @@ public sealed class ReduxReserveTanksChecks
     /// for 20, plays until the refill is over and hits her for 20 again: whether she was still safe from a hurt as it
     /// ended, and her energy after the second hit.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the reserve tanks' option on or off.</param>
     private static string HitAfterRefill(ProjectMod mod)
     {
         using GlitchPlay play = ReduxPhysicsChecks.Play("redux_reserve_tanks_safety", mod);
@@ -208,6 +210,7 @@ public sealed class ReduxReserveTanksChecks
     /// Stands her in a room of floor with no energy left and her reserves holding 100, refilling by themselves, and
     /// plays until the refill is over: her energy and reserves then, and the updates she was refilled on.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the reserve tanks' option on or off.</param>
     private static (string Left, int Updates) RefilledByThemselves(ProjectMod mod)
     {
         using GlitchPlay play = ReduxPhysicsChecks.Play("redux_reserve_tanks_auto", mod);
@@ -234,12 +237,17 @@ public sealed class ReduxReserveTanksChecks
     /// rests on how they refill, and plays 250 updates, pressing each of <paramref name="presses"/> on its update:
     /// her energy and reserves then.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the reserve tanks' option on or off.</param>
+    /// <param name="presses">What is held on each update that has anything, counted from 0; nothing is held on the rest.</param>
     private static string Poured(ProjectMod mod, params (int Update, GameAction[] Press)[] presses) =>
         PouredHaving(mod, [], presses);
 
     /// <summary>
     /// As <see cref="Poured"/>, with <paramref name="had"/> had as well, for the selector to move onto.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the reserve tanks' option on or off.</param>
+    /// <param name="had">The equipment she has beside the tank.</param>
+    /// <param name="presses">What is held on each update that has anything, counted from 0.</param>
     private static string PouredHaving(ProjectMod mod, string[] had, (int Update, GameAction[] Press)[] presses)
     {
         using GlitchPlay play = ReduxEquipmentPageChecks.Paused([mod], found: 0, had: had, setup: samus =>
@@ -255,6 +263,8 @@ public sealed class ReduxReserveTanksChecks
     }
 
     /// <summary>Gives her one reserve tank holding 100, refilling by themselves or poured by hand.</summary>
+    /// <param name="samus">She who is given it.</param>
+    /// <param name="auto">Whether it refills her by itself as her energy runs out.</param>
     private static void GiveReserves(Samus samus, bool auto)
     {
         samus.Inventory.Grant(Equipment.ReserveTank);
@@ -267,6 +277,7 @@ public sealed class ReduxReserveTanksChecks
     /// Lays a reserve tank where the Morph Ball lies in the open, walks her into it with one tank holding 40, and says
     /// what her reserves hold over what they can as its message comes up.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the reserve tanks' option on or off.</param>
     private static string Collected(ProjectMod mod)
     {
         using var play = new GlitchPlay(

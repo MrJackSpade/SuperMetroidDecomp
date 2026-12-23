@@ -25,33 +25,59 @@ namespace Game;
 /// has already changed.
 /// </para>
 /// </remarks>
-public partial class SamusVisual : Node2D
+public partial class SamusVisual : PlayerVisual
 {
     /// <summary>How many updates pass between one echo being left and the next, how fast they close on her when she slows, and how fast they draw level.</summary>
     private const int EchoEvery = 4, EchoDepartureSpeed = 8, EchoLevelling = 2;
 
-    private TimelinePlayer? _player;
-    private string _playing = "";
-    private string _look = "";
-    private bool _passing;
-    private TimelineStep? _shown;
+    /// <summary>
+    /// Whether the step she is shown in has its picture mirrored left to right, which only those of her suit breaking
+    /// up are: every other picture of her is drawn for the way she faces.
+    /// </summary>
+    private bool _shownMirrored;
+
+    /// <summary>Where her two speed echoes stand in the room; null for one that is not there.</summary>
     private readonly PixelPosition?[] _echoes = new PixelPosition?[2];
+
+    /// <summary>Which of the two is left behind her next.</summary>
     private int _nextEcho;
+
+    /// <summary>How far the echoes move across each update as they close on her, less than nothing for left; none while they are not closing.</summary>
     private int _echoesLeaving;
 
     /// <summary>Where the arm cannon's cover lies at one step of a timeline: from her place, the way it aims, and whether in front of her body.</summary>
+    /// <param name="At">Where its middle lies from her place, in pixels.</param>
+    /// <param name="Aim">The way it aims, by which its pictures are found.</param>
+    /// <param name="InFront">Whether it is drawn over her body, and not behind it.</param>
     private readonly record struct CoverPlace(Vector2I At, string Aim, bool InFront);
+
+    /// <summary>How the arm cannon's cover is shown the way it aims.</summary>
+    /// <param name="Pictures">Its pictures from slightly to fully open, by their paths.</param>
+    /// <param name="Turn">What turns them to aim that way.</param>
+    private sealed record CoverAim(IReadOnlyList<string> Pictures, PictureTurn Turn);
 
     /// <summary>The arm cannon's cover, once her data has been read; none before.</summary>
     private ActorVisual? _cover;
+
+    /// <summary>How many updates what she has selected must stay the same before the cover moves, the changing one counted.</summary>
     private int _coverSteadyUpdates;
+
+    /// <summary>Where the corner of the cover's picture lies from the cover's middle, in pixels.</summary>
     private Vector2I _coverOffset;
+
+    /// <summary>What opens the cover while it is selected, by name.</summary>
     private readonly HashSet<string> _coverOpenedBy = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string[]> _coverPictures = new(StringComparer.Ordinal);
+
+    /// <summary>How the cover is shown, by the way it aims, with as many pictures for each.</summary>
+    private readonly Dictionary<string, CoverAim> _coverAims = new(StringComparer.Ordinal);
+
+    /// <summary>Where the cover lies at each step of a timeline, by the timeline's name; null at a step that shows none.</summary>
     private readonly Dictionary<string, CoverPlace?[]> _coverPlaces = new(StringComparer.Ordinal);
 
     /// <summary>What she had selected as the cover last looked, and how many updates more it must stay so before the cover may move.</summary>
     private string _coverSelected = "";
+
+    /// <summary>How many more updates what she has selected must stay so before the cover may move; none once it may.</summary>
     private int _coverUnsteady;
 
     /// <summary>The cover's picture, from slightly open to fully open, or -1 while it is closed; and whether it is opening (1), closing (-1) or still (0).</summary>
@@ -59,21 +85,29 @@ public partial class SamusVisual : Node2D
 
     /// <summary>The look shown by how far she has rolled (her data's "ball_roll"), and the ball's radius; none before her data is read.</summary>
     private string _rollLook = "";
+
+    /// <summary>The radius of the ball, in pixels, by which a distance rolled is a share of a turn.</summary>
     private int _rollRadius;
 
     /// <summary>How far the ball has rolled to the right in all, and where she was, and in which room, as it was last shown rolling; no place while she is not in its look.</summary>
     private Pixels _rolled;
+
+    /// <summary>Where she was as the ball was last shown rolling; null while she is not in its look.</summary>
     private PixelPosition? _rolledFrom;
+
+    /// <summary>The room she was in then: a change of it is no roll.</summary>
     private Engine.World.Room? _rolledIn;
 
     /// <summary>
     /// Reads the arm cannon's cover from her data ("arm_cannon"): "steady_updates", how many updates what she has
     /// selected must stay as it is before the cover opens or closes, the changing update counted; "opened_by", the
-    /// selections that open it; "pictures", by the way it aims, slightly, half and fully open; "offset", where a
-    /// picture's corner lies from the cover's place; and "places", by timeline, a group for each of its steps, empty
-    /// where the step shows no cover, and otherwise its "x" and "y" from her place, its "aim" and whether it lies
-    /// "in_front" of her body.
+    /// selections that open it; "aims", by the way it aims, its "pictures", slightly, half and fully open, and the "turn"
+    /// they are shown by, the number of a <see cref="PictureTurn"/>; "offset", where a picture's corner lies from the
+    /// cover's middle, which it is turned about; and "places", by timeline, a group for each of its steps, empty
+    /// where the step shows no cover, and otherwise the "x" and "y" of its middle from her place, its "aim" and whether it
+    /// lies "in_front" of her body.
     /// </summary>
+    /// <param name="data">"arm_cannon" in her data; read again, it leaves the cover closed.</param>
     public void ReadArmCannon(ArmCannonData data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -82,10 +116,16 @@ public partial class SamusVisual : Node2D
         _coverOpenedBy.Clear();
         foreach (string item in data.OpenedBy)
             _coverOpenedBy.Add(item);
-        _coverPictures.Clear();
-        foreach ((string aim, List<string> pictures) in data.Pictures)
-            _coverPictures[aim] = [.. pictures];
-        if (_coverPictures.Values.Select(pictures => pictures.Length).Distinct().Count() != 1)
+        _coverAims.Clear();
+        foreach ((string aim, ArmCannonAimData shown) in data.Aims)
+        {
+            var turn = (PictureTurn)shown.Turn;
+            if ((turn & ~PictureTurns.Every) != 0)
+                throw new InvalidDataException($"Samus's arm cannon turns the cover's pictures by {shown.Turn} aiming \"{aim}\", which is no turn of a picture.");
+            _coverAims[aim] = new CoverAim([.. shown.Pictures], turn);
+        }
+
+        if (_coverAims.Values.Select(aim => aim.Pictures.Count).Distinct().Count() != 1)
             throw new InvalidDataException("Samus's arm cannon gives the cover's aims different numbers of pictures, or none.");
         _coverPlaces.Clear();
         foreach ((string timeline, List<ArmCannonPlaceData> steps) in data.Places)
@@ -116,6 +156,7 @@ public partial class SamusVisual : Node2D
     /// whole turn, clockwise, over its steps, so the step shown is how far the ball's rim has rolled, a step for each
     /// share of its round.
     /// </summary>
+    /// <param name="data">"ball_roll" in her data; a radius of nothing or less throws.</param>
     public void ReadBallRoll(BallRollData data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -125,124 +166,70 @@ public partial class SamusVisual : Node2D
             throw new InvalidDataException("Samus's ball roll gives the ball no radius.");
     }
 
-    /// <summary>Shows <paramref name="samus"/> as she is at the end of this update.</summary>
-    public void Show(Samus samus)
+    /// <inheritdoc/>
+    protected override void BeforeLook(Player player) => StepCover((Samus)player);
+
+    /// <inheritdoc/>
+    protected override string LookOf(Player player) => SamusLooks.Of((Samus)player);
+
+    /// <inheritdoc/>
+    protected override void LookSettled(Player player) => StepRoll((Samus)player);
+
+    /// <summary>Riding an elevator she is drawn on the even counts of the clock only (#5082).</summary>
+    /// <inheritdoc/>
+    protected override bool MissesUpdate(Player player, bool onOddCount) => player.State is RidingElevatorState && onOddCount;
+
+    /// <summary>
+    /// Running, she shows the picture of the stride play counts her boost by, so her stride quickens through the boost's
+    /// stages as play's does; in a spin play counts, its picture; as the ball, the ball turned as far as it has rolled.
+    /// </summary>
+    /// <inheritdoc/>
+    protected override int? CountedStep(Player player)
     {
-        ActorVisual? picture = GetNodeOrNull<ActorVisual>("Picture");
-        if (picture is null)
-            return;
-        // Held still, she is shown as she was taken hold of: nothing of her pictures plays (#4595).
-        if (samus.State is HeldState { ShownStill: true } && _shown is not null)
-            return;
-        StepCover(samus);
+        var samus = (Samus)player;
+        if (ShowsStride(samus))
+            return samus.StridePicture;
+        if (ShowsSpin(samus))
+            return ((SpinJumpingState)samus.State).CountedPicture!.Value;
+        if (!ShowsRoll())
+            return null;
 
-        string look = SamusLooks.Of(samus);
-        string name = TimelineFor(samus, look);
-        if (look != _look)
-        {
-            // A change of look may pass through a picture or two of its own before the new look's are shown.
-            // The pictures between may be their own for the way she holds her weapon as the look changes: her aim's,
-            // or, aiming level with the attack held, the firing ones.
-            string passing = $"{_look}_to_{look}_{(samus.Facing == Facing.Right ? "right" : "left")}";
-            string held = samus.Aim != Aim.Forward ? Samus.AimName(samus.Aim) : samus.Input.IsHeld(GameAction.Attack) ? "firing" : "";
-            if (held.Length > 0 && samus.Timelines.Has($"{passing}_{held}"))
-                passing = $"{passing}_{held}";
-            _passing = _look.Length > 0 && samus.Timelines.Has(passing);
-            _look = look;
-            if (_passing)
-                name = passing;
-            _playing = "";
-        }
-        else if (_passing)
-        {
-            if (_player is { IsOver: false })
-                name = _playing;
-            else
-                _passing = false;
-        }
+        // A whole turn of the ball is its round, shared out over the steps.
+        int steps = Played!.Timeline.Steps.Count;
+        double share = 2 * Math.PI * _rollRadius / steps;
+        int turned = (int)Math.Floor(_rolled.ToNumber() / share) % steps;
+        return turned < 0 ? turned + steps : turned;
+    }
 
-        StepRoll(samus);
+    /// <summary>Play's own step of her is drawn for the way she faces, unmirrored, and takes her colours.</summary>
+    /// <inheritdoc/>
+    protected override void Colour(Player player, ActorVisual picture)
+    {
+        _shownMirrored = false;
+        if (picture.ShownMirrored)
+            picture.Mirror(false);
+        ((Samus)player).Colours.ShowOn(picture);
+    }
 
-        // Riding an elevator she is drawn on the even counts of the clock only; with FLASHING off, what the even counts
-        // show stays up through the odd ones (#5082).
-        bool flashes = samus.Flashes, onOddCount = samus.Room.Session.Clock.Updates % 2 != 0;
-        bool missesRide = samus.State is RidingElevatorState && onOddCount;
-        if (missesRide && !flashes && name == _playing && _player is not null)
-            return;
-        if (name.Length == 0 || (missesRide && flashes))
-        {
-            _shown = null;
-            picture.Show("");
-            _cover?.Show("");
-            return;
-        }
+    /// <summary>After a hit she flickers, but not while she is thrown back or reads as holding a shine.</summary>
+    /// <inheritdoc/>
+    protected override bool Flickers(Player player) => base.Flickers(player) && !((Samus)player).ReadsAsHoldingShine;
 
-        if (name != _playing || _player is null)
-        {
-            _playing = name;
-            _player = new TimelinePlayer(samus.Timelines.Get(name), HeldLonger(samus, asChangeBegins: true));
-        }
-        else if (!ShowsStride(samus) && !ShowsRoll() && !ShowsSpin(samus))
-        {
-            _player.Step(HeldLonger(samus, asChangeBegins: false));
-            if (_passing && _player.IsOver)
-            {
-                // The passing pictures are done within this update: the look's own begin at once.
-                _passing = false;
-                _playing = TimelineFor(samus, look);
-                if (_playing.Length == 0)
-                {
-                    _shown = null;
-                    picture.Show("");
-                    _cover?.Show("");
-                    return;
-                }
-
-                _player = new TimelinePlayer(samus.Timelines.Get(_playing), HeldLonger(samus, asChangeBegins: false));
-            }
-        }
-
-        // Her animation's start is its first picture's first update, as on the cartridge, and is not stepped: so the
-        // step the next update falls in is the one this update shows. Running, she shows the picture of the stride
-        // play counts her boost by, so her stride quickens through the boost's stages as play's does; as the ball, the
-        // ball turned as far as it has rolled.
-        int step = ShownStep(samus);
-        _shown = _player.Timeline.Steps[step];
-        picture.Show(_shown);
-        samus.Colours.ShowOn(picture);
-
-        // After a hit she flickers, hidden on the clock's odd updates and shown on its even ones, but not while she
-        // is thrown back or reads as holding a shine.
-        bool flickers = samus.IsInvincible && samus.State is not KnockedBackState && samus.Thrown is null && !samus.ReadsAsHoldingShine;
-        Flicker(picture, flickers, flashes, onOddCount);
+    /// <inheritdoc/>
+    protected override void AfterShown(Player player, ActorVisual picture, int step, bool flickers, bool flashes, bool onOddCount)
+    {
+        var samus = (Samus)player;
 
         // The cover is not shown on an elevator's ride, which draws her body alone, and it flickers after a hit
         // whatever she is doing; held steady, it goes by her body.
-        ShowCover(samus, picture, samus.State is RidingElevatorState ? "" : _playing, step);
+        ShowCover(samus, picture, samus.State is RidingElevatorState ? "" : Playing, step);
         if (_cover is { } cover)
             Flicker(cover, flashes ? samus.IsInvincible : flickers, flashes, onOddCount);
         StepEchoes(samus, picture);
     }
 
-    /// <summary>
-    /// Shows <paramref name="visual"/> as it <paramref name="flickers"/> after a hit: gone on the clock's odd counts, or, with
-    /// FLASHING off, there on them all and seen through, as the Metroids' shells are (#4248).
-    /// </summary>
-    private static void Flicker(ActorVisual visual, bool flickers, bool flashes, bool onOddCount)
-    {
-        visual.SetShown(!flickers || !flashes || !onOddCount);
-        visual.SelfModulate = visual.SelfModulate with { A = flickers && !flashes ? SeenThrough : 1 };
-    }
-
-    /// <summary>How much of her is drawn while she cannot be hurt again, with FLASHING off: half, as every other update shows her.</summary>
-    private const float SeenThrough = 0.5f;
-
-    /// <summary>Gives her pictures where they are loaded from. Called as she enters a room.</summary>
-    public void Bind(ContentLibrary content)
-    {
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
-            visual.Bind(content);
-    }
+    /// <inheritdoc/>
+    protected override void OnNothingShown() => _cover?.Show("");
 
     /// <summary>
     /// Leaves and moves her echoes. At full speed one of the two is left where she is every few updates, turn about,
@@ -251,6 +238,8 @@ public partial class SamusVisual : Node2D
     /// it launches nothing, which sends them closing on her; its launch and its crash take them away.
     /// They are shown by the visuals "Echo1" and "Echo2", if her scene has them.
     /// </summary>
+    /// <param name="samus">Samus, by whether she boosts, sparks or neither, and where she is now.</param>
+    /// <param name="picture">Her body's picture, not looked at here.</param>
     private void StepEchoes(Samus samus, ActorVisual picture)
     {
         bool boosting = samus.IsBoosting && samus.State is not ShinesparkState;
@@ -324,40 +313,62 @@ public partial class SamusVisual : Node2D
     /// Shows on <paramref name="echo"/> the whole picture her body last showed, in her colours: an echo of her repeats
     /// that and nothing of its own. It shows nothing when told not to, or before she has been shown.
     /// </summary>
+    /// <param name="samus">Samus, whose colours it takes.</param>
+    /// <param name="echo">What draws the echo, placed by whoever asks.</param>
+    /// <param name="shows">Whether it shows on this update.</param>
     public void ShowEchoOn(Samus samus, ActorVisual echo, bool shows)
     {
         ArgumentNullException.ThrowIfNull(samus);
         ArgumentNullException.ThrowIfNull(echo);
-        if (_shown is null || !shows)
+        if (Shown is null || !shows)
         {
             echo.Show("");
             return;
         }
 
-        echo.Show(_shown);
-        samus.Colours.ShowOn(echo);
+        ShowStepOn(samus, echo, Shown);
+    }
+
+    /// <summary>Shows on <paramref name="visual"/> the picture of the step she is shown in, mirrored where hers is, in her colours.</summary>
+    /// <param name="samus">Samus, whose colours it takes.</param>
+    /// <param name="visual">Her body's own picture, or what repeats it.</param>
+    /// <param name="step">The step she is shown in.</param>
+    private void ShowStepOn(Samus samus, ActorVisual visual, TimelineStep step)
+    {
+        visual.Show(step);
+        if (visual.ShownMirrored != _shownMirrored)
+            visual.Mirror(_shownMirrored);
+        samus.Colours.ShowOn(visual);
+    }
+
+    /// <summary>Takes the step her death shows her in, outside play's own update, to be shown by <see cref="ShowDying"/>.</summary>
+    /// <param name="step">The step of one of her timelines.</param>
+    /// <param name="mirrored">Whether its picture is mirrored left to right.</param>
+    public void TakeDyingStep(TimelineStep step, bool mirrored)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        (Shown, _shownMirrored) = (step, mirrored);
     }
 
     /// <summary>
-    /// Shows her as her death has her, outside play's own update: the step given of one of her timelines, or the
-    /// picture she last showed with none given, in her colours as they are now, whole and with no echo of her; or
+    /// Shows her as her death has her, outside play's own update: in the picture she last showed or her death has given
+    /// her since (<see cref="TakeDyingStep"/>), in her colours as they are now, whole and with no echo of her; or
     /// nothing of her at all.
     /// </summary>
-    public void ShowDying(Samus samus, TimelineStep? step, bool shows)
+    /// <param name="samus">Samus, whose colours it takes.</param>
+    /// <param name="shows">Whether anything of her is seen.</param>
+    public void ShowDying(Samus samus, bool shows)
     {
         ArgumentNullException.ThrowIfNull(samus);
         if (GetNodeOrNull<ActorVisual>("Picture") is not { } picture)
             return;
-        if (step is not null)
-            _shown = step;
-        if (_shown is null || !shows)
+        if (Shown is null || !shows)
         {
             picture.Show("");
         }
         else
         {
-            picture.Show(_shown);
-            samus.Colours.ShowOn(picture);
+            ShowStepOn(samus, picture, Shown);
         }
 
         Flicker(picture, flickers: false, flashes: samus.Flashes, onOddCount: false);
@@ -375,6 +386,7 @@ public partial class SamusVisual : Node2D
     /// begins to close, showing its last; a cover opening or closing shows its next picture each update, until open
     /// or closed, and is not looked at again until then.
     /// </summary>
+    /// <param name="samus">Samus, by what she has selected.</param>
     private void StepCover(Samus samus)
     {
         if (_cover is null)
@@ -384,7 +396,7 @@ public partial class SamusVisual : Node2D
         else if (_coverUnsteady > 0)
             _coverUnsteady--;
 
-        int open = _coverPictures.Values.First().Length - 1;
+        int open = _coverAims.Values.First().Pictures.Count - 1;
         if (_coverMoving != 0)
         {
             _coverPicture += _coverMoving;
@@ -404,6 +416,10 @@ public partial class SamusVisual : Node2D
     /// places it, in front of her body or behind it, in her colours; or nothing, while it is closed or the step shows
     /// no cover.
     /// </summary>
+    /// <param name="samus">Samus, whose colours it takes.</param>
+    /// <param name="picture">Her body's picture, which it is put before or behind.</param>
+    /// <param name="timeline">The timeline's name; one with no places for the cover, empty say, shows none.</param>
+    /// <param name="step">Which of the timeline's steps she is shown in, from 0.</param>
     private void ShowCover(Samus samus, ActorVisual picture, string timeline, int step)
     {
         if (_cover is not { } cover)
@@ -417,10 +433,26 @@ public partial class SamusVisual : Node2D
         // Moved to the other side of her picture when it lies the other way.
         if (cover.GetIndex() > picture.GetIndex() != place.InFront)
             MoveChild(cover, picture.GetIndex());
+        CoverAim aim = _coverAims[place.Aim];
         cover.PictureOffset = _coverOffset;
-        cover.Position = place.At;
-        cover.Show(_coverPictures[place.Aim][_coverPicture]);
+        cover.Transform = Turned(aim.Turn, place.At);
+        cover.Show(aim.Pictures[_coverPicture]);
         samus.Colours.ShowOn(cover);
+    }
+
+    /// <summary>
+    /// How something that shows a picture about its own place lies for the picture to be turned by <paramref name="turn"/>
+    /// there. It is a turn in noughts and ones, so every pixel of the picture lies on one of the room's; the whole of it is
+    /// set at once, as a place set alone after it has the turn worked out again as an angle.
+    /// </summary>
+    /// <param name="turn">The turn, done as a picture's name is turned as it is read.</param>
+    /// <param name="at">Where it lies, in whole pixels.</param>
+    private static Transform2D Turned(PictureTurn turn, Vector2I at)
+    {
+        // Where the picture's own right and down point once its rows are its columns, before it is flipped.
+        (Vector2 right, Vector2 down) = turn.HasFlag(PictureTurn.SwapAxes) ? (Vector2.Down, Vector2.Right) : (Vector2.Right, Vector2.Down);
+        var flipped = new Vector2(turn.HasFlag(PictureTurn.FlipX) ? -1 : 1, turn.HasFlag(PictureTurn.FlipY) ? -1 : 1);
+        return new Transform2D(right * flipped, down * flipped, at);
     }
 
     /// <summary>
@@ -428,46 +460,33 @@ public partial class SamusVisual : Node2D
     /// (<see cref="Player.PictureHold"/>), whatever she is doing, as the cartridge adds her liquid's delay to every picture
     /// of every pose ($90:82DC, #5060), but none while she faces out of the screen, where it takes the delay away ($90:818B).
     /// </summary>
-    private static int HeldLonger(Samus samus, bool asChangeBegins) => SamusLooks.FacesOut(samus) ? 0 : samus.PictureHold(asChangeBegins);
+    /// <inheritdoc/>
+    protected override int HeldLonger(Player player, bool asChangeBegins) => SamusLooks.FacesOut((Samus)player) ? 0 : player.PictureHold(asChangeBegins);
 
     /// <summary>Whether her running look is shown by the picture of her stride play is at, rather than played by itself: while she runs, once any pictures passed through on the way into the run are done.</summary>
-    private bool ShowsStride(Samus samus) => !_passing && samus.State is RunningState;
+    /// <param name="samus">Samus, by whether she runs.</param>
+    private bool ShowsStride(Samus samus) => !IsPassing && samus.State is RunningState;
 
     /// <summary>Whether her look is shown by how far she has rolled, rather than played by itself: as the ball, once any pictures passed through on the way into it are done.</summary>
-    private bool ShowsRoll() => !_passing && _rollLook.Length > 0 && _look == _rollLook;
+    private bool ShowsRoll() => !IsPassing && _rollLook.Length > 0 && Look == _rollLook;
 
     /// <summary>
     /// Whether her spin's look is shown by the picture of the spin play counts, rather than played by itself: in the
     /// spin's own look, while play counts its pictures, once any pictures passed through on the way into it are done.
     /// Play holds each the longer in water as the cartridge does, and the look with it (#4501).
     /// </summary>
-    private bool ShowsSpin(Samus samus) => !_passing && samus.State is SpinJumpingState { CountedPicture: not null } spin && _look == spin.Look;
-
-    /// <summary>The step of the timeline being shown that shows her now: her stride's, her spin's, the ball's roll's, or the one the timeline has played to.</summary>
-    private int ShownStep(Samus samus)
-    {
-        if (ShowsStride(samus))
-            return samus.StridePicture;
-        if (ShowsSpin(samus))
-            return ((SpinJumpingState)samus.State).CountedPicture!.Value;
-        if (!ShowsRoll())
-            return _player!.StepIndex;
-
-        // A whole turn of the ball is its round, shared out over the steps.
-        int steps = _player!.Timeline.Steps.Count;
-        double share = 2 * Math.PI * _rollRadius / steps;
-        int turned = (int)Math.Floor(_rolled.ToNumber() / share) % steps;
-        return turned < 0 ? turned + steps : turned;
-    }
+    /// <param name="samus">Samus, by the spin jump she is in, if she is in one.</param>
+    private bool ShowsSpin(Samus samus) => !IsPassing && samus.State is SpinJumpingState { CountedPicture: not null } spin && Look == spin.Look;
 
     /// <summary>
     /// Rolls the ball on by how far she has moved across since she was last shown, while she is in its look: it turns
     /// only as she moves, and keeps its turn when she stops or leaves the look. Moving to another room, or into the
     /// look, is no roll.
     /// </summary>
+    /// <param name="samus">Samus where she now is, in the room she now is in.</param>
     private void StepRoll(Samus samus)
     {
-        if (_rollLook.Length == 0 || _look != _rollLook)
+        if (_rollLook.Length == 0 || Look != _rollLook)
         {
             _rolledFrom = null;
             return;
@@ -482,28 +501,18 @@ public partial class SamusVisual : Node2D
     public void ClearEchoes() => (_echoes[0], _echoes[1], _nextEcho, _echoesLeaving) = (null, null, 0, 0);
 
 
-    /// <summary>The name of the timeline that shows her now, or empty when her data has none for it.</summary>
-    private static string TimelineFor(Samus samus, string look)
+    /// <summary>
+    /// The name of the timeline that shows her now, or empty when her data has none for it: by the way she faces and how
+    /// she holds her weapon, with another in its stead for the suit she wears (she faces out of the screen in another
+    /// pose) or for being short of energy (she breathes faster). Such a one never takes the place of a more exact
+    /// timeline, so short of energy she still shows her aim.
+    /// </summary>
+    /// <inheritdoc/>
+    protected override string TimelineFor(Player player, string look)
     {
-        string facing = samus.Facing == Facing.Right ? "right" : "left";
-        string aim = samus.HoldName;
-        // The timeline that says most exactly how she stands, faces and aims is the one shown: her aim's before the
-        // one for the way she faces, that before the look's own. Each of those may have another in its stead for
-        // the suit she wears (she faces out of the screen in another pose) or for being short of energy (she
-        // breathes faster), which is tried first; such a one never takes the place of a more exact timeline, so
-        // short of energy she still shows her aim.
+        var samus = (Samus)player;
         bool suited = samus.SuitWorn != "power", low = samus.Inventory.Amount(Amounts.Energy) <= samus.Values.LowEnergy;
-        foreach (string name in (string[])[$"{look}_{facing}_{aim}", $"{look}_{facing}", look])
-        {
-            string[] inItsStead = [name + "_suited_low", name + "_low", name + "_suited", name];
-            bool[] applies = [suited && low, low, suited, true];
-            for (int index = 0; index < inItsStead.Length; index++)
-            {
-                if (applies[index] && samus.Timelines.Has(inItsStead[index]))
-                    return inItsStead[index];
-            }
-        }
-
-        return "";
+        string[] inItsStead = [.. suited && low ? ["_suited_low"] : (string[])[], .. low ? ["_low"] : (string[])[], .. suited ? ["_suited"] : (string[])[]];
+        return PlayerLooks.TimelineFor(samus.Timelines, look, samus.Facing.Word(), samus.HoldName, inItsStead);
     }
 }

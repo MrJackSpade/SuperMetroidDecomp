@@ -28,6 +28,7 @@ internal static partial class CrocomireSourceDefinitions
     internal const int SkeletonFirstChunk = 0xada600;
 
     /// <summary>The cartridge source of skeleton chunk <paramref name="index"/>; the end-of-sequence entry has none.</summary>
+    /// <param name="index">The chunk, 0 through 5 in upload order; any other throws.</param>
     internal static int SkeletonChunk(int index) =>
         SkeletonFirstChunk + Ensure.BetweenInclusive(0, CrocomireSkeletonCharacterDefinitions.ChunkCount - 1, index) *
             CrocomireSkeletonCharacterDefinitions.ChunkByteCount;

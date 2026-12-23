@@ -23,6 +23,7 @@ public sealed partial class EngineAssetWriter
     /// The name the Godot game keeps one of the old controller's buttons under: the control an action of play is on,
     /// whose glyph a written message draws.
     /// </summary>
+    /// <param name="button">The old button; the directions and Start, which no message draws, throw.</param>
     private static string ControlName(ControllerButton button) => button switch
     {
         ControllerButton.A => "a",
@@ -36,9 +37,11 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>The ending of the name of the picture of <paramref name="button"/>'s glyph.</summary>
+    /// <param name="button">The old controller's button.</param>
     private static string ButtonPictureName(ControllerButton button) => EngineSheets.FileName(ControllerButtonKeys.Written.Of(button));
 
     /// <summary>How many updates <paramref name="message"/> stays up before it can be dismissed.</summary>
+    /// <param name="message">A message that tells the player something, not one that asks a question.</param>
     /// <exception cref="InvalidDataException">The message is one that is not held.</exception>
     private static int MessageHold(GameplayMessageId message) => GameplayMessageBoxDefinitions.Message(message).MinimumDisplayFrames
         ?? throw new InvalidDataException($"The message {message} has no time it stays up.");
@@ -47,6 +50,7 @@ public sealed partial class EngineAssetWriter
     /// How many updates one of the old message box's pauses lasts: the pause is begun on a box's pauses of its own
     /// and counted until it is over.
     /// </summary>
+    /// <param name="begin">Begins the pause counted.</param>
     private static int UpdatesOf(Action<MessageBoxPauses> begin)
     {
         var pauses = new MessageBoxPauses();
@@ -66,6 +70,8 @@ public sealed partial class EngineAssetWriter
     /// queue gets its turn, how many turns the sounds' queues get, and whether the room's liquid, statues and a power
     /// bomb's blast move.
     /// </summary>
+    /// <param name="begin">Begins the pause written.</param>
+    /// <returns>One entry for each update of the pause, in order.</returns>
     private static List<MessagePauseUpdateData> PauseOf(Action<MessageBoxPauses> begin)
     {
         var pauses = new MessageBoxPauses();

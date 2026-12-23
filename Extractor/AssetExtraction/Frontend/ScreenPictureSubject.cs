@@ -16,6 +16,10 @@ namespace SuperMetroid.AssetExtraction.Frontend;
 internal sealed partial record ScreenPictureSubject(string Name, Offset16<CharacterCells> Offset, Extent16<CharacterCells> Size, BackgroundTile?[] Tiles)
 {
     /// <summary>The whole of <paramref name="page"/>, <paramref name="width"/> cells across, except <paramref name="omitted"/> cells.</summary>
+    /// <param name="name">The picture's frame name.</param>
+    /// <param name="page">The page's tiles, row by row.</param>
+    /// <param name="width">The page's width in cells.</param>
+    /// <param name="omitted">The cells left unpainted, counted row by row from 0; null for none.</param>
     /// <exception cref="ArgumentException">The page is not whole rows.</exception>
     internal static ScreenPictureSubject Page(string name, ReadOnlySpan<BackgroundTile> page, int width, IEnumerable<int>? omitted = null)
     {
@@ -34,6 +38,10 @@ internal sealed partial record ScreenPictureSubject(string Name, Offset16<Charac
     /// The picture of <paramref name="cells"/> of <paramref name="page"/>, <paramref name="width"/> cells across: the cells'
     /// bounding box, painting only the cells named.
     /// </summary>
+    /// <param name="name">The picture's frame name.</param>
+    /// <param name="page">The page's tiles, row by row.</param>
+    /// <param name="width">The page's width in cells.</param>
+    /// <param name="cells">The cells painted, counted row by row from 0.</param>
     /// <exception cref="ArgumentException">No cell is named, or a cell lies outside the page.</exception>
     internal static ScreenPictureSubject Cells(string name, ReadOnlySpan<BackgroundTile> page, int width, IReadOnlyCollection<int> cells)
     {
@@ -56,6 +64,10 @@ internal sealed partial record ScreenPictureSubject(string Name, Offset16<Charac
     }
 
     /// <summary>A <paramref name="size"/> block of <paramref name="tiles"/>, row by row, whose top-left cell lies <paramref name="offset"/> from where the game places it.</summary>
+    /// <param name="name">The picture's frame name.</param>
+    /// <param name="offset">In cells.</param>
+    /// <param name="size">The width and height in cells.</param>
+    /// <param name="tiles">Every cell's tile; each is painted.</param>
     /// <exception cref="ArgumentException">The tiles do not fill the block.</exception>
     internal static ScreenPictureSubject Block(string name, Offset16<CharacterCells> offset, Extent16<CharacterCells> size, ReadOnlySpan<BackgroundTile> tiles)
     {

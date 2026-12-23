@@ -71,6 +71,8 @@ internal sealed partial class SamusProjectileListLayout
     /// stands for, the list's end at its record count: the same beat, or, in a list repeating one still picture, the
     /// segment's start before its first record and the held picture after it.
     /// </summary>
+    /// <param name="program">The segment whose list it is.</param>
+    /// <param name="record">The record, from 0; the list's record count stands for its end.</param>
     internal SamusProjectileSegmentBeat PlaceOfRecord(SamusProjectileSegment program, int record) =>
         positions[program].RecordCount == SamusProjectileAnimations.Segments.Beats(program).Count
             ? new(program, record)
@@ -80,13 +82,16 @@ internal sealed partial class SamusProjectileListLayout
     /// Whether <paramref name="program"/>'s segment is one held still picture, which its list may store as several records
     /// showing that picture.
     /// </summary>
+    /// <param name="program">The segment, of which the beats are looked at and not the list's records.</param>
     private static bool IsStillPicture(SamusProjectileSegment program) =>
         SamusProjectileAnimations.Segments.Beats(program) is [AnimationBeat<SamusProjectileFrameId, NoAnimationCue>.HeldFrame];
 
     /// <summary>The instruction pointer of the first timed record that shows <paramref name="record"/>.</summary>
+    /// <param name="record">The projectile frame looked for; the earliest record in list order is taken.</param>
     internal ushort RecordPosition(SamusProjectileFrameId record) => checked((ushort)_recordPositions[record][0]);
 
     /// <summary>The instruction pointers of every timed record that shows <paramref name="record"/>, in list order.</summary>
+    /// <param name="record">The projectile frame looked for, which several lists may show.</param>
     internal IReadOnlyList<int> RecordPositions(SamusProjectileFrameId record) => _recordPositions[record];
 
     /// <summary>The segments in list order.</summary>
@@ -96,6 +101,8 @@ internal sealed partial class SamusProjectileListLayout
     /// Each list place's pointer: eight bytes per timed record from the entry, then the list's end, which a run on into the
     /// next authored list shares with that list's entry.
     /// </summary>
+    /// <param name="program">The segment whose list is laid out.</param>
+    /// <returns>One pointer more than the list stores records.</returns>
     private ushort[] Layout(SamusProjectileSegment program)
     {
         int records = positions[program].RecordCount;
@@ -138,6 +145,8 @@ internal sealed partial class SamusProjectileListLayout
     }
 
     /// <summary>Finds every pointer each frame is shown from, in list order, from the frame each record shows.</summary>
+    /// <param name="frames">The frame each record's pointer shows.</param>
+    /// <exception cref="InvalidDataException">A frame of the projectiles stands in no list.</exception>
     private static Dictionary<SamusProjectileFrameId, List<int>> BuildRecordPositions(Dictionary<int, SamusProjectileFrameId> frames)
     {
         var positions = new Dictionary<SamusProjectileFrameId, List<int>>();

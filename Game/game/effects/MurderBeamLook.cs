@@ -1,3 +1,4 @@
+using Engine.World.Effects;
 using Engine.Core;
 using Engine.World;
 using Godot;
@@ -9,11 +10,20 @@ namespace Game.Effects;
 /// torn in space, the picture about it drawn in and turning and dark at its heart, a crimson rim crackling about it
 /// and pulsing. A child of the shot's scene; presentation alone, nothing of play reads it.
 /// </summary>
+/// <remarks>
+/// It is one of the game's own things only looked at, made through the room's looks as its shot is (#5311): a mod's look
+/// takes its place by <c>load_murder_beam</c>, handed the shot as a look sees it, and calls <c>draw_base()</c> to have it made
+/// too. It moves by the look clock.
+/// </remarks>
 public partial class MurderBeamLook : Node2D
 {
+    /// <summary>The name a look takes its place by, after <c>load_</c>.</summary>
+    public const string LookName = "murder_beam";
+
     /// <summary>How far the void and its rim reach from the shot's point, in pixels of the game.</summary>
     private const float Reach = 22f;
 
+    /// <summary>The void's shader: the screen within its reach drawn in, turned and darkened, with the crimson rim about it.</summary>
     private const string VoidCode = """
         shader_type canvas_item;
         render_mode unshaded;
@@ -34,11 +44,11 @@ public partial class MurderBeamLook : Node2D
             }
             float angle = atan(q.y, q.x);
             float fall = (1.0 - r) * (1.0 - r);
-            float turn = fall * 4.0 + TIME * 2.4;
+            float turn = fall * 4.0 + game_time * 2.4;
             vec2 from = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * local * (1.0 + 1.2 * fall);
             vec3 colour = texture(screen, SCREEN_UV + (from - local) * per).rgb;
-            float pulse = 0.5 + 0.5 * sin(TIME * 5.0 + seed);
-            float n = noise(vec3(cos(angle) * 2.5, sin(angle) * 2.5, TIME * 1.7 + seed));
+            float pulse = 0.5 + 0.5 * sin(game_time * 5.0 + seed);
+            float n = noise(vec3(cos(angle) * 2.5, sin(angle) * 2.5, game_time * 1.7 + seed));
             float rim_at = 0.5 + 0.06 * pulse + 0.18 * (n - 0.5);
             float rim = exp(-pow((r - rim_at) / 0.08, 2.0));
             float heart = smoothstep(rim_at, 0.0, r);
@@ -50,7 +60,15 @@ public partial class MurderBeamLook : Node2D
         }
         """;
 
-    public override void _Ready()
+    /// <summary>It is made through the looks of <paramref name="room"/> as <paramref name="shot"/>, its shot, is launched there.</summary>
+    /// <param name="shot">The shot whose scene it is in, handed to a look that would take its place.</param>
+    /// <param name="room">The room the shot is launched in.</param>
+    /// <exception cref="Rebirth.Scripting.ModCodeException">A look's code failed.</exception>
+    internal void Launched(MurderShot shot, Room room) =>
+        room.LoadLook(LookName, (Look: this, Shot: shot), static of => new Engine.Looks.SeenShot(of.Shot), static of => of.Look.Made());
+
+    /// <summary>The game's own look, made where no look takes its place: the void and the screen read for it.</summary>
+    private void Made()
     {
         AddChild(new BackBufferCopy
         {

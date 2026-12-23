@@ -22,6 +22,7 @@ public static partial class RoomObjectPhantoonDoorFrames
         new("Phantoon door", Layouts());
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static PhantoonDoorFrames Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 

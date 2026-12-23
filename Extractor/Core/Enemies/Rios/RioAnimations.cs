@@ -63,6 +63,7 @@ internal static partial class RioAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The idle's tucked wingbeat or a stage of a swoop; the hanging wingbeat starts none.</param>
     internal static Animation<RioSegment> StartingWith(RioSegment segment) => StartingAt[segment];
 
     /// <summary>
@@ -83,8 +84,11 @@ internal static partial class RioAnimations
         [Segments.Repeated(P.TuckedWingbeat, TuckedWingbeats), Segments.Repeated(P.HangingWingbeat, HangingWingbeats)];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its wings and legs at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, RioCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, RioCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The end of a stage of the swoop, the only cue there is.</param>
     private static AnimationBeat<EnemyFrameId, RioCue> Cue(RioCue cue) => new AnimationBeat<EnemyFrameId, RioCue>.Event(cue);
 }

@@ -74,6 +74,8 @@ internal static partial class EnemyFirstShownColourDefinitions
     /// <summary>
     /// Ridley's first shades in an encounter: its start and hidden shades, then the eye fade's last image and the body fade's.
     /// </summary>
+    /// <param name="start">The shade of the colours the encounter loads as it starts, laid first.</param>
+    /// <param name="hidden">The shade that hides him before he fades in, laid over it.</param>
     private static PictureShade[] RidleyFirstShades(PictureShade start, PictureShade hidden) =>
     [
         start,

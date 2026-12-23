@@ -18,6 +18,7 @@ internal sealed partial class EngineSheets
 {
     /// <summary>Every family of sheets, composed before anything is cut from them.</summary>
     private readonly ComposedSheetFamilies _families;
+    /// <summary>The sheets of those families, found by family and name.</summary>
     private readonly EngineSheetSource _composed;
     /// <summary>The pictures of each set of sheets cut together under a folder (<see cref="Cut"/>), cut once by whichever thread first asks.</summary>
     private readonly ConcurrentDictionary<(string Family, string Sheets, string Folder), Lazy<EngineSheetPictures>> _cut = new();
@@ -32,6 +33,9 @@ internal sealed partial class EngineSheets
     /// The picture at <paramref name="path"/>, which shows <paramref name="shows"/>: written by <paramref name="write"/>
     /// the first time it is asked for, and named after.
     /// </summary>
+    /// <param name="path">The picture's path in the asset tree.</param>
+    /// <param name="shows">What it is a picture of, in words two askers for the same picture give alike.</param>
+    /// <param name="write">Writes it and gives its path back.</param>
     /// <exception cref="InvalidDataException">The path was asked for before as a picture of something else.</exception>
     private string SpriteOnce(string path, string shows, Func<string> write)
     {
@@ -42,6 +46,7 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>The sheets of <paramref name="families"/>.</summary>
+    /// <param name="families">Every family, composed, with the lists of the enemies' sheets and of the bosses' bodies.</param>
     internal EngineSheets(ComposedSheetFamilies families)
     {
         _families = families;
@@ -59,6 +64,7 @@ internal sealed partial class EngineSheets
     private const string EnemyFamily = AssetFamilyNames.EnemySheetDirectoryName;
 
     /// <summary>The one of <paramref name="counted"/> met most often; of those met equally often, the first met.</summary>
+    /// <param name="counted">The names, each as many times as it is met; null is given back for none.</param>
     private static string? MostCommon(IEnumerable<string> counted) => counted
         .GroupBy(name => name, StringComparer.Ordinal)
         .OrderByDescending(group => group.Count())
@@ -69,6 +75,7 @@ internal sealed partial class EngineSheets
     /// The sheet an enemy is drawn from: the one the most rooms draw it from, where the assets list rooms that
     /// hold it, and otherwise the sheet of its name.
     /// </summary>
+    /// <param name="enemy">The enemy, by the name the assets list it under.</param>
     internal string EnemySheet(string enemy) => EnemyLooks(enemy)[0].Sheet;
 
     /// <summary>
@@ -77,6 +84,7 @@ internal sealed partial class EngineSheets
     /// populations draws. A look is named by a word, the name of the first population that draws it, which
     /// no other look of the enemy can share. An enemy no room's population lists has one look, the sheet of its name.
     /// </summary>
+    /// <param name="enemy">The enemy, by the name the assets list it under.</param>
     internal IReadOnlyList<EngineEnemyLook> EnemyLooks(string enemy)
     {
         var drawnBy = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -98,6 +106,8 @@ internal sealed partial class EngineSheets
 
     /// <summary>The sheet the rooms whose enemy populations are <paramref name="populations"/> all draw an enemy from.</summary>
     /// <exception cref="InvalidDataException">One of the populations does not draw the enemy, or they draw it in more than one look.</exception>
+    /// <param name="enemy">The enemy, by the name the assets list it under.</param>
+    /// <param name="populations">The names of the rooms' enemy populations, every one of which must hold it.</param>
     internal string EnemySheetIn(string enemy, IEnumerable<string> populations)
     {
         var wanted = populations.ToHashSet(StringComparer.Ordinal);
@@ -111,6 +121,8 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>The look of what <paramref name="spawner"/> spawns that the most rooms show.</summary>
+    /// <param name="spawner">The enemy, as the assets name what it spawns, or <see cref="SharedSpawner"/>.</param>
+    /// <exception cref="InvalidDataException">No room draws what it spawns.</exception>
     private SpawnedObjectSheetDocument SpawnedLook(string spawner)
     {
         string look = MostCommon(EnemyListing.Populations.Values
@@ -124,6 +136,8 @@ internal sealed partial class EngineSheets
     /// The look of the shared things that the most rooms holding <paramref name="spawner"/> show. What every room
     /// shares is not drawn alike in every room, and some of it is drawn only where the enemy that leaves it is.
     /// </summary>
+    /// <param name="spawner">The enemy, as the assets name what it spawns.</param>
+    /// <exception cref="InvalidDataException">No room draws what it spawns.</exception>
     private SpawnedObjectSheetDocument SharedLookBeside(string spawner)
     {
         string look = MostCommon(EnemyListing.Populations.Values
@@ -144,6 +158,8 @@ internal sealed partial class EngineSheets
     /// Where a look keeps the picture named <paramref name="frame"/>: its sheet, or an empty name for a picture that
     /// shows nothing; null when the look has no such picture.
     /// </summary>
+    /// <param name="look">The look: a sheet of its own, sheets it shares with other looks, and the pictures that show nothing.</param>
+    /// <param name="frame">The picture's name.</param>
     private string? SheetOfSpawned(SpawnedObjectSheetDocument look, string frame)
     {
         if (look.Sheet is { } own && _composed[(EnemyFamily, own)].Frames.ContainsKey(frame))
@@ -164,6 +180,8 @@ internal sealed partial class EngineSheets
     /// whichever look of the shared things holds it that the most rooms show, since some shared pictures are drawn
     /// only in the few rooms that need them.
     /// </summary>
+    /// <param name="spawner">The enemy, as the assets name what it spawns, or <see cref="SharedSpawner"/>.</param>
+    /// <param name="frame">The picture's name.</param>
     /// <exception cref="InvalidDataException">No sheet holds the picture.</exception>
     internal string SheetHolding(string spawner, string frame)
     {
@@ -193,13 +211,19 @@ internal sealed partial class EngineSheets
     /// canvas of their own, under <paramref name="folder"/>. A picture is looked for as <see cref="SheetHolding"/> looks.
     /// </summary>
     /// <exception cref="InvalidDataException">A picture is on no sheet.</exception>
-    internal EngineSheetPictures CutSpawned(EngineAssetTree tree, string folder, string spawner, IEnumerable<string> frames)
+    /// <param name="tree">The tree the pictures are written into.</param>
+    /// <param name="folder">The folder they are written under.</param>
+    /// <param name="spawner">The enemy, as the assets name what it spawns, or <see cref="SharedSpawner"/>.</param>
+    /// <param name="frames">The pictures' names; one named twice is cut once.</param>
+    /// <param name="fileName">Gives, for a picture's name, the file's, without its folder or its ending; null for <see cref="FileName"/>.</param>
+    internal EngineSheetPictures CutSpawned(
+        EngineAssetTree tree, string folder, string spawner, IEnumerable<string> frames, Func<string, string>? fileName = null)
     {
         var placed = new List<(string Name, string Sheet)>();
         foreach (string frame in frames.Distinct(StringComparer.Ordinal))
             placed.Add((frame, SheetHolding(spawner, frame)));
 
-        return CutFrames(tree, EnemyFamily, folder, placed);
+        return CutFrames(tree, EnemyFamily, folder, placed, fileName: fileName);
     }
 
     /// <summary>
@@ -207,6 +231,8 @@ internal sealed partial class EngineSheets
     /// with its width and height. It is looked for as <see cref="CutSpawned"/> looks.
     /// </summary>
     /// <exception cref="InvalidDataException">The picture is on no sheet, or shows nothing.</exception>
+    /// <param name="spawner">The enemy, as the assets name what it spawns, or <see cref="SharedSpawner"/>.</param>
+    /// <param name="frame">The picture's name.</param>
     internal (RgbaPixel[] Pixels, int Width, int Height) SpawnedFrame(string spawner, string frame)
     {
         string sheet = SheetHolding(spawner, frame);
@@ -219,6 +245,8 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>Where the picture <see cref="SpawnedFrame"/> gives is placed from: its point, from its top left corner.</summary>
+    /// <param name="spawner">The enemy, as the assets name what it spawns, or <see cref="SharedSpawner"/>.</param>
+    /// <param name="frame">The picture's name; one that shows nothing is on no sheet, and throws.</param>
     internal (int X, int Y) SpawnedOrigin(string spawner, string frame)
     {
         ConvertedSheetFrameDocument placed = _composed[(EnemyFamily, SheetHolding(spawner, frame))].Frames[frame];
@@ -226,12 +254,25 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>Cuts named frames, each from the sheet given for it or showing nothing where no sheet is given, onto one canvas.</summary>
+    /// <param name="tree">The tree the pictures are written into.</param>
+    /// <param name="family">The family all the sheets are of, by the name of its folder.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="frames">The frames, each with its sheet; an empty sheet name for one that shows nothing.</param>
+    /// <param name="shades">The shades' names, the first laid down first, which every sheet must have; null for the sheets' own colours.</param>
+    /// <param name="fileName">Gives, for a frame's name, the file's, without its folder or its ending; null for <see cref="FileName"/>.</param>
+    /// <param name="regionMaps">Whether a picture that is drawn in more regions than the first has its map of them written.</param>
     /// <param name="beforeWriting">
     /// What is done to a frame's picture, by the frame's name, before it is written: words taken out of it (#4829).
     /// </param>
+    /// <param name="roomFor">Frames the canvas has room for besides those cut, each with its sheet; null for none.</param>
+    /// <param name="moved">
+    /// Gives, for a frame's name, how far right and below of where the frame has it its picture is laid: a sprite the cartridge
+    /// draws only off its place, written at it (#5502). Null where every one lies as its frame has it.
+    /// </param>
     private EngineSheetPictures CutFrames(
         EngineAssetTree tree, string family, string folder, IReadOnlyList<(string Name, string Sheet)> frames, IReadOnlyList<string>? shades = null,
-        Func<string, string>? fileName = null, bool regionMaps = false, Action<string, RgbaPixel[], int, int>? beforeWriting = null)
+        Func<string, string>? fileName = null, bool regionMaps = false, Action<string, RgbaPixel[], int, int>? beforeWriting = null,
+        IReadOnlyList<(string Name, string Sheet)>? roomFor = null, Func<string, (int X, int Y)>? moved = null)
     {
         ConvertedSheetFrameDocument FrameOf((string Name, string Sheet) frame) =>
             _composed[(family, frame.Sheet)].Frames.TryGetValue(frame.Name, out ConvertedSheetFrameDocument? found)
@@ -239,7 +280,7 @@ internal sealed partial class EngineSheets
                 : throw new InvalidDataException($"The sheet {frame.Sheet} has no frame {frame.Name}.");
 
         int left = 0, top = 0, right = 1, bottom = 1;
-        foreach ((string Name, string Sheet) frame in frames.Where(frame => frame.Sheet.Length > 0))
+        foreach ((string Name, string Sheet) frame in frames.Concat(roomFor ?? []).Where(frame => frame.Sheet.Length > 0))
         {
             ConvertedSheetFrameDocument placed = FrameOf(frame);
             left = Math.Min(left, -placed.Origin.X);
@@ -260,7 +301,8 @@ internal sealed partial class EngineSheets
             }
 
             Array.Clear(canvas);
-            int across = -placed.Origin.X - left, down = -placed.Origin.Y - top;
+            (int right, int below) by = moved?.Invoke(frame.Name) ?? (0, 0);
+            int across = by.right - placed.Origin.X - left, down = by.below - placed.Origin.Y - top;
             // A shade shows some of the picture's colours as others, some of them only in one region of it.
             RgbaPixel[] pixels = shades is null
                 ? placed.Picture.Pixels()
@@ -283,6 +325,13 @@ internal sealed partial class EngineSheets
     /// <paramref name="canvas"/>, which is <paramref name="width"/> across, with its top-left corner at
     /// (<paramref name="across"/>, <paramref name="down"/>).
     /// </summary>
+    /// <typeparam name="T">What is kept for each pixel: its colour, or its region.</typeparam>
+    /// <param name="picture">The values row by row, clear ones copied like any other.</param>
+    /// <param name="size">The picture's width and height in pixels.</param>
+    /// <param name="canvas">The canvas's values row by row.</param>
+    /// <param name="width">The canvas's width in pixels.</param>
+    /// <param name="across">The canvas's column the picture begins at.</param>
+    /// <param name="down">The canvas's row it begins at.</param>
     private static void LayOn<T>(ReadOnlySpan<T> picture, Extent16<ImagePixels> size, Span<T> canvas, int width, int across, int down)
     {
         for (int y = 0; y < size.Y; y++)
@@ -295,6 +344,11 @@ internal sealed partial class EngineSheets
     /// <paramref name="down"/>). Null where no pixel the picture shows is in a region but the first: a change of colours that
     /// holds in one region of the sheet finds it by this.
     /// </summary>
+    /// <param name="picture">The picture, which knows the region of each of its pixels where it was drawn in several.</param>
+    /// <param name="width">The canvas's width in pixels.</param>
+    /// <param name="height">The canvas's height in pixels.</param>
+    /// <param name="across">The canvas's column the picture begins at.</param>
+    /// <param name="down">The canvas's row it begins at.</param>
     private static int[]? CanvasRegions(ConvertedPicture picture, int width, int height, int across, int down)
     {
         if (picture.Regions() is not { } regions || !regions.AsSpan().ContainsAnyExcept(0))
@@ -309,6 +363,11 @@ internal sealed partial class EngineSheets
     /// glow or a flash, kept as pictures of their own. The pictures are of the size, and lie where, the sheet's own do.
     /// </summary>
     /// <exception cref="InvalidDataException">The sheet has no such shade.</exception>
+    /// <param name="tree">The tree the pictures are written into.</param>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="sheet">The sheet's name in its family.</param>
+    /// <param name="shade">The shade's name, or several joined by plus signs, laid one over another.</param>
     internal EngineSheetPictures CutShade(EngineAssetTree tree, string family, string folder, string sheet, string shade)
     {
         ConvertedSheetDocument document = _composed.TryGetValue((family, sheet), out ConvertedSheetDocument? found)
@@ -322,6 +381,10 @@ internal sealed partial class EngineSheets
     /// Several shades named with a plus sign between them are laid one over another as the old game laid them: each
     /// says what some of the sheet's own colours show as, and a later one's word stands over an earlier one's.
     /// </summary>
+    /// <param name="sheet">The sheet's name, for the error.</param>
+    /// <param name="document">The sheet, which holds the shades.</param>
+    /// <param name="shade">The shade's name, or several with plus signs between them, the first laid down first.</param>
+    /// <exception cref="InvalidDataException">The sheet has no such shade, or the shade names a colour otherwise than as #rrggbb.</exception>
     private static Dictionary<(int Colour, int Region), RgbaPixel> ShadeOf(string sheet, ConvertedSheetDocument document, string shade)
     {
         static int Colour(string text) => text.Length == 7 && text[0] == '#'
@@ -343,6 +406,8 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>The names of a family's sheets that begin with <paramref name="prefix"/>, in order.</summary>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="prefix">What the names begin with, letter for letter; none beginning so gives an empty list.</param>
     internal IReadOnlyList<string> SheetsBeginning(string family, string prefix) =>
         [.. _composed.Names(family).Where(sheet => sheet.StartsWith(prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal)];
 
@@ -351,6 +416,8 @@ internal sealed partial class EngineSheets
     /// after a full stop; of several such, the first in order.
     /// </summary>
     /// <exception cref="InvalidDataException">The family has no such sheet.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="name">The name without any mark of colours.</param>
     internal string SheetNamed(string family, string name)
     {
         if (_composed.ContainsKey((family, name)))
@@ -364,6 +431,10 @@ internal sealed partial class EngineSheets
     /// <paramref name="tree"/>, named for the frame, and says where each is and the offset they all share. Sheets cut
     /// together are the parts of one thing, which the Godot game shows at one offset: a body and its wings.
     /// </summary>
+    /// <param name="tree">The tree the pictures are written into, the first time these sheets are cut under this folder.</param>
+    /// <param name="family">The family all the sheets are of, by the name of its folder.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="sheets">The sheets' names; of two frames of one name the first sheet's is cut.</param>
     internal EngineSheetPictures Cut(EngineAssetTree tree, string family, string folder, params ReadOnlySpan<string> sheets)
     {
         string together = string.Join('+', sheets);
@@ -375,9 +446,16 @@ internal sealed partial class EngineSheets
     /// Where <see cref="Cut"/> would put each frame of the sheets under <paramref name="folder"/>, and the offset they
     /// would share, with nothing written: for pictures that are only ever shown from other folders laid out alike.
     /// </summary>
+    /// <param name="family">The family all the sheets are of, by the name of its folder.</param>
+    /// <param name="folder">The folder the pictures would be under.</param>
+    /// <param name="sheets">The sheets' names; of two frames of one name the first sheet's counts.</param>
     internal EngineSheetPictures LayOut(string family, string folder, params ReadOnlySpan<string> sheets) => LaidOut(null, family, folder, sheets);
 
     /// <summary>Lays out the frames of the sheets under <paramref name="folder"/>, writing each picture to <paramref name="tree"/> when one is given.</summary>
+    /// <param name="tree">The tree the pictures are written into, or null to write none.</param>
+    /// <param name="family">The family all the sheets are of, by the name of its folder.</param>
+    /// <param name="folder">The folder the pictures are, or would be, under.</param>
+    /// <param name="sheets">The sheets' names; of two frames of one name the first sheet's counts.</param>
     private EngineSheetPictures LaidOut(EngineAssetTree? tree, string family, string folder, ReadOnlySpan<string> sheets)
     {
         var documents = new List<(string Sheet, ConvertedSheetDocument Document)>();
@@ -441,6 +519,11 @@ internal sealed partial class EngineSheets
     /// no such frame or the frame shows nothing.
     /// </summary>
     /// <exception cref="InvalidDataException">The family has no such sheet, or the frame is of another size.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
+    /// <param name="frame">The frame's name on it.</param>
+    /// <param name="width">The width the frame must have, in pixels.</param>
+    /// <param name="height">The height it must have, in pixels.</param>
     internal RgbaPixel[]? FramePixels(string family, string sheet, string frame, int width, int height)
     {
         ConvertedSheetDocument document = _composed.TryGetValue((family, sheet), out ConvertedSheetDocument? found)
@@ -454,6 +537,10 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>A frame's name as a file name: lower-case words joined by underscores.</summary>
+    /// <param name="name">
+    /// The name, whose words begin with capitals or are parted by anything but letters and figures; capitals side by side
+    /// are one word.
+    /// </param>
     internal static string FileName(string name)
     {
         var text = new StringBuilder(name.Length + 8);
@@ -494,6 +581,8 @@ internal sealed partial record EngineSheetPictures(int OffsetX, int OffsetY, int
 
     /// <summary>The picture of the frame named <paramref name="frame"/>.</summary>
     /// <exception cref="InvalidDataException">The sheet has no such frame.</exception>
+    /// <param name="frame">The frame's name on its sheet.</param>
+    /// <returns>The picture's path in the asset tree, empty for a frame that shows nothing.</returns>
     internal string Of(string frame) => Paths.TryGetValue(frame, out string? path)
         ? path
         : throw new InvalidDataException($"A sheet cut for the engine has no frame named {frame}.");
@@ -502,6 +591,7 @@ internal sealed partial record EngineSheetPictures(int OffsetX, int OffsetY, int
     /// Whether these pictures lie as <paramref name="other"/> do: on a canvas of the same size at the same offset, at
     /// the same depth, with the same frames, each showing something or nothing alike. Two such differ only in colours.
     /// </summary>
+    /// <param name="other">The pictures of another cut, whose files' paths are not compared.</param>
     internal bool LaidOutAs(EngineSheetPictures other) =>
         (OffsetX, OffsetY, Width, Height, Depth) == (other.OffsetX, other.OffsetY, other.Width, other.Height, other.Depth)
         && Paths.Count == other.Paths.Count

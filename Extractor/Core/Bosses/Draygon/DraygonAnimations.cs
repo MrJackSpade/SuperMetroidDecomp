@@ -200,6 +200,7 @@ internal static partial class DraygonAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">What his body, arms, eye or tail starts doing, facing one way.</param>
     internal static Animation<DraygonSegment> StartingWith(DraygonSegment segment) => StartingAt[segment];
 
     /// <summary>How many times his tail whips in its final whips before it releases Samus.</summary>
@@ -233,6 +234,8 @@ internal static partial class DraygonAnimations
     /// from cocked to curled, each pose a beat shorter, while his body's picture shifts back from the way he faces and
     /// down a pixel further each pose, two at the curl, and settles as the lash ends. His whips and his fake whip lash so.
     /// </summary>
+    /// <param name="poses">The tail's pictures facing one way, and that way, which the body shifts back from.</param>
+    /// <param name="tipOutUpdates">How long the wind-up with the tip swung out lasts.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] ShiftingLash(DraygonTailPoses poses, int tipOutUpdates) =>
     [
         Cue(new DraygonCue.ShiftBodyPicture(BackFrom(poses.Facing, 1))),
@@ -256,6 +259,7 @@ internal static partial class DraygonAnimations
     /// His tail lashing out on <paramref name="poses"/> as <see cref="ShiftingLash"/> lashes it after a short wind-up, but
     /// with his body's picture still (#2465): his flail lashes so.
     /// </summary>
+    /// <param name="poses">The tail's pictures facing one way.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] Lash(DraygonTailPoses poses) =>
     [
         Show(poses.TipOut, LashTipOutUpdates),
@@ -271,6 +275,8 @@ internal static partial class DraygonAnimations
     /// His tail recoiling on <paramref name="poses"/> (#2465): recoiling for <paramref name="recoilingUpdates"/>, then
     /// swinging back from curled to cocked through the lash's poses, each a beat longer. Every lash ends so.
     /// </summary>
+    /// <param name="poses">The tail's pictures facing one way.</param>
+    /// <param name="recoilingUpdates">How long the recoiling picture shows before the tail swings back.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] Recoil(DraygonTailPoses poses, int recoilingUpdates) =>
     [
         Show(poses.Recoiling, recoilingUpdates),
@@ -286,10 +292,13 @@ internal static partial class DraygonAnimations
     /// The shift of his body's picture <paramref name="pixels"/> back from the way he faces, <paramref name="facing"/>, and
     /// as many down.
     /// </summary>
+    /// <param name="facing">The way he faces; the shift is to the other side.</param>
+    /// <param name="pixels">How far, both back and down.</param>
     private static Offset16<RoomPixels> BackFrom(HorizontalDirection facing, int pixels) =>
         DraygonParts.TowardFacing(new(-pixels, pixels), facing);
 
     /// <summary>His arms' idle sway over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the six of his swaying arms are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] ArmsIdle(DraygonFacingPoses poses) =>
     [
         Show(poses.ArmsForward, 5),
@@ -301,6 +310,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His arms closing and tucking near the top of a swoop, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the arms' from spread wide to tucked are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] ArmsNearSwoopApex(DraygonFacingPoses poses) =>
     [
         Show(poses.ArmsSpreadWide, 1),
@@ -310,6 +320,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His arms' grab, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the arms' from spread wide to tucked are used, there and back.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] ArmsGrab(DraygonFacingPoses poses) =>
     [
         Show(poses.ArmsSpreadWide, 1),
@@ -323,6 +334,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His limp arm dropping as he dies, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the limp arm's four are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] BodyDying(DraygonFacingPoses poses) =>
     [
         Show(poses.LimpArmClawRaised, 5),
@@ -332,6 +344,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His jaw opening to spit goop the way he faces and closing again, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the jaw's are used, and the facing the goop is spat to.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] BodyFireGoop(DraygonFacingPoses poses) =>
     [
         Show(poses.BodyJawShut, 1),
@@ -346,6 +359,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His roar: the sound and his jaw opening and closing, six updates a picture, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the jaw's are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] BodyRoar(DraygonFacingPoses poses) =>
     [
         Cue(new DraygonCue.QueueSound(DraygonSoundDefinitions.Roar)),
@@ -362,6 +376,7 @@ internal static partial class DraygonAnimations
     /// His eye's idle blink over a facing's poses (#2557), tracking with it as it ends as if facing left, whichever way he
     /// faces, as the game's right-facing blink does.
     /// </summary>
+    /// <param name="poses">One facing's pictures, of which the eye's are used; its facing is not.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] EyeIdle(DraygonFacingPoses poses) =>
     [
         Show(poses.EyeShut, 21),
@@ -378,6 +393,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His eye rolling as he dies, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the eye's open, narrowing, bloodshot and closing are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] EyeDying(DraygonFacingPoses poses) =>
     [
         Show(poses.EyeOpen, 4),
@@ -387,6 +403,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His dying eye's stare, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the eye's wide and half open are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] EyeDyingStare(DraygonFacingPoses poses) =>
     [
         Show(poses.EyeWide, 32),
@@ -394,6 +411,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His dead eye closing for good, over a facing's poses (#2557).</summary>
+    /// <param name="poses">One facing's pictures, of which the eye's from wide to shut are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] EyeDead(DraygonFacingPoses poses) =>
     [
         Show(poses.EyeWide, 32),
@@ -403,6 +421,7 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>His tail's idle swing, out to its farthest and back, over a facing's poses (#2557).</summary>
+    /// <param name="poses">The tail's pictures facing one way, of which those of its swinging tip are used.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] TailIdle(DraygonTailPoses poses) =>
     [
         Show(poses.TipCurledIn, 8),
@@ -423,6 +442,7 @@ internal static partial class DraygonAnimations
     /// One round of his dying explosions after <paramref name="wait"/> updates (#2557): a big and a small explosion, a dust
     /// cloud and breath bubbles, with the explosion sound.
     /// </summary>
+    /// <param name="wait">The updates since the round before it.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue>[] DyingExplosions(int wait) =>
     [
         Wait(wait),
@@ -434,14 +454,18 @@ internal static partial class DraygonAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The picture of the part that plays the animation.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue> Show(EnemyFrameId frame, int duration) =>
         new AnimationBeat<EnemyFrameId, DraygonCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What he does as the beat passes, such as shifting his body's picture, spitting or sounding.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue> Cue(DraygonCue cue) =>
         new AnimationBeat<EnemyFrameId, DraygonCue>.Event(cue);
 
     /// <summary>Keeps the current frame for <paramref name="duration"/> updates.</summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, DraygonCue> Wait(int duration) =>
         new AnimationBeat<EnemyFrameId, DraygonCue>.Pause(duration);
 }

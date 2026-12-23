@@ -8,5 +8,6 @@ namespace SuperMetroid.Core.Frontend.CeresCinematics;
 public static partial class CeresFloors
 {
     /// <summary>The name of <paramref name="shot"/>'s picture in the extracted Ceres floor sheet.</summary>
+    /// <param name="shot">The scene the floor turns in, whose written name the picture has.</param>
     public static string FrameName(CeresFloorShot shot) => CeresFloorShotKeys.Written.Of(shot);
 }

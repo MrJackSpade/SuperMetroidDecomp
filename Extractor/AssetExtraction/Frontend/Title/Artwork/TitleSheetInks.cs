@@ -55,18 +55,22 @@ internal static partial class TitleSheetInks
     internal static IEnumerable<ColourEffectColours> Fades => FadeInks.Keys;
 
     /// <summary>The sheet inks the fade of <paramref name="colours"/> recolours: its first, and the one after the last it may.</summary>
+    /// <param name="colours">The colours the fade writes: the logo's or the copyright's.</param>
     /// <exception cref="ArgumentOutOfRangeException">No title fade animates such colours.</exception>
     internal static InkRange Fade(ColourEffectColours colours) => FadeInks.TryGetValue(colours, out var inks)
         ? inks
         : throw new ArgumentOutOfRangeException(nameof(colours), colours, "No title fade animates such colours.");
 
     /// <summary>The sprite set <paramref name="colouring"/> draws in.</summary>
+    /// <param name="colouring">What a title sprite is coloured as: the cards' text, the logo or the copyright.</param>
+    /// <returns>The set, 0 through 7.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The colouring is not a title colouring.</exception>
     internal static int SpriteSet(TitleSpriteColouring colouring) => Sets.TryGetValue(colouring, out int set)
         ? set
         : throw new ArgumentOutOfRangeException(nameof(colouring), colouring, "Not a title colouring.");
 
     /// <summary>The floor inks <paramref name="light"/> recolours: its first, and the one after the last it may.</summary>
+    /// <param name="light">One of <see cref="FloorLights"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException">The floor shows no such light.</exception>
     internal static InkRange FloorLight(ColourEffectColours light) => FloorInks.TryGetValue(light, out var inks)
         ? inks

@@ -21,6 +21,7 @@ namespace GodotRooms;
 /// </remarks>
 internal static class TypesFed
 {
+    /// <summary>Runs the check, printing each name no writer of the file gives, and gives the exit code: 0 for none, 1 for any.</summary>
     public static int Run()
     {
         var sources = new Dictionary<string, string>(StringComparer.Ordinal);

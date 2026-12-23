@@ -57,6 +57,7 @@ internal static partial class GunshipAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">One half of the hull, or the pad opening, closing or shut.</param>
     internal static Animation<GunshipSegment> StartingWith(GunshipSegment segment) => StartingAt[segment];
 
     /// <summary>
@@ -74,8 +75,11 @@ internal static partial class GunshipAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How far the pad has moved at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2144, #2337): the opened pad, the shut pad and the hulls rest on their picture until their owner plays another.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 }

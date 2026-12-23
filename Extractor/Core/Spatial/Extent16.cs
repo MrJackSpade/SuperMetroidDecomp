@@ -34,11 +34,14 @@ public readonly partial record struct Extent16<TSpace>
     public int Area => X * Y;
 
     /// <summary>Whether <paramref name="cell"/> lies inside a grid of this size anchored at the origin.</summary>
+    /// <param name="cell">A cell of the grid's own space; one that wrapped below zero reads as far outside.</param>
     public bool Contains(Position16<TSpace> cell) => cell.X < X && cell.Y < Y;
 
     /// <summary>The row-major index of <paramref name="cell"/>, without a bounds check.</summary>
+    /// <param name="cell">The cell; one past the right edge gives an index in a later row.</param>
     public int RowMajorIndex(Position16<TSpace> cell) => cell.Y * X + cell.X;
 
     /// <summary>The cell at a row-major index in a grid of this width.</summary>
+    /// <param name="index">The cell's place counted along each row in turn, from 0; it is not checked against the height.</param>
     public Position16<TSpace> CellAtRowMajorIndex(int index) => new(index % X, index / X);
 }

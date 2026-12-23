@@ -10,4 +10,5 @@ namespace Engine.World;
 /// <param name="Picture">Its picture, by the file it is in.</param>
 /// <param name="When">The fact that must be held for it to show; empty when it needs none.</param>
 /// <param name="Unless">The fact that hides it once held; empty when none does.</param>
+/// <param name="Words">The words written over it, by name, each at its place from the label's corner; none for a picture alone.</param>
 public sealed record AreaLabel(Vector2I Place, string Picture, string When, string Unless, IReadOnlyList<Rebirth.Values.PlacedWordsData> Words);

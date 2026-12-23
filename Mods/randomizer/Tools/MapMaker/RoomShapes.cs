@@ -28,6 +28,8 @@ internal static class RoomShapes
     };
 
     /// <summary>The cells the room of the scene <paramref name="scene"/> takes, from its top-left screen, <paramref name="own"/> being those the cartridge's map gives it.</summary>
+    /// <param name="scene">The room's file by its path in the world.</param>
+    /// <param name="own">The cells its file gives it, which it keeps unless it is among those that differ.</param>
     public static IReadOnlyList<(int X, int Y)> Of(string scene, IReadOnlyList<(int X, int Y)> own) =>
         Differing.GetValueOrDefault(PoolMap.NameOf(scene)) ?? own;
 
@@ -36,6 +38,8 @@ internal static class RoomShapes
         string.Join('/', Enumerable.Range(0, room.Value.Max(cell => cell.Y) + 1).Select(y =>
             string.Concat(Enumerable.Range(0, room.Value.Max(cell => cell.X) + 1).Select(x => room.Value.Contains((x, y)) ? '#' : '.'))))));
 
+    /// <summary>The cells a drawing of a room shows, each by its column and row from 0.</summary>
+    /// <param name="rows">Its rows from the top, a "#" for each cell taken.</param>
     private static (int X, int Y)[] Cells(params string[] rows) =>
         [.. rows.SelectMany((row, y) => row.Select((cell, x) => (Cell: cell, X: x, Y: y))).Where(each => each.Cell == '#').Select(each => (each.X, each.Y))];
 }

@@ -18,19 +18,14 @@ namespace Game.Enemies;
 /// "fly" sets a fireball off again, and "end" takes any of them away. A flame leaps one step along its surface as
 /// it appears and burns there. A flame does the harm of the fireball it came of; a flare does its own shot's.
 /// </remarks>
-public partial class RidleyFireball : Projectile
+public partial class RidleyFireball : ValuedProjectile<RidleyFireballValues>
 {
-    private RidleyFireballValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public RidleyFireballValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private PixelVelocity _speed;
+
+    /// <summary>Whether its timeline has brought it to rest.</summary>
     private bool _stopped;
+
+    /// <summary>Whether a flame has made its one leap.</summary>
     private bool _leapt;
 
     /// <summary>
@@ -48,7 +43,6 @@ public partial class RidleyFireball : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         // It moves itself, and meets terrain its own way.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -135,22 +129,26 @@ public partial class RidleyFireball : Projectile
     }
 
     /// <summary>Leaves a flame where it is, doing the harm of its fire's flames.</summary>
+    /// <param name="room">The room it is left in.</param>
+    /// <param name="shotFile">The data file of the flame's kind of shot.</param>
+    /// <param name="speed">How far and which way it leaps as it appears.</param>
+    /// <param name="afterburns">How many more flames follow from it.</param>
+    /// <param name="runsAcross">Whether it runs across, or up and down.</param>
     private void LeaveFire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross) =>
         room.Spawn(Fire(room, shotFile, speed, afterburns, runsAcross, FlameDamage));
 
     /// <summary>Makes another piece of fire where it is, not yet in the room.</summary>
+    /// <param name="room">The room it is to be in, whose library reads its kind of shot.</param>
+    /// <param name="shotFile">The data file of its kind of shot: a flare's or a flame's.</param>
+    /// <param name="speed">The velocity it is launched with.</param>
+    /// <param name="afterburns">How many more flames follow from it.</param>
+    /// <param name="runsAcross">Whether its flames run across, or up and down.</param>
+    /// <param name="damage">The harm it does; null for its kind of shot's own.</param>
     private RidleyFireball Fire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross, int? damage)
     {
         ShotType shot = ShotType.Read(room.Content, shotFile);
         var fire = (RidleyFireball)shot.LaunchDoing(damage ?? shot.Damage, Position, speed, Side, Launcher, Hit.Source);
         (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (afterburns, runsAcross, FlameDamage);
         return fire;
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        RidleyFireballValues values = content.Data<RidleyFireballValues>(DataFile);
-        _values = values;
     }
 }

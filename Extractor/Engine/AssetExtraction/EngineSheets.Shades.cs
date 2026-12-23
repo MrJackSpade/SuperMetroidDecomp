@@ -36,6 +36,7 @@ internal sealed partial class EngineSheets
     /// Each frame of a big boss's body, as the list of the bosses' bodies has it: the picture of the body's sheet it is
     /// and where that picture's corner lies from the boss's place.
     /// </summary>
+    /// <param name="owner">The boss, as the assets name its body.</param>
     /// <exception cref="InvalidDataException">The list has no body of <paramref name="owner"/>, or a frame of it no picture or corner.</exception>
     internal IReadOnlyList<(string Frame, string Picture, int X, int Y)> BossBodyFrames(string owner)
     {
@@ -79,11 +80,22 @@ internal sealed partial class EngineSheets
     /// the rest: the frame named as the frame is with <paramref name="behind"/> before it. That part is laid down
     /// first, the frame's own sprites over it and the body over both, and it is no picture of its own.
     /// </summary>
+    /// <param name="tree">The tree the pictures are written to.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="owner">The boss, as the assets name its body.</param>
+    /// <param name="behind">What the name of a part kept apart has before the name of its frame.</param>
+    /// <param name="sheets">The enemy's sheets, shown in their own colours.</param>
     internal EngineSheetPictures CutWithBossBodyAndBehind(
         EngineAssetTree tree, string folder, string owner, string behind, params ReadOnlySpan<string> sheets) =>
         CutBossBodyLayers(tree, folder, owner, behind, null, sheets.ToArray());
 
     /// <summary>Cuts the frames of an enemy's sheets with what lies behind and over each, the sprites in <paramref name="spriteShade"/> where one is given.</summary>
+    /// <param name="tree">The tree the pictures are written to.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="owner">The boss, as the assets name its body.</param>
+    /// <param name="behind">What the name of a part to lie behind has before the name of its frame; null where there are none.</param>
+    /// <param name="spriteShade">The shade of the enemy's sheets its sprites are shown in; null for their own colours.</param>
+    /// <param name="sheets">The enemy's sheets; of two frames of one name the first sheet's is cut.</param>
     private EngineSheetPictures CutBossBodyLayers(
         EngineAssetTree tree, string folder, string owner, string? behind, string? spriteShade, string[] sheets)
     {

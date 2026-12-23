@@ -3,6 +3,7 @@ using Game.Data;
 
 namespace Game;
 
+/// <summary>How Samus dies: the look she keeps, what ends as she goes, and the colours her death shows her in.</summary>
 /// <content>
 /// Samus's part in her death, which <see cref="DeathMode"/> plays: the look she keeps until her death takes up its
 /// own pose, what is settled of her after its last pass of play, and her death's colours.
@@ -19,6 +20,7 @@ public partial class Samus
     public string DeathLook { get; private set; } = "standing";
 
     /// <summary>She begins to die out of the state <paramref name="from"/>, whose look she keeps.</summary>
+    /// <param name="from">What she was doing as her energy ran out; a spin's sound is stopped later for it.</param>
     protected override void OnDying(PlayerState from)
     {
         DeathLook = SamusLooks.Of(this, from);
@@ -46,6 +48,7 @@ public partial class Samus
     }
 
     /// <summary>Shows a step of her death's colours: her suit's, in the suit she wears, and those of her body without it.</summary>
+    /// <param name="step">Which step, by its place in her death's colours, from 0.</param>
     public void ShowDeathColours(int step)
     {
         Colours.ShowSuit(Colours.DeathSuitOf(SuitWorn, step));
@@ -53,5 +56,6 @@ public partial class Samus
     }
 
     /// <summary>Shows a step of her death's whiteout in her beams' colours, which whiten with everything about her.</summary>
+    /// <param name="step">Which step, by its place in the whiteout, the same as the cover's about her.</param>
     public void ShowDeathWhiteout(int step) => Colours.ShowBeams(Colours.DeathWhiteoutAt(step));
 }

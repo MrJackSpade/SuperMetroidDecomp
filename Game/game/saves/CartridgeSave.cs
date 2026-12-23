@@ -30,19 +30,37 @@ public sealed class CartridgeSave
     /// <summary>How many bytes a cartridge's kept memory holds: an emulator's .srm or .sav of it is at least so long.</summary>
     public const int KeptBytes = SavedBytes;
 
+    /// <summary>The length of the kept memory and of each saved game in it, in bytes, where the first saved game begins, and how many there are.</summary>
     private const int SavedBytes = 0x2000, SlotBytes = 0x065c, FirstSlot = 0x0010, Slots = 3;
+
+    /// <summary>
+    /// Where the kept memory has the saved games' checksums and complements, a word a slot, and the second copy of
+    /// each; and where it has the slot last chosen, with the word it is checked against after it.
+    /// </summary>
     private const int ChecksumAt = 0x0000, ComplementAt = 0x0008, BackupChecksumAt = 0x1ff0, BackupComplementAt = 0x1ff8, ChosenSlotAt = 0x1fec;
 
     // Where things lie in a saved game's run of memory.
+    /// <summary>
+    /// How many bytes into the run each thing lies: what she carries and the special settings to 0x60, her progress from
+    /// there, and the packed maps last. The two lengths are of the packed maps, and of all that comes before them.
+    /// </summary>
     private const int EquipmentOnAt = 0x00, EquipmentOwnedAt = 0x02, BeamsOnAt = 0x04, BeamsOwnedAt = 0x06, ButtonsAt = 0x10, ReserveModeAt = 0x1e,
         AmountsAt = 0x20, ReserveCapacityAt = 0x32, ReserveAt = 0x34, TimeFramesAt = 0x38, JapaneseAt = 0x40, MoonwalkAt = 0x42, IconCancelAt = 0x48,
         EventsAt = 0x60, BossesAt = 0x68, ItemsAt = 0xb0, DoorsAt = 0xf0, StationsUsedAt = 0x138, MapsBoughtAt = 0x148, StationAt = 0x156, AreaAt = 0x158,
         PackedMapsAt = 0x15c, PackedMapsBytes = 0x500, ProgressBytes = 0x15c;
 
     // Where the same things lie in the cartridge's memory while a game is played.
+    /// <summary>
+    /// The addresses in bank $7E of what she carries (and its length in bytes), her progress, the number of the area she
+    /// is in, the map of that area being marked, and the areas' maps kept apart, one after another.
+    /// </summary>
     private const int CarriedInMemory = 0x09a2, CarriedBytes = 0x60, ProgressInMemory = 0xd820, AreaInMemory = 0x079f,
         LiveMapInMemory = 0x07f7, MapsInMemory = 0xcd52;
 
+    /// <summary>
+    /// The shape of an area's explored map: the bytes of the whole and of each of its two pages, the cells across a page
+    /// and in one byte, and how many areas, the first ones, a saved game packs the maps of.
+    /// </summary>
     private const int PlaneBytes = 256, PageBytes = 128, PageColumns = 32, RunCells = 8, PackedAreas = 6;
 
     /// <summary>The cartridge's button of each control, by its bit of the controller word.</summary>
@@ -75,10 +93,19 @@ public sealed class CartridgeSave
     ];
 
     /// <summary>Everything the game's equipment and beams are named by, and the cartridge's bits owned and switched on for them.</summary>
+    /// <param name="equipmentOn">The bits of the equipment switched on, beams apart.</param>
+    /// <param name="equipmentOwned">The bits of the equipment owned, beams apart.</param>
+    /// <param name="beamsOn">The bits of the beams switched on.</param>
+    /// <param name="beamsOwned">The bits of the beams owned.</param>
     public static IEnumerable<(string Name, bool Owned, bool On)> EquipmentOf(int equipmentOn, int equipmentOwned, int beamsOn, int beamsOwned) =>
         EquipmentBits.Select(each => (each.Name, (equipmentOwned & each.Bit) != 0, (equipmentOn & each.Bit) != 0))
             .Concat(BeamBits.Select(each => (each.Name, (beamsOwned & each.Bit) != 0, (beamsOn & each.Bit) != 0)));
 
+    /// <summary>A saved game already read, which only <see cref="Build"/> makes.</summary>
+    /// <param name="data">The saved game as the game keeps one.</param>
+    /// <param name="controls">The control each action is on, by the action's name.</param>
+    /// <param name="settings">The language and special settings kept with the file.</param>
+    /// <param name="notCarried">What it holds that the game cannot, in words.</param>
     private CartridgeSave(SaveData data, Dictionary<string, string> controls, CartridgeFileSettings settings, IReadOnlyList<string> notCarried) =>
         (Data, FileControls, FileSettings, NotCarried) = (data, controls, settings, notCarried);
 
@@ -95,6 +122,8 @@ public sealed class CartridgeSave
     public CartridgeFileSettings FileSettings { get; }
 
     /// <summary>Makes this file's controls the player's in <paramref name="options"/>, and its settings the player's in their <paramref name="configuration"/>.</summary>
+    /// <param name="options">The player's options, whose controls are replaced whole.</param>
+    /// <param name="configuration">The player's settings, whose language, MOONWALK and ICON CANCEL are set.</param>
     public void ApplySettings(Options options, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -110,6 +139,8 @@ public sealed class CartridgeSave
     /// Whether slot <paramref name="slot"/> (from nought) of the cartridge's kept memory holds a saved game, by the
     /// cartridge's own rule: its contents match either of its two pairs of a checksum and its complement.
     /// </summary>
+    /// <param name="kept">The kept memory, at least <see cref="KeptBytes"/> long.</param>
+    /// <param name="slot">The slot, from 0 to 2.</param>
     public static bool Holds(ReadOnlySpan<byte> kept, int slot)
     {
         ReadOnlySpan<byte> run = RunOf(kept, slot);
@@ -125,6 +156,7 @@ public sealed class CartridgeSave
     /// The slot, from nought, the cartridge's choice of saved game begins on: the one last chosen, by its own rule (a
     /// number of a slot that shares no bit with the word kept beside it; otherwise the first).
     /// </summary>
+    /// <param name="kept">The kept memory, at least <see cref="KeptBytes"/> long.</param>
     public static int ChosenSlot(ReadOnlySpan<byte> kept)
     {
         int slot = Word(kept, ChosenSlotAt);
@@ -132,6 +164,9 @@ public sealed class CartridgeSave
     }
 
     /// <summary>The saved game in slot <paramref name="slot"/> (from nought) of the cartridge's kept memory.</summary>
+    /// <param name="kept">The kept memory, at least <see cref="KeptBytes"/> long.</param>
+    /// <param name="slot">The slot, from 0 to 2; whether it holds a saved game is <see cref="Holds"/>'s to say.</param>
+    /// <param name="content">The game's content, for the areas' maps, by which the explored ones are unpacked.</param>
     public static CartridgeSave OfSlot(ReadOnlySpan<byte> kept, int slot, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -165,6 +200,7 @@ public sealed class CartridgeSave
     /// The saved game the cartridge would make of <paramref name="memory"/>, its whole memory mid-game: what she
     /// carries, her progress and her maps as they stand, saved where she last saved.
     /// </summary>
+    /// <param name="memory">The memory from <c>$7E:0000</c> on.</param>
     public static CartridgeSave OfMemory(ReadOnlySpan<byte> memory)
     {
         var run = new byte[ProgressBytes];
@@ -179,6 +215,12 @@ public sealed class CartridgeSave
         return Build(run, planes);
     }
 
+    /// <summary>
+    /// The saved game made of a cartridge's run and its unpacked maps. A reserve mode, button or save place the cartridge
+    /// does not have throws; a bit of progress it gives no meaning is told of in <see cref="NotCarried"/>.
+    /// </summary>
+    /// <param name="run">The run as far as the packed maps.</param>
+    /// <param name="planes">The explored cells of each area, in the areas' order, a bit a cell.</param>
     private static CartridgeSave Build(ReadOnlySpan<byte> run, byte[][] planes)
     {
         var notCarried = new List<string>();
@@ -314,15 +356,22 @@ public sealed class CartridgeSave
     }
 
     /// <summary>The first cell of the run of eight that byte <paramref name="at"/> of an area's map holds.</summary>
+    /// <param name="at">The byte, from 0: the left page's rows of four bytes come first, then the right page's.</param>
     private static (int Column, int Row) FirstCellOf(int at)
     {
         int page = at / PageBytes, local = at % PageBytes;
         return (page * PageColumns + local % (PageColumns / RunCells) * RunCells, local / (PageColumns / RunCells));
     }
 
+    /// <summary>An area's map, read from the game's content.</summary>
+    /// <param name="content">The game's content.</param>
+    /// <param name="area">The area's number on the cartridge, its place in <see cref="Areas.All"/>.</param>
     private static Area MapOf(ContentLibrary content, int area) => Area.Read(content, $"areas/{Areas.All[area]}.json");
 
     /// <summary>The numbers of the bits set in <paramref name="bytes"/> bytes from <paramref name="at"/>, the least significant bit of each byte first.</summary>
+    /// <param name="run">The saved game's run of memory.</param>
+    /// <param name="at">The first byte looked at, whose lowest bit is number 0.</param>
+    /// <param name="bytes">How many bytes are looked at.</param>
     private static List<int> BitsSet(ReadOnlySpan<byte> run, int at, int bytes)
     {
         var set = new List<int>();
@@ -335,6 +384,9 @@ public sealed class CartridgeSave
         return set;
     }
 
+    /// <summary>The bytes of one saved game in the kept memory; memory too short, or a slot there is not, throws.</summary>
+    /// <param name="kept">The kept memory.</param>
+    /// <param name="slot">The slot, from 0 to 2.</param>
     private static ReadOnlySpan<byte> RunOf(ReadOnlySpan<byte> kept, int slot)
     {
         if (kept.Length < SavedBytes)
@@ -344,5 +396,8 @@ public sealed class CartridgeSave
         return kept.Slice(FirstSlot + slot * SlotBytes, SlotBytes);
     }
 
+    /// <summary>The number the two bytes at a place make, the lower byte first.</summary>
+    /// <param name="bytes">The memory read.</param>
+    /// <param name="at">Where the lower byte is.</param>
     private static int Word(ReadOnlySpan<byte> bytes, int at) => bytes[at] | (bytes[at + 1] << 8);
 }

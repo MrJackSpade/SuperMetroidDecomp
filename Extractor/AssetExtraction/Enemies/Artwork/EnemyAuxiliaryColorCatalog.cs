@@ -8,7 +8,7 @@ public sealed partial class EnemyAuxiliaryColorCatalog
 {
     /// <summary>
     /// Each family's extracted colour frames: the mirrored eight-frame face-block glow sequence, the Sidehopper drain
-    /// stages with its corpse colors, and Golden Torizo's eight body and eight rear-belly health bands.
+    /// stages with its corpse colors, Golden Torizo's eight body and eight rear-belly health bands, and the Reflecs' glow.
     /// </summary>
     private readonly Dictionary<EnemyAuxiliaryPalette, ColourRows> families;
 
@@ -16,15 +16,16 @@ public sealed partial class EnemyAuxiliaryColorCatalog
     /// <param name="families">Each family's frames, as extracted.</param>
     internal EnemyAuxiliaryColorCatalog(Dictionary<EnemyAuxiliaryPalette, ColourRows> families) => this.families = families;
 
-    /// <summary>Resolves one extracted RGB5 word from the face-block glow, sidehopper drain/corpse, or Golden Torizo health bands without advancing timers, choosing health bands, or writing the palette.</summary>
-    /// <param name="palette">One of the four extracted auxiliary-palette identities.</param>
-    /// <param name="frame">Zero-based frame: 0..7 for the face-block glow or Torizo health bands, or 0..6 for sidehopper stages; frames are not necessarily elapsed animation frames.</param>
-    /// <param name="color">Zero-based supplied color: 0..3 for face-block, 0..14 for sidehopper, or 0..15 for Torizo; sidehopper entries omit the transparent color zero.</param>
+    /// <summary>Resolves one extracted RGB5 word from the face-block glow, sidehopper drain/corpse, Golden Torizo health bands or Reflec glow without advancing timers, choosing health bands, or writing the palette.</summary>
+    /// <param name="palette">One of the five extracted auxiliary-palette identities.</param>
+    /// <param name="frame">Zero-based frame: 0..7 for the face-block and Reflec glows or Torizo health bands, or 0..6 for sidehopper stages; frames are not necessarily elapsed animation frames.</param>
+    /// <param name="color">Zero-based supplied color: 0..3 for face-block and Reflec, 0..14 for sidehopper, or 0..15 for Torizo; sidehopper entries omit the transparent color zero.</param>
     /// <returns>The extracted packed RGB5 word.</returns>
     public RgbColor Resolve(EnemyAuxiliaryPalette palette, int frame, int color) => Family(palette).Colour(frame, color);
 
     /// <summary>The extracted frames of <paramref name="palette"/>.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The palette is not one of the four extracted families.</exception>
+    /// <param name="palette">Which effect's colours: the face blocks' or the Reflecs' glow, the Sidehopper's drain or one of Golden Torizo's.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The palette is not one of the five extracted families.</exception>
     internal ColourRows Family(EnemyAuxiliaryPalette palette) => families.TryGetValue(palette, out ColourRows? family)
         ? family
         : throw new ArgumentOutOfRangeException(nameof(palette));

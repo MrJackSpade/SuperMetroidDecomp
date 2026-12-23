@@ -17,22 +17,15 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/noob_bridge_in_green_blue_brinstar.json"
   },
-  "ToGreenHillZone": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_hill_zone.room",
-   "leads_to_exit": "ToNoobBridge",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1504, 96],
+   "doorway_of": "ToRedTower"
   },
-  "ToRedTower": {
-   "kind": "door",
-   "at": [1520, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_tower.room",
-   "leads_to_exit": "ToNoobBridge",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToGreenHillZone"
   },
   "Cacatac": {
    "definition": "enemies/cacatac.json",
@@ -91,17 +84,32 @@
    "crawl_speed": 0.25,
    "always_active": true
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [1504, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToRedTower",
-   "remembered_as": "noob_bridge_green_door_facing_left"
+  "DoorToRedTower": {
+   "kind": "standard_door",
+   "at": [1520, 96],
+   "facing": "left",
+   "way_out": "ToRedTower",
+   "leads_to_room": "rooms/brinstar/red_tower.room",
+   "leads_to_exit": "ToNoobBridge",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "noob_bridge_green_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToGreenHillZone"
+  "DoorToGreenHillZone": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToGreenHillZone",
+   "leads_to_room": "rooms/brinstar/green_hill_zone.room",
+   "leads_to_exit": "ToNoobBridge",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "BrinstarBlueBackgroundSpores": {
    "kind": "colour_effect",

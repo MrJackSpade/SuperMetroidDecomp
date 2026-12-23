@@ -15,6 +15,7 @@ public sealed partial class GameplayHudPresentation
     private readonly IdentityTable<HudIcon, HudIconPlacement> icons;
 
     /// <summary>Takes the extractor's decoded, validated HUD layout.</summary>
+    /// <param name="parts">Where each of the HUD's elements goes, one place for each energy tank and icon.</param>
     /// <exception cref="ArgumentException">The layout does not place each of the HUD's elements.</exception>
     internal GameplayHudPresentation(GameplayHudPresentationParts parts)
     {
@@ -90,6 +91,9 @@ public sealed partial class GameplayHudPresentation
     }
 
     /// <summary>Each digit of <paramref name="value"/>'s last <paramref name="count"/> decimal digits and where it is shown.</summary>
+    /// <param name="value">Zero or more; digits above the last <paramref name="count"/> are not shown.</param>
+    /// <param name="anchor">The screen pixel of the leftmost digit; each next one stands a digit's width further right.</param>
+    /// <param name="count">How many digits show, leading zeros among them.</param>
     private static IEnumerable<HudDigitPlacement> Digits(int value, Position16<ScreenPixels> anchor, int count)
     {
         int divisor = 1;

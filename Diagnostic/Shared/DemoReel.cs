@@ -11,6 +11,7 @@ namespace Game.Menus;
 public partial class DemoReel : GameMode
 {
     /// <summary>Hands over to the first demo of the first set.</summary>
+    /// <param name="input">What is pressed, unread: nothing is in a diagnostic run.</param>
     public override GameMode Step(GameInput input)
     {
         TitleData data = Session.Content.Data<TitleData>(DemoSchedule.TitleDataFile);

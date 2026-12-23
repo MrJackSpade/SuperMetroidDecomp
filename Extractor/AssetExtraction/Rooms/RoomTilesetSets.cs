@@ -9,6 +9,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class RoomTilesetSets
 {
     /// <summary>A tileset's character sheet, block table and palette.</summary>
+    /// <param name="tileset">The tileset, looked up by its graphics set.</param>
     extension(TilesetDefinition tileset)
     {
         /// <summary>The background character sheet the tileset uploads after the common room elements.</summary>

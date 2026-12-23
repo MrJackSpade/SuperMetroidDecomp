@@ -87,6 +87,26 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `jump_sound` | text | The sound of it hopping. |
 | `wall_sound` | text | The sound of it kicking off a wall. |
 
+## GateSwitchColourData
+
+How a gate's switch of one colour answers what strikes it.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `damaged_by` | an object, each name with a whole number | The kinds of hit that set it off, each with the amount it takes off, which is all a switch has at one. A kind not listed is turned away. |
+| `damaged_by_on_right` | an object, each name with a whole number; may be left out | The same for one on its gate's right, where that is set off by other kinds; not given where both sides are alike. |
+| `refused_sound` | text | The sound of a hit it turns away, by name; empty for none. |
+
+## GateSwitchValues
+
+What the data file of a gate's switch gives it.
+
+It has all a [BarrierValues](#barriervalues) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `colours` | an object, each name with a [GateSwitchColourData](#gateswitchcolourdata) | What sets off a switch of each colour, and what is heard as it turns a hit away, by the colour's name ("blue"). |
+
 ## GlassTubeValues
 
 What the data file of a glass tube gives it.
@@ -99,12 +119,13 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `cracking` | text | The picture of it cracking. |
 | `shattered` | text | The picture of it burst. |
 | `crack` | text | The effect of the crack, by the data file of its timeline. |
+| `flying_shards` | a list, each text | The effects of the shards the crack flies apart in to the left, from the top one down, by the data files of their timelines. Each starts with the crack. |
+| `mirrored_flying_shards` | a list, each text | The effects of the shards it flies apart in to the right, which show the pictures of those to the left and are drawn mirrored about the crack. |
 | `bubble` | text | The timeline of a bubble of the air let out, by its data file. |
 | `open_patch` | text | The terrain patch that opens it. |
 | `break_sound` | text | The sound of it bursting, by name. |
 | `dud_sound` | text | The sound of a shot that does nothing to it. |
 | `shards` | a list, each text | The timelines of its shards, one for each. |
-| `mirrors` | an object, each name with text | The picture each picture is mirrored by, by the picture. |
 
 ## GunshipValues
 
@@ -117,11 +138,9 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `pad_closed` | text | The timelines of its hatch, by their data files. |
 | `pad_opening` | text | The timeline of its hatch opening. |
 | `pad_closing` | text | The timeline of its hatch closing. |
-| `top` | text | The picture of its top half. |
+| `hull` | text | The picture of its hull. |
 | `glow` | text | The steps of its lights' glow, by their data file. |
-| `bottom` | text | The picture of its bottom half. |
-| `bottom_below_top` | a whole number | How far its bottom half lies below its top one, in pixels. |
-| `pad_above_top` | a whole number | How far its hatch lies above its top half, in pixels. |
+| `pad_above_top` | a whole number | How far its hatch lies above its hull, in pixels. |
 | `descent_slows_above` | a whole number | How far above where it rests it slows, coming down to land with her aboard, from 4.5 pixels an update to 2.5, in pixels. |
 | `hover_sound` | text | The sound of it hovering, by name. |
 | `pad_opening_sound` | text | The sound of its hatch opening. |
@@ -130,7 +149,7 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `saving_updates` | a whole number | How many updates pass between its question going away answered yes and its message of having saved. |
 | `saved_message_hold_updates` | a whole number | How many updates its message of having saved stays up before it can be dismissed. |
 | `saved_message_before_opening_updates` | a whole number | How many updates nothing shows before its message of having saved begins to open. |
-| `dust_effects` | a list, each text | The dust effects, one for each place its engines raise dust. |
+| `dust_effects` | a list, each text | The dust effects, one for each place its engines raise dust to its right, from the nearest out; mirrored, they are those of its left. |
 
 ## HazardValues
 
@@ -145,11 +164,10 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 
 ## MorphBallEyeMountData
 
-The mount of the Morph Ball eye on one side.
+Where the mount of the Morph Ball eye sits on one side of it.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `picture` | text | Its picture. |
 | `x` | a whole number | How far across it lies from the eye's place. |
 | `y` | a whole number | How far down it lies from the eye's place. |
 
@@ -165,8 +183,9 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `transition_updates` | a whole number | How many updates it takes to open or close. |
 | `activation_sound` | text | The sound of it opening and its beam coming on, by name. |
 | `beam_stop_sound` | text | The sound that takes the place of its beam's when the beam goes off. |
-| `mounts` | an object, each name with a [MorphBallEyeMountData](#morphballeyemountdata) | Its mounts, by the side. |
-| `aims` | a list, each text | The pictures it looks with, by aim; at least one. |
+| `mount_picture` | text | The picture of its mount, as it is below the eye; on another side it is turned to that side. |
+| `mounts` | an object, each name with a [MorphBallEyeMountData](#morphballeyemountdata) | Where its mount sits, by the side. |
+| `aims` | a list, each text | The pictures it looks to its left with, by aim, evenly apart clockwise from straight down to straight up; it looks to its right with them mirrored. At least one. |
 | `glow` | a list, each an object, each name with an object, each name with text | The levels of its glow; at least one. |
 
 ## PlantChewData

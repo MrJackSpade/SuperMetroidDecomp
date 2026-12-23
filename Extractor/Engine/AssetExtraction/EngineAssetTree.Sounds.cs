@@ -81,6 +81,8 @@ internal sealed partial class EngineAssetTree
     }
 
     /// <summary>Writes the sound at <paramref name="path"/>, as <see cref="EncodedSound.File"/> gives it.</summary>
+    /// <param name="path">The sound's path within the tree, ending in <c>.ogg</c>.</param>
+    /// <param name="encoded">The whole file.</param>
     /// <exception cref="ArgumentException">The path is not an Ogg file's.</exception>
     internal void WriteSound(string path, byte[] encoded)
     {
@@ -90,6 +92,7 @@ internal sealed partial class EngineAssetTree
     }
 
     /// <summary>Whether every frame of <paramref name="samples"/>, left then right, has its left the same as its right.</summary>
+    /// <param name="samples">The sound's samples, two to a frame.</param>
     private static bool SameOnBothSides(ReadOnlySpan<short> samples)
     {
         for (int sample = 0; sample < samples.Length; sample += 2)

@@ -94,9 +94,12 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// Writes the lettering of the written messages, once for all the sets of graphics, as the pictures it is cut from
-    /// are the same in each (which this checks): the two fonts, a cell of the box, each button's glyph and each item's icon.
+    /// are the same in each (which this checks): the fonts, a cell of the box, each button's glyph and key, with the letters on
+    /// them, and each item's icon.
     /// Gives back the part of how a message is shown that names them.
     /// </summary>
+    /// <param name="family">The family of the messages' sheets.</param>
+    /// <param name="graphicsSets">The name of every set of graphics that has such a sheet, at least one.</param>
     /// <exception cref="InvalidDataException">The sets of graphics do not all show the messages alike, or a picture is not as the lettering takes it to be.</exception>
     private MessageLetteringData WriteMessageLettering(string family, IReadOnlyList<string> graphicsSets)
     {
@@ -132,23 +135,68 @@ public sealed partial class EngineAssetWriter
 
         RgbaPixel wordInk = OnlyOtherColour([.. line.Where(pixel => pixel.A != 0)], box, "the speed booster's words");
 
-        string Cut(string name, (RgbaPixel[] Pixels, int Width, int Height) picture, int column, int columns, int row, int rows)
+        string Cut(string name, (RgbaPixel[] Pixels, int Width, int Height) picture, int column, int columns, int row, int rows) =>
+            CutAs($"{LetteringFolder}/{name}.png", name, picture, column, columns, row, rows);
+
+        string CutAs(string path, string name, (RgbaPixel[] Pixels, int Width, int Height) picture, int column, int columns, int row, int rows)
         {
             var pixels = new RgbaPixel[columns * Cell * rows * Cell];
             for (int y = 0; y < rows * Cell; y++)
                 picture.Pixels.AsSpan((row * Cell + y) * picture.Width + column * Cell, columns * Cell).CopyTo(pixels.AsSpan(y * columns * Cell, columns * Cell));
-            string path = $"{LetteringFolder}/{name}.png";
-            _tree.WritePicture(path, columns * Cell, rows * Cell, pixels, PictureSource.Made($"the lettering {name}, cut in cells from a message's picture"));
-            return path;
+            return SharedPicture(path, pixels, columns * Cell, rows * Cell, PictureSource.Made($"the lettering {name}, cut in cells from a message's picture"));
         }
 
+        // A button's picture is its ground alone: the letter on it is the messages' own, in the button's ink, and lies on it as the
+        // file beside the picture says (#5395). Its key on the visor is a whole white key, and its letter lies on that in white,
+        // which the band cuts out of it.
         var glyphs = new Dictionary<string, string>(StringComparer.Ordinal);
+        string onKey = WriteLettering("on_key", White);
+        var inks = new Dictionary<RgbaPixel, string>();
+        void Lettered(string control, string name, char letter, bool[] inked, RgbaPixel ground, RgbaPixel ink)
+        {
+            if (!inked.AsSpan().SequenceEqual(MessageLetterInk(letter)))
+                throw new InvalidDataException($"The button {name} is not drawn with the messages' own {letter}.");
+            if (!inks.TryGetValue(ink, out string? lettering))
+                inks[ink] = lettering = WriteLettering($"on_button_{ink.R:x2}{ink.G:x2}{ink.B:x2}", ink);
+            string words = ButtonLetter(letter);
+            glyphs[control] = Ground(name, ground);
+            WriteLettersOn(glyphs[control], new PlacedWordsData { Words = words, Lettering = lettering });
+            (string key, PlaceData at) = Key(name, inked, blank: true);
+            WriteLettersOn(key, new PlacedWordsData { Words = words, Lettering = onKey, X = at.X, Y = at.Y });
+        }
+
         foreach (ControllerButton button in GameplayMessageBoxDefinitions.Buttons.GlyphOrder)
         {
-            glyphs[ControlName(button)] = Cut(
-                "button_" + ButtonPictureName(button), Picture(first, new ShownMessage(GameplayMessageId.MissileTank, button, null)), ButtonColumn, 1, ButtonRow, 1);
-            (RgbaPixel[] cell, _, RgbaPixel ink) = LetterCell(button);
-            Key("button_" + ButtonPictureName(button), [.. cell.Select(pixel => pixel == ink)]);
+            (RgbaPixel[] cell, RgbaPixel ground, RgbaPixel ink) = LetterCell(button);
+            bool[] inked = [.. cell.Select(pixel => pixel == ink)];
+            string name = ButtonPictureName(button);
+            if (button == ControllerButton.Select)
+                Select(ControlName(button), name, inked, ground, ink);
+            else
+                Lettered(ControlName(button), name, char.ToUpperInvariant(name.Single()), inked, ground, ink);
+        }
+
+        // SELECT's button says SEL, in narrow letters of its own, seven pixels tall. It has a second key a pixel less tall, for the
+        // title's words, whose letters are six: on that the row just above the letters' middle is left out.
+        void Select(string control, string name, bool[] inked, RgbaPixel ground, RgbaPixel ink)
+        {
+            const int high = 7, dropped = 2;
+            PlacedWordsData Letters(PlacedLettering lettering, bool[] shape, int rows) => lettering.Take(
+                [.. shape.Select(inside => inside ? ink : ground)], Cell, new PlacedLetters(lettering, Words("button_select", "SEL"), "SEL", 0, rows, ink, [(0, 2), (3, 2), (6, 2)]), name);
+
+            var letters = new PlacedLettering($"{LetteringFolder}/select_letters.json");
+            PlacedWordsData words = Letters(letters, inked, high);
+            letters.Write(_tree, ink);
+            glyphs[control] = Ground(name, ground);
+            WriteLettersOn(glyphs[control], words);
+            (string key, PlaceData at) = Key(name, inked, blank: true);
+            WriteLettersOn(key, new PlacedWordsData { Words = words.Words, Lettering = letters.Write(_tree, White, $"{LetteringFolder}/select_on_key.json"), X = at.X, Y = at.Y });
+
+            bool[] low = [.. inked.Take(dropped * Cell), .. inked.Skip((dropped + 1) * Cell), .. new bool[Cell]];
+            var lowLetters = new PlacedLettering($"{LetteringFolder}/select_on_low_key.json");
+            Letters(lowLetters, low, high - 1);
+            (key, at) = Key(name + "_low", low, blank: true);
+            WriteLettersOn(key, new PlacedWordsData { Words = words.Words, Lettering = lowLetters.Write(_tree, White), X = at.X, Y = at.Y });
         }
 
         // A letter's cell, its ground (its bottom row, all ground) and its ink (the cell's one other colour).
@@ -160,9 +208,21 @@ public sealed partial class EngineAssetWriter
             return (cell, ground, OnlyOtherColour(cell, ground, $"the {button} glyph"));
         }
 
-        // A button's glyph as the visor shows it (#5121): a white key, the glyph's ink cut out of it, with two pixels of key
-        // either side of the ink, one above and one below, and its corners cut.
-        void Key(string glyph, bool[] inked)
+        // A button's picture without its letter.
+        string Ground(string name, RgbaPixel ground)
+        {
+            string path = $"{LetteringFolder}/button_{name}.png";
+            _tree.WritePicture(path, Cell, Cell, [.. Enumerable.Repeat(ground, Cell * Cell)], PictureSource.Made($"the ground of the button {name}, whose letter is written on it"));
+            return path;
+        }
+
+        // The letters on a picture lie as the data file beside it, named as it is, says.
+        void WriteLettersOn(string picture, PlacedWordsData letters) => _tree.WriteData(Path.ChangeExtension(picture, ".json"), letters.Serialize());
+
+        // A button's glyph as the visor shows it (#5121): a white key, the glyph's ink cut out of it unless the key is blank,
+        // with two pixels of key either side of the ink, one above and one below, and its corners cut. Gives where in it the
+        // glyph's cell lies.
+        (string Picture, PlaceData Cell) Key(string name, bool[] inked, bool blank)
         {
             int[] across = [.. Enumerable.Range(0, Cell).Where(x => Enumerable.Range(0, Cell).Any(y => inked[y * Cell + x]))];
             int[] down = [.. Enumerable.Range(0, Cell).Where(y => Enumerable.Range(0, Cell).Any(x => inked[y * Cell + x]))];
@@ -174,35 +234,31 @@ public sealed partial class EngineAssetWriter
                 {
                     int atX = across[0] + x - 2, atY = down[0] + y - 1;
                     bool cut = (x == 0 || x == width - 1) && (y == 0 || y == height - 1);
-                    if (!cut && !(atX >= 0 && atX < Cell && atY >= 0 && atY < Cell && inked[atY * Cell + atX]))
-                        pixels[y * width + x] = new RgbaPixel(255, 255, 255, 255);
+                    if (!cut && (blank || !(atX >= 0 && atX < Cell && atY >= 0 && atY < Cell && inked[atY * Cell + atX])))
+                        pixels[y * width + x] = White;
                 }
             }
 
-            _tree.WritePicture($"{LetteringFolder}/{glyph.Replace("button_", "key_", StringComparison.Ordinal)}.png", width, height, pixels, PictureSource.Made($"a white key with the ink of {glyph} cut out of it"));
-        }
-
-        void Drawn(string name, RgbaPixel[] pixels, string source)
-        {
-            string path = $"{LetteringFolder}/button_{name}.png";
-            _tree.WritePicture(path, Cell, Cell, pixels, PictureSource.Made(source));
-            glyphs[name] = path;
+            string path = $"{LetteringFolder}/key_{name}.png";
+            _tree.WritePicture(path, width, height, pixels, PictureSource.Made(blank ? $"a blank white key for the letters of button_{name}" : $"a white key with the ink of button_{name} cut out of it"));
+            return (path, Place(2 - across[0], 1 - down[0]));
         }
 
         foreach ((string name, ControllerButton inkOf, string made) in DrawnGlyphs)
         {
             (_, RgbaPixel ground, RgbaPixel ink) = LetterCell(inkOf);
             bool[] shape = Shape(name).Ink;
-            Drawn(name, [.. shape.Select(inked => inked ? ink : ground)], $"{made}, drawn on the grid of the cartridge's button letters");
-            Key($"button_{name}", shape);
+            string path = $"{LetteringFolder}/button_{name}.png";
+            _tree.WritePicture(path, Cell, Cell, [.. shape.Select(inked => inked ? ink : ground)], PictureSource.Made($"{made}, drawn on the grid of the cartridge's button letters"));
+            glyphs[name] = path;
+            Key(name, shape, blank: false);
         }
 
         // The cartridge's letters in Xbox's colours: each letter's ink made the colour of its button on an Xbox pad.
-        foreach ((ControllerButton letter, string name, RgbaPixel colour) in XboxColours)
+        foreach ((ControllerButton button, string letter, RgbaPixel colour) in XboxColours)
         {
-            (RgbaPixel[] cell, _, RgbaPixel ink) = LetterCell(letter);
-            Drawn("xbox_" + name, [.. cell.Select(pixel => pixel == ink ? colour : pixel)], $"the cartridge's {name}, in Xbox's colour for it");
-            Key($"button_xbox_{name}", [.. cell.Select(pixel => pixel == ink)]);
+            (RgbaPixel[] cell, RgbaPixel ground, RgbaPixel ink) = LetterCell(button);
+            Lettered("xbox_" + letter, "xbox_" + letter, char.ToUpperInvariant(letter.Single()), [.. cell.Select(pixel => pixel == ink)], ground, colour);
         }
 
         var icons = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -212,7 +268,13 @@ public sealed partial class EngineAssetWriter
             // The Bombs' picture of Samus is drawn otherwise in Crocomire's set of graphics, a room the Bombs' message is
             // never shown in: it is cut in the usual colours.
             var picture = message == GameplayMessageId.Bombs ? _sheets.PictureOf(family, "Messages." + first, form.FrameName) : Picture(first, form);
-            icons[MessageName(message)] = Cut(MessageName(message) + "_icon", picture, column, columns, row, rows);
+            // The grapple beam's icon and the X-ray scope's are those the HUD shows as they are selected (#5558).
+            string name = MessageName(message) + "_icon";
+            HudIcon? shown = message switch { GameplayMessageId.GrappleBeam => HudIcon.Grapple, GameplayMessageId.XrayScope => HudIcon.XRay, _ => null };
+            icons[MessageName(message)] = shown is { } icon
+                ? CutAs(HudPicturePath((_cartridge.Maps.Game.GameplayHud.Icon(icon, added: true, HudIconShade.Selected)
+                    ?? throw new InvalidDataException($"The HUD shows nothing for {icon} when it is selected.")).Image), name, picture, column, columns, row, rows)
+                : Cut(name, picture, column, columns, row, rows);
         }
 
         return new MessageLetteringData
@@ -231,32 +293,48 @@ public sealed partial class EngineAssetWriter
     /// Writes a lettering of the cartridge's message letters (<see cref="LetteringCharacters"/>) in <paramref name="ink"/>,
     /// named <paramref name="name"/>, and gives back its data file: each letter its character's ink, all else clear.
     /// </summary>
+    /// <param name="name">What it is called, which names its files.</param>
+    /// <param name="ink">The one colour its letters are drawn in.</param>
     private string WriteLettering(string name, RgbaPixel ink)
     {
-        CartridgeAddressSpace cartridge = _cartridge.Cartridge;
         IReadOnlyList<(char Character, int Tile, int Ink)> characters = LetteringCharacters();
         var strip = new RgbaPixel[Cell * characters.Count * Cell];
         for (int index = 0; index < characters.Count; index++)
         {
-            (_, int tile, int letterInk) = characters[index];
-            int address = CartridgeTables.MapSourceDefinitions.Artwork.HudCharacters + tile * 16;
-            for (int y = 0; y < Cell; y++)
-            {
-                byte low = cartridge.ReadCartridgeByte(address + y * 2), high = cartridge.ReadCartridgeByte(address + y * 2 + 1);
-                for (int x = 0; x < Cell; x++)
-                {
-                    int bit = 7 - x;
-                    int inkOf = ((low >> bit) & 1) | (((high >> bit) & 1) << 1);
-                    strip[y * Cell * characters.Count + index * Cell + x] = inkOf == letterInk ? ink : default;
-                }
-            }
+            bool[] inked = MessageLetterInk(characters[index].Character);
+            for (int at = 0; at < inked.Length; at++)
+                strip[at / Cell * Cell * characters.Count + index * Cell + at % Cell] = inked[at] ? ink : default;
         }
 
         return Lettering.FromStrip(strip, new string([.. characters.Select(character => character.Character)]), Cell, Cell)
             .Write(_tree, $"{LetteringFolder}/{name}.json");
     }
 
+    /// <summary>Which pixels of its cell, row by row, the messages' letter <paramref name="character"/> inks, as the HUD's characters draw it.</summary>
+    /// <param name="character">One of <see cref="LetteringCharacters"/>.</param>
+    private bool[] MessageLetterInk(char character)
+    {
+        CartridgeAddressSpace cartridge = _cartridge.Cartridge;
+        (_, int tile, int letterInk) = LetteringCharacters().Single(each => each.Character == character);
+        int address = CartridgeTables.MapSourceDefinitions.Artwork.HudCharacters + tile * 16;
+        var inked = new bool[Cell * Cell];
+        for (int y = 0; y < Cell; y++)
+        {
+            byte low = cartridge.ReadCartridgeByte(address + y * 2), high = cartridge.ReadCartridgeByte(address + y * 2 + 1);
+            for (int x = 0; x < Cell; x++)
+            {
+                int bit = 7 - x;
+                inked[y * Cell + x] = (((low >> bit) & 1) | (((high >> bit) & 1) << 1)) == letterInk;
+            }
+        }
+
+        return inked;
+    }
+
     /// <summary>The one colour of <paramref name="pixels"/> besides the clear and <paramref name="box"/>.</summary>
+    /// <param name="pixels">The pixels of a picture on the message box.</param>
+    /// <param name="box">The box's own colour, which is passed over.</param>
+    /// <param name="what">What the picture shows, named in a failure.</param>
     /// <exception cref="InvalidDataException">There is not exactly one.</exception>
     private static RgbaPixel OnlyOtherColour(IEnumerable<RgbaPixel> pixels, RgbaPixel box, string what)
     {

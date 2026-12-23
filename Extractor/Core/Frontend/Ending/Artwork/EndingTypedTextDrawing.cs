@@ -11,6 +11,7 @@ namespace SuperMetroid.Core.Frontend.Ending.Artwork;
 public static partial class EndingTypedTextDrawing
 {
     /// <summary>The sheet's frame for the letter <paramref name="typed"/> types: the last of its text's letters it shows.</summary>
+    /// <param name="typed">A text and how many of its letters show; that count, from 1, is the letter's number on the sheet.</param>
     public static string LetterFrameName(EndingTextTyping typed) =>
         $"{CinematicSpriteFamilyKeys.Written.Of(EndingSpriteSheets.Cinematic(EndingTextAnimations.Family))}.{EndingTypedTextKeys.Written.Of(typed.Text)}.Letter{typed.Letters}";
 }

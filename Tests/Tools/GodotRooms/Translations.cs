@@ -22,11 +22,16 @@ namespace GodotRooms;
 /// </remarks>
 internal static class Translations
 {
+    /// <summary>Every placeholder of some words, braces and all, sorted, so that two languages' can be compared.</summary>
+    /// <param name="words">The words in one language.</param>
     private static List<string> Placeholders(string words) => [.. Regex.Matches(words, @"\{[^{}]*\}").Select(match => match.Value).Order(StringComparer.Ordinal)];
 
+    /// <summary>Names as a list in brackets, each in quotes, for a problem's line.</summary>
+    /// <param name="names">The names, in the order they are to be listed.</param>
     private static string Listed(IEnumerable<string> names) => "[" + string.Join(", ", names.Select(name => $"'{name}'")) + "]";
 
     /// <summary>A C# string literal's text, as far as the table of words uses escapes: \n, \", \\, \t, \uXXXX and \UXXXXXXXX.</summary>
+    /// <param name="literal">The literal as the source has it, its quotes included; an escape not listed above is an error.</param>
     private static string Unescape(string literal)
     {
         var text = new StringBuilder();
@@ -77,6 +82,7 @@ internal static class Translations
     }
 
     /// <summary>The names an object gives more than once, at any depth.</summary>
+    /// <param name="element">A translation's JSON, which a reader of it would take the last of each such name from.</param>
     private static List<string> Twice(JsonElement element)
     {
         var twice = new SortedSet<string>(StringComparer.Ordinal);
@@ -102,6 +108,10 @@ internal static class Translations
         return [.. twice];
     }
 
+    /// <summary>
+    /// Runs the check over every translation, printing each problem, and gives the exit code: 0 for none, 1 for any. A file that
+    /// is no JSON is a problem like another.
+    /// </summary>
     public static int Run()
     {
         var problems = new List<string>();

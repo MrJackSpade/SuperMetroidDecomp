@@ -46,5 +46,7 @@ internal static partial class MotherBrainHandBeamAnimations
         };
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <param name="frame">The beam's picture at this beat of a stage.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static Beat Show(EnemyProjectileFrameId frame, int duration) => new Beat.Frame(frame, duration);
 }

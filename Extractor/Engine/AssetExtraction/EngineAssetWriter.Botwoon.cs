@@ -17,6 +17,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The name of the set of Botwoon's pictures that shows it as hurt as one of its bands of health is.</summary>
+    /// <param name="band">The band, whose key names the set.</param>
     private static string BotwoonHealthSet(BotwoonHealthBand band) => "_" + EngineSheets.FileName(band.Key);
 
     /// <summary>Writes Botwoon and the patches of its wall.</summary>
@@ -148,6 +149,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The way one step of a path of Botwoon's goes.</summary>
+    /// <param name="step">The step, one of the eight that move; any other throws.</param>
     private static CompassDirection StepWay(BotwoonPathStep step) => step switch
     {
         BotwoonPathStep.Up => CompassDirection.Up,

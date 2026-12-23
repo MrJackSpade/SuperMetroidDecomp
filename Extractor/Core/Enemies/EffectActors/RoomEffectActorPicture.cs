@@ -13,15 +13,18 @@ internal readonly partial record struct RoomEffectActorPicture
     private readonly Picture picture;
 
     /// <summary>Holds the actor's picture.</summary>
+    /// <param name="picture">An enemy-sheet frame or a hit-burst sprite, never null.</param>
     private RoomEffectActorPicture(Picture picture) => this.picture = picture;
 
     /// <summary>The enemy-sheet frame the picture is, or null for a hit burst's.</summary>
     internal EnemyFrameId? EnemyFrame => picture is EnemySheetPicture enemy ? enemy.Frame : null;
 
     /// <summary>The picture of enemy-sheet frame <paramref name="frame"/>.</summary>
+    /// <param name="frame">What <see cref="EnemyFrame"/> then answers.</param>
     internal static RoomEffectActorPicture OfEnemyFrame(EnemyFrameId frame) => new(new EnemySheetPicture(frame));
 
     /// <summary>The picture of Samus's hit-burst sprite <paramref name="sprite"/>.</summary>
+    /// <param name="sprite">A sprite of her projectile sheets; <see cref="EnemyFrame"/> is then null.</param>
     internal static RoomEffectActorPicture OfHitBurst(ProjectileSpriteId sprite) => new(new HitBurstPicture(sprite));
 
     /// <summary>An effect actor's picture (#2560): a closed choice of an enemy-sheet frame and Samus's hit-burst sprite.</summary>

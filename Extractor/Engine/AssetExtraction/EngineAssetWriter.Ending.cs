@@ -17,19 +17,26 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The shade a sprite of the ending is drawn in: its own colours, as the stage of the ending it appears in has loaded them.</summary>
+    /// <param name="colouring">The colours of the sprite's own.</param>
+    /// <param name="stage">The stage whose loaded colours they lie over.</param>
     private static PictureShade EndingShade(EndingSpriteColouring colouring, EndingColourLoad stage) =>
         EndingShades.Under(EndingShades.Drawn(colouring), EndingShades.Loaded(stage));
 
     /// <summary>Writes the ending's data file and everything it names.</summary>
     private void WriteEnding()
     {
-        const string folder = "cinematics/ending";
+        const string folder = EndingFolder;
         var timelines = new Dictionary<string, TimelineData>(StringComparer.Ordinal);
 
         // A sprite of the ending's scenes: the clouds, the planet and what lies over it, the result's figures, Samus waiting.
         void Scene(string name, EndingSceneAnimation animation, SpriteSheetId sheet, CinematicSpriteFamily family, PictureShade shade) =>
-            timelines[name] = SpriteTimeline(
-                EndingSceneAnimations.Pictures.Segments, EndingSceneAnimations.Pictures.StartingWith(animation), sheet, family, $"{folder}/{name}", shade,
+            timelines[name] = SceneTimelines(name, sheet, family, shade, animation)[0];
+
+        // Sprites of the ending's scenes that show the same pictures, which go in the folder named.
+        TimelineData[] SceneTimelines(string pictures, SpriteSheetId sheet, CinematicSpriteFamily family, PictureShade shade, params EndingSceneAnimation[] animations) =>
+            SpriteTimelines(
+                EndingSceneAnimations.Pictures.Segments, [.. animations.Select(animation => EndingSceneAnimations.Pictures.StartingWith(animation))], sheet,
+                _ => family, $"{folder}/{pictures}", shade,
                 static (EndingSceneCue cue) => cue switch
                 {
                     EndingSceneCue.SpawnExplosionSilhouette => "silhouette",
@@ -47,18 +54,22 @@ public sealed partial class EngineAssetWriter
         void Cloud(string name, EndingSpriteDefinition sprite) => Scene(
             name, sprite.Animation, EndingSpriteSheets.Clouds, CinematicSpriteFamily.EndingCloud, EndingShade(sprite.Colouring, EndingColourLoad.Escape));
 
-        Cloud("right_side_cloud", EndingActorDefinitions.SideCloudRightLeading);
-        Cloud("left_side_cloud", EndingActorDefinitions.SideCloudLeftLeading);
-        Cloud("top_cloud_pattern", EndingActorDefinitions.TopCloudPattern);
-        Cloud("top_cloud_edge", EndingActorDefinitions.TopCloudEdge);
-        Cloud("bottom_cloud_edge", EndingActorDefinitions.BottomCloudEdge);
-        Cloud("bottom_cloud_pattern", EndingActorDefinitions.BottomCloudPattern);
+        // The clouds come in pairs of one drawing (#5564): the left side's is the right's mirrored about the sprite's place, and
+        // those below are those above turned half round it, which the Godot ending turns them to. One of each is written.
+        Cloud("side_cloud", EndingActorDefinitions.SideCloudRightLeading);
+        Cloud("cloud_pattern", EndingActorDefinitions.TopCloudPattern);
+        Cloud("cloud_edge", EndingActorDefinitions.TopCloudEdge);
         Explosion("exploding_planet", EndingActorDefinitions.ExplodingZebes);
         Explosion("explosion_lava", EndingActorDefinitions.ExplosionLava);
         Explosion("explosion_glow", EndingActorDefinitions.ExplosionGlow);
-        Explosion("stars", EndingActorDefinitions.ExplosionStars);
         Explosion("explosion_silhouette", EndingActorDefinitions.ExplosionSilhouette);
-        Explosion("explosion_stars", EndingActorDefinitions.ExplosionStarsRight);
+        // The stars behind the planet, and those right of the blast, whose timeline tells the ending how far the blast has
+        // come, show one picture (#5567).
+        EndingSpriteDefinition stillStars = EndingActorDefinitions.ExplosionStars;
+        TimelineData[] starfields = SceneTimelines(
+            "stars", EndingSpriteSheets.Explosion, CinematicSpriteFamily.EndingExplosion, EndingShade(stillStars.Colouring, EndingColourLoad.Explosion),
+            stillStars.Animation, EndingActorDefinitions.ExplosionStarsRight.Animation);
+        (timelines["stars"], timelines["explosion_stars"]) = (starfields[0], starfields[1]);
         // The afterglow is pictured in its sheet's own colours, each of its colours apart, which the colours it is loaded
         // with and the pulsing the old game plays over it from the planet escape's setup show (#4304).
         timelines["explosion_afterglow"] = SpriteTimeline(
@@ -108,37 +119,41 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException("Samus in her suit is on two sheets, where the Godot ending's data is written from one.");
         void Idle(string name, EndingSpriteDefinition sprite, SpriteSheetId sheet) => Scene(
             name, sprite.Animation, sheet, CinematicSpriteFamily.EndingReward, EndingShade(sprite.Colouring, EndingColourLoad.PostCredits));
+        // Out of her suit she waits in two parts, and with her helmet off in two others: she is faded in there part by part,
+        // each showing through the one before it (#5566). In all her armour she is not, and is one picture.
         Idle("suitless_idle", EndingActorDefinitions.SuitlessRewardBody, suitless);
         Idle("suitless_legs_idle", EndingActorDefinitions.SuitlessRewardLegs, suitless);
-        Idle(SuitedIdle, EndingActorDefinitions.ArmoredRewardBody, suited);
-        Idle(HelmetIdle, EndingActorDefinitions.ArmoredRewardHead, suited);
-        Idle("head_idle", EndingActorDefinitions.HelmetlessRewardHead, suited);
-        _suitedSamusAtRest = [AtRest(SuitedIdle, EndingActorDefinitions.ArmoredRewardBody), AtRest(HelmetIdle, EndingActorDefinitions.ArmoredRewardHead)];
+        timelines["armoured_idle"] = ArmouredWaiting(suited);
 
-        // A piece of Samus waiting in her suit: its one picture, and where its corner lies on the screen.
-        SuitedSamusPiece AtRest(string name, EndingSpriteDefinition sprite)
-        {
-            TimelineData timeline = timelines[name]!;
-            if (timeline is not { Steps: [{ Picture: { Length: > 0 } picture }], Offset: { } offset })
-                throw new InvalidDataException($"Samus waiting in her suit ({name}) is not one picture placed from her point, which the pause screen draws her from.");
-            return new SuitedSamusPiece(picture, sprite.Position.X + offset.X, sprite.Position.Y + offset.Y);
-        }
-
+        static string? GestureCue(EndingRewardGestureCue cue) =>
+            cue == EndingRewardGestureCue.StartJump ? "jump" : throw new InvalidDataException($"Samus's gesture raises {cue}, which this does not know.");
         void Gesture(string name, EndingRewardActor actor, SpriteSheetId sheet)
         {
             EndingRewardActorDefinition gesture = EndingRewardActors.Get(actor);
             timelines[name] = SpriteTimeline(
                 EndingRewardAnimations.Gesture.Segments, EndingRewardAnimations.Gesture.StartingWith(gesture.Animation), sheet, CinematicSpriteFamily.EndingReward,
-                $"{folder}/{name}", EndingShade(gesture.Start.Colouring, EndingColourLoad.PostCredits),
-                static (EndingRewardGestureCue cue) => cue == EndingRewardGestureCue.StartJump ? "jump" : throw new InvalidDataException($"Samus's gesture raises {cue}, which this does not know."));
+                $"{folder}/{name}", EndingShade(gesture.Start.Colouring, EndingColourLoad.PostCredits), GestureCue);
         }
 
-        Gesture("hair_release", EndingRewardActor.SuitlessUpper, suitless);
-        Gesture("hair_release_legs", EndingRewardActor.SuitlessLower, suitless);
+        // Letting her hair down she is whole in each picture, her legs beneath her upper half until she stands with it down, a
+        // picture that has them itself. In her armour she is whole but for her arm, her helmet over her body. With her helmet
+        // off her head smiles while her body stands: the two are parts, as her arm is.
+        timelines["hair_release"] = WholeGesture(
+            "hair_release", suitless, EndingRewardActor.SuitlessUpper, EndingRewardActor.SuitlessLower, stillInFront: false, GestureCue,
+            static pose => pose == CinematicSpritePose.SuitlessIdleUpper ? "suitless_resting" : EngineSheets.FileName(RewardFrame(pose)));
+        timelines["armoured_gesture"] = WholeGesture(
+            "armoured_gesture", suited, EndingRewardActor.SuitedBody, EndingRewardActor.HelmetedHead, stillInFront: true, GestureCue,
+            static pose => pose switch
+            {
+                CinematicSpritePose.SuitedIdleBody => "armoured_resting",
+                CinematicSpritePose.SuitedHeadlessBody => "armoured_gesturing",
+                _ => throw new InvalidDataException($"Samus's body in her armour is shown as {pose} in her gesture, which this does not know."),
+            });
         Gesture("gesture_body", EndingRewardActor.SuitedBody, suited);
         Gesture("gesture_arm", EndingRewardActor.SuitedArm, suited);
-        Gesture("gesture_helmet", EndingRewardActor.HelmetedHead, suited);
         Gesture("gesture_head", EndingRewardActor.HelmetlessHead, suited);
+        timelines["suited_idle"] = WaitingAsGesture(EndingActorDefinitions.ArmoredRewardBody, "gesture_body", EndingRewardActor.SuitedBody, timelines["gesture_body"]);
+        timelines["head_idle"] = WaitingAsGesture(EndingActorDefinitions.HelmetlessRewardHead, "gesture_head", EndingRewardActor.HelmetlessHead, timelines["gesture_head"]);
 
         static string? JumpCue(EndingRewardJumpCue cue) => cue switch
         {
@@ -189,24 +204,36 @@ public sealed partial class EngineAssetWriter
         timelines["landing"] = landing;
 
         // Her emblem, its pieces pictured in their sheet's own colours, each of its colours apart, which the colours they
-        // are loaded with and the crossfade to the finished emblem show (#4312).
+        // are loaded with and the crossfade to the finished emblem show (#4312). The lower S and the lower circle are the upper
+        // ones turned half round about their places, pixel for pixel and region for region, which the Godot ending turns them
+        // to (#5569): the lower ones' timelines are their own, and name the upper ones' pictures.
         PictureShade emblem = EndingShade(EndingLogoDefinitions.Colouring, EndingColourLoad.LogoInitial);
         var logoPiecePlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-        (string Name, EndingLogoActorDefinition Part)[] parts =
-        [
-            ("logo_upper_s", EndingLogoDefinitions.UpperS), ("logo_lower_s", EndingLogoDefinitions.LowerS),
-            ("logo_upper_circle", EndingLogoDefinitions.UpperCircle), ("logo_lower_circle", EndingLogoDefinitions.LowerCircle),
-        ];
-        foreach ((string name, EndingLogoActorDefinition part) in parts)
+        static CinematicSpritePose UpperHalf(CinematicSpritePose pose) => pose switch
         {
-            TimelineData piece = SpriteTimeline(
-                EndingLogoAnimations.Logo.Segments, EndingLogoAnimations.Logo.StartingWith(part.Animation), EndingSpriteSheets.FallingSamusAndLogo,
-                CinematicSpriteFamily.EndingLogo, $"{folder}/{name}", null,
-                static (EndingLogoCue cue) => cue == EndingLogoCue.GreyOut ? "grey_out" : throw new InvalidDataException($"The emblem raises {cue}, which this does not know."));
+            CinematicSpritePose.LogoSLower => CinematicSpritePose.LogoSUpper,
+            CinematicSpritePose.LogoLeftCircleTip => CinematicSpritePose.LogoRightCircleTip,
+            CinematicSpritePose.LogoLeftCircleTipAndBlade => CinematicSpritePose.LogoRightCircleTipAndBlade,
+            CinematicSpritePose.LogoLeftCircleWhole => CinematicSpritePose.LogoRightCircleWhole,
+            _ => pose,
+        };
+        (string Pictures, (string Name, EndingLogoActorDefinition Part) Upper, (string Name, EndingLogoActorDefinition Part) Lower)[] pairs =
+        [
+            ("logo_s", ("logo_upper_s", EndingLogoDefinitions.UpperS), ("logo_lower_s", EndingLogoDefinitions.LowerS)),
+            ("logo_circle", ("logo_upper_circle", EndingLogoDefinitions.UpperCircle), ("logo_lower_circle", EndingLogoDefinitions.LowerCircle)),
+        ];
+        foreach ((string pictures, (string Name, EndingLogoActorDefinition Part) upper, (string Name, EndingLogoActorDefinition Part) lower) in pairs)
+        {
+            TimelineData[] halves = SpriteTimelines(
+                EndingLogoAnimations.Logo.Segments,
+                [EndingLogoAnimations.Logo.StartingWith(upper.Part.Animation), EndingLogoAnimations.Logo.StartingWith(lower.Part.Animation)],
+                EndingSpriteSheets.FallingSamusAndLogo, static _ => CinematicSpriteFamily.EndingLogo, $"{folder}/{pictures}", null,
+                static (EndingLogoCue cue) => cue == EndingLogoCue.GreyOut ? "grey_out" : throw new InvalidDataException($"The emblem raises {cue}, which this does not know."),
+                drawnAs: UpperHalf);
             // A step that shows nothing names no picture.
-            foreach (string picture in piece.Steps.Select(step => step.Picture).OfType<string>().Where(picture => picture.Length > 0))
+            foreach (string picture in halves.SelectMany(half => half.Steps).Select(step => step.Picture).OfType<string>().Where(picture => picture.Length > 0))
                 logoPiecePlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.FallingSamusAndLogo)];
-            timelines[name] = piece;
+            (timelines[upper.Name], timelines[lower.Name]) = (halves[0], halves[1]);
         }
 
         // The shooting stars, from faintest to fullest.
@@ -379,6 +406,7 @@ public sealed partial class EngineAssetWriter
     /// character's cell lies. The old game keeps each letter as a sprite set off from one place; they lie cell by
     /// cell, so the letters are a font and the place of the first is the line's.
     /// </summary>
+    /// <param name="folder">The folder of the tree the two fonts go in.</param>
     private Dictionary<string, PlacedFontData> EndingResultTexts(string folder)
     {
         (EndingTextDefinition Text, string Font)[] lines =
@@ -419,6 +447,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Each letter of one of the result's lines, in order, with the frame that shows it.</summary>
+    /// <param name="text">The line, whose spaces have no frame and are left out.</param>
     private static List<(char Character, string Frame)> ResultLetters(EndingTypedText text)
     {
         var letters = new List<(char, string)>();
@@ -431,6 +460,7 @@ public sealed partial class EngineAssetWriter
     /// Samus's last words, typed in the middle of the screen: the share of items found, with its figures' font and
     /// place, and her sign-off. Each gives its words, their font and the row of its first line.
     /// </summary>
+    /// <param name="folder">The folder of the tree the fonts and the Japanese subtitle's lettering go in.</param>
     private LastWordsData EndingLastWords(string folder)
     {
         EndingTypewriterText typed = _cartridge.Maps.Game.EndingText;
@@ -515,7 +545,12 @@ public sealed partial class EngineAssetWriter
     /// small or large glyphs, read from the panel's tiles where its picture shows anything, and taken out of its picture
     /// into the lettering of its glyphs and colour.
     /// </summary>
+    /// <param name="frame">The panel's picture on the sheet of what follows the credits.</param>
+    /// <param name="tiles">The panel's tiles, row by row, which tell what character each glyph is.</param>
     /// <param name="lines">The cell row each line's top is on, and whether its glyphs are large (two cells high).</param>
+    /// <param name="shade">The colours the panel is shown in.</param>
+    /// <param name="folder">The folder of the tree the letterings go in.</param>
+    /// <param name="letterings">The letterings of every panel by size and colour, which new ones are added to.</param>
     /// <exception cref="InvalidDataException">A line is in more than one colour, or the panel shows more than its lines.</exception>
     private List<PlacedWordsData> PanelWords(string frame, BackgroundTile[] tiles, IReadOnlyList<(int Row, bool Large)> lines, string shade, string folder,
         Dictionary<(bool Large, int Variant), LetteringCells> letterings)

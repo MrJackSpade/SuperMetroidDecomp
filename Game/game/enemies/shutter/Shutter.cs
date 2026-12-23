@@ -72,27 +72,56 @@ public partial class Shutter : Enemy
     [Export]
     public int RestAfterDown { get; set; } = -1;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It counts down to setting off.</summary>
         WaitForTimer,
+
+        /// <summary>It waits for Samus to come near across.</summary>
         WaitForSamus,
+
+        /// <summary>It sets off on its next turn.</summary>
         Activate,
+
+        /// <summary>It stays where it is, and only being struck may move it.</summary>
         Still,
+
+        /// <summary>It slides up.</summary>
         MovingUp,
+
+        /// <summary>It slides down.</summary>
         MovingDown,
+
+        /// <summary>It rests at the top before it goes back.</summary>
         StoppedAfterUp,
+
+        /// <summary>It rests at the bottom before it goes back.</summary>
         StoppedAfterDown,
     }
 
     /// <summary>How many updates a timer's count goes round in.</summary>
     private const int TimerTurn = 0x10000;
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>For one on a timer: the updates left before it sets off.</summary>
     private int _timer;
+
+    /// <summary>The updates left of its rest at an end of its travel.</summary>
     private int _rest;
+
+    /// <summary>The height in the room of the top of its travel, in pixels.</summary>
     private int _top;
+
+    /// <summary>The height in the room of the bottom of its travel, in pixels.</summary>
     private int _bottom;
+
+    /// <summary>For one set off by the first strike only: whether that strike has come.</summary>
     private bool _struckOnce;
+
+    /// <summary>For one set off by being struck: whether the next strike that moves it sends it up.</summary>
     private bool _nextStrikeUp;
 
     /// <inheritdoc/>
@@ -119,6 +148,7 @@ public partial class Shutter : Enemy
     /// <summary>
     /// Its touch does Samus no harm, as the cartridge's does none: to touch it is to strike it, and may set it off.
     /// </summary>
+    /// <param name="part">The collider of its that met her, which makes no difference.</param>
     protected override void Touch(Collider part) => React();
 
     /// <inheritdoc/>
@@ -194,6 +224,7 @@ public partial class Shutter : Enemy
             React();
     }
 
+    /// <summary>Starts it sliding in its first direction, and is heard if it is in view.</summary>
     private void SetOff()
     {
         _doing = MovesUpFirst ? Doing.MovingUp : Doing.MovingDown;
@@ -204,13 +235,10 @@ public partial class Shutter : Enemy
     /// Slides it one update's way and stops it at the end of its travel. Whoever stood on it before it moved goes
     /// with it by the whole pixels it moved; it pushes no one out of its way.
     /// </summary>
+    /// <param name="up">Whether it slides up, to the top of its travel, and not down to the bottom.</param>
     private void Move(bool up)
     {
-        int before = Position.Y.Whole;
-        bool ridden = IsRiddenByPlayer(Riding.FeetAbove);
-        Position += new PixelOffset(Pixels.Zero, Pixels.FromNumber(up ? -Speed : Speed));
-        if (ridden)
-            ShiftPlayer(PixelOffset.FromWhole(0, Position.Y.Whole - before));
+        MoveWithRider(Riding.FeetAbove, () => Position += new PixelOffset(Pixels.Zero, Pixels.FromNumber(up ? -Speed : Speed)));
         bool arrived = up ? Position.Y.Whole <= _top : Position.Y.Whole >= _bottom;
         if (!arrived)
             return;
@@ -251,7 +279,7 @@ public partial class Shutter : Enemy
     /// <summary>Sounds its start only while its middle is in the enemies' view.</summary>
     private void SoundIfInView()
     {
-        if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
+        if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
             Sound(Values.ActivationSound);
     }
 }

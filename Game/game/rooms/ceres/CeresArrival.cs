@@ -38,7 +38,10 @@ public partial class CeresArrival : RoomSequence
     [Export]
     public NodePath Covers { get; set; } = "";
 
+    /// <summary>What plays the pad's flicker; null before the arrival's first update.</summary>
     private TimelinePlayer? _pad;
+
+    /// <summary>What plays the platform's look; null before the arrival's first update.</summary>
     private TimelinePlayer? _platform;
 
     /// <summary>How many updates she waits before the pad starts down.</summary>
@@ -107,6 +110,8 @@ public partial class CeresArrival : RoomSequence
         return true;
     }
 
+    /// <summary>One of the visuals it is given: the pad, the platform or the floor's own platform.</summary>
+    /// <param name="path">Where the visual is in the scene, from this node; one that is no visual throws.</param>
     private ActorVisual Part(NodePath path) => GetNodeOrNull<ActorVisual>(path)
         ?? throw new InvalidOperationException($"The arrival \"{Name}\" has no visual at \"{path}\".");
 }

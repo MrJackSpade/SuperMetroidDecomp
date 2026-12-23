@@ -11,6 +11,8 @@ internal static partial class MenuSpriteCompiler
     /// Validates each part against the indexed menu OBJ sheet and SNES OAM limits, then
     /// packs tile, palette, depth, flip, size, and signed offsets into a composition.
     /// </summary>
+    /// <param name="parts">The parts, at most 128; one without a palette takes the one its draw selects.</param>
+    /// <param name="name">The sprite's name, for the errors.</param>
     public static SpriteComposition Compile(SpriteVisualPart[] parts, string name)
     {
         if (parts.Length > MapSpriteFormat.MaximumParts)

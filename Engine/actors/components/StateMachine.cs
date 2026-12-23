@@ -30,6 +30,9 @@ public sealed class StateMachine<TOwner>
     /// <summary>The state the owner is in.</summary>
     public State<TOwner> Current { get; private set; }
 
+    /// <summary>What the state the owner is in is called (<see cref="State{TOwner}.Name"/>).</summary>
+    public string Name => Current.Name;
+
     /// <summary>The state the current one covers: kept as it was, neither left nor stepped, until it is uncovered.</summary>
     private State<TOwner>? _covered;
 
@@ -43,6 +46,7 @@ public sealed class StateMachine<TOwner>
     /// Puts <paramref name="over"/> over the current state, which is kept as it is: it is not left, and is not
     /// stepped while it is covered. The owner has no say in it.
     /// </summary>
+    /// <param name="over">The covering state, which is entered now.</param>
     /// <exception cref="InvalidOperationException">The current state covers another already.</exception>
     public void Cover(State<TOwner> over)
     {
@@ -74,6 +78,7 @@ public sealed class StateMachine<TOwner>
     /// Moves to <paramref name="next"/> now, or to what the owner makes of it. Naming the current state changes
     /// nothing.
     /// </summary>
+    /// <param name="next">The state asked for. A state covered by the one left is left too.</param>
     public void ChangeTo(State<TOwner> next)
     {
         ArgumentNullException.ThrowIfNull(next);

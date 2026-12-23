@@ -9,6 +9,7 @@ namespace SuperMetroid.Core.Rooms.RoomObjects;
 internal static partial class DownwardGateObjectDraws
 {
     /// <summary>The part and shape of one of the column's draws or one of the eight trigger draws.</summary>
+    /// <param name="gate">The draw to look up; every one has an entry.</param>
     internal static Draw Describe(DownwardGateDraw gate) => Draws[gate];
 
     /// <summary>The gate's column and trigger frames (#2034), pictured by the extracted downward gate frames.</summary>
@@ -47,12 +48,15 @@ internal static partial class DownwardGateObjectDraws
     });
 
     /// <summary>The column draw <paramref name="gate"/>, filling <paramref name="rows"/> rows.</summary>
+    /// <param name="gate">The draw described, one of the gate's own rather than its trigger's.</param>
+    /// <param name="rows">How far the gate has come down, in blocks: 0 when it stands open.</param>
     private static Draw ColumnDraw(DownwardGateDraw gate, int rows) => new(DownwardGatePart.Column, gate, Columns[rows]);
 
     /// <summary>The column filling each count of rows, by the count: <see cref="DownwardGateDefinitions.GateHeightInBlocks"/> down from its top block, the filled rows shootable and the rest air.</summary>
     private static readonly RoomBlockShape[] Columns = [.. Enumerable.Range(0, DownwardGateDefinitions.GateHeightInBlocks + 1).Select(Column)];
 
     /// <summary>The column filling <paramref name="rows"/> rows: <see cref="DownwardGateDefinitions.GateHeightInBlocks"/> down from its top block, the filled rows shootable and the rest air.</summary>
+    /// <param name="rows">The filled blocks, counted from the top: 0 makes the whole column air.</param>
     private static RoomBlockShape Column(int rows) => new(
         [.. Enumerable.Range(0, DownwardGateDefinitions.GateHeightInBlocks).Select(row => new RoomBlockShapeCell(new(0, row),
             row < rows ? RoomCollisionType.ShootableBlock : RoomCollisionType.Air))]);

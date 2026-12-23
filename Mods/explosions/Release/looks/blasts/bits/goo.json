@@ -1,0 +1,3 @@
+// A drop of an enemy that burst, in its own colours its throw gives, a step every sixty updates: flung up and out, falling, and
+// coming to rest where it falls onto the ground. The room's light falls on it.
+{ "palette": [[0.501961, 0.501961, 0.501961, 1.0], [0.401569, 0.401569, 0.401569, 1.0], [0.301176, 0.301176, 0.301176, 1.0]], "cooling": 170, "step": 60, "size": 1, "depth": "in_front_of_things", "gravity": 0.16, "drag": 0.99, "strike": "rest" }

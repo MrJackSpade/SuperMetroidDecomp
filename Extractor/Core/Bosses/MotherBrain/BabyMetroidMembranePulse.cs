@@ -7,6 +7,7 @@ namespace SuperMetroid.Core.Bosses.MotherBrain;
 public readonly partial record struct BabyMetroidMembranePulse
 {
     /// <summary>The phase at <paramref name="step"/> of the cycle.</summary>
+    /// <param name="step">The phase's place, 0 through 7.</param>
     private BabyMetroidMembranePulse(int step) => Step = step;
 
     /// <summary>The phase's place in the cycle, from zero: the step of its extracted shade.</summary>

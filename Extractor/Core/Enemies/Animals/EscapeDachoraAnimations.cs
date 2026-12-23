@@ -75,6 +75,9 @@ internal static partial class EscapeDachoraAnimations
     /// One <paramref name="stride"/> (#2477), each pose shown for <paramref name="updates"/> updates and followed by a step of
     /// <paramref name="step"/> pixels.
     /// </summary>
+    /// <param name="stride">The run's poses for the way it runs.</param>
+    /// <param name="updates">The same wait for every pose: fewer runs faster.</param>
+    /// <param name="step">Below zero runs left, above zero right.</param>
     private static AnimationBeat<EnemyFrameId, EscapeDachoraCue>[] Stride(DachoraStride stride, int updates, int step) =>
         Stride(stride, new DachoraStridePace(updates, updates, updates, updates, updates, updates), step);
 
@@ -82,6 +85,9 @@ internal static partial class EscapeDachoraAnimations
     /// One <paramref name="stride"/> whose pace changes from pose to pose (#2477): each pose shown for the updates
     /// <paramref name="pace"/> gives it and followed by a step of <paramref name="step"/> pixels.
     /// </summary>
+    /// <param name="stride">The run's poses for the way it runs.</param>
+    /// <param name="pace">A wait for each of the six poses, by which the escape gathers speed.</param>
+    /// <param name="step">Below zero runs left, above zero right.</param>
     private static AnimationBeat<EnemyFrameId, EscapeDachoraCue>[] Stride(DachoraStride stride, DachoraStridePace pace, int step) =>
     [
         Show(stride.FarLegBack, pace.FarLegBack), Move(step), Show(stride.FarLegPassing, pace.FarLegPassing), Move(step),
@@ -90,11 +96,15 @@ internal static partial class EscapeDachoraAnimations
     ];
 
     /// <summary>A step of <paramref name="step"/> pixels.</summary>
+    /// <param name="step">Below zero moves it left, above zero right.</param>
     private static AnimationBeat<EnemyFrameId, EscapeDachoraCue> Move(int step) => Cue(new EscapeDachoraCue.Move(Offset: step));
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its running pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, EscapeDachoraCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, EscapeDachoraCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: step the Dachora, or count a lap ended.</param>
     private static AnimationBeat<EnemyFrameId, EscapeDachoraCue> Cue(EscapeDachoraCue cue) => new AnimationBeat<EnemyFrameId, EscapeDachoraCue>.Event(cue);
 }

@@ -58,6 +58,7 @@ internal static partial class PowampMotionDefinitions
     /// A spike's acceleration leaning <paramref name="lean"/>, each axis -1, 0 or 1: an eighth of a pixel an update, each
     /// update, along each axis it leans along.
     /// </summary>
+    /// <param name="lean">Right and down positive; a diagonal has both axes, each at full strength.</param>
     private static PixelVelocity<RoomPixels> Leaning(Offset16<RoomPixels> lean) =>
         new(SignedEightEight.FromPixelFraction(lean.X, 8), SignedEightEight.FromPixelFraction(lean.Y, 8));
 }

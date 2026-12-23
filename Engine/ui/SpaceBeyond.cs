@@ -13,8 +13,13 @@ namespace Engine.Ui;
 /// </summary>
 public partial class SpaceBeyond : Node2D
 {
+    /// <summary>What <see cref="Picture"/> gives.</summary>
     private Texture2D? _picture;
+
+    /// <summary>What <see cref="Scroll"/> gives.</summary>
     private Vector2 _scroll;
+
+    /// <summary>The whole display as it was last drawn for, in the coordinates it is placed in.</summary>
     private Rect2 _display;
 
     /// <summary>Space beyond the standard screen, drawn from the corner of its picture, nearest-pixel.</summary>
@@ -70,6 +75,11 @@ public partial class SpaceBeyond : Node2D
     /// Draws the picture over the display's columns from <paramref name="from"/> to <paramref name="to"/>, repeated in a
     /// grid from <paramref name="anchor"/> as its stars have moved.
     /// </summary>
+    /// <param name="picture">The picture of stars.</param>
+    /// <param name="display">The whole display, in this node's own coordinates.</param>
+    /// <param name="from">The first column drawn over.</param>
+    /// <param name="to">The column after the last; no more than <paramref name="from"/> for a side the display does not show.</param>
+    /// <param name="anchor">The column a picture's left edge lies on while the stars have not moved.</param>
     private void DrawSide(Texture2D picture, Rect2 display, float from, float to, float anchor)
     {
         if (to <= from)

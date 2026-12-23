@@ -61,10 +61,12 @@ internal sealed partial record RoomEnemyGraphicsSetMember
     internal int? FixedBlock => Source.FixedBlock;
 
     /// <summary>The extracted tiles the record uploads, from <paramref name="artwork"/>.</summary>
+    /// <param name="artwork">The extracted enemy artwork.</param>
     /// <exception cref="InvalidDataException">The artwork holds no tile set for the record.</exception>
     internal ReadOnlyMemory<byte> TilesIn(EnemyTileSourceArtwork artwork) => Source.TilesIn(Ensure.NotNull(artwork));
 
     /// <summary>The extracted colours the record loads, from <paramref name="artwork"/>.</summary>
+    /// <param name="artwork">The extracted enemy artwork.</param>
     /// <exception cref="InvalidDataException">The artwork holds no palette for the record.</exception>
     internal EnemyPaletteSheet PaletteIn(EnemyTileSourceArtwork artwork) => Source.PaletteIn(Ensure.NotNull(artwork));
 }

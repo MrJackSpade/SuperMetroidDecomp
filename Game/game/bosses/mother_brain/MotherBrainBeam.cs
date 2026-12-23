@@ -29,8 +29,10 @@ public partial class MotherBrainBeam : Polygon2D
     /// <summary>How far past the beam's own width its light is thrown, as a share of that width.</summary>
     private const float Throw = 6f;
 
+    /// <summary>The lamps that throw its light on the room, one for each place of <see cref="LampsAt"/>, made as it is ready.</summary>
     private readonly PointLight2D[] _lamps = new PointLight2D[LampsAt.Length];
 
+    /// <summary>Hides it until it is first shown, has nothing light it, and makes its lamps, off.</summary>
     public override void _Ready()
     {
         Visible = false;
@@ -51,6 +53,11 @@ public partial class MotherBrainBeam : Polygon2D
     /// Shows it as the ray from <paramref name="mouth"/> between its edges' far ends <paramref name="left"/> and
     /// <paramref name="right"/>, in <paramref name="colour"/>, with the room's light as <paramref name="light"/> has it.
     /// </summary>
+    /// <param name="mouth">Where the beam leaves her, from her body's place, in pixels.</param>
+    /// <param name="left">The far end of one of its edges, from her body's place, in pixels.</param>
+    /// <param name="right">The far end of its other edge.</param>
+    /// <param name="colour">The colour of the beam and of its light; how clear it is makes no difference.</param>
+    /// <param name="light">The world's light, which says how much of a light's strength is given.</param>
     public void Show(Vector2 mouth, Vector2 left, Vector2 right, Color colour, WorldLight light)
     {
         ArgumentNullException.ThrowIfNull(light);

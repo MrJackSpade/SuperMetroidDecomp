@@ -46,6 +46,8 @@ public sealed class TouchChecks
     /// Where Samus stands across, and in what state, after 30 updates turned left from facing right, standing or crouched:
     /// by face left held throughout, or by left tapped on the first; checking she faces left.
     /// </summary>
+    /// <param name="crouched">Whether she crouches first.</param>
+    /// <param name="faced">Whether she is turned by the action that only faces her left, as the stick's inner zone does.</param>
     private static (int X, string State) Turned(bool crouched, bool faced)
     {
         using GlitchPlay play = Play();
@@ -125,7 +127,7 @@ public sealed class TouchChecks
         using GlitchPlay play = Play();
         Engine.Configuration.IConfiguration settings = play.Session.Configuration;
         Expect.Equal(GameAction.Jump.Name, settings.Get<ControlSettings>().TouchActionOf(play.Session.Options, Controls.A), "A jumps until mapped");
-        play.Session.Configuration.Update<Game.Settings.ControlSettings>(controls => controls.WithTouchMapping(Controls.A, Actions.Run.Name));
+        play.Session.Configuration.Update<Engine.Settings.ControlSettings>(controls => controls.WithTouchMapping(Controls.A, Actions.Run.Name));
         Expect.Equal(Actions.Run.Name, settings.Get<ControlSettings>().TouchActionOf(play.Session.Options, Controls.A), "A runs, mapped to DASH");
         Expect.Equal(Actions.Run.Name, settings.Get<ControlSettings>().TouchActionOf(play.Session.Options, Controls.B), "B keeps the cartridge's dash");
     }
@@ -191,6 +193,7 @@ public sealed class TouchChecks
     /// Samus run at a wall, spun into a jump toward it, and, once near it, her jump pressed again with the way toward it
     /// held throughout: the play as the press has been played, with the touch controls or without.
     /// </summary>
+    /// <param name="touch">Whether the press carries the touch controls' help with wall jumps.</param>
     private static GlitchPlay SpunAtWall(bool touch)
     {
         const int Wall = 24 * 16;
@@ -314,7 +317,7 @@ public sealed class TouchChecks
     public void ResetPutsTheSchemesControlsBack()
     {
         using GlitchPlay play = Layout("MODERN");
-        play.Session.Configuration.Update<ControlSettings>(controls => controls.WithTouchPlace("CLASSIC", Controls.A, new Vector2I(100, 100), 40));
+        play.Session.Configuration.Update<Engine.Settings.ControlSettings>(controls => controls.WithTouchPlace("CLASSIC", Controls.A, new Vector2I(100, 100), 40));
         Rect2 jump = Laid(play, "jump").GetRect(), shot = Laid(play, "shot").GetRect();
         DragFrom(play, shot.GetCenter(), new Vector2(-40, -60));
         DragFrom(play, jump.GetCenter(), new Vector2(-60, -40));
@@ -337,7 +340,8 @@ public sealed class TouchChecks
     public void TheSticksZonesGrowWithIt()
     {
         using GlitchPlay play = Play();
-        play.Session.Configuration.Update<ControlSettings>(controls => controls.WithTouchPlace("MODERN", "stick", new Vector2I(90, 90), 132) with { TouchControls = true, TouchScheme = "MODERN" });
+        play.Session.Configuration.Update<Engine.Settings.ControlSettings>(controls => controls.WithTouchPlace("MODERN", "stick", new Vector2I(90, 90), 132) with { TouchControls = true });
+        play.Session.Configuration.Update<ControlSettings>(controls => controls with { TouchScheme = "MODERN" });
         play.Steps(10);
         Control stick = Overlay(play, "stick");
         Expect.Equal(new Vector2(132, 132), stick.Size, "half as large again");
@@ -350,6 +354,7 @@ public sealed class TouchChecks
     }
 
     /// <summary>The screen the touch controls are moved on, with <paramref name="scheme"/> chosen, over play at the Landing Site.</summary>
+    /// <param name="scheme">The touch controls' style, by the name the setting keeps.</param>
     private static GlitchPlay Layout(string scheme)
     {
         const string Scene = "rooms/crateria/landing_site.room";
@@ -362,11 +367,18 @@ public sealed class TouchChecks
     }
 
     /// <summary>The control named <paramref name="name"/> on the screen the controls are moved on.</summary>
+    /// <param name="play">The play, with that screen open.</param>
+    /// <param name="name">The control's input, as the scheme names it.</param>
     private static Control Laid(GlitchPlay play, string name) => play.Session.Mode.GetNode<Control>($"Screen/Controls/{name}");
 
+    /// <summary>Where the handle stands by which the chosen control is made larger or smaller.</summary>
+    /// <param name="play">The play, with the screen the controls are moved on open.</param>
     private static Vector2 Handle(GlitchPlay play) => play.Session.Mode.GetNode<ResizeHandle>("Screen/Handle").At;
 
     /// <summary>A finger put down at <paramref name="from"/> on the display, dragged <paramref name="by"/> and let go.</summary>
+    /// <param name="play">The play, stepped three updates: the finger down, moved, and up.</param>
+    /// <param name="from">Where it goes down, in the display's pixels.</param>
+    /// <param name="by">How far it is moved, in the same.</param>
     private static void DragFrom(GlitchPlay play, Vector2 from, Vector2 by)
     {
         foreach (Vector2 at in new[] { from, from + by })
@@ -379,6 +391,8 @@ public sealed class TouchChecks
         new(GlitchRoom.Open("touch", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
 
     /// <summary>The control over play named <paramref name="name"/>.</summary>
+    /// <param name="play">The play, which must be in a room with its HUD shown.</param>
+    /// <param name="name">The control's input, as the scheme names it.</param>
     private static Control Overlay(GlitchPlay play, string name)
     {
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
@@ -387,8 +401,10 @@ public sealed class TouchChecks
     }
 
     /// <summary>What MODERN's stick wants pulled by <paramref name="pixels"/> of the game's, at the size it stands at first.</summary>
+    /// <param name="pixels">How far from its middle, right and down; its whole reach is 44.</param>
     private static IEnumerable<GameAction> Wanted(Vector2 pixels) => ModernTouchScheme.WantedBy(pixels / 44);
 
     /// <summary>The names of <paramref name="actions"/>, in order of their names.</summary>
+    /// <param name="actions">What the stick wants, in any order.</param>
     private static string Names(IEnumerable<GameAction> actions) => string.Join(",", actions.Select(action => action.Name).Order(StringComparer.Ordinal));
 }

@@ -1,3 +1,4 @@
+using Engine.Shared;
 using Engine.Core;
 
 namespace Engine.Input;
@@ -63,6 +64,9 @@ public static class FaceButtons
     /// Xbox's or PlayStation's for a controller whose name says it is one, else Nintendo's where buttons are read by
     /// letter, as the letters then say where A lies, and Xbox's where they are read by where they lie.
     /// </summary>
+    /// <param name="labels">What the player chose for the controller's kind.</param>
+    /// <param name="byLetter">Whether Godot reads face buttons by their letters here (<see cref="ReadByLetter"/>).</param>
+    /// <param name="name">The controller's name, as Godot gives it.</param>
     public static FaceLabels Resolve(FaceLabels labels, bool byLetter, string name)
     {
         if (labels != FaceLabels.Default)
@@ -90,12 +94,15 @@ public static class FaceButtons
     /// Nintendo's, whose A and B, and X and Y, lie the other way round from the letters' standard places. What the player
     /// says it is labelled does not change it.
     /// </summary>
+    /// <param name="byLetter">Whether Godot reads face buttons by their letters here (<see cref="ReadByLetter"/>).</param>
+    /// <param name="name">The controller's name, as Godot gives it.</param>
     public static bool Mirrored(bool byLetter, string name) => Resolve(FaceLabels.Default, byLetter, name) == FaceLabels.Nintendo;
 
     /// <summary>
     /// The button Godot gives for the face button that lies where <paramref name="button"/> does on a mirrored pad: the
     /// bottom and right ones swapped, and the left and top ones; any other button is itself.
     /// </summary>
+    /// <param name="button">The button's number, by where it lies.</param>
     public static int Given(int button) => button switch
     {
         0 => 1,
@@ -111,6 +118,9 @@ public static class FaceButtons
     /// (circle), so the menus follow the letters printed on the controller; none for any other action, which is read
     /// by its bindings. The menus' actions are not bound to a controller's buttons.
     /// </summary>
+    /// <param name="action">What the menus read; only confirming and cancelling have a button here.</param>
+    /// <param name="labels">The controller's labels, already resolved (<see cref="Resolve"/>).</param>
+    /// <returns>The button, as a binding writes it (<see cref="Options.FaceButton"/>).</returns>
     public static string? MenuButton(GameAction action, FaceLabels labels)
     {
         bool nintendo = labels == FaceLabels.Nintendo;
@@ -123,33 +133,29 @@ public static class FaceButtons
 
     /// <summary>
     /// The name of the glyph a message draws for the controller button <paramref name="button"/>, where it lies, on a
-    /// controller labelled <paramref name="labels"/>: the letter or shape printed on a face button; the cartridge's
-    /// Select, L and R for Back and the shoulders, whatever the controller; none for any other.
+    /// controller labelled <paramref name="labels"/>: the letter or shape printed on a face button; none for any
+    /// other, which a game that has pictures of its own for them names itself.
     /// </summary>
-    public static string? GlyphOf(FaceLabels labels, int button) => button switch
-    {
-        >= 0 and <= 3 => FaceGlyphs[labels][button],
-        4 => "select",
-        9 => "l",
-        10 => "r",
-        _ => null,
-    };
+    public static string? GlyphOf(FaceLabels labels, int button) => button is >= 0 and <= 3 ? FaceGlyphs[labels][button] : null;
 
     /// <summary>
     /// The glyphs of a controller labelled <paramref name="labels"/>'s face buttons in the order its family names them:
     /// A, B, X and Y, or cross, circle, square and triangle.
     /// </summary>
+    /// <param name="labels">The controller's labels, already resolved (<see cref="Resolve"/>): the default has no glyphs.</param>
     public static IReadOnlyList<string> GlyphsOf(FaceLabels labels) =>
         [.. (labels == FaceLabels.Nintendo ? [1, 0, 3, 2] : new[] { 0, 1, 2, 3 }).Select(button => FaceGlyphs[labels][button])];
 
     /// <summary>The labels written <paramref name="name"/> in the options; the default for none or one the game does not know.</summary>
+    /// <param name="name">The labels' name, its letters' case counting; null for none kept.</param>
     public static FaceLabels Parse(string? name) => Enum.TryParse(name, ignoreCase: false, out FaceLabels labels) && Enum.IsDefined(labels) ? labels : FaceLabels.Default;
 
     /// <summary>The labels <paramref name="by"/> steps on from <paramref name="labels"/>, round from the last to the first.</summary>
-    public static FaceLabels Step(FaceLabels labels, int by) => All[(((int)labels + by) % All.Count + All.Count) % All.Count];
+    public static FaceLabels Step(FaceLabels labels, int by) => All[Choices.SteppedAt((int)labels, by, All.Count)];
 }
 
 /// <summary>A mirrored controller (<see cref="FaceButtons"/>) read with its face buttons where they lie.</summary>
+/// <param name="given">The controller as Godot gives it, its face buttons by their letters.</param>
 public sealed class FacedPad(IPadState given) : IPadState
 {
     /// <inheritdoc/>

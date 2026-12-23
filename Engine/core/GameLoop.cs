@@ -13,9 +13,11 @@ namespace Engine.Core;
 /// full and the program ends with a failing exit code.
 /// </summary>
 /// <remarks>
-/// What the loop does as the program starts, and what it does beside each update, is the build's own: each Godot project
-/// that runs the loop gives it in a part of this class of its own (<see cref="Begin"/> and the steps around an update),
-/// and one that gives none runs the loop it starts in code alone.
+/// What the loop does as the program starts, and what it does beside each update, is the build's own
+/// (<see cref="Begin"/> and the steps around an update). A game's build has the player's start, which the engine holds
+/// (<c>GameLoop.PlayerStart.cs</c>); a build that starts another way leaves that file out and gives its own part of this
+/// class, made of the same steps before play (<c>GameLoop.Starting.cs</c>), and one that gives none runs the loop it
+/// starts in code alone.
 /// </remarks>
 public partial class GameLoop : Node
 {
@@ -36,6 +38,8 @@ public partial class GameLoop : Node
     /// start on a computer alone; and the window it last set, none until it first does.
     /// </summary>
     private bool _setsWindow;
+
+    /// <summary>The window the loop last set, its size and whether it fills the screen; null until it first sets one.</summary>
     private (Vector2I Size, bool FullScreen)? _windowSet;
 
     /// <summary>
@@ -44,15 +48,20 @@ public partial class GameLoop : Node
     /// renderer, for none chosen; and the renderer it last had Godot start with, none until it first has.
     /// </summary>
     private bool _choosesRenderer;
+
+    /// <summary>The computer's own renderer, for when the game chooses none; null where Godot is left to choose.</summary>
     private Renderer? _machineRenderer;
+
+    /// <summary>The renderer the loop last had Godot start with; null until it first has.</summary>
     private StartingRenderer? _rendererSet;
 
     /// <summary>A renderer Godot is had start with, or its own choice for none.</summary>
+    /// <param name="Renderer">The renderer; null to leave the choice to Godot.</param>
     private sealed record StartingRenderer(Renderer? Renderer);
 
     /// <summary>
     /// The rendering server's signal that the rendering context was lost with everything in it, which the Android game's
-    /// engine, our own build of Godot's, has (docs/releases.md, #4934).
+    /// engine, our own build of Godot's, has (Docs/releases.md, #4934).
     /// </summary>
     private static readonly StringName ContextLostSignal = "context_lost";
 
@@ -78,27 +87,35 @@ public partial class GameLoop : Node
     /// What the build does as the program starts, with the game the project setting names: has it played, from where its
     /// build takes its input. A build that gives none starts the loop in code alone (<see cref="Start"/>).
     /// </summary>
+    /// <param name="definition">The game to be played.</param>
     partial void Begin(GameDefinition definition);
 
     /// <summary>What the build does before update <paramref name="update"/> takes its input.</summary>
+    /// <param name="update">The update's number, the session's first being 1.</param>
     partial void Updating(long update);
 
     /// <summary>What the build does with update <paramref name="update"/>'s input, before the update is played.</summary>
+    /// <param name="update">The update's number, the session's first being 1.</param>
+    /// <param name="sampled">What the player did in it, before the control schemes read it.</param>
     partial void Sampled(long update, InputSample sampled);
 
     /// <summary>What the build does once an update is played.</summary>
     partial void Played();
 
     /// <summary>Whether the build holds the next update back: <paramref name="held"/> is set to hold it.</summary>
+    /// <param name="held">False as this is called; set true, no update is played on this call of Godot's.</param>
     partial void Holds(ref bool held);
 
     /// <summary>What the build does once a frame's updates took <paramref name="microseconds"/> and the window and renderer are set.</summary>
+    /// <param name="microseconds">How long the one update just played took, by the wall clock.</param>
     partial void Updated(ulong microseconds);
 
     /// <summary>The screen the build has the picture be, in place of the window's: <paramref name="screen"/> is set to have one.</summary>
+    /// <param name="screen">Null as this is called: a size in the game's pixels, and how many of the window's pixels show each.</param>
     partial void ScreenAsked(ref (Vector2I Size, int Scale)? screen);
 
     /// <summary>What the build does once the picture is fitted to a screen of <paramref name="size"/>.</summary>
+    /// <param name="size">The picture's size, in the game's pixels.</param>
     partial void ScreenFitted(Vector2I size);
 
     /// <summary>What the build does as the loop leaves the tree.</summary>
@@ -108,6 +125,12 @@ public partial class GameLoop : Node
     /// Starts a session of <paramref name="definition"/>'s game, taking its input from <paramref name="source"/> and
     /// its assets from <paramref name="content"/>, with <paramref name="mods"/> laid over them.
     /// </summary>
+    /// <param name="definition">The game to be played.</param>
+    /// <param name="source">Where the player's actions come from, and what rumbles are felt on.</param>
+    /// <param name="content">The library the assets are loaded through.</param>
+    /// <param name="mods">The mods installed, of which those switched on are laid.</param>
+    /// <param name="saves">The save slots.</param>
+    /// <param name="options">The player's bindings and configuration.</param>
     public void Start(GameDefinition definition, IInputSource source, ContentLibrary content, InstalledMods mods, SaveFile saves, Options options)
     {
         if (_session is not null)
@@ -195,6 +218,9 @@ public partial class GameLoop : Node
     /// renderer only as it starts, unless <paramref name="startsAgain"/> is false; one it started with already, or one Godot
     /// fell back from as it started, is not started again. Answers whether it starts again.
     /// </summary>
+    /// <param name="definition">The game, which says what the configuration chooses.</param>
+    /// <param name="options">The player's options, read before any session is made.</param>
+    /// <param name="startsAgain">Whether the game may start again with the renderer chosen.</param>
     private bool SettleRenderer(GameDefinition definition, Options options, bool startsAgain)
     {
         _choosesRenderer = Renderer.AreChosen;
@@ -217,20 +243,29 @@ public partial class GameLoop : Node
     /// The player's options for the screens before play, which may be shown while the folder they are kept in cannot be
     /// reached (#5091): new ones then, as the screen that says so to the player has to be shown without them.
     /// </summary>
+    /// <param name="definition">The game, whose standard bindings stand where the player has made none.</param>
     private static Options OptionsBeforePlay(GameDefinition definition) =>
         PlayerFiles.Choice?.Folder is { } folder && !SharedStorage.CanKeepIn(folder)
             ? new Options()
             : Options.Load(PlayerFiles.PathOfPlay(PlayerFiles.OptionsFile), definition.StandardBindings);
 
     /// <summary>The game's words the screens before play show, in the language of the player's options.</summary>
+    /// <param name="definition">The game, which says where its words are and which language is chosen.</param>
+    /// <param name="options">The player's options.</param>
+    /// <param name="content">The library the words are read from, with no mods laid over it yet.</param>
     private static GameText WordsBeforePlay(GameDefinition definition, Options options, ContentLibrary content) =>
         GameText.Read(content, $"{definition.LanguagesFolder}/{definition.Language(definition.ConfigurationOf(options))}.json");
 
     /// <summary>
     /// Begins play of <paramref name="definition"/>'s game: its session, played from <paramref name="source"/>, its world
-    /// read, its sound, and its picture in the window. The options have the game's every control by then
-    /// (<see cref="Options.AddMissingControls"/>), which the source may read.
+    /// read, its sound, and its picture in the window.
     /// </summary>
+    /// <param name="definition">The game to be played.</param>
+    /// <param name="source">Where the player's actions come from, and what rumbles are felt on.</param>
+    /// <param name="content">The library the assets are loaded through.</param>
+    /// <param name="mods">The mods installed, of which those switched on are laid.</param>
+    /// <param name="saves">The save slots.</param>
+    /// <param name="options">The player's bindings and configuration.</param>
     private void Play(GameDefinition definition, IInputSource source, ContentLibrary content, InstalledMods mods, SaveFile saves, Options options)
     {
         Start(definition, source, content, mods, saves, options);
@@ -287,6 +322,8 @@ public partial class GameLoop : Node
     /// and each side as long as the window has room for at that scale, so the rows or columns left over on the short
     /// side show more as well. Never smaller than the standard screen either way.
     /// </summary>
+    /// <param name="window">The window's size, in its own pixels.</param>
+    /// <param name="standard">The standard screen's size, in the game's pixels (<see cref="GameSession.StandardScreen"/>).</param>
     public static Vector2I ScreenFor(Vector2I window, Vector2I standard)
     {
         int scale = ScaleFor(window, standard);
@@ -294,6 +331,9 @@ public partial class GameLoop : Node
     }
 
     /// <summary>How many of a window's pixels <paramref name="window"/> in size show each of the game's: the largest whole multiple at which a picture <paramref name="standard"/> in size fits whole.</summary>
+    /// <param name="window">The window's size, in its own pixels.</param>
+    /// <param name="standard">The size of the picture that must fit, in the game's pixels.</param>
+    /// <returns>At least 1, in a window too small for the picture too.</returns>
     public static int ScaleFor(Vector2I window, Vector2I standard) => Math.Max(1, Math.Min(window.X / standard.X, window.Y / standard.Y));
 
     /// <inheritdoc/>
@@ -314,6 +354,25 @@ public partial class GameLoop : Node
             if (_choosesRenderer)
                 SetRenderer(Session.Definition, Session.Configuration);
             Updated(taken);
+        }
+        catch (Exception exception)
+        {
+            Fail(exception);
+        }
+    }
+
+    /// <summary>
+    /// The frame is about to be shown, its updates played: the looks of the room in play draw for it (#5311), once however
+    /// many updates the frame played, and not at all where nothing is drawn.
+    /// </summary>
+    /// <param name="delta">The seconds since the frame before, which nothing here goes by.</param>
+    public override void _Process(double delta)
+    {
+        if (_session is null || !Renderer.Draws)
+            return;
+        try
+        {
+            Session.DrawLooks();
         }
         catch (Exception exception)
         {
@@ -354,6 +413,8 @@ public partial class GameLoop : Node
     /// Has Godot start with the renderer the game chooses in <paramref name="settings"/>, or the computer's own, when it
     /// is other than it last had: answers whether that changed the renderer Godot starts with.
     /// </summary>
+    /// <param name="definition">The game, which says what the configuration chooses.</param>
+    /// <param name="settings">The player's configuration.</param>
     private bool SetRenderer(GameDefinition definition, IConfiguration settings)
     {
         var asked = new StartingRenderer(definition.ChosenRenderer(settings) ?? _machineRenderer);
@@ -376,10 +437,19 @@ public partial class GameLoop : Node
         }
     }
 
+    /// <summary>The session ends with the loop: its player, if in no room, is freed with it.</summary>
+    /// <param name="what">Godot's number for what is happening to the node; only its being freed is acted on.</param>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationPredelete)
+            _session?.LetPlayerGo();
+    }
+
     /// <summary>
     /// The process boundary. Godot would log an escaping exception and carry on with half an update done, so the error
     /// is printed in full and the program ends with a failing exit code.
     /// </summary>
+    /// <param name="exception">What was thrown, with whatever caused it.</param>
     private void Fail(Exception exception)
     {
         // Through Godot's own printing, so that it reaches the log file as well as standard error: an exported game has

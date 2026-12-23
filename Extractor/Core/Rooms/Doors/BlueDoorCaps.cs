@@ -32,10 +32,12 @@ internal static partial class BlueDoorCaps
         new RoomObjectDrawFamily<Draw>("blue-door", cap => cap.Blocks);
 
     /// <summary>The closed cap drawn solid facing <paramref name="orientation"/>, which shows the closed cap's picture.</summary>
+    /// <param name="orientation">The way the cap faces.</param>
     internal static RoomObjectDraw ClosedSolid(ColoredDoorOrientation orientation) =>
         Family.Of(new Draw(orientation, DoorCapLook.ClosedSolid));
 
     /// <summary>The draw whose extracted picture <paramref name="request"/> shows: the closed cap drawn solid shows the closed cap's.</summary>
+    /// <param name="request">Any room object's draw; all but the solid closed cap are answered as they are.</param>
     internal static RoomObjectDraw VisualSource(RoomObjectDraw request) =>
         request is RoomObjectFrameDraw<Draw> { Frame: { Look: DoorCapLook.ClosedSolid } solid }
             ? Family.Of(solid with { Look = DoorCapLook.Closed })

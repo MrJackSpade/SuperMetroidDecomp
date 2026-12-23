@@ -45,24 +45,58 @@ public partial class CeresDestruction : Cinematic
     /// <summary>The entry point she arrives at there.</summary>
     public string LandingEntry { get; set; } = "";
 
+    /// <summary>The parts of the scene, in order.</summary>
     private enum Phase
     {
+        /// <summary>Nothing is set up yet, and the screen is black.</summary>
         Opening,
+
+        /// <summary>The station is set up behind the black, until its music has come.</summary>
         WaitingForMusic,
+
+        /// <summary>The screen fades in on the station, which drifts and draws away.</summary>
         FadingInAndDrifting,
+
+        /// <summary>The station drifts on as blasts break out over it, until the great blast.</summary>
         ApproachingExplosion,
+
+        /// <summary>The great blast has gone off, and the view turns as the gunship comes near out of it.</summary>
         FlyingAwayFromExplosion,
+
+        /// <summary>The last of the blast is watched.</summary>
         HoldingAfterExplosion,
+
+        /// <summary>The screen fades out on it; the scene ends here where nothing follows on Zebes.</summary>
         FadingOutCeres,
+
+        /// <summary>The picture of Zebes is set up behind the black.</summary>
         SettingUpZebes,
+
+        /// <summary>The screen fades in on Zebes, still in coarse blocks.</summary>
         FadingInZebes,
+
+        /// <summary>The blocks get finer until Zebes is clear.</summary>
         ClearingZebes,
+
+        /// <summary>The planet's name comes up and goes.</summary>
         ShowingTitle,
+
+        /// <summary>The gunship shrinks away toward the planet.</summary>
         FlyingTowardZebes,
+
+        /// <summary>The gunship turns as it goes.</summary>
         TurningTowardZebes,
+
+        /// <summary>The gunship goes down into the planet, until it is too small to be seen.</summary>
         ClosingInOnZebes,
+
+        /// <summary>The planet and its stars are left alone for a while.</summary>
         HoldingCloseToZebes,
+
+        /// <summary>The planet and its stars slide up off the screen.</summary>
         SlidingAway,
+
+        /// <summary>The scene is over.</summary>
         Finished,
     }
 
@@ -99,37 +133,91 @@ public partial class CeresDestruction : Cinematic
     /// <summary>The last, larger blasts.</summary>
     private static readonly (int X, int Y, int Delay)[] LastBlasts = [(8, -4, 1), (12, 8, 4), (-8, -10, 8), (-12, 12, 16)];
 
+    /// <summary>What drifts by about the station: the asteroids and the vortex.</summary>
     private readonly List<CinematicSprite> _spaceThings = [];
 
     /// <summary>The stars beyond the standard screen's sides while the station is seen; none before or after.</summary>
     private SpaceBeyond? _spaceBeyond;
+
+    /// <summary>The blasts over the station still playing.</summary>
     private readonly List<CinematicSprite> _blasts = [];
+
+    /// <summary>The planet and its stars: how much speed each gains an update as they slide away, and which is the last, whose going ends the scene.</summary>
     private readonly List<(CinematicSprite Sprite, Pixels Gain, bool Last)> _sliders = [];
+
+    /// <summary>How fast each of those slides up; one not in it has yet to move.</summary>
     private readonly Dictionary<CinematicSprite, Pixels> _slideSpeeds = [];
+
+    /// <summary>The planet's name; null before it comes up and once it has played.</summary>
     private CinematicSprite? _title;
+
+    /// <summary>The planet's second name, in the languages that show one; null otherwise.</summary>
     private CinematicSprite? _secondTitle;
+
+    /// <summary>The timelines of what it shows, by the names its data gives them.</summary>
     private TimelineSet _timelines = TimelineSet.None;
+
+    /// <summary>What its data file gives it; null until it begins.</summary>
     private CeresDestructionData? _data;
+
+    /// <summary>The part of the scene it is in.</summary>
     private Phase _phase;
+
+    /// <summary>How many more updates that part lasts, where it has a length.</summary>
     private int _wait;
+
+    /// <summary>How many updates have passed since the station was set up, by which Zebes comes clear.</summary>
     private int _counter;
+
+    /// <summary>The corner of the view on the floor, across and down, in pixels.</summary>
     private double _scrollX = -44, _scrollY = -112;
+
+    /// <summary>How far off the floor is seen: how many 256ths of a pixel of it each pixel of the screen shows, so that less is nearer.</summary>
     private int _size = 256;
+
+    /// <summary>How far the floor is turned, in 256ths of a turn.</summary>
     private int _angle;
+
+    /// <summary>Whether the floor is the approach's, drawn over the sprites and turned about its own point.</summary>
     private bool _floorOverSprites;
+
+    /// <summary>How wide the blocks are that Zebes is shown in, in pixels: one for clear.</summary>
     private int _blockWidth = 1;
+
+    /// <summary>How many updates the station has been seen for, which the blasts come by.</summary>
     private int _spawnerUpdates;
+
+    /// <summary>How many updates the fade of the planet's name has gone on for; at its length none runs.</summary>
     private int _titleFade = TitleFadeUpdates;
+
+    /// <summary>Whether that fade brings the name in, or takes it away.</summary>
     private bool _titleFadesIn;
+
     /// <summary>How many updates the great blast has shown itself on; none while there is no blast.</summary>
     private int _blastUpdate;
+
+    /// <summary>Whether the great blast's glow is under way.</summary>
     private bool _blasting;
+
+    /// <summary>What the sounds do as this update closes: nothing on one that finishes a wait of the opening's.</summary>
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
 
+    /// <summary>The floor that turns and draws near or away: the station, its blast, and then the gunship; null until it begins.</summary>
     private TurningFloor? _floor;
+
+    /// <summary>What holds every sprite of the scene; null until it begins.</summary>
     private Node2D? _sprites;
+
+    /// <summary>
+    /// The picture of Zebes that comes clear out of blocks, its stars those shown once it is clear and its planet a drawing of
+    /// its own (#5565); null until it begins.
+    /// </summary>
     private MosaicPicture? _zebes;
+
+    /// <summary>The oval the great blast adds its colour in, a pixel wide each way before it is scaled; null until it begins.</summary>
     private Polygon2D? _blastGlow;
+
+    /// <summary>The fade of the whole screen; null until it begins.</summary>
     private ScreenFade? _fade;
 
     /// <inheritdoc/>
@@ -232,6 +320,7 @@ public partial class CeresDestruction : Cinematic
     /// <summary>The flicker of the gunship's engine, from the planet's setup; seen once the approach's floor is shown.</summary>
     private ColourSteps? _engineFlicker;
 
+    /// <summary>Sets the station up behind the black: its floor, its lights, what drifts about it, and its music, which is asked for.</summary>
     private void SetUpStation()
     {
         ShowFloorPicture(Data().StationFloor);
@@ -256,6 +345,7 @@ public partial class CeresDestruction : Cinematic
         (_phase, _spawnerUpdates) = (Phase.WaitingForMusic, 0);
     }
 
+    /// <summary>Moves the part of the scene it is in on by one update, the great blast's glow first.</summary>
     private void StepPhase()
     {
         StepBlastGlow();
@@ -452,6 +542,11 @@ public partial class CeresDestruction : Cinematic
         }
     }
 
+    /// <summary>Sets a blast off over the station, to be carried off with the drift of the view.</summary>
+    /// <param name="timeline">The name of its timeline.</param>
+    /// <param name="x">How far right of the station's middle it is, in pixels.</param>
+    /// <param name="y">How far below the station's middle it is, in pixels.</param>
+    /// <param name="delay">The update it goes off on, this one counted as the first.</param>
     private void SpawnBlast(string timeline, int x, int y, int delay)
     {
         var at = PixelPosition.FromWhole(
@@ -498,6 +593,7 @@ public partial class CeresDestruction : Cinematic
         glow.Color = new Color(((colour >> 16) & 255) / 255f, ((colour >> 8) & 255) / 255f, (colour & 255) / 255f);
     }
 
+    /// <summary>Clears the station and all about it away behind the black, and puts the picture of Zebes up in coarse blocks, to fade in.</summary>
     private void SetUpZebes()
     {
         foreach (CinematicSprite sprite in _spaceThings.Concat(_blasts))
@@ -566,6 +662,7 @@ public partial class CeresDestruction : Cinematic
     }
 
     /// <summary>Plays one update of what is seen round Zebes.</summary>
+    /// <param name="sliding">Whether the planet and its stars slide up off the screen, or stand still.</param>
     private void StepZebes(bool sliding)
     {
         if (_title is { } title)
@@ -625,6 +722,8 @@ public partial class CeresDestruction : Cinematic
         }
     }
 
+    /// <summary>Acts on a cue of the planet's name: its fades, the second name, and the gunship's coming in.</summary>
+    /// <param name="cue">The cue: "fade_in", "second_title", "fade_out" or "fly"; any other throws.</param>
     private void OnTitleCue(string cue)
     {
         switch (cue)
@@ -656,6 +755,12 @@ public partial class CeresDestruction : Cinematic
     }
 
     /// <summary>Puts up something the data names, at the place the data gives it.</summary>
+    /// <param name="into">The list it is kept in, to be stepped with; null for one its caller keeps.</param>
+    /// <param name="name">The name its data has both its timeline and its place under.</param>
+    /// <param name="drift">How far right it drifts each update.</param>
+    /// <param name="loops">Whether it comes round again, every 512 pixels across.</param>
+    /// <returns>The sprite, already among those drawn.</returns>
+    /// <exception cref="ContentException">The data gives no place of that name.</exception>
     private CinematicSprite Spawn(List<CinematicSprite>? into, string name, Pixels drift, bool loops)
     {
         PlaceData place = Data().Places.TryGetValue(name, out PlaceData? at) ? at : throw new ContentException(DataFile, $"gives no place \"{name}\".");
@@ -668,6 +773,8 @@ public partial class CeresDestruction : Cinematic
         return sprite;
     }
 
+    /// <summary>Shows the floor with another picture on it.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
     private void ShowFloorPicture(string picture)
     {
         TurningFloor floor = Floor();
@@ -687,15 +794,21 @@ public partial class CeresDestruction : Cinematic
             new Vector2((float)Math.Floor(_scrollX), (float)Math.Floor(_scrollY)));
     }
 
+    /// <summary>What its data file gives it, once it has begun.</summary>
     private CeresDestructionData Data() => _data ?? throw NotEntered();
 
+    /// <summary>The fade of the whole screen, once it has begun.</summary>
     private ScreenFade Fade() => _fade ?? throw NotEntered();
 
+    /// <summary>The floor that turns, once it has begun.</summary>
     private TurningFloor Floor() => _floor ?? throw NotEntered();
 
+    /// <summary>What holds the sprites, once it has begun.</summary>
     private Node2D Sprites() => _sprites ?? throw NotEntered();
 
+    /// <summary>The great blast's oval, once it has begun.</summary>
     private Polygon2D Glow() => _blastGlow ?? throw NotEntered();
 
+    /// <summary>The error of asking for any of these before it has begun.</summary>
     private static InvalidOperationException NotEntered() => new("The destruction of Ceres has not begun.");
 }

@@ -36,6 +36,7 @@ public sealed partial class RoomSkyTilemaps
     }
 
     /// <summary>The rows the land or ocean sky shows from these pages (#1347).</summary>
+    /// <param name="sky">The land sky or the ocean's.</param>
     public SkyTilemap Tilemap(ScrollingSky sky) => sky switch
     {
         ScrollingSky.Land => land ??= new SkyTilemap(pages, sky),

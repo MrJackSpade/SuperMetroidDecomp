@@ -24,6 +24,7 @@ internal readonly partial record struct ShadeSwap(int From, int Region, int To)
 /// </summary>
 internal sealed partial class EngineSheets
 {
+    /// <summary>What <see cref="RegionsDrawn"/> has found for each sheet asked about so far, by its family and name.</summary>
     private readonly ConcurrentDictionary<(string Family, string Sheet), Lazy<Dictionary<int, SortedSet<int>>>> _regionsDrawn = new();
 
     /// <summary>
@@ -32,6 +33,10 @@ internal sealed partial class EngineSheets
     /// Black is left out: a shade that darkens leaves it as it is, and it shows as nothing either way.
     /// </summary>
     /// <exception cref="InvalidDataException">The assets have no such sheet or shade.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
+    /// <param name="shade">The shade's name, or several joined by plus signs, laid one over another.</param>
+    /// <returns>Each colour as red, green and blue in one number, in the order of those numbers.</returns>
     internal IReadOnlyList<(int Colour, int Region)> ShadeKeeps(string family, string sheet, string shade)
     {
         ConvertedSheetDocument document = Document(family, sheet);
@@ -67,6 +72,9 @@ internal sealed partial class EngineSheets
     /// The assets have no such sheet; a frame of <paramref name="shownAs"/> is not in <paramref name="sheet"/>
     /// or is of another shape there; or one colour of <paramref name="sheet"/> is two colours of the other.
     /// </exception>
+    /// <param name="family">The family both sheets are of, by the name of its folder.</param>
+    /// <param name="sheet">The sheet whose pictures are drawn.</param>
+    /// <param name="shownAs">The sheet they are to look like.</param>
     internal IReadOnlyList<ShadeSwap> SwapsBetween(string family, string sheet, string shownAs)
     {
         var shown = new SortedDictionary<int, int>();
@@ -103,6 +111,10 @@ internal sealed partial class EngineSheets
     /// others says every colour it sets, those it sets as they are pictured too, or what lies under it shows through.
     /// </summary>
     /// <exception cref="InvalidDataException">The assets have no such sheet or shade.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
+    /// <param name="shade">The shade's name, or several joined by plus signs, laid one over another.</param>
+    /// <param name="keepsUnchanged">Whether a colour the shade sets to what it is already is given as a swap for itself.</param>
     internal IReadOnlyList<ShadeSwap> ShadeSwaps(string family, string sheet, string shade, bool keepsUnchanged = false)
     {
         ConvertedSheetDocument document = Document(family, sheet);
@@ -134,6 +146,9 @@ internal sealed partial class EngineSheets
     /// <paramref name="region"/> of a sheet of <paramref name="family"/> lies in (<see cref="BossBodyRegions"/>).
     /// </summary>
     /// <exception cref="InvalidDataException">The sheet's region lies past those such a picture tells apart.</exception>
+    /// <param name="family">The sheet's family: the bosses' bodies, or any other for sprites.</param>
+    /// <param name="sheet">The sheet's name, for the error.</param>
+    /// <param name="region">The region as the sheet numbers it, from 0.</param>
     private static int LaidTogetherRegion(string family, string sheet, int region)
     {
         bool body = family == AssetFamilyNames.BossBodySheetDirectoryName;
@@ -200,6 +215,8 @@ internal sealed partial class EngineSheets
     /// The swaps of the colours changed, each with what it is shown as in each region that changes it: one swap that
     /// holds everywhere for a colour shown alike in every region drawing it, a swap for each region for any other.
     /// </summary>
+    /// <param name="changed">For each colour changed, the colour it is shown as by the region that changes it.</param>
+    /// <param name="drawn">For each colour the pictures draw, every region they draw it in.</param>
     private static List<ShadeSwap> Swaps(SortedDictionary<int, SortedDictionary<int, int>> changed, Dictionary<int, SortedSet<int>> drawn)
     {
         var swaps = new List<ShadeSwap>();
@@ -224,6 +241,8 @@ internal sealed partial class EngineSheets
     /// has no such colour of its own. A room's block sheet has one.
     /// </summary>
     /// <exception cref="InvalidDataException">The assets have no such sheet, or names the colour otherwise than as #rrggbb.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
     internal string? BackdropOf(string family, string sheet)
     {
         if (Document(family, sheet).Backdrop is not { } backdrop)
@@ -236,6 +255,8 @@ internal sealed partial class EngineSheets
 
     /// <summary>Whether a sheet tells any of its pixels apart by region: some pixel lies in a region other than the first.</summary>
     /// <exception cref="InvalidDataException">The assets have no such sheet.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
     internal bool HasRegions(string family, string sheet) =>
         RegionsDrawn(family, sheet, Document(family, sheet)).Values.Any(regions => regions.Max > 0);
 
@@ -244,6 +265,11 @@ internal sealed partial class EngineSheets
     /// the sheet has no such frame or the frame shows nothing.
     /// </summary>
     /// <exception cref="InvalidDataException">The family has no such sheet, or the frame is of another size.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
+    /// <param name="frame">The frame's name on it.</param>
+    /// <param name="width">The width the frame must have, in pixels.</param>
+    /// <param name="height">The height it must have, in pixels.</param>
     internal int[]? FrameRegions(string family, string sheet, string frame, int width, int height)
     {
         ConvertedSheetDocument document = Document(family, sheet);
@@ -256,6 +282,9 @@ internal sealed partial class EngineSheets
 
     /// <summary>The region of each pixel of one frame of a sheet, row by row, whatever its size.</summary>
     /// <exception cref="InvalidDataException">The sheet has no such frame, or the frame shows nothing.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
+    /// <param name="frame">The frame's name on it.</param>
     internal int[] FrameRegions(string family, string sheet, string frame)
     {
         ConvertedSheetDocument document = Document(family, sheet);
@@ -265,10 +294,15 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>The regions each colour of a sheet is drawn in, over all of the sheet's pictures.</summary>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
+    /// <param name="document">The sheet itself, read only the first time that sheet is asked about.</param>
+    /// <returns>The regions by the colour, red, green and blue in one number.</returns>
     private Dictionary<int, SortedSet<int>> RegionsDrawn(string family, string sheet, ConvertedSheetDocument document) =>
         _regionsDrawn.GetOrAdd((family, sheet), _ => new Lazy<Dictionary<int, SortedSet<int>>>(() => FindRegionsDrawn(document))).Value;
 
     /// <summary>The regions each colour of a sheet is drawn in (<see cref="RegionsDrawn"/>), found.</summary>
+    /// <param name="document">The sheet, whose every picture is gone through.</param>
     private static Dictionary<int, SortedSet<int>> FindRegionsDrawn(ConvertedSheetDocument document)
     {
         var drawn = new Dictionary<int, SortedSet<int>>();

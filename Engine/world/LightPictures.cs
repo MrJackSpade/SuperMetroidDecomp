@@ -9,8 +9,13 @@ namespace Engine.World;
 /// </summary>
 public static class LightPictures
 {
+    /// <summary>The round glow, once it has been asked for (<see cref="Round"/>).</summary>
     private static ImageTexture? _round;
+
+    /// <summary>The cones made so far, by how many degrees wide each is (<see cref="Cone"/>).</summary>
     private static readonly Dictionary<float, FittedPicture> Cones = [];
+
+    /// <summary>The wedges made so far, by how many degrees wide each is (<see cref="Wedge"/>).</summary>
     private static readonly Dictionary<float, FittedPicture> Wedges = [];
 
     /// <summary>A round glow 256 pixels across, brightest at its middle.</summary>
@@ -20,12 +25,30 @@ public static class LightPictures
         return Falloff(apart);
     }));
 
+    /// <summary>The flat glow, once it has been asked for (<see cref="Flat"/>).</summary>
+    private static ImageTexture? _flat;
+
+    /// <summary>How far out from its middle, of the way to its edge, a flat glow (<see cref="Flat"/>) is full.</summary>
+    private const float FlatTo = 0.85f;
+
+    /// <summary>
+    /// A flat glow 256 pixels across: full from its middle out to <see cref="FlatTo"/> of the way to its edge and gone by its
+    /// edge, so that it lights all it covers alike, not fading from its middle; a light stretched one way casts it as a flat
+    /// oval (<see cref="Engine.Looks.LookLights"/>, as #5267's power bomb's light was).
+    /// </summary>
+    public static ImageTexture Flat => _flat ??= ImageTexture.CreateFromImage(Draw(256, 256, (x, y) =>
+    {
+        float apart = new Vector2(x - 127.5f, y - 127.5f).Length() / 128f;
+        return (1 - apart) / (1 - FlatTo);
+    }));
+
     /// <summary>
     /// A cone 256 pixels long thrown rightward from its point, <paramref name="across"/> degrees wide, brightest along
     /// its middle and near its point, drawn whole (<see cref="DrawCone"/>) and fitted to what of it is lit: a light
     /// casting it stands where the cone starts, and casts its shadows from there; a light turned turns it about its
     /// point. One is made for each width asked for, and kept.
     /// </summary>
+    /// <param name="across">How wide it is from side to side, in degrees.</param>
     public static FittedPicture Cone(float across)
     {
         if (!Cones.TryGetValue(across, out FittedPicture? cone))
@@ -39,6 +62,7 @@ public static class LightPictures
     /// drawn as one even wedge of light, as a searchlight's, drawn whole (<see cref="DrawWedge"/>) and fitted to what
     /// of it is lit, its point where a cone's is. One is made for each width asked for, and kept.
     /// </summary>
+    /// <param name="across">How wide it is from side to side, in degrees.</param>
     public static FittedPicture Wedge(float across)
     {
         if (!Wedges.TryGetValue(across, out FittedPicture? wedge))
@@ -53,10 +77,12 @@ public static class LightPictures
     public static readonly Vector2 Point = new(256, 256);
 
     /// <summary>A cone as <see cref="Cone"/> fits it, drawn whole in a picture 512 pixels square about its point.</summary>
+    /// <param name="across">How wide it is from side to side, in degrees.</param>
     public static Image DrawCone(float across) =>
         Draw(512, 512, (x, y) => ConeAt(x + 0.5f - Point.X, y + 0.5f - Point.Y, Mathf.DegToRad(across / 2)));
 
     /// <summary>A wedge as <see cref="Wedge"/> fits it, drawn whole in a picture 512 pixels square about its point.</summary>
+    /// <param name="across">How wide it is from side to side, in degrees.</param>
     public static Image DrawWedge(float across)
     {
         float half = Mathf.DegToRad(across / 2);
@@ -79,6 +105,8 @@ public static class LightPictures
     /// and casts its shadows over all of it (#4714). <paramref name="point"/> is where the light stands in the whole
     /// picture (<see cref="FittedPicture.HoldsPoint"/>).
     /// </summary>
+    /// <param name="whole">The picture as drawn, which is left as it is.</param>
+    /// <param name="point">Where the light stands in it, in its pixels; it need not lie within what is kept.</param>
     /// <exception cref="InvalidOperationException">The picture is not held as 8-bit colours with their alpha.</exception>
     public static FittedPicture? Fitted(Image whole, Vector2 point)
     {
@@ -112,6 +140,8 @@ public static class LightPictures
     /// A cone or a wedge drawn whole, fitted about its <see cref="Point"/>, which must lie within what is kept: a light
     /// casting one casts shadows, from where it stands out across its picture, and takes only what lies across that.
     /// </summary>
+    /// <param name="whole">The cone or wedge in its picture 512 pixels square.</param>
+    /// <param name="named">What an error calls it, as the start of a sentence.</param>
     /// <exception cref="InvalidOperationException">It lights nothing, or its point lies outside what of it is kept.</exception>
     private static FittedPicture AboutPoint(Image whole, string named)
     {
@@ -124,10 +154,13 @@ public static class LightPictures
     /// <summary>
     /// Hands <paramref name="light"/> <paramref name="picture"/> at <paramref name="scale"/>, placed so each of its
     /// pixels falls where it fell in the whole picture about the light's point: the light stays where it stands, and
-    /// its picture is moved by its <see cref="Light2D.Offset"/>, which Godot does not scale by the picture's
+    /// its picture is moved by its <see cref="PointLight2D.Offset"/>, which Godot does not scale by the picture's
     /// (<see cref="FittedPicture.MiddleFromPoint"/> × <paramref name="scale"/>). A light's place and height shape how it
     /// falls on rock (<see cref="TerrainLight"/>), so its picture is the one thing moved.
     /// </summary>
+    /// <param name="light">The light, whose texture, texture's scale and offset are set and nothing else.</param>
+    /// <param name="picture">The picture it casts from now on.</param>
+    /// <param name="scale">How many of the light's pixels one of the picture's spans.</param>
     public static void Cast(PointLight2D light, FittedPicture picture, float scale)
     {
         ArgumentNullException.ThrowIfNull(light);
@@ -138,6 +171,9 @@ public static class LightPictures
     }
 
     /// <summary>A cone's strength at a place ahead of its point and across from its middle line, for a cone <paramref name="half"/> to each side.</summary>
+    /// <param name="ahead">How far ahead of the point the place is, in pixels; nothing lies behind it.</param>
+    /// <param name="aside">How far to one side of the middle line it is, in pixels, either way.</param>
+    /// <param name="half">Half the cone's width, in radians.</param>
     private static float ConeAt(float ahead, float aside, float half)
     {
         if (ahead <= 0)
@@ -148,8 +184,14 @@ public static class LightPictures
     }
 
     /// <summary>A strength from one at nothing apart to none at one apart, smooth at both ends.</summary>
+    /// <param name="apart">How far from the brightest place it is, as a share of the way to the edge, never below zero.</param>
     private static float Falloff(float apart) => apart >= 1 ? 0 : (1 - apart) * (1 - apart) * (1 + 2 * apart) * (1 - apart * 0.25f);
 
+    /// <summary>Draws a light's picture in white, each pixel's colours and alpha all its strength there.</summary>
+    /// <param name="width">How wide it is, in pixels.</param>
+    /// <param name="height">How tall it is, in pixels.</param>
+    /// <param name="strength">Gives the strength at a pixel, across and down from the top left; what lies outside 0 to 1 is taken as the nearer of the two.</param>
+    /// <returns>The picture, held as 8-bit colours with their alpha.</returns>
     private static Image Draw(int width, int height, Func<int, int, float> strength)
     {
         var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
@@ -173,6 +215,10 @@ public static class LightPictures
 /// </summary>
 public sealed class FittedPicture
 {
+    /// <summary>What was cut from a whole picture, made into a texture for a light.</summary>
+    /// <param name="picture">The pixels kept.</param>
+    /// <param name="within">Where in the whole picture they were cut from, in its pixels.</param>
+    /// <param name="point">Where the light stands in the whole picture, in its pixels.</param>
     public FittedPicture(Image picture, Rect2I within, Vector2 point)
     {
         Picture = picture;

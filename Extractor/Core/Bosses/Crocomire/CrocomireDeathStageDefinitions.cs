@@ -58,6 +58,7 @@ internal static partial class CrocomireDeathStageDefinitions
     ];
 
     /// <summary>One hop in the acid showing <paramref name="body"/> (#2557): a pause submerged, a rise and a sink.</summary>
+    /// <param name="body">What is left of him: whole, or a melt image.</param>
     private static CrocomireDeathStage[] Hop(CrocomireBodyInAcid body) =>
         [new CrocomireDeathStage.SubmergedPause(body), new CrocomireDeathStage.Rise(body), new CrocomireDeathStage.Sink(body)];
 }

@@ -42,8 +42,44 @@ public sealed class ConfigurationChecks
         public IReadOnlyDictionary<string, string> Places { get; init; } = new Dictionary<string, string>();
     }
 
+    /// <summary>A group every game has, which a game's own is made from.</summary>
+    public record Shared
+    {
+        /// <summary>A whole number, none by default.</summary>
+        public int Number { get; init; }
+    }
+
+    /// <summary>A game's group, made from <see cref="Shared"/>: its settings, and one of its own.</summary>
+    public sealed record Own : Shared
+    {
+        /// <summary>The game's own setting, off by default.</summary>
+        public bool Flag { get; init; }
+    }
+
+    /// <summary>A configuration over some values, none of them kept by a former name.</summary>
+    /// <param name="values">The values by their paths, which it reads and writes in place.</param>
     private static ConfigurationRoot Root(Dictionary<string, string> values) => new(values, static (key, value) => (key, value));
 
+    /// <summary>A group made from another is its section: each is read from it and writes its own changes to it, and one written is seen by the other.</summary>
+    [Check]
+    public void AGroupMadeFromAnotherIsKeptInItsSection()
+    {
+        var values = new Dictionary<string, string> { ["Shared:Number"] = "7", ["Shared:Flag"] = "true" };
+        ConfigurationRoot root = Root(values);
+        Expect.Equal(7, root.Get<Shared>().Number);
+        Own own = root.Get<Own>();
+        Expect.Equal(7, own.Number);
+        Expect.True(own.Flag, "the game's own setting is read from the same section");
+
+        root.Update<Shared>(group => group with { Number = 9 });
+        Expect.Equal(9, root.Get<Own>().Number);
+        root.Update<Own>(group => group with { Flag = false });
+        Expect.Equal("9", values["Shared:Number"]);
+        Expect.Equal("false", values["Shared:Flag"]);
+        Expect.False(values.Keys.Any(key => key.StartsWith("Own:", StringComparison.Ordinal)), "nothing is kept under the game's record's own name");
+    }
+
+    /// <summary>A group has the values of its own section, each as its kind, and its own defaults for the rest; another section's are not its.</summary>
     [Check]
     public void AGroupIsItsSectionWithEachSettingsDefaultWhereNoneIsHeld()
     {
@@ -56,6 +92,7 @@ public sealed class ConfigurationChecks
         Expect.Equal(9, Root(new() { ["Other:Number"] = "9" }).GetValue("Other:Number", 0));
     }
 
+    /// <summary>Two settings changed write two values and no default, and one taken out of a group's dictionary is taken out of the values.</summary>
     [Check]
     public void AGroupIsWrittenWithOnlyWhatItChanges()
     {
@@ -70,6 +107,7 @@ public sealed class ConfigurationChecks
         Expect.False(values.ContainsKey("Sample:Places:x"), "a value taken from a dictionary is taken from the configuration");
     }
 
+    /// <summary>A flag, a number and a choice given as some other word are each an error that names the setting, and not its default.</summary>
     [Check]
     public void AValueThatCannotBeReadSaysSo()
     {
@@ -89,6 +127,7 @@ public sealed class ConfigurationChecks
         }
     }
 
+    /// <summary>A group read twice is the one object, and is read anew once a value of it is set.</summary>
     [Check]
     public void AGroupReadIsKeptUntilAValueIsSet()
     {
@@ -99,6 +138,7 @@ public sealed class ConfigurationChecks
         Expect.Equal(4, configuration.Get<Sample>().Number);
     }
 
+    /// <summary>A value under a former name is its setting's now, one of a setting there is no more is dropped, and neither name is left among the values.</summary>
     [Check]
     public void AValueKeptByAFormerNameIsMovedOnce()
     {
@@ -114,6 +154,7 @@ public sealed class ConfigurationChecks
         Expect.False(values.ContainsKey("old") || values.ContainsKey("gone"), "the former names are gone");
     }
 
+    /// <summary>A setting changed after a save was made is as changed when the game begins again and when that save is loaded.</summary>
     [Check]
     public void NeitherBeginningAGameNorLoadingASaveChangesTheConfiguration()
     {
@@ -130,6 +171,7 @@ public sealed class ConfigurationChecks
         session.Player.Free();
     }
 
+    /// <summary>A setting changed is read back from the options' file once the options are saved.</summary>
     [Check]
     public void TheConfigurationIsKeptInTheOptionsFile()
     {

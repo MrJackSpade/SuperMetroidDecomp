@@ -9,20 +9,19 @@ public static class RoomKinds
     /// <summary>Every one of them.</summary>
     public static IReadOnlyList<PlacedKind> All { get; } =
     [
-        Of<Effects.BoilingLiquid>(),
-        Of<Effects.DrippingWater>(),
-        Of<Effects.FallingSpores>(),
+        .. Engine.World.Effects.SurroundingKinds.All,
         Of<Effects.FirefleaDarkness>(),
-        Of<Effects.HeatGlow>(),
-        Of<Effects.HeatShimmer>(),
-        Of<Effects.ParticleRain>(),
-        Of<Effects.RealFog>(),
-        Of<Effects.RealWater>(),
+        Of<Rooms.Display.ScreenClosedToDisplay>(),
+        Of<Rooms.Display.ScreenShownFromTop>(),
+        Of<Rooms.Display.ScreenShownToDisplay>(),
+        Of<Rooms.Display.TilesBeside>(),
+        Of<Rooms.Display.WideDisplay>(),
         Of<Rooms.EscapeRoom>(),
         Of<Rooms.LavaBubbling>(),
         Of<Rooms.OpenedDoorway>(),
         Of<Rooms.RisingLiquidQuake>(),
-        Of<Rooms.RoomWatch>(),
+        Of<Rooms.RoomHeat>(),
+        Of<Rooms.RoomLiquid>(),
         Of<Rooms.TypedWarning>(),
         Of<Rooms.WidenedDoorway>(),
         Of<Rooms.Brinstar.DachoraShaftCamera>(),
@@ -39,6 +38,9 @@ public static class RoomKinds
         Of<Rooms.Crateria.TourianStatueHall>(),
         Of<Rooms.Crateria.ZebesDeparture>(),
         Of<Door>() with { Exit = Door.Authored },
+        Of<Rooms.StandardDoor>(),
+        Of<Rooms.DoorCap>(),
+        Of<Rooms.CeresDoor>(),
         Of<Rooms.ShaktoolPath>(),
         Of<Rooms.Maridia.TubeRide>(),
         Of<Rooms.Norfair.CrocomireRoomShaking>(),
@@ -49,10 +51,27 @@ public static class RoomKinds
     /// <summary>The scenes whose root is an item (<see cref="Engine.World.Objects.Item"/>).</summary>
     public static IReadOnlySet<string> ItemScenes { get; } = new HashSet<string>(StringComparer.Ordinal) { "res://game/objects/item/item.tscn" };
 
+    /// <summary>The scenes whose root lays exits, entry points or barriers beside itself (<see cref="ILaysThings"/>), which a room's outline then has.</summary>
+    public static IReadOnlySet<string> LayingScenes { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "res://game/objects/elevator/elevator.tscn",
+        "res://game/objects/gate/gate.tscn",
+        "res://game/objects/item/item.tscn",
+        "res://game/objects/station/save_station.tscn",
+    };
+
+    /// <summary>The kinds that lay exits, entry points or barriers beside themselves, as <see cref="LayingScenes"/> do, by the name a room's file gives each: the doors.</summary>
+    public static IReadOnlySet<string> LayingKinds { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        SnakeCase(nameof(Rooms.StandardDoor)),
+        SnakeCase(nameof(Rooms.CeresDoor)),
+    };
+
     /// <summary>The scenes whose root is a barrier (<see cref="Engine.World.Objects.Barrier"/>).</summary>
     public static IReadOnlySet<string> BarrierScenes { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "res://game/objects/ceres_door/ceres_door.tscn",
+        "res://game/objects/ceres_door/ceres_door_left.tscn",
         "res://game/objects/door_cap/door_cap.tscn",
         "res://game/objects/gate/gate.tscn",
         "res://game/objects/gate/gate_switch.tscn",

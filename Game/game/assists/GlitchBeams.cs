@@ -27,6 +27,8 @@ public static class GlitchBeams
     ];
 
     /// <summary>Whether the glitch beam of <paramref name="beams"/> is on: those beams switched on of the four, and no other.</summary>
+    /// <param name="inventory">What Samus carries, whose beams are asked for as they are switched now, a glitch beam's hold on them counted.</param>
+    /// <param name="beams">The names of the glitch beam's beams, as <see cref="All"/> gives them.</param>
     public static bool IsOn(Inventory inventory, string[] beams)
     {
         ArgumentNullException.ThrowIfNull(inventory);
@@ -38,6 +40,9 @@ public static class GlitchBeams
     /// her own switches, which takes the place of whichever glitch beam was on; or off, letting her own switches of them
     /// be what is on again.
     /// </summary>
+    /// <param name="inventory">What Samus carries, whose switches are held.</param>
+    /// <param name="beams">The names of the glitch beam's beams, as <see cref="All"/> gives them; not read as it is switched off.</param>
+    /// <param name="on">Whether to switch it on, or to let every hold on her switches go.</param>
     public static void Switch(Inventory inventory, string[] beams, bool on)
     {
         ArgumentNullException.ThrowIfNull(inventory);

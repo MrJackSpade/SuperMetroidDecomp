@@ -99,14 +99,19 @@ internal static partial class BeetomAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Crawling, hopping or draining Samus, facing one way; a stride or a red pulse only follows another.</param>
     internal static Animation<BeetomSegment> StartingWith(BeetomSegment segment) => StartingAt[segment];
 
     /// <summary>A still picture (#2275): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The tucked legs a hop ends on; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, BeetomCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, BeetomCue>.HeldFrame(frame);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its legs, or its gem's glow while latched on, at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, BeetomCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, BeetomCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">Whether the Beetom goes on being processed off screen from here.</param>
     private static AnimationBeat<EnemyFrameId, BeetomCue> Cue(BeetomCue cue) => new AnimationBeat<EnemyFrameId, BeetomCue>.Event(cue);
 }

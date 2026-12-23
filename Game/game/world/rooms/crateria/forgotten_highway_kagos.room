@@ -16,24 +16,14 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/forgotten_highway_kagos_in_upper_crateria.json"
   },
-  "ToCrabMaze": {
-   "kind": "door",
-   "at": [96, 1008],
-   "travel": "down",
-   "samus_step": 1.75,
-   "size": [64, 16],
-   "leads_to_room": "rooms/crateria/crab_maze.room",
-   "leads_to_exit": "ToForgottenHighwayKagos",
-   "arrival_offset": [32, -24]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToEastOcean"
   },
-  "ToEastOcean": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/east_ocean.room",
-   "leads_to_exit": "ToForgottenHighwayKagos",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_up.json",
+   "at": [96, 976]
   },
   "Kago": {
    "definition": "enemies/kago.json",
@@ -45,15 +35,30 @@
    "at": [168, 512],
    "hit_count": 10
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToEastOcean"
+  "DoorToEastOcean": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToEastOcean",
+   "leads_to_room": "rooms/crateria/east_ocean.room",
+   "leads_to_exit": "ToForgottenHighwayKagos",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_up.json",
-   "at": [96, 976],
-   "closes_behind_entry": "ToCrabMaze"
+  "DoorToCrabMaze": {
+   "kind": "standard_door",
+   "at": [96, 1008],
+   "facing": "up",
+   "way_out": "ToCrabMaze",
+   "leads_to_room": "rooms/crateria/crab_maze.room",
+   "leads_to_exit": "ToForgottenHighwayKagos",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

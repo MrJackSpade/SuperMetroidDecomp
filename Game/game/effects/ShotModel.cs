@@ -1,3 +1,4 @@
+using Engine.World.Effects;
 using Engine.Core;
 using Godot;
 
@@ -28,19 +29,44 @@ public static class ShotModel
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName AxisUniform = "axis";
+
+    /// <summary>The uniform of the picture's colours, spread into its empty pixels, which a form is coloured from.</summary>
     private static readonly StringName ColoursUniform = "colours";
+
+    /// <summary>The uniform of the colour of an energy bar's inner tube.</summary>
     private static readonly StringName CoreUniform = "core";
+
+    /// <summary>The uniform of the colour of the bolt over an energy bar's face.</summary>
     private static readonly StringName EnergyUniform = "energy";
+
+    /// <summary>The uniform of an energy bar's inner tube's radius, as a share of the outer's.</summary>
     private static readonly StringName InnerUniform = "inner";
+
+    /// <summary>The uniform of the middle of an energy bar, in the form's own place.</summary>
     private static readonly StringName OriginUniform = "origin";
+
+    /// <summary>The uniform of how long one zig and zag of an energy bar's bolt is, in pixels.</summary>
     private static readonly StringName PeriodUniform = "period";
+
+    /// <summary>The uniform of an energy bar's colour at its edges.</summary>
     private static readonly StringName RimUniform = "rim";
+
+    /// <summary>The uniform of how rough a form is about its outside: 1 in full, nothing for smooth.</summary>
     private static readonly StringName RoughUniform = "rough";
+
+    /// <summary>The uniform of the colour an energy bar's outer tube glows in.</summary>
     private static readonly StringName ShellUniform = "shell";
+
+    /// <summary>The uniform of the way across an energy bar.</summary>
     private static readonly StringName SideUniform = "side";
+
+    /// <summary>The uniform of how large the picture is, in its pixels.</summary>
     private static readonly StringName SizeUniform = "size";
+
+    /// <summary>The uniform of how wide an energy bar's bolt is, as a share of the tube's radius.</summary>
     private static readonly StringName WidthUniform = "width";
 
+    /// <summary>The shader of every form but an energy bar: the picture's colours laid on from the front, shaded as round, its outside rough.</summary>
     private const string Code = """
         shader_type spatial;
         render_mode unshaded, cull_disabled;
@@ -140,7 +166,7 @@ public static class ShotModel
             colour = mix(colour, core.rgb, 0.85 * through);
             // A zigzag a period long, from one side of the face to the other and back, crawling along the tube: a hot
             // line in a softer glow.
-            float zig = abs(fract(along / period + TIME * 2.0) * 2.0 - 1.0) * 2.0 - 1.0;
+            float zig = abs(fract(along / period + game_time * 2.0) * 2.0 - 1.0) * 2.0 - 1.0;
             float off = abs(across - zig * 0.75);
             float line = smoothstep(width, width * 0.3, off);
             float glow = smoothstep(width * 3.0, 0.0, off) * 0.6;
@@ -149,16 +175,28 @@ public static class ShotModel
         }
         """;
 
+    /// <summary>The look of the forms coloured from the picture, compiled once.</summary>
     private static readonly Shader Look = KeptShaders.Of(Code);
+
+    /// <summary>The look of a bar of energy, compiled once.</summary>
     private static readonly Shader Bolt = KeptShaders.Of(BoltCode);
 
     /// <summary>A shot's form: its mesh, from the picture's middle with up as up, and the jets it trails.</summary>
+    /// <param name="Mesh">The mesh, a surface for each part with its look, a unit to a pixel of the picture.</param>
+    /// <param name="Jets">The jets, one for each piece that is propelled; none for a shot with no such piece.</param>
     public sealed record Form(ArrayMesh Mesh, IReadOnlyList<Jet> Jets);
 
     /// <summary>A jet of flame from a propelled shot's back: where, which way out, how wide, and its colours, hottest first.</summary>
+    /// <param name="At">Where it burns from, from the picture's middle with up as up, in pixels.</param>
+    /// <param name="Back">The way it burns, a unit long: away from the shot's nose.</param>
+    /// <param name="Radius">The radius of the shot's body, by which the spray's width and droplets are sized, in pixels.</param>
+    /// <param name="Hot">The colour a droplet begins in.</param>
+    /// <param name="Body">The colour it goes through first.</param>
+    /// <param name="Cool">The colour it cools to before it goes out.</param>
     public sealed record Jet(Vector2 At, Vector2 Back, float Radius, Color Hot, Color Body, Color Cool);
 
     /// <summary>The picture modelled.</summary>
+    /// <param name="picture">The picture, four bytes to a pixel and not compressed; any other throws.</param>
     public static Form Build(Image picture)
     {
         var pixels = new Pixels(picture);
@@ -176,6 +214,8 @@ public static class ShotModel
     }
 
     /// <summary>Gives <paramref name="body"/> the form: its mesh, and a burning jet for each of its jets in place of any before.</summary>
+    /// <param name="body">What shows the shot in the scene; one that has the form's mesh already is left as it is.</param>
+    /// <param name="form">The form made of the shot's picture; its mesh is shared with every shot of that picture.</param>
     public static void Dress(MeshInstance3D body, Form form)
     {
         if (body.Mesh == form.Mesh)
@@ -203,9 +243,13 @@ public static class ShotModel
         },
     };
 
+    /// <summary>How a droplet swells over its life.</summary>
     private static readonly Curve Swell = SwellCurve();
+
+    /// <summary>The colours each jet's droplets go through over their life, kept from the first time the jet burned.</summary>
     private static readonly Dictionary<Jet, Gradient> Ramps = [];
 
+    /// <summary>A droplet's size over its life: from rather more than half its own to half as large again.</summary>
     private static Curve SwellCurve()
     {
         var swell = new Curve();
@@ -219,6 +263,7 @@ public static class ShotModel
     /// hottest colour first, swelling a little as they cool and fade. It rides with the shot, so it keeps its shape
     /// however fast the shot flies.
     /// </summary>
+    /// <param name="jet">Where it burns from on the shot, which way, how wide and in what colours.</param>
     private static CpuParticles3D Burning(Jet jet)
     {
         if (!Ramps.TryGetValue(jet, out Gradient? colours))
@@ -247,13 +292,21 @@ public static class ShotModel
     /// </summary>
     private sealed class Pixels
     {
+        /// <summary>How many pixels across the picture is.</summary>
         public int Width { get; }
 
+        /// <summary>How many pixels down it is.</summary>
         public int Height { get; }
 
+        /// <summary>Each pixel's colour, row by row.</summary>
         private readonly Color[] _colours;
+
+        /// <summary>Whether each pixel is opaque, at least half, row by row.</summary>
         private readonly bool[] _opaque;
 
+        /// <summary>Reads a picture's pixels.</summary>
+        /// <param name="picture">The shot's picture, which is read once here and not kept.</param>
+        /// <exception cref="ArgumentException">The picture is compressed, or not four bytes to a pixel.</exception>
         public Pixels(Image picture)
         {
             if (picture.IsCompressed() || picture.GetFormat() != Image.Format.Rgba8)
@@ -270,10 +323,18 @@ public static class ShotModel
         }
 
         /// <summary>A byte's level, as Godot's own reading of a pixel works it.</summary>
+        /// <param name="value">A pixel's red, green, blue or alpha, 0 to 255.</param>
+        /// <returns>The level, 0 to 1.</returns>
         private static float Level(byte value) => (float)(value / 255.0);
 
+        /// <summary>The colour of a pixel, which must lie within the picture.</summary>
+        /// <param name="x">The pixel's column.</param>
+        /// <param name="y">Its row, counted down from the top.</param>
         public Color this[int x, int y] => _colours[y * Width + x];
 
+        /// <summary>Whether a pixel is opaque; one outside the picture is not.</summary>
+        /// <param name="x">The pixel's column.</param>
+        /// <param name="y">Its row, counted down from the top.</param>
         public bool Opaque(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && _opaque[y * Width + x];
     }
 
@@ -282,6 +343,8 @@ public static class ShotModel
     /// ring outward), so nothing at a form's edge is mixed with the empty black. The look enlarges it smoothly as it
     /// draws: enlarging it eight times over here held the frame 16 to 30 ms for each new picture (#4326).
     /// </summary>
+    /// <param name="picture">The picture's pixels.</param>
+    /// <returns>A picture as large, opaque all over; black where the picture has no opaque pixel at all.</returns>
     private static Image Smoothed(Pixels picture)
     {
         int width = picture.Width, height = picture.Height;
@@ -346,6 +409,8 @@ public static class ShotModel
     }
 
     /// <summary>The picture's opaque pixels, gathered into pieces that touch, corners included.</summary>
+    /// <param name="picture">The picture's pixels.</param>
+    /// <returns>Each piece's pixels, by column and row.</returns>
     private static IEnumerable<List<Vector2I>> PiecesOf(Pixels picture)
     {
         int width = picture.Width, height = picture.Height;
@@ -388,6 +453,7 @@ public static class ShotModel
     /// joined to the picture's edge. With an empty middle of more than a few pixels the piece is a ring and these are
     /// it; the rest lie inside it. Null when the piece has no such middle.
     /// </summary>
+    /// <param name="piece">The piece's pixels, by column and row.</param>
     private static HashSet<Vector2I>? RingOf(List<Vector2I> piece)
     {
         var inPiece = piece.ToHashSet();
@@ -417,13 +483,23 @@ public static class ShotModel
     }
 
     /// <summary>A pixel's middle, from the picture's middle with up as up.</summary>
+    /// <param name="picture">The picture, whose size alone is used.</param>
+    /// <param name="pixel">The pixel's column and row.</param>
     private static Vector2 Place(Image picture, Vector2I pixel) =>
         new(pixel.X + 0.5f - picture.GetWidth() / 2f, picture.GetHeight() / 2f - pixel.Y - 0.5f);
 
     /// <summary>How bright a colour looks to the eye.</summary>
+    /// <param name="colour">The colour, whose green counts most and whose alpha does not count.</param>
+    /// <returns>0 for black to 1 for white.</returns>
     private static float Brightness(Color colour) => 0.299f * colour.R + 0.587f * colour.G + 0.114f * colour.B;
 
     /// <summary>Gives one piece its form, by what its pixels make.</summary>
+    /// <param name="mesh">The mesh its form is added to.</param>
+    /// <param name="jets">The list its jet is added to, where it is propelled.</param>
+    /// <param name="picture">The picture it is a piece of.</param>
+    /// <param name="piece">The piece's pixels, by column and row.</param>
+    /// <param name="looks">The looks the forms are given.</param>
+    /// <param name="inside">Whether it lies inside a ring already modelled.</param>
     /// <remarks>A piece <paramref name="inside"/> a ring is part of the ring's shot, never propelled itself.</remarks>
     private static void Model(ArrayMesh mesh, List<Jet> jets, Image picture, List<Vector2I> piece, Looks looks, bool inside = false)
     {
@@ -518,6 +594,11 @@ public static class ShotModel
     }
 
     /// <summary>How steadily brightness climbs along <paramref name="way"/>: the correlation of the two, from -1 to 1.</summary>
+    /// <param name="pixels">The piece's pixels, from the picture's middle with up as up.</param>
+    /// <param name="colours">Each one's colour, in the same order.</param>
+    /// <param name="middle">The piece's middle.</param>
+    /// <param name="way">The way, a unit long.</param>
+    /// <returns>The correlation; 0 where the pixels are all as bright or all as far along.</returns>
     private static float Climb(List<Vector2> pixels, List<Color> colours, Vector2 middle, Vector2 way)
     {
         var along = pixels.Select(p => (p - middle).Dot(way)).ToList();
@@ -540,6 +621,14 @@ public static class ShotModel
     /// coloured from the picture. Its jet burns from a little inside its back, in the picture's own colours: its
     /// brightest, its most coloured and its darkest.
     /// </summary>
+    /// <param name="mesh">The mesh its body and nose are added to.</param>
+    /// <param name="jets">The list its jet is added to.</param>
+    /// <param name="pixels">The piece's pixels, from the picture's middle with up as up.</param>
+    /// <param name="colours">Each one's colour, in the same order.</param>
+    /// <param name="middle">The piece's middle.</param>
+    /// <param name="nose">The way its nose points, a unit long.</param>
+    /// <param name="halfway">The brightness halfway from its darkest pixel to its brightest.</param>
+    /// <param name="look">The look its body and nose are given.</param>
     private static void Bullet(ArrayMesh mesh, List<Jet> jets, List<Vector2> pixels, List<Color> colours, Vector2 middle, Vector2 nose,
         float halfway, Material look)
     {
@@ -565,6 +654,10 @@ public static class ShotModel
     /// How many pixels a bar's colours take to repeat along it, read along each of its lines: the longest of the lines'
     /// own repeats, when it is a few pixels (a zigzag); null when some line repeats less often or never.
     /// </summary>
+    /// <param name="picture">The picture the bar is a piece of.</param>
+    /// <param name="piece">The bar's pixels, by column and row.</param>
+    /// <param name="along">The way the bar lies, a unit long, with up as up.</param>
+    /// <param name="across">The way across it, not used.</param>
     private static int? RepeatOf(Image picture, List<Vector2I> piece, Vector2 along, Vector2 across)
     {
         // A step of one pixel along the bar's main way, in the picture's own pixels (down as down).
@@ -597,6 +690,16 @@ public static class ShotModel
     /// bolt, a lighter shade of its colour, zigzagging a zig and a zag for each repeat of the picture's colours along
     /// it, and crawling along it.
     /// </summary>
+    /// <param name="mesh">The mesh its tube is added to.</param>
+    /// <param name="picture">The picture the bar is a piece of, which its colours are taken from.</param>
+    /// <param name="piece">The bar's pixels, by column and row.</param>
+    /// <param name="middle">The bar's middle, from the picture's middle with up as up.</param>
+    /// <param name="along">The way it lies, a unit long.</param>
+    /// <param name="across">The way across it, a unit long.</param>
+    /// <param name="length">How long it is, in pixels.</param>
+    /// <param name="thickness">How thick it is, in pixels.</param>
+    /// <param name="period">How many pixels its colours take to repeat along it.</param>
+    /// <param name="rough">How rough it is about its outside, 1 in full.</param>
     private static void EnergyBar(ArrayMesh mesh, Image picture, List<Vector2I> piece, Vector2 middle, Vector2 along, Vector2 across,
         float length, float thickness, int period, float rough)
     {
@@ -620,6 +723,7 @@ public static class ShotModel
     }
 
     /// <summary>The pixels gathered into pieces that touch, corners included.</summary>
+    /// <param name="pixels">The pixels, by column and row: those that lie inside a ring.</param>
     private static IEnumerable<List<Vector2I>> Connected(List<Vector2I> pixels)
     {
         var left = pixels.ToHashSet();
@@ -646,30 +750,41 @@ public static class ShotModel
     }
 
     /// <summary>A placing at <paramref name="at"/> that turns a form's own up, its length, to lie along <paramref name="way"/>.</summary>
+    /// <param name="way">The way it is to lie, across and up.</param>
+    /// <param name="at">Where the form's middle is put.</param>
     private static Transform3D Pointing(Vector2 way, Vector3 at)
     {
         float turn = Mathf.Atan2(way.Y, way.X) - Mathf.Pi / 2;
         return new Transform3D(new Basis(Vector3.Back, turn), at);
     }
 
-    /// <summary>Adds a ready-made form to the mesh, placed, as a surface of its own with its look.</summary>
     /// <summary>How rough a calmer form is against a full one: an orb, a ring, a bullet and a thin bar (the owner's, 2026-11-30).</summary>
     private const float Calmer = 0.5f;
 
     /// <summary>A bar thinner than this, in pixels, is a thin one, roughened at half; a thicker one in full (a charged spazer's).</summary>
     private const float ThinBar = 3.5f;
 
+    /// <summary>Whether a bar is a thin one (<see cref="ThinBar"/>).</summary>
+    /// <param name="thickness">How thick it is, in pixels.</param>
     private static bool IsThin(float thickness) => thickness < ThinBar;
 
     /// <summary>A shot's looks: its forms' in full, and its calmer forms'.</summary>
+    /// <param name="Full">The look rough in full: a thick bar's and a star's.</param>
+    /// <param name="Calmer">The look half as rough: any other form's.</param>
     private sealed record Looks(Material Full, Material Calmer);
 
     /// <summary>
     /// How many rings a form so long is cut into along its length: one every pixel and a half, so the noise that pushes
     /// its surface in and out (<see cref="EffectNoise"/>) bends it along its whole length, not at its ends alone.
     /// </summary>
+    /// <param name="length">How long the form is, in pixels.</param>
     private static int RingsAlong(float length) => Math.Max(1, (int)MathF.Ceiling(length / 1.5f));
 
+    /// <summary>Adds a ready-made form to the mesh, placed, as a surface of its own with its look.</summary>
+    /// <param name="mesh">The shot's mesh, which gains the surface.</param>
+    /// <param name="form">The form, whose vertices are copied.</param>
+    /// <param name="placed">Where it is put, and how it is turned and stretched.</param>
+    /// <param name="look">The look its surface is given.</param>
     private static void Add(ArrayMesh mesh, PrimitiveMesh form, Transform3D placed, Material look)
     {
         Godot.Collections.Array arrays = form.GetMeshArrays();

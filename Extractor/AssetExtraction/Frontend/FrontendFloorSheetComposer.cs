@@ -30,6 +30,8 @@ internal static partial class FrontendFloorSheetComposer
     /// <summary>
     /// Composes floor sheet <paramref name="sheet"/> from the stock artwork <paramref name="sources"/> read.
     /// </summary>
+    /// <param name="sheet">One of <see cref="Sheets"/>.</param>
+    /// <param name="sources">The stock artwork of the title, the cinematics and the ending.</param>
     /// <exception cref="ArgumentOutOfRangeException">The sheet holds no frontend floor.</exception>
     internal static ComposedSpriteSheet Compose(SpriteSheetId sheet, ScreenTileSources sources)
     {
@@ -67,6 +69,8 @@ internal static partial class FrontendFloorSheetComposer
     /// showing the floor's characters with the Baby's tiles blank; and the Baby in each of its poses, the cells of the map
     /// that show the Baby's tiles, showing the pose's characters over them, drawn over the floor where the Baby lies.
     /// </summary>
+    /// <param name="graphics">The title's Mode 7 map and characters, and the Baby's pages of characters.</param>
+    /// <param name="palette">The title's colours, with those of its console lights and of the Baby's cries.</param>
     /// <exception cref="InvalidDataException">
     /// The extracted map or characters are shorter than the title loads, or the map shows no cell of the Baby.
     /// </exception>
@@ -118,6 +122,7 @@ internal static partial class FrontendFloorSheetComposer
     /// The rectangle of the title floor's <paramref name="map"/> the Baby Metroid lies in: the left column, top row, columns
     /// and rows of the cells that show the Baby's tiles.
     /// </summary>
+    /// <param name="map">The whole floor's cells, a tile number each, row by row.</param>
     /// <exception cref="InvalidDataException">No cell of the map shows the Baby's tiles.</exception>
     private static BabyCellRectangle BabyCells(byte[] map)
     {
@@ -147,6 +152,8 @@ internal static partial class FrontendFloorSheetComposer
     /// record the gunship engine's flicker (#1512) and the station's navigation lights (#1733) show, coloured from
     /// <paramref name="paletteFx"/>.
     /// </summary>
+    /// <param name="intro">The introduction's extracted artwork, which holds the flight's and the destruction's.</param>
+    /// <param name="paletteFx">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">The extracted views or characters are shorter than the scenes load.</exception>
     internal static ComposedSpriteSheet Ceres(DecodedIntroCinematicArtwork intro, IPaletteFxColorSource paletteFx) =>
         Ceres(Ensure.NotNull(intro).FlightCharacters, intro.CeresDestructionMaps,
@@ -157,6 +164,10 @@ internal static partial class FrontendFloorSheetComposer
     /// in the flight's colours <paramref name="colours"/>, with the engine flicker's and the navigation lights' shades coloured
     /// from <paramref name="paletteFx"/>.
     /// </summary>
+    /// <param name="flight">The flight's Mode 7 characters and the views its map opens with.</param>
+    /// <param name="destruction">The views the destruction loads, which follow the flight's.</param>
+    /// <param name="colours">The flight's colours.</param>
+    /// <param name="paletteFx">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">The extracted views or characters are shorter than the scenes load.</exception>
     internal static ComposedSpriteSheet Ceres(CeresFlightCharacters flight, CeresDestructionMaps destruction, CeresFlightPalette colours,
         IPaletteFxColorSource paletteFx)
@@ -232,6 +243,9 @@ internal static partial class FrontendFloorSheetComposer
     /// The floor of <paramref name="shot"/> shaded in every ending shade authored for it (#1512, #1544): a floor's inks are
     /// the screen's colours, so each shade covers the floor's colours it writes.
     /// </summary>
+    /// <param name="floor">The floor composed without shades.</param>
+    /// <param name="sources">The stock artwork, which holds the ending's palettes and colour effects.</param>
+    /// <param name="shot">The ending shot that shows it.</param>
     private static ComposedSpriteSheet EndingShaded(ComposedSpriteSheet floor, ScreenTileSources sources, EndingFloorShot shot) => floor with
     {
         Manifest = floor.Manifest with
@@ -242,6 +256,9 @@ internal static partial class FrontendFloorSheetComposer
     };
 
     /// <summary>An ending escape or explosion scene's floor: its map laid out twice, one copy after the other, over its characters.</summary>
+    /// <param name="sources">The stock artwork, which holds the ending's floors and palettes.</param>
+    /// <param name="scene">The escape or explosion scene whose map and characters are laid out.</param>
+    /// <param name="palette">The palette it is shown under.</param>
     private static ComposedSpriteSheet EndingScene(ScreenTileSources sources, EndingFloorSceneId scene, EndingPaletteId palette)
     {
         ReadOnlySpan<byte> map = sources.EndingMode7[scene].Map.Span;
@@ -257,6 +274,8 @@ internal static partial class FrontendFloorSheetComposer
     /// The flyaway's floor once all its loads are made: the flight's map data padded with the blank tile to the whole floor,
     /// over the flight's characters, under the escape palette.
     /// </summary>
+    /// <param name="flight">The Ceres flight's floor artwork, which the flyaway uses again.</param>
+    /// <param name="palettes">The ending's palettes.</param>
     /// <exception cref="InvalidDataException">The flight's characters or map are shorter than the flyaway loads.</exception>
     private static ComposedSpriteSheet Flyaway(CeresFlightCharacters flight, EndingPaletteSet palettes)
     {
@@ -275,6 +294,8 @@ internal static partial class FrontendFloorSheetComposer
     /// The reward icon's floor once all its chunks are loaded: each word of its artwork holds a floor cell in its low byte
     /// and a tile pixel in its high byte; under the post-credits palette.
     /// </summary>
+    /// <param name="mode7">The ending's floor artwork, which holds the icon's.</param>
+    /// <param name="palettes">The ending's palettes.</param>
     /// <exception cref="InvalidDataException">The icon's artwork is shorter than its chunks load.</exception>
     private static ComposedSpriteSheet RewardIcon(EndingFloorCharacters mode7, EndingPaletteSet palettes)
     {

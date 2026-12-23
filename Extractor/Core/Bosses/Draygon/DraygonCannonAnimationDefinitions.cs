@@ -47,13 +47,20 @@ internal static partial class DraygonCannonAnimationDefinitions
         });
 
     /// <summary>A facing's shield, held (#2557).</summary>
+    /// <param name="shield">The whole cannon's blocks, facing one way.</param>
     private static AnimationBeat<DraygonCannonDraw, NoAnimationCue>[] Shield(DraygonCannonDraw shield) => [Show(shield, ShieldDuration)];
 
     /// <summary>One flash of a facing's shield as a hit lands: the shield, then the shield flashing white (#2557).</summary>
+    /// <param name="shield">The whole cannon in its own colours, facing one way.</param>
+    /// <param name="flash">The same cannon in white.</param>
     private static AnimationBeat<DraygonCannonDraw, NoAnimationCue>[] HitFlash(DraygonCannonDraw shield, DraygonCannonDraw flash) =>
         [Show(shield, FlashShieldDuration), Show(flash, FlashWhiteDuration)];
 
     /// <summary>A facing's destroyed cannon's sparks, each stage for <see cref="SparkDuration"/> (#2557).</summary>
+    /// <param name="flaring">The wreck as its sparks first flare.</param>
+    /// <param name="spreading">The second picture, the sparks spreading.</param>
+    /// <param name="receding">The third, the sparks drawing back.</param>
+    /// <param name="flat">The last, the sparks at their lowest.</param>
     private static AnimationBeat<DraygonCannonDraw, NoAnimationCue>[] Sparks(
         DraygonCannonDraw flaring, DraygonCannonDraw spreading, DraygonCannonDraw receding, DraygonCannonDraw flat) =>
         [Show(flaring, SparkDuration), Show(spreading, SparkDuration), Show(receding, SparkDuration), Show(flat, SparkDuration)];
@@ -62,12 +69,17 @@ internal static partial class DraygonCannonAnimationDefinitions
     /// What a facing's cannon shows (#2557): its shield held, the hit flash played <see cref="Flashes"/> times, and its sparks
     /// looping once destroyed.
     /// </summary>
+    /// <param name="shield">The segment a whole cannon rests on.</param>
+    /// <param name="hitFlash">The segment of one white flash.</param>
+    /// <param name="sparks">The segment of a destroyed cannon.</param>
     private static DraygonCannonLook Look(S shield, S hitFlash, S sparks) => new(
         new([Segments.Whole(shield)], AnimationEnd.Holds),
         new([Segments.Repeated(hitFlash, Flashes)], AnimationEnd.Stops),
         Animation<S>.Looping([Segments.Whole(sparks)]));
 
     /// <summary>Shows <paramref name="draw"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="draw">The blocks drawn over the wall where the cannon stands.</param>
+    /// <param name="updates">How long before the next beat plays.</param>
     private static AnimationBeat<DraygonCannonDraw, NoAnimationCue> Show(DraygonCannonDraw draw, int updates) =>
         new AnimationBeat<DraygonCannonDraw, NoAnimationCue>.Frame(draw, updates);
 }

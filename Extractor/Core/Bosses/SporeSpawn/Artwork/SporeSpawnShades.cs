@@ -12,14 +12,18 @@ public static partial class SporeSpawnShades
     public static PictureShade Spores { get; } = new("spore-spawn-spores", 0);
 
     /// <summary>His body in <paramref name="band"/>'s colours (#2242).</summary>
+    /// <param name="band">The band his remaining health lies in, whose key ends the shade's name.</param>
     public static PictureShade Health(SporeSpawnHealthBand band) => new($"spore-spawn-health-{Ensure.NotNull(band).Key}", 0);
 
     /// <summary>His body at step <paramref name="step"/> of his death fade.</summary>
+    /// <param name="step">How far his body has hardened toward the husk's colours.</param>
     public static PictureShade DeathSprite(SporeSpawnDeathFadeStep step) => new("spore-spawn-death-sprite", step.Step);
 
     /// <summary>The room's level at step <paramref name="step"/> of his death fade.</summary>
+    /// <param name="step">How far the level's blocks have faded to a defeated room's.</param>
     public static PictureShade DeathLevel(SporeSpawnDeathFadeStep step) => new("spore-spawn-death-level", step.Step);
 
     /// <summary>The room's background at step <paramref name="step"/> of his death fade.</summary>
+    /// <param name="step">How far the background has faded to a defeated room's.</param>
     public static PictureShade DeathBackground(SporeSpawnDeathFadeStep step) => new("spore-spawn-death-background", step.Step);
 }

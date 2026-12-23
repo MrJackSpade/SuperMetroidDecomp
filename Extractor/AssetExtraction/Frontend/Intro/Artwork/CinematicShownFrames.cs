@@ -18,6 +18,10 @@ internal sealed partial record CinematicShownFrames(CinematicSpriteFamily Family
     /// The poses <paramref name="programs"/> of <paramref name="animations"/> show, through every segment they play; the
     /// blank pose draws nothing.
     /// </summary>
+    /// <typeparam name="TAnimation">What names the animations.</typeparam>
+    /// <typeparam name="TCue">What the animations raise beside their pictures.</typeparam>
+    /// <param name="animations">The scene's animations, whose segments run on into one another.</param>
+    /// <param name="programs">The ones the actors start on.</param>
     internal static HashSet<CinematicSpritePose> PosesOf<TAnimation, TCue>(CinematicAnimations<TAnimation, CinematicSpritePose, TCue> animations,
         IEnumerable<TAnimation> programs)
         where TAnimation : struct, Enum
@@ -34,6 +38,9 @@ internal sealed partial record CinematicShownFrames(CinematicSpriteFamily Family
     }
 
     /// <summary><paramref name="family"/>'s compositions of the poses <paramref name="shown"/> holds that <paramref name="drawsFromFamily"/> draws from it.</summary>
+    /// <param name="family">The family, with every pose it composes.</param>
+    /// <param name="shown">The poses the scene's actors show; one the family does not compose is passed over.</param>
+    /// <param name="drawsFromFamily">Whether the scene draws a pose from this family rather than another that composes it too.</param>
     internal static CinematicShownFrames Of(ICinematicSpriteFrames family, IReadOnlySet<CinematicSpritePose> shown,
         Func<CinematicSpritePose, bool> drawsFromFamily)
     {

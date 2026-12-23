@@ -13,5 +13,6 @@ internal static partial class MorphBallEyeGeometry
     });
 
     /// <summary>The offset and animation of the mount on <paramref name="side"/> of the eye's centre.</summary>
+    /// <param name="side">Which of the eye's beam mounts: each faces the way it lies from the centre.</param>
     internal static MorphBallEyeMountDefinition Mount(MorphBallEyeMountSide side) => MountBySide[side];
 }

@@ -12,6 +12,8 @@ internal static partial class ManagedSpcSoundOwnership
     /// bytes. Representing those bytes as separate C# fields makes both assignments explicit;
     /// omitting the high byte loses left/right phase inversion when the SFX releases the voice.
     /// </summary>
+    /// <param name="musicChannel">The music voice about to be borrowed, whose volume and pan flags are read.</param>
+    /// <param name="soundChannel">The sound-effect channel borrowing it, which keeps them until it gives the voice back.</param>
     public static void CaptureBorrowedMusicState(
         ManagedSpcMusicChannel musicChannel,
         ManagedSpcSoundChannel soundChannel)

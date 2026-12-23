@@ -13,7 +13,10 @@ namespace Game.Enemies;
 /// time or for Samus to come near, and then grows up or down. It is solid, and one growing upward lifts Samus when
 /// she stands on it; it pushes no one out of its way, up or down.
 /// </summary>
-/// <remarks>Its timelines are "quarter", "half", "three_quarters" and "full", one for each length.</remarks>
+/// <remarks>
+/// Its timeline is "idle", which shows the whole shutter: while it grows, the middle of that picture is shown, as long
+/// as it has grown.
+/// </remarks>
 public partial class GrowingShutter : Enemy
 {
     /// <inheritdoc/>
@@ -38,14 +41,22 @@ public partial class GrowingShutter : Enemy
     [Export]
     public double GrowthSpeed { get; set; } = 1;
 
-    private static readonly string[] Lengths = ["quarter", "half", "three_quarters", "full"];
+    /// <summary>How many sections it grows, one after another.</summary>
+    private const int Sections = 4;
 
     /// <summary>How long each section is, how far each starts from the one before, and how far back it sits while the next is still to come, in pixels.</summary>
     private const int SectionLength = 16, SectionSpacing = 8, Inset = 7;
 
+    /// <summary>Whether it has been set off; it stays so once it is full grown.</summary>
     private bool _growing;
+
+    /// <summary>For one that waits a set time: the updates left before it grows.</summary>
     private int _timer;
+
+    /// <summary>The height in the room it was placed at, in pixels, which how far each section comes out is measured from.</summary>
     private int _home;
+
+    /// <summary>The section coming out, counted from nought; as many as there are once it is full grown.</summary>
     private int _section;
 
     /// <inheritdoc/>
@@ -61,6 +72,7 @@ public partial class GrowingShutter : Enemy
     protected override void OnEnterRoom()
     {
         (_growing, _timer, _home, _section) = (false, WaitUpdates + 1, Position.Y.Whole, 0);
+        Play("idle");
         ShowSection();
     }
 
@@ -75,12 +87,12 @@ public partial class GrowingShutter : Enemy
             if (!due)
                 return;
             _growing = true;
-            if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
+            if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
                 Sound(Values.ActivationSound);
             return;
         }
 
-        if (_section >= Lengths.Length)
+        if (_section >= Sections)
             return;
         int way = GrowsUp ? -1 : 1;
         int before = Position.Y.Whole;
@@ -90,7 +102,7 @@ public partial class GrowingShutter : Enemy
         if (reached)
         {
             // The section is out: it settles, a little back while there is more to come, and the next begins.
-            bool last = _section + 1 >= Lengths.Length;
+            bool last = _section + 1 >= Sections;
             Position = new PixelPosition(Position.X, Pixels.FromWhole(last ? target : target - Inset * way));
             _section++;
             if (!last)
@@ -104,11 +116,14 @@ public partial class GrowingShutter : Enemy
             ShiftPlayer(PixelOffset.FromWhole(0, risen));
     }
 
-    /// <summary>Shows it at its present length, and makes it as tall as it shows.</summary>
+    /// <summary>Shows as much of it as has grown, the middle of its picture, and makes it as tall as that.</summary>
     private void ShowSection()
     {
-        Play(Lengths[_section], restart: true);
+        // It reaches as far above its place as below it, and its whole picture lies about that place too.
+        const int whole = Sections * SectionLength;
         int reach = 8 * (_section + 1);
+        int hidden = whole / 2 - reach;
+        Visual?.ShowRows(hidden == 0 ? null : [.. Enumerable.Range(0, whole).Select(row => row >= hidden && row < whole - hidden ? row : (int?)null)]);
         foreach (Collider part in GetChildren().OfType<Collider>())
         {
             PixelRect rect = part.Rect;

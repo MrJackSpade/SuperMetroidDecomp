@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Shared;
 using Engine.World;
@@ -12,45 +13,70 @@ namespace Game.Enemies;
 /// Its settings say whether a shot breaks it and what it may leave.
 /// </summary>
 /// <remarks>The cue "stop" of its timeline brings it to rest.</remarks>
-public partial class KraidRock : Projectile
+public partial class KraidRock : ValuedProjectile<KraidRockValues>
 {
-    private KraidRockValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public KraidRockValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private PixelVelocity _speed;
+
+    /// <summary>Whether its timeline has brought it to rest.</summary>
     private bool _stopped;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         // It moves itself, and meets terrain its own way.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
+        room.Shows("kraid_rock_thrown", Position);
     }
 
     /// <inheritdoc/>
     protected override void OnCue(Room room, string cue)
     {
         if (cue == "stop")
+        {
             _stopped = true;
+        }
         else if (cue == "end")
+        {
+            ShowShattered(room);
             Leave(room);
+        }
+        else
+        {
+            base.OnCue(room, cue);
+        }
     }
+
+    /// <inheritdoc/>
+    protected override void OnEnded(Room room) => ShowShattered(room);
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
-        if (_stopped)
-            return;
+        if (!_stopped)
+            Travel(room);
+        if (!HasEnded && room.TellsLooks)
+            room.Shows("kraid_rock_flying", Position, LookFacts);
+    }
+
+    /// <summary>Shows its looks that it is gone where it is now.</summary>
+    /// <param name="room">The room whose looks are told, where any of them answers a cue.</param>
+    private void ShowShattered(Room room)
+    {
+        if (room.TellsLooks)
+            room.Shows("kraid_rock_shattered", Position, LookFacts);
+    }
+
+    /// <summary>It as a look is told of it: what of the room it takes up and the colours of its picture, as they are now.</summary>
+    private Engine.Looks.ThingFacts LookFacts => new(Engine.Looks.LookRect.Of(Area), Engine.Looks.LookColour.OfShown(EntityNode.ChildrenOf<ActorVisual>(this)));
+
+    /// <summary>Moves one update along its way, and leaves where it meets the terrain.</summary>
+    /// <param name="room">The room it moves through, whose terrain ends it.</param>
+    private void Travel(Room room)
+    {
         if (MoveAcrossMeetingTerrain(room, _speed.X) || MoveDownMeetingTerrain(room, _speed.Y))
         {
+            ShowShattered(room);
             Leave(room);
             return;
         }
@@ -64,12 +90,5 @@ public partial class KraidRock : Projectile
         }
 
         _speed = new PixelVelocity(across, _speed.Y + Pixels.FromNumber(Values.Gravity));
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        KraidRockValues values = content.Data<KraidRockValues>(DataFile);
-        _values = values;
     }
 }

@@ -29,6 +29,13 @@ public sealed record RoomOutline(
     /// <param name="At">Where it is written in the room's file.</param>
     public sealed record OutlinedItem(string Name, string RememberedAs, string TypeFile, string At);
 
+    /// <summary>
+    /// Where the room's file has a thing taken away, given as null: by a mod, as the game's own files take nothing away.
+    /// What led to an exit of the room that is not there may have led to one of these.
+    /// </summary>
+    public IReadOnlyList<string> TakenAway { get; init; } = [];
+
+    /// <summary>The name a room's file gives the kind of an entry point by.</summary>
     private static readonly string EntryPointKind = PlacedKind.SnakeCase(nameof(EntryPoint));
 
     /// <summary>
@@ -37,6 +44,9 @@ public sealed record RoomOutline(
     /// (<see cref="PlacedKind.Exit"/>) or an entry point, and the scene its definition is made from whether it is an item
     /// or a barrier (<see cref="GameDefinition.ItemScenes"/>, <see cref="GameDefinition.BarrierScenes"/>).
     /// </summary>
+    /// <param name="path">The room's file, whose path is the name the world knows the room by.</param>
+    /// <param name="content">The files, with the mods laid over them.</param>
+    /// <param name="definition">The game, which says what kinds of thing its rooms place and which scenes are items and barriers.</param>
     /// <exception cref="ContentException">There is no such file, or what it says of them cannot be read.</exception>
     public static RoomOutline Read(string path, ContentLibrary content, GameDefinition definition)
     {
@@ -60,13 +70,17 @@ public sealed record RoomOutline(
                 else if (kind.Length > 0 && kinds.FirstOrDefault(each => each.Name == kind) is { Exit: not null } exit)
                     exits.Add((new ExitRef(path, name), exit, values));
                 else if (defined.Length > 0 && definition.BarrierScenes.Contains(content.SceneOf(defined)))
-                    barriers.Add(new PlacedBarrier(defined, values.Place, values.Text("closes_behind_entry")));
+                    barriers.Add(new PlacedBarrier(defined, values.Place, ClosesBehindEntry: ""));
                 AddItems(name, thing, at);
             }
 
             return new RoomOutline(
                 path, new RoomPlace(room.Text("area"), room.Cell("map_cell", Vector2I.Zero)), room.Cells("map_cells"),
-                room.Cell("map_cell_size", Room.StandardMapCell), [.. exits.Select(exit => exit.Kind.Exit!(exit.Exit, exit.Values, barriers))], items, entryPoints);
+                room.Cell("map_cell_size", Room.StandardMapCell), [.. exits.Select(exit => exit.Kind.Exit!(exit.Exit, exit.Values, barriers))], items, entryPoints)
+            {
+                TakenAway = file[RoomBuilder.Things] is JsonObject given
+                    ? [.. given.Members.Where(each => each.Value is JsonNull).Select(each => $"{RoomBuilder.Things}.{each.Key}")] : [],
+            };
 
             // An item may stand on another thing of the room, as a part of it.
             void AddItems(string name, JsonObject thing, string at)
@@ -89,6 +103,9 @@ public sealed record RoomOutline(
     }
 
     /// <summary>The things of <paramref name="things"/>, in order, but for those a mod takes away by giving them as null.</summary>
+    /// <param name="things">An object of things by name, a room's or a thing's parts; null where the file gives none.</param>
+    /// <param name="at">Where in the file it is written, as an error names the place.</param>
+    /// <returns>Each thing's name, what the file says of it, and where it is written.</returns>
     private static IEnumerable<(string Name, JsonObject Thing, string At)> Things(JsonValue? things, string at)
     {
         if (things is null)
@@ -100,5 +117,9 @@ public sealed record RoomOutline(
         }
     }
 
+    /// <summary><paramref name="value"/> as the object it must be.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">Where in the file it is written, as an error names the place.</param>
+    /// <exception cref="JsonReadException">It is no object.</exception>
     private static JsonObject Members(JsonValue value, string at) => value as JsonObject ?? throw new JsonReadException(at, value.Line, "is not an object");
 }

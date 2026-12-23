@@ -32,6 +32,7 @@ internal static partial class EnemySourceDefinitions
     internal static readonly SnesAddress GunshipLiftoffFirstPage = new(0x94, 0xc800);
 
     /// <summary>The cartridge source of the gunship's takeoff page <paramref name="index"/>.</summary>
+    /// <param name="index">The page, 0 through 4; it is not checked.</param>
     internal static int GunshipLiftoffPageSource(int index) =>
         GunshipLiftoffFirstPage.Value + index * GunshipLiftoffCharacterDefinitions.ByteCount;
 
@@ -89,8 +90,8 @@ internal static partial class EnemySourceDefinitions
 
     /// <summary>
     /// Where each auxiliary colour family's rows begin (#1412): the face-block cycle at $A8:E7CC, the dead sidehopper's
-    /// stages at $A9:EBCC, whose sixteen-word rows supply fifteen colours, and the Golden Torizo body and belly health
-    /// bands at $84:8032 and $84:8132.
+    /// stages at $A9:EBCC, whose sixteen-word rows supply fifteen colours, the Golden Torizo body and belly health
+    /// bands at $84:8032 and $84:8132, and the Reflecs' glow at $A3:DABC (#5472).
     /// </summary>
     internal static readonly IReadOnlyDictionary<EnemyAuxiliaryPalette, EnemyAuxiliaryPaletteSource> AuxiliaryPalettes =
         new Dictionary<EnemyAuxiliaryPalette, EnemyAuxiliaryPaletteSource>
@@ -99,5 +100,6 @@ internal static partial class EnemySourceDefinitions
             [EnemyAuxiliaryPalette.DeadSidehopper] = new(new(0xa9, 0xebcc), 16),
             [EnemyAuxiliaryPalette.GoldenTorizoBody] = new(new(0x84, 0x8032), 16),
             [EnemyAuxiliaryPalette.GoldenTorizoBelly] = new(new(0x84, 0x8132), 16),
+            [EnemyAuxiliaryPalette.Reflec] = new(new(0xa3, 0xdabc), 4),
         };
 }

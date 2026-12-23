@@ -17,8 +17,9 @@ namespace Game;
 /// anything of it is decided, and that whole update is played, she and the enemies moving, as the cartridge's refill
 /// lets time run again before its last update's play.
 /// </summary>
-public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISamusLook
+public sealed class RefillingFromReservesState : PlayerState, IUntouchable, IPlayerLook
 {
+    /// <summary>The look she is refilled in, by her body and her footing as it began: "morph_ball", "standing" or "falling".</summary>
     private string _look = "standing";
 
     /// <inheritdoc/>
@@ -47,6 +48,8 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
         _look = owner.Form == Player.Crawling ? "morph_ball" : owner.IsOnGround ? "standing" : "falling";
 
     /// <summary>She does not move while she is refilled.</summary>
+    /// <param name="owner">Samus, who keeps her place and her speeds.</param>
+    /// <returns>Always null: the refill ends itself as an update begins.</returns>
     public override PlayerState? Move(Player owner) => null;
 
     /// <summary>
@@ -92,6 +95,7 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
     }
 
     /// <summary>Asks for the refill's sound on every eighth update of the game's clock.</summary>
+    /// <param name="owner">Samus, whose game's clock and sounds are used.</param>
     private static void SoundRefill(Player owner)
     {
         if (owner.Room.Session.Clock.IsEvery(8))
@@ -119,6 +123,7 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
     /// running, while the scope's beam goes on with its course (<see cref="SamusXray.StepBeam"/>). Stood up beneath the
     /// refill, she stands, or crouches in a crouching body (<see cref="StandHerUpBeneath"/>).
     /// </summary>
+    /// <param name="samus">Samus, given back to what the refill covered.</param>
     private void End(Samus samus)
     {
         samus.NoteRefillEnded();

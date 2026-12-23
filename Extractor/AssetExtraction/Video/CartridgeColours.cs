@@ -49,6 +49,7 @@ internal static partial class CartridgeColours
     /// The rows of a table that holds one row for each identity of <paramref name="tableOrder"/>, in that order, by
     /// identity, in <paramref name="keyOrder"/>'s order.
     /// </summary>
+    /// <typeparam name="T">What each row colours, such as a suit or a beam combination.</typeparam>
     /// <param name="tableOrder">The identities in the order the table holds their rows.</param>
     /// <param name="keyOrder">The same identities in the order the rows are kept.</param>
     /// <param name="row">The table's row at a place.</param>

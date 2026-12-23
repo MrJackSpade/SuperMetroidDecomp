@@ -17,6 +17,8 @@ internal static partial class DriverTempoBeats
     private const int TempoCounterPeriod = 256;
 
     /// <summary>How long the beat lasts at driver tempo <paramref name="tempo"/>; tempo zero is a beat that never completes.</summary>
+    /// <param name="tempo">The driver's tempo, 0 through 255: what it adds to its counter each clock step.</param>
+    /// <returns>The length in native samples, as so many samples for so many beats, in lowest terms.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="tempo"/> is not a tempo the driver holds, 0 through 255.</exception>
     internal static BeatLength LengthAt(int tempo)
     {

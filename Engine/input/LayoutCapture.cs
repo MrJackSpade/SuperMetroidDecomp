@@ -32,18 +32,33 @@ public sealed class LayoutCapture
     /// </summary>
     public const float Answering = 0.5f;
 
+    /// <summary>The controller as Godot gives it.</summary>
     private readonly IPadState _pad;
+
+    /// <summary>How far from where it rests an axis counts as held, and so must come back within before it can answer.</summary>
     private readonly float _least;
+
+    /// <summary>What <see cref="Layout"/> gives: each control answered so far, by its binding.</summary>
     private readonly Dictionary<string, PadSource> _layout = [];
+
+    /// <summary>The buttons held since the control was asked for, by Godot's numbers, which do not answer it until they are let go.</summary>
     private readonly HashSet<int> _heldButtons = [];
+
+    /// <summary>The axes held since the control was asked for, by Godot's numbers, which do not answer it until they are let go.</summary>
     private readonly HashSet<int> _pushedAxes = [];
+
+    /// <summary>Where each axis rests, by Godot's numbers, as noted on the first update; null before it.</summary>
     private float[]? _rest;
+
+    /// <summary>The place in <see cref="Controls"/> of the control asked for, and how many updates it has been waited for.</summary>
     private int _at, _waited;
 
     /// <summary>The button that answered the last control, while it is held: the next control is asked for once it is let go.</summary>
     private int? _answeredBy;
 
     /// <summary>Asks <paramref name="pad"/>, as Godot gives it, for each of <see cref="Controls"/>, an axis counting as held until it is back within <paramref name="least"/> of where it rests.</summary>
+    /// <param name="pad">The controller, read through no layout.</param>
+    /// <param name="least">How far that is, of an axis's whole reach.</param>
     public LayoutCapture(IPadState pad, float least)
     {
         _pad = pad ?? throw new ArgumentNullException(nameof(pad));
@@ -110,6 +125,7 @@ public sealed class LayoutCapture
     }
 
     /// <summary>Whether <paramref name="control"/> is one of a stick's axes, which only an axis can give.</summary>
+    /// <param name="control">The control, one of <see cref="Controls"/>.</param>
     private static bool IsStick(string control) => control.StartsWith("axis:", StringComparison.Ordinal)
         && StickReading.IsStickAxis(int.Parse(control["axis:".Length..], System.Globalization.CultureInfo.InvariantCulture));
 
@@ -126,6 +142,7 @@ public sealed class LayoutCapture
     }
 
     /// <summary>The axis, not held as the control was asked for, pushed furthest from rest and at least <see cref="Answering"/>, the way it is pushed; null if none.</summary>
+    /// <param name="now">Where each axis is on this update, by Godot's numbers.</param>
     private PadSource? FurthestPushed(float[] now)
     {
         float[] rest = _rest ?? throw new InvalidOperationException("Where the axes rest is noted on the first update.");
@@ -141,6 +158,7 @@ public sealed class LayoutCapture
     }
 
     /// <summary>Notes what is held as a control is asked for: the buttons pressed and the axes pushed.</summary>
+    /// <param name="now">Where each axis is on this update, by Godot's numbers.</param>
     private void NoteHeld(float[] now)
     {
         _heldButtons.Clear();
@@ -158,7 +176,11 @@ public sealed class LayoutCapture
         }
     }
 
+    /// <summary>Whether an axis is far enough from where it rests to count as held; none is before the first update.</summary>
+    /// <param name="now">Where each axis is on this update, by Godot's numbers.</param>
+    /// <param name="axis">Godot's number for the axis.</param>
     private bool IsPushed(float[] now, int axis) => _rest is { } rest && Math.Abs(now[axis] - rest[axis]) >= _least;
 
+    /// <summary>Where each of the controller's axes is now, by Godot's numbers.</summary>
     private float[] Read() => [.. Enumerable.Range(0, ControllerInput.Axes).Select(_pad.Axis)];
 }

@@ -15,6 +15,7 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class ReduxQuicksandChecks
 {
+    /// <summary>The scene of Maridia's East Sand Hall, which has a quicksand floor and fast sand falls.</summary>
     private const string EastSandHall = "rooms/maridia/east_sand_hall.room";
 
     /// <summary>The project's mod of Super Metroid Redux, with its quicksand on and its other options off.</summary>
@@ -74,9 +75,86 @@ public sealed class ReduxQuicksandChecks
     }
 
     /// <summary>
+    /// Running onto the quicksand surface at full boost, she keeps the boost's colours as the sand ends it, with or
+    /// without the option: the surface clears her momentum and her boost's count with no load of her suit's colours
+    /// ($84:B408), and with no boost the cartridge's handler keeps her colours as they are ($91:D9B2). A door's load
+    /// of the room ($91:DEE6) and a pause ($91:E633) put her suit's back, and so does a hurt's flash as it ends: the
+    /// flash's own colours are put on her, and from then on her suit's.
+    /// </summary>
+    [Check]
+    public void QuicksandEndingHerBoostLeavesItsColoursOnHer()
+    {
+        foreach (ProjectMod? mod in new[] { null, Quicksand })
+        {
+            string with = mod is null ? "without the option" : "with the option";
+            foreach (string after in new[] { "a door", "a hurt", "a pause" })
+            {
+                using GlitchPlay play = BoostIntoQuicksand(mod, out string boosted);
+                Samus samus = play.Samus;
+                var shown = new List<string> { samus.Colours.Suit };
+                for (int update = 0; update < 30; update++)
+                {
+                    play.Step(GameAction.Right);
+                    shown.Add(samus.Colours.Suit);
+                }
+
+                Expect.Equal(string.Join(" ", Enumerable.Repeat(boosted, 31)), string.Join(" ", shown), $"her colours in the sand {with}");
+                if (after == "a door")
+                    samus.EnterRoom(play.Room);
+                else if (after == "a hurt")
+                    samus.TakeHit(new Hit(5, HitSide.Enemies, HitKind.Contact), samus.Hurtbox);
+                else
+                    samus.ReconcileAfterPause();
+                for (int update = 0; update < 60; update++)
+                    play.Step();
+                Expect.Equal("suit_power_0", samus.Colours.Suit, $"after {after} {with}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Runs her right at full boost onto a quicksand surface in a plain room, with the project's mod <paramref name="mod"/>
+    /// or none, until the sand has ended her boost: the play, and the boost's colours she last showed.
+    /// </summary>
+    /// <param name="mod">The Redux mod with the options wanted; null for the game alone.</param>
+    /// <param name="boosted">The name of the colours of her suit on the last update she boosted.</param>
+    private static GlitchPlay BoostIntoQuicksand(ProjectMod? mod, out string boosted)
+    {
+        var rows = new string[16];
+        for (int row = 0; row < 16; row++)
+            rows[row] = string.Concat(Enumerable.Range(0, 120).Select(column => row == 12 ? '#' : row is 10 or 11 && column >= 100 ? 'S' : '.'));
+        var room = new GlitchRoom("boost_into_quicksand", rows)
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['S'] = new() { ["kind"] = "block", ["block"] = "blocks/air_quicksand_surface.json" } },
+        };
+        var play = new GlitchPlay(room, PixelPosition.FromWhole(48, 171), Facing.Right, projectMods: mod is null ? null : [mod], tasSync: false);
+        Samus samus = play.Samus;
+        samus.Inventory.Grant(Equipment.SpeedBooster);
+        var dash = new GameAction(samus.Values.DashAction);
+        boosted = "";
+        for (int update = 0; update < 400 && (samus.IsBoosting || boosted.Length == 0); update++)
+        {
+            play.Step(GameAction.Right, dash);
+            if (samus.IsBoosting)
+                boosted = samus.Colours.Suit;
+        }
+
+        if (!boosted.StartsWith("speed_booster_", StringComparison.Ordinal) || samus.IsBoosting)
+        {
+            play.Dispose();
+            throw new CheckFailedException($"The sand did not end her boost ({mod?.ToString() ?? "no mod"}), its colours {boosted}.");
+        }
+
+        return play;
+    }
+
+    /// <summary>
     /// Begins play in East Sand Hall with <paramref name="mod"/> laid and its enemies gone, Samus at
     /// <paramref name="at"/>, with the Gravity Suit or not.
     /// </summary>
+    /// <param name="mod">The Redux mod, with its quicksand on or off.</param>
+    /// <param name="at">Her middle, in the room's pixels.</param>
+    /// <param name="suit">Whether she has the Gravity Suit.</param>
     private static GlitchPlay Play(ProjectMod mod, PixelPosition at, bool suit)
     {
         var play = new GlitchPlay(EastSandHall, at, Facing.Right, projectMods: [mod], tasSync: false);
@@ -92,6 +170,8 @@ public sealed class ReduxQuicksandChecks
     /// jump: where she stood, how far she sank on the update before the jump, her first move up, and the highest and
     /// lowest she came in the 30 updates of the jump.
     /// </summary>
+    /// <param name="mod">The Redux mod, with its quicksand on or off.</param>
+    /// <param name="suit">Whether she has the Gravity Suit.</param>
     private static Jump JumpOut(ProjectMod mod, bool suit)
     {
         using GlitchPlay play = Play(mod, PixelPosition.FromWhole(344, 150), suit);
@@ -121,6 +201,10 @@ public sealed class ReduxQuicksandChecks
     /// Drops her from rest in one of East Sand Hall's fast sand falls and expects each of 24 updates, after the first,
     /// to move her down by her speed before it and <paramref name="pull"/>.
     /// </summary>
+    /// <param name="mod">The Redux mod, with its quicksand on or off.</param>
+    /// <param name="suit">Whether she has the Gravity Suit.</param>
+    /// <param name="pull">How far the sand carries her down on each update beside her own fall.</param>
+    /// <param name="what">What a failure's words begin with.</param>
     private static void ExpectSandFallPull(ProjectMod mod, bool suit, Pixels pull, string what)
     {
         using GlitchPlay play = Play(mod, PixelPosition.FromWhole(152, 60), suit);
@@ -135,5 +219,10 @@ public sealed class ReduxQuicksandChecks
     }
 
     /// <summary>A jump out of the quicksand surface, as <see cref="JumpOut"/> measures it.</summary>
+    /// <param name="Standing">Her place down the room before the jump.</param>
+    /// <param name="Sinking">How far down she moved on the update before it.</param>
+    /// <param name="FirstRise">Her first move up, less than nothing; nothing where she never rose.</param>
+    /// <param name="Highest">The least place down the room she came to, which is <paramref name="Standing"/> where she never rose.</param>
+    /// <param name="Lowest">The greatest she came to.</param>
     private sealed record Jump(Pixels Standing, Pixels Sinking, Pixels FirstRise, Pixels Highest, Pixels Lowest);
 }

@@ -10,6 +10,7 @@ namespace SuperMetroid.Core.Bosses.Phantoon.Artwork;
 public static partial class PhantoonShades
 {
     /// <summary>His body showing <paramref name="look"/>.</summary>
+    /// <param name="look">The settled colouring, whose key ends the shade's name.</param>
     public static PictureShade Body(PhantoonBodyLook look) => new($"phantoon-body-{look.Key}", 0);
 
     /// <summary>The room once the Wrecked Ship's power has come on.</summary>

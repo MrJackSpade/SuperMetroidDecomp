@@ -26,6 +26,8 @@ public sealed partial class SamusArmCannonCoverCharacters
     private sealed partial record CoverVariant(SamusArmCannonCoverTile Tile) : SpriteArtworkVariant;
 
     /// <summary>Binds the cover characters <paramref name="tiles"/> to the extracted arm cannon <paramref name="cannon"/>.</summary>
+    /// <param name="cannon">The decoded arm cannon, kept to say which picture each aim and frame shows.</param>
+    /// <param name="tiles">One page of characters in the order the cartridge keeps the cover pictures, split into one each.</param>
     /// <exception cref="InvalidDataException">The characters are not the twelve cover tiles.</exception>
     public SamusArmCannonCoverCharacters(SamusArmCannonSourceArtwork cannon, RoomCharacterAtlas tiles)
     {
@@ -37,12 +39,16 @@ public sealed partial class SamusArmCannonCoverCharacters
     public SamusArmCannonSourceArtwork Cannon { get; }
 
     /// <summary>The character of cover picture <paramref name="tile"/>.</summary>
+    /// <param name="tile">An orientation and how far open the cover is in it.</param>
+    /// <returns>The character's 32 planar bytes.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="tile"/> is no cover picture.</exception>
     internal ReadOnlyMemory<byte> TileCharacters(SamusArmCannonCoverTile tile) => tiles.TryGetValue(tile, out ReadOnlyMemory<byte> characters)
         ? characters
         : throw new ArgumentOutOfRangeException(nameof(tile), tile, "No cover picture is held for it.");
 
     /// <summary>The cover character aim <paramref name="direction"/> shows at opening frame <paramref name="frame"/>, as owned artwork.</summary>
+    /// <param name="direction">The aim, which selects the orientation of the cover; several aims may share one.</param>
+    /// <param name="frame">How far the cover is open; there is none for a closed cover, which shows no picture.</param>
     public SpriteArtwork CoverTile(SamusProjectileDirection direction, SamusArmCannonCoverFrame frame) =>
         coverCharacters.GetOrAdd(new CoverVariant(Cannon.CoverTile(direction, frame)), key => new SpriteArtwork(
             new SpriteArtworkId(SpriteArtworkKind.SamusArmCannonCover, key), TileCharacters(key.Tile).Span));

@@ -1,6 +1,8 @@
 # Builds the checks' Godot project, Tests/Windows (only where its C# has changed), then runs its checks headless through
 # the one test-runner scene, in processes side by side. The one way checks are run.
-# Usage: pwsh -File Tests/check.ps1 [name ...]
+# Usage: pwsh -File Tests/check.ps1 [--engine-only] [name ...]
+#   With --engine-only first, the checks are the engine's alone, built and run in the project that holds the engine and
+#   nothing of any game (Tests/EngineOnly): that they pass there is what shows the engine stands without the game.
 #   With no names, every check runs. With names, only checks whose class or method name contains one of them run.
 # The checks are shared among as many processes as half the machine's processors, each at idle priority: a check runs
 # whole in one of them, and one that splits its cases (CheckAttribute.SplitsCases) in all of them, each playing its
@@ -13,9 +15,15 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 try {
-    & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot '..\Tools\build-godot.ps1') -Project 'Tests\Windows'
+    $projectName = 'Windows'
+    $names = @($args)
+    if ($names.Count -gt 0 -and $names[0] -eq '--engine-only') {
+        $projectName = 'EngineOnly'
+        $names = @($names | Select-Object -Skip 1)
+    }
+    & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot '..\Tools\build-godot.ps1') -Project "Tests\$projectName"
     if ($LASTEXITCODE -ne 0) { exit 1 }
-    & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot '..\Tools\import-godot.ps1') -Project 'Tests\Windows'
+    & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot '..\Tools\import-godot.ps1') -Project "Tests\$projectName"
     if ($LASTEXITCODE -ne 0) { exit 1 }
 
     $godot = $env:GODOT4_BIN
@@ -24,7 +32,7 @@ try {
     if (-not (Test-Path $godot)) { throw "GODOT4_BIN names a file that does not exist: $godot" }
 
     $count = [Math]::Max(1, [int][Math]::Floor([Environment]::ProcessorCount / 2))
-    $project = Join-Path $PSScriptRoot 'Windows'
+    $project = Join-Path $PSScriptRoot $projectName
     $logs = Join-Path $project ".godot\checks\$((Get-Date).ToString('yyyyMMdd-HHmmss-fff'))"
     New-Item -ItemType Directory -Path $logs -Force | Out-Null
     Write-Output "Logs: $logs"
@@ -32,7 +40,7 @@ try {
     for ($index = 0; $index -lt $count; $index++) {
         $out = Join-Path $logs "check.$index.out.log"
         $err = Join-Path $logs "check.$index.err.log"
-        $arguments = @('--headless', '--path', "`"$project`"", 'res://engine_tests/test_runner.tscn', '--', "--shard=$index/$count") + $args
+        $arguments = @('--headless', '--path', "`"$project`"", 'res://engine_tests/test_runner.tscn', '--', "--shard=$index/$count") + $names
         $process = Start-Process -FilePath $godot -ArgumentList $arguments -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
         $process.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::Idle
         $runs += [pscustomobject]@{ Process = $process; Out = $out; Err = $err; OutAt = [long]0; ErrAt = [long]0; OutLeft = ''; ErrLeft = ''; Done = $false }

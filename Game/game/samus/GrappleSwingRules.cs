@@ -30,6 +30,8 @@ namespace Game;
 /// </remarks>
 public sealed class GrappleSwingRules
 {
+    /// <summary>The rules made of what the data writes, its stops read by their kind and its body's places counted.</summary>
+    /// <param name="data">The group "swing" of the grapple's values.</param>
     private GrappleSwingRules(GrappleSwingData data)
     {
         Numbers = data;
@@ -54,6 +56,7 @@ public sealed class GrappleSwingRules
 
     /// <summary>The swing <paramref name="data"/> writes.</summary>
     /// <exception cref="InvalidDataException">A stop is of no kind there is, or the body places do not divide the turn.</exception>
+    /// <param name="data">The group "swing" of the grapple's values in Samus's data file.</param>
     public static GrappleSwingRules From(GrappleSwingData data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -67,6 +70,10 @@ public sealed class GrappleSwingRules
     public IReadOnlyList<Stop> Stops { get; }
 
     /// <summary>One such angle: the line's angle in parts of a step, whether she is left against a wall or held crouched, the way she faces, and her place from what holds the line.</summary>
+    /// <param name="Angle">The line's angle, clockwise from straight up, in 65536ths of a turn; no other counts.</param>
+    /// <param name="GrabsWall">Whether she is left holding a wall, from which she may jump, and not held crouched.</param>
+    /// <param name="FacesLeft">Whether she is turned to face left, and not right.</param>
+    /// <param name="Place">Where her middle is put from what holds the line.</param>
     public sealed record Stop(int Angle, bool GrabsWall, bool FacesLeft, PixelOffset Place);
 
     /// <summary>Where her place lies from the end of the line she holds, facing left, for each way the line can run.</summary>

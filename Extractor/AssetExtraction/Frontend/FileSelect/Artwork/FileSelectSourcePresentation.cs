@@ -29,6 +29,16 @@ public sealed partial class FileSelectSourcePresentation
     internal readonly Dictionary<FileSelectHelmetFrame, SpriteComposition> helmetSprites;
 
     /// <summary>Stores the layout, the pages and field pictures and the sprite compositions.</summary>
+    /// <param name="presentation">The layout the game is given.</param>
+    /// <param name="objectPalette">The sprite palette the sprites are composed in, 0 through 7.</param>
+    /// <param name="pages">Each menu page's 32-by-32 tiles, row by row.</param>
+    /// <param name="background">The backdrop's 32-by-32 tiles, row by row.</param>
+    /// <param name="patches">Each slot-field patch.</param>
+    /// <param name="digits">The tiles of the digits, 0 to 9 in order.</param>
+    /// <param name="slotLetters">The tile of each save slot's letter.</param>
+    /// <param name="borderSprites">Each heading border's composition.</param>
+    /// <param name="cursorSprites">Each frame of the missile cursor's roll.</param>
+    /// <param name="helmetSprites">Each picture of the helmet's turn.</param>
     internal FileSelectSourcePresentation(FileSelectPresentation presentation, int objectPalette, Dictionary<FileSelectPage, BackgroundTile[]> pages,
         BackgroundTile[] background, Dictionary<FileSelectPatch, FileSelectCompiledPatch> patches, BackgroundTile[] digits,
         IReadOnlyDictionary<SaveSlot, BackgroundTile> slotLetters, Dictionary<FileSelectBorder, SpriteComposition> borderSprites,
@@ -64,11 +74,13 @@ public sealed partial class FileSelectSourcePresentation
     private readonly IReadOnlyDictionary<SaveSlot, BackgroundTile> slotLetters;
 
     /// <summary>The tile of decimal digit <paramref name="digit"/>.</summary>
+    /// <param name="digit">0 through 9; any other throws.</param>
     internal BackgroundTile Digit(int digit) => (uint)digit < FileSelectPresentationDefinitions.DigitCount
         ? digits[digit]
         : throw new ArgumentOutOfRangeException(nameof(digit));
 
     /// <summary>The tile of save slot <paramref name="slot"/>'s letter.</summary>
+    /// <param name="slot">The save slot.</param>
     internal BackgroundTile SlotLetter(SaveSlot slot) => Ensure.Listed(slotLetters, slot);
 
     /// <summary>

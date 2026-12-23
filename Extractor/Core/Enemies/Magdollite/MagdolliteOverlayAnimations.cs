@@ -77,11 +77,18 @@ internal static partial class MagdolliteOverlayAnimations
 
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The throwing hand at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, MagdolliteOverlayCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, MagdolliteOverlayCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The pillar's cap; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, MagdolliteOverlayCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, MagdolliteOverlayCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">
+    /// What the beat does as it passes: play the throw's sound, start the attack cooldown, shift the hand from where the
+    /// throw began, fling lava or finish the throw.
+    /// </param>
     private static AnimationBeat<EnemyFrameId, MagdolliteOverlayCue> Cue(MagdolliteOverlayCue cue) => new AnimationBeat<EnemyFrameId, MagdolliteOverlayCue>.Event(cue);
 }

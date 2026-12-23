@@ -16,7 +16,19 @@ public static class Turns
     private static readonly int[] CoarseHalfWave =
         [.. Enumerable.Range(0, PerTurn / 2).Select(step => step == PerTurn / 4 ? 256 : Math.Min(255, (int)(256m * UnitHalfWave(step))))];
 
+    /// <summary>The sine of each step of the first half turn, in 256ths, to the nearest.</summary>
+    private static readonly int[] NearestHalfWave = [.. Enumerable.Range(0, PerTurn / 2).Select(step => (int)Math.Round(256m * UnitHalfWave(step), MidpointRounding.AwayFromZero))];
+
+    /// <summary>The sine of <paramref name="angle"/> in 256ths, to the nearest: -256 through 256.</summary>
+    public static int Sine(int angle)
+    {
+        int wrapped = Wrap(angle);
+        int half = PerTurn / 2;
+        return wrapped >= half ? -NearestHalfWave[wrapped - half] : NearestHalfWave[wrapped];
+    }
+
     /// <summary>The sine of <paramref name="angle"/> in 256ths, as a coarse sine takes it: -256 through 256.</summary>
+    /// <param name="angle">The angle, in 256ths of a turn; any number, past a turn or below nothing too.</param>
     public static int CoarseSine(int angle)
     {
         int wrapped = Wrap(angle);
@@ -25,12 +37,15 @@ public static class Turns
     }
 
     /// <summary>An angle brought into 0 through one step short of a full turn.</summary>
+    /// <param name="angle">The angle, in 256ths of a turn; any number, past a turn or below nothing too.</param>
     public static int Wrap(int angle) => ((angle % PerTurn) + PerTurn) % PerTurn;
 
     /// <summary>
     /// The sine of a step of the first half turn as a share of <paramref name="peak"/>, what is finer than one of the
     /// peak's parts dropped: for a game whose own table of sines is counted another way than these.
     /// </summary>
+    /// <param name="step">The step, 0 to 127, in 256ths of a turn.</param>
+    /// <param name="peak">What the sine is at the quarter turn.</param>
     /// <exception cref="ArgumentOutOfRangeException">The step is not one of the half turn's, or the peak is below nothing.</exception>
     public static int HalfWave(int step, int peak)
     {
@@ -44,6 +59,8 @@ public static class Turns
     /// The sine of a step of the first half turn, worked out in exact decimal arithmetic so that every machine fills
     /// the tables alike.
     /// </summary>
+    /// <param name="step">The step, 0 to 127, in 256ths of a turn.</param>
+    /// <returns>From 0 to 1.</returns>
     private static decimal UnitHalfWave(int step)
     {
         int phase = Math.Min(step, PerTurn / 2 - step);

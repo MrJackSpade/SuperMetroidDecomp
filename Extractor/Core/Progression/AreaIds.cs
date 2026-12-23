@@ -16,12 +16,16 @@ public static partial class AreaIds
     public static IReadOnlyList<AreaId> Zebes { get; } = [.. All.Where(area => area != AreaId.Ceres)];
 
     /// <summary>Whether <paramref name="area"/> is one of the six Zebes areas.</summary>
-    public static bool IsZebes(AreaId area) => area != AreaId.Ceres;
+    /// <param name="area">Any area; Ceres answers false, and so does a value that is no area.</param>
+    public static bool IsZebes(AreaId area) => ZebesOf.ContainsKey(area);
 
     /// <summary>Whether <paramref name="area"/> is one of the six Zebes areas, and which: <paramref name="zebes"/>.</summary>
+    /// <param name="area">Any area.</param>
+    /// <param name="zebes">The same area as one of the six; meaningless when the answer is false.</param>
     public static bool IsZebes(AreaId area, out ZebesArea zebes) => ZebesOf.TryGetValue(area, out zebes);
 
     /// <summary>The area <paramref name="zebes"/> is.</summary>
+    /// <param name="zebes">One of the six, answered as one of all seven.</param>
     public static AreaId Area(ZebesArea zebes) => ZebesAreas[zebes];
 
     /// <summary>The area each Zebes area is.</summary>
@@ -39,6 +43,7 @@ public static partial class AreaIds
     private static Dictionary<AreaId, ZebesArea> ZebesOf => field ??= ZebesAreas.ToDictionary(entry => entry.Value, entry => entry.Key);
 
     /// <summary>The definition of <paramref name="area"/>.</summary>
+    /// <param name="area">One of the seven areas.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="area"/> is undefined.</exception>
     internal static AreaDefinition Of(AreaId area) => AreaDefinitions.Areas[area];
 }

@@ -10,6 +10,8 @@ namespace SuperMetroid.AssetExtraction.Frontend.GameOver;
 public static partial class GameOverTexts
 {
     /// <summary>Selects one text element; unsupported selectors are rejected.</summary>
+    /// <param name="element">The title, the objective, the prompt or one of its two answers.</param>
+    /// <returns>Its words and the cell they start on.</returns>
     internal static GameOverTextStream Get(GameOverTextElement element) => element switch
     {
         GameOverTextElement.Title => new(element, new(11, 5), "GAME OVER"),

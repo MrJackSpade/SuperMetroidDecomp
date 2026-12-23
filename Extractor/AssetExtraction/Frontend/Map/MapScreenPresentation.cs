@@ -13,8 +13,10 @@ public sealed partial class MapScreenPresentation
     /// <summary>The named map pages, each 1024 placed tiles in 32-column row order.</summary>
     private readonly Dictionary<MapScreenPageId, BackgroundTile[]> pages;
     /// <summary>Takes ownership of the pages.</summary>
+    /// <param name="pages">Each page's tiles, 32 to a row.</param>
     internal MapScreenPresentation(Dictionary<MapScreenPageId, BackgroundTile[]> pages) => this.pages = pages;
 
     /// <summary>The named page's tiles, row by row.</summary>
+    /// <param name="page">The page; one that is not held throws.</param>
     internal ReadOnlySpan<BackgroundTile> Page(MapScreenPageId page) => pages[page];
 }

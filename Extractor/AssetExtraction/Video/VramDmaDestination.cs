@@ -21,6 +21,7 @@ public readonly partial record struct VramDmaDestination
     private const int ColumnIncrementWords = 32;
 
     /// <summary>Preserves an already encoded native DMA destination word.</summary>
+    /// <param name="encoded">The word kept as <see cref="Encoded"/>, its column bit included.</param>
     internal VramDmaDestination(ushort encoded) => Encoded = encoded;
 
     /// <summary>The native queue word: VMADD in bits 0-14, bit 15 set for the column increment.</summary>
@@ -33,5 +34,6 @@ public readonly partial record struct VramDmaDestination
     internal int WordIncrement => (Encoded & ColumnFlag) == 0 ? 1 : ColumnIncrementWords;
 
     /// <summary>Decodes a native queue word read from cartridge or WRAM data.</summary>
+    /// <param name="encoded">The VRAM word address in bits 0-14, bit 15 set for a transfer down a column.</param>
     internal static VramDmaDestination FromNative(ushort encoded) => new(encoded);
 }

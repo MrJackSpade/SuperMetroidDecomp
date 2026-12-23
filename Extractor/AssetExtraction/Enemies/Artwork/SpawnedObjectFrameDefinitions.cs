@@ -420,6 +420,27 @@ internal static partial class SpawnedObjectFrameDefinitions
         RoomEffectActorKind.FallingSparkTrail,
     ];
 
+    /// <summary>The projectile frames <c>Enemies/Shaktool/ShaktoolOrbAnimations.cs</c> shows.</summary>
+    private static readonly EnemyProjectileFrameId[] ShaktoolProjectiles =
+    [
+        EnemyProjectileFrameId.ShaktoolOrbSmall,
+        EnemyProjectileFrameId.ShaktoolOrbMedium,
+        EnemyProjectileFrameId.ShaktoolOrbLarge,
+    ];
+
+    /// <summary>The room effect actors a Shaktool spawns with its own graphics.</summary>
+    private static readonly RoomEffectActorKind[] ShaktoolEffectActors = [];
+
+    /// <summary>The projectile frames <c>Enemies/Stoke/StokeFireballAnimations.cs</c> shows.</summary>
+    private static readonly EnemyProjectileFrameId[] StokeProjectiles =
+    [
+        EnemyProjectileFrameId.StokeFireballRaysStraight,
+        EnemyProjectileFrameId.StokeFireballRaysSlanted,
+    ];
+
+    /// <summary>The room effect actors a Stoke spawns.</summary>
+    private static readonly RoomEffectActorKind[] StokeEffectActors = [];
+
     /// <summary>The projectile frames <c>Enemies/YappingMaws/YappingMawBehavior.cs</c> spawns.</summary>
     private static readonly EnemyProjectileFrameId[] YappingMawProjectiles =
     [
@@ -2698,6 +2719,8 @@ internal static partial class SpawnedObjectFrameDefinitions
             [EnemyDefinitionId.PirateGoldNinja] = new(NinjaSpacePirateProjectiles, NinjaSpacePirateEffectActors),
             [EnemyDefinitionId.PirateSilverNinja] = new(NinjaSpacePirateProjectiles, NinjaSpacePirateEffectActors),
             [EnemyDefinitionId.Spark] = new(SparkProjectiles, SparkEffectActors),
+            [EnemyDefinitionId.Shaktool] = new(ShaktoolProjectiles, ShaktoolEffectActors),
+            [EnemyDefinitionId.Stoke] = new(StokeProjectiles, StokeEffectActors),
             [EnemyDefinitionId.YappingMaw] = new(YappingMawProjectiles, YappingMawEffectActors),
         };
 

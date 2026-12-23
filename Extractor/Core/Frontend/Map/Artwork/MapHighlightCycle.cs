@@ -32,6 +32,7 @@ public sealed partial class MapHighlightCycle
     public IEnumerable<MapHighlightFrame> Frames => Enumerable.Range(0, durations.Length).Select(MapHighlightFrame.At);
 
     /// <summary>How many updates <paramref name="frame"/> holds.</summary>
+    /// <param name="frame">A step of this cycle; another cycle may have more.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is outside the cycle.</exception>
     public int Duration(MapHighlightFrame frame) => durations[Ensure.BetweenInclusive(0, durations.Length - 1, frame.Frame)];
 }

@@ -15,6 +15,7 @@ internal static partial class EnemyFrameSheetKeys
     private static readonly FrozenDictionary<EnemyFrameId, string> Keys = Build();
 
     /// <summary>The extracted sheet key of <paramref name="frame"/>.</summary>
+    /// <param name="frame">A frame the artwork document names, or the shared one that is a point at the origin.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is not an extracted frame.</exception>
     internal static string Of(EnemyFrameId frame) => Keys.TryGetValue(frame, out string? key)
         ? key
@@ -33,6 +34,7 @@ internal static partial class EnemyFrameSheetKeys
     }
 
     /// <summary><paramref name="compositionName"/>'s underscore-separated words, each capitalized, joined.</summary>
+    /// <param name="compositionName">A document name; only the first letter of each word is changed.</param>
     internal static string PascalCase(string compositionName) => string.Concat(compositionName.Split('_')
         .Select(segment => segment.Length == 0 ? segment : char.ToUpperInvariant(segment[0]) + segment[1..]));
 }

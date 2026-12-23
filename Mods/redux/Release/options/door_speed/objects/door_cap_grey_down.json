@@ -3,15 +3,15 @@
     "plain_opening": {
       "steps": [
         {
-          "picture": "objects/door_cap/{graphics}/down_ajar.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/ajar.png",
           "updates": 1
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_half_open.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/half_open.png",
           "updates": 1
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_nearly_open.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/nearly_open.png",
           "updates": 1
         }
       ]
@@ -19,19 +19,19 @@
     "plain_closing": {
       "steps": [
         {
-          "picture": "objects/door_cap/{graphics}/clear_down.png",
+          "picture": "objects/door_cap/{colouring:open_cap}/clear.png",
           "updates": 8
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_nearly_open.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/nearly_open.png",
           "updates": 2
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_half_open.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/half_open.png",
           "updates": 2
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_ajar.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/ajar.png",
           "updates": 2
         }
       ]
@@ -39,25 +39,25 @@
     "plain_closing_behind": {
       "steps": [
         {
-          "picture": "objects/door_cap/{graphics}/clear_down.png",
+          "picture": "objects/door_cap/{colouring:open_cap}/clear.png",
           "updates": 8
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_nearly_open.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/nearly_open.png",
           "updates": 2,
           "cues": [
             "shut_unheard"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_half_open.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/half_open.png",
           "updates": 2,
           "cues": [
             "close_sound"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/down_ajar.png",
+          "picture": "objects/door_cap/{colouring:blue_cap}/ajar.png",
           "updates": 2
         }
       ]
@@ -65,21 +65,21 @@
     "opening": {
       "steps": [
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_ajar.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_ajar.png",
           "updates": 1,
           "cues": [
             "solid_whole"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_half_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_half_open.png",
           "updates": 1,
           "cues": [
             "solid_whole"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_nearly_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_nearly_open.png",
           "updates": 1,
           "cues": [
             "solid_ends:16"
@@ -90,32 +90,32 @@
     "closing": {
       "steps": [
         {
-          "picture": "objects/door_cap/{graphics}/clear_down.png",
+          "picture": "objects/door_cap/{colouring:open_cap}/clear.png",
           "updates": 8
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_nearly_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_nearly_open.png",
           "updates": 1,
           "cues": [
             "solid_ends:16"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_half_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_half_open.png",
           "updates": 1,
           "cues": [
             "solid_whole"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_ajar.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_ajar.png",
           "updates": 1,
           "cues": [
             "solid_whole"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_closed.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_closed.png",
           "updates": 1,
           "cues": [
             "solid_whole"
@@ -126,11 +126,11 @@
     "closing_behind": {
       "steps": [
         {
-          "picture": "objects/door_cap/{graphics}/clear_down.png",
+          "picture": "objects/door_cap/{colouring:open_cap}/clear.png",
           "updates": 8
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_nearly_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_nearly_open.png",
           "updates": 1,
           "cues": [
             "shut_unheard",
@@ -138,7 +138,7 @@
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_half_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_half_open.png",
           "updates": 1,
           "cues": [
             "close_sound",
@@ -146,14 +146,14 @@
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_ajar.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_ajar.png",
           "updates": 1,
           "cues": [
             "solid_whole"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_closed.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_closed.png",
           "updates": 1,
           "cues": [
             "solid_whole"
@@ -164,32 +164,32 @@
     "sealing": {
       "steps": [
         {
-          "picture": "objects/door_cap/{graphics}/clear_down.png",
+          "picture": "objects/door_cap/{colouring:open_cap}/clear.png",
           "updates": 8
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_nearly_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_nearly_open.png",
           "updates": 1,
           "cues": [
             "solid_ends:16"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_half_open.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_half_open.png",
           "updates": 1,
           "cues": [
             "solid_whole"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_ajar.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_ajar.png",
           "updates": 1,
           "cues": [
             "solid_whole"
           ]
         },
         {
-          "picture": "objects/door_cap/{graphics}/grey_down_closed.png",
+          "picture": "objects/door_cap/{colouring:grey_cap}/grey_closed.png",
           "updates": 1,
           "cues": [
             "solid_whole"

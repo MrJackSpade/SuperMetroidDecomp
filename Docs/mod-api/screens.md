@@ -207,7 +207,7 @@ The choice of saved game: its pages, headings, fields, places, timelines and sou
 | `main_slots` | a list, each a [FileSlotData](#fileslotdata) | Each saved game's fields on the main page. |
 | `data_slots` | a list, each a [FileSlotData](#fileslotdata) | Each saved game's fields on the pages of copying and clearing. |
 | `places` | an object, each name with a [PlaceData](shared.md#placedata) | Where things lie, by name. |
-| `arrows` | an object, each name with text | The copy arrow's timeline for each copy, by the copy. |
+| `arrows` | an object, each name with text | The copy arrow's timeline for each copy, by the copy; its pictures point up, and are flipped top for bottom for a copy to a saved game further down. |
 | `glyph_width` | a whole number | The width of a digit. |
 | `colon_column` | a whole number | The column of a play time's colon. |
 | `largest_time_part` | a whole number | The largest number of hours shown. |
@@ -263,21 +263,19 @@ The game over screen: its page, places, timelines, music and sounds.
 | `fade_levels` | a whole number | How many levels of darkness it fades through. |
 | `answer_hold_updates` | a whole number | How long an answer holds before it is acted on. |
 | `places` | an object, each name with a [PlaceData](shared.md#placedata) | Where things lie, by name. |
-| `visor` | a [GameOverVisorData](#gameovervisordata) | How the visor lights it, with the VISOR HUD. |
+| `lines` | a [GameOverLinesData](#gameoverlinesdata) | How far its pictures reach among its lines, for the look of a mod's style of the HUD that draws it line by line. |
 | `timelines` | an object, each name with a [TimelineData](shared.md#timelinedata) | Its timelines, by name. |
 
-## GameOverVisorData
+## GameOverLinesData
 
-How the visor lights the game over page, with the VISOR HUD: the reach of the larva's egg and the cursor, in pixels, and its pace while play is its own.
+How far the pictures of the game over page reach among its lines, the larva's egg and the cursor, in pixels.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `egg_half_width` | a whole number | How far either side of the larva's place its egg reaches. |
 | `egg_above` | a whole number | How far above the larva's place its egg begins. |
 | `egg_height` | a whole number | How tall its egg is. |
-| `cursor_reach` | a whole number | How far the cursor's picture reaches from its place each way. |
-| `lines_apart` | a number | How many updates apart its lines power on, at the visor's own pace. |
-| `settled_updates` | a number | How many updates a line takes until its flare has all but settled. |
+| `cursor` | a whole number | How far the cursor's picture reaches from its place each way. |
 
 ## HazeFloorData
 
@@ -291,16 +289,13 @@ A floor a haze lies over.
 
 ## HudCountdownData
 
-Where the visor shows the escape's countdown.
+What an escape's countdown takes up about its place.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `top` | a whole number | How far down its place lies at the top of the display's middle. |
-| `under_map` | a whole number | How far down its place lies under the map, where the strip's items have the middle. |
-| `corner` | a [Point](shared.md#point) | The corner of what the visor lights about it, from its place. |
-| `width` | a whole number | How wide that is. |
-| `height` | a whole number | How tall that is. |
-| `red_from_hundredths` | a whole number | From how many hundredths of a second left it turns red. |
+| `corner` | a [Point](shared.md#point) | Its corner, from its place. |
+| `width` | a whole number | How wide it is. |
+| `height` | a whole number | How tall it is. |
 
 ## HudCounterData
 
@@ -324,15 +319,43 @@ An icon of the HUD.
 | `picture` | text | Its picture. |
 | `selected_picture` | text | Its picture selected. |
 
-## HudMarkerData
+## HudNamesData
 
-Where the visor's mark about the item selected lies on the strip.
+The names the FLOATING style shows of areas, stations and bosses as Samus comes to them: their words, lettering and sounds, and where they stand.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `top` | a whole number | Its top row. |
-| `bottom` | a whole number | Its bottom row about an item with no count. |
-| `counted_bottom` | a whole number | Its bottom row about an item with a count under it. |
+| `lettering` | text | The lettering of a name, by its data file. |
+| `scrambled` | text | The letters of its lettering a name is scrambled in as it comes. |
+| `under_lettering` | text | The lettering of the line under a station's name, by its data file. |
+| `under_scrambled` | text | The letters of its lettering that line is scrambled in as it comes. |
+| `under_colour` | text | The colour of the line under a station's name. |
+| `rule_colour` | text | The colour of the rule each side of a name. |
+| `sound` | text | The sound heard as an area's or a station's name reads whole. |
+| `sound_gain` | a number | How many times as loud as it is that sound is heard. |
+| `boss_sound` | text | The sound heard as a boss's name reads whole. |
+| `boss_sound_gain` | a number | How many times as loud as it is that sound is heard. |
+| `areas` | an object, each name with text | The name of each area that is named, by the words it goes by. |
+| `bosses` | an object, each name with text | The name of each boss that is named, by the words it goes by: a boss is known by the name its definition's file has. |
+| `layout` | a [HudNamesLayoutData](#hudnameslayoutdata) | Where a name stands. |
+
+## HudNamesLayoutData
+
+Where the names of the FLOATING style stand, in pixels.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `rule_most` | a whole number | How long a rule is at most. |
+| `rule_least` | a whole number | How long a rule is at least: one that would be shorter is not drawn. |
+| `rule_gap` | a whole number | How far each rule lies from the words. |
+| `clear` | a whole number | The clear space on each side of a name. |
+| `apart` | a whole number | How far a name keeps from the energy and from the map beside it, and from an escape's countdown. |
+| `line` | a whole number | How high a line is. |
+| `line_gap` | a whole number | The gap between two lines. |
+| `top` | a whole number | How far down a name stands at the top. |
+| `top_in_strip` | a whole number | How far down it stands there with WEAPON SELECT CLASSIC and nothing carried. |
+| `under_top` | a whole number | How far down it stands where it does not fit at the top. |
+| `under_items` | a whole number | How far down it stands under the icons of what is carried. |
 
 ## HudReserveData
 
@@ -346,53 +369,46 @@ The HUD's mark of the reserve tanks' auto refill.
 | `empty` | text | Its picture with none. |
 | `cleared` | text | Its picture cleared. |
 
-## HudStationBarData
+## HudSaveMapAreaData
 
-The sizes, places and timing of the bar of a station's work on the visor, in pixels and updates.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `half` | a whole number | Its half width. |
-| `cells` | a whole number | How many cells its bar has. |
-| `cell_width` | a whole number | How wide a cell is; the cells lie a pixel apart. |
-| `cell_height` | a whole number | How tall a cell is. |
-| `figures_y` | a whole number | How far down its percentage lies. |
-| `bar_y` | a whole number | How far down its bar lies. |
-| `foot` | a whole number | How far down its foot lies, the bottom of what it covers. |
-| `power_on` | a whole number | Updates it takes to power on, its cells appearing from the last of them. |
-| `flash` | a whole number | Updates its bar flashes as the work is done. |
-| `hold` | a whole number | Updates it holds after the flash, saying the work is done. |
-| `off` | a whole number | Updates it takes to power off. |
-
-## HudStationData
-
-How the visor shows a station's work, as a bar at the top of the display.
+Where an area's map lies among the others' on the planet of the map of a saved game shown in the style of the HUD, in cells: about where the ways between them meet, moved apart so that none lies over another.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `works` | an object, each name with a [HudStationWordsData](#hudstationwordsdata) | Its words for each station, by the station's message that says its work is done. |
-| `letters` | text | The lettering of its words, where both fit across it. |
-| `small_letters` | text | The lettering of those that do not. |
-| `figures` | text | The lettering of its percentage. |
-| `percent` | text | The percent sign, white. |
-| `colour` | text | The colour of its words and of the part of it done. |
-| `bright` | text | The colour of its percentage and of the part last done. |
-| `top` | a whole number | How far down its words lie at the top of the display's middle. |
-| `under_map` | a whole number | How far down they lie under the map, where the strip's items have the middle. |
-| `bar` | a [HudStationBarData](#hudstationbardata) | Its sizes, places and timing. |
+| `x` | a whole number | The column the map's first lies in. |
+| `y` | a whole number | The row the map's first lies in. |
+| `name_x` | a whole number | The column the middle of the area's name lies in. |
+| `name_y` | a whole number | The row the top of the area's name lies in. |
 
-## HudStationWordsData
+## HudSaveMapData
 
-The words of a station's bar, by name.
+How the map of where a saved game was saved is shown as a page in the style of the HUD, with a mod's style that draws pages.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `working` | text | While it works. |
-| `finished` | text | Once it is done. |
+| `lines` | text | The colour of the planet's lines and the words. |
+| `letters` | text | The lettering of the words about the area's map. |
+| `gap` | a whole number | How far the light about the words lies from the map, in pixels. |
+| `beside_cells` | a whole number | The most cells more of the area's map that show either side of it on a wide display. |
+| `below_cells` | a whole number | The most rows more of the area's map that show under it, where her energy leaves room. |
+| `sounds` | a [HudSaveMapSoundsData](#hudsavemapsoundsdata) | What is heard as the parts of it come and go. |
+| `areas` | an object, each name with a [HudSaveMapAreaData](#hudsavemapareadata) | Where each area's map lies on the planet, by the area's name. |
+
+## HudSaveMapSoundsData
+
+The sound files of the map of where a saved game was saved shown in the style of the HUD, beside those the cartridge's map has.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `opens` | text | The planet coming up. |
+| `words` | text | Words coming up: the planet's title, the name of the area saved in, and those about the area's map. |
+| `lights` | text | The areas' maps lighting up across the planet, heard again and again as they do. |
+| `closes` | text | The area's map closing onto the HUD's. |
+| `lands` | text | The HUD taking its place. |
 
 ## HudStylesData
 
-What the HUD styles other than CLASSIC show the HUD by: FLOATING over the room, and VISOR on Samus's visor.
+What the HUD styles other than CLASSIC show the HUD by: FLOATING over the room, and the mods' as their looks have it.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
@@ -400,12 +416,9 @@ What the HUD styles other than CLASSIC show the HUD by: FLOATING over the room, 
 | `energy_label` | a [PlacedPictureData](#placedpicturedata) | The word over her energy, which on the strip is part of its picture, and where it lies on the strip. |
 | `map_border` | a [PlacedPictureData](#placedpicturedata) | The edges of the map the strip draws, its top and its right, and where they lie. |
 | `edge` | text | The colour of the dark edge drawn about what has no picture of its own: a bar, a dot, the map. |
-| `light_margin` | a whole number | How far past each part of the HUD the visor lights, in pixels. |
-| `visor_inset` | a whole number | How much further in from the display's edges the VISOR style lays the HUD than FLOATING does, in pixels, each way: a visor's HUD sits inside its rim, not against the edge of what is seen. |
-| `selection` | text | The colour of the mark about the item selected. |
-| `marker` | a [HudMarkerData](#hudmarkerdata) | Where the mark about the item selected lies. |
-| `countdown` | a [HudCountdownData](#hudcountdowndata) | Where the visor shows the escape's countdown. |
-| `station` | a [HudStationData](#hudstationdata) | How the visor shows a station's work. |
+| `countdown` | a [HudCountdownData](#hudcountdowndata) | What an escape's countdown takes up, for a mod's style of the HUD. |
+| `names` | a [HudNamesData](#hudnamesdata) | The names the FLOATING style shows of the areas, the stations and the bosses Samus comes to. |
+| `save_map` | a [HudSaveMapData](#hudsavemapdata) | How the map of where a saved game was saved is laid out as a page in the style of the HUD, for a mod's style that draws pages. |
 
 ## HudTimerData
 
@@ -609,15 +622,6 @@ A special setting's toggle, as it shows on and off.
 | `on` | a list, each a [PlacedWordsData](shared.md#placedwordsdata) | Its words with it on, the choice set lit. |
 | `off` | a list, each a [PlacedWordsData](shared.md#placedwordsdata) | Its words with it off, the choice set lit. |
 
-## OptionsBracketsData
-
-The brackets about a field of the options page.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `open` | text | The opening bracket. |
-| `close` | text | The closing bracket. |
-
 ## OptionsLabelData
 
 How a label of the options page looks.
@@ -677,7 +681,7 @@ The pictures and colours the pause screen's options page is cut into.
 | `box` | text | A box of options. |
 | `heading` | text | A heading of a box. |
 | `label` | a [OptionsLabelsData](#optionslabelsdata) | How its labels look. |
-| `brackets` | a [OptionsBracketsData](#optionsbracketsdata) | The brackets about a field. |
+| `bracket` | text | The opening bracket about a field; the closing one is it, mirrored left to right. |
 | `knob` | text | A slider's knob. |
 | `selector` | text | The selector. |
 
@@ -748,7 +752,7 @@ It has all a [ScrollingMapData](#scrollingmapdata) has, and:
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `highlight` | a [MapHighlightData](#maphighlightdata) | How its arrows' highlight moves. |
-| `arrows` | an object, each name with a [PlacedPicturesData](#placedpicturesdata) | Its arrow of each way, by the way. |
+| `arrows` | an object, each name with a [PlacedPicturesData](#placedpicturesdata) | Its arrow of each way, by the way: where its corner lies as it points that way, and its pictures, which point up and are turned that way. |
 | `indicator` | a [TimelineData](shared.md#timelinedata) | The sign of where Samus is. |
 
 ## PauseSoundsData
@@ -908,9 +912,10 @@ An area on the world's map.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `backdrop` | text | The colour behind it. |
-| `foreground` | text | Its foreground. |
-| `glow` | text | Its glow. |
+| `backdrop` | text | The colour behind the planet while it is the area saved in. |
+| `lit` | text | Its part of the planet lit, for the area saved in: a picture laid at the screen's corner, clear where the planet is another area's. |
+| `dim` | text | Its part of the planet dim, while another area is the one saved in. |
+| `glow` | text | The glow laid brightly over the planet while it is the area saved in. |
 | `label` | a [SaveMapLabelData](#savemaplabeldata) | Its label. |
 | `label_at` | a [PlaceData](shared.md#placedata) | Where the window onto its map opens from. |
 | `reveal` | a [SaveMapRevealData](#savemaprevealdata) | How the window onto its map opens. |
@@ -1006,7 +1011,7 @@ The map of the area saved in.
 | `map` | a [ScrollingMapData](#scrollingmapdata) | How it scrolls. |
 | `area_folder` | text | The folder of the areas' maps. |
 | `highlight` | a [MapHighlightData](#maphighlightdata) | How its arrows' highlight moves. |
-| `arrows` | an object, each name with a [PlacedPicturesData](#placedpicturesdata) | Its arrow of each way, by the way. |
+| `arrows` | an object, each name with a [PlacedPicturesData](#placedpicturesdata) | Its arrow of each way, by the way: where its corner lies as it points that way, and its pictures, which point up and are turned that way. |
 | `marker` | a [SaveMapMarkerData](#savemapmarkerdata) | The sign of the station. |
 
 ## SaveMapSoundsData
@@ -1246,12 +1251,11 @@ The colours of a message's band on the visor: what its words are drawn in, which
 | `rule` | text | The colour of the rule over the description: the pause screen's panels' grey, which the glass shows dim. |
 | `unchosen` | a list, each a number | The colour of an answer not chosen, as red, green and blue from nought to one. |
 | `brightest` | a list, each a number | The visor's brightest light: a title, the cursor, its edge's running light, and its line and dot as it opens and closes. |
-| `light` | a list, each a number | The visor's light: the words, their glow and the band's edge. |
+| `light` | a list, each a number | The visor's light: the words, their glow, the band's edge, and the room seen frosted through the band. |
 | `dim` | a list, each a number | The visor's dim light, the rule, at the grey's level. |
 | `ghost` | a list, each a number | The tint of the afterglow the words leave as it closes. |
-| `glass` | a list, each a number | The glass behind the words. |
+| `glass` | a list, each a number | The glass behind the words: dark, so that the words stand out on a small screen. |
 | `roll` | a list, each a number | The faint bar rolling down behind the words. |
-| `grain` | a list, each a number | The glass's faint grain. |
 | `orange` | a list, each a number | A notice's orange glass: its light's green, its green again and its red, each taken so much of. |
 
 ## VisorBandLayoutData
@@ -1311,8 +1315,6 @@ What the weapon readout and the energy display are drawn with, in the HUD styles
 | `hurt` | text | The colour her energy turns as she is hit. |
 | `reserve` | text | The colour of what the reserve tanks hold. |
 | `empty_reserve` | text | The colour of what they do not. |
-| `tick_sound` | text | The sound of a count climbing. |
-| `emptied_sound` | text | The sound of a count coming to nought. |
 
 ## WordedPictureData
 

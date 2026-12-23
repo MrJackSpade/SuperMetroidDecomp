@@ -16,5 +16,6 @@ public sealed partial class RoomBlockSheet
     public const int BlockPixels = RoomGridConversions.BlockPixels;
 
     /// <summary>The written name of tileset <paramref name="tileset"/>'s block sheet.</summary>
+    /// <param name="tileset">The tileset, of which only the graphics set's written name is used.</param>
     public static string NameOf(TilesetDefinition tileset) => RoomGraphicsSetKeys.Written.Of(tileset.GraphicsSet);
 }

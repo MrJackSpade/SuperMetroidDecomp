@@ -10,6 +10,8 @@ namespace Game;
 /// every colouring and glow her data gives her. Her pictures
 /// are one set, in their sheet's own colours; each colouring, her suits' own among them, is a change of those colours
 /// shown where she is drawn. Which colouring her suit shows is chosen by her, once an update, from what she is doing.
+/// The colourings and the laying of them are the engine's (<see cref="Colourings"/>, <see cref="ColourLayers"/>); what
+/// is hers is which layers there are and what her data names for each.
 /// </summary>
 /// <remarks>
 /// <code>
@@ -38,38 +40,52 @@ public sealed class SamusColours
     /// <summary>The name her colours are asked under on what shows her.</summary>
     private const string Source = "samus";
 
+    /// <summary>The path of the data file they were read from, which an error in it is reported against.</summary>
     private readonly string _file;
-    private readonly Dictionary<string, (string Place, ColourSwap[] Swaps)[]> _shades = new(StringComparer.Ordinal);
+
+    /// <summary>Her layers, from the lowest: her suit's colouring, her beams' over it, what is laid over her beams', and her body's without the suit over all.</summary>
+    private const string SuitLayer = "suit", BeamsLayer = "beams", OverBeamsLayer = "over_beams", SuitlessLayer = "suitless";
+
+    /// <summary>Every colouring, by name.</summary>
+    private readonly Colourings _shades;
+
+    /// <summary>What she shows of them, layer by layer.</summary>
+    private readonly ColourLayers _layers;
+
+    /// <summary>Every glow, by name.</summary>
     private readonly Dictionary<string, SamusGlow> _glows = new(StringComparer.Ordinal);
+
+    /// <summary>The colouring of each suit, by the suit: "power", "varia" and "gravity".</summary>
     private readonly Dictionary<string, string> _suits = new(StringComparer.Ordinal);
+
+    /// <summary>The bright colouring she flashes in while something drains her, by the suit.</summary>
     private readonly Dictionary<string, string> _drainFlash = new(StringComparer.Ordinal);
+
+    /// <summary>The colouring of each set of beams she can have switched on, by the set's name.</summary>
     private readonly Dictionary<string, string> _beams = new(StringComparer.Ordinal);
+
+    /// <summary>The colourings her suit goes through in her death, by the suit, step by step.</summary>
     private readonly Dictionary<string, string[]> _deathSuits = new(StringComparer.Ordinal);
+
+    /// <summary>The colourings her body without the suit goes through in her death, step by step.</summary>
     private readonly string[] _deathSuitless;
+
+    /// <summary>The colourings her beams' colours whiten through in her death, step by step.</summary>
     private readonly string[] _deathWhiteout;
 
-    /// <summary>The colouring her body without the suit shows, by name, or null for its own colours.</summary>
-    private string? _suitless;
-
-    /// <summary>The colourings laid over her beams', in the order they were laid; the last covers the others.</summary>
-    private readonly List<string> _overBeams = [];
-
-    /// <summary>What each visual was last shown: which change of hers, and the places it showed pictures from.</summary>
-    private readonly Dictionary<ActorVisual, (int Change, string Places)> _shownOn = [];
-
-    /// <summary>How many times the colouring she shows has changed.</summary>
-    private int _change;
-
+    /// <summary>Her colours as the data writes them, every colouring anything names found among those it gives, in the starting ones.</summary>
+    /// <param name="data">What the file holds.</param>
+    /// <param name="file">The file's path, for errors.</param>
     private SamusColours(SamusColoursData data, string file)
     {
         _file = file;
-        foreach ((string name, ColourChangeData places) in data.Shades)
-            _shades[name] = [.. places.Select(place => (place.Key, ColourChange.SwapsFrom(place.Value)))];
+        _shades = new Colourings(data.Shades, file);
+        _layers = new ColourLayers(_shades, Source, SuitLayer, BeamsLayer, OverBeamsLayer, SuitlessLayer);
         foreach ((string name, SamusGlowData glow) in data.Glows)
         {
             SamusGlow read = SamusGlow.From(glow);
-            foreach (SamusGlowStep step in read.Steps)
-                Known(step.Shade);
+            foreach (ColouringStep step in read.Steps.Concat(read.PastEnd))
+                Known(step.Colouring);
             _glows[name] = read;
         }
 
@@ -85,11 +101,13 @@ public sealed class SamusColours
         _deathSuitless = [.. death.Suitless.Select(Known)];
         _deathWhiteout = [.. death.Whiteout.Select(Known)];
         Hurt = Known(data.Hurt);
-        Suit = Known(data.Starting);
-        Beams = Known(data.StartingBeams);
+        _layers.Show(SuitLayer, data.Starting);
+        _layers.Show(BeamsLayer, data.StartingBeams);
     }
 
     /// <summary>Reads her colours from their data file, <paramref name="path"/>.</summary>
+    /// <param name="content">Where the file is read from.</param>
+    /// <param name="path">The file's path in the assets.</param>
     /// <exception cref="ContentException">The file cannot be read, or names a colouring it does not give.</exception>
     public static SamusColours Read(ContentLibrary content, string path)
     {
@@ -99,100 +117,102 @@ public sealed class SamusColours
     }
 
     /// <summary>The colouring her suit shows now, by name.</summary>
-    public string Suit { get; private set; }
+    public string Suit => _layers.Shown(SuitLayer) ?? throw new InvalidOperationException("Her suit shows no colouring.");
 
     /// <summary>The colouring her beams show now, by name.</summary>
-    public string Beams { get; private set; }
+    public string Beams => _layers.Shown(BeamsLayer) ?? throw new InvalidOperationException("Her beams show no colouring.");
 
     /// <summary>The colouring of a hurt's flash.</summary>
     public string Hurt { get; }
 
     /// <summary>The colouring of the beams named for those switched on: "power" for none, else "spazer", "plasma", "ice" and "wave" in that order with strokes between.</summary>
+    /// <param name="beams">The set's name, as <see cref="Samus.BeamsSwitchedOn"/> gives it; one the data has not throws.</param>
     public string BeamsOf(string beams) => _beams.TryGetValue(beams, out string? shade)
         ? shade
         : throw new ContentException(_file, $"gives no colouring for the beams \"{beams}\"");
 
     /// <summary>Shows <paramref name="shade"/> as her beams' colours, in place of the colouring they showed and of whatever was laid over it.</summary>
+    /// <param name="shade">The colouring's name; one the data has not throws.</param>
     public void ShowBeams(string shade)
     {
-        Beams = Known(shade);
-        _overBeams.Clear();
-        _change++;
+        _layers.Show(BeamsLayer, shade);
+        _layers.Show(OverBeamsLayer, null);
     }
 
     /// <summary>Lays <paramref name="shade"/> over her beams' colours, in place of an earlier colouring of the same effect.</summary>
+    /// <param name="shade">The colouring's name: its effect's, a stroke, and which step of the effect it is.</param>
     public void LayOverBeams(string shade)
     {
-        Known(shade);
-        string effect = EffectOf(shade);
-        _overBeams.RemoveAll(laid => EffectOf(laid) == effect);
-        _overBeams.Add(shade);
-        _change++;
+        _layers.Lay(OverBeamsLayer, EffectOf(Known(shade)), shade);
     }
 
     /// <summary>The effect a colouring is a step of: its name without the step's number at its end.</summary>
+    /// <param name="shade">The colouring's name, "crystal_flash_body_2" say.</param>
     private static string EffectOf(string shade) => shade[..shade.LastIndexOf('_')];
 
     /// <summary>The colouring of the suit named: "power", "varia" or "gravity".</summary>
+    /// <param name="suit">The suit, as <see cref="Samus.SuitWorn"/> gives it; one the data has not throws.</param>
     public string SuitOf(string suit) => _suits.TryGetValue(suit, out string? shade)
         ? shade
         : throw new ContentException(_file, $"gives no colouring for the suit \"{suit}\"");
 
     /// <summary>The colouring she flashes while something drains her, in the suit named.</summary>
+    /// <param name="suit">"power", "varia" or "gravity"; one the data gives no flash throws.</param>
     public string DrainFlashOf(string suit) => _drainFlash.TryGetValue(suit, out string? shade)
         ? shade
         : throw new ContentException(_file, $"gives no colouring of a drain's flash for the suit \"{suit}\"");
 
     /// <summary>The glow of the name given.</summary>
+    /// <param name="name">The glow's name in the data, with the suit's after it where it has one for each; one it has not throws.</param>
     public SamusGlow Glow(string name) => _glows.TryGetValue(name, out SamusGlow? glow)
         ? glow
         : throw new ContentException(_file, $"has no glow named \"{name}\"");
 
     /// <summary>The colouring her suit shows at a step of her death, in the suit named.</summary>
+    /// <param name="suit">"power", "varia" or "gravity".</param>
+    /// <param name="step">Which step, from 0; one past the last throws.</param>
     public string DeathSuitOf(string suit, int step) => _deathSuits.TryGetValue(suit, out string[]? steps)
         ? StepOf(steps, step, $"her death's colours in the {suit} suit")
         : throw new ContentException(_file, $"gives no colourings of her death for the suit \"{suit}\"");
 
     /// <summary>The colouring her body without the suit shows at a step of her death.</summary>
+    /// <param name="step">Which step, from 0, the same as her suit's; one past the last throws.</param>
     public string DeathSuitlessAt(int step) => StepOf(_deathSuitless, step, "her death's colours without the suit");
 
     /// <summary>The colouring her beams' colours show at a step of her death's whiteout.</summary>
+    /// <param name="step">Which step of the whiteout, from 0; one past the last throws.</param>
     public string DeathWhiteoutAt(int step) => StepOf(_deathWhiteout, step, "her death's whiteout");
 
+    /// <summary>One of a list of colourings, or an error naming the list and the step it has not.</summary>
+    /// <param name="steps">The colourings' names, in order.</param>
+    /// <param name="step">Which of them, from 0.</param>
+    /// <param name="what">What the list is of, for the error.</param>
     private string StepOf(string[] steps, int step, string what) => step >= 0 && step < steps.Length
         ? steps[step]
         : throw new ContentException(_file, $"has no step {step} of {what}");
 
     /// <summary>Shows <paramref name="shade"/> as the colours of her body without the suit, over everything else she shows.</summary>
+    /// <param name="shade">The colouring's name; it stays until another takes its place.</param>
     public void ShowSuitless(string shade)
     {
-        _suitless = Known(shade);
-        _change++;
+        _layers.Show(SuitlessLayer, shade);
     }
 
     /// <summary>Shows <paramref name="shade"/> as her suit's colours, in place of the colouring it showed.</summary>
+    /// <param name="shade">The colouring's name, a glow's or a flash's as well as a suit's own.</param>
     public void ShowSuit(string shade)
     {
-        Known(shade);
-        if (shade == Suit)
-            return;
-        Suit = shade;
-        _change++;
+        _layers.Show(SuitLayer, shade);
     }
 
     /// <summary>
     /// Shows her colours on <paramref name="visual"/>: the colours her colouring changes in the pictures of the places
     /// the visual is showing a picture from. It asks anew only when her colouring or those places have changed.
     /// </summary>
+    /// <param name="visual">A visual that lasts as she does: her own picture's, her flare's or her grapple beam's.</param>
     public void ShowOn(ActorVisual visual)
     {
-        ArgumentNullException.ThrowIfNull(visual);
-        (string Place, ColourSwap[] Swaps)[] shown = ShownOn(visual);
-        string places = string.Join('|', shown.Select(place => place.Place).Distinct());
-        if (_shownOn.TryGetValue(visual, out (int Change, string Places) last) && last == (_change, places))
-            return;
-        _shownOn[visual] = (_change, places);
-        visual.Recolour(Source, [.. shown.SelectMany(place => place.Swaps)]);
+        _layers.ShowOn(visual);
     }
 
     /// <summary>
@@ -200,12 +220,26 @@ public sealed class SamusColours
     /// fired: the colours her colouring changes in the pictures of the places it shows a picture from. It is not
     /// kept track of; a shot in flight is shown them again as they change (<see cref="ShowOnShots"/>).
     /// </summary>
+    /// <param name="thing">The shot, or what a shot left; one whose pictures she changes nothing of is let be.</param>
     public void ShowOnNew(Engine.Ui.IRecoloured thing)
     {
+        _layers.ShowOnNew(thing);
+    }
+
+    /// <summary>
+    /// Shows her colours, as they stand, on something that is not hers and that the cartridge draws in her beams' colours for
+    /// a while, as a Bang's core is while it grows; or takes them back from it. It is not kept track of: it is shown them
+    /// again for as long as it is to have them.
+    /// </summary>
+    /// <param name="thing">What draws the picture, of a place her colourings have colours for.</param>
+    /// <param name="shown">Whether it is shown them; otherwise they are taken back.</param>
+    public void ShowOnAnother(Engine.Ui.IRecoloured thing, bool shown)
+    {
         ArgumentNullException.ThrowIfNull(thing);
-        (string Place, ColourSwap[] Swaps)[] shown = ShownOn(thing);
-        if (shown.Length > 0)
-            thing.Recolour(Source, [.. shown.SelectMany(place => place.Swaps)]);
+        if (shown)
+            _layers.ShowOnNew(thing);
+        else
+            thing.Recolour(Source, []);
     }
 
     /// <summary>
@@ -213,67 +247,33 @@ public sealed class SamusColours
     /// changes in the pictures of the places the thing shows a picture from, as the pause screen shows her wireframe
     /// in her suit's colours.
     /// </summary>
+    /// <param name="shade">The colouring's name, whatever she shows herself.</param>
+    /// <param name="thing">What draws the picture.</param>
     public void ShowColouringOn(string shade, Engine.Ui.IRecoloured thing)
     {
-        ArgumentNullException.ThrowIfNull(thing);
-        thing.Recolour(Source, [.. _shades[Known(shade)].Where(place => thing.ShowsPicturesIn(place.Place)).SelectMany(place => place.Swaps)]);
+        _layers.ShowAloneOn(shade, thing);
     }
-
-    /// <summary>The change of hers her live shots were last shown; none before the first.</summary>
-    private int _shownOnShots = -1;
 
     /// <summary>
     /// Shows her colours on her shots in flight, as the cartridge's shots take her beams' colours as they change
     /// while they fly (the hyper beam's cycle): on each of them once her colouring has changed since they were last
     /// shown it. A shot is shown her colours as it is fired too (<see cref="ShowOnNew"/>).
     /// </summary>
+    /// <param name="shots">Every shot of hers in flight, gone through only where her colouring has changed.</param>
     public void ShowOnShots(IEnumerable<Engine.Ui.IRecoloured> shots)
     {
-        ArgumentNullException.ThrowIfNull(shots);
-        if (_shownOnShots == _change)
-            return;
-        _shownOnShots = _change;
-        foreach (Engine.Ui.IRecoloured shot in shots)
-            ShowOnNew(shot);
+        _layers.ShowOnThose(shots);
     }
-
-    /// <summary>
-    /// The colours her colouring changes on <paramref name="thing"/>, place by place. What was laid last comes
-    /// first, so it is the one shown where two change one colour: the colours of her body without the suit first,
-    /// then over her beams' colours what was laid over them, and her beams' over her suit's.
-    /// </summary>
-    private (string Place, ColourSwap[] Swaps)[] ShownOn(Engine.Ui.IRecoloured thing)
-    {
-        IEnumerable<string> suitless = _suitless is { } bare ? [bare] : [];
-        return
-        [
-            .. suitless.Concat(((IEnumerable<string>)_overBeams).Reverse()).Append(Beams).Append(Suit)
-                .SelectMany(shade => _shades[shade]).Where(place => thing.ShowsPicturesIn(place.Place)),
-        ];
-    }
-
-    /// <summary>The colour each colouring gives a light of her, made once; null for one that gives her no colour of its own.</summary>
-    private readonly Dictionary<string, Godot.Color?> _tints = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The colour a colouring gives her, as a light of hers takes it: the mean of the colours it gives her, at full
     /// brightness (the speed booster's blue, the pseudo screw attack's yellow); null for a colouring that changes none of
     /// her colours (a pulse's step that shows her suit as it is).
     /// </summary>
-    public Godot.Color? Tint(string shade)
-    {
-        if (_tints.TryGetValue(shade, out Godot.Color? made))
-            return made;
-        ColourSwap[] swaps = [.. _shades[Known(shade)].SelectMany(place => place.Swaps)];
-        if (swaps.Length == 0)
-            return _tints[shade] = null;
-        float red = swaps.Average(swap => swap.To.R), green = swaps.Average(swap => swap.To.G), blue = swaps.Average(swap => swap.To.B);
-        float top = Math.Max(red, Math.Max(green, blue));
-        return _tints[shade] = top > 0 ? new Godot.Color(red / top, green / top, blue / top) : new Godot.Color(0, 0, 0);
-    }
+    /// <param name="shade">The colouring's name, shown or not.</param>
+    public Godot.Color? Tint(string shade) => _shades.Tint(shade);
 
     /// <summary>The name of a colouring her data has, or an error naming one it has not.</summary>
-    private string Known(string shade) => _shades.ContainsKey(shade)
-        ? shade
-        : throw new ContentException(_file, $"names the colouring \"{shade}\", which it does not list");
+    /// <param name="shade">The name looked for, given back where it is found.</param>
+    private string Known(string shade) => _shades.Known(shade);
 }

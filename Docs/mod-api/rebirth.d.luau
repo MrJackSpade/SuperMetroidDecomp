@@ -2,6 +2,656 @@
 -- The things of the game a mod's code knows, and the functions it may give for each. Written by tools/mod-api.ps1
 -- from what the game's classes mark for mods; not to be changed by hand.
 
+-- A bit a look took back from the engine's bits (`self:take_back`, #5311), as it was then.
+export type BitTaken = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    colour: Colour,
+    -- 
+    alpha: number,
+}
+
+-- What a look's throw of one bit gives of its own, in place of its kind's: each left out is as its kind has it.
+export type Throw = {
+    -- 
+    colours: {Colour}?,
+    -- 
+    size: number?,
+    -- 
+    life: number?,
+    -- 
+    wait: number?,
+    -- 
+    sway: number?,
+    -- 
+    tag: string?,
+}
+
+-- What a look is told of a tile of a block that broke (block broke, #5311), as it stood before it broke.
+export type Breaking = {
+    -- 
+    colours: {Colour},
+    -- 
+    block: Rect,
+    -- 
+    picture: string,
+    -- 
+    kinds: {string},
+}
+
+-- What a look is told of the room hurting the player (player burned, #5311).
+export type Burn = {
+    -- 
+    source: string,
+}
+
+-- What a look is told of an enemy's death (enemy died, #5311), as it was when it died.
+export type Death = {
+    -- 
+    body: Rect?,
+    -- 
+    definition: string,
+    -- 
+    death: string,
+    -- 
+    colours: {Colour},
+    -- 
+    enemy: SeenEnemy,
+    -- 
+    frozen: boolean,
+    -- 
+    hit: KillingHit?,
+    -- 
+    pictures: {SeenPicture},
+}
+
+-- What a look is told of a drop left in the room (drop made, #5311).
+export type DropMade = {
+    -- 
+    drop: SeenPickup,
+    -- 
+    enemy: SeenEnemy?,
+}
+
+-- An escape's countdown as the HUD shows it (hud facts).
+export type HudCountdown = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+    -- 
+    shown_for: number,
+    -- 
+    left: number,
+    -- 
+    bright: number,
+}
+
+-- The player's death as it is played (hud facts), by the updates of the game: the look clock holds through most of it.
+export type HudDeath = {
+    -- 
+    played_for: number,
+    -- 
+    ending_for: number?,
+}
+
+-- The player's energy as the HUD draws it now (hud facts), each thing it draws of it by the rectangle it takes up within its dark edge.
+export type HudEnergy = {
+    -- 
+    tanks: {Rect},
+    -- 
+    figures: {Rect},
+    -- 
+    reserves: {Rect},
+    -- 
+    auto: Rect?,
+    -- 
+    amount: number,
+    -- 
+    shown: number,
+}
+
+-- What the HUD shows, as a look of the HUD sees it, as the HUD was last brought up to date. Its places are in the HUD's own pixels, which are the display's, with nought at the corner of the standard screen.
+export type Hud = {
+    -- 
+    view: Rect,
+    -- 
+    parts: {HudPart},
+    -- 
+    top: HudTop,
+    -- 
+    countdown: HudCountdown?,
+    -- 
+    selected: HudItem?,
+    -- 
+    carried: {string},
+    -- 
+    works: {HudWork},
+    -- 
+    low_energy: boolean,
+    -- 
+    update: number,
+    -- 
+    hurt_at: number,
+    -- 
+    pausing: boolean,
+    -- 
+    death: HudDeath?,
+    -- 
+    pause: HudPause?,
+    -- 
+    stations: {HudStation},
+    -- 
+    raining: boolean,
+    -- 
+    energy: HudEnergy,
+    -- 
+    map: SeenMap?,
+    -- 
+    moved: HudMoved,
+    -- 
+    name: HudName?,
+}
+
+-- A figure the HUD writes, as a look that draws the energy in the game's place is handed it.
+export type HudFigure = {
+    -- 
+    shows: number,
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    colour: Colour,
+}
+
+-- An item's icon on the HUD (hud facts).
+export type HudItem = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+    -- 
+    counted: boolean,
+}
+
+-- A line of a page of words (hud page).
+export type HudLine = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+    -- 
+    from: number,
+}
+
+-- How far the HUD lies from its place as it moves with the player (hud facts), each part by its depth.
+export type HudMoved = {
+    -- 
+    energy: HudShift,
+    -- 
+    middle: HudShift,
+    -- 
+    map: HudShift,
+}
+
+-- A line of a name on the HUD (hud naming).
+export type HudNameLine = {
+    -- 
+    text: string,
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    lettering: string,
+    -- 
+    colour: Colour,
+}
+
+-- The name of the area, the station or the boss the player has come to, as it shows now (hud facts).
+export type HudName = {
+    -- 
+    lines: {HudNameLine},
+    -- 
+    rules: {Rect},
+    -- 
+    rule_colour: Colour,
+    -- 
+    words: string,
+    -- 
+    under: string,
+    -- 
+    boss: boolean,
+    -- 
+    reads: boolean,
+    -- 
+    updates: number,
+    -- 
+    lasts: number,
+    -- 
+    middle: number,
+    -- 
+    rule: number,
+    -- 
+    two_lines: boolean,
+    -- 
+    under_strip: boolean,
+    -- 
+    takes: Rect,
+}
+
+-- A figure of the lettering the HUD writes figures in.
+export type HudNumeral = {
+    -- 
+    picture: string,
+    -- 
+    width: number,
+    -- 
+    height: number,
+    -- 
+    glow: string?,
+}
+
+-- A page of words the game shows in the style of the HUD, as a look of the HUD draws it (`draw_page`, #5311): its words are in the picture the look's pens read the HUD by. Its places are in the pixels of the screen it is shown on.
+export type HudPage = {
+    -- 
+    name: string,
+    -- 
+    lines: {HudLine},
+    -- 
+    shown_for: number,
+    -- 
+    within: number?,
+    -- 
+    ending_for: number?,
+    -- 
+    view: Rect?,
+}
+
+-- A part of what the HUD always shows (hud facts).
+export type HudPart = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+    -- 
+    glows: boolean,
+}
+
+-- A pause as it comes on and goes (hud facts): the screen darkens over play, the pause screen comes out of the dark, and each goes as it came.
+export type HudPause = {
+    -- 
+    dimmed: number,
+    -- 
+    shown: number,
+    -- 
+    going: boolean,
+}
+
+-- How far a part of the HUD lies from its place (hud moved), in whole pixels.
+export type HudShift = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+}
+
+-- A station of the room (hud facts), in the room's pixels.
+export type HudStation = {
+    -- 
+    does: "saves" | "reveals_map" | "refills",
+    -- 
+    refills: {string},
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+}
+
+-- A tank of energy the HUD shows, as a look that draws the energy in the game's place is handed it.
+export type HudTank = {
+    -- 
+    full: boolean,
+    -- 
+    x: number,
+    -- 
+    y: number,
+}
+
+-- What the HUD draws a full tank of energy with, or an empty one: a picture, or a square.
+export type HudTankLook = {
+    -- 
+    picture: string?,
+    -- 
+    width: number,
+    -- 
+    height: number,
+    -- 
+    colour: Colour,
+    -- 
+    glow: string?,
+}
+
+-- The place at the top of the display for what the HUD shows now and then (hud facts).
+export type HudTop = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    under_map: boolean,
+}
+
+-- What a station of the room is at (hud facts).
+export type HudWork = {
+    -- 
+    message: string,
+    -- 
+    done: number,
+    -- 
+    tells: boolean,
+}
+
+-- The hit that emptied an enemy's health, as a look is told it with the enemy's death (death facts, #5311).
+export type KillingHit = {
+    -- 
+    way_x: number,
+    -- 
+    way_y: number,
+    -- 
+    kinds: {string},
+    -- 
+    by_x: number?,
+    -- 
+    by_y: number?,
+}
+
+-- What a look is told of the player's landing (player landed, #5311), as it was when they landed.
+export type Landing = {
+    -- 
+    speed: number,
+}
+
+-- What a light a look makes has beyond its place, reach, strength and colour, as the game's own lights have these things: each left out it has not.
+export type LightOptions = {
+    -- 
+    down: number?,
+    -- 
+    shadows: boolean?,
+    -- 
+    air: boolean?,
+}
+
+-- A body at a room's liquid, the player's or an enemy's near its surface, as a look sees it (seen liquid, #5478): where it lies in the liquid now, and where it lay as the frame before was drawn.
+export type LiquidBody = {
+    -- 
+    x: number,
+    -- 
+    reach: number,
+    -- 
+    under: number,
+    -- 
+    deep: number,
+    -- 
+    x_was: number,
+    -- 
+    reach_was: number,
+    -- 
+    under_was: number,
+}
+
+-- Something a splash of a room's liquid threw up, on its way back down to the surface, as a look sees it (seen liquid, #5478): one of its drops, or the jet of a plunge and the drop its top breaks off as.
+export type LiquidDrop = {
+    -- 
+    x: number,
+    -- 
+    lands: number,
+    -- 
+    weight: number,
+}
+
+-- What a look is told of the player's feet crossing the room's liquid (player entered liquid, player left liquid, #5311).
+export type LiquidCrossing = {
+    -- 
+    kind: string,
+}
+
+-- One of the last splashes thrown up of a room's liquid, as a look sees it (seen liquid, #5478): where feet broke its surface or a head came up through it, or a little spray as feet came out or waded.
+export type LiquidSplash = {
+    -- 
+    x: number,
+    -- 
+    at: number,
+    -- 
+    high: number,
+    -- 
+    along: number,
+    -- 
+    reach: number,
+    -- 
+    down: number,
+    -- 
+    spray: boolean,
+    -- 
+    update: number,
+}
+
+-- How a room's liquid is thrown up, as a look sees it (seen liquid, #5478).
+export type LiquidSplashing = {
+    -- 
+    crown: number,
+    -- 
+    drops: number,
+    -- 
+    jets: boolean,
+    -- 
+    cools: boolean,
+}
+
+-- One of the last points of the player's way under a room's water, as a look sees it (seen liquid, #5478).
+export type LiquidWayPoint = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    at: number,
+    -- 
+    speed: number,
+}
+
+-- A colour as a look is given it and gives it: red, green and blue, each from 0 to 1.
+export type Colour = {
+    -- 
+    red: number,
+    -- 
+    green: number,
+    -- 
+    blue: number,
+}
+
+-- A rectangle of a room, as a look sees it: its top left corner and its size, in the room's pixels.
+export type Rect = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+}
+
+-- A cell of an area's map as a look sees it (seen map, #5461).
+export type MapCell = {
+    -- 
+    column: number,
+    -- 
+    row: number,
+    -- 
+    secret: boolean,
+    -- 
+    explored: boolean,
+    -- 
+    revealed: boolean,
+    -- 
+    picture: string,
+    -- 
+    picture_x: number,
+    -- 
+    picture_y: number,
+    -- 
+    walled: {MapGap},
+}
+
+-- The gap of a way out of a cell of a map (map cell) that is walled up: the map draws over it the wall's pixel just before it.
+export type MapGap = {
+    -- 
+    edge: "left" | "right" | "top" | "bottom",
+    -- 
+    from: number,
+    -- 
+    length: number,
+}
+
+-- A button's key drawn among a message's words (message line), which the band goes on drawing beneath what a look draws.
+export type MessageKey = {
+    -- 
+    letter: string?,
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+}
+
+-- A letter of a message's words, as the band writes it (message line): `pen:words(letter.text, letter.x, letter.y, letter.lettering)` writes it where the band does.
+export type MessageLetter = {
+    -- 
+    text: string,
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    top: number,
+    -- 
+    height: number,
+    -- 
+    lettering: string,
+    -- 
+    colour: Colour,
+}
+
+-- A line of a message's words (seen message).
+export type MessageLine = {
+    -- 
+    part: "title" | "use" | "description" | "answers",
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    width: number,
+    -- 
+    height: number,
+    -- 
+    letters: {MessageLetter},
+    -- 
+    keys: {MessageKey},
+}
+
+-- How the room's terrain pulls down at a pixel, as sand does, as a look sees it (`room:pull_at`, #5311).
+export type Pull = {
+    -- 
+    speed: number,
+    -- 
+    holds_up: boolean,
+    -- 
+    stops_vertical_speed: boolean,
+}
+
+-- A pixel of a picture a thing of the game showed, as a look sees it (seen picture, #5311).
+export type SeenPixel = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    colour: Colour,
+}
+
+-- What a look is told of a thing something happened to, as it was then, since it may be gone or changed by the time a look is told: an enemy frozen or thawed, an item or a drop taken, or the thing a cue of the game's was shown of; and what a look sees of an item lying in the open as it asks (seen room).
+export type Thing = {
+    -- 
+    body: Rect?,
+    -- 
+    colours: {Colour},
+}
+
+-- What a look is told of the player's jump off a wall (player wall jumped, #5311), as it was when they jumped.
+export type WallJump = {
+    -- 
+    body: Rect,
+}
+
+-- Where water drips from a ceiling, in the room's pixels (seen drips).
+export type DripPlace = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+}
+
+-- Where the ground lies beneath a tile of a room, as a low haze is laid over it (seen fog).
+export type FogGround = {
+    -- 
+    top: number,
+    -- 
+    fall: number,
+}
+
+-- One of the pictures of an enemy crumbling to dust (dust crumble), as it comes apart, as a look of its dust sees it (seen crumble dust).
+export type CrumblePiece = {
+    -- 
+    x: number,
+    -- 
+    y: number,
+    -- 
+    wide: number,
+    -- 
+    ends: number,
+}
+
 -- A cell of a map, as a column and a row.
 export type Cell = {
     -- 
@@ -22,7 +672,7 @@ export type Clamp = {
     most: number,
 }
 
--- The escape from Zebes in a layout (escape, layout escape).
+-- The escape from Zebes in a layout (escape, laid escape).
 export type Escape = {
     -- 
     records_as_it_begins: {string},
@@ -456,6 +1106,599 @@ export type ShotCode = {
     [string]: any,
 }
 
+-- A mod's look shown in a room, with the HUD or with a message: its pens, at their depths among the room's pictures, and its code, where it has any, which is asked to `step` once for each update of the look clock, after the update has been played and never within it, and to `draw` once for each frame shown, however many updates the frame played. It sees the game, and cannot touch it: all it is given is a look's, its chance is its own, and its clock is the look clock.
+export type Look = {
+    -- Within a function `draw_<name>` or `load_<name>`, has the next one down do its part: a lower mod's look of the same function, or the game's own, and under them all the thing's own picture, or the game's own thing only looked at made in its place.
+    draw_base: (self: Look) -> (),
+    -- Within a function `draw_<name>`, whether `draw_base` would have a look beneath draw the thing in the game's place, a lower mod's look of the same function or the game's own, rather than the thing draw its own picture; nothing is drawn in asking.
+    --   Gives: Whether a look beneath draws it.
+    base_draws: (self: Look) -> boolean,
+    -- The look's pass of the name its data gives it.
+    --   name: The pass's name in the look's data.
+    --   Gives: The pass.
+    pass: (self: Look, name: string) -> Pass,
+    -- Throws a bit of one of the look's kinds of bit, `bits/<kind>.json` in its folder, which the engine moves from then on.
+    --   kind: The kind, by its file's name in the look's `bits` folder, without ".json".
+    --   x: How far across the room it is thrown from.
+    --   y: How far down the room it is thrown from.
+    --   speed_x: How fast it moves across, in pixels an update; right is more.
+    --   speed_y: How fast it moves down, in pixels an update; down is more.
+    --   own: What this bit has of its own in place of its kind's: its colours, size, life, wait and sway, and a tag to take it back by; nil for all as its kind has them.
+    throw: (self: Look, kind: string, x: number, y: number, speed_x: number?, speed_y: number?, own: Throw?) -> (),
+    -- Takes back every bit the look threw with a tag that has been thrown and is not gone, of whatever kind, resting or flying: they are gone from the engine's bits from now, for the look to draw on as something else.
+    --   tag: The tag they were thrown with (`throw`'s `tag`).
+    --   Gives: Where each lay and its colour, kind by kind in the order each kind was first thrown, and each kind's in the order they were thrown; none where none is left.
+    take_back: (self: Look, tag: string) -> {BitTaken},
+    -- Makes a picture of the look's own from colours its code worked out, which its pens draw (`pen:picture_made`) and their shaders read as any picture they draw, a texel a pixel: so many numbers a shader works from, put once into its channels. It is written once, now, and goes with the look.
+    --   width: How many pixels across it is.
+    --   height: How many pixels down it is.
+    --   pixels: The colour of each of its pixels, row by row from its top, each wholly drawn; each channel is held as one of a picture's 256 steps.
+    --   Gives: The picture.
+    make_picture: (self: Look, width: number, height: number, pixels: {Colour}) -> LookPicture,
+    -- Has a sound heard from its start, in place of any the look played before it that still sounds, at the volume the player set for sounds: on a channel of the look's own, apart from every sound the game asks for. Nothing of play waits on it or is changed by it, and TAS SYNC leaves it on. What still sounds of it stops as the look goes.
+    --   sound: The sound, one of the game's or of the mod's own, by its name: its file is `sounds/`, the name, and `.ogg`.
+    --   gain: How many times as loud as it is it is heard.
+    play_sound: (self: Look, sound: string, gain: number?) -> (),
+    -- The look's pen of the name its data gives it.
+    --   name: The pen's name in the look's data.
+    --   Gives: The pen.
+    pen: (self: Look, name: string) -> Pen,
+    -- The room it is shown in.
+    room: (self: Look) -> SeenRoom,
+    -- What the HUD shows, for a look of the HUD.
+    hud: (self: Look) -> Hud,
+    -- The message it is shown with, for a look of a message.
+    message: (self: Look) -> SeenMessage,
+    -- For a look of a message, has the message's words drawn again once this update's `step` is over: they are drawn anew only as this asks, and as the answer chosen moves.
+    redraw: (self: Look) -> (),
+    -- For a look of a message, within `draw_message_words`, says how far across what it draws of one of the message's lines reaches, where that is past the line's own end: the band, which shows each line no further than it reaches, shows it so far, as it is typed and after, and is dark under it. It holds until the words are drawn again. How long the line takes to be typed is as it was.
+    --   line: The line, by its place among the message's lines, the first being 1.
+    --   right: How far across the standard screen it reaches, as the line's own place is told.
+    reaches: (self: Look, line: number, right: number) -> (),
+    -- Some of the game's words, or of the mod's own from its `languages` folder, in the player's language.
+    --   name: The words, by their name.
+    --   Gives: The words.
+    words: (self: Look, name: string) -> string,
+    -- How wide words are in one of the game's letterings, in pixels.
+    --   text: The words, as they are to be written.
+    --   lettering: The lettering, by its data file, as `pen:words` takes it.
+    --   Gives: Their width.
+    width_of: (self: Look, text: string, lettering: string) -> number,
+    -- The look clock, in seconds: what the shaders are given as `game_time`. It holds while play is held.
+    time: (self: Look) -> number,
+    -- The look clock, in the updates of play counted since the game began, which never comes round to nought.
+    updates: (self: Look) -> number,
+    -- A number of the look's own chance, which is never play's, from 0 to just under 1.
+    --   Gives: The number.
+    random: (self: Look) -> number,
+    -- A whole number of the look's own chance, which is never play's, from 0 to just under `bound`.
+    --   bound: One more than the most it may be.
+    --   Gives: The number.
+    random_below: (self: Look, bound: number) -> number,
+    -- Whether the display is as one of [the display's conditions](names.md#display-conditions) says.
+    --   condition: The condition, by its name.
+    --   Gives: Whether it holds.
+    shows: (self: Look, condition: string) -> boolean,
+    [string]: any,
+}
+
+-- What code may give for a thing of the kind "look"; each left out does as the game does.
+export type LookCode = {
+    -- A cue the game, or a mod's code that plays, has shown (shows), told after the update it was shown in.
+    --   cue: The cue's name.
+    --   x: How far across the room it was shown.
+    --   y: How far down the room it was shown.
+    --   thing: The thing it was shown of, as it was then; nil for a cue shown of nothing.
+    on_cue: ((self: Look, cue: string, x: number, y: number, thing: Thing?) -> ())?,
+    -- The player came down onto the ground, told after the update it happened in.
+    --   x: How far across the room their feet are.
+    --   y: How far down the room their feet are.
+    --   landing: How fast they came down.
+    on_player_landed: ((self: Look, x: number, y: number, landing: Landing) -> ())?,
+    -- The player jumped off a wall, told after the update it happened in.
+    --   x: How far across the room the side of their body against the wall is.
+    --   y: How far down the room their feet are.
+    --   jump: Their body as they jumped.
+    on_player_wall_jumped: ((self: Look, x: number, y: number, jump: WallJump) -> ())?,
+    -- The player's feet went into the room's liquid, told after the update it happened in.
+    --   x: How far across the room they crossed its surface.
+    --   y: How far down the room its surface is.
+    --   liquid: The liquid's kind.
+    on_player_entered_liquid: ((self: Look, x: number, y: number, liquid: LiquidCrossing) -> ())?,
+    -- The player's feet came out of the room's liquid, told after the update it happened in.
+    --   x: How far across the room they crossed its surface.
+    --   y: How far down the room its surface is.
+    --   liquid: The liquid's kind.
+    on_player_left_liquid: ((self: Look, x: number, y: number, liquid: LiquidCrossing) -> ())?,
+    -- The room hurt the player by its heat or its liquid, told after each update it does.
+    --   x: How far across the room the middle of their body is.
+    --   y: How far down the room the middle of their body is.
+    --   burn: What of the room hurt them.
+    on_player_burned: ((self: Look, x: number, y: number, burn: Burn) -> ())?,
+    -- A block of the room's terrain broke, told after the update it broke in, once for each of its tiles.
+    --   x: How far across the room the middle of the tile is.
+    --   y: How far down the room the middle of the tile is.
+    --   breaking: The picture the tile stood in and its colours, and the kinds of the hit that broke it.
+    on_block_broke: ((self: Look, x: number, y: number, breaking: Breaking) -> ())?,
+    -- An enemy died, told after the update it died in.
+    --   x: How far across the room it stood.
+    --   y: How far down the room it stood.
+    --   death: Its body, its definition and the death its remains play.
+    on_enemy_died: ((self: Look, x: number, y: number, death: Death) -> ())?,
+    -- An enemy was frozen, told after the update it happened in.
+    --   x: How far across the room it stands.
+    --   y: How far down the room it stands.
+    --   enemy: Its body and colours as it was frozen.
+    on_enemy_frozen: ((self: Look, x: number, y: number, enemy: Thing) -> ())?,
+    -- An enemy thawed and lives on, told after the update it happened in.
+    --   x: How far across the room it stands.
+    --   y: How far down the room it stands.
+    --   enemy: Its body and colours as it thawed.
+    on_enemy_thawed: ((self: Look, x: number, y: number, enemy: Thing) -> ())?,
+    -- An item the player took has left the room, its message closed, told after the update it left in.
+    --   x: How far across the room the middle of it lay.
+    --   y: How far down the room the middle of it lay.
+    --   item: What of the room it took up, and its colours, as it lay.
+    on_item_taken: ((self: Look, x: number, y: number, item: Thing) -> ())?,
+    -- A drop was left in the room, told after the update it was left in.
+    --   x: How far across the room the middle of what it takes up is.
+    --   y: How far down the room the middle of what it takes up is.
+    --   made: The drop, and the enemy it came from.
+    on_drop_made: ((self: Look, x: number, y: number, made: DropMade) -> ())?,
+    -- The player took a drop, told after the update they took it in.
+    --   x: How far across the room the middle of it lay.
+    --   y: How far down the room the middle of it lay.
+    --   drop: What of the room it took up, and its colours, as it lay.
+    on_drop_taken: ((self: Look, x: number, y: number, drop: Thing) -> ())?,
+    -- A drop's time ran out, untaken, told after the update it ran out in.
+    --   x: How far across the room the middle of it lay.
+    --   y: How far down the room the middle of it lay.
+    --   drop: What of the room it took up, and its colours, as it lay.
+    on_drop_ran_out: ((self: Look, x: number, y: number, drop: Thing) -> ())?,
+    -- One update of the look clock has been played: what moves, moves. Called once for each, after the update. For a look of a message, one update of the message has passed, from the band's first showing until it is gone, the look clock standing while play is held under it.
+    step: ((self: Look) -> ())?,
+    -- A frame is about to be shown: what the look's pens draw is drawn, once for the frame. Each pen has begun again by now, holding nothing but what it covers. For a look of a message, its words are about to be drawn, which is not each frame.
+    draw: ((self: Look) -> ())?,
+    -- For a look of the HUD, a frame is about to be shown of a page of words the game shows in the style of the HUD, and it draws it, on pens of its own for the page; the HUD's `step` and `draw` are not called for it. Left out, the game shows its pages as with its own styles.
+    --   page: The page, as it is now.
+    draw_page: ((self: Look, page: HudPage) -> ())?,
+    [string]: any,
+}
+
+-- A pass of a look's: a picture of its own, so many cells across and down, that its shader draws anew from what it drew before, each frame in which play has moved on, as a surface's waves or a trail are worked out. It is two pictures taken in turn, the one drawn last read as `last` while the other is drawn; nothing of it is read back from the graphics card. Its shader is given what every look's is (inputs), `steps`, the updates of the look clock since it was last drawn, `pass_area`, the part of the room it lies over now (x, y, width, height), and `last_area`, the part it lay over as it was last drawn, so that what moves with the view is carried with it; and the pictures of the other passes of its look its data says it reads, as a pen's shader is.
+export type Pass = {
+    -- Gives the pass's shader a value, until it is given another.
+    --   name: The name of the shader's uniform.
+    --   first: The value, or its first number.
+    --   second: Its second number, for a `vec2`, `vec3` or `vec4`.
+    --   third: Its third number, for a `vec3` or `vec4`.
+    --   fourth: Its fourth number, for a `vec4`.
+    set: (self: Pass, name: string, first: number, second: number?, third: number?, fourth: number?) -> (),
+    -- Gives the pass's shader a picture the look made of its own (`self:make_picture`) to read, until it is given another: so many numbers worked out once on the computer that it works from, read a texel a pixel.
+    --   name: The name of the shader's `sampler2D` uniform.
+    --   picture: The picture, as the look made it.
+    set_picture: (self: Pass, name: string, picture: LookPicture) -> (),
+    [string]: any,
+}
+
+-- A pen of a look's: what it draws with at one depth among the room's pictures, in the room's pixels. It covers what its data says with its shader each frame, and draws what the look's code tells it to as the look draws, all of it again each time: rectangles, pictures, whole or cut and tinted, words, and characters of a font file; and it makes lights, which have no depth, each frame they are to shine. Its shader is given what every look's is (inputs) and what the look sets, and a drawing may carry values of its own to it, for that drawing alone (`carry`).
+export type Pen = {
+    -- Draws a rectangle in one colour, this frame.
+    --   x: How far across the room its left edge is.
+    --   y: How far down the room its top edge is.
+    --   width: How wide it is.
+    --   height: How high it is.
+    --   red: Its red, from 0 to 1.
+    --   green: Its green, from 0 to 1.
+    --   blue: Its blue, from 0 to 1.
+    --   alpha: How much of it is drawn over what lies beneath, from 0 to 1.
+    rect: (self: Pen, x: number, y: number, width: number, height: number, red: number?, green: number?, blue: number?, alpha: number?) -> (),
+    -- Draws a picture whole, in the tint set (`tint`), this frame.
+    --   path: The picture, by its path: one of the game's, or of the mod's.
+    --   x: How far across the room its left edge is.
+    --   y: How far down the room its top edge is.
+    picture: (self: Pen, path: string, x: number, y: number) -> (),
+    -- Draws a part of a picture, in the tint set (`tint`), this frame.
+    --   path: The picture, by its path: one of the game's, or of the mod's.
+    --   x: How far across the room the part's left edge is drawn.
+    --   y: How far down the room its top edge is drawn.
+    --   from_x: How far across the picture the part begins.
+    --   from_y: How far down the picture it begins.
+    --   width: How wide it is.
+    --   height: How high it is.
+    picture_part: (self: Pen, path: string, x: number, y: number, from_x: number, from_y: number, width: number, height: number) -> (),
+    -- Draws a picture a thing of the game showed where it was drawn, as the game showed it: its colours changed as the game changed them and mirrored as it was, in the tint set (`tint`), this frame.
+    --   picture: The picture, as a look is handed it, as one of an enemy's as it died.
+    picture_seen: (self: Pen, picture: SeenPicture) -> (),
+    -- Draws a picture the look made of its own (`self:make_picture`) whole, in the tint set (`tint`), this frame: its shader reads it as it reads any picture it draws, a texel a pixel, and may stretch it over as much of the room as it needs.
+    --   picture: The picture, as the look made it.
+    --   x: How far across the room its left edge is.
+    --   y: How far down the room its top edge is.
+    picture_made: (self: Pen, picture: LookPicture, x: number, y: number) -> (),
+    -- Draws words in the game's font, or another of its letterings, in the tint set (`tint`), this frame.
+    --   text: The words, as they are to be written.
+    --   x: How far across the room they begin.
+    --   y: How far down the room their top lies.
+    --   lettering: The lettering they are written in, by its data file, as `messages/lettering/text_font.json`; nil for the game's font.
+    words: (self: Pen, text: string, x: number, y: number, lettering: string?) -> (),
+    -- Draws one character in a font file, in the tint set (`tint`), this frame, so that a line can be written in part in a lettering of the mod's own, letter by letter. It is drawn with hard edges, so a font drawn on a grid of pixels stays on it at the size that makes a pixel of the grid one.
+    --   character: The character.
+    --   font: The font, by its path: a TrueType or OpenType file of the mod's, a `.ttf` or an `.otf`.
+    --   x: How far across it begins.
+    --   y: How far down the line it stands on lies.
+    --   size: The size the font is drawn at.
+    --   scale: How many times as large what is drawn at that size is then shown.
+    --   Gives: Whether the font has the character: where it has not, nothing is drawn.
+    glyph: (self: Pen, character: string, font: string, x: number, y: number, size: number, scale: number?) -> boolean,
+    -- How wide one character of a font file stands, drawn at a size (`glyph`): how far on the font has the next begin, so that a line can be laid as the font lays it, a space among it.
+    --   character: The character.
+    --   font: The font, by its path, as `glyph` takes it.
+    --   size: The size the font is drawn at.
+    --   Gives: Its width; nil where the font has not the character.
+    glyph_width: (self: Pen, character: string, font: string, size: number) -> number?,
+    -- Has a light shine this frame, lighting the room as the game's own lamps do, at the share every light is given and only while LIGHTING is on; it has no depth among the room's pictures. With SOFT FLASHES on it moves by a fifth of its strongest an update, the first light asked for in a frame being the first of the frame before, and one no longer asked for fades out.
+    --   x: How far across the room its middle is.
+    --   y: How far down the room its middle is.
+    --   reach: How far it reaches from its middle, in pixels: across, for a flat oval.
+    --   strength: How strong it is, as the game's own lights are: Samus's body glowing is 1.5, a lamp over lava 0.62.
+    --   red: Its red, from 0 to 1.
+    --   green: Its green, from 0 to 1.
+    --   blue: Its blue, from 0 to 1.
+    --   options: Whether it is a flat oval, how far it reaches down, whether the room casts shadows in it and whether it shows in the room's air; nil for a round light with none of these.
+    light: (self: Pen, x: number, y: number, reach: number, strength: number, red: number?, green: number?, blue: number?, options: LightOptions?) -> (),
+    -- Sets the tint pictures and words are drawn in from here on this frame; white, which leaves them as they are, as each frame begins.
+    --   red: How much of their red is drawn, from 0 to 1.
+    --   green: How much of their green, from 0 to 1.
+    --   blue: How much of their blue, from 0 to 1.
+    --   alpha: How much of them is drawn over what lies beneath, from 0 to 1.
+    tint: (self: Pen, red: number, green: number, blue: number, alpha: number?) -> (),
+    -- Gives the next thing drawn with the pen a value of its own for its shader, for that drawing alone: the shader's `instance uniform` of the name. Each value given before the next drawing is carried by it; a drawing given none is drawn with every instance uniform as the shader sets it.
+    --   name: The name of the shader's instance uniform.
+    --   first: The value, or its first number.
+    --   second: Its second number, for a `vec2`, `vec3` or `vec4`.
+    --   third: Its third number, for a `vec3` or `vec4`.
+    --   fourth: Its fourth number, for a `vec4`.
+    carry: (self: Pen, name: string, first: number, second: number?, third: number?, fourth: number?) -> (),
+    -- Gives the pen's shader a value, until it is given another.
+    --   name: The name of the shader's uniform.
+    --   first: The value, or its first number.
+    --   second: Its second number, for a `vec2`, `vec3` or `vec4`.
+    --   third: Its third number, for a `vec3` or `vec4`.
+    --   fourth: Its fourth number, for a `vec4`.
+    set: (self: Pen, name: string, first: number, second: number?, third: number?, fourth: number?) -> (),
+    -- A number the pen's shader has now: as the look's data gives it, what an option of the mod's lays over that among it, until it is given another (`set`). So an option that gives a pen a value says it to the look's code too.
+    --   name: The name of the shader's uniform.
+    --   Gives: The number.
+    value: (self: Pen, name: string) -> number,
+    -- Whether it is shown: what it draws is not while it is not.
+    shown: (self: Pen) -> boolean,
+    -- Sets it: whether it is shown: what it draws is not while it is not.
+    --   shown: Whether it is shown: what it draws is not while it is not.
+    set_shown: (self: Pen, shown: boolean) -> (),
+    [string]: any,
+}
+
+-- A picture a look made of its own, from colours its code worked out on the computer (`self:make_picture`): a pen draws it as it draws any picture, and its shader reads it as it reads any picture it draws, a texel a pixel. It is written once, as it is made, and goes with the look. A look's shader may read it as data, so many numbers worked out once that it works from.
+export type LookPicture = {
+    [string]: any,
+}
+
+-- An effect as a look sees it, as a dust cloud a look draws in place of: where its picture is, the picture itself, what colours it is drawn in and which step of its timeline it shows, and nothing to change.
+export type SeenEffect = {
+    -- Where the middle of the picture the effect shows now is in the room, mirrored as the picture is.
+    middle: (self: SeenEffect) -> (number, number),
+    -- The colours of the picture the effect shows now, the most used first; none where it shows none.
+    colours: (self: SeenEffect) -> {Colour},
+    -- The picture the effect shows now as a picture a look is handed (`seen_picture`), fixed as it is now, which a pen draws as the game shows it and which says the colour of each of its pixels as shown, both worked out on the computer from the picture's file; nil while it shows none.
+    picture_seen: (self: SeenEffect) -> SeenPicture?,
+    -- Which step of its timeline the effect shows now, counted from nought, as its data file lists them.
+    step: (self: SeenEffect) -> number,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenEffect) -> boolean,
+    [string]: any,
+}
+
+-- An enemy as a look sees it: where it is, what it is, how it shows and whether it can be shot, and nothing to change.
+export type SeenEnemy = {
+    -- Where the enemy is in the room.
+    position: (self: SeenEnemy) -> (number, number),
+    -- The rectangle of the enemy's own body in the room; nil for one with none.
+    body: (self: SeenEnemy) -> Rect?,
+    -- The enemy's definition, by its file's path, as `enemies/zoomer.json`.
+    definition: (self: SeenEnemy) -> string,
+    -- The boss it is, by the name its definition's file has, as `kraid`, while the room's fight with it goes on and it has risen to it: a Torizo once it stands up from its seat, Mother Brain once she is on her feet, any other from the fight's start. Nil for any other enemy, and for a boss before that and once it is beaten.
+    boss: (self: SeenEnemy) -> string?,
+    -- The pictures it shows now, in the order it draws them, wherever they lie in the room; none while it shows none.
+    pictures: (self: SeenEnemy) -> {SeenPicture},
+    -- Whether a shot of the player's can hit it now, on a part of it the display shows. Nil while it has no part to be hit or to touch with at all, as a boss still fading in may.
+    hittable: (self: SeenEnemy) -> boolean?,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenEnemy) -> boolean,
+    [string]: any,
+}
+
+-- A room's liquid as a look sees it: what it is and where it lies, and nothing to change.
+export type SeenLiquid = {
+    -- Its name in the room, as "Liquid2".
+    name: (self: SeenLiquid) -> string,
+    -- Its kind, by its file's path, as `liquids/water.json`.
+    kind: (self: SeenLiquid) -> string,
+    -- How far down the room its surface lies, moving with its tide.
+    surface: (self: SeenLiquid) -> number,
+    -- How far down the room its surface rests, its tide left out: what a rise or fall moves.
+    level: (self: SeenLiquid) -> number,
+    -- Whether it lies below the room, out of sight.
+    lies_below_room: (self: SeenLiquid) -> boolean,
+    -- The colours of the first picture of its body, the most used first; none for a liquid with no body.
+    colours: (self: SeenLiquid) -> {Colour},
+    -- The colour the first picture of its body is drawn in on average, each pixel counted by how much of it is drawn; none for a liquid with no body, or whose picture has nothing drawn.
+    average_colour: (self: SeenLiquid) -> Colour?,
+    -- How it is thrown up, for the shader part of its splashes (`look:liquid_splash`); nil where the game has no look of its own for it.
+    splashing: (self: SeenLiquid) -> LiquidSplashing?,
+    -- The last splashes thrown up of it by the player and the enemies: sixteen, each in the place the shader part of the splashes takes it (`look:liquid_splash`, the first as `splash0` and `crossing0`), the first four plunges and the rest spray. None where the game has no look of its own for it. None are thrown with the 3D effects off or with REDUCED MOTION.
+    splashes: (self: SeenLiquid) -> {LiquidSplash},
+    -- When the last of its splashes is over, by the look clock in seconds, for that shader part (`rings_until`); -1 where none has been thrown.
+    splashes_until: (self: SeenLiquid) -> number,
+    -- What its splashes threw up that has yet to land back on it, or has landed within the last four updates.
+    drops: (self: SeenLiquid) -> {LiquidDrop},
+    -- The bodies at it, the player's first and then the enemies' near its surface: where each lies in it now, and lay as the frame before was drawn. One that was not there then is not among them until the next frame.
+    bodies: (self: SeenLiquid) -> {LiquidBody},
+    -- The last points of the player's way under it, where it is water: thirty-two, each in the place the shader part of the water takes it (`look:water_body`, the first as `trail0`). None for any other liquid.
+    way: (self: SeenLiquid) -> {LiquidWayPoint},
+    -- When the last of what the player left along that way is over, by the look clock in seconds, for that shader part (`trail_until`); -1 where no point has been laid.
+    way_until: (self: SeenLiquid) -> number,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenLiquid) -> boolean,
+    [string]: any,
+}
+
+-- The map of the area the player is in as a look sees it: its cells as the game's own map has them, where the room lies on it and where the player is, and nothing to change. It is read of the map the game shows and of what the player has explored as it is asked, so it follows a world laid out anew; `map` gives that map.
+export type SeenMap = {
+    -- How much of a room a cell takes across, in the room's pixels.
+    cell_width: (self: SeenMap) -> number,
+    -- How much of a room a cell takes down, in the room's pixels.
+    cell_height: (self: SeenMap) -> number,
+    -- How many pixels across and down a cell's picture is.
+    tile_size: (self: SeenMap) -> number,
+    -- The column of the cell the room's top left corner lies at.
+    room_column: (self: SeenMap) -> number,
+    -- The row of the cell the room's top left corner lies at.
+    room_row: (self: SeenMap) -> number,
+    -- The column of the cell the player is in.
+    player_column: (self: SeenMap) -> number,
+    -- The row of the cell the player is in.
+    player_row: (self: SeenMap) -> number,
+    -- The cells of the map, those the player has not found among them, as each is now. The whole list is made each time it is asked for: ask once, as what you show begins, and keep it.
+    cells: (self: SeenMap) -> {MapCell},
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenMap) -> boolean,
+    [string]: any,
+}
+
+-- A message on a band, as a look of a message sees it: each thing asked of it is worked out as it is asked, and there is nothing to change. The game that shows its messages so says what its band holds.
+export type SeenMessage = {
+    -- Whether it is an item's message, shown as one is taken, and not a notice, as a station's.
+    is_item: (self: SeenMessage) -> boolean,
+    -- Its lines of words, from its top, each where it lies on the standard screen: they stay as they are while it shows, but for the colours of a question's answers.
+    lines: (self: SeenMessage) -> {MessageLine},
+    -- How much of each of its lines the band has typed now, from the left, from 0 to 1, in the order of its lines.
+    typed: (self: SeenMessage) -> {number},
+    -- How many updates it stays up, once open, before it can go; 0 for one that can go at once.
+    holds_for: (self: SeenMessage) -> number,
+    -- How many updates have passed since the band first showed, play being held under it or not.
+    shown_for: (self: SeenMessage) -> number,
+    -- Whether it has begun to close.
+    closing: (self: SeenMessage) -> boolean,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenMessage) -> boolean,
+    [string]: any,
+}
+
+-- A thing a room places as a look sees it, as a vent a look draws in place of: where it is and what it is, and nothing to change.
+export type SeenObject = {
+    -- Where the thing is in the room.
+    position: (self: SeenObject) -> (number, number),
+    -- The thing's definition, by its file's path, as `objects/ceres_steam_up.json`.
+    definition: (self: SeenObject) -> string,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenObject) -> boolean,
+    [string]: any,
+}
+
+-- A drop lying in the room as a look sees it, as one a look draws in place of (`draw_pickup`): what of the room it takes up, the picture it shows now and where, whether that picture is its flash, and how long it has left, and nothing to change.
+export type SeenPickup = {
+    -- The rectangle of the room the drop takes up, as a look is told it as the drop is taken or runs out (body).
+    body: (self: SeenPickup) -> Rect,
+    -- The picture the drop shows now, by its path, which a pen draws as it is (`pen:picture`); empty while it shows none.
+    picture: (self: SeenPickup) -> string,
+    -- The picture the drop shows now as a picture a look is handed (`seen_picture`), fixed as it is now, which a pen draws as the game shows it and which says the colour of each of its pixels as shown, both worked out on the computer from the picture's file; nil while it shows none.
+    picture_seen: (self: SeenPickup) -> SeenPicture?,
+    -- Where the picture the drop shows now lies in the room, in whole pixels, and its size; nil while it shows none.
+    picture_rect: (self: SeenPickup) -> Rect?,
+    -- Whether the picture the drop shows now is its flash: a picture with a map to flash by.
+    flashes: (self: SeenPickup) -> boolean,
+    -- How many more updates the drop lies before it is gone, untaken.
+    updates_left: (self: SeenPickup) -> number,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenPickup) -> boolean,
+    [string]: any,
+}
+
+-- A picture a thing of the game showed, as a look sees it: one of an enemy's as it died, fixed as it was then, since the thing is gone by the time a look is told, or one a thing shows as a look asks. A pen draws it as the game showed it (`pen:picture_seen`), and it says the colour of each of its pixels as shown (`pixels`), both worked out on the computer from the picture's file, its colours changed as the game changed them and mirrored as it was, never read from the graphics card.
+export type SeenPicture = {
+    -- The picture, by its path, as `enemies/zoomer/crawling_1.png`.
+    picture: (self: SeenPicture) -> string,
+    -- How far across the room its left edge was drawn.
+    x: (self: SeenPicture) -> number,
+    -- How far down the room its top edge was drawn.
+    y: (self: SeenPicture) -> number,
+    -- How wide it is.
+    width: (self: SeenPicture) -> number,
+    -- How high it is.
+    height: (self: SeenPicture) -> number,
+    -- How solid it was shown, from 0, not at all, to 1, wholly, as those of a boss fading in rise from one to the other.
+    solidity: (self: SeenPicture) -> number,
+    -- Whether it was drawn mirrored left to right.
+    mirrored: (self: SeenPicture) -> boolean,
+    -- Each of its pixels drawn, where it was drawn in the room and its colour as shown, in one list: row by row from its top, and along each row as its own file has them, from its right where it was drawn mirrored. A pixel is drawn where its file has it at least half opaque.
+    --   Gives: The pixels.
+    pixels: (self: SeenPicture) -> {SeenPixel},
+    [string]: any,
+}
+
+-- The player as a look sees them: where they are and how they move, and nothing to change.
+export type SeenPlayer = {
+    -- Where the player is in the room.
+    position: (self: SeenPlayer) -> (number, number),
+    -- The rectangle of the player's body in the room.
+    body: (self: SeenPlayer) -> Rect,
+    -- How fast the player is moving, in pixels an update.
+    speed: (self: SeenPlayer) -> (number, number),
+    -- Whether the player is on the ground.
+    on_ground: (self: SeenPlayer) -> boolean,
+    -- Which way the player faces.
+    facing: (self: SeenPlayer) -> "left" | "right",
+    -- Whether the player is doing what one of [the game's names](names.md#what-the-player-is-doing) says, as running or boosting.
+    --   doing: What they may be doing, by its name.
+    --   Gives: Whether they are.
+    does: (self: SeenPlayer, doing: string) -> boolean,
+    -- The picture of the charge the player's weapon gathers, as it shows at the weapon's muzzle now, the one in front of those it shows, as a picture a look is handed (`seen_picture`), fixed as it is now; nil while no charge shows.
+    charge_shown: (self: SeenPlayer) -> SeenPicture?,
+    -- Whether the player's feet are in the room's liquid.
+    feet_in_liquid: (self: SeenPlayer) -> boolean,
+    -- The rectangle of a block about the player's feet that pulls them down, as quicksand does; nil where none is.
+    pulling_block: (self: SeenPlayer) -> Rect?,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenPlayer) -> boolean,
+    [string]: any,
+}
+
+-- Where a thing stood as a look of it was made, as a look sees it, for a thing no other view is of: an effect, an enemy's remains or a pickup whose look in depth a look takes the place of. Where it stood, and nothing to change.
+export type SeenPosition = {
+    -- Where the thing stood in the room as its look was made.
+    position: (self: SeenPosition) -> (number, number),
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenPosition) -> boolean,
+    [string]: any,
+}
+
+-- What an enemy left where it died as a look sees it, as remains a look draws in place of (`draw_` and the name of its death's file): where they lie, where the middle of the picture they show is, and whether something of the game's shows the death another way, and nothing to change.
+export type SeenRemains = {
+    -- Where the remains lie in the room: where the enemy stood as it died, as its death is told.
+    position: (self: SeenRemains) -> (number, number),
+    -- Where the middle of the picture the remains show now is in the room; where they lie while they show none.
+    middle: (self: SeenRemains) -> (number, number),
+    -- Whether the death is shown crumbling to dust in place of the remains' pictures, as the game shows the death of an enemy a power bomb kills while its effects in depth are shown: settled within the update the enemy died in, before a look draws.
+    crumbles: (self: SeenRemains) -> boolean,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenRemains) -> boolean,
+    [string]: any,
+}
+
+-- The room a look is shown in, as the look sees it: it can be asked what is so and changed in nothing. It is the same one each time it is asked for.
+export type SeenRoom = {
+    -- The room's file, by its path, as `rooms/crateria/landing_site.room`.
+    name: (self: SeenRoom) -> string,
+    -- The area the room is in, by its name.
+    area: (self: SeenRoom) -> string,
+    -- How wide the room is, in pixels.
+    width: (self: SeenRoom) -> number,
+    -- How high the room is, in pixels.
+    height: (self: SeenRoom) -> number,
+    -- The part of the room the display shows.
+    view: (self: SeenRoom) -> Rect,
+    -- Samus, or whoever the player is.
+    player: (self: SeenRoom) -> SeenPlayer,
+    -- The enemies in the room, as they stand in it.
+    enemies: (self: SeenRoom) -> {SeenEnemy},
+    -- How far down the room the surface of its liquid lies; nil for a room with no liquid, or one whose liquid lies below it.
+    liquid_surface: (self: SeenRoom) -> number?,
+    -- The colours of the tile drawn at a pixel of the room, the most used first, worked out once for each of the room's pictures: what to throw dust or chips of the ground there in. None outside the room, or where no tile is drawn.
+    --   x: How far across the room the pixel is.
+    --   y: How far down the room it is.
+    --   Gives: The colours.
+    colours_at: (self: SeenRoom, x: number, y: number) -> {Colour},
+    -- The colour of a pixel of the room's tiles as they are drawn, as their pictures are kept and never read from the graphics card: what to throw a chip of the ground there in. Nil outside the room, where no tile is drawn, or where its pixel is less than half drawn.
+    --   x: How far across the room the pixel is.
+    --   y: How far down the room it is.
+    --   Gives: The colour.
+    colour_at: (self: SeenRoom, x: number, y: number) -> Colour?,
+    -- The picture the room's tile at a pixel is drawn with now, by its path, a tile's size, which a pen draws as it is (`pen:picture_part`): a tile whose pictures turn, as falling sand's do, the one it shows now. Empty outside the room or where no picture is drawn.
+    --   x: How far across the room the pixel is.
+    --   y: How far down the room it is.
+    --   Gives: The picture's path.
+    tile_picture_at: (self: SeenRoom, x: number, y: number) -> string,
+    -- How the room's terrain pulls down at a pixel, as its sand does, by the block there: falling sand, sand that sinks, and sand that holds up what stands in it. Nil where nothing pulls down, or outside the room.
+    --   x: How far across the room the pixel is.
+    --   y: How far down the room it is.
+    --   Gives: How it pulls there.
+    pull_at: (self: SeenRoom, x: number, y: number) -> Pull?,
+    -- How bright the room's colour effect of a name shows now, as its lightning's flash rises and falls: from its dimmest step's colours (nought) to its brightest's (one), each step's colours taken together. Nil where the room has no colour effect of the name running.
+    --   name: The colour effect's name, as the room's file gives it (`effect_name`), as `crateria_lightning`.
+    --   Gives: How bright it shows.
+    colour_effect_brightness: (self: SeenRoom, name: string) -> number?,
+    -- How hard the room shakes now; none while it is still.
+    shake: (self: SeenRoom) -> number,
+    -- The items lying in the room in the open, neither covered nor taken: for each, the rectangle of the room it takes up and the colours of the picture it shows now, the most used first, worked out as they are asked for.
+    items_lying: (self: SeenRoom) -> {Thing},
+    -- The underside of the room's solid terrain above a pixel's column, between two heights: the first open pixel down the column below `top`, and above `bottom`, with solid terrain just above it (as solid at asks); nil where there is none, as under open sky.
+    --   x: How far across the room the column is.
+    --   top: How far down the room to look from, the first pixel looked at being the one below it.
+    --   bottom: How far down the room to look to, that pixel not looked at.
+    --   Gives: How far down the room that pixel is.
+    ceiling_below: (self: SeenRoom, x: number, top: number, bottom: number) -> number?,
+    -- Whether the room's terrain is solid at a pixel: a wall, a block, or a slope at that pixel of its surface.
+    --   x: How far across the room the pixel is.
+    --   y: How far down the room it is.
+    --   Gives: Whether it is solid.
+    solid_at: (self: SeenRoom, x: number, y: number) -> boolean,
+    -- Whether light meets rock at a pixel of the room, as the room's lights and shadows have it: whatever stops Samus there, whole, but for glass light passes and a secret ledge drawn as nothing, and the rock drawn where she passes, an open tile drawn as rock or a slope's rock drawn past its line; past the room's edges is rock. It is what the game's own lamps stand clear of, which is not always where the terrain is solid (as `solid_at` asks).
+    --   x: How far across the room the pixel is.
+    --   y: How far down the room it is.
+    --   Gives: Whether light meets rock there.
+    stops_light_at: (self: SeenRoom, x: number, y: number) -> boolean,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenRoom) -> boolean,
+    [string]: any,
+}
+
+-- A shot as a look sees it, as a beam's shot a look loads in place of the game's look of, or a shot a look draws in place of: where it is, where its picture is, the picture itself, and which of its timelines it plays and which step of that it shows, and nothing to change.
+export type SeenShot = {
+    -- Where the shot is in the room.
+    position: (self: SeenShot) -> (number, number),
+    -- Where the middle of the picture the shot shows now is in the room, mirrored as the picture is.
+    middle: (self: SeenShot) -> (number, number),
+    -- Which step of its timeline the shot shows now, counted from nought, as its data file lists them; nil for one that plays no timeline.
+    step: (self: SeenShot) -> number?,
+    -- The timeline the shot plays now, by its data file's path, as `enemies/eye_door_spit/burst.json`: a shot goes from one to another as it bursts or is shot down. Empty for one that plays none.
+    timeline: (self: SeenShot) -> string,
+    -- The picture the shot shows now as a picture a look is handed (`seen_picture`), fixed as it is now, which a pen draws as the game shows it and which says the colour of each of its pixels as shown, both worked out on the computer from the picture's file; nil while it shows none.
+    picture_seen: (self: SeenShot) -> SeenPicture?,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenShot) -> boolean,
+    [string]: any,
+}
+
+-- Work a way to play's code has done off the game's own thread: one of its functions, run in a state of the code of its own that reaches only what it is given, the worker (i job worker), and the values it was given. The game goes on while it works, so it is not code that hangs the game, whose notice (hung script) would stand over a game that answers: the player stops it by leaving the way to play that ran it (stop), and it fails there as stopped code does.
+export type Job = {
+    -- Whether it is done: its function has given its result, or failed.
+    --   Gives: Whether it is done.
+    is_done: (self: Job) -> boolean,
+    -- What its function gave, once it is done; where it failed, it fails here as it did.
+    --   Gives: The first value its function gave; nil for none.
+    result: (self: Job) -> any,
+    [string]: any,
+}
+
+-- Chance drawn from a seed: the same seed draws the same numbers, in the same order.
+export type Random = {
+    -- A whole number from 0 up to, and not, `count`.
+    --   count: How many numbers there are to draw from, 1 or more.
+    --   Gives: The number drawn.
+    below: (self: Random, count: number) -> number,
+    [string]: any,
+}
+
 -- An enemy whose behaviour is a mod's code: everything an enemy has is the base's, and each thing a particular enemy adds is asked of the code its data names, by the function of its name. A function the code leaves out does as the base does. Its definition names this class's scene, and its `colliders` are whatever the definition gives, each with the role of its name.
 export type ScriptedEnemy = Enemy & {
     -- Takes the pose `name` of those its data file gives in its `poses`: each collider the pose names is put where the pose has it, and every other that any pose names is switched off.
@@ -476,7 +1719,7 @@ export type ScriptedEnemyCode = {
     behave: ((self: ScriptedEnemy) -> ())?,
     -- Called in its behaviour's place on each turn a hurt holds the behaviour off: what of the enemy goes on while its body flashes. Nothing, unless the enemy says otherwise.
     while_hurt: ((self: ScriptedEnemy) -> ())?,
-    -- Called for each cue the enemy's timeline reaches that is the enemy's own. The base acts on three itself: "sound:" and a sound's name asks for that sound, "always_active" makes the enemy go on behaving however far from the view it is, and "not_always_active" ends that.
+    -- Called for each cue the enemy's timeline reaches that is the enemy's own. The base acts on three itself: "sound:" and a sound's name asks for that sound, "always_active" makes the enemy go on behaving however far from the view it is, and "not_always_active" ends that. For an enemy whose colliders have poses (pose colliders) it acts on a fourth: "pose:" and a pose's name puts them in that pose. And two let a timeline react: "branch:" with a condition and a timeline goes to that timeline where the condition holds, and "interrupt:" with the same breaks off for it and comes back (condition holds, interrupt).
     --   cue: The cue, as the timeline's step writes it.
     on_cue: ((self: ScriptedEnemy, cue: string) -> ())?,
     -- Whether it stops `hit`, a shot that would go on through it, where the shot met `part` of it.
@@ -570,6 +1813,47 @@ export type StateCode = {
     [string]: any,
 }
 
+-- A countdown over play as a look of the HUD sees it that draws in its place: what is left of it, and nothing to change.
+export type SeenCountdown = {
+    -- What is left of it, in hundredths of a second.
+    left: (self: SeenCountdown) -> number,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenCountdown) -> boolean,
+    [string]: any,
+}
+
+-- The game's water dripping from a ceiling as a look that takes its place sees it: where its drips hang, as the game drips from them, and nothing to change.
+export type SeenDrips = {
+    -- Where water drips from, in the room's pixels: the ceiling's tile edge each drip hangs from, of the places the cartridge's drips hung every other one, as the game's own water drips.
+    drips: (self: SeenDrips) -> {DripPlace},
+    [string]: any,
+}
+
+-- The game's fog through a room, or its low haze over the room's floors, as a look that takes its place sees it: whether it is a low haze, how it drifts, as its data file has it, and where the ground lies beneath each tile, as the game works that out for a low haze; and nothing to change.
+export type SeenFog = {
+    -- Whether it is a low haze lying over the room's floors, thick over the ground and gone a little way up, not fog through the whole room.
+    low: (self: SeenFog) -> boolean,
+    -- How far it drifts across each second, in the room's pixels: the cartridge fog's own drift, as its data file gives it.
+    drift_x: (self: SeenFog) -> number,
+    -- How far it drifts down each second, in the room's pixels.
+    drift_y: (self: SeenFog) -> number,
+    -- How many of the room's pixels a tile is across.
+    tile_size: (self: SeenFog) -> number,
+    -- Where the ground lies beneath a tile of the room, as the game lays a low haze over it: the top of the first solid tile below it in its column, or for a solid tile the top of the rock it is part of, a slope's top as its surface falls across it; worked out for the whole room the first time it is asked, as the room stands then. Nil where there is none, as over a pit.
+    --   column: The tile's column, from nought at the room's left.
+    --   row: The tile's row, from nought at the room's top.
+    --   Gives: Where the ground lies.
+    ground_at: (self: SeenFog, column: number, row: number) -> FogGround?,
+    [string]: any,
+}
+
+-- The game's rain as a look that takes its place sees it: whether it falls now, by its own conditions, as the game's rain would fall there, and nothing to change.
+export type SeenRain = {
+    -- Whether it falls now: always where the room's file says it always falls then (the beginning, when the cartridge rains), and otherwise while the session's weather rains.
+    falls: (self: SeenRain) -> boolean,
+    [string]: any,
+}
+
 -- A harmless animal that moves by its own behaviour. It cannot be hurt and hurts nothing. A particular creature supplies only its behaviour; the base shows the timelines its data names, passes it their cues, and moves it through terrain.
 export type Creature = Object & {
     -- Moves it across by `distance`, rightward or, where that is less than nothing, leftward, as far as the room's blocks let it, and says whether they stopped it.
@@ -597,14 +1881,33 @@ export type Creature = Object & {
     --   name: The timeline, by its name among the definition's `timelines`.
     --   restart: Whether it begins again where it is the one showing already; it goes on when not given.
     play: (self: Creature, name: string, restart: boolean?) -> (),
-    -- Asks for a sound; an empty name asks for none.
-    --   sound: The sound, by its name: its file is `sounds/`, the name, and `.ogg`.
-    sound: (self: Creature, sound: string) -> (),
+    [string]: any,
+}
+
+-- A steam vent as a look that draws in its place sees it: where it is, what it is, whether it jets now and which way, as the vent knows it (steam vent), and nothing to change.
+export type SeenSteamVent = {
+    -- Where the vent is in the room: the middle of its mouth, where its jet leaves from.
+    position: (self: SeenSteamVent) -> (number, number),
+    -- The vent's definition, by its file's path, as `objects/ceres_steam_up.json`.
+    definition: (self: SeenSteamVent) -> string,
+    -- Whether it jets now: its timeline shows its jet, bursting, lengthening or full, and not its plume drifting off or its rest.
+    jets: (self: SeenSteamVent) -> boolean,
+    -- How far across a step its jet points: -1 left, 1 right, nought up or down; nil while it shows nothing.
+    way_x: (self: SeenSteamVent) -> number?,
+    -- How far down a step its jet points: -1 up, 1 down, nought left or right; nil while it shows nothing.
+    way_y: (self: SeenSteamVent) -> number?,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenSteamVent) -> boolean,
     [string]: any,
 }
 
 -- One room of the game: a scene. It owns its terrain, everything placed in it, its collision, and the lists of what is alive in it. It sets itself up when entered, steps everything in it in a fixed order, and forgets everything when it is left; only facts recorded in progress survive. It holds no enemy's or object's behaviour.
 export type Room = {
+    -- Shows the cue `cue` at `at` to the room's looks, which answer it with `on_cue` after this update: for a look alone, as nothing of play follows it. With no look in the room it does nothing.
+    --   cue: The cue's name: begin your own with your mod's name, so that no other mod's is the same.
+    --   at_x: Where in the room it is shown. Across.
+    --   at_y: Where in the room it is shown. Down.
+    shows: (self: Room, cue: string, at_x: number, at_y: number) -> (),
     -- Whether `fact` is recorded in the game's progress.
     --   fact: The fact, by its name: the game's own or one of your own.
     --   Gives: Whether it is recorded.
@@ -684,6 +1987,10 @@ export type Object = {
     room: (self: Object) -> Room,
     -- Whether progress remembers this thing's fact.
     is_remembered: (self: Object) -> boolean,
+    -- Asks for a sound from where it stands; nothing for no name.
+    --   sound: The sound, by its name: its file is `sounds/`, the name, and `.ogg`.
+    --   channel: The channel it is heard on; the room objects' own when not given.
+    sound: (self: Object, sound: string, channel: string?) -> (),
     [string]: any,
 }
 
@@ -716,23 +2023,12 @@ export type SequenceCode = {
     [string]: any,
 }
 
--- Work a way to play's code has done off the game's own thread: one of its functions, run in a state of the code of its own that reaches only what it is given, the worker (mode worker), and the values it was given. The game goes on while it works, so it is not code that hangs the game, whose notice (hung script) would stand over a game that answers: the player stops it by leaving the way to play that ran it (stop), and it fails there as stopped code does.
-export type Job = {
-    -- Whether it is done: its function has given its result, or failed.
-    --   Gives: Whether it is done.
-    is_done: (self: Job) -> boolean,
-    -- What its function gave, once it is done; where it failed, it fails here as it did.
-    --   Gives: The first value its function gave; nil for none.
-    result: (self: Job) -> any,
-    [string]: any,
-}
-
--- Chance drawn from a seed: the same seed draws the same numbers, in the same order.
-export type Random = {
-    -- A whole number from 0 up to, and not, `count`.
-    --   count: How many numbers there are to draw from, 1 or more.
-    --   Gives: The number drawn.
-    below: (self: Random, count: number) -> number,
+-- The dust falling from one of the pictures of an enemy crumbling to dust (dust crumble), as the look that takes its place sees it: the piece it falls from, and nothing to change.
+export type SeenCrumbleDust = {
+    -- The picture it falls from, as it comes apart: where the foot of what is drawn of it is, how far either side its dust falls from, and until when it crumbles, worked out the first time it is asked.
+    piece: (self: SeenCrumbleDust) -> CrumblePiece,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenCrumbleDust) -> boolean,
     [string]: any,
 }
 
@@ -872,6 +2168,16 @@ export type PageCode = {
     [string]: any,
 }
 
+-- Maridia's glass tube as a look that draws in its place sees it: the pictures its shards show now, as the tube shows them, and nothing to change.
+export type SeenGlassTube = {
+    -- The picture each of its shards shows now where it is drawn, and the mirror image across the tube of each shard shown at both, as the tube shows them; none before it bursts, or once the last is gone.
+    --   Gives: The pictures, each as a look is handed a picture the game showed.
+    shards: (self: SeenGlassTube) -> {SeenPicture},
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenGlassTube) -> boolean,
+    [string]: any,
+}
+
 -- A way to play with the controls that is a mod's code. Its data says which inputs it has; once an update its code is given what each is doing, and gives what the player wants. What you keep in `self` is there on the next update.
 export type Scheme = {
     [string]: any,
@@ -894,6 +2200,66 @@ export type SchemeCode = {
     -- One update: what the player wants, by what the scheme's own inputs are doing, each by its name. One the scheme does not declare is an error to ask for.
     -- It is given Samus as she stands and the player's settings of the controls too, and what it answers is settled into what Samus does as the game's own schemes' answers are: AUTO RUN and MOONWALK by the player's settings, unless it answers auto_run or no_moonwalk.
     step: (self: Scheme, inputs: { [string]: SchemeInput }, situation: SchemeSituation, configuration: SchemeConfiguration) -> SchemeIntents,
+    [string]: any,
+}
+
+-- Her energy's tanks and two figures as a look of the HUD sees them that draws in their place: what the game would have drawn, and nothing to change.
+export type SeenEnergy = {
+    -- How much energy there is: the figures show what is left of it over the whole tanks, a hundred each.
+    amount: (self: SeenEnergy) -> number,
+    -- The tanks as the game would draw them now, the first to fill first; none while there are none.
+    tanks: (self: SeenEnergy) -> {HudTank},
+    -- What a full tank is drawn with.
+    full_tank: (self: SeenEnergy) -> HudTankLook,
+    -- What an empty tank is drawn with.
+    empty_tank: (self: SeenEnergy) -> HudTankLook,
+    -- The two figures as the game would draw them now, the tens first.
+    figures: (self: SeenEnergy) -> {HudFigure},
+    -- The ten figures it is written in, from nought.
+    lettering: (self: SeenEnergy) -> {HudNumeral},
+    -- The colour a leading nought is drawn in: dimmed in the weapon readout's figures, and the second figure's own in the strip's.
+    leading_nought_colour: (self: SeenEnergy) -> Colour,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenEnergy) -> boolean,
+    [string]: any,
+}
+
+-- A power bomb as a look sees it, as the look that draws its blast in the game's place does (`draw_power_bomb_blast`): where it lies, its fuse, its blast's step and the oval, colour and reach of each step of the blast it plays, and nothing to change.
+export type SeenPowerBomb = {
+    -- Where the bomb lies in the room, and where its blast spreads out from.
+    position: (self: SeenPowerBomb) -> (number, number),
+    -- How many updates are left of its fuse; nought once it is out.
+    fuse_left: (self: SeenPowerBomb) -> number,
+    -- How many updates its fuse is in all, from the update it was laid.
+    fuse_updates: (self: SeenPowerBomb) -> number,
+    -- Whether its blast, or the blast of the crystal flash it started, is under way: from the update its fuse runs out until the last step of the blast is done. Not while it waits through a crystal flash's rise.
+    exploding: (self: SeenPowerBomb) -> boolean,
+    -- The step of the blast it plays that is shown now, counted from nought; nil while none is: before its fuse is out, through a crystal flash's rise and once its blast is over.
+    step: (self: SeenPowerBomb) -> number?,
+    -- Whether the blast it plays is that of the crystal flash it started, not its own.
+    crystal_flash: (self: SeenPowerBomb) -> boolean,
+    -- How many steps the blast it plays shows an oval and a colour for.
+    steps: (self: SeenPowerBomb) -> number,
+    -- How far across the oval the game shows at a step of the blast it plays reaches from its middle, in pixels; nought for none.
+    --   step: The step, counted from nought.
+    --   Gives: How far across it reaches.
+    oval_at: (self: SeenPowerBomb, step: number) -> number,
+    -- The colour the game's oval adds to everything inside it at a step of the blast it plays.
+    --   step: The step, counted from nought.
+    --   Gives: The colour.
+    glow_at: (self: SeenPowerBomb, step: number) -> Colour,
+    -- How many steps the blast it plays reaches for, one an update.
+    reach_steps: (self: SeenPowerBomb) -> number,
+    -- How far across the blast it plays reaches at a step, in pixels, which its hit lands within; nought for a step on which it reaches only the terrain where it lies.
+    --   step: The step, counted from nought.
+    --   Gives: How far across it reaches.
+    reach_at: (self: SeenPowerBomb, step: number) -> number,
+    -- How far down the blast, or an oval of it, reaches for how far it reaches across, in pixels.
+    --   across: How far across it reaches.
+    --   Gives: How far down it reaches.
+    down_of: (self: SeenPowerBomb, across: number) -> number,
+    -- Whether the thing seen is gone, as a shot that has struck or left the room: a look that keeps it asks this to know when to stop drawing it, since asking anything else of it then fails. Offered to code for every kind of thing a look sees, as `gone`, by `ModApi`, through gone.
+    gone: (self: SeenPowerBomb) -> boolean,
     [string]: any,
 }
 

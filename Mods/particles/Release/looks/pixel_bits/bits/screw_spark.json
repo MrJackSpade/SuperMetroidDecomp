@@ -1,0 +1,11 @@
+// A spark shed from her Screw Attack: white, cooling through its greens, passing over what it meets. It gives its own
+// light.
+{
+  "palette": [[1.0, 1.0, 1.0, 1.0], [0.847, 0.973, 0.659, 1.0], [0.471, 0.91, 0.376, 1.0], [0.157, 0.596, 0.22, 1.0]],
+  "cooling": 14,
+  "step": 3,
+  "size": 1,
+  "depth": "blasts",
+  "drag": 0.88,
+  "lit": false
+}

@@ -9,6 +9,10 @@ public sealed partial class MapArrowPresentation
     private readonly FrozenDictionary<MapScrollDirection, MapArrowVisual> visuals;
 
     /// <summary>Retains the directional visuals the extractor validated.</summary>
+    /// <param name="left">The arrow shown while the map scrolls further left.</param>
+    /// <param name="right">The one for the right.</param>
+    /// <param name="up">The one for up.</param>
+    /// <param name="down">The one for down.</param>
     internal MapArrowPresentation(MapArrowVisual left, MapArrowVisual right, MapArrowVisual up, MapArrowVisual down) =>
         visuals = new Dictionary<MapScrollDirection, MapArrowVisual>
         {
@@ -19,6 +23,7 @@ public sealed partial class MapArrowPresentation
         }.ToFrozenDictionary();
 
     /// <summary>Selects the authored visual for a named map-scroll direction.</summary>
+    /// <param name="direction">One of the four ways a map scrolls.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="direction"/> is no direction, which has no arrow.</exception>
     public MapArrowVisual Get(MapScrollDirection direction) => Ensure.Listed(visuals, direction);
 }

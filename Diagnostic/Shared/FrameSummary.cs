@@ -12,6 +12,21 @@ public static class FrameSummary
     public const string Whole = "(whole run)";
 
     /// <summary>What a place's frames, or the whole run's, cost.</summary>
+    /// <param name="Name">The room, or the mode where none was in play; <see cref="Whole"/> for the whole run.</param>
+    /// <param name="Frames">How many frames were drawn there.</param>
+    /// <param name="Late">How many of them were late.</param>
+    /// <param name="MeanMs">The mean time from the start of a frame to the start of the next, in milliseconds, as is every time here.</param>
+    /// <param name="MiddleMs">The time half of them took no more than.</param>
+    /// <param name="Ms95">The time 95 in a hundred of them took no more than.</param>
+    /// <param name="Ms99">The time 99 in a hundred of them took no more than.</param>
+    /// <param name="WorstMs">The time the slowest took.</param>
+    /// <param name="UpdateMs">The mean time of the game's updates in a frame.</param>
+    /// <param name="ProcessMs">The mean time of the nodes' processing after them.</param>
+    /// <param name="CpuDrawMs">The mean time the CPU took to draw.</param>
+    /// <param name="GpuMs">The mean time the graphics card took to draw.</param>
+    /// <param name="GcMs">The mean time the garbage collector held the game.</param>
+    /// <param name="DrawCalls">The mean number of draw calls.</param>
+    /// <param name="LightsOn">The mean number of lights on.</param>
     public sealed record Place(
         string Name,
         int Frames,
@@ -33,6 +48,8 @@ public static class FrameSummary
     /// The whole run's line, then each place's in the order first come to, a frame late when it came more than
     /// <paramref name="lateMs"/> after the one before; none for no frames.
     /// </summary>
+    /// <param name="frames">The run's frames, in the order they were drawn.</param>
+    /// <param name="lateMs">The most milliseconds a frame may take and not be late.</param>
     public static IReadOnlyList<Place> Places(IReadOnlyList<FrameTime> frames, double lateMs)
     {
         ArgumentNullException.ThrowIfNull(frames);
@@ -45,6 +62,9 @@ public static class FrameSummary
     /// The value <paramref name="fraction"/> of the way through <paramref name="sorted"/>, by nearest rank: the
     /// smallest that at least that fraction of them are no greater than.
     /// </summary>
+    /// <param name="sorted">The values, the least first; at least one.</param>
+    /// <param name="fraction">How far, from 0 to 1.</param>
+    /// <exception cref="ArgumentException">There are no values.</exception>
     public static double Percentile(IReadOnlyList<double> sorted, double fraction)
     {
         ArgumentNullException.ThrowIfNull(sorted);
@@ -55,6 +75,9 @@ public static class FrameSummary
     }
 
     /// <summary>The summary's lines: how many frames and how many late, a line for each place, then the <paramref name="slowest"/> slowest frames.</summary>
+    /// <param name="frames">The run's frames, in the order they were drawn.</param>
+    /// <param name="lateMs">The most milliseconds a frame may take and not be late.</param>
+    /// <param name="slowest">How many of the slowest are listed at most, the slowest first.</param>
     public static IReadOnlyList<string> Lines(IReadOnlyList<FrameTime> frames, double lateMs, int slowest)
     {
         ArgumentNullException.ThrowIfNull(frames);
@@ -83,6 +106,10 @@ public static class FrameSummary
         return lines;
     }
 
+    /// <summary>One line of the summary, from the frames it is of.</summary>
+    /// <param name="name">What the line is called.</param>
+    /// <param name="frames">The frames, at least one.</param>
+    /// <param name="lateMs">The most milliseconds a frame may take and not be late.</param>
     private static Place Of(string name, IReadOnlyList<FrameTime> frames, double lateMs)
     {
         List<double> sorted = [.. frames.Select(frame => frame.FrameMs).Order()];

@@ -26,6 +26,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The name of the timeline her brain plays for one of the old game's animations of it.</summary>
+    /// <param name="segment">The segment the old animation starts at.</param>
     private static string MotherBrainHeadName(H segment) => segment switch
     {
         // The Godot Mother Brain knows her last form's volley at Samus by this name.
@@ -33,10 +34,24 @@ public sealed partial class EngineAssetWriter
         _ => EngineSheets.FileName(segment.ToString()),
     };
 
+    /// <summary>What the way out of her room that her death blows open is called: a still thing, placed in the room and shown while the change that opens it is applied.</summary>
+    private const string MotherBrainEscapeDoor = "mother_brain_escape_door";
+
+    /// <summary>
+    /// The tubes about her tank that fall as they stood: each a still thing until it lets go, and then the same picture falling, with
+    /// the frame the old game draws it falling by (#5547). The others are drawn otherwise standing than falling.
+    /// </summary>
+    private static readonly Dictionary<MotherBrainTubePiece, (string Thing, EnemyFrameId Frame)> TubesFallingAsTheyStood = new()
+    {
+        [MotherBrainTubePiece.BottomMiddleLeft] = (EngineLayouts.MotherBrainTubeLeft, EnemyFrameId.MotherBrainTubeStraightLeft),
+        [MotherBrainTubePiece.BottomMiddleRight] = (EngineLayouts.MotherBrainTubeRight, EnemyFrameId.MotherBrainTubeStraightRight),
+    };
+
     /// <summary>
     /// Where one of the effects her fight lays on her room's acid has it go: the height, in pixels down from the
     /// room's top, how far it moves an update, and how many updates it waits first.
     /// </summary>
+    /// <param name="effect">The effect, whose speed's sign is dropped as the height says which way it goes.</param>
     /// <exception cref="InvalidDataException">The effect gives the acid nowhere to go, or no speed.</exception>
     private static LiquidMotionData AcidMotion(SuperMetroid.Core.Fx.RoomEffectDefinition effect)
     {
@@ -56,6 +71,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes Mother Brain's own data file, the files of what she launches, and the patches of her room.</summary>
+    /// <param name="states">Every state of the rooms she is in, whose layouts are given the patches.</param>
     private void WriteMotherBrainHerself(IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states)
     {
         const string file = "bosses/mother_brain.json", folder = "bosses/mother_brain";
@@ -360,9 +376,9 @@ public sealed partial class EngineAssetWriter
                     : MotherBrainFakeDeathObjectDrawDefinitions.MuralInteriorRow),
             _ => throw new InvalidDataException("Mother Brain's room is changed by something that is not one of her own frames."),
         };
-        string Change(string name, RoomObjectSpawnRequest<MotherBrainRoomMutation> change)
+        string Change(string name, RoomObjectSpawnRequest<MotherBrainRoomMutation> change, string? fixture = null)
         {
-            TerrainChangeAt(states, name, change.Block, MotherBrainRoomMutationDefinitions.Changes[change.RoomObject], fakeDeath, Drawn, leaves: name);
+            TerrainChangeAt(states, name, change.Block, MotherBrainRoomMutationDefinitions.Changes[change.RoomObject], fakeDeath, Drawn, leaves: name, fixture: fixture);
             return name;
         }
 
@@ -378,20 +394,32 @@ public sealed partial class EngineAssetWriter
             mural.Add(name);
         }
 
-        string escapeDoor = Change("escape_door", new(MotherBrainDeathDefinitions.EscapeDoorBlock, MotherBrainRoomMutation.EscapeDoor));
+        string escapeDoor = Change("escape_door", new(MotherBrainDeathDefinitions.EscapeDoorBlock, MotherBrainRoomMutation.EscapeDoor), MotherBrainEscapeDoor);
 
         WriteObjectiveBarriers(states);
 
         // The pipes of her tank, which fall in turn: those that stand about it are the old game's falling pieces, and
-        // those that hang above it the old game's thrown things.
-        EngineSheetPictures tubes = _sheets.Cut(_tree, family, $"{folder}/tubes",
-            _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.MotherBrainTubes)));
+        // those that hang above it the old game's thrown things. Two of the first show the picture they stood as, and none is cut for them.
+        string tubeSheet = _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.MotherBrainTubes));
+        IReadOnlyCollection<string> tubeFrames = _sheets.FramesOf(family, tubeSheet);
+        EngineSheetPictures tubes = _sheets.CutNamed(_tree, family, $"{folder}/tubes", tubeSheet,
+            tubeFrames.Except(TubesFallingAsTheyStood.Values.Select(tube => EnemySheetDefinitions.FrameName(tube.Frame)), StringComparer.Ordinal),
+            shade: null, EngineSheets.FileName, regionMaps: true, roomFor: tubeFrames);
         string Piece(MotherBrainTubePiece piece)
         {
             string path = $"{folder}/tube_{EngineSheets.FileName(piece.ToString())}.json";
+            Func<EnemyFrameId, string> pictureOf = frame => tubes.Of(EnemySheetDefinitions.FrameName(frame));
+            var offset = new Point { X = tubes.OffsetX, Y = tubes.OffsetY };
+            if (TubesFallingAsTheyStood.TryGetValue(piece, out (string Thing, EnemyFrameId Frame) stood))
+            {
+                (string picture, offset) = ShownAsItStands(stood.Thing, states[0].State, family, tubeSheet, EnemySheetDefinitions.FrameName(stood.Frame));
+                pictureOf = frame => frame == stood.Frame ? picture
+                    : throw new InvalidDataException($"The tube {piece} of Mother Brain's tank falls as {frame}, not as {stood.Frame}.");
+            }
+
             TimelineData timeline = EngineTimelines.Of(MotherBrainTubeAnimations.Segments, MotherBrainTubeAnimations.StartingAt[piece],
-                frame => tubes.Of(EnemySheetDefinitions.FrameName(frame)), static (NoAnimationCue _) => null);
-            timeline.Offset = new() { X = tubes.OffsetX, Y = tubes.OffsetY };
+                pictureOf, static (NoAnimationCue _) => null);
+            timeline.Offset = offset;
             _tree.WriteData(path, timeline.Serialize());
             return path;
         }
@@ -491,7 +519,6 @@ public sealed partial class EngineAssetWriter
             .With(v => v.FromGreyStepUpdates = MotherBrainWaitDefinitions.FromGreyStepUpdates)
             .With(v => v.DrainedGreyStepUpdates = MotherBrainFightDefinitions.GreyStepUpdates)
             .With(v => v.AscentDustSound = EngineNames.Sound(MotherBrainSoundDefinitions.AscentDust))
-            .With(v => v.FootstepSound = EngineNames.Sound(RoomSound.MotherBrainFootstep))
             .With(v => v.HandBeamSound = EngineNames.Sound(MotherBrainSoundDefinitions.HandBeam))
             .With(v => v.LaserSound = EngineNames.Sound(EnemySoundEffectDefinitions.PirateMotherBrainLaserSound))
             .With(v => v.ChargeSound = EngineNames.Sound(MotherBrainSoundDefinitions.RainbowBeamCharge))
@@ -570,6 +597,8 @@ public sealed partial class EngineAssetWriter
     /// one it loads into her body as well changes what her body's sheet draws too. Each writes every colour it sets,
     /// even as pictured, as her fight lays them one over another.
     /// </summary>
+    /// <param name="folder">The folder of the tree both sets of her pictures are in.</param>
+    /// <param name="headSheet">The sheet her brain and neck were cut from.</param>
     /// <exception cref="InvalidDataException">A shade changes a colour of one region of her body, whose pictures have no map of regions.</exception>
     private MotherBrainColoursData MotherBrainColours(string folder, string headSheet)
     {
@@ -623,6 +652,7 @@ public sealed partial class EngineAssetWriter
     /// Gives every step of one of the timelines of Mother Brain's body that shows a picture the cue that puts the
     /// rectangles of her body where that picture has them, ahead of the step's other cues.
     /// </summary>
+    /// <param name="timeline">The timeline, changed in place and given back.</param>
     private static TimelineData WithShapeCues(TimelineData timeline)
     {
         foreach (TimelineStepData step in timeline.Steps)

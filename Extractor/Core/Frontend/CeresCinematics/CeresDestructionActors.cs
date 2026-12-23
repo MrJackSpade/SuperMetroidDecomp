@@ -10,6 +10,7 @@ namespace SuperMetroid.Core.Frontend.CeresCinematics;
 internal static partial class CeresDestructionActors
 {
     /// <summary>Selects the definition of the persistent destruction actor that shows <paramref name="role"/>.</summary>
+    /// <param name="role">The large asteroids, the small asteroids or the vortex.</param>
     /// <remarks>
     /// The large asteroids are the rear view's with their own animation, the small asteroids are the rear view's
     /// unchanged, and the vortex is the rear view's held still: this vortex has no motion, so it neither
@@ -37,6 +38,7 @@ internal static partial class CeresDestructionActors
     /// The destruction's copy of a rear-view actor: its behaviour, animation, colouring and horizontal motion, with no
     /// slide away, no part in ending the scene and drawn in spawn order.
     /// </summary>
+    /// <param name="role">The actor of Samus's flight that is copied.</param>
     private static CeresDestructionActorDefinition RearViewVariant(CeresRearViewActorRole role)
     {
         CeresFlightActorDefinition flight = CeresFlightActors.RearViewActor(role);
@@ -44,6 +46,7 @@ internal static partial class CeresDestructionActors
     }
 
     /// <summary>Selects the definition of the Zebes reveal actor that shows <paramref name="role"/>.</summary>
+    /// <param name="role">The planet, a quarter of the stars, the title or its Japanese subtitle.</param>
     /// <remarks>
     /// The reveal's spawns select the planet, the four star quarters and the title; the title spawns the
     /// Japanese subtitle. All four star quarters start with the same colouring and acceleration; where each
@@ -62,6 +65,7 @@ internal static partial class CeresDestructionActors
     };
 
     /// <summary>The definition of one quarter of the reveal's star field.</summary>
+    /// <param name="quarter">One of the four star roles, which picks its sheet and whether its leaving ends the scene.</param>
     private static CeresDestructionActorDefinition ZebesStars(ZebesRevealActorRole quarter)
     {
         return new(

@@ -22,24 +22,14 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/post_crocomire_jump_in_unheated_norfair.json"
   },
-  "ToGrappleBeam": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/grapple_beam.room",
-   "leads_to_exit": "ToPostCrocomireJump",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [1632, 560]
   },
-  "ToPostCrocomireShaft": {
-   "kind": "door",
-   "at": [1632, 512],
-   "travel": "up",
-   "samus_step": 1.25,
-   "size": [64, 16],
-   "leads_to_room": "rooms/norfair/post_crocomire_shaft.room",
-   "leads_to_exit": "ToPostCrocomireJump",
-   "arrival_offset": [32, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToGrappleBeam"
   },
   "Mella": {
    "definition": "enemies/mella.json",
@@ -125,15 +115,31 @@
    "at": [1080, 152],
    "remembered_as": "post_crocomire_jump_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToGrappleBeam"
+  "DoorToGrappleBeam": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToGrappleBeam",
+   "leads_to_room": "rooms/norfair/grapple_beam.room",
+   "leads_to_exit": "ToPostCrocomireJump",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [1632, 544],
-   "closes_behind_entry": "ToPostCrocomireShaft"
+  "DoorToPostCrocomireShaft": {
+   "kind": "standard_door",
+   "at": [1632, 512],
+   "facing": "down",
+   "way_out": "ToPostCrocomireShaft",
+   "leads_to_room": "rooms/norfair/post_crocomire_shaft.room",
+   "leads_to_exit": "ToPostCrocomireJump",
+   "samus_step": 1.25,
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen5x0": {
    "kind": "camera_zone",
@@ -160,15 +166,12 @@
    "at": [1792, 256]
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
    "type_file": "liquids/acid.json",
    "low_surface": 692,
    "high_surface": 692,
    "tide_reach": 8
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
   },
   "Backdrop": {
    "kind": "backdrop",

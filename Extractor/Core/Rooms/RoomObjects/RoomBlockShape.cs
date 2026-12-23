@@ -38,9 +38,11 @@ internal sealed partial class RoomBlockShape
     internal IReadOnlyList<RoomBlockShapeCell> Cells { get; }
 
     /// <summary>Whether the shape covers <paramref name="cell"/>.</summary>
+    /// <param name="cell">The place asked about, in blocks right and down of the object's origin block.</param>
     internal bool Covers(Offset16<RoomBlocks> cell) => _collisions.ContainsKey(cell);
 
     /// <summary>How the shape's cell at <paramref name="cell"/> collides.</summary>
+    /// <param name="cell">A place the shape covers, in blocks right and down of the object's origin block.</param>
     /// <exception cref="ArgumentOutOfRangeException">The shape does not cover <paramref name="cell"/>.</exception>
     internal RoomCollisionType CollisionAt(Offset16<RoomBlocks> cell) =>
         _collisions.TryGetValue(cell, out RoomCollisionType collision)

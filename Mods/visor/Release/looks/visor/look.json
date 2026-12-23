@@ -1,0 +1,34 @@
+// The HUD as light on Samus's visor, a style of the HUD. The game draws the HUD in a picture, and what is Luau here draws the bar of
+// a station's work the map a map station adds to under it (the pen map) and the mark about the item selected into the same picture (the pens on it); the pen glass then lights that
+// picture part by part on the curved glass, and the pen corners darkens the room toward the glass's corners beneath it, where the
+// option DARK CORNERS says so (its strength, and darkens_banners under a message), red in an escape, and warns at its edges of low energy, a hit and heat; the pen seen draws
+// the room beneath as it is seen through the glass, fogged as heat burns her, wet with rain (drops.luau) and out of focus as a pause comes on, as whose screen shows the pen sweep draws a line of light down the glass; and at her death the
+// pen lens, over the game's covers, is the glass switched off, coming away from her face. The game over page, the warning at Ceres and the map of a saved game are lit so too, a part a line.
+// The glass shows the names of areas, stations and bosses where the option VISOR NAMES says so (its names). Its code (visor.luau) says how each part powers on and when it beats and flashes red; the game says how the whole moves with her, what her energy shows as it rolls, and the name that is due.
+{
+  "of": "hud",
+  "hud": {
+    "name": "hud_style_visor",
+    "inset": 2,
+    "glows": true,
+    "countdown": {"top": 26, "under_map": 64},
+    "curves_banners": true,
+    "darkens_banners": false,
+    "tells_done": ["save_completed", "energy_recharge_completed", "missile_recharge_completed", "map_data_access_completed"]
+  },
+  "pens": {
+    "seen": {"depth": "under_hud", "shader": "looks/visor/seen.gdshader", "reads_beneath": true},
+    "corners": {"depth": "under_hud", "shader": "looks/visor/corners.gdshader", "covers": "view", "values": {"strength": [0.0]}},
+    "lens": {"depth": "over_covers", "shader": "looks/visor/lens.gdshader", "values": {"strength": [0.0]}},
+    "glow": {"depth": "on_hud", "shader": "looks/visor/glow.gdshader"},
+    "marks": {"depth": "on_hud"},
+    "map": {
+      "depth": "on_hud", "shader": "looks/visor/download.gdshader",
+      "values": {"lit": [1.0, 0.7098, 0.0], "bright": [1.0, 0.8863, 0.6275], "unlit": [0.2, 0.1412, 0.0]}
+    },
+    "words": {"depth": "on_hud", "shader": "looks/visor/ink.gdshader"},
+    "glass": {"depth": "over_hud", "shader": "looks/visor/glass.gdshader", "reads_hud": true, "values": {"names": [0.0]}},
+    "sweep": {"depth": "over_hud", "shader": "looks/visor/sweep.gdshader"}
+  },
+  "code": "looks/visor/visor.luau"
+}

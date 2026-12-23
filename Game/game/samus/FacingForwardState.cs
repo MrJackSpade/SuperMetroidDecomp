@@ -12,7 +12,7 @@ namespace Game;
 /// cartridge's turn lifts her (<see cref="Samus.TurnToFaceForward"/>); otherwise she is put in the front
 /// view about her middle, as where Ceres begins and where she lands on Zebes.
 /// </param>
-public sealed class FacingForwardState(bool turned = false) : PlayerState, ISamusLook
+public sealed class FacingForwardState(bool turned = false) : PlayerState, IPlayerLook
 {
     /// <inheritdoc/>
     public string Look => "facing_forward";
@@ -36,6 +36,7 @@ public sealed class FacingForwardState(bool turned = false) : PlayerState, ISamu
     public override bool HoldsOffInterruptions => !turned;
 
     /// <summary>The front view's own body, taken with no feeling for room, as the cartridge sets the front pose outright.</summary>
+    /// <param name="owner">Samus as she is taken in hand; the form asked for is the same whatever she is.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Samus.FacingForward, Unfitted: true);
 
     /// <inheritdoc/>

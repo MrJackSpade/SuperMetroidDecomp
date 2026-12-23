@@ -61,10 +61,14 @@ public sealed partial class TitleGraphicsCharacters
         new(ValidatedMap(map), Ensure.NotNull(floorCharacters), Ensure.NotNull(objectCharacters), Ensure.NotNull(babyCharacters));
 
     /// <summary>One title composition as a whole frame over the title OBJ page (#1392); its parts take their draw's palette.</summary>
+    /// <param name="sprite">The logo or the copyright; the cards' steps have an overload of their own.</param>
+    /// <param name="name">The frame's name.</param>
     internal SpriteFrame Frame(TitleSprite sprite, string name) => sprites.TryGetValue(sprite, out SpriteComposition? composition)
         ? composition.ToFrame(name, 0) : throw new InvalidDataException($"Title composition {sprite} is missing from the title artwork the import read.");
 
     /// <summary>One card typing step, the whole of what it shows, as a frame over the title OBJ page (#1979).</summary>
+    /// <param name="typed">The card, and how many of its letters are typed.</param>
+    /// <param name="name">The frame's name.</param>
     internal SpriteFrame Frame(TitleCardTyping typed, string name) => cards.TryGetValue(typed, out SpriteComposition? composition)
         ? composition.ToFrame(name, 0) : throw new InvalidDataException($"Title card typing {typed} is missing from the title artwork the import read.");
 
@@ -89,6 +93,7 @@ public sealed partial class TitleGraphicsCharacters
     }
 
     /// <summary>Validates the full title composition set and compiles each editable part into OAM words.</summary>
+    /// <param name="frames">Every composition, each once, in any order.</param>
     private static Dictionary<TitleSprite, SpriteComposition> CompileSprites(TitleSpriteFrame[]? frames)
     {
         if (frames is null || frames.Length != TitleGraphicsFormat.SpriteFrameCount)
@@ -113,6 +118,7 @@ public sealed partial class TitleGraphicsCharacters
     }
 
     /// <summary>Validates every card typing step's frame (#1979) and compiles each editable part into OAM words.</summary>
+    /// <param name="frames">Every typing step's frame, each once, in any order.</param>
     private static Dictionary<TitleCardTyping, SpriteComposition> CompileCards(TitleCardFrame[]? frames)
     {
         if (frames is null || frames.Length != TitleGraphicsFormat.Typings.Count)
@@ -129,6 +135,8 @@ public sealed partial class TitleGraphicsCharacters
     }
 
     /// <summary>Validates one frame's editable parts and compiles them into OAM words.</summary>
+    /// <param name="editable">The parts, none of which may have a palette of its own.</param>
+    /// <param name="frame">The frame's name, for the errors.</param>
     private static SpriteComposition Compile(SpriteVisualPart[]? editable, string frame)
     {
         if (editable is null || editable.Length > TitleGraphicsFormat.MaximumSpriteParts)

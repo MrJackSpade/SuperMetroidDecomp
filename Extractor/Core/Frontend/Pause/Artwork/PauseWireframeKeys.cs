@@ -21,5 +21,6 @@ internal static partial class PauseWireframeKeys
     });
 
     /// <summary>The written key of <paramref name="wireframe"/>: its suit's key, a dot, and its boots' key.</summary>
+    /// <param name="wireframe">The suit and the boots Samus's outline is drawn in.</param>
     internal static string Of(PauseWireframe wireframe) => $"{Suits.Of(wireframe.Suit)}.{Boots.Of(wireframe.Boots)}";
 }

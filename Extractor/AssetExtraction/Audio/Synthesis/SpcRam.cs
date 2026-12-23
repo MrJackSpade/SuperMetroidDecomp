@@ -16,6 +16,7 @@ internal sealed partial class SpcRam
     internal RenderFootprint? Footprint { get; set; }
 
     /// <summary>The byte at <paramref name="address"/>.</summary>
+    /// <param name="address">The address, $0000 through $FFFF; it is not wrapped here.</param>
     internal byte this[int address]
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -34,6 +35,8 @@ internal sealed partial class SpcRam
     }
 
     /// <summary>Zeroes <paramref name="length"/> bytes from <paramref name="start"/>.</summary>
+    /// <param name="start">The address of the first byte.</param>
+    /// <param name="length">How many bytes, which must lie within audio RAM.</param>
     internal void Clear(int start, int length)
     {
         Array.Clear(bytes, start, length);

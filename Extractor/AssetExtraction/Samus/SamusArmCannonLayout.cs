@@ -19,6 +19,7 @@ public sealed partial class SamusArmCannonLayout
     internal readonly Dictionary<SamusPoseId, SamusArmCannonPlacement> placements;
 
     /// <summary>Holds a placement for every pose with a record.</summary>
+    /// <param name="placements">Each pose's drawing order, aims and displacements; copied, and what <see cref="Gameplay"/> reads.</param>
     /// <exception cref="InvalidDataException">The placements do not cover exactly the poses with records.</exception>
     internal SamusArmCannonLayout(IReadOnlyDictionary<SamusPoseId, SamusArmCannonPlacement> placements)
     {

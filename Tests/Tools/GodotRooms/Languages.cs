@@ -11,14 +11,15 @@ namespace GodotRooms;
 /// <remarks>
 /// A language is a file of the assets' languages folder. Each must have exactly the names the English file has, and under
 /// each name the same placeholders in braces, which the game fills. Every character of every language's words must be one
-/// the lettering that draws them has (a space always is): the lettering a data file places them in ("words" beside
-/// "lettering"), or, for words the game's code draws, the lettering their kind is drawn in (<see cref="Kinds"/>), or the
-/// font of the Godot game's own menus. It prints each problem, naming the language, the words and the character, and how
+/// the font file of the lettering that draws them has (a space always is): the lettering a data file places them in
+/// ("words" beside "lettering"), the letterings the HUD's styles name for its names (<see cref="HudStyles"/>), or, for other
+/// words the game's code draws, the lettering their kind is drawn in (<see cref="Kinds"/>), or the font of the Godot game's own menus. It prints each problem, naming the language, the words and the character, and how
 /// much wider than the English a language's words laid at the cartridge's places from their left are, for their layouts
 /// to be looked at (words the cartridge laid in the middle of something keep their middle).
 /// </remarks>
 internal static class Languages
 {
+    /// <summary>The two fonts the game's own menus are drawn in, the small and the large, from the repository's root.</summary>
     private static readonly string[] MenuFonts =
     [
         "Game/game/fonts/super-metroid-snes/super-metroid-snes.ttf",
@@ -31,7 +32,6 @@ internal static class Languages
     /// <summary>The letterings the words the game's code draws are drawn in, by what their names begin or end with.</summary>
     private static readonly (Regex Pattern, string[] Files)[] Kinds =
     [
-        (new(@"^station_"), ["lettering/cut_4.json", "lettering/cut_7.json"]),
         (new(@"^word_"), ["messages/lettering/text_font.json"]),
         (new(@"_title$"), ["messages/lettering/title_font.json"]),
         (new(@"_(description|controls.*|cartridge)$|_completed$|_confirmation$|^message_"), ["messages/lettering/text_font.json"]),
@@ -45,7 +45,19 @@ internal static class Languages
         (new(@"^ending_final_message$"), ["cinematics/ending/final_large_font.json"]),
         (new(@"^ending_item_percentage$"), ["cinematics/ending/percentage_small_font.json"]),
         (new(@"^file_select_[abc]$"), ["menus/lettering/small_0.json"]),
+        (new(@"^hud_energy$"), ["hud/strip_energy.json"]),
+        (new(@"^hud_auto$"), ["hud/strip_auto_full.json", "hud/strip_auto_empty.json"]),
     ];
+
+    /// <summary>
+    /// The data of the HUD's styles, from the Godot project's folder: its "names" say which lettering the names of areas,
+    /// stations and bosses are drawn in, and which the line under a station's; and its "save_map" which the words of the map of a
+    /// saved game in the style of the HUD are.
+    /// </summary>
+    private const string HudStyles = "game/world/hud/styles.json";
+
+    /// <summary>The names of the stations on the HUD, which the game's code chooses by what a room's stations do; those of areas and bosses are in <see cref="HudStyles"/>.</summary>
+    private static readonly Regex HudStations = new(@"^hud_name_\w+_station$");
 
     /// <summary>The words of the Godot game's own screens, drawn in its menus' fonts.</summary>
     private static readonly Regex MenuWords = new(@"^(menu|mapping|setup|difficulty|randomizer|import|title_menu|touch|glitch|mods?|modes|objectives?)_|^language(_flag)?$|^(pause_objectives|gba_moved)$");
@@ -60,20 +72,31 @@ internal static class Languages
     /// </summary>
     private static readonly Regex SetupWords = new(@"^(assets|diagnostic|shaders?|folder)_");
 
+    /// <summary>A part of some words that the game fills: a name in braces.</summary>
     private static readonly Regex Placeholder = new(@"\{[a-z_]+\}");
 
+    /// <summary>Every placeholder of some words, braces and all, sorted, so that two languages' can be compared.</summary>
+    /// <param name="words">The words in one language.</param>
     private static List<string> Placeholders(string words) => [.. Placeholder.Matches(words).Select(match => match.Value).Order(StringComparer.Ordinal)];
 
     /// <summary>The characters of words that a lettering draws: not their placeholders or line breaks, each a whole code point.</summary>
+    /// <param name="words">The words in one language; spaces are left out too, as every lettering has one.</param>
     private static HashSet<string> Drawn(string words) =>
         [.. Placeholder.Replace(words, "").EnumerateRunes().Select(rune => rune.ToString()).Where(character => character is not ("\n" or " "))];
 
     /// <summary>Names as a list in brackets, each in quotes.</summary>
+    /// <param name="names">The names, in the order they are to be listed.</param>
     private static string Listed(IEnumerable<string> names) => "[" + string.Join(", ", names.Select(name => $"'{name}'")) + "]";
 
     /// <summary>Names as a list in brackets, or "nothing" for none.</summary>
+    /// <param name="names">The names a problem is about, perhaps none.</param>
     private static string Show(IEnumerable<string> names) => names.Any() ? Listed(names) : "nothing";
 
+    /// <summary>
+    /// Runs the check, printing how much wider than the English some words are and then each problem, and gives the exit code: 0
+    /// for no problem, 1 for any.
+    /// </summary>
+    /// <param name="args">The folder of the assets made; none for the game's own <c>assets</c>.</param>
     public static int Run(string[] args)
     {
         string assets = args.Length > 0 ? args[0] : Path.Combine(Project.Game, "assets");
@@ -83,19 +106,14 @@ internal static class Languages
         Dictionary<string, string> english = languages["english"];
         var problems = new List<string>();
 
-        var letterings = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
-        Dictionary<string, int> Lettering(string file)
+        // The characters each lettering can write, with their widths in pixels, from the font file its data names.
+        var letterings = new Dictionary<string, Dictionary<string, double>>(StringComparer.Ordinal);
+        Dictionary<string, double> Lettering(string file)
         {
-            if (!letterings.TryGetValue(file, out Dictionary<string, int>? widths))
+            if (!letterings.TryGetValue(file, out Dictionary<string, double>? widths))
             {
                 JsonNode data = JsonNode.Parse(File.ReadAllText(Path.Combine(assets, file)))!;
-                List<string> characters = [.. data["characters"]!.AsArray().Select(character => character!.ToString())];
-                List<int> each = data["widths"] is JsonArray { Count: > 0 } given
-                    ? [.. given.Select(width => width!.GetValue<int>())]
-                    : [.. Enumerable.Repeat(data["cell"]!["width"]!.GetValue<int>(), characters.Count)];
-                widths = new Dictionary<string, int>(StringComparer.Ordinal);
-                foreach ((string character, int width) in characters.Zip(each))
-                    widths[character] = width;
+                widths = FontFiles.Widths(Path.Combine(assets, data["font"]!.GetValue<string>()), data["size"]!.GetValue<int>());
                 letterings[file] = widths;
             }
             return widths;
@@ -105,15 +123,19 @@ internal static class Languages
         // languages, only for the languages laid out as it (their "cartridge_language").
         var placed = new Dictionary<string, HashSet<(string File, string? Layout)>>(StringComparer.Ordinal);
         var leftAligned = new HashSet<string>(StringComparer.Ordinal);
+        void Place(string name, string file, string? layout)
+        {
+            if (!placed.TryGetValue(name, out HashSet<(string, string?)>? places))
+                placed[name] = places = [];
+            places.Add((file, layout));
+        }
         void Walk(JsonNode? value, string? layout)
         {
             if (value is JsonObject members)
             {
                 if (members["words"] is JsonValue words && words.TryGetValue(out string? name) && members["lettering"] is JsonValue lettering && lettering.TryGetValue(out string? file))
                 {
-                    if (!placed.TryGetValue(name, out HashSet<(string, string?)>? places))
-                        placed[name] = places = [];
-                    places.Add((file, layout));
+                    Place(name, file, layout);
                     if (!Truthy(members["centred"]))
                         leftAligned.Add(name);
                 }
@@ -143,6 +165,25 @@ internal static class Languages
             }
             Walk(parsed, null);
         }
+
+        // The map of a saved game in the style of the HUD writes the cartridge's map's words in a lettering of its own.
+        JsonNode saveMap = JsonNode.Parse(Project.Read(Path.Combine(Project.Game, HudStyles)))!["save_map"]!;
+        foreach (string name in saveMap["areas"]!.AsObject().Select(area => $"save_map_{area.Key}").Append("save_map_cancel").Append("file_select_time"))
+            Place(name, saveMap["letters"]!.GetValue<string>(), null);
+
+        // The names on the HUD: each area's, station's and boss's in the one lettering, and the area's under a station's in the other.
+        JsonNode hudNames = JsonNode.Parse(Project.Read(Path.Combine(Project.Game, HudStyles)))!["names"]!;
+        string hudLettering = hudNames["lettering"]!.GetValue<string>(), underLettering = hudNames["under_lettering"]!.GetValue<string>();
+        foreach ((_, JsonNode? area) in hudNames["areas"]!.AsObject())
+        {
+            string called = area!.GetValue<string>();
+            Place(called, hudLettering, null);
+            Place(called, underLettering, null);
+        }
+        foreach ((_, JsonNode? boss) in hudNames["bosses"]!.AsObject())
+            Place(boss!.GetValue<string>(), hudLettering, null);
+        foreach (string station in english.Keys.Where(name => HudStations.IsMatch(name)))
+            Place(station, hudLettering, null);
 
         HashSet<string> Characters(string font) => [.. TrueTypeFont.Read(Path.Combine(Project.Repository, font)).Characters.Keys.Select(char.ConvertFromUtf32)];
         HashSet<string> menuCharacters = MenuFonts.Select(Characters).Aggregate((all, each) => [.. all.Intersect(each)]);
@@ -187,15 +228,15 @@ internal static class Languages
                 }
                 foreach (string file in files)
                 {
-                    Dictionary<string, int> characters = Lettering(file);
+                    Dictionary<string, double> characters = Lettering(file);
                     List<string> unmade = [.. Drawn(text).Except(characters.Keys).Order(StringComparer.Ordinal)];
                     if (unmade.Count > 0)
                         problems.Add($"{language}: {name} has {string.Concat(unmade)}, which {file} does not draw");
                     else if (leftAligned.Contains(name) && language != "english" && !text.Contains('\n'))
                     {
-                        int Width(string laid) => Placeholder.Replace(laid, "A").EnumerateRunes()
-                            .Sum(rune => characters.TryGetValue(rune.ToString(), out int width) ? width : characters.GetValueOrDefault(" "));
-                        int width = Width(text), was = Width(inEnglish);
+                        double Width(string laid) => Placeholder.Replace(laid, "A").EnumerateRunes()
+                            .Sum(rune => characters.TryGetValue(rune.ToString(), out double width) ? width : characters.GetValueOrDefault(" "));
+                        double width = Width(text), was = Width(inEnglish);
                         if (width > was)
                             growth.Add($"{language}: {name} is {width - was} pixels wider than the English ({width} against {was}) in {file}");
                     }
@@ -211,6 +252,8 @@ internal static class Languages
         return problems.Count > 0 ? 1 : 0;
     }
 
+    /// <summary>Whether a value of a data file says something: neither missing, false, nought nor empty.</summary>
+    /// <param name="node">The value; null for one that is not given.</param>
     private static bool Truthy(JsonNode? node) => node switch
     {
         null => false,

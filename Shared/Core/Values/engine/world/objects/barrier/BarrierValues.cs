@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a barrier gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class BarrierValues : RoomObjectValues
+public partial class BarrierValues : RoomObjectValues
 {
     /// <summary>How much damage opens it.</summary>
     [Rebirth.Json.JsonName("health")]

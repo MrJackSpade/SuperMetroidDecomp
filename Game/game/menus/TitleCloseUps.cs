@@ -84,6 +84,8 @@ public static class TitleCloseUps
     private static readonly Vector2 Dead = new(208, 190);
 
     /// <summary>How long scene <paramref name="scene"/> lasts, in updates, the cards lasting <paramref name="cards"/> together.</summary>
+    /// <param name="scene">Which scene, the first being 0.</param>
+    /// <param name="cards">In updates, every card of the opening; the last scene alone goes by it.</param>
     public static int LastingOf(int scene, int cards)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(scene);
@@ -97,6 +99,10 @@ public static class TitleCloseUps
     /// the floor there is to a pixel of the screen, the point of the floor at the middle of the standard screen, and the
     /// lab's look.
     /// </summary>
+    /// <param name="scene">Which scene, the first being 0.</param>
+    /// <param name="update">How far into it, its first update being 0.</param>
+    /// <param name="lasting">How long it lasts, by which it goes back into the dark at its end.</param>
+    /// <param name="opened">In updates; the capsule's cold has gone on pouring for so long, less the while before it vents.</param>
     public static TitleCloseUp At(int scene, int update, int lasting, int opened)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(update);

@@ -39,6 +39,7 @@ public static partial class IntroShades
         }.ToFrozenDictionary();
 
     /// <summary>An actor's recolourable parts drawn in <paramref name="colouring"/>.</summary>
+    /// <param name="colouring">The set of colours the actor's definition names; each has one shade, step 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colouring has no written name.</exception>
     public static PictureShade Drawn(IntroSpriteColouring colouring) => new(DrawnKeys[colouring], 0);
 
@@ -46,6 +47,8 @@ public static partial class IntroShades
     /// <paramref name="scene"/>'s colours at crossfade <paramref name="level"/>, below full, on the scene pictures or on the
     /// intro sprite sheet's own-colour parts.
     /// </summary>
+    /// <param name="scene">The narration, the flashback or the laboratory.</param>
+    /// <param name="level">From 0, black; at full a scene shows its pictures unshaded.</param>
     /// <exception cref="ArgumentOutOfRangeException">The scene has no written name.</exception>
     public static PictureShade Faded(IntroCrossfadeScene scene, int level) => new(FadeKeys[scene], level);
 
@@ -53,10 +56,14 @@ public static partial class IntroShades
     /// <paramref name="scene"/>'s colours an actor drawn in <paramref name="drawn"/> shows at crossfade
     /// <paramref name="level"/>, below full, over the inks its drawn shade recolours.
     /// </summary>
+    /// <param name="scene">The scene the actor is in.</param>
+    /// <param name="level">From 0, black; at full the actor shows its drawn shade.</param>
+    /// <param name="drawn">The actor's shade as <see cref="Drawn"/> names it, whose effect starts the name.</param>
     /// <exception cref="ArgumentOutOfRangeException">The scene has no written name.</exception>
     public static PictureShade Faded(IntroCrossfadeScene scene, int level, PictureShade drawn) =>
         new($"{drawn.Effect}.{FadeKeys[scene]}", level);
 
     /// <summary>A narration letter in the colours of glow step <paramref name="step"/>, which its typing or glow gives it.</summary>
+    /// <param name="step">The first as the letter is typed, the last once its glow is over.</param>
     public static PictureShade Glow(IntroTextGlowStep step) => new(GlowEffect, step.Step);
 }

@@ -45,8 +45,12 @@ namespace Game.Enemies;
 /// room it shuts and opens: "behind_wall" and "arena", lists of them, "hidden_wall", "bridge_left" and "bridge", each
 /// a column "x" and a row "y", and "bridge_left_shut_from_x", how far across Samus shuts the screen left of the bridge
 /// while it fights.</para>
+/// <para>It shows its looks (#5311) the cues "crocomire_bridge_crumbling" where a piece of its bridge breaks under it,
+/// "crocomire_bridge_collapsing" at each place along the bridge as it gives way, "crocomire_melting" on each update it shows
+/// itself melting in the acid, and "crocomire_skeleton_falls_apart" each time its skeleton does, the last two of itself as it
+/// is then.</para>
 /// </remarks>
-public partial class Crocomire : Enemy, ILatchable
+public partial class Crocomire : Boss, ILatchable
 {
     /// <inheritdoc/>
     public override CrocomireValues Values => (CrocomireValues)base.Values;
@@ -58,21 +62,37 @@ public partial class Crocomire : Enemy, ILatchable
     [Export]
     public bool Corpse { get; set; }
 
-    /// <summary>The terrain patches that crumble the first blocks of the bridge as it steps onto it, in order.</summary>
+    /// <summary>How many times the bridge crumbles under its steps before it falls.</summary>
     [Export]
-    public Godot.Collections.Array<string> BridgeCrumblePatches { get; set; } = [];
+    public int BridgeCrumbles { get; set; }
 
-    /// <summary>The terrain patch that takes the bridge away.</summary>
+    /// <summary>
+    /// The things of its room told what becomes of its arena, which change the room's terrain for it: "bridge_crumbles_1"
+    /// and so on as it steps onto the bridge, "bridge_fell", "reached_the_wall" as its skeleton comes to the hidden wall,
+    /// "broke_through", "skeleton_fell", "way_on_opened" and "carried_off".
+    /// </summary>
     [Export]
-    public string BridgeCollapsePatch { get; set; } = "";
+    public Godot.Collections.Array<NodePath> ToldOfArena { get; set; } = [];
 
-    /// <summary>The terrain patch the room is left with once its skeleton has broken through the spike wall.</summary>
+    /// <summary>The screens behind its wall, shut while it lives.</summary>
     [Export]
-    public string SpikeWallPatch { get; set; } = "";
+    public Godot.Collections.Array<NodePath> BehindWallScreens { get; set; } = [];
 
-    /// <summary>The music of the fight, by name, which starts as Samus nears the wall its skeleton breaks through.</summary>
+    /// <summary>The screens from the left of its room to the one before the bridge, opened when it is beaten.</summary>
     [Export]
-    public string FightMusic { get; set; } = "";
+    public Godot.Collections.Array<NodePath> ArenaScreens { get; set; } = [];
+
+    /// <summary>The screen of the hidden wall, shut as its skeleton comes to it.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> HiddenWallScreens { get; set; } = [];
+
+    /// <summary>The screen left of the bridge.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> BridgeLeftScreens { get; set; } = [];
+
+    /// <summary>The screen of the bridge.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> BridgeScreens { get; set; } = [];
 
     /// <summary>The music while its skeleton comes down the river, and once it is over, by name.</summary>
     [Export]
@@ -94,6 +114,7 @@ public partial class Crocomire : Enemy, ILatchable
     public PixelPosition LatchPoint => Position;
 
     /// <summary>Her grapple's line taking hold of it makes it flash, as a hit that hurt it does, and no more.</summary>
+    /// <param name="at">Where the line took hold, which makes no difference to it.</param>
     public void Latched(PixelPosition at) => FlashFor(Values.LatchedFlashUpdates);
 
     /// <inheritdoc/>
@@ -114,106 +135,235 @@ public partial class Crocomire : Enemy, ILatchable
             : new PixelRect(_solidWhole.Left, -Values.SinkingHalfHeight, _solidWhole.Width, Values.SinkingHalfHeight * 2);
     }
 
+    /// <summary>What it is doing while it fights, which settles what it does at the next "fight" cue of its timeline.</summary>
     private enum Phase
     {
+        /// <summary>It sways, and has yet to find Samus near.</summary>
         Dormant,
+
+        /// <summary>Awake, it stands until a shot in its mouth drives it back for the first time.</summary>
         WaitingForFirstDamage,
+
+        /// <summary>It stands until a second hit sets it fighting.</summary>
         WaitingForSecondDamage,
+
+        /// <summary>It lumbers toward Samus, now and then stopping to spit.</summary>
         SteppingForward,
+
+        /// <summary>It is driven back, for as many steps as its hits have earned.</summary>
         SteppingBack,
+
+        /// <summary>It stands and spits its volley.</summary>
         ProjectileAttack,
+
+        /// <summary>It is close to the spike wall and charges it.</summary>
         NearSpikeWallCharge,
+
+        /// <summary>It has run into the spike wall and backs away from it.</summary>
         BackingOffSpikeWall,
+
+        /// <summary>A power bomb has set it charging for some steps.</summary>
         PowerBombCharge,
     }
 
+    /// <summary>How far its end has gone, from the bridge giving way to its skeleton lying still.</summary>
     private enum Dying
     {
+        /// <summary>The bridge holds, and it fights.</summary>
         Fighting,
+
+        /// <summary>It thrashes and melts in the acid.</summary>
         InAcid,
+
+        /// <summary>Its skeleton drifts back along the river, out of sight.</summary>
         FlowingDownRiver,
+
+        /// <summary>Its skeleton waits behind the wall for Samus to come back there.</summary>
         WaitingBehindWall,
+
+        /// <summary>The wall it hides behind rattles.</summary>
         Rumbling,
+
+        /// <summary>The wall shows its spikes, for a while before the skeleton breaks through.</summary>
         BaringSkeleton,
+
+        /// <summary>The wall has burst, and the skeleton stands for a while before it falls.</summary>
         WaitingToFall,
+
+        /// <summary>The skeleton falls forward, right and down.</summary>
         Arcing,
+
+        /// <summary>The skeleton falls apart where it landed.</summary>
         Collapsing,
+
+        /// <summary>It lies dead: the way on opens, and a few updates later the fight counts as won.</summary>
         Settling,
+
+        /// <summary>It is a dead skeleton and does nothing more, as it is from the start in a room where it was beaten before.</summary>
         Corpse,
     }
 
     // What it does in the acid, a step at a time.
+    /// <summary>The kinds of step its data's script of the acid is made of.</summary>
     private enum Acid
     {
+        /// <summary>It sinks until it is as far down as it goes.</summary>
         Sink,
+
+        /// <summary>It rests under the acid.</summary>
         Pause,
+
+        /// <summary>It rises until it is as high as it comes.</summary>
         Rise,
+
+        /// <summary>It stays where it is for a number of updates.</summary>
         Wait,
+
+        /// <summary>It melts where it is, shaking from side to side.</summary>
         Melt,
+
+        /// <summary>It makes a sound, which takes no update.</summary>
         Sound,
+
+        /// <summary>It shows another body, further melted, which takes no update.</summary>
         Body,
     }
 
+    /// <summary>One step of what it does in the acid. What a step's kind has no use for is nothing.</summary>
+    /// <param name="Does">The kind of step.</param>
+    /// <param name="Count">How many updates a wait or a melt lasts.</param>
+    /// <param name="Shake">How far right a melt shakes it, in pixels.</param>
+    /// <param name="ShakeHalfPeriod">How many updates a melt keeps it to one side before it shakes to the other.</param>
+    /// <param name="Name">The name of the sound it makes, or of the body it shows: "whole", or one of its melting ones.</param>
     private sealed record AcidStep(Acid Does, int Count, int Shake, int ShakeHalfPeriod, string Name);
-
-    private sealed record PiecePart(string Shot, string Touch);
 
     private sealed record SpikePiece(int Depth, Pixels Growth, Pixels Most, int Fastest, string Sound);
 
-    private readonly Dictionary<string, Dictionary<string, PiecePart>> _partsIn = new(StringComparer.Ordinal);
+
+    /// <summary>How far its mouth is open in each of its poses, by the pose's name: "fully_open", "partially_open" or "not_open".</summary>
     private readonly Dictionary<string, string> _mouthIn = new(StringComparer.Ordinal);
+
+    /// <summary>How far down each ball of fire of a volley is aimed over <see cref="_volleyReach"/>, in pixels, in the order they are spat.</summary>
     private readonly List<int> _volley = [];
+
+    /// <summary>
+    /// The rattles of the wall it hides behind, in order: the heights it goes between, in pixels from where it stands; how
+    /// many times over; and how many pixels it moves each update.
+    /// </summary>
     private readonly List<(int Return, int Extreme, int Repeats, int Speed)> _rumbles = [];
+
+    /// <summary>What it does in the acid, in order.</summary>
     private readonly List<AcidStep> _acidScript = [];
+
+    /// <summary>For each melting body by name, the timeline it shows from each height in the room down, looked through in order.</summary>
     private readonly Dictionary<string, List<(int FromY, string Timeline)>> _meltLooks = new(StringComparer.Ordinal);
+
+    /// <summary>How far across the room each piece of the fallen bridge starts, in pixels, in the order they fall.</summary>
     private readonly List<int> _fragmentXs = [];
+
+    /// <summary>The pieces the spike wall breaks into, from its top down.</summary>
     private readonly List<SpikePiece> _spikePieces = [];
-    private readonly List<Vector2I> _behindWallScreens = [];
-    private readonly List<Vector2I> _arenaScreens = [];
-    private Vector2I _hiddenWallScreen;
-    private Vector2I _bridgeLeftScreen;
-    private Vector2I _bridgeScreen;
-    private int _bridgeLeftShutFromX;
-    private ColliderPoses? _poses;
+
+    /// <summary>How far left its fire is aimed at, in pixels, over which each ball falls or rises by its gradient.</summary>
     private int _volleyReach = 64;
+
+    /// <summary>Where its fire leaves it, from its middle.</summary>
     private PixelOffset _spitFrom;
+
+    /// <summary>How far across each ball of its fire moves on its first update, in whole pixels, before it takes its aim.</summary>
     private int _spitFirstStep;
 
     /// <summary>The fire spat in the last update, with the speed each is aimed at from its second update on.</summary>
     private readonly List<(CrocomireFire Fire, PixelVelocity Aimed)> _justSpat = [];
+
+    /// <summary>The height in the room the pieces of the fallen bridge start at, in pixels.</summary>
     private int _fragmentY;
+
+    /// <summary>The least speed a piece of the fallen bridge falls at.</summary>
     private Pixels _fragmentSlowestFall;
+
+    /// <summary>The top of the spike wall, which its pieces start below.</summary>
     private PixelPosition _spikeWallTop;
+
+    /// <summary>The speed down the spike wall's pieces start with; up, where less than nothing.</summary>
     private Pixels _pieceLaunchSpeed;
+
+    /// <summary>The speed down the spike wall's pieces gain each update.</summary>
     private Pixels _pieceGravity;
+
+    /// <summary>The height in the room the spike wall's pieces land at, in pixels.</summary>
     private int _pieceLandingY;
 
+    /// <summary>What it is doing in the fight.</summary>
     private Phase _phase;
+
+    /// <summary>How far its end has gone.</summary>
     private Dying _dying;
+
+    /// <summary>How many steps it has yet to be driven back, or, set off by a power bomb, to charge.</summary>
     private int _steps;
+
+    /// <summary>Whether a shot in its mouth has yet to be answered at the next "fight" cue.</summary>
     private bool _hitPending;
 
+    /// <summary>How many balls of the volley under way it has spat.</summary>
     private int _shotsSpat;
+
+    /// <summary>How many places along the bridge have crumbled under it since it last stepped onto it; none again once it is off it.</summary>
     private int _approachStages;
+
+    /// <summary>The number of the step of <see cref="_acidScript"/> it is on.</summary>
     private int _acidStep;
+
+    /// <summary>The updates left of whatever wait it is in: a step in the acid, or one between the parts of its end.</summary>
     private int _wait;
+
+    /// <summary>How many more updates its timeline stands still for a shot in its mouth.</summary>
     private int _hold;
+
+    /// <summary>How fast it moves up or down in the acid, whichever it is doing.</summary>
     private Pixels _downSpeed;
+
+    /// <summary>How much that speed changes by each update, which itself grows.</summary>
     private Pixels _downQuickening;
+
+    /// <summary>How many updates until the acid is next heard burning it.</summary>
     private int _acidSoundIn = 1;
+
+    /// <summary>How many updates until the acid next smokes about it.</summary>
     private int _acidSmokeIn = 1;
+
+    /// <summary>The number of the rattle of <see cref="_rumbles"/> the wall is in.</summary>
     private int _rumble;
+
+    /// <summary>How many more times the wall goes through the rattle it is in.</summary>
     private int _rumbleRepeats;
+
+    /// <summary>How far the wall stands from its own place now, in pixels, down positive.</summary>
     private int _rumbleOffset;
+
+    /// <summary>Whether the wall is on its way to its rattle's extreme, or back.</summary>
     private bool _rumbleToExtreme;
+
+    /// <summary>Whether its timeline has given the cue that its skeleton has fallen apart.</summary>
     private bool _skeletonCollapsed;
+
+    /// <summary>How far its mouth is open in the pose it is in, by which its answer to a power bomb is chosen.</summary>
     private string _mouth = "not_open";
+
+    /// <summary>The body it shows in the acid: "whole", or the name in <see cref="_meltLooks"/> of a melting one.</summary>
     private string _acidBody = "whole";
+
+    /// <summary>How far across the room it was as the melt under way began, in pixels, which its shake is about.</summary>
     private int _meltBaseX;
 
     /// <summary>How many updates it has spent melting, all its melts together: its shake goes on from one to the next.</summary>
     private int _meltedFor;
+
+    /// <summary>How many pieces of the fallen bridge have been let fall.</summary>
     private int _fragmentsFallen;
+
+    /// <summary>Its tongue's timeline, which runs on its own; null for a corpse, which has no tongue.</summary>
     private TimelinePlayer? _tongue;
 
     /// <summary>How far the wall it hides behind is rattled up or down this update, in pixels; zero when it is not.</summary>
@@ -223,19 +373,16 @@ public partial class Crocomire : Enemy, ILatchable
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
-        _poses = ColliderPoses.From(Values.Poses, this);
-        _partsIn.Clear();
+        PoseColliders = ColliderPoses.From(Values.Poses, this);
         _mouthIn.Clear();
         foreach ((string name, CrocomirePoseData pose) in Values.Poses)
         {
-            var parts = new Dictionary<string, PiecePart>(StringComparer.Ordinal);
-            foreach ((string part, string shot) in pose.Shots)
+            foreach (string part in (pose.Shots ?? []).Keys)
             {
-                parts[part] = new PiecePart(shot, pose.Touches.TryGetValue(part, out string? touch)
-                    ? touch : throw new InvalidDataException($"Crocomire's pose \"{name}\" says nothing of how its part \"{part}\" answers a touch."));
+                if (pose.Touches is not { } touches || !touches.ContainsKey(part))
+                    throw new InvalidDataException($"Crocomire's pose \"{name}\" says nothing of how its part \"{part}\" answers a touch.");
             }
 
-            _partsIn[name] = parts;
             _mouthIn[name] = pose.Mouth;
         }
 
@@ -281,26 +428,13 @@ public partial class Crocomire : Enemy, ILatchable
         _pieceLandingY = pieces.LandingY;
         _spikePieces.Clear();
         _spikePieces.AddRange(pieces.Pieces.Select(piece => new SpikePiece(piece.Depth, piece.Growth, piece.Most, piece.Fastest, piece.Sound)));
-        CrocomireScreensData screens = Values.Screens;
-        static Vector2I Screen(Point at) => new(at.X, at.Y);
-        _behindWallScreens.Clear();
-        _behindWallScreens.AddRange(screens.BehindWall.Select(Screen));
-        _arenaScreens.Clear();
-        _arenaScreens.AddRange(screens.Arena.Select(Screen));
-        _hiddenWallScreen = Screen(screens.HiddenWall);
-        _bridgeLeftScreen = Screen(screens.BridgeLeft);
-        _bridgeScreen = Screen(screens.Bridge);
-        _bridgeLeftShutFromX = screens.BridgeLeftShutFromX;
     }
-
-    /// <summary>Sets how one screen of its room lets the view in.</summary>
-    private void WriteScreen(Vector2I screen, ScreenScroll state) => Room.Session.ScrollCells.Write(screen.X, screen.Y, state);
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
         AlwaysActive = true;
-        _poses?.TakeNone();
+        PoseColliders?.TakeNone();
         _solidWhole = (Solid ?? throw new InvalidOperationException($"Crocomire \"{Name}\" has no solid collider.")).Rect;
         if (Corpse)
         {
@@ -308,8 +442,7 @@ public partial class Crocomire : Enemy, ILatchable
             ShapeSolid();
             Play("dead");
             // Beaten, its room is open from the left to the screen before the bridge.
-            foreach (Vector2I screen in _arenaScreens)
-                WriteScreen(screen, ScreenScroll.OpenAlignedToTop);
+            this.Tell(ArenaScreens, "open_to_top");
             return;
         }
 
@@ -318,8 +451,7 @@ public partial class Crocomire : Enemy, ILatchable
         Play("idle_sway");
         _tongue = new TimelinePlayer(Timelines.Get("tongue"));
         // The screens behind its wall are shut while it lives.
-        foreach (Vector2I screen in _behindWallScreens)
-            WriteScreen(screen, ScreenScroll.Closed);
+        this.Tell(BehindWallScreens, "close");
         ShapeSolid();
     }
 
@@ -332,23 +464,26 @@ public partial class Crocomire : Enemy, ILatchable
         // Nothing harms it. A part that takes a shot as its own (its mouth, its dust, or one a shot is lost in) is
         // only struck by it, as the cartridge marks such a shot without an impact: only what the part leaves shows,
         // and a plasma beam flies on.
-        Reaction reaction = base.ReactionTo(hit, part) with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never };
+        Reaction reaction = base.ReactionTo(hit, part).TakingNothing();
         return reaction.Passes || reaction.Swallows || hit.Carries(new HitKind(HitKinds.PowerBomb))
             ? reaction
-            : reaction with { Touches = PartMet(part).Shot != "plain" };
+            : reaction with { Touches = ShotOf(part) != "plain" };
     }
 
-    /// <summary>What the piece of it a shot or Samus has met does, in the pose it is in.</summary>
-    private PiecePart PartMet(Collider part)
-    {
-        // A piece is a hurtbox, which a shot meets, and a hitbox named for it with "Touch" after, which Samus meets.
-        string pose = _poses?.Current ?? "", piece = part.Name.ToString();
-        if (piece.EndsWith("Touch", StringComparison.Ordinal))
-            piece = piece[..^"Touch".Length];
-        return _partsIn.TryGetValue(pose, out Dictionary<string, PiecePart>? parts) && parts.TryGetValue(piece, out PiecePart? met)
-            ? met
-            : throw new InvalidOperationException($"Crocomire's pose \"{pose}\" does not say what its part \"{part.Name}\" does.");
-    }
+    /// <summary>The answers its pieces give a shot are its own: what it does with each is in what it does when one lands.</summary>
+    protected override bool HasOwnAnswer(string name) => name is "absorbed" or "plain" or "dust" or "mouth";
+
+    /// <summary>What the piece of it a shot has met does with one, in the pose it is in.</summary>
+    private string ShotOf(Collider part) =>
+        ShotAnswer(part) is { Length: > 0 } shot
+            ? shot
+            : throw new InvalidOperationException($"Crocomire's pose \"{PoseName}\" does not say what its part \"{part.Name}\" does.");
+
+    /// <summary>What the piece of it Samus has met does at her touch, in the pose it is in.</summary>
+    private string TouchOf(Collider part) =>
+        TouchAnswer(part) is { Length: > 0 } touch
+            ? touch
+            : throw new InvalidOperationException($"Crocomire's pose \"{PoseName}\" does not say what its part \"{part.Name}\" does.");
 
     /// <inheritdoc/>
     protected override void OnAbsorbed(Hit hit, Collider part)
@@ -368,7 +503,7 @@ public partial class Crocomire : Enemy, ILatchable
         }
 
         PixelPosition at = hit.At ?? Position;
-        string shot = PartMet(part).Shot;
+        string shot = ShotOf(part);
         switch (shot)
         {
             case "absorbed" or "plain":
@@ -419,6 +554,8 @@ public partial class Crocomire : Enemy, ILatchable
     }
 
     /// <summary>Leaves the burst of a shot that does it no harm: the big one for a super missile.</summary>
+    /// <param name="hit">The shot's hit, whose kinds tell a super missile.</param>
+    /// <param name="at">Where it bursts.</param>
     private void BurstShot(Hit hit, PixelPosition at)
     {
         string burst = hit.Carries(new HitKind(HitKinds.SuperMissile)) ? Values.BigDudEffect : Values.DudEffect;
@@ -431,30 +568,33 @@ public partial class Crocomire : Enemy, ILatchable
     /// while it plays and is not made with none free, and is gone on an update of its own that finds it outside the
     /// view its enemies count.
     /// </summary>
+    /// <param name="effect">The data file of the effect's timeline.</param>
+    /// <param name="at">Where in the room it plays.</param>
     private void LeaveHoldingPlace(string effect, PixelPosition at) =>
         Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
 
     /// <summary>Whether its near edge lies less than <paramref name="reach"/> pixels right of the view's left edge.</summary>
+    /// <param name="reach">How far right of the view's left edge its near edge may be, in pixels.</param>
     private bool NearEdgeIsWithin(int reach) =>
         Position.X.Whole - (Body?.Size.X ?? 0) / 2 - reach < Room.Session.Camera.Left;
 
     /// <summary>Whether the number last drawn lies in the half of all numbers that begins at <paramref name="from"/>.</summary>
+    /// <param name="from">The least number of the half, which runs over the 32768 numbers from it.</param>
     private bool DrawnInHalfFrom(int from)
     {
         long above = (long)Random.Last.Number - from;
         return above is >= 0 and < 32768;
     }
 
+    /// <summary>Its mouth is as the pose it has taken has it.</summary>
+    protected override void OnPoseTaken(string pose) => _mouth = _mouthIn[pose];
+
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
-            case "pose":
-                (_poses ?? throw new InvalidOperationException("Crocomire's data has not been read.")).Take(parts[1]);
-                _mouth = _mouthIn[parts[1]];
-                break;
             case "step":
                 // Its foot raises dust up to 31 pixels to one side of it or the other, by the number last drawn.
                 if (parts.Length > 3)
@@ -515,7 +655,7 @@ public partial class Crocomire : Enemy, ILatchable
     {
         if (_dying is not Dying.Fighting)
             return;
-        string touch = PartMet(part).Touch;
+        string touch = TouchOf(part);
         if (touch == "none")
             return;
         base.Touch(part);
@@ -540,8 +680,8 @@ public partial class Crocomire : Enemy, ILatchable
             WatchBridge();
             // While it fights, and on the update the bridge gives way too, the screen left of the bridge is shut once
             // Samus is far enough across and open to its top before, and the bridge's screen is open to its top.
-            WriteScreen(_bridgeLeftScreen, Room.Player.Position.X.Whole >= _bridgeLeftShutFromX ? ScreenScroll.Closed : ScreenScroll.OpenAlignedToTop);
-            WriteScreen(_bridgeScreen, ScreenScroll.OpenAlignedToTop);
+            this.Tell(BridgeLeftScreens, Room.Player.Position.X.Whole >= Values.BridgeLeftShutFromX ? "close" : "open_to_top");
+            this.Tell(BridgeScreens, "open_to_top");
         }
         else
         {
@@ -575,7 +715,7 @@ public partial class Crocomire : Enemy, ILatchable
         switch (_phase)
         {
             case Phase.Dormant:
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Values.WakeDistance)
+                if (!PlayerWithinAcross(Values.WakeDistance))
                     return null;
                 // It wakes with no change of music: the old game asks for none here.
                 _phase = Phase.WaitingForFirstDamage;
@@ -650,6 +790,8 @@ public partial class Crocomire : Enemy, ILatchable
     }
 
     /// <summary>Steps back if a hit is waiting, going on to the given phase.</summary>
+    /// <param name="then">The phase it is in once it has been hit.</param>
+    /// <returns>The timeline to change to, or null with no hit waiting.</returns>
     private string? StepBackIfHit(Phase then)
     {
         if (!TakePendingHit())
@@ -659,6 +801,7 @@ public partial class Crocomire : Enemy, ILatchable
     }
 
     /// <summary>Spits one ball of fire, aimed on a slant.</summary>
+    /// <param name="gradient">How far down it is aimed over the volley's reach to the left, in pixels; up, where less than nothing.</param>
     private void Spit(int gradient)
     {
         // As the cartridge counts an angle: none right, a quarter turn up.
@@ -669,16 +812,14 @@ public partial class Crocomire : Enemy, ILatchable
         CrocomireFire fire = Fire("fire", Position + _spitFrom, new PixelVelocity(Pixels.FromWhole(_spitFirstStep), Pixels.Zero)) as CrocomireFire
             ?? throw new InvalidOperationException("Crocomire's shot \"fire\" is not a ball of its fire.");
         _justSpat.Add((fire, new PixelVelocity(
-            From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, bearing + Turns.PerTurn / 4)),
-            From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, bearing + Turns.PerTurn / 2)))));
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, bearing + Turns.PerTurn / 4)),
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, bearing + Turns.PerTurn / 2)))));
         Sound(Values.SpitSound);
     }
 
     /// <summary>A quickening as a speed takes it: its whole 256ths of a pixel, with what is finer left out.</summary>
+    /// <param name="quickening">The quickening, as finely as it is kept.</param>
     private static Pixels Whole256ths(Pixels quickening) => Pixels.FromParts(quickening.Whole, quickening.Fraction / 256 * 256);
-
-    /// <summary>A distance counted in 256ths of a pixel.</summary>
-    private static Pixels From256ths(int twoFiftySixths) => Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 255) * 256);
 
     /// <summary>Gives the fire spat in the last update the speed it is aimed at.</summary>
     private void AimJustSpat()
@@ -693,6 +834,7 @@ public partial class Crocomire : Enemy, ILatchable
     }
 
     /// <summary>Raises a puff of dust at its feet, a way across from its middle and up to 7 pixels further right by the number last drawn.</summary>
+    /// <param name="across">How far right of its middle, in pixels; left, where less than nothing.</param>
     private void RaiseDust(int across)
     {
         if (Values.DustEffect.Length == 0)
@@ -728,13 +870,15 @@ public partial class Crocomire : Enemy, ILatchable
         else
         {
             int stage = (x - Values.BridgeApproachX) / 16;
-            if (stage >= _approachStages && stage <= BridgeCrumblePatches.Count)
+            if (stage >= _approachStages && stage <= BridgeCrumbles)
             {
                 _approachStages = stage + 1;
+                PixelPosition dustAt = PixelPosition.FromWhole(Values.BridgeApproachX + 16 * (stage + (stage > 0 ? 1 : 0)), 176);
+                Room.Shows("crocomire_bridge_crumbling", dustAt);
                 if (stage > 0)
-                    Room.Terrain.ApplyPatch(BridgeCrumblePatches[stage - 1]);
+                    this.Tell(ToldOfArena, $"bridge_crumbles_{stage}");
                 if (Values.DustEffect.Length > 0)
-                    LeaveHoldingPlace(Values.DustEffect, PixelPosition.FromWhole(Values.BridgeApproachX + 16 * (stage + (stage > 0 ? 1 : 0)), 176));
+                    LeaveHoldingPlace(Values.DustEffect, dustAt);
             }
         }
 
@@ -751,13 +895,15 @@ public partial class Crocomire : Enemy, ILatchable
         _downSpeed = Pixels.Zero;
         _downQuickening = Pixels.FromNumber(1.0 / 32);
         Sound(Values.BridgeSound);
-        if (BridgeCollapsePatch.Length > 0)
-            Room.Terrain.ApplyPatch(BridgeCollapsePatch);
-        // Samus is walled in on the bridge's side until its skeleton is carried off.
-        if (Values.BridgeWallPatch.Length > 0)
-            Room.Terrain.ApplyPatch(Values.BridgeWallPatch);
-        for (int puff = 0; puff < 7 && Values.DustEffect.Length > 0; puff++)
-            LeaveHoldingPlace(Values.DustEffect, PixelPosition.FromWhole(Values.BridgeApproachX + 16 * puff, puff is 0 or 2 ? 176 : 192));
+        // The bridge goes, and Samus is walled in on its side until its skeleton is carried off.
+        this.Tell(ToldOfArena, "bridge_fell");
+        for (int puff = 0; puff < 7; puff++)
+        {
+            PixelPosition dustAt = PixelPosition.FromWhole(Values.BridgeApproachX + 16 * puff, puff is 0 or 2 ? 176 : 192);
+            Room.Shows("crocomire_bridge_collapsing", dustAt);
+            if (Values.DustEffect.Length > 0)
+                LeaveHoldingPlace(Values.DustEffect, dustAt);
+        }
     }
 
     /// <summary>Moves its long death on by one update.</summary>
@@ -781,12 +927,11 @@ public partial class Crocomire : Enemy, ILatchable
             case Dying.WaitingBehindWall:
                 if (Target.X.Whole >= Values.WallApproachX)
                     break;
-                if (FightMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(FightMusic);
-                WriteScreen(_hiddenWallScreen, ScreenScroll.Closed);
-                WriteScreen(_bridgeLeftScreen, ScreenScroll.OpenAlignedToTop);
-                if (Values.SkeletonWallPatch.Length > 0)
-                    Room.Terrain.ApplyPatch(Values.SkeletonWallPatch);
+                AskFightMusic();
+                this.Tell(HiddenWallScreens, "close");
+                this.Tell(BridgeLeftScreens, "open_to_top");
+                // Samus is walled in before the hidden wall until its skeleton lies dead.
+                this.Tell(ToldOfArena, "reached_the_wall");
                 // Until the fight is won Samus is kept toward the view's right edge, whichever way she faces.
                 Room.KeepPlayerInViewAt(Values.SamusInViewAtBreakOut, Values.SamusInViewAtBreakOut);
                 (_rumble, _rumbleOffset, _rumbleToExtreme, _rumbleRepeats) = (0, 0, false, _rumbles.Count > 0 ? _rumbles[0].Repeats : 0);
@@ -804,12 +949,11 @@ public partial class Crocomire : Enemy, ILatchable
                 Position = PixelPosition.FromWhole(480, 54);
                 _wait = Values.FallDelay;
                 Velocity = PixelVelocity.Zero;
-                if (Values.SpikeWallBreakingPatch.Length > 0)
-                    Room.Terrain.ApplyPatch(Values.SpikeWallBreakingPatch);
-                if (Values.BreakThroughPatch.Length > 0)
-                    Room.Terrain.ApplyPatch(Values.BreakThroughPatch);
+                this.Tell(ToldOfArena, "broke_through");
                 Sound(Values.CrumbleSound);
                 Play("skeleton_falls_apart", restart: true);
+                if (Room.TellsLooks)
+                    Room.Shows("crocomire_skeleton_falls_apart", Position, LookFacts);
                 // Everything that holds one of the room's places goes first, the enemies' shots and what is dropped or
                 // left alike, as the cartridge clears all its enemy projectiles: so every piece of the wall is made.
                 foreach (IRoomEntity held in Room.PlaceHolders.ToList())
@@ -842,6 +986,8 @@ public partial class Crocomire : Enemy, ILatchable
                     break;
                 Sound(Values.ExplosionSound);
                 Play("skeleton_falls_apart", restart: true);
+                if (Room.TellsLooks)
+                    Room.Shows("crocomire_skeleton_falls_apart", Position, LookFacts);
                 _dying = Dying.Collapsing;
                 break;
 
@@ -850,13 +996,8 @@ public partial class Crocomire : Enemy, ILatchable
                     break;
                 Play("dead", restart: true);
                 Position += PixelOffset.FromWhole(64, 21);
-                if (Values.SkeletonWallPatch.Length > 0)
-                    Room.Terrain.RevertPatch(Values.SkeletonWallPatch);
-                for (int drop = 0; drop < Values.DeathDrops; drop++)
-                {
-                    RandomDraw draw = Random.Draw();
-                    Drop(Drops, PixelPosition.FromWhole(576 + draw.Part(0, 7), 96 + draw.Part(8, 6)));
-                }
+                this.Tell(ToldOfArena, "skeleton_fell");
+                DropScattered(Drops, Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(576, 96), 0, 7, 8, 6), PixelPosition.Origin);
 
                 // The way on opens on the next update, and its defeat is settled three updates after that.
                 (_dying, _wait) = (Dying.Settling, 4);
@@ -866,10 +1007,8 @@ public partial class Crocomire : Enemy, ILatchable
                 if (_wait == 4)
                 {
                     // The screens from the left to the one before the bridge open with the way on.
-                    foreach (Vector2I screen in _arenaScreens)
-                        WriteScreen(screen, ScreenScroll.OpenAlignedToTop);
-                    if (SpikeWallPatch.Length > 0)
-                        Room.Terrain.ApplyPatch(SpikeWallPatch);
+                    this.Tell(ArenaScreens, "open_to_top");
+                    this.Tell(ToldOfArena, "way_on_opened");
                 }
 
                 if (--_wait > 0)
@@ -880,7 +1019,7 @@ public partial class Crocomire : Enemy, ILatchable
                 RaiseDust(-16);
                 RaiseDust(16);
                 // The fight is won; what is left of it lies where it fell.
-                Room.MarkGone(Name);
+                RecordWon();
                 _dying = Dying.Corpse;
                 break;
         }
@@ -1019,6 +1158,8 @@ public partial class Crocomire : Enemy, ILatchable
     {
         if (_dying != Dying.InAcid || !_meltLooks.TryGetValue(_acidBody, out List<(int FromY, string Timeline)>? looks))
             return;
+        if (Room.TellsLooks)
+            Room.Shows("crocomire_melting", Position, LookFacts);
         foreach ((int fromY, string timeline) in looks)
         {
             if (Position.Y.Whole >= fromY)
@@ -1051,10 +1192,9 @@ public partial class Crocomire : Enemy, ILatchable
         _dying = Dying.FlowingDownRiver;
         if (TensionMusic.Length > 0)
             Room.Session.Sounds.RequestMusic(TensionMusic);
-        WriteScreen(_bridgeLeftScreen, ScreenScroll.OpenAlignedToTop);
-        WriteScreen(_bridgeScreen, ScreenScroll.OpenAlignedToTop);
-        if (Values.BridgeWallPatch.Length > 0)
-            Room.Terrain.RevertPatch(Values.BridgeWallPatch);
+        this.Tell(BridgeLeftScreens, "open_to_top");
+        this.Tell(BridgeScreens, "open_to_top");
+        this.Tell(ToldOfArena, "carried_off");
         ReleaseSamusInView();
         Play("skeleton_flowing_down_river", restart: true);
         return false;
@@ -1104,6 +1244,7 @@ public partial class Crocomire : Enemy, ILatchable
         MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.IgnoreMiddleHeld };
 
     /// <summary>Steps him <paramref name="pixels"/> whole pixels across, rightward when more than nothing; returns whether a wall stopped him.</summary>
+    /// <param name="pixels">How far, in whole pixels; left, where less than nothing.</param>
     private bool Stride(int pixels) =>
         Room.Mover.MoveAcross(
             Body ?? throw new InvalidOperationException("Crocomire has no body collider."), Pixels.FromWhole(pixels), StridesAcross).Blocked;

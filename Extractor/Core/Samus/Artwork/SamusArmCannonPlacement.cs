@@ -49,6 +49,8 @@ public sealed partial class SamusArmCannonPlacement
     /// The aim direction whose cover picture <paramref name="pose"/> shows at <paramref name="animationFrame"/> of its
     /// animation: the later one past the animation's first frame.
     /// </summary>
+    /// <param name="pose">The pose this placement belongs to, read only for its animation's first frame.</param>
+    /// <param name="animationFrame">The frame of that animation being drawn.</param>
     internal SamusProjectileDirection Direction(SamusPoseId pose, SamusAnimationFrame animationFrame) =>
         LaterDirection is { } later && animationFrame != SamusAnimationDelays.AnimationForPose(pose).Start ? later : FirstDirection;
 }

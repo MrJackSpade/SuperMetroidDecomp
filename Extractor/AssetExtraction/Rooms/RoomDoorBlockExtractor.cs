@@ -36,6 +36,7 @@ internal static partial class RoomDoorBlockExtractor
     /// position in the room's door list each leads through: by room and level name, and within each, by the name of the
     /// exit and then by row and column.
     /// </summary>
+    /// <param name="doorLinks">For each level, each door block's cell and the door-list position it holds.</param>
     internal static IReadOnlyDictionary<RoomLevelUse, IReadOnlyList<RoomDoorBlock>> Decode(
         IReadOnlyDictionary<RoomLevelId, IReadOnlyDictionary<Position16<RoomBlocks>, int>> doorLinks)
     {
@@ -47,6 +48,9 @@ internal static partial class RoomDoorBlockExtractor
     }
 
     /// <summary>The blocks leading through each exit of <paramref name="room"/> in one of its levels, by the exit's name.</summary>
+    /// <param name="room">The room, whose door list the positions are read in.</param>
+    /// <param name="level">The level, for the error.</param>
+    /// <param name="links">Each door block's cell and door-list position; one past the list is left out.</param>
     private static RoomDoorBlock[] Exits(RoomDefinition room, RoomLevelId level, IReadOnlyDictionary<Position16<RoomBlocks>, int> links)
     {
         if (links.Count == 0)
@@ -64,6 +68,7 @@ internal static partial class RoomDoorBlockExtractor
     }
 
     /// <summary>The name an exit goes by: its door's, or the elevator ride's.</summary>
+    /// <param name="exit">Where a door block leads.</param>
     internal static string NameOf(DoorBlockExit exit) => exit is DoorBlockExit.ThroughDoor { Door: var door } ? door.Name : ElevatorRideName;
 
 }

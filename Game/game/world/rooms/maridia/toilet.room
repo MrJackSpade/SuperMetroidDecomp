@@ -30,7 +30,7 @@
    "kind": "tiles_beside",
    "layout_file": "rooms/maridia/east_aqueduct_quicksand_in_sandy_maridia.json",
    "lies_at": [256, 1792],
-   "backdrop": "backdrops/{graphics}/level_east_aqueduct_quicksand.png",
+   "backdrop": "backdrops/{graphics}/maridia_falling_sand.png",
    "shows": [[256, 1792, 128, 512]]
   },
   "EastSandHoleBeside": {
@@ -58,7 +58,7 @@
    "kind": "tiles_beside",
    "layout_file": "rooms/maridia/west_aqueduct_quicksand_in_sandy_maridia.json",
    "lies_at": [-256, 1792],
-   "backdrop": "backdrops/{graphics}/level_west_aqueduct_quicksand.png",
+   "backdrop": "backdrops/{graphics}/maridia_falling_sand.png",
    "shows": [[-128, 1792, 128, 512]]
   },
   "WestSandHoleBeside": {
@@ -70,27 +70,35 @@
   },
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/maridia/toilet_in_sandy_maridia.json"
+   "layout_file": "rooms/maridia/toilet_in_sandy_maridia.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToOasis": {
-   "kind": "door",
+  "PipeFlare": {
+   "definition": "objects/maridia_pipe_flare.json",
+   "at": [96, 64]
+  },
+  "HangingPipeFlare": {
+   "definition": "objects/maridia_pipe_flare_upside_down.json",
+   "at": [96, 2496]
+  },
+  "DoorToOasis": {
+   "kind": "standard_door",
    "at": [96, 2544],
-   "travel": "down",
-   "samus_step": 1.5,
-   "size": [64, 16],
+   "no_cap": true,
+   "facing": "up",
+   "way_out": "ToOasis",
    "leads_to_room": "rooms/maridia/oasis.room",
    "leads_to_exit": "ToToilet",
-   "arrival_offset": [32, -24]
+   "samus_step": 1.5
   },
-  "ToPlasmaSpark": {
-   "kind": "door",
+  "DoorToPlasmaSpark": {
+   "kind": "standard_door",
    "at": [96, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
+   "no_cap": true,
+   "facing": "down",
+   "way_out": "ToPlasmaSpark",
    "leads_to_room": "rooms/maridia/plasma_spark.room",
-   "leads_to_exit": "ToToilet",
-   "arrival_offset": [32, 40]
+   "leads_to_exit": "ToToilet"
   },
   "Mochtroid": {
    "definition": "enemies/mochtroid.json",
@@ -110,7 +118,8 @@
    "crawl_speed": 0.75
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_green.json",
    "low_surface": 128,
    "high_surface": 128,
@@ -120,15 +129,10 @@
    "held_back": true,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water",
-   "present_when": {
-    "entered_at": "ToPlasmaSpark"
-   }
   },
   "Liquid2": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_green.json",
    "low_surface": 128,
    "high_surface": 128,
@@ -139,14 +143,9 @@
    "tide_reach": 8,
    "drifts": true
   },
-  "WaterLook2": {
-   "kind": "real_water",
-   "present_when": {
-    "entered_at": "ToOasis"
-   }
-  },
   "Liquid3": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_green.json",
    "low_surface": 128,
    "high_surface": 128,
@@ -162,19 +161,6 @@
    },
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook3": {
-   "kind": "real_water",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToPlasmaSpark"
-     },
-     {
-      "entered_at": "ToOasis"
-     }
-    ]
-   }
   },
   "Backdrop": {
    "kind": "backdrop",

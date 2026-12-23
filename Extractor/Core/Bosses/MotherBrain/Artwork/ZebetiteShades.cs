@@ -6,5 +6,6 @@ namespace SuperMetroid.Core.Bosses.MotherBrain.Artwork;
 public static partial class ZebetiteShades
 {
     /// <summary>The Zebetites at pulse frame <paramref name="pulse"/> (#2259).</summary>
+    /// <param name="pulse">The frame of the pulse, whose place in it is the shade's step.</param>
     public static PictureShade Pulse(ZebetitePulse pulse) => new("zebetite-pulse", pulse.Step);
 }

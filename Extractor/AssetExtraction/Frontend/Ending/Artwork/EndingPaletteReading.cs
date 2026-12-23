@@ -16,11 +16,13 @@ internal static partial class EndingPaletteReading
     extension(EndingPalette)
     {
         /// <summary>The logo crossfade's decoded colours: its steps in order, each step's background colours before its sprite colours.</summary>
+        /// <param name="colours">Every step's colours, sixteen a layer.</param>
         /// <exception cref="ArgumentException">The colours are not every step's.</exception>
         internal static EndingPalette LogoCrossfade(ImmutableArray<RgbColor> colours) => new(colours, EndingPalette.Kind.LogoCrossfade);
     }
 
     /// <summary>Reading a resource's colours.</summary>
+    /// <param name="palette">The colour resource read, whose kind says which of these may be asked of it.</param>
     extension(EndingPalette palette)
     {
         /// <summary>Whether this resource is a whole screen's colours.</summary>
@@ -38,6 +40,9 @@ internal static partial class EndingPaletteReading
             palette.RequireScreen().AsSpan(ScreenColourImage.ColorCount / 2, ScreenColourImage.ColorCount / 2);
 
         /// <summary>The logo crossfade's colour <paramref name="colour"/> of <paramref name="layer"/> at crossfade step <paramref name="step"/>.</summary>
+        /// <param name="step">The step, from 0.</param>
+        /// <param name="layer">The background or the sprites.</param>
+        /// <param name="colour">The colour within the layer's palette, from 0.</param>
         /// <exception cref="ArgumentOutOfRangeException">The step, layer or colour is outside the crossfade.</exception>
         /// <exception cref="InvalidOperationException">This resource is not the logo crossfade.</exception>
         internal RgbColor LogoCrossfadeColour(int step, EndingLogoLayer layer, int colour)

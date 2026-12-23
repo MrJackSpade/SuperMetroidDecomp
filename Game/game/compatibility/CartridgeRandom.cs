@@ -12,6 +12,7 @@ public sealed class CartridgeRandom : IRandomSequence
     /// <summary>The number the sequence holds when the game is switched on.</summary>
     public const uint PowerOn = 97;
 
+    /// <summary>The number last drawn, or the one the sequence was last begun from.</summary>
     private uint _number = PowerOn;
 
     /// <inheritdoc/>

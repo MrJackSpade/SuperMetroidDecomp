@@ -12,6 +12,7 @@ internal static partial class KraidArmCollision
     /// The rectangles of one of Kraid's arm hitbox lists, in collision order; the first overlapping rectangle wins.
     /// Each reacts to touch as its list does, and to a shot as the arm.
     /// </summary>
+    /// <param name="list">Which list the picture the arm shows collides with.</param>
     internal static ImmutableArray<EnemyCollisionHitbox> HitboxesAt(KraidArmHitboxList list) => HitboxLists[list];
 
     /// <summary>Each arm hitbox list's rectangles in collision order, with their touch and shot reactions.</summary>

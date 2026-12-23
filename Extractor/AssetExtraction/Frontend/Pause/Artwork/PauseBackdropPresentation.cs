@@ -14,6 +14,8 @@ public sealed partial class PauseBackdropPresentation
     /// <summary>The button page.</summary>
     private readonly BackgroundTile[] buttons;
     /// <summary>Retains the backdrops and button page.</summary>
+    /// <param name="areas">Each area's 1024 tiles, 32 to a row.</param>
+    /// <param name="buttons">The button page's 512 tiles, 32 to a row.</param>
     private PauseBackdropPresentation(IReadOnlyDictionary<AreaId, BackgroundTile[]> areas, BackgroundTile[] buttons)
     { this.areas = areas; this.buttons = buttons; }
 
@@ -36,6 +38,9 @@ public sealed partial class PauseBackdropPresentation
     /// Builds the presentation from its tilemaps (one 1024-cell page per area, plus the 512-cell button page), keeping
     /// every tile.
     /// </summary>
+    /// <param name="areaTilemaps">Every area's page; copied.</param>
+    /// <param name="buttonTilemap">The button page; copied.</param>
+    /// <exception cref="InvalidDataException">An area is missing, or a page has another number of cells.</exception>
     internal static PauseBackdropPresentation FromTilemaps(Dictionary<AreaId, BackgroundTile[]> areaTilemaps, BackgroundTile[] buttonTilemap)
     {
         Ensure.NotNull(areaTilemaps);

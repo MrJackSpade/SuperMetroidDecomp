@@ -11,13 +11,15 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "wall_impact", "floor_impact" and "floor_flames".</remarks>
 public partial class TorizoEyeBeam : CuedProjectile
 {
+    /// <summary>The Torizo whose eyes it came from; null until it is told.</summary>
     private Torizo? _torizo;
 
     /// <summary>Tells it which Torizo fired it.</summary>
+    /// <param name="torizo">The Torizo, asked as the beam bursts on the floor whether it lets flames burn there.</param>
     public void FiredBy(Torizo torizo) => _torizo = torizo;
 
     /// <inheritdoc/>
-    protected override void OnOwnCue(Room room, string[] cue)
+    protected override void OnOwnCue(Room room, Cue cue)
     {
         if (cue[0] != "floor_flames")
         {

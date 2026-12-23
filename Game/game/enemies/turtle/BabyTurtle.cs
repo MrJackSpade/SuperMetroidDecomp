@@ -25,24 +25,40 @@ public partial class BabyTurtle : Enemy
     /// <inheritdoc/>
     protected override BabyTurtleValues NewValues() => new();
 
-    /// <summary>Its mother.</summary>
-    [Export]
-    public NodePath Mother { get; set; } = new();
-
     private enum Doing
     {
+        /// <summary>It crawls with no one on it, and hides when Samus stands on it.</summary>
         Crawling,
+
+        /// <summary>It hides in its shell with Samus on it, or only just off.</summary>
         HidingRidden,
+
+        /// <summary>It hides with no one on it: it comes out after a while, or spins off if she stands on it again.</summary>
         Hiding,
+
+        /// <summary>It spins away, and nothing stops it yet.</summary>
         SpinningFree,
+
+        /// <summary>It spins, and Samus can stop it by standing on it.</summary>
         SpinningStoppable,
+
+        /// <summary>It came out of its shell with Samus on it, and crawls until she steps off.</summary>
         CrawlingRidden,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left before it comes out of its shell, no one standing on it.</summary>
     private Countdown _wait;
+
+    /// <summary>The updates left before a Samus who has stepped off it while it hides counts as gone.</summary>
     private Countdown _riderGone;
+
+    /// <summary>The top of where it was placed, at its middle across: what its crawl turns back toward, and the height each crawling step starts from.</summary>
     private PixelPosition _placedTop;
+
+    /// <summary>How far it goes across in a crawling step or an update of its spin, in whole pixels.</summary>
     private int _speed;
 
     /// <inheritdoc/>
@@ -83,6 +99,9 @@ public partial class BabyTurtle : Enemy
             case "stoppable":
                 _doing = Doing.SpinningStoppable;
                 break;
+            default:
+                base.OnCue(cue);
+                break;
         }
     }
 
@@ -101,8 +120,8 @@ public partial class BabyTurtle : Enemy
         int x = Position.X.Whole >= Room.Player.Position.X.Whole ? samus.Right + halfWidth : samus.Left - halfWidth;
         Position = new PixelPosition(Position.X.WithWhole(x), Position.Y);
         _doing = Doing.Crawling;
-        Stride(Facing.Toward(Pixels.FromWhole(_speed)));
-        if (!Mother.IsEmpty && GetNodeOrNull<MamaTurtle>(Mother) is { } mother)
+        MoveAcrossBy(Facing.Toward(Pixels.FromWhole(_speed)));
+        if (GroupMembersOf<MamaTurtle>().FirstOrDefault() is { } mother)
             mother.Rouse();
     }
 
@@ -184,13 +203,13 @@ public partial class BabyTurtle : Enemy
     /// <summary>Spins one update across the room, turning at walls and sinking as it goes.</summary>
     private void Spin()
     {
-        if (Stride(Facing.Toward(Pixels.FromWhole(_speed))))
+        if (MoveAcrossBy(Facing.Toward(Pixels.FromWhole(_speed))).Blocked)
         {
             Facing = Facing.Opposite();
             return;
         }
 
-        Drop(Pixels.FromWhole(Values.SpinFallSpeed));
+        MoveDownBy(Pixels.FromWhole(Values.SpinFallSpeed));
     }
 
     /// <summary>
@@ -205,30 +224,11 @@ public partial class BabyTurtle : Enemy
             ShiftPlayer(new PixelOffset(step, Pixels.Zero));
         int beforeY = Position.Y.Whole;
         Position = new PixelPosition(Position.X, Position.Y.WithWhole(_placedTop.Y.Whole));
-        Stride(step);
-        if (Mother.IsEmpty || GetNodeOrNull<MamaTurtle>(Mother) is not { LiesInShell: true } mother)
+        MoveAcrossBy(step);
+        if (GroupMembersOf<MamaTurtle>().FirstOrDefault() is not { LiesInShell: true } mother)
             return;
-        Drop(Pixels.FromWhole(mother.ShellSurface(Position.X.Whole - mother.Position.X.Whole) ?? 1));
+        MoveDownBy(Pixels.FromWhole(mother.ShellSurface(Position.X.Whole - mother.Position.X.Whole) ?? 1));
         if (ridden)
             ShiftPlayer(PixelOffset.FromWhole(0, Position.Y.Whole - beforeY));
     }
-
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>Moves it across by <paramref name="distance"/>; returns whether something stopped it.</summary>
-    private bool Stride(Pixels distance) => Room.Mover.MoveAcross(MovingBody(), distance, MovesAcross).Blocked;
-
-    /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool Drop(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Baby Turtle \"{Name}\" has no body collider.");
 }

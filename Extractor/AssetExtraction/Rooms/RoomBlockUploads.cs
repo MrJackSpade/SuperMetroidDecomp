@@ -53,6 +53,7 @@ internal static partial class RoomBlockUploads
             .Select(state => RoomTilesets.Get(state.GraphicsSet)).Distinct()];
 
     /// <summary>The rooms of each tileset and what they show over their characters, in room order.</summary>
+    /// <param name="inputs">The extracted artwork.</param>
     /// <exception cref="InvalidDataException">A tileset is loaded both inside and outside Ceres.</exception>
     internal static IReadOnlyDictionary<TilesetDefinition, TilesetUploads> ByTileset(RoomBlockSheetInputs inputs)
     {
@@ -127,6 +128,8 @@ internal static partial class RoomBlockUploads
     }
 
     /// <summary>What one state of a room shows over its tile characters after it loads, collectibles and animations aside: Kraid's backdrop.</summary>
+    /// <param name="inputs">The extracted artwork.</param>
+    /// <param name="state">The room state, of which only the enemies placed are read.</param>
     private static IEnumerable<AppearanceOption> Of(RoomBlockSheetInputs inputs, RoomStateSettings state)
     {
         if (state.EnemyPopulation.Placements.Span.Any(record => record.DefinitionId == EnemyDefinitionId.Kraid))
@@ -142,6 +145,8 @@ internal static partial class RoomBlockUploads
     /// The frames one state of a room's animations paint over the block characters (#1406): its room effects' animated
     /// tiles and the Tourian statues' pictures.
     /// </summary>
+    /// <param name="inputs">The extracted artwork.</param>
+    /// <param name="state">The room state, of which the effects and the setup are read.</param>
     private static IEnumerable<AnimatedCharacterPlacement> AnimatedFrames(RoomBlockSheetInputs inputs, RoomStateSettings state)
     {
         foreach (RoomEffectDefinition record in state.Fx?.Effects ?? [])
@@ -174,6 +179,7 @@ internal static partial class RoomBlockUploads
     /// dissolve erases a column, which his body pictures the image over once. Each step of the dissolve hides columns of
     /// the image as Core shows it, so no step is pictured.
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which Crocomire's melting pictures are read.</param>
     private static IEnumerable<AnimatedCharacterPlacement> CrocomireMeltBandFrames(RoomBlockSheetInputs inputs)
     {
         CrocomireMeltingArtwork artwork = inputs.Bosses.CrocomireMelting;
@@ -189,6 +195,7 @@ internal static partial class RoomBlockUploads
     }
 
     /// <summary>The background's ordinary picture and the picture of each door that shows its own (#2558).</summary>
+    /// <param name="program">The background's command list.</param>
     internal static IEnumerable<LibraryBackgroundPicture> DoorVariants(LibraryBackgroundProgram program) =>
         [LibraryBackgroundPicture.Ordinary, .. program.Background.PictureDoors.Select(LibraryBackgroundPicture.Of)];
 
@@ -198,6 +205,11 @@ internal static partial class RoomBlockUploads
     /// first page alone where both hold one tilemap, over the characters the room loads. Two different pages are laid out
     /// as the room shows them (#1617): one above the other where <paramref name="pagesStacked"/>, otherwise side by side.
     /// </summary>
+    /// <param name="inputs">The extracted artwork the list decompresses and copies.</param>
+    /// <param name="tileset">The tileset of the room that shows the background.</param>
+    /// <param name="program">The background's command list.</param>
+    /// <param name="door">The background's ordinary picture, or the one a door shows.</param>
+    /// <param name="pagesStacked">Whether the room's layer sets its second page below its first.</param>
     private static RoomBackgroundMap Replay(RoomBlockSheetInputs inputs, TilesetDefinition tileset,
         LibraryBackgroundProgram program, LibraryBackgroundPicture door, bool pagesStacked)
     {
@@ -220,6 +232,7 @@ internal static partial class RoomBlockUploads
     /// Whether a room in <paramref name="state"/> shows its background's two pages one above the other (#1617): the Tourian
     /// entrance's statues descend through them; every other room's layer lays them side by side.
     /// </summary>
+    /// <param name="state">The room state, of which only the effects are read.</param>
     private static bool StacksBackgroundPages(RoomStateSettings state) =>
         (state.Fx?.Effects ?? []).Any(record => record.Type == RoomFxType.TourianEntranceStatue);
 
@@ -231,6 +244,8 @@ internal static partial class RoomBlockUploads
     };
 
     /// <summary>What writes tile words over <paramref name="state"/>'s BG1 or BG2.</summary>
+    /// <param name="state">The room state, of which only the enemies placed are read.</param>
+    /// <returns>Each writer once.</returns>
     private static IEnumerable<TileWordWriter> WritersIn(RoomStateSettings state) =>
         state.EnemyPopulation.Placements.ToArray().SelectMany(record => EnemyWriters.TryGetValue(record.DefinitionId, out TileWordWriter[]? writers)
             ? writers : []).Distinct();
@@ -242,6 +257,7 @@ internal static partial class RoomBlockUploads
     /// the turning floor of Ridley's getaway. Both of the arena's states run it, and no other state does; the simulation
     /// runs the arena's setup as the other Ceres rooms' haze, so the extractor names the arena's states (#2485).
     /// </summary>
+    /// <param name="state">The room state.</param>
     internal static bool DrawsBlocksOverArenaCharacters(RoomStateSettings state) =>
         RoomBehaviorPictureDefinitions.CeresRidleyArenaStates.Contains(Ensure.NotNull(state));
 
@@ -249,6 +265,8 @@ internal static partial class RoomBlockUploads
     /// What <paramref name="state"/>'s room uploads over the OBJ character table as it loads, which the Ceres Ridley arena's
     /// blocks show: each enemy's tiles its graphics set loads, named as the table records them.
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the enemies' characters are read.</param>
+    /// <param name="state">The room state, whose enemy graphics set is loaded.</param>
     /// <exception cref="InvalidDataException">An enemy's tiles are not extracted.</exception>
     private static IEnumerable<BgCharacterUpload> ArenaLoadUploads(RoomBlockSheetInputs inputs, RoomStateSettings state)
     {
@@ -269,6 +287,8 @@ internal static partial class RoomBlockUploads
     /// arena shows so; the Ceres doors' own look only the elevator shaft's overlay door copies ($A6:F739), and his arena
     /// places none.
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the encounters' characters are read.</param>
+    /// <param name="state">The room state, whose enemy graphics set tells the encounters.</param>
     private static IEnumerable<AppearanceOption> EncounterLookOptions(RoomBlockSheetInputs inputs, RoomStateSettings state)
     {
         foreach (ComposedEncounter encounter in EncounterLookUploads.Of(RoomEnemyGraphicsSetLists.MembersOf(RoomEnemyGraphicsSetLists.Of(state))))
@@ -289,15 +309,20 @@ internal static partial class RoomBlockUploads
     }
 
     /// <summary>The HUD's characters as gameplay setup uploads them, before any room loads.</summary>
+    /// <param name="inputs">The extracted artwork, of which the HUD's characters are read.</param>
     internal static BgCharacterUpload HudCharacters(RoomBlockSheetInputs inputs) =>
         new(BgArtworkIdentity.Asset(ArtworkId.StandardHudTiles), BgCharacterSet.Layer3, 0, Ensure.NotNull(inputs).Hud.Bytes[..HudTileAtlasFormat.CharacterByteCount]);
 
     /// <summary>The room effects <paramref name="state"/>'s rooms show on the effect overlay.</summary>
+    /// <param name="state">The room state, of which only the effects are read.</param>
+    /// <returns>Each effect once.</returns>
     internal static IEnumerable<RoomFxType> EffectsIn(RoomStateSettings state) =>
         (state.Fx?.Effects ?? []).Select(record => record.Type)
             .Where(RoomFxOverlayState.ShowsOnOverlay).Distinct();
 
     /// <summary>Each frame a room effect of <paramref name="type"/> animates over BG3's characters.</summary>
+    /// <param name="inputs">The extracted artwork, of which the animated tiles are read.</param>
+    /// <param name="type">The room effect; one that animates nothing on its overlay gives none.</param>
     internal static IEnumerable<AnimatedCharacterPlacement> EffectCharacters(RoomBlockSheetInputs inputs, RoomFxType type)
     {
         if (BlockAnimationLoops.OnEffectOverlay(type) is not { } mechanics)
@@ -308,6 +333,9 @@ internal static partial class RoomBlockUploads
     }
 
     /// <summary>Bindings holding the HUD's characters and what a room of <paramref name="tileset"/> binds as it loads.</summary>
+    /// <param name="inputs">The extracted characters.</param>
+    /// <param name="tileset">The tileset whose characters are bound over the common ones.</param>
+    /// <returns>New bindings, the caller's own to add to.</returns>
     internal static BgArtworkBindings Loaded(RoomBlockSheetInputs inputs, TilesetDefinition tileset)
     {
         var content = new BgArtworkBindings();
@@ -322,6 +350,8 @@ internal static partial class RoomBlockUploads
     /// writes the layer's map, never its characters), what the room binds after loading, and the frames its animations paint
     /// over its tile characters, Crocomire's melt bands among them in his room.
     /// </summary>
+    /// <param name="inputs">The extracted artwork.</param>
+    /// <param name="state">The boss's room state.</param>
     internal static BossRoomCharacters ShownUnderBoss(RoomBlockSheetInputs inputs, RoomStateSettings state)
     {
         Ensure.NotNull(inputs);
@@ -339,6 +369,9 @@ internal static partial class RoomBlockUploads
     /// The common room elements' and the tileset's characters a room of <paramref name="tileset"/> binds as it loads, in
     /// the order the cartridge copies them (#1350), with the bytes the extracted artwork holds for each.
     /// </summary>
+    /// <param name="inputs">The extracted characters.</param>
+    /// <param name="tileset">The tileset, of which only the character set is used.</param>
+    /// <returns>The two copies, a later one showing where it covers an earlier.</returns>
     internal static IReadOnlyList<BgCharacterUpload> LoadUploads(RoomBlockSheetInputs inputs, TilesetDefinition tileset)
     {
         Ensure.NotNull(inputs);
@@ -356,6 +389,8 @@ internal static partial class RoomBlockUploads
     }
 
     /// <summary>Each frame an animated-tile object the port runs shows; none for an object it does not animate.</summary>
+    /// <param name="inputs">The extracted artwork, of which the animated tiles are read.</param>
+    /// <param name="animatedObject">The animation; one that paints no room blocks, as a liquid's, gives none.</param>
     private static IEnumerable<AnimatedCharacterPlacement> AnimatedTiles(RoomBlockSheetInputs inputs, BlockAnimation animatedObject)
     {
         if (animatedObject is BlockAnimation.WreckedShipTreadmillRightwards or BlockAnimation.WreckedShipTreadmillLeftwards)
@@ -376,11 +411,19 @@ internal static partial class RoomBlockUploads
     }
 
     /// <summary>Animation frame <paramref name="frame"/>, pictured from its extracted characters.</summary>
+    /// <param name="inputs">The extracted artwork, of which the animated tiles are read.</param>
+    /// <param name="frame">The animation and which of its frames.</param>
+    /// <param name="image">The picture the frame shows, which another frame may show too.</param>
+    /// <param name="byteCount">The picture's bytes; another count than it holds throws.</param>
+    /// <param name="firstWord">The VRAM word the cartridge copies the frame to.</param>
     private static AnimatedCharacterPlacement Animated(RoomBlockSheetInputs inputs, ArtworkFrame frame,
         AnimatedTileImage image, int byteCount, int firstWord) =>
         AnimatedCharacterPlacement.At(frame, firstWord, Frame(inputs, image, byteCount));
 
     /// <summary>The extracted bytes of an animated tile picture.</summary>
+    /// <param name="inputs">The extracted artwork, of which the animated tiles are read.</param>
+    /// <param name="image">The picture; one that is not held throws.</param>
+    /// <param name="byteCount">The picture's bytes; another count than it holds throws.</param>
     private static ReadOnlyMemory<byte> Frame(RoomBlockSheetInputs inputs, AnimatedTileImage image, int byteCount) =>
         inputs.AnimatedTiles.TryResolve(image, byteCount, out ReadOnlyMemory<byte> frame) ? frame
             : throw new InvalidDataException($"Decoded animated tiles hold no {byteCount}-byte picture {image}.");
@@ -403,6 +446,7 @@ internal static partial class RoomBlockUploads
         internal IEnumerable<RoomBackgroundMap> Backgrounds => backgrounds.Values;
 
         /// <summary>Adds a library background unless one of its name is known, which must picture the same.</summary>
+        /// <param name="background">The background; the one already known is kept where it pictures the same.</param>
         /// <exception cref="InvalidDataException">A background of the name is known and pictures something else.</exception>
         internal void AddBackground(RoomBackgroundMap background)
         {
@@ -445,6 +489,8 @@ internal static partial class RoomBlockUploads
         /// Records that a room of the tileset is Ceres Ridley's arena, whose blocks show <paramref name="loaded"/> as it loads
         /// and the looks <paramref name="looks"/> Ridley shows there after.
         /// </summary>
+        /// <param name="loaded">The characters loaded, in the order they are copied.</param>
+        /// <param name="looks">The looks, in the order he shows them.</param>
         /// <exception cref="InvalidDataException">
         /// Another room of the tileset draws its blocks over the tileset's characters, or another state of the arena loads
         /// otherwise.
@@ -465,6 +511,7 @@ internal static partial class RoomBlockUploads
         private BgArtworkBindings? bg3Content;
 
         /// <summary>Finds what the first room recorded showing BG3 shows its words over: false before a room is recorded.</summary>
+        /// <param name="content">The bindings, or null before a room is recorded.</param>
         internal bool TryGetBg3Content([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out BgArtworkBindings? content)
         {
             content = bg3Content;
@@ -478,6 +525,8 @@ internal static partial class RoomBlockUploads
         internal IReadOnlyList<AppearanceOption> Bg3Options => bg3Options;
 
         /// <summary>Records a room showing BG3 over <paramref name="content"/>'s layer-3 characters, with <paramref name="effects"/>' pages.</summary>
+        /// <param name="content">What the room's load binds; only the first room's is kept.</param>
+        /// <param name="effects">The effects shown; one recorded before adds nothing.</param>
         internal void AddBg3(BgArtworkBindings content, IEnumerable<RoomFxType> effects)
         {
             bg3Content ??= content;
@@ -500,6 +549,9 @@ internal static partial class RoomBlockUploads
         /// Records that a room's <paramref name="writers"/> write words over its blocks, shown over <paramref name="content"/>,
         /// which binds <paramref name="uploads"/> beyond the room's load.
         /// </summary>
+        /// <param name="writers">What writes them, added to those of the tileset's other rooms.</param>
+        /// <param name="content">What the words show over; only the first room's is kept.</param>
+        /// <param name="uploads">The characters bound beyond the load; only the first room's are kept.</param>
         internal void AddWriters(IEnumerable<TileWordWriter> writers, BgArtworkBindings content, IReadOnlyList<BgCharacterUpload> uploads)
         {
             Writers.UnionWith(writers);
@@ -536,9 +588,12 @@ internal static partial class RoomBlockUploads
                 .OrderBy(DynamicCollectibleGraphics.UploadOrder).Select(DynamicCollectibleGraphics.Get)];
 
         /// <summary>Adds an option unless the same value of the same input already shows the same artwork at the same place.</summary>
+        /// <param name="option">One value of an appearance input, and the characters it shows.</param>
         internal void Add(AppearanceOption option) => AddOnce(options, option);
 
         /// <summary>Adds <paramref name="option"/> to <paramref name="known"/> unless the same value of the same input already shows there.</summary>
+        /// <param name="known">The options so far; written in place.</param>
+        /// <param name="option">The option; it is known when its input, value, artwork, character set and first character all are.</param>
         private static void AddOnce(List<AppearanceOption> known, AppearanceOption option)
         {
             if (!known.Any(other => other.Input == option.Input && other.Value == option.Value && other.Upload.Identity == option.Upload.Identity
@@ -547,6 +602,7 @@ internal static partial class RoomBlockUploads
         }
 
         /// <summary>Adds a frame an animation of the tileset's rooms paints over the BG1 and BG2 characters (#1406).</summary>
+        /// <param name="frame">The frame and where it is painted.</param>
         internal void AddAnimated(AnimatedCharacterPlacement frame) => Add(Ensure.NotNull(frame).Option);
     }
 
@@ -572,6 +628,7 @@ internal static partial class RoomBlockUploads
     private readonly partial record struct PagePlacement(BgArtworkIdentity Identity, int FirstCharacter)
     {
         /// <summary>Where <paramref name="placement"/> places its artwork.</summary>
+        /// <param name="placement">The artwork placed, whose bytes are not compared.</param>
         internal static PagePlacement Of(BgCharacterUpload placement) => new(placement.Identity, placement.FirstCharacter);
     }
 }

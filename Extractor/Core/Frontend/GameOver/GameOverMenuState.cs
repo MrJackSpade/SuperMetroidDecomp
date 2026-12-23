@@ -13,6 +13,7 @@ namespace SuperMetroid.Core.Frontend.GameOver;
 public sealed partial class GameOverMenuState : IMenuFrontendScreen, IComposedFrontendScene<LayeredScene>
 {
     /// <summary>The sound of one of the Baby's cries.</summary>
+    /// <param name="sound">The cry, high, hitched or low, as the Baby's animation publishes it.</param>
     internal static SoundEffectId CrySound(GameOverBabySound sound) => CrySounds[sound];
 
     /// <summary>The sound of each of the Baby's cries.</summary>

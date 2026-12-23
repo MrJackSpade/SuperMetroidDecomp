@@ -27,6 +27,7 @@ internal static partial class RoomEffectTransferCuts
     /// first row to the body, the body the shortest run of rows from the earliest row from which the transfer repeats that
     /// run, at least twice, to its end.
     /// </summary>
+    /// <param name="words">The transfer's background tilemap words, row by row.</param>
     /// <exception cref="InvalidDataException">The transfer is not whole rows, or no run of its rows repeats to its end.</exception>
     internal static LiquidTransferRows Liquid(ReadOnlySpan<ushort> words)
     {
@@ -43,18 +44,24 @@ internal static partial class RoomEffectTransferCuts
     }
 
     /// <summary>The first row of an atmosphere's transfer <paramref name="words"/> that it shows; it shows every row from there.</summary>
+    /// <param name="words">The transfer's background tilemap words, row by row; only their count is read.</param>
     /// <exception cref="InvalidDataException">The transfer is not whole rows, or holds no row it shows.</exception>
     internal static int AtmosphereFirstRow(ReadOnlySpan<ushort> words) =>
         Rows(words) > AtmosphereHiddenRows ? AtmosphereHiddenRows
             : throw new InvalidDataException("An atmosphere's transfer holds no row it shows.");
 
     /// <summary>The rows <paramref name="words"/> hold.</summary>
+    /// <param name="words">A transfer's words.</param>
     /// <exception cref="InvalidDataException">The words are not whole rows.</exception>
     private static int Rows(ReadOnlySpan<ushort> words) =>
         !words.IsEmpty && words.Length % RowWords == 0 ? words.Length / RowWords
             : throw new InvalidDataException($"A room effect's transfer is whole rows of {RowWords} words.");
 
     /// <summary>Whether every row of <paramref name="words"/> from <paramref name="first"/> plus <paramref name="period"/> repeats the row <paramref name="period"/> above it.</summary>
+    /// <param name="words">The transfer's words, row by row.</param>
+    /// <param name="first">The first row of the run.</param>
+    /// <param name="period">The run's length in rows.</param>
+    /// <param name="rows">The transfer's rows.</param>
     private static bool RepeatsDown(ReadOnlySpan<ushort> words, int first, int period, int rows)
     {
         for (int row = first + period; row < rows; row++)

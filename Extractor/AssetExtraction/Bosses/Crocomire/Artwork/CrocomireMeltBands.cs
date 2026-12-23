@@ -39,6 +39,7 @@ internal static partial class CrocomireMeltBands
     ];
 
     /// <summary>The animation band <paramref name="band"/> of the melt images is.</summary>
+    /// <param name="band">The band, from 0 at the images' top; both images share its animation.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="band"/> is not a band of either melt image.</exception>
     internal static ArtworkAnimation Animation(int band) =>
         (uint)band < CrocomireMeltingDefinitions.MeltImageBandCount && (uint)band < BandAnimationKeys.Length ? new(BandAnimationKeys[band])
@@ -48,6 +49,8 @@ internal static partial class CrocomireMeltBands
     /// The frame of <paramref name="band"/>'s animation that shows melt image <paramref name="illustration"/> before its
     /// dissolve erases a column, named, as extracted, for the dissolve's first step.
     /// </summary>
+    /// <param name="illustration">The melt image: his flesh, or his bare skull.</param>
+    /// <param name="band">The band, from 0 at the image's top.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="band"/> is not a band of either melt image, or
     /// <paramref name="illustration"/> is no melt image.</exception>
     internal static ArtworkFrame Undissolved(CrocomireMeltingIllustration illustration, int band) =>

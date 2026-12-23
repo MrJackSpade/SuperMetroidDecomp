@@ -28,6 +28,7 @@ public static partial class RoomObjectLinkedRestoreFrames
         RoomObjectFrameExtractor.DrawFamily("Linked restore", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -36,14 +37,17 @@ public static partial class RoomObjectLinkedRestoreFrames
         BombBlockRestorations.Select(Export).Concat(ContactCrumbleRestorations.Select(Export));
 
     /// <summary>Builds the draw list of the bomb-block restoration <paramref name="draw"/>.</summary>
+    /// <param name="draw">The draw, whose frame is the restored blocks' arrangement.</param>
     internal static RoomObjectDrawLists.DrawList Export(RoomObjectFrameDraw<BombBlockRestoreDraw> draw) =>
         RoomObjectShapeRun.DrawList(Ensure.NotNull(draw), draw.Frame.Blocks, RoomObjectShapeRun.Arrangement(draw.Frame.Layout));
 
     /// <summary>Builds the draw list of the contact crumble restoration <paramref name="draw"/>.</summary>
+    /// <param name="draw">The draw, whose frame is the restored blocks' arrangement.</param>
     internal static RoomObjectDrawLists.DrawList Export(RoomObjectFrameDraw<ContactCrumbleRestoreDraw> draw) =>
         RoomObjectShapeRun.DrawList(Ensure.NotNull(draw), draw.Frame.Blocks, RoomObjectShapeRun.Arrangement(draw.Frame.Layout));
 
     /// <summary>Maps a restoration draw to its bomb or crumble artwork key and rejects other draws.</summary>
+    /// <param name="draw">The draw; a single block's restoration throws too, as neither kind has one.</param>
     internal static string VisualId(RoomObjectDraw draw) => draw switch
     {
         RoomObjectFrameDraw<BombBlockRestoreDraw> { Frame.Layout: BlockArrangement.Horizontal } => "bomb-horizontal",

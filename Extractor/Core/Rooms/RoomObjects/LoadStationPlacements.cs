@@ -6,6 +6,7 @@ namespace SuperMetroid.Core.Rooms.RoomObjects;
 public static partial class LoadStationPlacements
 {
     /// <summary>A load station's placement.</summary>
+    /// <param name="station">A place a game can start from: a save station, the ship, an elevator or the arrival on Zebes.</param>
     extension(LoadStation station)
     {
         /// <summary>Where loading at the station puts Samus.</summary>

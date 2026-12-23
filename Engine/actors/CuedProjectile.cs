@@ -20,24 +20,15 @@ namespace Engine.Actors;
 /// middle lies each way, "sometimes:" with a timeline it turns to one time in four, and "sound:" with a sound's
 /// name.
 /// </remarks>
-public partial class CuedProjectile : Projectile
+public partial class CuedProjectile : ValuedProjectile<CuedProjectileValues>
 {
-    /// <summary>
-    /// The data file its values are read from (<see cref="Values"/>); none for a shot that takes nothing from one, as
-    /// Bomb Torizo's fragments: it keeps its kind's own values and reads nothing.
-    /// </summary>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
+    /// <summary>A shot may take nothing from a data file: it then keeps its kind's own values and reads nothing.</summary>
+    protected override bool MayNameNoDataFile => true;
 
-    private CuedProjectileValues? _values;
-
-    /// <summary>The values its data file gives it, of the class its own kind reads (<see cref="NewValues"/>).</summary>
-    public virtual CuedProjectileValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <summary>A set of values of the class its kind reads its data file as: a kind with values of its own makes its own.</summary>
-    protected virtual CuedProjectileValues NewValues() => new();
-
+    /// <summary>The data files of the timelines it changes to, by the names its class knows them by (<see cref="ShowTimeline"/>).</summary>
     private readonly Dictionary<string, string> _timelines = new(StringComparer.Ordinal);
+
+    /// <summary>Whether it hurts nothing for now: set by the cue "harmless" and by a burst, cleared by the cue "harmful".</summary>
     private bool _harmless;
 
     /// <summary>The speed it moves itself at.</summary>
@@ -50,7 +41,7 @@ public partial class CuedProjectile : Projectile
     protected PixelPosition Origin { get; set; }
 
     /// <summary>Takes from its values, once they are read, the timelines it changes to.</summary>
-    private void ReadValues()
+    protected override void OnValuesRead()
     {
         _timelines.Clear();
         foreach ((string name, string file) in Values.Timelines ?? [])
@@ -69,10 +60,6 @@ public partial class CuedProjectile : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        _values = DataFile.Length > 0 ? room.Content.Data(DataFile, NewValues) : NewValues();
-        if (DataFile.Length > 0)
-            ReadValues();
-
         // The engine does not travel it: it keeps its speed to itself.
         Speed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -87,18 +74,19 @@ public partial class CuedProjectile : Projectile
     }
 
     /// <summary>Moves it for one update. A burst stays where it is.</summary>
+    /// <param name="room">The room it flies in, whose terrain and player its kind may go by.</param>
     protected virtual void Move(Room room)
     {
     }
 
     /// <summary>Called for a cue that is not one every such projectile knows.</summary>
-    protected virtual void OnOwnCue(Room room, string[] cue) =>
-        throw new InvalidOperationException($"A {GetType().Name} does not know the cue \"{string.Join(':', cue)}\".");
+    protected virtual void OnOwnCue(Room room, Cue cue) =>
+        throw new InvalidOperationException($"A {GetType().Name} does not know the cue \"{cue.Text}\".");
 
     /// <inheritdoc/>
     protected sealed override void OnCue(Room room, string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "harmless":
@@ -132,10 +120,10 @@ public partial class CuedProjectile : Projectile
                 Position = Origin;
                 break;
             case "shift":
-                Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
+                Position += parts.Offset(1);
                 break;
             case "scatter":
-                Position += room.Session.Random.Scatter(Number(parts[1]), Number(parts[2]), Number(parts[3]), Number(parts[4]));
+                Position += room.Session.Random.Scatter(parts.Whole(1), parts.Whole(2), parts.Whole(3), parts.Whole(4));
                 break;
             case "sometimes":
                 // One time in four: when the number drawn lies in the top quarter of its range, its two highest digits.
@@ -153,11 +141,13 @@ public partial class CuedProjectile : Projectile
     }
 
     /// <summary>Changes it to one of the timelines its data names.</summary>
+    /// <param name="name">The name the data lists it by under "timelines"; one it does not list is an error.</param>
     protected void ShowTimeline(string name) => PlayTimeline(_timelines.TryGetValue(name, out string? file)
         ? file
         : throw new InvalidOperationException($"The data of a {GetType().Name} names no timeline \"{name}\"."));
 
     /// <summary>Stops it where it is, harmless, on the timeline of its meeting something.</summary>
+    /// <param name="timeline">The name its data lists that timeline by, as <see cref="ShowTimeline"/> takes it.</param>
     protected void Burst(string timeline)
     {
         _harmless = true;
@@ -166,10 +156,11 @@ public partial class CuedProjectile : Projectile
     }
 
     /// <summary>Whether a speed has run away with it: one so fast is taken out of the room.</summary>
+    /// <param name="speed">The speed along one axis, in pixels an update; only one rightward or downward counts, from 16 up.</param>
     protected static bool IsRunaway(Pixels speed) => speed >= Pixels.FromWhole(16);
 
     /// <summary>A speed slowed by a drag toward rest, which may carry it past rest.</summary>
+    /// <param name="speed">The speed along one axis, in pixels an update.</param>
+    /// <param name="drag">How much is taken off it in one update.</param>
     protected static Pixels Dragged(Pixels speed, Pixels drag) => speed.IsNegative ? speed + drag : speed - drag;
-
-    private static int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 }

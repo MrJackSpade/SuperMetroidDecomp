@@ -13,6 +13,9 @@ internal sealed partial class SpcMusicSequencer
     private readonly SpcVoices _voices;
 
     /// <summary>Builds the component from the collaborators it uses.</summary>
+    /// <param name="ram">Audio RAM, which the tracks and patterns are read from.</param>
+    /// <param name="channels">The eight music voices' states, shared with the sound effects that borrow them.</param>
+    /// <param name="voices">The shared DSP state the music writes through.</param>
     internal SpcMusicSequencer(SpcRam ram, ManagedSpcMusicChannel[] channels, SpcVoices voices)
     {
         this.ram = ram;
@@ -21,6 +24,8 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Applies the driver's high/low note correction before DSP pitch conversion.</summary>
+    /// <param name="channel">The voice whose DSP pitch is written.</param>
+    /// <param name="pitch">The note as an 8.8 word: its number, and 256ths of a semitone.</param>
     private void WritePitch(ManagedSpcMusicChannel channel, int pitch)
     {
         if (SpcFixedPoint.Whole(pitch) >= 0x34)
@@ -60,6 +65,8 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Remembers the selected instrument before installing its DSP voice registers.</summary>
+    /// <param name="channel">The voice the instrument is remembered for and installed on.</param>
+    /// <param name="instrument">The instrument byte; with bit seven set, a percussion instrument.</param>
     private void SetInstrument(ManagedSpcMusicChannel channel, int instrument)
     {
         channel.InstrumentId = instrument;
@@ -67,6 +74,8 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Derives the signed per-tick pitch-slide increment toward a transposed target note.</summary>
+    /// <param name="channel">The voice, its slide's length already set.</param>
+    /// <param name="pitch">The target note's byte, whose bit seven is dropped.</param>
     private static void ComputePitchAdd(ManagedSpcMusicChannel channel, int pitch)
     {
         channel.PitchTarget = unchecked((byte)SpcDriverBytes.NoteNumber(pitch));
@@ -75,6 +84,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Consumes a following slide opcode immediately after a note when no slide is already active.</summary>
+    /// <param name="channel">The voice, its cursor at what follows the note.</param>
     private void CheckPitchSlideToNote(ManagedSpcMusicChannel channel)
     {
         if (channel.PitchSlideLength != 0 || PeekSequenceByte(channel.PatternOrderPointer) != SpcMusicDefinitionCodec.EffectOpcode(SpcMusicEffect.PitchSlide))
@@ -87,6 +97,9 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Decodes one music effect and its native operand length, updating channel or global driver state.</summary>
+    /// <param name="channel">The voice whose pattern holds the effect, its cursor at the effect's first operand.</param>
+    /// <param name="rawEffect">The effect's opcode byte.</param>
+    /// <exception cref="InvalidDataException">The byte is no effect's.</exception>
     internal void HandleEffect(ManagedSpcMusicChannel channel, int rawEffect)
     {
         int tableIndex = rawEffect - SpcDriverDefinitions.Music.FirstEffect;
@@ -255,6 +268,8 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Looks ahead through pattern calls, effects and loops to keep a tied note keyed on.</summary>
+    /// <param name="channel">The voice, whose own cursor is not moved.</param>
+    /// <returns>False where a tie follows the note; true where another note, a rest or the pattern's end does.</returns>
     private bool WantsKeyOff(ManagedSpcMusicChannel channel)
     {
         int loops = channel.SubroutineLoops;
@@ -287,6 +302,8 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Combines master, channel and tremolo volume with the driver's repeated fixed-point scaling.</summary>
+    /// <param name="channel">The voice, whose final volume is set.</param>
+    /// <param name="volume">The tremolo's share of the volume in 256ths; 255 for none.</param>
     private void CalculateFinalVolume(ManagedSpcMusicChannel channel, int volume)
     {
         int scaled = SpcFixedPoint.Scale(SpcFixedPoint.Whole(masterVolume), volume);
@@ -296,6 +313,8 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Folds the tremolo wave and applies depth before recalculating final voice volume.</summary>
+    /// <param name="channel">The voice, whose tremolo depth is applied and whose final volume is set.</param>
+    /// <param name="value">Where the wave is in its round of 256; the volume is lowest half way.</param>
     private void CalculateTremolo(ManagedSpcMusicChannel channel, int value)
     {
         value = (value & 0x80) != 0
@@ -306,6 +325,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Marks volume dirty and samples tremolo at the current tempo accumulator.</summary>
+    /// <param name="channel">The voice, its tremolo's delay already over.</param>
     private void HandleTremolo(ManagedSpcMusicChannel channel)
     {
         affectedVolumeOrPitch = true;
@@ -313,6 +333,9 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Folds the vibrato phase into a signed pitch offset, including the driver's deep-vibrato branch.</summary>
+    /// <param name="channel">The voice, whose pitch is written to the DSP.</param>
+    /// <param name="pitch">The note without vibrato, an 8.8 word.</param>
+    /// <param name="value">Where the wave is in its round of 256: above the note in the first half, below it in the second.</param>
     private void CalculateVibratoPitch(ManagedSpcMusicChannel channel, int pitch, int value)
     {
         int scaled = value << 2;
@@ -324,6 +347,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Interpolates active pan and pitch sweeps between full music ticks and publishes affected DSP registers.</summary>
+    /// <param name="channel">The voice, whose state is read as the last full tick left it and not advanced.</param>
     internal void HandlePanAndSweep(ManagedSpcMusicChannel channel)
     {
         affectedVolumeOrPitch = false;
@@ -357,6 +381,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Advances note key-off, pitch slide and vibrato, honoring tie lookahead before releasing the voice.</summary>
+    /// <param name="channel">The voice, on a full tick on which it begins no note.</param>
     private void HandleNoteTick(ManagedSpcMusicChannel channel)
     {
         if (channel.NoteKeyOffTicksLeft != 0 &&
@@ -408,6 +433,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Advances channel volume, tremolo and pan envelopes for one full tempo tick.</summary>
+    /// <param name="channel">The voice, whose volume is written to the DSP where anything changed it.</param>
     private void HandleChannelTick(ManagedSpcMusicChannel channel)
     {
         if (channel.VolumeFadeTicks != 0)
@@ -644,6 +670,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Resolves a numbered track's top-level pointer and resets its music-channel state.</summary>
+    /// <param name="track">The track number; zero stops the music.</param>
     private void StartTrack(int track)
     {
         musicPortToSnes = track;
@@ -654,6 +681,8 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Applies note or percussion pitch, volume and key-on state to the selected music voice.</summary>
+    /// <param name="channel">The voice; while a sound effect borrows it, nothing is played.</param>
+    /// <param name="note">The note's command byte; a tie or a rest leaves the voice as it is.</param>
     private void PlayNote(ManagedSpcMusicChannel channel, int note)
     {
         if (note >= SpcDriverDefinitions.Music.FirstPercussionNote)
@@ -685,6 +714,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>The next byte of a music sequence stream at <paramref name="cursor"/>, advancing it with 16-bit wrap.</summary>
+    /// <param name="cursor">The audio-RAM address of the byte.</param>
     internal byte NextSequenceByte(ref int cursor)
     {
         int position = cursor;
@@ -693,9 +723,11 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>The music sequence byte at <paramref name="cursor"/>, without advancing.</summary>
+    /// <param name="cursor">The audio-RAM address of the byte.</param>
     internal byte PeekSequenceByte(int cursor) => ram[cursor];
 
     /// <summary>Byte <paramref name="index"/> of the echo FIR coefficient preset table.</summary>
+    /// <param name="index">Eight times the preset plus the tap; past the four presets it reads the driver's bytes that follow.</param>
     internal sbyte ReadFirCoefficient(int index) => unchecked((sbyte)ram[SpcDriverDefinitions.Echo.FirCoefficientTableAddress + index]);
 
     /// <summary>
@@ -794,6 +826,7 @@ internal sealed partial class SpcMusicSequencer
     internal ISpcDriverObserver? observer;
 
     /// <summary>Disables echo during delay changes, computes its countdown and selects the native buffer page.</summary>
+    /// <param name="requestedDelay">The echo delay, each step 512 samples longer and taking 2 KB of audio RAM.</param>
     internal void SetupEchoDelay(int requestedDelay)
     {
         echoDelay = requestedDelay;
@@ -819,5 +852,7 @@ internal sealed partial class SpcMusicSequencer
     }
 
     /// <summary>Applies signed arithmetic with the SPC driver's 16-bit word wrap.</summary>
+    /// <param name="left">A driver word.</param>
+    /// <param name="right">What is added to it, below zero or in two's complement to take away.</param>
     private static int AddWord(int left, int right) => SpcDriverWrap.Word(left + right);
 }

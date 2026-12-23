@@ -9,11 +9,14 @@ namespace Engine.Ui;
 /// </summary>
 public partial class ChoiceList : VBoxContainer
 {
+    /// <summary>The text of each line, in the lines' order.</summary>
     private readonly List<PixelText> _labels = [];
+
+    /// <summary>The lines to choose from, without their mark; none until they are presented.</summary>
     private IReadOnlyList<string> _lines = [];
 
     /// <summary>The font its lines are drawn in.</summary>
-    public PixelFont? Font { get; set; }
+    public LetterFont? Font { get; set; }
 
     /// <summary>What marks the chosen line, written before it.</summary>
     [Export]
@@ -27,6 +30,8 @@ public partial class ChoiceList : VBoxContainer
     public int Chosen { get; private set; }
 
     /// <summary>Shows these lines, with the mark on the line numbered <paramref name="chosen"/>.</summary>
+    /// <param name="lines">The lines, one at least, in place of whatever was shown.</param>
+    /// <param name="chosen">The marked line's number, counted from nought.</param>
     public void Present(IReadOnlyList<string> lines, int chosen = 0)
     {
         ArgumentNullException.ThrowIfNull(lines);
@@ -49,6 +54,7 @@ public partial class ChoiceList : VBoxContainer
         ShowLines();
     }
 
+    /// <summary>Writes each line anew: the chosen one after its mark, and the others after as many spaces, in their tint.</summary>
     private void ShowLines()
     {
         string blank = new(' ', Mark.Length);

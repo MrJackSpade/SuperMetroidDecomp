@@ -30,32 +30,61 @@ namespace Game.Effects;
 /// (<see cref="Look.InDepth"/>) none of it is drawn and every one of those pictures shows as it is, from the next
 /// frame. Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class ShotsInDepth : Node2D
+/// <remarks>
+/// It is one of the game's own looks (#5311), a part of Samus as a vent's steam is of its vent: made once with her and
+/// carried from room to room, it joins the looks of the room she is in as it comes into the room with her, and leaves them
+/// as it goes, and is driven by them as a mod's look is, settled once a frame shown, shown as 3D EFFECTS has it. What it
+/// draws moves by the look clock, its shaders by <c>game_time</c>, so it holds still while play is held. The particles of
+/// its blasts and sparks are Godot's own, as they were, which move by Godot's clock and not the look clock. Each thing it
+/// draws anew is made through the room's looks as it first makes it for a thing (<see cref="Room.LoadLook"/>): a mod's look
+/// takes its place by <c>load_shot_in_depth</c> (a beam shot, handed the shot), <c>load_blast_in_depth</c>,
+/// <c>load_spit_in_depth</c>, <c>load_spark_in_depth</c> (handed what shows it: a shot, an enemy, or where it stands),
+/// <c>load_bolt_in_depth</c> (a pirate's eye beam, handed the shot, or her grapple beam's bolt, handed her) and
+/// <c>load_flare_in_depth</c> (her charge's flare, or her grapple beam's burst, for each charge or line shot, handed her);
+/// the game's own is then not made for that thing, and the thing's own picture shows as with effects in depth switched
+/// off. A look that calls <c>draw_base()</c> has the game's own made too.
+/// </remarks>
+public partial class ShotsInDepth : Node2D, Engine.Looks.IDrawnLook
 {
     /// <summary>One shot in the scene: its picture made solid, and its light in the room.</summary>
     private sealed class Solid
     {
+        /// <summary>What shows the shot in the scene, in the form of the picture it shows now.</summary>
         public required MeshInstance3D Body { get; init; }
+
+        /// <summary>Its light in the room.</summary>
         public required PointLight2D Light { get; init; }
+
+        /// <summary>Whether its shot was found in the frame being settled: one that was not is freed.</summary>
         public bool Seen { get; set; }
 
         /// <summary>The rainbow laid over a hyper shot's body, made the first time it is one.</summary>
         public StandardMaterial3D? Rainbow { get; set; }
+
+        /// <summary>A hyper shot's colour as its body and its light show it, steadied with SOFT FLASHES.</summary>
+        public Engine.World.SteadyLight Steady { get; } = new();
     }
 
     /// <summary>How far round the rainbow a hyper shot's colour moves each second, in turns.</summary>
     private const float RainbowTurns = 3f;
 
-    /// <summary>A picture's 3D body, its own colour for its light (its most coloured pixel's), and how far it reaches from its middle.</summary>
+    /// <summary>A picture's 3D body, about the shot's place, its own colour for its light (its most coloured pixel's), and how far it reaches from that place.</summary>
+    /// <param name="Form">The body's form and the jets it trails.</param>
+    /// <param name="Colour">The colour of its light.</param>
+    /// <param name="Reach">How far its furthest pixel lies from the shot's place, in pixels.</param>
     private sealed record Made(ShotModel.Form Form, Color Colour, float Reach);
 
+    /// <summary>The kind every beam's hit is of, by which her beam shots are told from her other shots.</summary>
     private static readonly HitKind Beam = new("beam");
+
     /// <summary>
-    /// Each shot picture's body, by the picture's path: worked out once a session. Kept by the picture's texture, it was
+    /// Each shot picture's body, by the name of the picture drawn (<see cref="ActorVisual.ShownName"/>), one drawing turned to
+    /// each way a shot flies being a picture for each, and where that picture lies from the shot's place, one sprite moved
+    /// from side to side being the same picture at each: worked out once a session. Kept by the picture's texture, it was
     /// worked out again in every room, the texture let go of with the room before (a missile's first flight in a room
     /// held its frame 15 to 30 ms); a shot's pictures are few.
     /// </summary>
-    private static readonly Dictionary<string, Made> Solids = new(StringComparer.Ordinal);
+    private static readonly Dictionary<(string Name, Vector2I Offset), Made> Solids = [];
 
     /// <summary>The Samus whose shots and charge these are.</summary>
     internal Samus? Of { get; set; }
@@ -66,12 +95,14 @@ public partial class ShotsInDepth : Node2D
     /// </summary>
     private sealed class Layer
     {
+        /// <summary>The scene, a world of its own on black, as large in pixels as the display is on the window.</summary>
         public SubViewport Scene { get; } = new()
         {
             Name = "Scene", OwnWorld3D = true, TransparentBg = false, Msaa3D = Viewport.Msaa.Msaa4X, Size = new Vector2I(2, 2),
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
         };
 
+        /// <summary>What sees the part of the scene on the display, with no perspective, and the light all about it.</summary>
         public Camera3D Camera { get; } = new()
         {
             Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 400,
@@ -82,8 +113,12 @@ public partial class ShotsInDepth : Node2D
             },
         };
 
+        /// <summary>The scene as drawn, laid over the display and added onto the room at the layer's depth.</summary>
         public Sprite2D Shown { get; } = new() { Name = "Shown", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.Launched };
 
+        /// <summary>A layer with nothing in its scene but its light, at the depth of what is launched until it is given another.</summary>
+        /// <param name="owner">What its scene and its picture are put under.</param>
+        /// <param name="name">What its nodes' names begin with.</param>
         public Layer(Node owner, string name)
         {
             (Scene.Name, Shown.Name) = (name + "Scene", name + "Shown");
@@ -98,6 +133,9 @@ public partial class ShotsInDepth : Node2D
         }
 
         /// <summary>Covers <paramref name="shown"/>, the display in the room, drawn at the window's size.</summary>
+        /// <param name="room">The room it is laid over.</param>
+        /// <param name="shown">What the display shows of the room, in the room's pixels.</param>
+        /// <param name="window">How large the display is on the window, in the window's pixels.</param>
         public void Cover(Room room, PixelRect shown, Vector2I window)
         {
             if (Scene.Size != window)
@@ -121,8 +159,13 @@ public partial class ShotsInDepth : Node2D
     /// </summary>
     private const int SparkReach = 80;
 
+    /// <summary>The scene of her shots, the pirates' eye beams and the flare at her cannon, at the depth of what is launched.</summary>
     private readonly Layer _shotsLayer;
+
+    /// <summary>The scene of the blasts and of her grapple beam, over every tile of the room.</summary>
     private readonly Layer _blastsLayer;
+
+    /// <summary>The scene of what enemies spit in flight, behind all the room's things.</summary>
     private readonly Layer _spitsLayer;
 
     /// <summary>
@@ -130,45 +173,69 @@ public partial class ShotsInDepth : Node2D
     /// time one stands there: a rinka in front of the room's tiles, as its picture is, over the pipe it comes out of.
     /// </summary>
     private readonly Dictionary<int, Layer> _standingLayers = [];
+
+    /// <summary>Her beam shots in the scene, each by Godot's number of its shot.</summary>
     private readonly Dictionary<ulong, Solid> _shots = [];
 
     /// <summary>A blast burning in the scene, and its light in the room.</summary>
     private sealed class Burning
     {
+        /// <summary>What burns in the scene, in place of the picture the room would show.</summary>
         public required BlastInDepth Blast { get; init; }
+
+        /// <summary>Its light in the room.</summary>
         public required PointLight2D Light { get; init; }
+
+        /// <summary>Whether what shows it was found in the frame being settled: one whose was not is freed.</summary>
         public bool Seen { get; set; }
     }
 
+    /// <summary>The blasts burning, each by Godot's number of what shows it: an effect, a shot or an enemy's remains.</summary>
     private readonly Dictionary<ulong, Burning> _blasts = [];
 
     /// <summary>A space pirate's eye beam in the scene, and its light in the room.</summary>
     private sealed class Zapping
     {
+        /// <summary>The beam's bolt, or the knot of its flare before it.</summary>
         public required BoltInDepth Bolt { get; init; }
+
+        /// <summary>Its light in the room.</summary>
         public required PointLight2D Light { get; init; }
+
+        /// <summary>Whether its shot was found in the frame being settled: one whose was not is freed.</summary>
         public bool Seen { get; set; }
     }
 
+    /// <summary>The pirates' eye beams in the scene, each by Godot's number of its shot.</summary>
     private readonly Dictionary<ulong, Zapping> _beams = [];
 
     /// <summary>What an enemy spits, in the scene (<see cref="SpitInDepth"/>), and where in the room it stood last.</summary>
     private sealed class Spitting
     {
+        /// <summary>What is spat, as it is built in the scene.</summary>
         public required SpitInDepth Spit { get; init; }
+
+        /// <summary>Whether what shows it was found in the frame being settled: one whose was not is freed.</summary>
         public bool Seen { get; set; }
+
+        /// <summary>Where its middle was as it was last shown, in the room's pixels; null before it first was.</summary>
         public Vector2? Last { get; set; }
     }
 
+    /// <summary>What enemies have spat, enemies that look so and energy to be picked up, each by Godot's number of what shows it.</summary>
     private readonly Dictionary<ulong, Spitting> _spits = [];
 
     /// <summary>A Wrecked Ship spark, in the scene (<see cref="SparkInDepth"/>).</summary>
     private sealed class Sparking
     {
+        /// <summary>The spark, as it is built in the scene.</summary>
         public required SparkInDepth Spark { get; init; }
+
+        /// <summary>Whether what shows it was found near the display in the frame being settled: one whose was not is freed.</summary>
         public bool Seen { get; set; }
     }
 
+    /// <summary>The sparks near the display, each by Godot's number of what shows it: an enemy, a shot or an effect.</summary>
     private readonly Dictionary<ulong, Sparking> _sparks = [];
 
     /// <summary>For each picture, how far across its drawn pixels reach from its middle, worked out once.</summary>
@@ -176,11 +243,20 @@ public partial class ShotsInDepth : Node2D
 
     /// <summary>Her grapple beam's bolt, the burst at her cannon it leaves from, and its lights, made the first time it is shown.</summary>
     private BoltInDepth? _grappleBolt;
+
+    /// <summary>The burst at her cannon her grapple beam leaves from; null until it is first shown.</summary>
     private FlareInDepth? _grappleBurst;
+
+    /// <summary>The lights along her grapple beam, three of them once it has been shown.</summary>
     private readonly List<PointLight2D> _grappleLights = [];
+
+    /// <summary>The most coloured colour of each picture asked about so far.</summary>
     private static readonly PerPicture<Color> Coloured = new();
+
+    /// <summary>The flare at her cannon while she charges; null until it is first shown.</summary>
     private FlareInDepth? _flare;
 
+    /// <summary>The shots, with their three scenes made and nothing in them.</summary>
     public ShotsInDepth()
     {
         _shotsLayer = new Layer(this, "Shots");
@@ -201,6 +277,76 @@ public partial class ShotsInDepth : Node2D
     /// <summary>How many frames the blasts made ready have been drawn.</summary>
     private int _warmed;
 
+    /// <summary>The names a look takes the place of each thing it draws anew by, after <c>load_</c>.</summary>
+    public const string ShotLookName = "shot_in_depth", BlastLookName = "blast_in_depth", FlareLookName = "flare_in_depth",
+        SpitLookName = "spit_in_depth", BoltLookName = "bolt_in_depth", SparkLookName = "spark_in_depth";
+
+    /// <summary>A thing whose look in depth a look took the place of, by its function and the thing: its own picture shows.</summary>
+    private sealed class Taken
+    {
+        /// <summary>Whether the thing was found in the frame being settled: one that was not is forgotten.</summary>
+        public bool Seen { get; set; }
+    }
+
+    /// <summary>The things a look took the place for, each by the name the look took it by and Godot's number of the thing.</summary>
+    private readonly Dictionary<(string Function, ulong Thing), Taken> _taken = [];
+
+    /// <summary>
+    /// Whether the game's own is made for her charge's flare, for her grapple beam's bolt and for its burst, as each first
+    /// showed this time: true where it is, false where a look took its place, none while it is not shown.
+    /// </summary>
+    private bool? _flareIsGames, _grappleBoltIsGames, _grappleBurstIsGames;
+
+    /// <summary>Whether a look took the place of the game's own <paramref name="function"/> for the thing <paramref name="id"/>; it is seen this frame.</summary>
+    /// <param name="function">The name a look takes the place by, one of the names above.</param>
+    /// <param name="id">Godot's number of the thing.</param>
+    private bool IsTaken(string function, ulong id)
+    {
+        if (!_taken.TryGetValue((function, id), out Taken? taken))
+            return false;
+        taken.Seen = true;
+        return true;
+    }
+
+    /// <summary>A look took the place of the game's own <paramref name="function"/> for the thing <paramref name="id"/>: its own picture, <paramref name="visual"/>, shows.</summary>
+    /// <param name="function">The name the look took the place by.</param>
+    /// <param name="id">Godot's number of the thing.</param>
+    /// <param name="visual">The visual that shows the thing's own picture.</param>
+    private void Take(string function, ulong id, ActorVisual visual)
+    {
+        _taken[(function, id)] = new Taken { Seen = true };
+        ShowOwn(visual);
+    }
+
+    /// <summary>Shows <paramref name="visual"/> as it is, giving off light as its effect in depth would, as with effects in depth switched off.</summary>
+    /// <param name="visual">The visual, which may have been made clear before.</param>
+    private static void ShowOwn(ActorVisual visual)
+    {
+        visual.Modulate = Colors.White;
+        InPlaceGlow.Give(visual);
+    }
+
+    /// <summary>
+    /// <paramref name="thing"/> as a look sees it, which a look that takes the place of its look in depth is handed: a shot,
+    /// an enemy, or, for what no other view is of (an effect, an enemy's remains, a pickup), where it stands.
+    /// </summary>
+    /// <param name="thing">A shot, an enemy, an effect, an enemy's remains or a pickup; anything else throws.</param>
+    private static object SeenOf(Node2D thing) => thing switch
+    {
+        Projectile shot => new Engine.Looks.SeenShot(shot),
+        Enemy enemy => new Engine.Looks.SeenEnemy(enemy),
+        Effect effect => new Engine.Looks.SeenPosition(effect, effect.Position),
+        Remains remains => new Engine.Looks.SeenPosition(remains, remains.Position),
+        Pickup pickup => new Engine.Looks.SeenPosition(pickup, pickup.Position),
+        _ => throw new InvalidOperationException($"\"{thing.Name}\", a {thing.GetType().Name}, is nothing a look of the effects in depth is of."),
+    };
+
+    /// <summary>The room whose looks it has joined, as it came into it with her; none while it is in none.</summary>
+    private Room? _room;
+
+    /// <summary>The look clock's update as it was last settled (<see cref="GameSession.PlayedUpdates"/>); none before it first was.</summary>
+    private long? _settledAt;
+
     /// <inheritdoc/>
     public override void _Ready()
     {
@@ -209,9 +355,49 @@ public partial class ShotsInDepth : Node2D
         _warming = BlastInDepth.WarmUp(_blastsLayer.Scene);
     }
 
-    /// <inheritdoc/>
-    public override void _Process(double delta)
+    /// <summary>It joins the looks of the room it comes into with her, once.</summary>
+    public override void _EnterTree()
     {
+        _room = Room.Of(this);
+        _room?.JoinLook(this);
+    }
+
+    /// <summary>It leaves the room's looks as it goes out of the room with her.</summary>
+    public override void _ExitTree()
+    {
+        _room?.LeaveLook(this);
+        _room = null;
+    }
+
+    /// <inheritdoc/>
+    public int Rank => Engine.Looks.ILook.GamesOwn;
+
+    /// <summary>It is shown while effects in depth are (<see cref="Look.InDepth"/>); while they are not, the pictures it draws in place of show as they are.</summary>
+    public bool IsShown => _room is { } room && room.Session.Light.Shows(Look.InDepth);
+
+    /// <summary>It gives no function in the place of another's.</summary>
+    /// <param name="name">The function's name, as a mod's look would give it.</param>
+    public Engine.Looks.LookFunction? Gives(string name) => null;
+
+    /// <summary>A frame is about to be shown: what it shows is settled after.</summary>
+    /// <param name="frame">The frame about to be shown, not used.</param>
+    public void DrawLook(in Engine.Looks.LookFrame frame)
+    {
+    }
+
+    /// <summary>
+    /// The frame is settled: shown, each thing it draws anew is drawn in its scenes, moved on by the look clock's seconds since
+    /// the frame before; not shown, every picture it would draw in place of shows as it is.
+    /// </summary>
+    /// <param name="shown">Whether it is shown: whether effects in depth are switched on.</param>
+    public void SettleLook(bool shown)
+    {
+        Samus samus = Of ?? throw new InvalidOperationException($"\"{Name}\" is no one's shots.");
+        Room room = _room ?? throw new InvalidOperationException($"\"{Name}\" was settled in no room.");
+        long played = room.Session.PlayedUpdates;
+        float delta = _settledAt is { } before ? (played - before) * GameSession.LookClockStep : 0;
+        _settledAt = played;
+
         // The blasts made ready are drawn in the middle of the scene of blasts, which shows nothing of them, and freed
         // once they have been drawn twice.
         if (_warming is { } warming)
@@ -227,23 +413,12 @@ public partial class ShotsInDepth : Node2D
             {
                 Vector3 middle = _blastsLayer.Camera.Position with { Z = 0 };
                 foreach (BlastInDepth blast in warming)
-                    blast.Show(middle, (float)delta);
+                    blast.Show(middle, delta);
                 _blastsLayer.Shown.Modulate = new Color(1, 1, 1, 0);
             }
         }
 
-        if (Of is not { } samus || samus.GetParent() is not Room room)
-        {
-            _shotsLayer.Shown.Visible = false;
-            _blastsLayer.Shown.Visible = false;
-            _spitsLayer.Shown.Visible = false;
-            foreach (Layer standing in _standingLayers.Values)
-                standing.Shown.Visible = false;
-            DrawOnlyWhatHolds();
-            return;
-        }
-
-        if (!room.Session.Light.Shows(Look.InDepth))
+        if (!shown)
         {
             ShowPictures(samus, room);
             DrawOnlyWhatHolds();
@@ -251,16 +426,16 @@ public partial class ShotsInDepth : Node2D
         }
 
         // Each scene covers the display, a unit to a pixel of the game, drawn at the window's size.
-        PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
+        PixelRect view = room.Session.Shown.RectOf(room.Session.Camera);
         // Every light the effects throw is given at the share every light is (#4673); what is drawn of them stands in
         // for the cartridge's pictures, and shows whatever it.
         float given = room.Session.Light.Given;
         Vector2I window = GamePicture.PixelsAround(this);
-        _shotsLayer.Cover(room, shown, window);
-        _blastsLayer.Cover(room, shown, window);
-        _spitsLayer.Cover(room, shown, window);
+        _shotsLayer.Cover(room, view, window);
+        _blastsLayer.Cover(room, view, window);
+        _spitsLayer.Cover(room, view, window);
         foreach (Layer standing in _standingLayers.Values)
-            standing.Cover(room, shown, window);
+            standing.Cover(room, view, window);
 
         // The scene drawn at the depth a thing stands at, made and laid over the display the first time.
         Layer StandingAt(int depth)
@@ -269,7 +444,7 @@ public partial class ShotsInDepth : Node2D
             {
                 _standingLayers[depth] = layer = new Layer(this, $"Standing{depth}");
                 layer.Shown.ZIndex = depth;
-                layer.Cover(room, shown, window);
+                layer.Cover(room, view, window);
             }
 
             return layer;
@@ -281,6 +456,8 @@ public partial class ShotsInDepth : Node2D
             return new Vector3(inRoom.X, -inRoom.Y, 0);
         }
 
+        foreach (Taken taken in _taken.Values)
+            taken.Seen = false;
         foreach (Solid solid in _shots.Values)
             solid.Seen = false;
         foreach (Zapping zapping in _beams.Values)
@@ -325,7 +502,7 @@ public partial class ShotsInDepth : Node2D
         // every spark on its walls and every spark they dripped, the whole shaft over, each frame (#4590).
         foreach (Sparking sparking in _sparks.Values)
             sparking.Seen = false;
-        Rect2 near = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height).Grow(SparkReach);
+        Rect2 near = new Rect2(view.Left, view.Top, view.Width, view.Height).Grow(SparkReach);
         foreach (Node2D thing in ChildrenOf<Node2D>(room).Where(thing => thing is Enemy or Projectile or Effect))
         {
             if (!near.HasPoint(room.ToLocal(thing.GlobalPosition)))
@@ -361,23 +538,33 @@ public partial class ShotsInDepth : Node2D
         {
             // An enemy's death plays on its remains, which then leave its drop; an effect, a shot's burst, plays on its own.
             if (thing is not (Effect or Projectile or Remains) || Showing(thing) is not { ShownPicture: { } picture } visual
-                || !BlastInDepth.IsBlast(visual.Picture, room.Content)
+                || !ShowsBlast(thing, visual, room)
                 || (thing is Remains remains && Crumbling(room, remains)))
                 continue;
-            visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();
             if (!_blasts.TryGetValue(id, out Burning? burning))
             {
-                if (BlastInDepth.Begin(_blastsLayer.Scene, visual.Picture, MostColoured(picture), room.Content) is not { } begun)
+                if (IsTaken(BlastLookName, id))
                     continue;
+                _blastIsGames = false;
+                room.LoadLook(BlastLookName, (Shots: this, Id: id, Thing: thing, Visual: visual, Picture: picture, Room: room),
+                    static of => SeenOf(of.Thing), static of => of.Shots.BeginBlast(of.Id, of.Thing, of.Visual, of.Picture, of.Room));
+                if (!_blastIsGames)
+                {
+                    Take(BlastLookName, id, visual);
+                    continue;
+                }
 
-
-                _blasts[id] = burning = new Burning { Blast = begun, Light = MakeLight() };
+                visual.Modulate = new Color(1, 1, 1, 0);
+                if (!_blasts.TryGetValue(id, out burning))
+                    continue;
             }
 
+            visual.Modulate = new Color(1, 1, 1, 0);
             burning.Seen = true;
-            Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
-            burning.Blast.Show(InScene(middle), (float)delta);
+            // An enemy's death burns where its remains lie, whatever they show: the middle of sprites flying apart (#5532) moves.
+            Vector2 middle = visual.ToGlobal(thing is Remains ? Vector2.Zero : visual.ShownMiddle);
+            burning.Blast.Show(InScene(middle), delta);
             burning.Light.Enabled = burning.Blast.Brightness > 0.02f;
             burning.Light.GlobalPosition = middle;
             burning.Light.Color = burning.Blast.Colour;
@@ -403,16 +590,56 @@ public partial class ShotsInDepth : Node2D
             _shots.Remove(gone);
         }
 
-        (_flare ??= new FlareInDepth(_shotsLayer.Scene, this)).Show(samus, InScene, given);
+        ShowFlare();
+        foreach (((string, ulong) gone, Taken kept) in _taken)
+        {
+            if (!kept.Seen)
+                _taken.Remove(gone);
+        }
+
         DrawOnlyWhatHolds();
+
+        // The flare at her cannon while she charges: for each charge, as its glow first shows, the game's own is made
+        // through the room's looks, or a look takes its place and the flare's own pictures show.
+        void ShowFlare()
+        {
+            if (samus.Flare is not { GlowShown: true } flare)
+                _flareIsGames = null;
+            else if (_flareIsGames is null)
+            {
+                _flareIsGames = false;
+                room.LoadLook(FlareLookName, (Shots: this, Room: room), static of => new Engine.Looks.SeenPlayer(of.Room),
+                    static of => (of.Shots._flareIsGames, of.Shots._flare) = (true, of.Shots._flare ?? new FlareInDepth(of.Shots._shotsLayer.Scene, of.Shots)));
+                if (_flareIsGames is false)
+                {
+                    _flare?.Hide();
+                    foreach (ActorVisual part in ChildrenOf<ActorVisual>(flare))
+                        ShowOwn(part);
+                }
+            }
+
+            if (_flareIsGames is not false)
+                _flare?.Show(samus, InScene, given);
+        }
 
         // A pirate's eye beam: a bolt across its picture's length, or the knot of its flare alone, and its light.
         void Zap(Node2D thing, ActorVisual visual)
         {
-            visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();
             if (!_beams.TryGetValue(id, out Zapping? zapping))
-                _beams[id] = zapping = new Zapping { Bolt = new BoltInDepth(_shotsLayer.Scene, BoltInDepth.Zigzag), Light = MakeLight() };
+            {
+                if (IsTaken(BoltLookName, id))
+                    return;
+                room.LoadLook(BoltLookName, (Shots: this, Id: id, Thing: thing), static of => SeenOf(of.Thing),
+                    static of => of.Shots._beams[of.Id] = new Zapping { Bolt = new BoltInDepth(of.Shots._shotsLayer.Scene, BoltInDepth.Zigzag), Light = of.Shots.MakeLight() });
+                if (!_beams.TryGetValue(id, out zapping))
+                {
+                    Take(BoltLookName, id, visual);
+                    return;
+                }
+            }
+
+            visual.Modulate = new Color(1, 1, 1, 0);
             zapping.Seen = true;
             if (visual.ShownPicture is not { } picture)
             {
@@ -428,9 +655,9 @@ public partial class ShotsInDepth : Node2D
             Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
             Vector3 at = InScene(middle);
             if (name.Contains("_flare_", StringComparison.Ordinal))
-                zapping.Bolt.Show(at, at, 0, colour, strength, half * 2.6f, (float)delta);
+                zapping.Bolt.Show(at, at, 0, colour, strength, half * 2.6f, delta);
             else
-                zapping.Bolt.Show(at - new Vector3(half, 0, 0), at + new Vector3(half, 0, 0), 5, colour, strength, 0, (float)delta);
+                zapping.Bolt.Show(at - new Vector3(half, 0, 0), at + new Vector3(half, 0, 0), 5, colour, strength, 0, delta);
             zapping.Light.Enabled = true;
             zapping.Light.GlobalPosition = middle;
             zapping.Light.Color = colour;
@@ -441,10 +668,21 @@ public partial class ShotsInDepth : Node2D
         // What an enemy spits, its picture made clear, built in the scene in flight.
         void Spit(Node2D thing, ActorVisual visual, SpitInDepth.Kind kind, Layer layer)
         {
-            visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();
             if (!_spits.TryGetValue(id, out Spitting? spitting))
-                _spits[id] = spitting = new Spitting { Spit = new SpitInDepth(layer.Scene, this, kind) };
+            {
+                if (IsTaken(SpitLookName, id))
+                    return;
+                room.LoadLook(SpitLookName, (Shots: this, Id: id, Thing: thing, Layer: layer, Kind: kind), static of => SeenOf(of.Thing),
+                    static of => of.Shots._spits[of.Id] = new Spitting { Spit = new SpitInDepth(of.Layer.Scene, of.Shots, of.Kind) });
+                if (!_spits.TryGetValue(id, out spitting))
+                {
+                    Take(SpitLookName, id, visual);
+                    return;
+                }
+            }
+
+            visual.Modulate = new Color(1, 1, 1, 0);
             spitting.Seen = true;
             // Hidden, as a killed rinka waiting to form again is (#4705), it shows nothing.
             if (visual.ShownPicture is not { } picture || !visual.IsVisibleInTree())
@@ -459,26 +697,37 @@ public partial class ShotsInDepth : Node2D
             Vector2 going = spitting.Last is { } last ? inRoom - last : Vector2.Zero;
             spitting.Last = inRoom;
             // Its colours as they are shown now, frozen or flashing from a hit (#4710); a spit's pictures are of one region.
-            spitting.Spit.Show(middle, InScene(middle), visual.Picture, picture, colour => visual.ShownAs(colour, 0), (float)delta, going, given);
+            spitting.Spit.Show(middle, InScene(middle), visual.Picture, picture, colour => visual.ShownAs(colour, 0), delta, going, given);
         }
 
         // A Wrecked Ship spark, its picture made clear, built in the scene: its knot, arcs and sparks while its picture
         // shows, its sparks burning out between.
         void Spark(Node2D thing, ActorVisual visual, SparkInDepth.Kind kind, Layer layer)
         {
-            visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();
             if (!_sparks.TryGetValue(id, out Sparking? sparking))
-                _sparks[id] = sparking = new Sparking { Spark = new SparkInDepth(layer.Scene, this, kind) };
+            {
+                if (IsTaken(SparkLookName, id))
+                    return;
+                room.LoadLook(SparkLookName, (Shots: this, Id: id, Thing: thing, Layer: layer, Kind: kind), static of => SeenOf(of.Thing),
+                    static of => of.Shots._sparks[of.Id] = new Sparking { Spark = new SparkInDepth(of.Layer.Scene, of.Shots, of.Kind) });
+                if (!_sparks.TryGetValue(id, out sparking))
+                {
+                    Take(SparkLookName, id, visual);
+                    return;
+                }
+            }
+
+            visual.Modulate = new Color(1, 1, 1, 0);
             sparking.Seen = true;
             if (visual.ShownPicture is not { } picture || !visual.IsVisibleInTree())
             {
-                sparking.Spark.Hide();
+                sparking.Spark.Hide(room.Session.Light, played);
                 return;
             }
 
             Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
-            sparking.Spark.Show(middle, InScene(middle), visual.Picture, MostColoured(picture), (float)delta, given);
+            sparking.Spark.Show(middle, InScene(middle), visual.Picture, MostColoured(picture), delta, room.Session.Light, played);
         }
 
         // Her grapple beam: a bolt from her cannon to the line's end, its pictures made clear, and lights along it.
@@ -488,9 +737,36 @@ public partial class ShotsInDepth : Node2D
                 return;
             Texture2D? linkPicture = null;
             foreach (ActorVisual part in ChildrenOf<ActorVisual>(grapple))
-            {
-                part.Modulate = new Color(1, 1, 1, 0);
                 linkPicture ??= part.Visible ? part.ShownPicture : null;
+
+            // For each line shot, as it first shows, the game's own bolt and burst are made through the room's looks, or a
+            // look takes the place of either; where one takes the bolt's, the line's own pictures show.
+            if (grapple.ShownLine is null || linkPicture is null)
+                (_grappleBoltIsGames, _grappleBurstIsGames) = (null, null);
+            else if (_grappleBoltIsGames is null)
+            {
+                (_grappleBoltIsGames, _grappleBurstIsGames) = (false, false);
+                room.LoadLook(BoltLookName, (Shots: this, Room: room), static of => new Engine.Looks.SeenPlayer(of.Room),
+                    static of => (of.Shots._grappleBoltIsGames, of.Shots._grappleBolt) = (true, of.Shots._grappleBolt ?? new BoltInDepth(of.Shots._blastsLayer.Scene, BoltInDepth.Crackling)));
+                room.LoadLook(FlareLookName, (Shots: this, Room: room), static of => new Engine.Looks.SeenPlayer(of.Room),
+                    static of => (of.Shots._grappleBurstIsGames, of.Shots._grappleBurst) = (true, of.Shots._grappleBurst ?? new FlareInDepth(of.Shots._blastsLayer.Scene, of.Shots)));
+                if (_grappleBoltIsGames is false)
+                {
+                    _grappleBolt?.Hide();
+                    foreach (PointLight2D light in _grappleLights)
+                        light.Enabled = false;
+                    foreach (ActorVisual part in ChildrenOf<ActorVisual>(grapple))
+                        ShowOwn(part);
+                }
+
+                if (_grappleBurstIsGames is false)
+                    _grappleBurst?.Hide();
+            }
+
+            if (_grappleBoltIsGames is not false)
+            {
+                foreach (ActorVisual part in ChildrenOf<ActorVisual>(grapple))
+                    part.Modulate = new Color(1, 1, 1, 0);
             }
 
             if (grapple.ShownLine is not { } line || linkPicture is null)
@@ -505,9 +781,12 @@ public partial class ShotsInDepth : Node2D
             Vector2 from = room.ToGlobal(new Vector2(line.From.X.Whole, line.From.Y.Whole));
             Vector2 to = room.ToGlobal(new Vector2(line.To.X.Whole, line.To.Y.Whole));
             Color colour = MostColoured(linkPicture);
-            (_grappleBolt ??= new BoltInDepth(_blastsLayer.Scene, BoltInDepth.Crackling)).Show(InScene(from), InScene(to), 1.3f, colour, 1f, 8, (float)delta);
             // The burst at her cannon it leaves from: the charge flare's starburst, in the beam's colour.
-            (_grappleBurst ??= new FlareInDepth(_blastsLayer.Scene, this)).ShowBurst(from, InScene(from), colour, given);
+            if (_grappleBurstIsGames is true)
+                _grappleBurst!.ShowBurst(from, InScene(from), colour, given);
+            if (_grappleBoltIsGames is not true)
+                return;
+            _grappleBolt!.Show(InScene(from), InScene(to), 1.3f, colour, 1f, 8, delta);
             while (_grappleLights.Count < 3)
                 _grappleLights.Add(MakeLight());
             for (int i = 0; i < _grappleLights.Count; i++)
@@ -522,12 +801,22 @@ public partial class ShotsInDepth : Node2D
         }
 
         // A shot's or a blast's picture made clear, and its 3D body and its light in its place.
-        void Show(Node2D thing, ActorVisual visual)
+        void Show(Projectile shot, ActorVisual visual)
         {
-            visual.Modulate = new Color(1, 1, 1, 0);
-            ulong id = thing.GetInstanceId();
+            ulong id = shot.GetInstanceId();
             if (!_shots.TryGetValue(id, out Solid? solid))
-                _shots[id] = solid = MakeSolid();
+            {
+                if (IsTaken(ShotLookName, id))
+                    return;
+                room.LoadLook(ShotLookName, (Shots: this, Id: id, Shot: shot), static of => new Engine.Looks.SeenShot(of.Shot), static of => of.Shots._shots[of.Id] = of.Shots.MakeSolid());
+                if (!_shots.TryGetValue(id, out solid))
+                {
+                    Take(ShotLookName, id, visual);
+                    return;
+                }
+            }
+
+            visual.Modulate = new Color(1, 1, 1, 0);
             solid.Seen = true;
             if (visual.ShownPicture is not { } picture)
             {
@@ -536,21 +825,23 @@ public partial class ShotsInDepth : Node2D
                 return;
             }
 
-            Made made = SolidOf(room.Content.Named(visual.Picture), picture);
-            Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
+            Made made = SolidOf(room.Content.Named(visual.ShownName), visual.ShownOffset, picture);
+            // Its light stands at the shot's own place, about which its body is built, wherever its sprites lie: the Wave
+            // Beam's orb swings from side to side of a light that flies straight.
+            Vector2 place = visual.GlobalPosition;
             solid.Body.Visible = true;
             ShotModel.Dress(solid.Body, made.Form);
-            solid.Body.Position = InScene(middle);
+            solid.Body.Position = InScene(place);
             solid.Body.Scale = new Vector3(visual.ShownMirrored ? -1 : 1, 1, 1);
             solid.Light.Enabled = true;
             solid.Light.Energy = ShotStrength * given;
-            solid.Light.GlobalPosition = middle;
+            solid.Light.GlobalPosition = place;
             solid.Light.Color = made.Colour;
             // A hyper shot cycles through the rainbow, as the cartridge's does: its body washed in the colour and its
-            // light that colour (the owner's, 2026-12-01).
-            if (thing is Projectile { Settings.Timeline: { } timeline } && timeline.Contains("/hyper_", StringComparison.Ordinal))
+            // light that colour (the owner's, 2026-12-01); with SOFT FLASHES each channel of it moves a fifth an update at most.
+            if (shot.Settings.Timeline is { } timeline && timeline.Contains("/hyper_", StringComparison.Ordinal))
             {
-                Color hue = Color.FromHsv(Time.GetTicksMsec() / 1000f * RainbowTurns % 1f, 0.85f, 1f);
+                Color hue = solid.Steady.Colour(room.Session.Light, played, Color.FromHsv(room.Session.PlaySeconds * RainbowTurns % 1f, 0.85f, 1f));
                 solid.Rainbow ??= new StandardMaterial3D
                 {
                     ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BlendMode = BaseMaterial3D.BlendModeEnum.Mul,
@@ -568,6 +859,40 @@ public partial class ShotsInDepth : Node2D
             solid.Light.TextureScale = 0.45f + made.Reach / 50f;
         }
     }
+
+    /// <summary>Whether the game's own is made for the blast now beginning: false where a look took its place.</summary>
+    private bool _blastIsGames;
+
+    /// <summary>The game's own blast is made for the thing <paramref name="id"/>, shown by <paramref name="visual"/> in <paramref name="picture"/>: burning in the scene, where its picture is of a blast that has begun.</summary>
+    /// <param name="id">Godot's number of the thing.</param>
+    /// <param name="thing">The thing, whose timeline tells blasts drawn alike apart.</param>
+    /// <param name="visual">The visual that shows it, whose picture's name says which blast it is.</param>
+    /// <param name="picture">The picture shown, whose most coloured colour the blast takes.</param>
+    /// <param name="room">The room it burns in.</param>
+    private void BeginBlast(ulong id, Node2D thing, ActorVisual visual, Texture2D picture, Room room)
+    {
+        _blastIsGames = true;
+        // A shot may show a blast as it flies, as a bomb's burst a Reflec sent down shows a missile's.
+        string timeline = thing is Projectile shot ? System.IO.Path.GetFileNameWithoutExtension(shot.ShownTimeline) : TimelineOf(thing);
+        if (BlastInDepth.Begin(_blastsLayer.Scene, visual.Picture, timeline, MostColoured(picture), room.Content) is { } begun)
+            _blasts[id] = new Burning { Blast = begun, Light = MakeLight() };
+    }
+
+    /// <summary>The name of the timeline an effect or an enemy's remains play, by which blasts of the same pictures are told apart (<see cref="BlastInDepth.Begin(Node, string, string, Color, ContentLibrary)"/>); empty for any other thing.</summary>
+    /// <param name="thing">A thing of the room.</param>
+    private static string TimelineOf(Node2D thing) => thing switch
+    {
+        Effect effect => effect.LookName,
+        Remains remains => remains.LookName,
+        _ => "",
+    };
+
+    /// <summary>Whether <paramref name="thing"/> shows a blast now, by its picture and, for an effect or an enemy's remains, by its timeline.</summary>
+    /// <param name="thing">A thing of the room that is no enemy and no pickup.</param>
+    /// <param name="visual">The visual that shows it.</param>
+    /// <param name="room">The room it is in.</param>
+    private static bool ShowsBlast(Node2D thing, ActorVisual visual, Room room) =>
+        BlastInDepth.IsShownBy(visual.Picture, TimelineOf(thing), room.Content);
 
     /// <summary>
     /// Draws each layer's scene only while it is shown and holds something seen. An empty scene is black and adds nothing
@@ -587,6 +912,8 @@ public partial class ShotsInDepth : Node2D
     /// Hides <paramref name="layer"/> while its scene holds nothing seen, and draws the scene only while it is shown or,
     /// <paramref name="warming"/>, drawn for what is made ready in it.
     /// </summary>
+    /// <param name="layer">The scene, and what shows it over the room. One already hidden stays so.</param>
+    /// <param name="warming">Whether what is in it is being made ready, and so must be drawn though it is not shown.</param>
     private static void DrawOnlyWhatHolds(Layer layer, bool warming)
     {
         bool holds = HoldsSomethingSeen(layer.Scene);
@@ -597,6 +924,7 @@ public partial class ShotsInDepth : Node2D
     }
 
     /// <summary>Whether anything under <paramref name="node"/> is drawn: a visible 3D form not being freed, under nothing hidden.</summary>
+    /// <param name="node">The scene, or a node of it.</param>
     private static bool HoldsSomethingSeen(Node node)
     {
         foreach (Node child in node.GetChildren())
@@ -618,6 +946,9 @@ public partial class ShotsInDepth : Node2D
     /// Beam shot is not: it is black with white highlights (<see cref="VarBeamLook"/>, #4624), which a scene added onto the
     /// room cannot show, so its picture shows as it is, in that look.
     /// </summary>
+    /// <param name="shot">Any projectile in the room, hers or an enemy's.</param>
+    /// <param name="visual">The visual that shows it.</param>
+    /// <param name="samus">Samus, who must have launched it.</param>
     private static bool IsBeamShotInDepth(Projectile shot, ActorVisual visual, Samus samus) =>
         ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && visual.Picture.StartsWith("samus/shots/", StringComparison.Ordinal)
         && shot.GetNodeOrNull<VarBeamLook>("Look") is null;
@@ -627,6 +958,8 @@ public partial class ShotsInDepth : Node2D
     /// shown as it is: her beam shots, the blasts, the pirates' eye beams, what enemies spit, her grapple beam and the
     /// flare at her cannon; each giving off light as its effect would (<see cref="InPlaceGlow"/>, #4633 to #4637).
     /// </summary>
+    /// <param name="samus">Samus, whose grapple beam and flare are among them.</param>
+    /// <param name="room">The room she is in, whose things' pictures are shown.</param>
     private void ShowPictures(Samus samus, Room room)
     {
         _shotsLayer.Shown.Visible = false;
@@ -666,12 +999,14 @@ public partial class ShotsInDepth : Node2D
         foreach (PointLight2D light in _grappleLights)
             light.Enabled = false;
         _flare?.Hide();
+        _taken.Clear();
+        (_flareIsGames, _grappleBoltIsGames, _grappleBurstIsGames) = (null, null, null);
 
         foreach (Node2D thing in ChildrenOf<Node2D>(room))
         {
             if (thing is not (Effect or Projectile or Remains or Enemy or Pickup) || Showing(thing) is not { } visual)
                 continue;
-            bool drawnInDepth = (thing is not (Enemy or Pickup) && BlastInDepth.IsBlast(visual.Picture, room.Content)) || IsPirateBeam(visual.Picture) || SpitInDepth.Of(visual.Picture) is not null
+            bool drawnInDepth = (thing is not (Enemy or Pickup) && ShowsBlast(thing, visual, room)) || IsPirateBeam(visual.Picture) || SpitInDepth.Of(visual.Picture) is not null
                 || SparkInDepth.Of(visual.Picture) is not null
                 || (thing is Projectile shot && IsBeamShotInDepth(shot, visual, samus));
             if (drawnInDepth)
@@ -700,11 +1035,9 @@ public partial class ShotsInDepth : Node2D
         }
     }
 
-    /// <summary>
-    /// The visual of <paramref name="thing"/> while it shows a picture: none before its first, as an effect just made,
-    /// whose picture is not yet named.
-    /// </summary>
     /// <summary>Whether the death of an enemy a power bomb killed is crumbling to dust (DustCrumble), and is not seen.</summary>
+    /// <param name="room">The room it died in.</param>
+    /// <param name="remains">What its death left.</param>
     private static bool Crumbling(Room room, Remains remains)
     {
         foreach (DustCrumble crumble in ChildrenOf<DustCrumble>(room))
@@ -716,13 +1049,22 @@ public partial class ShotsInDepth : Node2D
         return false;
     }
 
+    /// <summary>
+    /// The visual of <paramref name="thing"/> while it shows a picture of its own: none before its first, as an effect just made,
+    /// whose picture is not yet named, and none while a mod's look draws in its place (#5311), which has its picture made clear
+    /// and is not drawn in depth, nor its picture shown, by this.
+    /// </summary>
+    /// <param name="thing">Anything in the room; the first of its visuals is taken.</param>
     private static ActorVisual? Showing(Node thing) =>
-        ChildrenOf<ActorVisual>(thing).FirstOrDefault() is { ShownPicture: not null } visual ? visual : null;
+        thing is Effect { ShowsOwnPicture: false } or Projectile { ShowsOwnPicture: false } or Pickup { ShowsOwnPicture: false } or Remains { ShowsOwnPicture: false } ? null
+        : ChildrenOf<ActorVisual>(thing).FirstOrDefault() is { ShownPicture: not null } visual ? visual : null;
 
     /// <summary>
     /// The children of <paramref name="parent"/> of a kind, in its order, read a child at a time: taken whole, as Godot
     /// hands them, they were a new array each time, several times a frame, for the collector to finalize (#4326).
     /// </summary>
+    /// <typeparam name="T">The kind of the children wanted; any others are passed over.</typeparam>
+    /// <param name="parent">The node, whose children alone are read and not theirs.</param>
     private static IEnumerable<T> ChildrenOf<T>(Node parent)
         where T : Node
     {
@@ -734,11 +1076,14 @@ public partial class ShotsInDepth : Node2D
     }
 
     /// <summary>Whether a picture is a space pirate's eye beam's (its flare's too): in a pirate's folder of its laser.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
     private static bool IsPirateBeam(string picture) =>
         picture.Contains("_pirate_", StringComparison.Ordinal)
         && (picture.Contains("/laser_left/", StringComparison.Ordinal) || picture.Contains("/laser_right/", StringComparison.Ordinal));
 
     /// <summary>How far across a picture's drawn pixels reach from its middle, worked out once: an eye beam's half length.</summary>
+    /// <param name="picture">The eye beam's picture; one lit by a normal map is measured by its plain picture.</param>
+    /// <returns>Half the width of what is drawn of it, in pixels; nothing where nothing is.</returns>
     private static float HalfWidthOf(Texture2D picture)
     {
         if (HalfWidths.TryGetValue(picture, out float known))
@@ -780,6 +1125,8 @@ public partial class ShotsInDepth : Node2D
     }
 
     /// <summary>A picture's most coloured pixel's colour, worked out once: a blast's colour, which its first picture shows.</summary>
+    /// <param name="picture">The blast's first picture; one lit by a normal map is read by its plain picture.</param>
+    /// <returns>The colour; white for a picture with no opaque pixel.</returns>
     private static Color MostColoured(Texture2D picture)
     {
         if (Coloured.TryGetValue(picture, out Color known))
@@ -804,6 +1151,7 @@ public partial class ShotsInDepth : Node2D
         return Coloured[picture] = coloured;
     }
 
+    /// <summary>A shot's body, with no form yet, put into the scene of shots, and its light.</summary>
     private Solid MakeSolid()
     {
         var body = new MeshInstance3D();
@@ -813,19 +1161,26 @@ public partial class ShotsInDepth : Node2D
 
     /// <summary>
     /// A picture's 3D body, worked out once (<see cref="ShotModel"/>); its most coloured pixel's colour for its light;
-    /// and how far its pixels reach from its middle.
+    /// and how far its pixels reach from the shot's place.
     /// </summary>
-    private static Made SolidOf(string path, Texture2D picture)
+    /// <param name="name">The name of the picture drawn, by which, with where it lies, its body is kept.</param>
+    /// <param name="offset">Where its top-left corner lies from the shot's place, before it is mirrored.</param>
+    /// <param name="picture">The picture, read only the first time.</param>
+    private static Made SolidOf(string name, Vector2I offset, Texture2D picture)
     {
-        if (Solids.TryGetValue(path, out Made? known))
+        if (Solids.TryGetValue((name, offset), out Made? known))
             return known;
         Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
         Image image = ContentLibrary.PixelsOf(own);
         if (image.IsCompressed())
             image.Decompress();
         image.Convert(Image.Format.Rgba8);
-        int width = image.GetWidth(), height = image.GetHeight();
-        byte[] data = image.GetData();
+        // Laid on a picture whose middle is the shot's place, from which its body is built and its reach measured.
+        Vector2I end = offset + image.GetSize(), half = (-offset).Max(end);
+        Image about = Image.CreateEmpty(half.X * 2, half.Y * 2, false, Image.Format.Rgba8);
+        about.BlitRect(image, new Rect2I(Vector2I.Zero, image.GetSize()), half + offset);
+        int width = about.GetWidth(), height = about.GetHeight();
+        byte[] data = about.GetData();
         Color coloured = Colors.White;
         float mostColoured = -1, reach = 0;
         for (int y = 0; y < height; y++)
@@ -842,6 +1197,6 @@ public partial class ShotsInDepth : Node2D
             }
         }
 
-        return Solids[path] = new Made(ShotModel.Build(image), coloured, reach);
+        return Solids[(name, offset)] = new Made(ShotModel.Build(about), coloured, reach);
     }
 }

@@ -18,6 +18,7 @@ internal sealed partial class IdentitySequence<T>
     private readonly FrozenDictionary<T, int> _positions;
 
     /// <summary>Keeps <paramref name="members"/> in order; each identity appears once.</summary>
+    /// <param name="members">The identities in sequence order, not necessarily every one there is; copied.</param>
     internal IdentitySequence(params T[] members)
     {
         _members = [.. members];

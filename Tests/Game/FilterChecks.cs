@@ -4,7 +4,7 @@ using Engine.Core;
 using Engine.Shared;
 using Engine.World.Objects;
 using Engine.Tests;
-using Game.Filters;
+using Engine.Filters;
 using Game.Settings;
 
 namespace Game.Tests;
@@ -87,27 +87,37 @@ public sealed class FilterChecks
         }
         """;
 
+    /// <summary>A sampler that reads the nearest texel, the edge's own beyond the edges, and no smaller copy.</summary>
     private static readonly SamplerLook Plain = new(false, TextureWrap.ClampToEdge, false);
 
+    /// <summary>Reads a shader that is in no file. One that includes another file fails, there being none.</summary>
+    /// <param name="path">The name it is read by, whose ending says which of the two formats it is in.</param>
+    /// <param name="text">The whole of the shader.</param>
     private static RetroArchShader ReadShader(string path, string text) =>
         RetroArchShader.Read(path, file => file == Path.GetFullPath(path) || file == path ? text : throw new FileNotFoundException(file));
 
+    /// <summary>What the preprocessor leaves of a shader, its words with a space between each.</summary>
+    /// <param name="text">The shader as it is written, its lines ended by line feeds.</param>
+    /// <param name="defined">The macros defined before it is read, by name; null for none.</param>
     private static string Words(string text, IReadOnlyDictionary<string, string>? defined = null) =>
         string.Join(" ", new GlslPreprocessor(defined ?? new Dictionary<string, string>(), (from, _) => throw new FileNotFoundException(from))
             .Run(text, "test.glsl").Select(word => word.Text));
 
+    /// <summary>A macro that stands for another macro's name takes the arguments written after it.</summary>
     [Check]
     public void AMacroThatNamesAFunctionLikeMacroIsExpandedWithTheArgumentsAfterIt()
     {
         Expect.Equal("float x = ( ( 2 ) * 2 ) ;", Words("#define TWICE(a) ((a) * 2)\n#define DOUBLE TWICE\nfloat x = DOUBLE(2);\n"));
     }
 
+    /// <summary>A macro whose own name is in what it stands for is put in once, and the name in it left.</summary>
     [Check]
     public void AMacroIsNotExpandedWithinItself()
     {
         Expect.Equal("y = x + 1 ;", Words("#define x x + 1\ny = x;\n"));
     }
 
+    /// <summary>Of an <c>#if</c>, an <c>#elif</c> and an <c>#else</c>, only the lines of the one that holds are left, and a name no macro has counts as 0.</summary>
     [Check]
     public void ConditionalsKeepOnlyTheBranchTakenAndUndefinedNamesAreNought()
     {
@@ -116,6 +126,7 @@ public sealed class FilterChecks
         Expect.Equal("other", Words(text, new Dictionary<string, string> { ["A"] = "1", ["B"] = "1" }));
     }
 
+    /// <summary>RetroArch's stock GLSL shader comes out as a Godot canvas shader that sets the colour, its texture a sampler and its matrix a <c>mat4</c> among the uniforms.</summary>
     [Check]
     public void TheStockGlslShaderIsWrittenWithItsSamplerAndMatrixAsUniforms()
     {
@@ -127,6 +138,7 @@ public sealed class FilterChecks
         Expect.True(written.Code.Contains("COLOR = ", StringComparison.Ordinal));
     }
 
+    /// <summary>The stock slang shader's uniforms are the parameter, matrix and source it reads and none of its blocks' others, and its one parameter is known by name and first value.</summary>
     [Check]
     public void TheStockSlangShadersBlocksAreReadAsUniformsOfWhatItReadsAndItsParameterIsKnown()
     {
@@ -139,6 +151,7 @@ public sealed class FilterChecks
         Expect.Equal("BRIGHT MVP Source", string.Join(" ", names));
     }
 
+    /// <summary>A whole number beside a fraction, or given to a colour, is written with its fraction or turned into one, as GLSL would by itself.</summary>
     [Check]
     public void AWholeNumberGivenWhereAFractionIsTakenIsWrittenAsAFraction()
     {
@@ -149,6 +162,7 @@ public sealed class FilterChecks
         Expect.True(code.Contains("float(1), float(0), float(1))", StringComparison.Ordinal), code);
     }
 
+    /// <summary>An array written <c>int[] name</c>, with no size, is given that of the list it starts as, outside a function and in one, and Godot compiles it.</summary>
     [Check]
     public void AnArraySizedAfterItsTypeIsCountedFromWhatItStartsAs()
     {
@@ -158,6 +172,7 @@ public sealed class FilterChecks
         Expect.True(new Godot.Shader { Code = code }.GetShaderUniformList().Count > 0, code);
     }
 
+    /// <summary>A line of a preset with no equals sign gives no parameter, and the lines about it are read as ever.</summary>
     [Check]
     public void APresetLineWithNoEqualsSignIsPassedOver()
     {
@@ -170,6 +185,7 @@ public sealed class FilterChecks
         Expect.Equal(1, preset.Passes.Count);
     }
 
+    /// <summary>A pass with a wrapping by a word that is none of RetroArch's reads a border beyond its edges, and one with a known word reads as that says.</summary>
     [Check]
     public void AWrapModeRetroArchDoesNotKnowIsItsDefault()
     {
@@ -181,6 +197,7 @@ public sealed class FilterChecks
         Expect.Equal(TextureWrap.ClampToEdge, preset.Passes[1].Wrap);
     }
 
+    /// <summary>A pass whose colour is one unsigned number draws it as four bytes of a colour, a pass that samples unsigned numbers puts the four together again, and Godot compiles both.</summary>
     [Check]
     public void AUintColourIsDrawnAsItsFourBytesAndAUsamplerReadsThemBack()
     {
@@ -195,6 +212,10 @@ public sealed class FilterChecks
         Expect.True(new Godot.Shader { Code = reads }.GetShaderUniformList().Count > 0, reads);
     }
 
+    /// <summary>
+    /// A pass whose colour is four unsigned numbers is known to hold four and draws whichever a uniform chooses, a pass that
+    /// samples such has a sampler for each of the four, numbered, and Godot compiles both.
+    /// </summary>
     [Check]
     public void AColourOfFourUintsDrawsTheOneItsWordChoosesAndAUsamplerOfFourReadsAPictureOfEach()
     {
@@ -216,6 +237,7 @@ public sealed class FilterChecks
         Expect.True(new Godot.Shader { Code = reads.Code }.GetShaderUniformList().Count > 0, reads.Code);
     }
 
+    /// <summary>21 numbers passed from the vertex stage to the fragment stage take 6 varyings of four, the last number the first of the sixth, and Godot compiles it.</summary>
     [Check]
     public void AnArrayOfNumbersPassedBetweenTheStagesIsCarriedFourToAVaryingAndGodotCompilesIt()
     {
@@ -230,6 +252,7 @@ public sealed class FilterChecks
         Expect.True(new Godot.Shader { Code = code }.GetShaderUniformList().Count > 0, code);
     }
 
+    /// <summary>A <c>? :</c> that stands on its own, an assignment on either side, becomes an <c>if</c> with an <c>else</c>, and Godot compiles it.</summary>
     [Check]
     public void AChoiceStandingAsAStatementThatAssignsInItsBranchesIsWrittenAsAnIf()
     {
@@ -241,6 +264,7 @@ public sealed class FilterChecks
         Expect.True(new Godot.Shader { Code = code }.GetShaderUniformList().Count > 0, code);
     }
 
+    /// <summary>A preset's value is read as far as it is a number, past any space before it, and is 0 where it begins as none.</summary>
     [Check]
     public void APresetValueThatBeginsWithNoNumberIsNought()
     {
@@ -250,6 +274,7 @@ public sealed class FilterChecks
         Expect.Equal(2.5f, RetroArchPreset.Number(" 2.5x"));
     }
 
+    /// <summary>A shader that counts, finds, inserts and reverses the bits of whole numbers, one at a time and in pairs, compiles in Godot; what they give is not checked.</summary>
     [Check]
     public void TheIntegerBitFunctionsAreWrittenAndGodotCompilesThem()
     {
@@ -259,6 +284,7 @@ public sealed class FilterChecks
         Expect.True(new Godot.Shader { Code = code }.GetShaderUniformList().Count > 0, code);
     }
 
+    /// <summary>A GLSL pass has a uniform that turns its vertices' positions and its pixels' rows upside down, and Godot compiles it; a slang pass has none.</summary>
     [Check]
     public void AGlslPassesPositionAndPixelCountUpFromTheBottomWhenDrawnOntoTheWindowAndASlangPassesNever()
     {
@@ -273,6 +299,7 @@ public sealed class FilterChecks
         Expect.False(slang.Contains(GodotShaderWriter.BottomUpUniform, StringComparison.Ordinal), slang);
     }
 
+    /// <summary>An array of structures declared with a list of them is written with braces in place of a constructor, and Godot compiles it.</summary>
     [Check]
     public void AnArrayOfStructuresStartsAsAListInBracesWhichGodotCompiles()
     {
@@ -282,12 +309,14 @@ public sealed class FilterChecks
         Expect.True(new Godot.Shader { Code = code }.GetShaderUniformList().Count > 0, code);
     }
 
+    /// <summary>A list of structures assigned to an array already declared, which Godot has no way to write, is an error as the shader is written.</summary>
     [Check]
     public void AnArrayOfStructuresMadeOtherThanWhereItIsDeclaredIsRefused()
     {
         Expect.Throws<GlslException>(() => WrittenFragment("struct S { float f; };\nvoid main() { S made[2]; made = S[2](S(1.0), S(0.5)); gl_FragColor = vec4(made[1].f); }"));
     }
 
+    /// <summary>A parameter whose numbers follow its description's quote with no space between is read with its name and its first value.</summary>
     [Check]
     public void AParameterWhoseInitialValueFollowsTheClosingQuoteWithNoSpaceIsKnown()
     {
@@ -297,6 +326,7 @@ public sealed class FilterChecks
         Expect.Equal(8f, shader.Parameters.Single().Initial);
     }
 
+    /// <summary>An assignment inside another is written before it as a statement of its own, and the outer one reads what was assigned.</summary>
     [Check]
     public void AnAssignmentWithinAnExpressionIsWrittenAsAStatementBeforeIt()
     {
@@ -309,12 +339,14 @@ public sealed class FilterChecks
         Expect.True(code[read..code.IndexOf(';', read)].EndsWith(".zw)", StringComparison.Ordinal), code);
     }
 
+    /// <summary>An assignment in one branch of a <c>? :</c> is an error, since written before the expression it would be done whichever branch is taken.</summary>
     [Check]
     public void AnAssignmentWithinAnExpressionWorkedOutOnlySometimesIsRefused()
     {
         Expect.Throws<GlslException>(() => WrittenFragment("void main() { float x = 0.0; float y = x > 0.5 ? (x = 1.0) : 0.0; gl_FragColor = vec4(x, y, 0.0, 1.0); }"));
     }
 
+    /// <summary>An assignment to what the same expression has already read to its left is an error.</summary>
     [Check]
     public void AnAssignmentWithinAnExpressionAfterAReadOfWhatItAssignsIsRefused()
     {
@@ -322,6 +354,7 @@ public sealed class FilterChecks
         Expect.Throws<GlslException>(() => WrittenFragment("void main() { float x = 0.0; float y = x + (x = 1.0); gl_FragColor = vec4(x, y, 0.0, 1.0); }"));
     }
 
+    /// <summary>A call of a function that neither the shader nor Godot has is an error as the shader is read, before any is written.</summary>
     [Check]
     public void AFunctionUnknownToGodotsShadersIsRefused()
     {
@@ -329,6 +362,10 @@ public sealed class FilterChecks
         Expect.Throws<GlslException>(() => ReadShader("unknown.glsl", text));
     }
 
+    /// <summary>
+    /// A preset that refers to another has its passes, texture, scales, wrapping and names, their files found from the
+    /// other's folder, and its own lines over the other's; what neither says of a pass is null or RetroArch's default.
+    /// </summary>
     [Check]
     public void APresetReadsItsReferencedPresetAndOverridesIt()
     {
@@ -366,6 +403,7 @@ public sealed class FilterChecks
         Expect.Equal(1.5f, preset.Parameter("BRIGHT"));
     }
 
+    /// <summary>A pass is so many times its source, the window or the game's picture, or a size of its own in pixels, and one pixel where that comes to less.</summary>
     [Check]
     public void APassSizeIsRoundedToTheNearestPixelAndNeverNone()
     {
@@ -474,6 +512,7 @@ public sealed class FilterChecks
     }
 
     /// <summary>A zip of empty files at <paramref name="paths"/>, open to be read.</summary>
+    /// <param name="paths">Where in the zip each file lies, its folders parted by forward slashes.</param>
     private static System.IO.Compression.ZipArchive Zip(params string[] paths)
     {
         var bytes = new MemoryStream();
@@ -487,9 +526,12 @@ public sealed class FilterChecks
     }
 
     /// <summary>A shader whose fragment stage is <paramref name="fragment"/>, its vertex stage drawing the source as it is.</summary>
+    /// <param name="fragment">Its declarations and its <c>main</c>, in old GLSL that sets <c>gl_FragColor</c>; the sampler <c>Texture</c> is declared for it.</param>
+    /// <returns>The shader as it is written for Godot.</returns>
     private static GodotPassShader WrittenFragment(string fragment) =>
         ReadShader("pass.glsl", $"#if defined(FRAGMENT)\nuniform sampler2D Texture;\n{fragment}\n#else\nattribute vec4 VertexCoord;\nvoid main() {{ gl_Position = VertexCoord; }}\n#endif\n").Write(_ => Plain);
 
+    /// <summary>Two macros that each stand for the other's name are expanded round once and no further, so that the function they began from is called.</summary>
     [Check]
     public void AFunctionLikeMacroNamedAfterWhatAnotherMacroGivesIsExpandedOnce()
     {
@@ -497,6 +539,7 @@ public sealed class FilterChecks
         Expect.Equal("x = texture ( a , b ) ;", Words("#define COMPAT_TEXTURE texture\n#define texture(c, d) COMPAT_TEXTURE(c, d)\nx = texture(a, b);\n"));
     }
 
+    /// <summary>An array of two by two by two numbers is written as one of eight, the last place counted fastest, and reading one of them works out its place in the eight.</summary>
     [Check]
     public void AnArrayOfArraysOfArraysIsHeldAsOneArrayRowAfterRow()
     {
@@ -508,6 +551,7 @@ public sealed class FilterChecks
         Expect.True(code.Contains("[(((1) * 2 + (0)) * 2 + (1))]", StringComparison.Ordinal), code);
     }
 
+    /// <summary>A <c>mat3x2</c>, which Godot's shaders have not, is written as a <c>mat3</c>, and only the first two numbers of what it gives a vector are kept.</summary>
     [Check]
     public void AMatrixOfFewerRowsThanColumnsIsHeldInASquareAndItsProductCutBack()
     {
@@ -516,6 +560,7 @@ public sealed class FilterChecks
         Expect.True(code.Contains(").xy", StringComparison.Ordinal), code);
     }
 
+    /// <summary>A loop whose step is <c>i++, j++</c> has the <c>j++</c> written after everything else in its body.</summary>
     [Check]
     public void ALoopSteppingByTwoExpressionsDoesTheSecondAtTheEndOfItsBody()
     {
@@ -525,6 +570,7 @@ public sealed class FilterChecks
         Expect.True(code.IndexOf("j++);", loop, StringComparison.Ordinal) > code.IndexOf("s += ", loop, StringComparison.Ordinal), code);
     }
 
+    /// <summary>Of two expressions with a comma between, only the last is written where the first does nothing, and it is an error where the first assigns.</summary>
     [Check]
     public void ACommaAfterAnExpressionThatChangesNothingIsWorthItsLast()
     {
@@ -533,6 +579,7 @@ public sealed class FilterChecks
         Expect.Throws<GlslException>(() => WrittenFragment("void main() { float b = 0.0; float a = (b = 1.0, 2.0); gl_FragColor = vec4(a + b); }"));
     }
 
+    /// <summary>Of two uniforms declared, only the one the shader reads is among those the written shader wants values for.</summary>
     [Check]
     public void AUniformTheShaderNeverReadsIsNotGiven()
     {
@@ -541,6 +588,7 @@ public sealed class FilterChecks
         Expect.False(written.Uniforms.Any(uniform => uniform.Name == "Unused"));
     }
 
+    /// <summary>Comments of both kinds are left out of a preset wherever they stand, <c>2.0.5</c> is read as 2 and <c>0.75f</c> as 0.75.</summary>
     [Check]
     public void APresetsCommentsAreSkippedAndItsNumbersReadAsFarAsTheyGo()
     {
@@ -604,6 +652,34 @@ public sealed class FilterChecks
         }
     }
 
+    /// <summary>
+    /// The filter takes each of the game's pixels from one of the window's within it, and is told how many of the
+    /// window's each takes across to find it: reading each at its middle, which at an even scale lies between two of the
+    /// window's, lost lines of words (#5221). Nothing is drawn in the checks, so it is the scale given that is checked.
+    /// </summary>
+    [Check]
+    public void TheGamesPixelsAreTakenKnowingHowManyOfTheWindowsEachTakesAcross()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "take-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        RetroArchFilter? filter = null;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "stock.slangp"), "shaders = 1\nshader0 = stock.slang\n");
+            File.WriteAllText(Path.Combine(folder, "stock.slang"), StockSlang);
+            filter = RetroArchFilter.Load(Path.Combine(folder, "stock.slangp"));
+            filter.Show(new Godot.PlaceholderTexture2D { Size = new Godot.Vector2(16, 12) }, new Godot.Vector2I(4, 3), 4);
+            var taken = (Godot.ShaderMaterial)filter.GetNode<Godot.ColorRect>("Original/Drawn").Material;
+            Expect.Equal(4f, taken.GetShaderParameter("scale").AsSingle());
+        }
+        finally
+        {
+            filter?.Free();
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>The setting of a filter is null until one is chosen, keeps the preset chosen, and is null again once set so.</summary>
     [Check]
     public void TheFilterIsOffByDefaultAndSetToNoneIsOff()
     {

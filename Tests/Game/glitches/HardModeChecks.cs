@@ -65,16 +65,16 @@ public sealed class HardModeChecks
         using var play = Play("hard_shots");
         GameSession session = play.Session;
         Hit Of(int damage, string kind, HitSide side = HitSide.Player) => new(damage, side, new HitKind(kind));
-        Expect.Equal(3, HardModeRules.DamageToEnemies(session, Of(3, HitKinds.Beam)));
+        Expect.Equal(3, session.Definition.DamageToEnemies(session, Of(3, HitKinds.Beam)));
         session.Progress.Record(HardModeRules.Fact);
-        Expect.Equal(2, HardModeRules.DamageToEnemies(session, Of(3, HitKinds.Beam)));
-        Expect.Equal(1, HardModeRules.DamageToEnemies(session, Of(1, HitKinds.Beam)));
-        Expect.Equal(50, HardModeRules.DamageToEnemies(session, Of(100, HitKinds.Missile)));
-        Expect.Equal(150, HardModeRules.DamageToEnemies(session, Of(300, HitKinds.SuperMissile)));
-        Expect.Equal(15, HardModeRules.DamageToEnemies(session, Of(30, HitKinds.Bomb)));
-        Expect.Equal(200, HardModeRules.DamageToEnemies(session, Of(200, HitKinds.PowerBomb)));
-        Expect.Equal(2000, HardModeRules.DamageToEnemies(session, Of(2000, HitKinds.ScrewAttack)));
-        Expect.Equal(3, HardModeRules.DamageToEnemies(session, Of(3, HitKinds.Beam, HitSide.Enemies)));
+        Expect.Equal(2, session.Definition.DamageToEnemies(session, Of(3, HitKinds.Beam)));
+        Expect.Equal(1, session.Definition.DamageToEnemies(session, Of(1, HitKinds.Beam)));
+        Expect.Equal(50, session.Definition.DamageToEnemies(session, Of(100, HitKinds.Missile)));
+        Expect.Equal(150, session.Definition.DamageToEnemies(session, Of(300, HitKinds.SuperMissile)));
+        Expect.Equal(15, session.Definition.DamageToEnemies(session, Of(30, HitKinds.Bomb)));
+        Expect.Equal(200, session.Definition.DamageToEnemies(session, Of(200, HitKinds.PowerBomb)));
+        Expect.Equal(2000, session.Definition.DamageToEnemies(session, Of(2000, HitKinds.ScrewAttack)));
+        Expect.Equal(3, session.Definition.DamageToEnemies(session, Of(3, HitKinds.Beam, HitSide.Enemies)));
         Expect.Equal(3, session.Definition.DamageToEnemies(session, Of(5, HitKinds.Beam)));
     }
 
@@ -148,10 +148,13 @@ public sealed class HardModeChecks
     /// Missiles of 5 and no Power Bombs of 4, until it asks to save: whether it asked on the update it took her, how her
     /// energy rose on each update it held her, and her five amounts as it asked.
     /// </summary>
+    /// <param name="hard">Whether the game is on Hard.</param>
+    /// <param name="tasSync">Whether TAS SYNC is on.</param>
     private static (bool AskedAtOnce, IReadOnlyList<int> Rises, int[] AtAsking) UseSaveStation(bool hard, bool tasSync)
     {
         GlitchRoom room = GlitchRoom.Open("hard_save", 16, 16, (_, down) => down == 10) with
         {
+            Graphics = "save_station",
             Furnishing = () =>
             {
                 var station = ResourceLoader.Load<PackedScene>("res://game/objects/station/save_station.tscn").Instantiate<Engine.World.Objects.Station>();
@@ -199,6 +202,7 @@ public sealed class HardModeChecks
     }
 
     /// <summary>Play in a plain room, with TAS SYNC off, which the checks' play has on as the harnesses that play recordings do.</summary>
+    /// <param name="name">The room's name, which its layout's file has.</param>
     private static GlitchPlay Play(string name)
     {
         var play = new GlitchPlay(GlitchRoom.Open(name, 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Facing.Right);

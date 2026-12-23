@@ -29,6 +29,7 @@ internal sealed partial record EnemySheetInputs(EnemyTileSourceArtwork Enemies, 
     : IEncounterArtwork
 {
     /// <summary>The stock artwork, from the cartridge's decoded parts.</summary>
+    /// <param name="cartridge">The decoded cartridge.</param>
     internal static EnemySheetInputs Load(DecodedCartridge cartridge)
     {
         Ensure.NotNull(cartridge);

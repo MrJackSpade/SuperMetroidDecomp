@@ -11,6 +11,8 @@ namespace SuperMetroid.AssetExtraction.Frontend.CeresCinematics.Artwork;
 public sealed partial class ZebesRevealArtwork
 {
     /// <summary>Retains the validated tilemap and characters.</summary>
+    /// <param name="map">The planet's page of tiles.</param>
+    /// <param name="characters">The characters the page names.</param>
     private ZebesRevealArtwork(RoomBackgroundTilemapAtlas map, RoomCharacterAtlas characters)
     {
         Map = map;
@@ -23,6 +25,8 @@ public sealed partial class ZebesRevealArtwork
     public RoomCharacterAtlas Characters { get; }
 
     /// <summary>The Zebes reveal of the extracted tilemap <paramref name="map"/> and the extractor's <paramref name="characters"/>.</summary>
+    /// <param name="map">The planet's page of tiles.</param>
+    /// <param name="characters">The four-bit characters the page names.</param>
     /// <exception cref="InvalidDataException">The characters are not $4000 bytes.</exception>
     public static ZebesRevealArtwork Of(RoomBackgroundTilemapAtlas map, RoomCharacterAtlas characters)
     {

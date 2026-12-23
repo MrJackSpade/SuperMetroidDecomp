@@ -24,5 +24,6 @@ public static partial class DraygonShades
     public static PictureShade SpriteWhite { get; } = new("draygon-sprite-white", 0);
 
     /// <summary><paramref name="band"/>'s colours on his body layer (#2266).</summary>
+    /// <param name="band">The band his remaining health lies in, whose key ends the shade's name.</param>
     public static PictureShade Health(DraygonHealthBand band) => new($"draygon-health-{Ensure.NotNull(band).Key}", 0);
 }

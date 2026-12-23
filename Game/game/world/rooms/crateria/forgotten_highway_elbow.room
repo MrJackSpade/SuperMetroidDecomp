@@ -18,35 +18,42 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/forgotten_highway_elbow_in_upper_crateria.json"
   },
-  "ToCrabMaze": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/crab_maze.room",
-   "leads_to_exit": "ToForgottenHighwayElbow",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToCrabMaze"
   },
-  "ToForgottenHighwayElevator": {
-   "kind": "door",
+  "Doorway2": {
+   "definition": "objects/doorway_up.json",
+   "at": [96, 208]
+  },
+  "DoorToForgottenHighwayElevator": {
+   "kind": "standard_door",
    "at": [96, 240],
-   "travel": "down",
-   "samus_step": 1.75,
-   "size": [64, 16],
+   "facing": "up",
+   "way_out": "ToForgottenHighwayElevator",
    "leads_to_room": "rooms/crateria/forgotten_highway_elevator.room",
    "leads_to_exit": "ToForgottenHighwayElbow",
-   "arrival_offset": [32, -24]
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "remembered_as": "forgotten_highway_elbow_yellow_door_facing_up"
+    }
+   }
   },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_up.json",
-   "at": [96, 208],
-   "remembered": "plain",
-   "closes_behind_entry": "ToForgottenHighwayElevator",
-   "remembered_as": "forgotten_highway_elbow_yellow_door_facing_up"
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToCrabMaze"
+  "DoorToCrabMaze": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToCrabMaze",
+   "leads_to_room": "rooms/crateria/crab_maze.room",
+   "leads_to_exit": "ToForgottenHighwayElbow",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

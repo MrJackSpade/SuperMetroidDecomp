@@ -1,0 +1,12 @@
+// The body of a sliver of Mother Brain's glass: pale and seen through, lit by the room, lying where it lands until it
+// goes out.
+{
+  "palette": [[0.86, 0.97, 1.0, 0.8], [0.66, 0.88, 0.96, 0.65], [0.5, 0.74, 0.86, 0.55]],
+  "cooling": 140,
+  "step": 40,
+  "size": 1,
+  "depth": "in_front_of_things",
+  "gravity": 0.14,
+  "drag": 0.99,
+  "strike": "rest"
+}

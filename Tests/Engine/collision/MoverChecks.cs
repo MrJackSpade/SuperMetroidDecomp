@@ -6,6 +6,7 @@ namespace Engine.Tests.Collision;
 /// <summary>Checks of moving a body through terrain and solids: walls, floors, slopes, fractions and being carried.</summary>
 public sealed class MoverChecks
 {
+    /// <summary>A move of two and a half pixels along a floor takes the body exactly that far, and neither up nor down.</summary>
     [Check]
     public void ABodyWalksAcrossOpenFloorKeepingItsFraction()
     {
@@ -20,6 +21,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(32), owner.Position.Y);
     }
 
+    /// <summary>A move into a wall ends with the body's side at the wall's face, says terrain stopped it, and gives how far it got.</summary>
     [Check]
     public void AWallStopsABodyFlushAgainstIt()
     {
@@ -35,6 +37,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(20), result.Moved);
     }
 
+    /// <summary>A move left into a wall ends with the body's left side at the wall's right face.</summary>
     [Check]
     public void ABodyMovingLeftIsStoppedTheSameWay()
     {
@@ -45,6 +48,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(20), owner.Position.X);
     }
 
+    /// <summary>A body in the air is not on the ground; moved down past the floor it stops with its feet on it, and then is.</summary>
     [Check]
     public void AFallingBodyLandsOnTheFloor()
     {
@@ -59,6 +63,7 @@ public sealed class MoverChecks
         Expect.True(room.Mover.IsOnGround(body, MoveOptions.Plain));
     }
 
+    /// <summary>A body moved up past a ceiling stops with its head at the ceiling's underside.</summary>
     [Check]
     public void ARisingBodyIsStoppedByTheCeiling()
     {
@@ -70,6 +75,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(32), owner.Position.Y);
     }
 
+    /// <summary>A move across into a slope that rises goes its whole way and takes the body up with it, on the ground still.</summary>
     [Check]
     public void ABodyWalkingIntoASlopeClimbsIt()
     {
@@ -84,6 +90,7 @@ public sealed class MoverChecks
         Expect.True(room.Mover.IsOnGround(body, MoveOptions.Plain));
     }
 
+    /// <summary>The same move, told to take slopes for walls, is stopped and takes the body no higher.</summary>
     [Check]
     public void ASlopeTreatedAsAWallStopsTheBody()
     {
@@ -94,6 +101,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(32), owner.Position.Y);
     }
 
+    /// <summary>A move told to ignore slopes goes through one, neither stopped nor lifted.</summary>
     [Check]
     public void AnIgnoredSlopeIsNotThere()
     {
@@ -104,6 +112,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(32), owner.Position.Y);
     }
 
+    /// <summary>A move off a tile's top on to a slope that falls away, told to follow the ground down, takes the body down it, on the ground.</summary>
     [Check]
     public void ABodyWalkingDownASlopeStaysOnTheGroundWhenAskedTo()
     {
@@ -117,6 +126,7 @@ public sealed class MoverChecks
         Expect.True(room.Mover.IsOnGround(body, MoveOptions.Plain));
     }
 
+    /// <summary>The same move, not told to, leaves the body as high as it was, over the slope and off the ground.</summary>
     [Check]
     public void WithoutFollowingTheGroundABodyWalksOffIntoTheAir()
     {
@@ -127,6 +137,7 @@ public sealed class MoverChecks
         Expect.False(room.Mover.IsOnGround(body, MoveOptions.Plain));
     }
 
+    /// <summary>A move past the room's right edge, where no tile is, stops the body against the edge.</summary>
     [Check]
     public void TheRoomsEdgesAreSolid()
     {
@@ -137,6 +148,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(124), owner.Position.X);
     }
 
+    /// <summary>A move into something's solid collider stops flush against it, and says that collider stopped it and not terrain.</summary>
     [Check]
     public void ASolidStopsABodyAndIsReportedAsWhatStoppedIt()
     {
@@ -152,6 +164,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(56), owner.Position.X);
     }
 
+    /// <summary>A move goes its whole way through a solid that is disabled.</summary>
     [Check]
     public void ADisabledSolidStopsNothing()
     {
@@ -163,6 +176,7 @@ public sealed class MoverChecks
         Expect.Equal(Pixels.FromWhole(80), owner.Position.X);
     }
 
+    /// <summary>A body moved down on to a solid in the air stops on its top and is on the ground there.</summary>
     [Check]
     public void ABodyCanStandOnASolid()
     {

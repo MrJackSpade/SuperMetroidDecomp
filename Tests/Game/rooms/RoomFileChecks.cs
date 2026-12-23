@@ -45,7 +45,7 @@ public sealed class RoomFileChecks
 
         static string Written(RoomOutline outline) => string.Join("\n",
             [$"{outline.Scene} {outline.Place.Written} {string.Join(" ", outline.MapCells)} {outline.MapCellSize} {string.Join(" ", outline.EntryPoints)}",
-                .. outline.Exits.Select(exit => $"{exit} {string.Join(" ", ((AuthoredDoor)exit).Caps)}"), .. outline.Items.Select(item => $"{item with { At = "" }}")]);
+                .. outline.Exits.Select(exit => $"{exit with { WrittenAt = null }} {string.Join(" ", ((AuthoredDoor)exit).Caps)}"), .. outline.Items.Select(item => $"{item with { At = "" }}")]);
     }
 
     /// <summary>
@@ -64,14 +64,14 @@ public sealed class RoomFileChecks
             {
                 Godot.Node2D enemy = room.GetChildren().OfType<Engine.Actors.Enemy>().First();
                 enemy.Position += new Godot.Vector2(32, 0);
-                room.GetChildren().OfType<RoomExit>().First().LeadsToRoom = added;
-                room.GetChildren().OfType<RoomExit>().First().LeadsToExit = "Back";
+                Game.Rooms.RoomDoor door = room.GetChildren().OfType<Game.Rooms.RoomDoor>().First();
+                (door.LeadsToRoom, door.LeadsToExit) = (added, "Back");
                 room.RemoveChild(room.GetChildren().OfType<Engine.Actors.Enemy>().Last());
             });
             Edit("rooms/brinstar/first_missile.room", added, room =>
             {
-                RoomExit door = room.GetChildren().OfType<RoomExit>().First();
-                (door.Name, door.LeadsToRoom) = ("Back", corridor);
+                Game.Rooms.RoomDoor door = room.GetChildren().OfType<Game.Rooms.RoomDoor>().First();
+                (door.WayOut, door.LeadsToRoom) = ("Back", corridor);
                 door.LeadsToExit = "ToBigPink";
                 foreach (Godot.Node item in room.GetChildren().OfType<Engine.World.Objects.Item>().ToArray())
                     room.RemoveChild(item);

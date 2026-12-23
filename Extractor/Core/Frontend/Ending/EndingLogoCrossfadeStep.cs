@@ -7,6 +7,7 @@ namespace SuperMetroid.Core.Frontend.Ending;
 public readonly partial record struct EndingLogoCrossfadeStep
 {
     /// <summary>The step at <paramref name="step"/> of the crossfade.</summary>
+    /// <param name="step">From 0, below <see cref="EndingLogoDefinitions.CrossfadeSteps"/>; not checked here.</param>
     private EndingLogoCrossfadeStep(int step) => Step = step;
 
     /// <summary>The step's place in the crossfade, from zero: the step of its extracted shade.</summary>

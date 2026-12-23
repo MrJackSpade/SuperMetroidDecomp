@@ -1,5 +1,6 @@
 using Engine.Collision;
 using Engine.Content;
+using Engine.Actors;
 using Engine.Shared;
 using Engine.World.Objects;
 using Game.Data;
@@ -36,17 +37,29 @@ public partial class EscapeEtecoon : Creature
     [Export]
     public int LowTideSurface { get; set; } = 206;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>Running back and forth between the walls of its cell.</summary>
         Running,
+
+        /// <summary>Standing by the wall, until the way out is open.</summary>
         Waiting,
+
+        /// <summary>Showing its thanks where it stands.</summary>
         Grateful,
+
+        /// <summary>Running out to the right, through anything, until it is past the room's edge.</summary>
         Escaping,
     }
 
+    /// <summary>What it is doing now.</summary>
     private Doing _doing;
+
+    /// <summary>Whether the one that waits has begun to show its thanks, which it does once.</summary>
     private bool _thanked;
 
+    /// <summary>Whether Samus has opened the way out for the animals, in this visit or before it.</summary>
     private bool HaveEscaped => Room.Session.Progress.Has(StoryEvents.AnimalsEscaped);
 
     /// <inheritdoc/>
@@ -68,7 +81,7 @@ public partial class EscapeEtecoon : Creature
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "low_tide_run":
@@ -76,7 +89,7 @@ public partial class EscapeEtecoon : Creature
                     Play(parts[1] == "left" ? "running_left_high_tide" : "running_right_high_tide", restart: true);
                 break;
             case "move":
-                Position += PixelOffset.FromWhole(int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture), 0);
+                Position += PixelOffset.FromWhole(parts.Whole(1), 0);
                 break;
             case "gratitude":
                 _doing = Doing.Grateful;
@@ -95,7 +108,7 @@ public partial class EscapeEtecoon : Creature
         switch (_doing)
         {
             case Doing.Running:
-                if (MoveAcrossBy(Pixels.FromNumber(Facing == Facing.Right ? RunSpeed : -RunSpeed)))
+                if (MoveAcrossBy(Pixels.FromNumber(Facing == Facing.Right ? RunSpeed : -RunSpeed)).Blocked)
                 {
                     // At each wall it turns; once the way is open, its next run is its way out.
                     Facing = Facing.Opposite();

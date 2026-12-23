@@ -16,6 +16,7 @@ public static partial class PictureParts
     private const string InFrontMark = "^front";
 
     /// <summary>The written name of the in-front part of the picture named <paramref name="name"/>.</summary>
+    /// <param name="name">The picture's own name, which its part behind the actors has unmarked.</param>
     /// <exception cref="ArgumentException">The name is empty.</exception>
     public static string InFront(string name)
     {

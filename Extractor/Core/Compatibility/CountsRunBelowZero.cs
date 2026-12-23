@@ -28,6 +28,7 @@ public static partial class CountsRunBelowZero
     public const int MinimumValue = -MaximumValue - 1;
 
     /// <summary>A count, rejected when it is outside the range a count holds.</summary>
+    /// <param name="count">Energy, reserves, ammunition or one of their maxima, returned when it is within the range.</param>
     /// <exception cref="InvalidOperationException"><paramref name="count"/> is outside <c>[<see cref="MinimumValue"/>, <see cref="MaximumValue"/>]</c>.</exception>
     public static int Require(int count) => count is >= MinimumValue and <= MaximumValue
         ? count
@@ -38,6 +39,7 @@ public static partial class CountsRunBelowZero
     /// game has drained below zero, the wrapping count it stands for, as far below the wrapping counter's top plus one as
     /// the count is below zero, so a count of -1 shows the digits of 65535.
     /// </summary>
+    /// <param name="count">The ammunition held, which may be below zero.</param>
     /// <exception cref="InvalidOperationException"><paramref name="count"/> is outside the range a count holds.</exception>
     public static int HudShown(int count) => Require(count) < 0 ? WrappingCounter.SubtractCount(0, -count) : count;
 }

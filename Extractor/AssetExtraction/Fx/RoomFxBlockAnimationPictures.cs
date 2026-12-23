@@ -24,12 +24,16 @@ internal static partial class RoomFxBlockAnimationPictures
     internal static IReadOnlyList<TourianStatueBlockPicture> TourianStatuePictures { get; } = StatuePictureOrder;
 
     /// <summary>The windows of <paramref name="statue"/> in the shared strip.</summary>
+    /// <param name="statue">Phantoon's, Ridley's, Kraid's or Draygon's statue.</param>
     /// <exception cref="InvalidDataException"><paramref name="statue"/> is not one statue.</exception>
     internal static TourianStatueTileWindow TourianStatueWindow(TourianStatue statue) =>
         TourianStatueTileStripDefinitions.Windows.TryGetValue(statue, out TourianStatueTileWindow window)
             ? window : throw new InvalidDataException($"Unknown Tourian statue {statue}.");
 
     /// <summary>The strip character <paramref name="picture"/> of <paramref name="statue"/> starts at.</summary>
+    /// <param name="statue">The statue whose window of the strip the picture lies in.</param>
+    /// <param name="picture">The look of its eyes, or its released form.</param>
+    /// <returns>The character's place in the strip, from 0.</returns>
     /// <exception cref="InvalidDataException"><paramref name="statue"/> is not a statue, or the picture is undefined.</exception>
     internal static int TourianStatueFirstTile(TourianStatue statue, TourianStatueBlockPicture picture)
     {
@@ -45,14 +49,20 @@ internal static partial class RoomFxBlockAnimationPictures
     }
 
     /// <summary>The bytes of characters one picture of <paramref name="statue"/> holds.</summary>
+    /// <param name="statue">The statue; all its pictures are one size, which others need not share.</param>
     /// <exception cref="InvalidDataException"><paramref name="statue"/> is not one statue.</exception>
     internal static int TourianStatuePictureByteCount(TourianStatue statue) =>
         TourianStatueWindow(statue).Tiles * TourianStatueTileStripDefinitions.CharacterByteCount;
 
     /// <summary>The pictures of one import's room-FX atlas.</summary>
+    /// <param name="atlas">The strip of characters the import read.</param>
     extension(RoomFxBlockAnimationAtlas atlas)
     {
         /// <summary>Returns the characters of one complete picture, rejecting altered picture geometry.</summary>
+        /// <param name="image">The animation and which of its pictures.</param>
+        /// <param name="byteCount">The bytes the caller takes the picture to hold.</param>
+        /// <param name="data">The picture's characters, a view of the strip; empty when the strip does not hold it.</param>
+        /// <returns>Whether the strip holds the picture.</returns>
         /// <exception cref="InvalidDataException"><paramref name="byteCount"/> is not the picture's size.</exception>
         internal bool TryResolve(AnimatedTileImage image, int byteCount, out ReadOnlyMemory<byte> data)
         {
@@ -74,6 +84,8 @@ internal static partial class RoomFxBlockAnimationPictures
         }
 
         /// <summary>Returns the characters of <paramref name="picture"/> of <paramref name="statue"/>, a window of the shared statue strip.</summary>
+        /// <param name="statue">The boss's statue the characters picture.</param>
+        /// <param name="picture">The look of its eyes, or its released form.</param>
         /// <exception cref="InvalidDataException"><paramref name="statue"/> is not one statue.</exception>
         internal ReadOnlyMemory<byte> TourianStatuePicture(TourianStatue statue, TourianStatueBlockPicture picture)
         {

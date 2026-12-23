@@ -50,5 +50,6 @@ internal static partial class MapStaticPalettesExtractor
         return new(Colours(pause), Colours(file), world);
     }
     /// <summary>All of a CGRAM image's colours.</summary>
+    /// <param name="palette">The colour memory as the screen's loads leave it.</param>
     private static RgbColor[] Colours(SnesCgram palette) => [.. new CgramPalettes(palette).Image];
 }

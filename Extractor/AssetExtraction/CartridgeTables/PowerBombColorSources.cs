@@ -6,6 +6,7 @@ namespace SuperMetroid.AssetExtraction.CartridgeTables;
 internal static partial class PowerBombColorSources
 {
     /// <summary>The bank-$88 address <paramref name="sequence"/>'s colours start at.</summary>
+    /// <param name="sequence">The glow before the explosion, or the explosion's.</param>
     internal static int Start(PowerBombGlowSequence sequence) => sequence switch
     {
         PowerBombGlowSequence.PreExplosion => SamusSourceDefinitions.PowerBombPreExplosionColors.Value,

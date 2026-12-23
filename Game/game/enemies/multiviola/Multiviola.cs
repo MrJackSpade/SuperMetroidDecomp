@@ -22,6 +22,7 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Multiviola : Enemy
 {
+    /// <summary>A half and a quarter of a turn, in 256ths of a turn.</summary>
     private const int HalfTurn = 128, QuarterTurn = 64;
 
     /// <summary>The way it sets off, in 256ths of a turn from straight left, turning toward down.</summary>
@@ -31,16 +32,6 @@ public partial class Multiviola : Enemy
     /// <summary>How far it travels each update, in pixels.</summary>
     [Export]
     public int Speed { get; set; } = 1;
-
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
 
     private int _heading;
 
@@ -69,9 +60,11 @@ public partial class Multiviola : Enemy
     }
 
     /// <summary>The heading as far into the given quarter of the turn as it is into its own.</summary>
+    /// <param name="quarter">The quarter, 0 to 3, counted as the heading is: from left toward down.</param>
     private int InQuarter(int quarter) => quarter * QuarterTurn + _heading % QuarterTurn;
 
     /// <summary>Its speed along the axis whose angle is given: right or down in the turn's second half, left or up in its first.</summary>
+    /// <param name="axisAngle">Its heading and a quarter turn for the speed across, or and a half turn for the speed down.</param>
     private Pixels AlongAxis(int axisAngle)
     {
         int wrapped = Turns.Wrap(axisAngle);

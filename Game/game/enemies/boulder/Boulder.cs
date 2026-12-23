@@ -41,23 +41,50 @@ public partial class Boulder : Enemy
     [Export]
     public bool BreaksOnLanding { get; set; }
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It hangs, or stands where it will roll from, until Samus passes.</summary>
         Waiting,
+
+        /// <summary>It drops through everything to where it was placed.</summary>
         FirstDrop,
+
+        /// <summary>It rises from a landing, slowing.</summary>
         Rebounding,
+
+        /// <summary>It falls from the top of a rebound until it meets the ground.</summary>
         Falling,
+
+        /// <summary>It rolls along the ground until it breaks against a wall.</summary>
         Rolling,
     }
 
+    /// <summary>The mark of the speed curve each later rebound starts at, one for each landing; the last landing sets it rolling instead.</summary>
     private readonly List<int> _reboundMarks = [];
+
+    /// <summary>The speed curve its data names; null until it is in a room.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>How far down the room it was placed, in pixels, which is where its first drop ends.</summary>
     private int _restsAt;
+
+    /// <summary>How far down the room it was on the update before, as it rolls: the ground runs level where that has not changed.</summary>
     private Pixels _lastY;
+
+    /// <summary>Where on the speed curve its rise or fall is, in the curve's parts of a mark.</summary>
     private int _bouncePlace;
+
+    /// <summary>Where on the speed curve its way across is, in the curve's parts of a mark.</summary>
     private int _travelPlace;
+
+    /// <summary>How many times it has landed from a rebound.</summary>
     private int _landings;
+
+    /// <summary>How much further down than its own speed it presses as it rolls, in pixels; none once the ground has run level.</summary>
     private int _reach;
 
     /// <inheritdoc/>
@@ -78,7 +105,7 @@ public partial class Boulder : Enemy
         // One that rolls from the start still begins a pixel above where it is placed.
         Position -= PixelOffset.FromWhole(0, DropHeight > 0 ? DropHeight : 1);
         _reach = Values.GroundReach;
-        Play(Rolls == Facing.Right ? "right" : "left");
+        Play(Rolls.Word());
     }
 
     /// <inheritdoc/>
@@ -92,6 +119,8 @@ public partial class Boulder : Enemy
                 int below = Target.Y.Whole - Position.Y.Whole;
                 if (below < 0 || below >= TriggerHeight)
                     return;
+                // Its own and not the engine's questions: Samus level with it counts as below, and to its left
+                // exactly the reach off still counts.
                 int across = Target.X.Whole - Position.X.Whole;
                 bool ahead = Rolls == Facing.Left ? across < 0 && -across <= TriggerReach : across >= 0 && across < TriggerReach;
                 if (ahead)
@@ -127,7 +156,7 @@ public partial class Boulder : Enemy
                 return;
 
             case Doing.Falling:
-                if (Room.Mover.MoveDown(MovingBody(), curve.SpeedAt(_bouncePlace), Moves).Blocked)
+                if (MoveDownBy(curve.SpeedAt(_bouncePlace)).Blocked)
                 {
                     Sound(Values.ImpactSound);
                     if (BreaksOnLanding)
@@ -156,9 +185,9 @@ public partial class Boulder : Enemy
 
             case Doing.Rolling:
                 // It presses down to stay on the ground, reaching a little further until the ground runs level.
-                Room.Mover.MoveDown(MovingBody(), curve.SpeedAt(_travelPlace) + Pixels.FromWhole(_reach), Moves);
+                MoveDownBy(curve.SpeedAt(_travelPlace) + Pixels.FromWhole(_reach));
                 Position -= PixelOffset.FromWhole(0, _reach);
-                if (Room.Mover.MoveAcross(MovingBody(), Rolls.Toward(curve.SpeedAt(_travelPlace)), MovesAcross).Blocked)
+                if (MoveAcrossBy(Rolls.Toward(curve.SpeedAt(_travelPlace))).Blocked)
                 {
                     Sound(Values.ImpactSound);
                     Break();
@@ -175,19 +204,6 @@ public partial class Boulder : Enemy
                 throw new InvalidOperationException($"Undefined Boulder stage {_doing}.");
         }
     }
-
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Boulder \"{Name}\" has no body collider.");
 
     /// <summary>
     /// Breaks the boulder up: it is gone, leaving its dust, one of the enemies' shots on the cartridge, which holds one

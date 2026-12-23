@@ -16,6 +16,7 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class EnemyOverreadDecoding
 {
     /// <summary>Every enemy over-read, as the enemy over-read services.</summary>
+    /// <param name="cartridge">The player's cartridge.</param>
     /// <exception cref="InvalidDataException">A read gives different answers for situations the game cannot tell apart.</exception>
     internal static EnemyOverreadServices Decode(ICartridgeSource cartridge)
     {
@@ -31,6 +32,8 @@ internal static partial class EnemyOverreadDecoding
     /// a step being the fastest linear speed's whole pixels plus one carried from the fraction; every such rise must give
     /// the place's one answer.
     /// </summary>
+    /// <param name="cartridge">The player's cartridge.</param>
+    /// <returns>The answer for each enemy place, from 0.</returns>
     /// <exception cref="InvalidDataException">A place's word gives different answers for rises an arm can reach full height with.</exception>
     private static bool[] MagdolliteApexGrowthByPlace(ICartridgeSource cartridge)
     {
@@ -57,6 +60,7 @@ internal static partial class EnemyOverreadDecoding
     /// The drift of the falling spark's launch selection past its authored records: the whole and fractional words the
     /// selection's record offset reads after the last record.
     /// </summary>
+    /// <param name="cartridge">The player's cartridge.</param>
     private static SignedSixteenSixteen UnauthoredSparkLaunch(ICartridgeSource cartridge)
     {
         int record = FallingSparkLaunchTable + FallingSparkAuthoredLaunches * FallingSparkLaunchBytes;

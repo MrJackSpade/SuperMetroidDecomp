@@ -22,6 +22,7 @@ internal static partial class SamusProjectileDirectionDefinitions
         UpFacingLeft: new(Horizontal: null, VerticalDirection.Up));
 
     /// <summary>The way a shot fired in <paramref name="direction"/> moves.</summary>
+    /// <param name="direction">One of the ten firing directions.</param>
     /// <exception cref="ArgumentOutOfRangeException">The direction is undefined.</exception>
     internal static SamusProjectileDirectionAxes Axes(SamusProjectileDirection direction) => AxesByDirection.For(direction);
 }

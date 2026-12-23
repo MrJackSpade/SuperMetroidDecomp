@@ -62,10 +62,19 @@ public partial class Owtch : Enemy
     [Export]
     public int TravelDistance { get; set; } = 32;
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left of its stay under the sand.</summary>
     private Countdown _underground;
+
+    /// <summary>The updates left of its burrowing down or coming up, a pixel each.</summary>
     private Countdown _burrow;
+
+    /// <summary>Where across the room its walk left ends, in pixels.</summary>
     private int _leftEnd;
+
+    /// <summary>Where across the room its walk right ends, in pixels.</summary>
     private int _rightEnd;
 
     /// <inheritdoc/>
@@ -94,24 +103,17 @@ public partial class Owtch : Enemy
             _doing = Doing.MovingLeft;
         else if (cue == "move:right")
             _doing = Doing.MovingRight;
+        else
+            base.OnCue(cue);
     }
 
     /// <summary>
     /// While it does anything but walk left or turn at the left end of its walk, its shell takes in a beam, a missile,
     /// a super missile or a bomb with no harm and nothing shown, though a plasma beam flies on through it. A power bomb
-    /// or Samus's body meets no shell, and is answered as its reactions say whatever it is doing.
+    /// or Samus's body meets no shell, and is answered as its reactions say whatever it is doing. The shell is the
+    /// answer of that name in its data.
     /// </summary>
-    protected override Reaction ReactionTo(Hit hit, Collider part)
-    {
-        Reaction reaction = base.ReactionTo(hit, part);
-        if (_doing is Doing.MovingLeft or Doing.TurningAtLeftEnd)
-            return reaction;
-        if (hit.Carries(new HitKind(HitKinds.Bomb)))
-            return reaction with { Swallows = true };
-        if (!hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]))
-            return reaction;
-        return hit.Carries(new HitKind(HitKinds.Plasma)) ? reaction with { Passes = true } : reaction with { Swallows = true };
-    }
+    protected override string ShieldedAs => _doing is Doing.MovingLeft or Doing.TurningAtLeftEnd ? "" : "shell";
 
     /// <inheritdoc/>
     protected override void Behave()

@@ -31,6 +31,9 @@ public static partial class NoobTubeDebrisDefinitions
     public static SignedEightEight CrackFallVelocity { get; } = SignedEightEight.FromPixelFraction(3, 4);
 
     /// <summary>Shard <paramref name="shard"/>, <paramref name="fromCrack"/> from the crack, flying off at <paramref name="velocity"/>.</summary>
+    /// <param name="fromCrack">Where it starts, in pixels right and down of the crack.</param>
+    /// <param name="velocity">Its starting speed, in pixels an update.</param>
+    /// <param name="shard">Which of the glass pieces it is, which chooses the picture it flies as.</param>
     private static NoobTubePiece Shard(Offset16<RoomPixels> fromCrack, PixelVelocity<RoomPixels> velocity, NoobTubeShard shard) =>
         new(NoobTubeProjectileDefinition.Shard, CrackOffset + fromCrack, velocity, new NoobTubePieceStart.ShardFlight(shard));
 }

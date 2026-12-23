@@ -19,19 +19,8 @@ public partial class Samus
     /// </summary>
     private const int TwoGoGrowth = 8, BlockSize = 16;
 
-    /// <summary>
-    /// A taller form is fitted as the cartridge resolves a larger pose. The body she has feels for the growth above
-    /// and below: first for something solid, then, apart, for the room's blocks. With nothing either way she grows
-    /// about her middle. Stopped one way, she is moved the other by what the growth lacks, if there is room for
-    /// that; if not she stays as she is. Stopped both ways she is put in the crouch, lifted so its feet are where
-    /// hers were when she was shorter than it, unless she is shorter than an upright body, when she stays as she is.
-    /// The tries leave their mark as her moves do: what part of a pixel she is at up and down is what the last try
-    /// stopped by a block, or lying against something solid, left. A form no taller than her body is placed as any
-    /// player's is. Feeling upward, sloped ground that holds things by their middle is no part of the room: the
-    /// cartridge's feeling for a change of pose takes every sloped block for a floor's whichever way it feels, so a
-    /// sloped ceiling over her head does not stop it, and she grows into it where she is.
-    /// </summary>
     /// <summary>The middle of the block step a change of <paramref name="distance"/> whole pixels ends in: where its first go is tried to.</summary>
+    /// <param name="distance">How far the body changes, in whole pixels; less than nothing for up.</param>
     private static int MiddleOfBlockStep(int distance) =>
         distance - (((distance % BlockSize) + BlockSize) % BlockSize) + (BlockSize / 2);
 
@@ -42,6 +31,7 @@ public partial class Samus
     /// into a floor one block thick stays in it, where a single try the whole way would find the room clear beneath
     /// and drop her through; and a crouch taken up with her feet in sloped ground drops only to its surface.
     /// </summary>
+    /// <param name="drop">How far her middle drops for her feet to stay where they are, in whole pixels.</param>
     protected internal override void DropIntoSmallerForm(int drop)
     {
         MoveOptions blocks = BodyMoves with { StoppedBySolids = false };
@@ -58,6 +48,21 @@ public partial class Samus
         MoveBodyDown(Pixels.FromWhole(drop), blocks);
     }
 
+    /// <summary>
+    /// Fits a taller form as the cartridge resolves a larger pose. The body she has feels for the growth above and below:
+    /// first for something solid, then, apart, for the room's blocks. With nothing either way she grows about her middle.
+    /// Stopped one way, she is moved the other by what the growth lacks, if there is room for that; if not she stays as
+    /// she is. Stopped both ways she is put in the crouch, lifted so its feet are where hers were when she was shorter
+    /// than it, unless she is shorter than an upright body, when she stays as she is. The tries leave their mark as her
+    /// moves do: what part of a pixel she is at up and down is what the last try stopped by a block, or lying against
+    /// something solid, left. A form no taller than her body is placed as any player's is. Feeling upward, sloped ground
+    /// that holds things by their middle is no part of the room: the cartridge's feeling for a change of pose takes every
+    /// sloped block for a floor's whichever way it feels, so a sloped ceiling over her head does not stop it, and she
+    /// grows into it where she is.
+    /// </summary>
+    /// <param name="form">The name of the form asked for; one no taller than her body is fitted as any player's is.</param>
+    /// <param name="aroundMiddle">Whether a form no taller is taken about her middle, and not with her feet kept where they are.</param>
+    /// <returns>The form she can take and where it leaves her, or that she takes none.</returns>
     protected override FormFit FitForm(string form, bool aroundMiddle)
     {
         int now = Body.Rect.Height / 2;

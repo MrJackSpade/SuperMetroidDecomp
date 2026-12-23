@@ -55,6 +55,8 @@ public sealed partial class LayeredScene : DisplayScene
     }
 
     /// <summary>Whether <paramref name="layer"/> is one of <paramref name="layers"/>, as the same instance.</summary>
+    /// <param name="layers">The scene's layers.</param>
+    /// <param name="layer">The sprite layer looked for; an equal one that is another instance does not count.</param>
     private static bool Holds(ReadOnlySpan<DisplayLayer> layers, SpritesLayer layer)
     {
         foreach (DisplayLayer shown in layers)
@@ -66,6 +68,8 @@ public sealed partial class LayeredScene : DisplayScene
     }
 
     /// <summary>The paint's draws, then each sprite layer's, from the frontmost sprite layer back.</summary>
+    /// <param name="paint">The frame's paint, whose own draws come first.</param>
+    /// <param name="layers">The scene's layers from back to front; those that are no sprites are passed over.</param>
     private static ImmutableArray<ImageSpriteDraw> AllSpriteDraws(FramePaint paint, DisplayLayer[] layers)
     {
         var draws = ImmutableArray.CreateBuilder<ImageSpriteDraw>();

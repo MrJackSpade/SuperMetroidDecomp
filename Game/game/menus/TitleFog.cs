@@ -37,6 +37,12 @@ public static class TitleFog
     /// as it warms, a share of its whole lift, apart from how it parts and spreads: at 0 it keeps to the floor. Each puff
     /// takes its own share of it, some lifting early and some late, so that as it grows the cold does not lift as one.
     /// </summary>
+    /// <param name="since">Less than nothing before the vent.</param>
+    /// <param name="stops">Puffs that have left the rim by then go on until they are gone.</param>
+    /// <param name="at">Filled from its beginning, no further than there are puffs; the rest is left as it was.</param>
+    /// <param name="thick">Filled beside it, a puff's thickness in its middle.</param>
+    /// <param name="stir">1 for all of its movement.</param>
+    /// <param name="lift">From 0 to 1.</param>
     public static int Puffs(double since, double stops, Span<Vector4> at, Span<float> thick, double stir = 1, double lift = 1)
     {
         if (since < 0)
@@ -85,6 +91,9 @@ public static class TitleFog
     /// How much a puff that left the rim <paramref name="left"/> seconds after the vent carries, the capsule pouring until
     /// <paramref name="stops"/>: the vent's short burst, then a thin trickle thickening slowly, tapering off before it stops.
     /// </summary>
+    /// <param name="left">When it left, counted from the vent.</param>
+    /// <param name="stops">When the pouring stops, counted from the vent, which it tapers toward for two and a half seconds.</param>
+    /// <returns>A share of a full puff, from 0 to 1.</returns>
     internal static double Strength(double left, double stops)
     {
         double vent = 0.8 * Math.Exp(-Math.Pow((left - 0.3) / 0.4, 2));
@@ -92,11 +101,19 @@ public static class TitleFog
         return Math.Max(vent, pour) * (1 - Smooth(Part(left, stops - 2.5, 2.5)));
     }
 
+    /// <summary>How much of a span of time has passed, from 0 before it to 1 after it.</summary>
+    /// <param name="t">The moment asked about, in seconds.</param>
+    /// <param name="from">When the span begins, on the same clock.</param>
+    /// <param name="lasting">How long it is.</param>
     private static double Part(double t, double from, double lasting) => Math.Clamp((t - from) / lasting, 0, 1);
 
+    /// <summary>How far a change has come that is slow at both its ends.</summary>
+    /// <param name="x">How much of its time has passed, from 0 to 1.</param>
     private static double Smooth(double x) => x * x * (3 - 2 * x);
 
     /// <summary>A number from 0 to 1 that stands for puff <paramref name="i"/>'s <paramref name="k"/>th chance.</summary>
+    /// <param name="i">Which puff, counted from the first to leave the rim.</param>
+    /// <param name="k">Which of what is left to chance of it, each a number of its own, the same every time.</param>
     private static double Hash(long i, int k)
     {
         ulong h = (ulong)i * 0x9E3779B97F4A7C15UL ^ (ulong)k * 0xC2B2AE3D27D4EB4FUL;

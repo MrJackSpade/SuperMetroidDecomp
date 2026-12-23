@@ -5,6 +5,7 @@ namespace Engine.Tests.Shared;
 /// <summary>Checks of exact distances: their whole and fractional parts and their arithmetic.</summary>
 public sealed class PixelsChecks
 {
+    /// <summary>Twelve whole pixels are twelve and a fraction of 0.</summary>
     [Check]
     public void WholePixelsHaveNoFraction()
     {
@@ -13,6 +14,7 @@ public sealed class PixelsChecks
         Expect.Equal(0, distance.Fraction);
     }
 
+    /// <summary>A quarter of a pixel under 0 is a whole of -1 and a fraction of three quarters, and is negative.</summary>
     [Check]
     public void ANegativeDistanceKeepsANonNegativeFraction()
     {
@@ -23,6 +25,7 @@ public sealed class PixelsChecks
         Expect.True(minusQuarter.IsNegative);
     }
 
+    /// <summary>Two halves added to three pixels are four exactly.</summary>
     [Check]
     public void FractionsCarryIntoTheWholePixel()
     {
@@ -31,6 +34,7 @@ public sealed class PixelsChecks
         Expect.Equal(Pixels.FromWhole(4), sum);
     }
 
+    /// <summary>A distance under 0 with another added and taken off, both with fractions, is what it was, with nothing lost.</summary>
     [Check]
     public void AddingAndSubtractingTheSameDistanceReturnsToTheStart()
     {
@@ -39,6 +43,7 @@ public sealed class PixelsChecks
         Expect.Equal(start, start + step - step);
     }
 
+    /// <summary>A new whole leaves the fraction as it was, and a new fraction the whole.</summary>
     [Check]
     public void TheWholeAndTheFractionCanEachBeReplacedAlone()
     {
@@ -47,6 +52,7 @@ public sealed class PixelsChecks
         Expect.Equal(Pixels.FromParts(5, Pixels.FractionsPerPixel - 1), distance.WithFraction(Pixels.FractionsPerPixel - 1));
     }
 
+    /// <summary>A whole of -1 with a fraction is still under 0, a fraction over two pixels is more than two, and the size of a distance under 0 is the distance.</summary>
     [Check]
     public void DistancesCompareByTheirTrueSize()
     {
@@ -55,6 +61,7 @@ public sealed class PixelsChecks
         Expect.Equal(Pixels.FromParts(1, 500), (-Pixels.FromParts(1, 500)).Abs());
     }
 
+    /// <summary>A distance made with a fraction of a whole pixel, or one under 0, throws.</summary>
     [Check]
     public void AFractionOutsideOnePixelIsRefused()
     {

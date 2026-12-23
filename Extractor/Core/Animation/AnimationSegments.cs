@@ -16,6 +16,7 @@ internal sealed partial class AnimationSegments<TSegment, TFrame, TEvent>
     where TEvent : notnull
 {
     /// <summary>Creates the segments of an enum identity; every member of <typeparamref name="TSegment"/> must be present.</summary>
+    /// <param name="segments">Each member's beats in the order they play; copied.</param>
     /// <exception cref="ArgumentException">
     /// <typeparamref name="TSegment"/> is not an enum, so it names no members to require, or a segment is missing.
     /// </exception>
@@ -28,6 +29,8 @@ internal sealed partial class AnimationSegments<TSegment, TFrame, TEvent>
     /// Creates the segments; every one of <paramref name="required"/> must be present, and a held frame must end its
     /// segment, since nothing plays after it.
     /// </summary>
+    /// <param name="segments">Each segment's beats in the order they play; copied.</param>
+    /// <param name="required">The segments the family's animations rely on being there.</param>
     /// <exception cref="ArgumentException">A required segment is missing, or a segment plays on past a held frame.</exception>
     internal AnimationSegments(IReadOnlyDictionary<TSegment, AnimationBeat<TFrame, TEvent>[]> segments, IEnumerable<TSegment> required)
         : base(segments, required)
@@ -42,12 +45,15 @@ internal sealed partial class AnimationSegments<TSegment, TFrame, TEvent>
     private protected override AnimationShown<TSegment, TFrame> Shown(AnimationShown<TSegment, TFrame>.Unpaused outcome) => outcome;
 
     /// <summary>The frames <paramref name="segment"/>'s beats show, in order, for a segment every beat of which shows one.</summary>
-    /// <exception cref="InvalidDataException">A beat of the segment pauses, showing no frame.</exception>
+    /// <param name="segment">The segment read; one that raises an event throws too, as that beat shows no frame.</param>
+    /// <exception cref="InvalidDataException">A beat of the segment shows no frame: it pauses, or raises an event.</exception>
     internal IReadOnlyList<TFrame> FramesShownBy(TSegment segment) =>
         [.. Enumerable.Range(0, Beats(segment).Count).Select(beat => FrameShownAt(segment, beat))];
 
     /// <summary>The frame beat <paramref name="beat"/> of <paramref name="segment"/> shows, a beat that shows one.</summary>
-    /// <exception cref="InvalidDataException">The beat pauses, showing no frame.</exception>
+    /// <param name="segment">The segment the beat is one of.</param>
+    /// <param name="beat">Its number in the segment, from 0; it must be a frame or a held frame.</param>
+    /// <exception cref="InvalidDataException">The beat shows no frame: it pauses, or raises an event.</exception>
     internal TFrame FrameShownAt(TSegment segment, int beat) => Beats(segment)[beat] switch
     {
         AnimationBeat<TFrame, TEvent>.Frame frame => frame.Shown,

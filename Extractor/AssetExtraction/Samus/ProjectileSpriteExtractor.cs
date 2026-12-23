@@ -35,10 +35,13 @@ public static partial class ProjectileSpriteExtractor
     }
 
     /// <summary>The bus address of bank-$93 composition record <paramref name="address"/>.</summary>
+    /// <param name="address">The record's address within bank $93.</param>
     private static SnesAddress Bank(int address) =>
         SnesAddress.FromBusAddress(CartridgeBankWindow.At(SamusSourceDefinitions.ProjectileBank, address));
 
     /// <summary>The bytes of the composition record at <paramref name="address"/>: its part count, then five bytes per part.</summary>
+    /// <param name="bus">The cartridge the record is copied from.</param>
+    /// <param name="address">Where the record starts; one of more parts than a composition may have throws.</param>
     private static byte[] RecordBytes(ISnesAddressSpace bus, SnesAddress address)
     {
         int start = (int)address;
@@ -48,6 +51,9 @@ public static partial class ProjectileSpriteExtractor
     }
 
     /// <summary>Decodes the <paramref name="required"/> compositions, each from the bank-$93 record <paramref name="locations"/> places it at, into named OAM parts.</summary>
+    /// <param name="bus">The cartridge, of which only bank $93 is read.</param>
+    /// <param name="required">The compositions, each once.</param>
+    /// <param name="locations">Each composition's address within bank $93.</param>
     internal static ProjectileSprites Frames(ISnesAddressSpace bus, IReadOnlyList<ProjectileSpriteId> required,
         IReadOnlyDictionary<ProjectileSpriteId, ushort> locations)
     {
@@ -60,6 +66,9 @@ public static partial class ProjectileSpriteExtractor
     /// into named OAM parts, writing each composition once (#1635): two compositions whose records store the same bytes are
     /// one picture.
     /// </summary>
+    /// <param name="bus">The cartridge the records are read from, whose bytes tell two compositions apart.</param>
+    /// <param name="required">The compositions, each once.</param>
+    /// <param name="locations">Where each composition's record starts, in whichever bank.</param>
     /// <exception cref="InvalidDataException">A record exceeds the OAM part limit, or two records store the same bytes.</exception>
     internal static ProjectileSprites Frames(ISnesAddressSpace bus, IReadOnlyList<ProjectileSpriteId> required,
         IReadOnlyDictionary<ProjectileSpriteId, SnesAddress> locations)

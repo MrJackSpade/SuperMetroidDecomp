@@ -30,6 +30,7 @@ internal sealed partial class EndingAnimalEscapeParts : ICinematicSpriteFrames
     /// <inheritdoc/>
     IReadOnlyDictionary<CinematicSpritePose, SpriteComposition> ICinematicSpriteFrames.Frames => frames;
     /// <summary>A pod frame: its one small piece of <paramref name="character"/> in palette seven, in front of the room, centred on the actor.</summary>
+    /// <param name="character">The sprite character it shows.</param>
     private static SpriteComposition Pod(int character) => new(
         [new CompiledSpritePart(SpritePart.Create(Offset16<ScreenPixels>.Of(-SpriteOffset, -SpriteOffset), large: false, character, palette: 7, depth: ActorDepth.InFront),
             InheritPalette: false)]);

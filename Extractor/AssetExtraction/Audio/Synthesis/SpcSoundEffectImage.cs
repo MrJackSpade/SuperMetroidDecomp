@@ -22,6 +22,8 @@ internal sealed partial class SpcSoundEffectImage
     internal sealed partial record Route(AudioSoundEffectMetadata Effect, int Channel, AudioSoundProgramMetadata Program);
 
     /// <summary>Encodes every program in order and resolves every effect channel's program.</summary>
+    /// <param name="programs">Every channel program, each with its own identity.</param>
+    /// <param name="libraries">The three libraries, whose effects name the programs their channels play.</param>
     /// <exception cref="InvalidDataException">Programs repeat a stable ID, a program does not encode into its fixed slot, or an effect names an unknown program.</exception>
     internal SpcSoundEffectImage(
         IReadOnlyList<AudioSoundProgramMetadata> programs,

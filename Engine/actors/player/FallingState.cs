@@ -6,7 +6,7 @@ namespace Engine.Actors;
 /// Falling through the air, having walked off a floor or been let go in the air, until landing. Steering against the
 /// way the player faces turns them in the air.
 /// </summary>
-public sealed class FallingState : PlayerState
+public class FallingState : PlayerState
 {
     /// <inheritdoc/>
     public override bool MayLandStill(Player owner) => (Stance?.Aim ?? owner.Aim) == Aim.Forward;
@@ -16,6 +16,8 @@ public sealed class FallingState : PlayerState
 
     /// <summary>The stance the player last held in this fall, once they have held one, and the one this update's input asks for.</summary>
     private AirStance? _stance;
+
+    /// <summary>The stance this update's input asks for, taken up once the fall has moved.</summary>
     private AirStance _stanceAsked;
 
     /// <summary>Whether this update's input is read with up and down before the way behind (<see cref="PassesOverBehind"/>).</summary>
@@ -27,6 +29,7 @@ public sealed class FallingState : PlayerState
     /// <summary>The stance the player holds in this fall; none before they have held one.</summary>
     public AirStance? Stance => _stance;
 
+    /// <summary>Whether the player walked off a floor into this fall, and so begins it from rest.</summary>
     private readonly bool _offFloor;
 
     /// <summary>A fall.</summary>
@@ -52,11 +55,12 @@ public sealed class FallingState : PlayerState
     {
         // The stance held as the update begins decides how its input is read.
         bool armOutOrAimingDown = owner.Aim == Aim.Down || (owner.Aim == Aim.Forward && Arm == AirArm.Out);
-        _aimsBeforeTurning = armOutOrAimingDown && (owner.Input.IsHeld(GameAction.Up) || owner.Input.IsHeld(GameAction.Down));
+        _aimsBeforeTurning = armOutOrAimingDown && owner.Decides(PlayerDecisions.FallAimsBeforeTurning)
+            && (owner.Input.IsHeld(GameAction.Down) ? !owner.TurnsFallingWithDownHeld : owner.Input.IsHeld(GameAction.Up));
 
         // Aiming straight down, the command to roll up (a scheme's for the down direction pressed afresh, #5254) takes
         // the low form in the air, where the player may take it, before anything else the input asks.
-        if (owner.Aim == Aim.Down && owner.MayCrawl && owner.Input.WasPressed(GameAction.Morph))
+        if (owner.Aim == Aim.Down && owner.MayCrawl && owner.Input.WasPressed(GameAction.Crawl))
             return owner.TakeLowForm();
 
         // A turn is made aiming as the player aimed before it: what is held with the way behind aims nothing.
@@ -85,6 +89,7 @@ public sealed class FallingState : PlayerState
     /// fitting answers with another form, as a taller one blocked above and below is answered with the crouch, the
     /// player is put in that form's state (<see cref="Player.TakeFormOrItsAnswer"/>).
     /// </summary>
+    /// <param name="owner">The falling player, already moved on this update.</param>
     public override PlayerState? CarriedOn(Player owner)
     {
         if (_stance is { } held && _stanceAsked != held)
@@ -94,6 +99,7 @@ public sealed class FallingState : PlayerState
     }
 
     /// <summary>With nothing asked, the aim comes level, and a dash and its momentum are lost.</summary>
+    /// <param name="owner">The falling player, already moved on this update.</param>
     public override PlayerState? Unasked(Player owner)
     {
         PlayerState? into = CarriedOn(owner);
@@ -107,13 +113,16 @@ public sealed class FallingState : PlayerState
     /// upright one reads them as the way ahead too, and aims on a slant the way they face; an aiming action of the
     /// game's own does not do that in a fall.
     /// </summary>
+    /// <param name="owner">The falling player, whose form and whose up and down held decide it.</param>
     public override int ReadsBothAcross(Player owner) =>
         owner.Form == Player.Crawling || owner.Input.IsHeld(GameAction.Up) || owner.Input.IsHeld(GameAction.Down) ? Forward(owner) : -Forward(owner);
 
     /// <summary>
     /// A fall with the arm held out level, or aiming straight down, reads up and down before the way behind: with
     /// either held, the way behind held with it steers nobody, so the player aims straight up or down the way they
-    /// face and does not turn. In any other stance of a fall the way behind turns them whatever is held with it.
+    /// face and does not turn; a player who turns with down held (<see cref="Player.TurnsFallingWithDownHeld"/>) reads
+    /// only up so. In any other stance of a fall the way behind turns them whatever is held with it.
     /// </summary>
+    /// <param name="owner">The falling player; what is answered was settled as their input was asked.</param>
     public override bool PassesOverBehind(Player owner) => _aimsBeforeTurning;
 }

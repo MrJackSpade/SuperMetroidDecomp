@@ -3,9 +3,10 @@ using Engine.Tests.Core;
 
 namespace Engine.Tests.Shared;
 
-/// <summary>Checks of the countdown, the wrapping counter, the clock, the random generator and facing.</summary>
+/// <summary>Checks of the countdown, the random generator and facing.</summary>
 public sealed class CountersChecks
 {
+    /// <summary>A countdown of two runs until its second step, is over then, and is no different stepped again.</summary>
     [Check]
     public void ACountdownEndsAfterItsUpdatesAndStaysEnded()
     {
@@ -18,6 +19,7 @@ public sealed class CountersChecks
         Expect.Equal(Countdown.Over, countdown.Stepped());
     }
 
+    /// <summary>Two generators on the same seed agree on each of fifty draws.</summary>
     [Check]
     public void TheSameSeedGivesTheSameDraws()
     {
@@ -27,6 +29,7 @@ public sealed class CountersChecks
             Expect.Equal(first.Next(), second.Next());
     }
 
+    /// <summary>Each of two hundred draws below seven is from 0 to 6.</summary>
     [Check]
     public void ADrawBelowACountStaysBelowIt()
     {
@@ -38,6 +41,7 @@ public sealed class CountersChecks
         }
     }
 
+    /// <summary>A distance toward the right is as it was and toward the left under 0; and the opposite of right is left.</summary>
     [Check]
     public void FacingTurnsDistancesItsOwnWay()
     {

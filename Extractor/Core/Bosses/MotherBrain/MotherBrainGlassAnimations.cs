@@ -87,10 +87,16 @@ internal static partial class MotherBrainGlassAnimations
     /// Half a shard's spin through its heading's turns, <paramref name="square"/> to <paramref name="leaning"/>, each shown as
     /// long as the spin's cadence holds it (#2557): longest square on, shortest edge on; a spin is two such halves.
     /// </summary>
+    /// <param name="square">The shard square on, shown for four updates.</param>
+    /// <param name="turning">The shard turning away, shown for three.</param>
+    /// <param name="edgeOn">The shard edge on, shown for two.</param>
+    /// <param name="leaning">The shard leaning back, shown for three.</param>
     private static Beat[] HalfSpin(EnemyProjectileFrameId square, EnemyProjectileFrameId turning, EnemyProjectileFrameId edgeOn,
         EnemyProjectileFrameId leaning) =>
         [Show(square, 4), Show(turning, 3), Show(edgeOn, 2), Show(leaning, 3)];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <param name="frame">A turn of the shard's spin, or the sparkle's picture.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static Beat Show(EnemyProjectileFrameId frame, int duration) => new Beat.Frame(frame, duration);
 }

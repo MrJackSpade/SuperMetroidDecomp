@@ -14,6 +14,7 @@ public static partial class RoomBgArtwork
     public static BgArtworkIdentity CommonRoomElements { get; } = new("common room element characters");
 
     /// <summary>The characters of tileset <paramref name="set"/>.</summary>
+    /// <param name="set">The tileset's character set, which several tilesets may share.</param>
     public static BgArtworkIdentity Tileset(RoomCharacterSet set) => new($"tileset characters {set}");
 
 
@@ -21,6 +22,7 @@ public static partial class RoomBgArtwork
     /// Collectible <paramref name="kind"/>'s own graphics, two animation frames of four characters, which the room block
     /// sheet's pictures of the kind are composed from (#1538).
     /// </summary>
+    /// <param name="kind">The item the graphics picture, whose name the identity carries.</param>
     public static BgArtworkIdentity Collectible(InWorldCollectibleKind kind) => new($"collectible {kind}");
 
     /// <summary>The room backdrop characters Kraid's rise shows over the room's tiles.</summary>

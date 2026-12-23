@@ -11,5 +11,6 @@ namespace Engine.World;
 public interface IClosingStep
 {
     /// <summary>Plays its part of the end of one update of <paramref name="room"/>.</summary>
+    /// <param name="room">The room it is in.</param>
     void StepClosing(Room room);
 }

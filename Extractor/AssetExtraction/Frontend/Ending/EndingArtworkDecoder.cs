@@ -20,6 +20,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Ending;
 internal static partial class EndingArtworkDecoder
 {
     /// <summary>The three floor scenes' Mode-7 maps and characters and the reward icon's.</summary>
+    /// <param name="bus">The cartridge the scenes' compressed characters and maps are read from.</param>
     internal static EndingFloorCharacters Floors(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -56,6 +57,7 @@ internal static partial class EndingArtworkDecoder
     }
 
     /// <summary>The ending's object pages, tilemaps and sprite families.</summary>
+    /// <param name="bus">The cartridge, which holds the pages and tilemaps compressed and the sprite families' spritemaps plain.</param>
     internal static DecodedEndingObjectArtwork Objects(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);

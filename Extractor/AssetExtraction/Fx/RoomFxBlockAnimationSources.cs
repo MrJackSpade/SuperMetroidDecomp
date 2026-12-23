@@ -11,6 +11,7 @@ namespace SuperMetroid.AssetExtraction.Fx;
 internal static partial class RoomFxBlockAnimationSources
 {
     /// <summary>Where the cartridge stores <paramref name="segment"/>'s characters.</summary>
+    /// <param name="segment">One animation's picture, or the Tourian statues' whole strip.</param>
     internal static SnesAddress Of(RoomFxAtlasSegment segment) => segment switch
     {
         RoomFxAtlasSegment.Image image => Of(image.Picture),
@@ -19,6 +20,7 @@ internal static partial class RoomFxBlockAnimationSources
     };
 
     /// <summary>Where the cartridge stores <paramref name="image"/>'s characters: its object's first picture, then one frame transfer further per picture.</summary>
+    /// <param name="image">The animation and which of its pictures.</param>
     /// <exception cref="InvalidDataException">The object has no pictures in the atlas.</exception>
     internal static SnesAddress Of(AnimatedTileImage image)
     {
@@ -49,5 +51,7 @@ internal static partial class RoomFxBlockAnimationSources
     }
 
     /// <summary>An object's first picture and the bytes between consecutive pictures.</summary>
+    /// <param name="First">The first picture's address.</param>
+    /// <param name="ByteCount">The bytes from one picture's start to the next's.</param>
     private readonly partial record struct PictureRun(SnesAddress First, int ByteCount);
 }

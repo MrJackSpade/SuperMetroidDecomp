@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Frontend.Ending;
 internal static partial class EndingShootingStarFrames
 {
     /// <summary>The sheet frame showing <paramref name="look"/> (#1392).</summary>
+    /// <param name="look">How bright the star has grown: one of <see cref="Visible"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="look"/> is the hidden lead-in, which shows no picture.</exception>
     internal static string SheetFrameName(EndingShootingStarLook look) => Ensure.Listed(SheetFrameNames, look);
 

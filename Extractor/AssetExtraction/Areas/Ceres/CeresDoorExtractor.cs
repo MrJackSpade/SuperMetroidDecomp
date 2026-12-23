@@ -32,6 +32,11 @@ internal static partial class CeresDoorExtractor
     }
 
     /// <summary>Decodes packed cartridge colour words and rejects colours with an unsupported high bit.</summary>
+    /// <param name="bus">The cartridge the door's colour words are read from.</param>
+    /// <param name="sourceAddress">
+    /// The SNES address of the first colour: little-endian words of five bits a channel, red lowest, all in one bank.
+    /// </param>
+    /// <param name="count">How many colours follow one another there.</param>
     private static RgbColor[] ReadColors(ISnesAddressSpace bus, int sourceAddress,
         int count)
     {

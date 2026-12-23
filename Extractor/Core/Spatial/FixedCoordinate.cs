@@ -19,6 +19,7 @@ public readonly partial record struct FixedCoordinate
     public ushort Fraction { get; init; }
 
     /// <summary>The position <paramref name="subpixels"/> 65536ths of a pixel from the origin, around the wrapping coordinate range.</summary>
+    /// <param name="subpixels">The whole pixel in the high sixteen bits and its fraction in the low sixteen.</param>
     private static FixedCoordinate FromSubpixels(uint subpixels) =>
         new(unchecked((ushort)(subpixels >> 16)), unchecked((ushort)subpixels));
 
@@ -30,6 +31,7 @@ public readonly partial record struct FixedCoordinate
     /// pixel wraps around the coordinate range in either direction, so a mover pushed past either edge reappears at the
     /// other, exactly as the game's 16.16 movers place it.
     /// </summary>
+    /// <param name="displacement">How far to move, in pixels and their fraction; negative toward zero.</param>
     public FixedCoordinate MovedBy(SignedSixteenSixteen displacement) =>
         FromSubpixels(unchecked(Subpixels + (uint)displacement.RawValue));
 }

@@ -16,7 +16,7 @@ public sealed class XraySightChecks
     [Check]
     public void AFalseWallIsSeenAsNothingAndTheBackgroundKeepsItsPicture()
     {
-        const string Block = "tiles/red_brinstar_kraid/95.png", Background = "tiles/green_blue_brinstar/768.png";
+        const string Block = "tiles/shared/grilled_panel_blue.png", Background = "tiles/green_blue_brinstar/768.png";
         var room = new GlitchRoom("xray_sight", [.. Enumerable.Range(0, 16).Select(row => row switch
         {
             4 => "....rrfff....bbb" + new string('.', 16),

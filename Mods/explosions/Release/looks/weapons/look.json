@@ -1,0 +1,16 @@
+// Weapons: the light benwolfram's pull request #5267 lays about Samus's beam shots and the flare of her charge (its WeaponPixels),
+// drawn on the game's pixels in every room, while the effects are drawn in depth, in place of the game's own 3D shots and flare:
+// each shows its own picture, giving off its light as it does with the 3D effects off, and over the room about it light added in
+// flat colours with hard edges, see-through by a checker of whole pixels. A shot glows a pixel or two all round in its picture's
+// colour, the checker swapping each update; the flare is ringed by a light in its colour that pulses between two sizes, a checker
+// without it, and two glints circling it. With SOFT FLASHES nothing swaps or pulses. Its pen shots lies over the room's tiles and
+// behind every thing of the room, the shot too; its pen flare just behind Samus and her flare.
+{
+  "of": "rooms",
+  "display": { "effects_3d": true },
+  "pens": {
+    "shots": { "depth": "tiles", "shader": "looks/weapons/shot.gdshader" },
+    "flare": { "depth": "just_behind_player", "shader": "looks/weapons/flare.gdshader" }
+  },
+  "code": "looks/weapons/weapons.luau"
+}

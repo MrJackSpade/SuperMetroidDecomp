@@ -46,6 +46,7 @@ public sealed class GrappleSwing
     /// <summary>The parts in a whole turn.</summary>
     private const int WholeTurn = Turns.PerTurn * Parts;
 
+    /// <summary>The numbers and the places of her body the swing goes by.</summary>
     private readonly GrappleSwingRules _rules;
 
     /// <summary>The line's angle, clockwise from straight up, in parts of a step: none through a whole turn less one.</summary>
@@ -56,12 +57,20 @@ public sealed class GrappleSwing
 
     /// <summary>What a held direction, gravity and the correction add to the turning on this update, and the jump's kick.</summary>
     private int _pushing;
+
+    /// <summary>What gravity adds to the turning on this update, in 256ths of a step, always toward hanging straight down.</summary>
     private int _pulling;
+
+    /// <summary>What is added besides, the same way as gravity, on an update the swing turns against the side she hangs on.</summary>
     private int _correcting;
+
+    /// <summary>What the jump's kick turns the swing by on each update beyond its turning, dying away; nothing without one.</summary>
     private int _kick;
 
     /// <summary>How long the line is, and how its length changes each update.</summary>
     private int _length;
+
+    /// <summary>How many pixels the line's length changes by each update: less than nothing as it draws in, none once a bound has ended it.</summary>
     private int _lengthChange;
 
     /// <summary>The updates left of a bounce off the ground, in which the jump adds its kick.</summary>
@@ -84,6 +93,12 @@ public sealed class GrappleSwing
     /// <paramref name="hungFrom"/>, held by a block or by an enemy (<paramref name="heldByBlock"/>): the angle is that
     /// of where she was, a whole step; a long line is shortened; and the line begins to draw itself in.
     /// </summary>
+    /// <param name="rules">The numbers the swing goes by, from Samus's data.</param>
+    /// <param name="samus">Whom the line holds, by whether a liquid slows her.</param>
+    /// <param name="anchor">What holds the line, by its place in the room.</param>
+    /// <param name="heldByBlock">Whether that is a block, and not an enemy.</param>
+    /// <param name="hungFrom">Where her middle was in the room as the line took hold.</param>
+    /// <param name="length">How long the line was as it took hold, in pixels.</param>
     public GrappleSwing(GrappleSwingRules rules, Player samus, PixelPosition anchor, bool heldByBlock, PixelPosition hungFrom, int length)
     {
         ArgumentNullException.ThrowIfNull(rules);
@@ -116,6 +131,8 @@ public sealed class GrappleSwing
     public bool HangsStill => _turning == 0 && _angle == HalfTurn;
 
     /// <summary>Which of <paramref name="ways"/> evenly spaced ways, counted round from straight up, lies nearest the line's whole step: one halfway between two is the later.</summary>
+    /// <param name="ways">How many ways the turn is shared into, as many as there are pictures or places of her body.</param>
+    /// <returns>The way, from 0 for straight up, clockwise.</returns>
     public int Way(int ways) => (WholeStep * ways + Turns.PerTurn / 2) / Turns.PerTurn % ways;
 
     /// <summary>
@@ -123,6 +140,7 @@ public sealed class GrappleSwing
     /// cartridge clears her speeds there and leaves which way she was going up or down, so the view goes on leading
     /// a Samus caught on her way up for as long as she hangs.
     /// </summary>
+    /// <param name="owner">Samus as the line takes hold of her.</param>
     internal static void StopKeepingRise(Player owner)
     {
         bool rising = owner.IsRising;
@@ -135,6 +153,8 @@ public sealed class GrappleSwing
     /// Takes her into her swinging pose: her speeds are cleared, the line's end is reckoned from where she now is in a
     /// liquid or not, and she is put at the line's end.
     /// </summary>
+    /// <param name="owner">Samus, whose momentum is lost and who is moved.</param>
+    /// <param name="grapple">Her beam, whose line is shown at the swing's angle and length.</param>
     public void TakeHer(Samus owner, SamusGrapple grapple)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -152,6 +172,8 @@ public sealed class GrappleSwing
     /// Returns the stop her hand came to, when it came to one of the exact angles the swing's data names; she is then
     /// not put at the line's end, and is left in that stop's pose.
     /// </summary>
+    /// <param name="owner">Samus, whose input is taken and who is moved.</param>
+    /// <param name="grapple">Her beam, which says where what holds the line is now.</param>
     public GrappleSwingRules.Stop? Step(Samus owner, SamusGrapple grapple)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -186,6 +208,8 @@ public sealed class GrappleSwing
     }
 
     /// <summary>Where a stop the swing came to leaves her: its place from what holds the line.</summary>
+    /// <param name="stop">The stop <see cref="Step"/> gave.</param>
+    /// <returns>The place of her middle in the room.</returns>
     public PixelPosition PlaceOf(GrappleSwingRules.Stop stop)
     {
         ArgumentNullException.ThrowIfNull(stop);
@@ -213,6 +237,7 @@ public sealed class GrappleSwing
     /// The line's length changes on a fresh press of up or down, and stays changing; a held direction pushes the
     /// swing only through the lower half of the turn.
     /// </summary>
+    /// <param name="owner">Samus, by what is pressed and held; up is taken before down and left before right.</param>
     private void TakeInput(Player owner)
     {
         if (owner.Input.WasPressed(GameAction.Up))
@@ -252,6 +277,7 @@ public sealed class GrappleSwing
     /// and her feet's when it lengthens, and keeps the last length that fitted. A bound reached ends the change; a
     /// strike leaves it, to be tried again on the next update.
     /// </summary>
+    /// <param name="owner">Samus, whose room's ground is what she may strike.</param>
     private void ChangeLength(Player owner)
     {
         if (_lengthChange == 0)
@@ -324,6 +350,7 @@ public sealed class GrappleSwing
     /// her hand, the swing stops; otherwise it turns back at half its speed and the jump's kick may be added for a
     /// while. With nothing struck the whole turn is kept, a bounce ages and the kick dies away.
     /// </summary>
+    /// <param name="owner">Samus, who meets the blocks her body is swung to.</param>
     private void Turn(Player owner)
     {
         int combined = _turning + _kick;
@@ -361,9 +388,12 @@ public sealed class GrappleSwing
     }
 
     /// <summary>Half a speed the other way, the half rounded toward below nothing before it is turned about.</summary>
+    /// <param name="speed">The turning or the kick, in 256ths of a step an update.</param>
     private static int ReversedAtHalf(int speed) => -(int)Math.Floor(speed / 2.0);
 
     /// <summary>Which of the points along her body, counted from her hand, first strikes the ground with the line at an angle step; none when all are clear.</summary>
+    /// <param name="owner">Samus, who is hurt by a block that hurts at any point felt for.</param>
+    /// <param name="step">The angle step tried, clockwise from straight up.</param>
     private int? StruckPoint(Player owner, int step)
     {
         for (int point = 0; point < _rules.Numbers.BodyPoints; point++)
@@ -384,6 +414,8 @@ public sealed class GrappleSwing
     /// it is first put within itself where the line leaves it, a pixel nearer its start on an axis the line runs back
     /// along, and stays there; an enemy holds it at its own place (<c>$94:A957</c>).
     /// </summary>
+    /// <param name="step">The angle step, clockwise from straight up.</param>
+    /// <param name="distance">How far along the line's direction, in pixels, which may be past the line's end.</param>
     private PixelPosition PointAt(int step, int distance)
     {
         int across = CartridgeAngles.SignedSine(step), down = CartridgeAngles.SignedSine(step - Turns.PerTurn / 4);
@@ -395,6 +427,11 @@ public sealed class GrappleSwing
     /// Where the end of a line of a length lies, at an angle step from what holds it, a block that holds it put
     /// within itself where the line leaves it: for a connection that does not swing.
     /// </summary>
+    /// <param name="rules">The swing's numbers, for where within a block the line is held.</param>
+    /// <param name="anchor">What holds the line, by its place in the room.</param>
+    /// <param name="heldByBlock">Whether that is a block, and not an enemy.</param>
+    /// <param name="step">The line's angle step, clockwise from straight up.</param>
+    /// <param name="length">The line's length, in pixels.</param>
     internal static PixelPosition EndOfLine(GrappleSwingRules rules, PixelPosition anchor, bool heldByBlock, int step, int length)
     {
         int across = CartridgeAngles.SignedSine(step), down = CartridgeAngles.SignedSine(step - Turns.PerTurn / 4);
@@ -406,15 +443,23 @@ public sealed class GrappleSwing
     /// What holds the line, as the line's direction meets it: a block, within itself, a pixel nearer its start on an
     /// axis the line runs back along; an enemy, at its own place.
     /// </summary>
+    /// <param name="rules">The swing's numbers, for how far into a block the line is held either way.</param>
+    /// <param name="anchor">What holds the line, by its place in the room.</param>
+    /// <param name="heldByBlock">Whether that is a block, and not an enemy.</param>
+    /// <param name="across">How far right the line runs, by its sign alone: less than nothing for left.</param>
+    /// <param name="down">How far down the line runs, by its sign alone: less than nothing for up.</param>
     private static PixelPosition Held(GrappleSwingRules rules, PixelPosition anchor, bool heldByBlock, int across, int down) =>
         !heldByBlock ? anchor : PixelPosition.FromWhole(
             BlockStart(anchor.X.Whole) + (across < 0 ? rules.Numbers.AnchorTowardNegative : rules.Numbers.AnchorTowardPositive),
             BlockStart(anchor.Y.Whole) + (down < 0 ? rules.Numbers.AnchorTowardNegative : rules.Numbers.AnchorTowardPositive));
 
     /// <summary>Where the block a pixel lies in starts.</summary>
+    /// <param name="pixel">The pixel's column or row in the room; blocks are sixteen of them.</param>
     private static int BlockStart(int pixel) => pixel & ~15;
 
     /// <summary>Whether the block at a point stops the swing: anything solid does, a slope as a wall.</summary>
+    /// <param name="owner">Samus, whose room's terrain is asked.</param>
+    /// <param name="point">The point in the room, felt for as a single pixel.</param>
     private static bool Strikes(Player owner, PixelPosition point) =>
         owner.Room.Terrain.IsSolidIn(new PixelRect(point.X.Whole, point.Y.Whole, 1, 1), SlopeTreatment.Wall);
 
@@ -423,6 +468,7 @@ public sealed class GrappleSwing
     /// runs and the way she faces. The view follows the placement by no more than its cap, as the cartridge's swing
     /// has it after every placement (<c>$9B:BE98</c>).
     /// </summary>
+    /// <param name="owner">Samus, who keeps what part of a pixel she had across and down.</param>
     private void PlaceFromLine(Samus owner)
     {
         PixelPosition end = PointAt(WholeStep, _length);
@@ -434,14 +480,18 @@ public sealed class GrappleSwing
     }
 
     /// <summary>Whether a liquid slows her swing: she is in one without the suit that lets her move freely in it.</summary>
+    /// <param name="owner">Samus, where she is now and in what she wears.</param>
     private static bool IsSubmerged(Player owner) => owner.IsHinderedByLiquid;
 
     /// <summary>Whether the line's angle lies in the step of hanging straight down.</summary>
     private bool HangsStraightDown => WholeStep == Turns.PerTurn / 2;
 
+    /// <summary>An angle brought within one turn, from none to a turn less a part.</summary>
+    /// <param name="angle">The angle in parts of a step, which may be below nothing or past a whole turn.</param>
     private static int Wrapped(int angle) => ((angle % WholeTurn) + WholeTurn) % WholeTurn;
 
     /// <summary>A distance from a count of 65536ths of a pixel.</summary>
+    /// <param name="fractions">How many, less than nothing for left or up.</param>
     private static Pixels FromFractions(long fractions)
     {
         long whole = Math.DivRem(fractions, Pixels.FractionsPerPixel, out long fraction);

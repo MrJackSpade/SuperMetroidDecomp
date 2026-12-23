@@ -65,12 +65,16 @@ public sealed partial class EngineAssetWriter
         .Select(turn => turn.Aim));
 
     /// <summary>How many updates each picture of one segment of a pose's animation is held, in order: what a timed change of hers is counted by.</summary>
+    /// <param name="pose">The old pose whose animation it is.</param>
+    /// <param name="segment">The segment, which the pose's animation must have.</param>
     private static int[] SamusPictureUpdates(P pose, Seg segment) => [.. SamusPoseTraits.Of(pose).Animation.Segment(segment).Delays];
 
     /// <summary>
     /// Which of a spin's pictures <paramref name="place"/> is, counted from the spin's first: every picture of the
     /// segments before its own, then its place in that one.
     /// </summary>
+    /// <param name="place">A picture of a spin, named by its segment and its frame in that segment.</param>
+    /// <returns>The picture's number, from 0.</returns>
     private static int PictureOfSpin(SamusAnimationPlace place)
     {
         int before = 0;
@@ -110,21 +114,26 @@ public sealed partial class EngineAssetWriter
         : throw new InvalidDataException("Samus's breath falls on another count of the clock than the one its period divides.");
 
     /// <summary>A speed the old game keeps unsigned, as a plain number of pixels.</summary>
+    /// <param name="speed">The speed, or the change of one, in whole pixels an update and 65536ths of a pixel.</param>
     private static double Number(UnsignedSixteenSixteen speed) => speed.RawValue / (double)UnsignedSixteenSixteen.FromWholePixels(1).RawValue;
 
     /// <summary>A turning speed as a plain number of steps of a turn.</summary>
+    /// <param name="speed">How far it turns in an update, in fractions of a step.</param>
     private static double Steps(AngularSpeed speed) => speed.FractionsOfStep / (double)AngularSpeed.FromSteps(1).FractionsOfStep;
 
     /// <summary>An angle as a plain number of steps of a turn.</summary>
+    /// <param name="angle">The angle, which may lie between two steps.</param>
     private static double Steps(RotationAngle angle) => angle.RawValue / (double)RotationAngle.FromSteps(1).RawValue;
 
     /// <summary>An angle that is a whole number of steps of a turn.</summary>
+    /// <param name="angle">The angle, which must lie on a step.</param>
     /// <exception cref="InvalidDataException">The angle lies between two steps.</exception>
     private static int WholeSteps(RotationAngle angle) => angle == angle.WholeStep
         ? angle.RawValue / RotationAngle.FromSteps(1).RawValue
         : throw new InvalidDataException("An angle lies between two steps of a turn, where a whole step was wanted.");
 
     /// <summary>One set of move values.</summary>
+    /// <param name="speeds">What the old game speeds her up by, stops at and slows her by in one movement of one medium.</param>
     private static MoveData Moves(SamusHorizontalSpeeds speeds) => new()
     {
         Acceleration = Number(speeds.Acceleration),
@@ -133,6 +142,8 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>Where shots leave her in one stance, by the way she faces and her aim.</summary>
+    /// <param name="places">The old game's place for each way a shot leaves, in pixels from hers.</param>
+    /// <returns>For "right" and for "left", each aim's place.</returns>
     private static Dictionary<string, Dictionary<string, Point>> Origins(SamusProjectileDirectionMap<Offset16<RoomPixels>> places)
     {
         var right = new Dictionary<string, Point>(StringComparer.Ordinal);
@@ -480,8 +491,10 @@ public sealed partial class EngineAssetWriter
                     {
                         P.GrappleCrouchingDownRightPose => ("held", "right"),
                         P.GrappleCrouchingDownLeftPose => ("held", "left"),
-                        P.GrappleWallContactRightPose => ("wall", "right"),
-                        P.GrappleWallContactLeftPose => ("wall", "left"),
+
+                        // Each wall pose is named for the side she is on, and faces the other way, toward the wall ($9B:C43E, $91:B629).
+                        P.GrappleWallContactRightPose => ("wall", "left"),
+                        P.GrappleWallContactLeftPose => ("wall", "right"),
                         _ => throw new InvalidDataException($"A stop of the grapple's swing takes the pose {stop.Pose}, which this does not know."),
                     };
                     if ((kind == "wall") != (stop.Phase == GrapplePhase.WallGrab))
@@ -576,6 +589,52 @@ public sealed partial class EngineAssetWriter
                     Settles = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.GravityBeam),
                 },
             },
+            Flair = SuitFlairWritten(),
         };
     }
+
+    /// <summary>
+    /// The suit put on her piece by piece, which the cartridge has not: the project's own, its pieces cut from her front view, its
+    /// sounds the project's own programs (<see cref="EngineAudio"/>).
+    /// </summary>
+    private static SuitFlairData SuitFlairWritten() => new()
+    {
+        Pieces = new(StringComparer.Ordinal)
+        {
+            ["shoulder_left"] = [-24, -32, 18, 22],
+            ["shoulder_right"] = [6, -32, 18, 22],
+            ["torso"] = [-6, -10, 12, 8],
+            ["arm_left"] = [-18, -10, 12, 16],
+            ["arm_right"] = [6, -10, 12, 16],
+            ["hips"] = [-6, -2, 12, 8],
+            ["legs"] = [-22, 6, 44, 9],
+            ["boots"] = [-22, 15, 44, 21],
+        },
+        Order = [["arm_left", "arm_right"], ["torso"], ["hips"], ["legs"], ["boots"], ["shoulder_left", "shoulder_right"]],
+        WalkSpeed = 1.4f,
+        WalkMost = 24,
+        Hop = 10,
+        HopHeight = 8,
+        Turn = 6,
+        Stride = 3,
+        Rise = 24,
+        Dim = 0.55f,
+        Glows = new(StringComparer.Ordinal) { ["gravity"] = "d45aff" },
+        Lead = 18,
+        Every = 10,
+        Travel = 20,
+        Settle = 14,
+        FinalePause = 6,
+        FinaleTravel = 24,
+        FinaleUpdates = 24,
+        FinaleReach = 96,
+        HangsAt = [0, -52],
+        Afterglow = [20, 13, 7],
+        AfterglowEvery = 10,
+        RiseSound = "suit_light_rise",
+        PieceSound = "suit_light_piece",
+        PieceRise = 0.04f,
+        FinaleSound = "suit_light_closes",
+        MessageAfter = 60,
+    };
 }

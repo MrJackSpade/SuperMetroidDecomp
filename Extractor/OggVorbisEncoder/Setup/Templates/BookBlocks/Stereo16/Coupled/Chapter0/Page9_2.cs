@@ -1,9 +1,15 @@
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo16.Coupled.Chapter0;
 
+/// <summary>
+///     Writes the last of three stages of class 9, the loudest, for coupled channels at 15 to 26 kilohertz, at quality -0.1
+///     to 0.05. An entry is two values from -10 to 10; all 441 have a codeword.
+/// </summary>
 public class Page9_2 : IStaticCodeBook
 {
+    /// <inheritdoc/>
     public int Dimensions { get; } = 2;
 
+    /// <inheritdoc/>
     public byte[] LengthList { get; } = {
          1, 5, 5, 7, 8, 8, 7, 9, 9, 9,12,12,11,12,12,10,
         10,11,12,12,12,11,12,12, 8, 9, 8, 7, 9,10,10,11,
@@ -35,12 +41,18 @@ public class Page9_2 : IStaticCodeBook
         10,11,10,10,11, 9,10,10,10,
     };
 
+    /// <summary>An entry is any choice from <see cref="QuantList"/> for each of its values.</summary>
     public CodeBookMapType MapType { get; } = (CodeBookMapType)1;
+    /// <summary>The least value, -10, as a packed float.</summary>
     public int QuantMin { get; } = -529268736;
+    /// <summary>The step between values, 1, as a packed float.</summary>
     public int QuantDelta { get; } = 1611661312;
+    /// <inheritdoc/>
     public int Quant { get; } = 5;
+    /// <inheritdoc/>
     public int QuantSequenceP { get; } = 0;
 
+    /// <inheritdoc/>
     public int[] QuantList { get; } = {
         10,
         9,

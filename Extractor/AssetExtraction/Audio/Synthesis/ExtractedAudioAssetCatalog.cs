@@ -23,6 +23,7 @@ public sealed partial class ExtractedAudioAssetCatalog
     private readonly IReadOnlyDictionary<AudioBank, IReadOnlyDictionary<int, byte>> compiledMusicBanks;
 
     /// <summary>Retains the validated stream, sample, instrument, music, and SFX catalogs as one selected extraction.</summary>
+    /// <param name="parts">The parts, already validated against one another; kept, not copied.</param>
     private ExtractedAudioAssetCatalog(ExtractedAudioAssetParts parts)
     {
         this.streams = parts.Streams;
@@ -36,6 +37,7 @@ public sealed partial class ExtractedAudioAssetCatalog
     }
 
     /// <summary>The catalog of cartridge data decoded in memory (<see cref="SpcAudioAssetExtractor.Decode(CartridgeAddressSpace)"/>), validated as a loaded one is.</summary>
+    /// <param name="assets">The decoded audio: its manifest, and the streams and samples that names by path.</param>
     /// <exception cref="InvalidDataException">The required bank identities, sample aliases, or authored definitions are invalid.</exception>
     internal static ExtractedAudioAssetCatalog Compile(ExtractedAudioAssets assets)
     {
@@ -49,6 +51,10 @@ public sealed partial class ExtractedAudioAssetCatalog
     /// Validates <paramref name="manifest"/> and every stream and sample it names, read by <paramref name="stream"/> and
     /// <paramref name="readSample"/>, which gives each sample's rate and PCM with where it was read from.
     /// </summary>
+    /// <param name="manifest">What the audio holds. Every upload and every bank must be in it once.</param>
+    /// <param name="stream">Gives an upload's whole stream.</param>
+    /// <param name="readSample">Gives a sample's rate and PCM, and where they came from, for an error.</param>
+    /// <exception cref="InvalidDataException">Something is missing, there twice, unused, or not what the driver's own tables say.</exception>
     internal static ExtractedAudioAssetCatalog Build(AudioAssetManifest manifest, Func<AudioUploadManifestEntry, byte[]> stream,
         Func<AudioCanonicalSampleMetadata, (string Where, int SampleRate, short[] Pcm)> readSample)
     {
@@ -153,6 +159,7 @@ public sealed partial class ExtractedAudioAssetCatalog
     }
 
     /// <summary>Returns the exact terminated upload stream of one bank.</summary>
+    /// <param name="bank">The upload, the resident driver's among them.</param>
     /// <exception cref="InvalidDataException"><paramref name="bank"/> is not a loaded bank.</exception>
     public ReadOnlyMemory<byte> GetUpload(AudioBank bank) =>
         streams.TryGetValue(bank, out byte[]? bytes)
@@ -160,6 +167,7 @@ public sealed partial class ExtractedAudioAssetCatalog
             : throw new InvalidDataException($"Audio references unmapped extracted upload {bank}.");
 
     /// <summary>Returns the replaceable PCM source map extracted by the same upload.</summary>
+    /// <param name="bank">The upload; a music bank's map holds the common samples it leaves in place too.</param>
     /// <exception cref="InvalidDataException"><paramref name="bank"/> is not a loaded bank.</exception>
     public ManagedPcmSampleBank GetSampleBank(AudioBank bank) =>
         sampleBanks.TryGetValue(bank, out ManagedPcmSampleBank? samples)
@@ -170,6 +178,7 @@ public sealed partial class ExtractedAudioAssetCatalog
     /// Returns the editable instrument table extracted after the corresponding opaque
     /// upload. The ordered records retain the SPC driver's native six-byte identities.
     /// </summary>
+    /// <param name="bank">The upload; a music bank's table is the common one with its own records over it.</param>
     /// <exception cref="InvalidDataException"><paramref name="bank"/> is not a loaded bank.</exception>
     public IReadOnlyList<AudioInstrumentMetadata> GetInstrumentBank(AudioBank bank) =>
         instrumentBanks.TryGetValue(bank, out IReadOnlyList<AudioInstrumentMetadata>? instruments)
@@ -177,6 +186,7 @@ public sealed partial class ExtractedAudioAssetCatalog
             : throw new InvalidDataException($"Audio references unmapped instrument bank {bank}.");
 
     /// <summary>Returns the decoded authored music definitions extracted by one upload.</summary>
+    /// <param name="bank">The upload; the resident driver's holds no songs.</param>
     /// <exception cref="InvalidDataException"><paramref name="bank"/> is not a loaded bank.</exception>
     public AudioBankMetadata GetMusicBank(AudioBank bank) =>
         musicBanks.TryGetValue(bank, out AudioBankMetadata? music)
@@ -187,6 +197,7 @@ public sealed partial class ExtractedAudioAssetCatalog
     /// Returns the bytes one upload's music definitions compile to, by APU RAM address. They were
     /// compiled once when the catalog loaded; every load of the bank writes the same bytes.
     /// </summary>
+    /// <param name="bank">The upload; the resident driver's compiles to no bytes.</param>
     /// <exception cref="InvalidDataException"><paramref name="bank"/> is not a loaded bank.</exception>
     internal IReadOnlyDictionary<int, byte> GetCompiledMusicBank(AudioBank bank) =>
         compiledMusicBanks.TryGetValue(bank, out IReadOnlyDictionary<int, byte>? compiled)
@@ -203,6 +214,8 @@ public sealed partial class ExtractedAudioAssetCatalog
     internal SpcSoundEffectImage SoundEffectImage { get; }
 
     /// <summary>Orders every required instrument by native index and rejects duplicates or inconsistent noise markers.</summary>
+    /// <param name="bank">The bank, whose records may be listed in any order.</param>
+    /// <returns>The records, each at its own index.</returns>
     private static System.Collections.ObjectModel.ReadOnlyCollection<AudioInstrumentMetadata>
         ValidateInstruments(
         AudioBankMetadata bank)
@@ -248,6 +261,9 @@ public sealed partial class ExtractedAudioAssetCatalog
     }
 
     /// <summary>Loads hashed mono PCM WAVs, validates rate and length, and rejects duplicate decoded sample/loop pairs.</summary>
+    /// <param name="definitions">The manifest's samples, with the rate and length each must have.</param>
+    /// <param name="read">Gives a sample's rate and PCM, and where they came from, for an error.</param>
+    /// <returns>The samples by identity.</returns>
     private static Dictionary<string, ManagedPcmSample> LoadCanonicalSamples(
         IReadOnlyList<AudioCanonicalSampleMetadata> definitions,
         Func<AudioCanonicalSampleMetadata, (string Where, int SampleRate, short[] Pcm)> read)
@@ -343,6 +359,8 @@ public sealed partial class ExtractedAudioAssetCatalog
     /// Validates bounded SFX program slots and each library's fixed command routing and voice
     /// allocation; <see cref="SpcSoundEffectImage"/> then encodes the programs into their slots.
     /// </summary>
+    /// <param name="manifest">The manifest, whose programs and libraries are checked against the driver's own tables.</param>
+    /// <returns>Read-only copies of its programs and libraries.</returns>
     private static SoundDefinitionMetadata ValidateSoundDefinitions(
         AudioAssetManifest manifest)
     {

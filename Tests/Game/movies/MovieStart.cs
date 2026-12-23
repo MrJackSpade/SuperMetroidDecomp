@@ -46,6 +46,10 @@ public static class MovieStart
     /// <paramref name="step"/> plays one update of the game with the input it is given. Returns what of the snapshot
     /// was not carried.
     /// </summary>
+    /// <param name="session">The game, at its title, whose saved game in the slot it is on is written over with the snapshot's.</param>
+    /// <param name="memory">The whole of the cartridge's working memory at the snapshot.</param>
+    /// <param name="step">Plays one update of the game with what it is given to do.</param>
+    /// <param name="inputOf">What the cartridge's buttons do by the game's controls, given those held and those newly pressed.</param>
     public static IReadOnlyList<string> FromSnapshot(GameSession session, byte[] memory, Action<GameInput> step, Func<int, int, GameInput> inputOf)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -150,6 +154,8 @@ public static class MovieStart
     /// up does; the snapshot has her in play. Standing at rest is the only pose carried so far.
     /// </summary>
     /// <exception cref="NotSupportedException">The snapshot has her in a pose not carried yet, or standing with some speed.</exception>
+    /// <param name="samus">The game's Samus, in the room her saved game was loaded in.</param>
+    /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
     private static void CarrySamus(Player samus, Func<int, int> word)
     {
         int pose = word(Cartridge.SamusPose);
@@ -169,6 +175,8 @@ public static class MovieStart
     /// pixel is then never read again, and only its whole pixels are matched.
     /// </summary>
     /// <exception cref="NotSupportedException">The liquid's own moves never come to the snapshot's.</exception>
+    /// <param name="room">The snapshot's room, just set up; one with no liquid is left as it is.</param>
+    /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
     private static void CarryLiquid(Room room, Func<int, int> word)
     {
         if (room.Liquid is not { } liquid)
@@ -197,6 +205,9 @@ public static class MovieStart
     /// saved game the start loads asked for its own, with her fanfare; the snapshot's was asked for long before.
     /// </summary>
     /// <exception cref="NotSupportedException">The snapshot's music waits on something, plays a piece of its set other than the theme that has no name yet, or is of a set not named yet.</exception>
+    /// <param name="session">The game, whose sounds are told what is playing.</param>
+    /// <param name="room">The snapshot's room, whose own music the piece may be.</param>
+    /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
     private static void CarryMusic(GameSession session, Room room, Func<int, int> word)
     {
         if (word(Cartridge.MusicQueueStart) != word(Cartridge.MusicQueueEnd))
@@ -215,6 +226,8 @@ public static class MovieStart
     /// room: one each of whose cells is open where the snapshot's block is open air and closed where it is not, and
     /// which the room as it stands does not show already. A cell of a block of the room's own kinds is not compared.
     /// </summary>
+    /// <param name="room">The snapshot's room, whose terrain is changed.</param>
+    /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
     private static void CarryTerrain(Room room, Func<int, int> word)
     {
         Terrain terrain = room.Terrain;
@@ -249,6 +262,9 @@ public static class MovieStart
     /// things, may have closed or opened some since it was set up.
     /// </summary>
     /// <exception cref="NotSupportedException">A screen's scroll is none the cartridge has.</exception>
+    /// <param name="session">The game, in the snapshot's room.</param>
+    /// <param name="memory">The snapshot's memory, read a byte for each screen.</param>
+    /// <param name="word">Reads a word of the same memory by its address.</param>
     private static void CarryScrolls(GameSession session, byte[] memory, Func<int, int> word)
     {
         int across = word(Cartridge.RoomScreensAcross), down = word(Cartridge.RoomScreensDown);
@@ -272,6 +288,8 @@ public static class MovieStart
     /// objects at the block of its top-left corner, and is gone from the objects once opened: one the snapshot has no
     /// object at stands open, as one opened before in that visit of the room does.
     /// </summary>
+    /// <param name="room">The snapshot's room; a cap or gate already open in it is left open.</param>
+    /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
     private static void CarryBarriers(Room room, Func<int, int> word)
     {
         int width = word(Cartridge.RoomWidthInBlocks);
@@ -300,6 +318,8 @@ public static class MovieStart
     /// its place, its health and what it was doing, and one whose place is empty is taken out of the room.
     /// </summary>
     /// <exception cref="NotSupportedException">The two lists do not agree, or an enemy's own state is one the start does not carry yet.</exception>
+    /// <param name="room">The snapshot's room, with every enemy the room places still in it.</param>
+    /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
     private static void CarryEnemies(Room room, Func<int, int> word)
     {
         List<Enemy> listed = [.. room.Enemies.Where(CartridgeEnemies.IsListed)];
@@ -376,6 +396,8 @@ public static class MovieStart
     /// ceiling or a floor, and its speed across into a wall; it is settled on its surface.
     /// </summary>
     /// <exception cref="NotSupportedException">It was settling, falling, or doing something else not carried yet.</exception>
+    /// <param name="crawler">The game's crawler, already at the snapshot's place.</param>
+    /// <param name="words">The six words of its own in the snapshot, A to F.</param>
     private static void CarryCrawler(Crawler crawler, int[] words)
     {
         // One the cartridge has never run still has the routine its setting up gave it, which does nothing until its
@@ -398,6 +420,8 @@ public static class MovieStart
     /// balloon emptied, is carried so far.
     /// </summary>
     /// <exception cref="NotSupportedException">It was doing something else.</exception>
+    /// <param name="powamp">The game's Powamp, already at its body's place.</param>
+    /// <param name="words">The six words of its body's own in the snapshot, A to F.</param>
     private static void CarryPowamp(Powamp powamp, int[] words)
     {
         if (words[5] != PowampSinking)
@@ -419,6 +443,10 @@ public static class MovieStart
     /// it runs (F). Only one waiting in its pipe is carried so far.
     /// </summary>
     /// <exception cref="NotSupportedException">It was out of its pipe, or its pipe is not where the room has it.</exception>
+    /// <param name="bug">The game's pipe bug, already at the snapshot's place.</param>
+    /// <param name="words">The six words of its own in the snapshot, A to F.</param>
+    /// <param name="x">Its place across the room in the snapshot, in whole pixels, which must be its pipe's.</param>
+    /// <param name="y">Its place down the room, likewise.</param>
     private static void CarryPipeBug(PipeBug bug, int[] words, int x, int y)
     {
         if (words[1] != x || words[2] != y)
@@ -438,6 +466,10 @@ public static class MovieStart
     /// her fight and its phase: only her late fight, waiting for her rainbow beam's charge, is carried so far.
     /// </summary>
     /// <exception cref="NotSupportedException">She is at a stage, or in a form, pose or routine of her brain's, not carried yet.</exception>
+    /// <param name="room">Her room, whose glass, turrets and Rinkas are taken out where her fight has ended them.</param>
+    /// <param name="mother">The game's Mother Brain, already at her body's place.</param>
+    /// <param name="word">Reads a word of the snapshot's memory by its address.</param>
+    /// <param name="at">The address of her body's place in the cartridge's list of enemies; her head's place follows it.</param>
     private static void CarryMotherBrain(Room room, MotherBrain mother, Func<int, int> word, int at)
     {
         // What her fight has done to her room's other things on the way: her tank's glass is gone once she is out of

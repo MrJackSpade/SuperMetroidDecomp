@@ -21,6 +21,8 @@ namespace SuperMetroid.RebirthDiagnostic;
 internal static partial class Program
 {
     /// <summary>Keeps Windows from putting up a dialog over an unhandled failure: the failure is printed and returned.</summary>
+    /// <param name="errorMode">The failures no dialog is put up over, a bit each.</param>
+    /// <returns>What they were before.</returns>
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
@@ -49,6 +51,9 @@ internal static partial class Program
         }
     }
 
+    /// <summary>Starts the diagnostic's build of the game, records while it plays, and packs what is to be sent.</summary>
+    /// <returns>The program's exit code: 0 once the game has closed after it is done, 1 for a failure while it was open, which it is told of.</returns>
+    /// <exception cref="FileNotFoundException">The diagnostic's build is not beside this one.</exception>
     private static int Run()
     {
         string folder = AppContext.BaseDirectory;
@@ -123,6 +128,8 @@ internal static partial class Program
     }
 
     /// <summary>Tells the game a line of the host's.</summary>
+    /// <param name="game">The diagnostic's build, still open, whose input the line goes to.</param>
+    /// <param name="line">What it is told, as "begin" or "step saving".</param>
     private static void Tell(Process game, string line)
     {
         game.StandardInput.WriteLine(line);

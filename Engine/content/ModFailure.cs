@@ -22,6 +22,9 @@ public sealed partial record ModFailure(
     /// or of the mod as a whole; or of a file that <paramref name="content"/> reads from one, where the failure says no more
     /// than which file. Null for a failure of the game's own.
     /// </summary>
+    /// <param name="exception">What was thrown, what caused it looked through in turn.</param>
+    /// <param name="mods">The mods installed, whose folders the failure's place is looked for in.</param>
+    /// <param name="content">The library the mods are laid over, as it was when it failed.</param>
     public static ModFailure? Of(Exception exception, InstalledMods mods, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(exception);
@@ -52,6 +55,12 @@ public sealed partial record ModFailure(
         return null;
     }
 
+    /// <summary>A failure at a place in a folder laid over the assets, as one of the mod that folder is of; null where it is no mod's.</summary>
+    /// <param name="mods">The mods installed.</param>
+    /// <param name="folder">The folder, a mod's or one of its options', as an absolute path.</param>
+    /// <param name="file">The file, by its path in that folder; null where no one file is wrong.</param>
+    /// <param name="line">The line, counting from 1; 0 for the file as a whole.</param>
+    /// <param name="problem">What is wrong, as the failure says it.</param>
     private static ModFailure? At(InstalledMods mods, string folder, string? file, int line, string problem) =>
         mods.HolderOf(folder) is var (mod, within)
             ? new(mod.Id, mod.Manifest.Name, file is null ? null : within + file, line, problem)
@@ -63,6 +72,7 @@ public sealed partial record ModFailure(
 }
 
 /// <summary>A mod that cannot be played with as it is, whatever its files hold: it lacks what it needs.</summary>
+/// <param name="failure">What is wrong with it, told in the game's own words.</param>
 public sealed class ModException(ModFailure failure) : Exception($"{failure.Name}: {failure.Words?.Name} {string.Join(", ", (failure.Words?.Given ?? []).Select(given => given.Item2))}")
 {
     /// <summary>What is wrong with it.</summary>

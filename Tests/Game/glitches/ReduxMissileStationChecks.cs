@@ -50,6 +50,7 @@ public sealed class ReduxMissileStationChecks
     /// Begins play in Green Brinstar's missile refill room with <paramref name="mod"/>, Samus right of its station,
     /// facing it, with 2 of 10 Missiles, none of 5 Super Missiles and 1 of 5 Power Bombs.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the missile stations' option on or off.</param>
     private static GlitchPlay Begin(ProjectMod mod)
     {
         var play = new GlitchPlay("rooms/brinstar/green_brinstar_missile_refill.room",
@@ -69,6 +70,8 @@ public sealed class ReduxMissileStationChecks
     /// Has her run left against the station until it takes her and holds her until it lets her go, expecting what she
     /// carries to change on one update alone; what she then carries, as each amount over its capacity.
     /// </summary>
+    /// <param name="play">The play, she being to the station's right.</param>
+    /// <param name="what">What a failure's words begin with.</param>
     private static string UseOnce(GlitchPlay play, string what)
     {
         Expect.True(Used(play), $"{what}: the station takes her, short of all three");
@@ -93,6 +96,7 @@ public sealed class ReduxMissileStationChecks
     /// Whether the station takes her: she steps right, away from it, for 20 updates, then runs left against it for at
     /// most 60.
     /// </summary>
+    /// <param name="play">The play, she being to the station's right; it is stepped until she is taken or not.</param>
     private static bool Used(GlitchPlay play)
     {
         for (int update = 0; update < 20; update++)
@@ -107,6 +111,8 @@ public sealed class ReduxMissileStationChecks
         return false;
     }
 
+    /// <summary>Her Missiles, Super Missiles and Power Bombs, each as what she has over what she can hold, "2/10 0/5 1/5".</summary>
+    /// <param name="inventory">What she carries.</param>
     private static string Carried(Inventory inventory) => string.Join(" ",
         new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs }
             .Select(amount => $"{inventory.Amount(amount)}/{inventory.Capacity(amount)}"));

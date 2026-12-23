@@ -1,9 +1,15 @@
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo44.Uncoupled.Chapter1;
 
+/// <summary>
+///     Writes the second of three stages of class 7, the loudest, for channels each by itself at 26 to 200 kilohertz, at
+///     quality 0.1 to 0.2. An entry is two values from -78 to 78, 13 apart; all 169 have a codeword.
+/// </summary>
 public class Page7_1 : IStaticCodeBook
 {
+    /// <inheritdoc/>
     public int Dimensions { get; } = 2;
 
+    /// <inheritdoc/>
     public byte[] LengthList { get; } = {
          1, 4, 4, 6, 6, 6, 6, 7, 7, 8, 8, 9, 9, 5, 7, 7,
          8, 7, 7, 7, 9, 8,10, 9,10,11, 5, 7, 7, 8, 8, 7,
@@ -18,12 +24,22 @@ public class Page7_1 : IStaticCodeBook
         15,15,15,15,15,15,15,15,15,
     };
 
+    /// <summary>An entry is any choice from <see cref="QuantList"/> for each of its values.</summary>
     public CodeBookMapType MapType { get; } = (CodeBookMapType)1;
+
+    /// <summary>The least value, -78, as a packed float.</summary>
     public int QuantMin { get; } = -523010048;
+
+    /// <summary>The step between values, 13, as a packed float.</summary>
     public int QuantDelta { get; } = 1618608128;
+
+    /// <inheritdoc/>
     public int Quant { get; } = 4;
+
+    /// <inheritdoc/>
     public int QuantSequenceP { get; } = 0;
 
+    /// <inheritdoc/>
     public int[] QuantList { get; } = {
         6,
         5,

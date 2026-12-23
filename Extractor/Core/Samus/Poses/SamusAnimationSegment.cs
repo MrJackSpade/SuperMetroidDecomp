@@ -12,6 +12,8 @@ namespace SuperMetroid.Core.Samus.Poses;
 internal sealed partial record SamusAnimationSegment(SamusAnimationSegmentName Name, IReadOnlyList<int> Delays, SamusAnimationCue? End)
 {
     /// <summary>A lead named <paramref name="name"/>: frames held for <paramref name="delays"/> that play on into the next segment.</summary>
+    /// <param name="name">What the lead is for, unique within its animation.</param>
+    /// <param name="delays">The updates each frame shows, one entry a frame.</param>
     internal SamusAnimationSegment(SamusAnimationSegmentName name, IReadOnlyList<int> delays) : this(name, delays, null)
     {
     }

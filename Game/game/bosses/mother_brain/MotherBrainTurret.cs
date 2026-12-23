@@ -33,10 +33,19 @@ public partial class MotherBrainTurret : Enemy
     [Export]
     public Vector2I Sweep { get; set; } = new(1, 3);
 
+    /// <summary>Where a bullet leaves it, from its place, for each of the eight ways it can point.</summary>
     private readonly List<PixelOffset> _muzzles = [];
+
+    /// <summary>The number of the way it points.</summary>
     private int _pointing;
+
+    /// <summary>Which way round it turns: 1 through the ways as they are numbered, -1 back.</summary>
     private int _turning = 1;
+
+    /// <summary>How many more updates in view until it turns a step.</summary>
     private int _turnWait;
+
+    /// <summary>How many more updates in view until it fires.</summary>
     private int _fireWait;
 
     /// <summary>
@@ -70,6 +79,7 @@ public partial class MotherBrainTurret : Enemy
     /// Goes, giving its place back first; with smoke, one of the enemies' shots as well, which then takes the highest
     /// place free. Silently, as one out of view goes, and as play begun long after it went finds it gone.
     /// </summary>
+    /// <param name="withSmoke">Whether it leaves smoke where it was.</param>
     internal void GoOut(bool withSmoke)
     {
         if (_place is { } place)
@@ -155,22 +165,26 @@ public partial class MotherBrainTurret : Enemy
 
     /// <summary>
     /// Whether the point a little right of and below it is in view: only then does it turn, fire, or smoke as it is put
-    /// out. The cartridge's window, the display's too without TAS SYNC (<see cref="Compatibility.EnemyView.AboutPlay"/>).
+    /// out. The cartridge's window, the display's too without TAS SYNC (<see cref="Engine.Core.GameSession.AboutPlay"/>).
     /// </summary>
     private bool IsWatched()
     {
         PixelRect view = Room.Session.Camera.View;
-        PixelRect window = Compatibility.EnemyView.AboutPlay(Room, new PixelRect(view.Left - Values.ViewAcross, view.Top - Values.ViewDown, Values.ViewWidth, Values.ViewHeight));
+        PixelRect window = Room.Session.AboutPlay(new PixelRect(view.Left - Values.ViewAcross, view.Top - Values.ViewDown, Values.ViewWidth, Values.ViewHeight));
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }
 
     /// <summary>Whether a way lies within its sweep, going round from the first way to the last.</summary>
+    /// <param name="way">The number of the way, 0 through 7.</param>
     private bool IsAllowed(int way)
     {
         int length = (Sweep.Y - Sweep.X + 8) % 8;
         return (way - Sweep.X + 8) % 8 <= length;
     }
 
+    /// <summary>A bullet's speed along one axis.</summary>
+    /// <param name="speed">The bullet's speed, the whole of which it has along each axis it moves on.</param>
+    /// <param name="way">1 for right or down, -1 for left or up, 0 for no movement on the axis.</param>
     private static Pixels Scaled(Pixels speed, int way) => way == 0 ? Pixels.Zero : way > 0 ? speed : -speed;
 }

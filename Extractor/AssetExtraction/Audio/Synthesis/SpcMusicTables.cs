@@ -4,6 +4,7 @@ namespace SuperMetroid.AssetExtraction.Audio.Synthesis;
 internal static partial class SpcMusicTables
 {
     /// <summary>Returns the operand count for the zero-based native effect index 0..30.</summary>
+    /// <param name="index">The effect's opcode less the first effect's.</param>
     /// <remarks>
     /// Independently reviewed for #1165 against all NTSC J/U v1.0 bytes, pinned
     /// spc_player.c and decoder/codec/lookahead consumers. Named opcode cases express
@@ -50,6 +51,7 @@ internal static partial class SpcMusicTables
     /// sharp-echo FIR preset's first coefficient atSPC1E32/CF:8A3A: maximal positive
     /// signed gain127, not another pan-curve sample. Preserve this bounded stock alias;
     /// the caller's pan indices21..255 continue to read mutable SPC RAM separately.</summary>
+    /// <param name="index">The whole part of a pan position, seen from the side whose volume is wanted.</param>
     internal static byte PanVolume(int index)
     {
         if ((uint)index > PanSampleCount) throw new ArgumentOutOfRangeException(nameof(index));
@@ -57,6 +59,7 @@ internal static partial class SpcMusicTables
     }
 
     /// <summary>Returns the one-octave pitch basis for semitone 0..12, including the next C.</summary>
+    /// <param name="semitone">The semitone above C; 9 is the A of 440 Hz. One past 12 throws.</param>
     /// <remarks>
     /// Independently verified for #1165 against all original NTSC words and the native
     /// WritePitchInner consumer. Floor(440*8.192*2^((n-9)/12)) explains every word.
@@ -78,6 +81,7 @@ internal static partial class SpcMusicTables
     }
 
     /// <summary>Returns the exact volume byte for note-command low nibble 0..15.</summary>
+    /// <param name="index">The low nibble of the note's second timing byte, louder as it rises. One past 15 throws.</param>
     /// <remarks>
     /// Independently reviewed for #1165 against every NTSC J/U v1.0 byte, pinned
     /// spc_player.c kNoteVol, and the decoder/scaling consumers. Percentages are
@@ -94,6 +98,7 @@ internal static partial class SpcMusicTables
     }
 
     /// <summary>Returns the exact gate byte for note-command bits4..6, index0..7.</summary>
+    /// <param name="index">Bits 4-6 of the note's second timing byte: the higher, the longer the note is held before its release.</param>
     /// <remarks>
     /// Independently reviewed for #1165 against every NTSC byte and pinned kNoteGateOffPct.
     /// Percentages are20,40 then50..90 by tens, ending at99; use the same lower-side

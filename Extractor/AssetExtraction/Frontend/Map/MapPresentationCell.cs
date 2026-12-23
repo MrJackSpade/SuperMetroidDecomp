@@ -11,6 +11,8 @@ namespace SuperMetroid.AssetExtraction.Frontend.Map;
 public sealed partial record MapPresentationCell
 {
     /// <summary>The cell that stores <paramref name="tile"/>, placed from a character sheet <paramref name="columns"/> characters wide.</summary>
+    /// <param name="tile">The placed tile.</param>
+    /// <param name="columns">The character sheet's width in characters.</param>
     internal static MapPresentationCell Of(BackgroundTile tile, int columns) => new()
     {
         TileColumn = tile.Tile % columns,

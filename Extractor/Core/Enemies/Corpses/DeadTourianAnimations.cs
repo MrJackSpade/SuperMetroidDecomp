@@ -43,14 +43,19 @@ internal static partial class DeadTourianAnimations
         P.ZoomerCorpseUpright, P.RipperCorpseLevel, P.RipperCorpseTilted, P.SkreeCorpse);
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The live Sidehopper hopping or resting, or one of the corpses as it lies.</param>
     internal static Animation<DeadTourianSegment> StartingWith(DeadTourianSegment segment) => StartingAt[segment];
 
     /// <summary>A still picture (#2275): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, DeadTourianCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, DeadTourianCue>.HeldFrame(frame);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The Sidehopper's pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, DeadTourianCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, DeadTourianCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The end of the Sidehopper's hop, the only cue there is.</param>
     private static AnimationBeat<EnemyFrameId, DeadTourianCue> Cue(DeadTourianCue cue) => new AnimationBeat<EnemyFrameId, DeadTourianCue>.Event(cue);
 }

@@ -10,20 +10,8 @@ namespace Game.Enemies;
 /// One of an Alcoon's fireballs: it leaves fast and slows, across only, to a steady speed, keeping whatever rise or
 /// fall it was breathed with. Its settings do the rest.
 /// </summary>
-public partial class AlcoonFireball : Projectile
+public partial class AlcoonFireball : ValuedProjectile<AlcoonFireballValues>
 {
-    private AlcoonFireballValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public AlcoonFireballValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
-    /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => LoadValues(room.Content);
-
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
@@ -34,12 +22,5 @@ public partial class AlcoonFireball : Projectile
         if (across < steady)
             across = steady;
         Velocity = Velocity.WithX(Velocity.X.IsNegative ? -across : across);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        AlcoonFireballValues values = content.Data<AlcoonFireballValues>(DataFile);
-        _values = values;
     }
 }

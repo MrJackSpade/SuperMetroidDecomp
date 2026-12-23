@@ -352,72 +352,200 @@ public sealed partial class EngineAssetWriter
     /// The patch of the room's terrain that makes the two blocks of a cannon of Draygon's chamber spikes once it is
     /// broken, by the name its room gives.
     /// </summary>
+    /// <param name="cannon">Which of the chamber's cannons is broken.</param>
     private static string DraygonCannonBrokenPatch(DraygonWallCannon cannon) => $"draygon_cannon_{EngineSheets.FileName(cannon.ToString())}_broken";
 
     /// <summary>
     /// Gives every state of a room with a cannon of Draygon's chamber the patch each of its cannons applies as it
     /// breaks: its block and the one below become the destroyed cannon's spikes, as the old cannon writes their
-    /// collision and behaviour. The old cannon leaves what they show, so its domed cap stayed on the wall once it was
-    /// broken; here it goes (the owner's, 2026-12-03, #4413): its two blocks show what the room's cannon that is broken
-    /// from the start shows, mirrored for the other wall, and the two blocks its cap reaches into show nothing.
+    /// collision and behaviour, and the two blocks its cap reaches into are open. What is seen there is the cannon's to
+    /// show, by its housing (<see cref="WriteDraygonCannonHousings"/>).
     /// </summary>
     private void WriteDraygonCannonPatches()
     {
         DraygonCannonTerrain broken = DraygonCannonDefinitions.DestroyedCannon;
-        bool any = false;
+        foreach ((RoomDefinition room, RoomStateSettings state, List<(DraygonWallCannonSetup Cannon, Position16<RoomBlocks> Block)> cannons) in DraygonCannonRooms())
+        {
+            foreach ((DraygonWallCannonSetup cannon, Position16<RoomBlocks> block) in cannons)
+            {
+                var cells = new List<EngineLayouts.PatchCell>();
+                for (int down = 0; down < DraygonCannonRows; down++)
+                {
+                    cells.Add(new EngineLayouts.PatchCell(0, down, broken.Type, null, BlockMirroring.None, broken.Behavior, ShownByAThing: true));
+                    cells.Add(new EngineLayouts.PatchCell(CapAcross(cannon.Orientation), down, RoomCollisionType.Air, null, BlockMirroring.None));
+                }
+
+                Layouts.Patch(room, state, DraygonCannonBrokenPatch(cannon.Cannon), block, cells);
+            }
+        }
+    }
+
+    /// <summary>How many blocks tall a cannon of Draygon's chamber is, one above the other.</summary>
+    private const int DraygonCannonRows = 2;
+
+    /// <summary>
+    /// How many blocks across and down the housing of a cannon of Draygon's chamber is: the cannon and the wall it is set
+    /// in, from the blocks its cap reaches into to the room's edge, and from the row over the cannon to the row under it.
+    /// </summary>
+    private const int DraygonHousingBlocks = 4;
+
+    /// <summary>How far across from a cannon of Draygon's chamber the block its cap reaches into lies: on the side it faces.</summary>
+    /// <param name="way">The way the cannon faces.</param>
+    private static int CapAcross(DraygonCannonOrientation way) => way == DraygonCannonOrientation.Left ? -1 : 1;
+
+    /// <summary>
+    /// The blocks the housing of a cannon of Draygon's chamber is drawn in, by how far each lies from the upper of the
+    /// cannon's two, and whether it is the wall about the cannon or the cannon itself with its cap. What the room shows in
+    /// the two corners over and under the cap is not the housing's: moss hangs from the ceiling in one.
+    /// </summary>
+    /// <param name="way">The way the cannon faces.</param>
+    internal static IEnumerable<(Offset16<RoomBlocks> At, bool OfWall)> DraygonHousingCells(DraygonCannonOrientation way)
+    {
+        for (int down = -1; down < DraygonHousingBlocks - 1; down++)
+        {
+            bool beside = down is >= 0 and < DraygonCannonRows;
+            for (int behind = beside ? -1 : 0; behind < DraygonHousingBlocks - 1; behind++)
+                yield return (new(-behind * CapAcross(way), down), !beside || behind > 0);
+        }
+    }
+
+    /// <summary>Every state of a room with cannons of Draygon's chamber, with each cannon and the upper of its two blocks.</summary>
+    /// <exception cref="InvalidDataException">No room has one.</exception>
+    private static List<(RoomDefinition Room, RoomStateSettings State, List<(DraygonWallCannonSetup Cannon, Position16<RoomBlocks> Block)> Cannons)> DraygonCannonRooms()
+    {
+        var rooms = new List<(RoomDefinition, RoomStateSettings, List<(DraygonWallCannonSetup, Position16<RoomBlocks>)>)>();
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
         {
-            var cannons = new List<(DraygonWallCannonSetup Cannon, Position16<RoomBlocks> Block)>();
+            var cannons = new List<(DraygonWallCannonSetup, Position16<RoomBlocks>)>();
             foreach (RoomObjectPlacement placement in state.ObjectPopulation.Placements.Span)
             {
                 if (placement.Setup is DraygonWallCannonSetup cannon)
                     cannons.Add((cannon, placement.Block));
             }
 
-            if (cannons.Count == 0)
-                continue;
-            any = true;
-            (DraygonWallCannonSetup shownBroken, Position16<RoomBlocks> brokenAt) = cannons.SingleOrDefault(one => one.Cannon.Start == DraygonCannonStart.Destroyed);
-            if (shownBroken is null)
-                throw new InvalidDataException($"The room {room.Name} has no cannon of Draygon's chamber broken from the start, to show how a broken one looks.");
-            RoomBlockAppearance[] brokenLook =
-                [Layouts.ShownAt(room, state, brokenAt.X, brokenAt.Y), Layouts.ShownAt(room, state, brokenAt.X, brokenAt.Y + 1)];
-            if (brokenLook.Any(look => look.Shows != RoomBlockShown.Block))
+            if (cannons.Count > 0)
+                rooms.Add((room, state, cannons));
+        }
+
+        return rooms.Count > 0 ? rooms : throw new InvalidDataException("No room has a cannon of Draygon's chamber.");
+    }
+
+    /// <summary>
+    /// What the two blocks of a broken cannon of Draygon's chamber show, the upper first: what the room's cannon that is
+    /// broken from the start shows, mirrored for the other wall.
+    /// </summary>
+    /// <param name="room">The cannons' room.</param>
+    /// <param name="state">Its state, whose level is read.</param>
+    /// <param name="cannons">The room's cannons.</param>
+    /// <param name="way">The way the cannon asked about faces.</param>
+    /// <exception cref="InvalidDataException">No one cannon of the room is broken from the start, or it shows no block.</exception>
+    private RoomBlockAppearance[] BrokenDraygonCannonLook(
+        RoomDefinition room, RoomStateSettings state, List<(DraygonWallCannonSetup Cannon, Position16<RoomBlocks> Block)> cannons, DraygonCannonOrientation way)
+    {
+        (DraygonWallCannonSetup shownBroken, Position16<RoomBlocks> brokenAt) = cannons.SingleOrDefault(one => one.Cannon.Start == DraygonCannonStart.Destroyed);
+        if (shownBroken is null)
+            throw new InvalidDataException($"The room {room.Name} has no cannon of Draygon's chamber broken from the start, to show how a broken one looks.");
+        var look = new RoomBlockAppearance[DraygonCannonRows];
+        for (int down = 0; down < look.Length; down++)
+        {
+            RoomBlockAppearance shown = Layouts.ShownAt(room, state, brokenAt.X, brokenAt.Y + down);
+            if (shown.Shows != RoomBlockShown.Block)
                 throw new InvalidDataException($"The broken cannon of Draygon's chamber in {room.Name} does not show a block of its graphics.");
+            look[down] = way == shownBroken.Orientation ? shown : shown.WithMirroring(shown.Mirroring ^ BlockMirroring.Horizontal);
+        }
+
+        return look;
+    }
+
+    /// <summary>
+    /// Writes the housing of the cannons of Draygon's chamber, whole and broken, as one picture for each wall, laid from
+    /// the room's own blocks, and gives the timelines that show it where it lies from the cannon (#5549). A wall's two
+    /// cannons show one housing, and are held to it. The two walls' are not each other mirrored: the row under the cannon
+    /// is another piece of wall on each. The old cannon left what its blocks showed as it broke, so its domed cap stayed on
+    /// the wall; here it goes (the owner's, 2026-12-03, #4413): broken, the cannon's two blocks are drawn as the room's
+    /// cannon that is broken from the start is, mirrored for the other wall, and nothing where its cap was.
+    /// </summary>
+    /// <param name="timelines">The cannon's timelines, which the housing's are added to.</param>
+    /// <param name="folder">The folder of the asset tree the cannon's pictures go under.</param>
+    /// <exception cref="InvalidDataException">Two cannons of a wall stand in housings that are not the same.</exception>
+    private void WriteDraygonCannonHousings(Dictionary<string, TimelineData> timelines, string folder)
+    {
+        var housings = new SortedDictionary<string, (string GraphicsSet, Dictionary<Offset16<RoomBlocks>, RoomBlockAppearance> Cells)>(StringComparer.Ordinal);
+        foreach ((RoomDefinition room, RoomStateSettings state, List<(DraygonWallCannonSetup Cannon, Position16<RoomBlocks> Block)> cannons) in DraygonCannonRooms())
+        {
+            string graphicsSet = Layouts.TilesetOf(room, state);
+            void Housing(string name, Dictionary<Offset16<RoomBlocks>, RoomBlockAppearance> cells)
+            {
+                if (!housings.TryAdd(name, (graphicsSet, cells))
+                    && (housings[name].GraphicsSet != graphicsSet || housings[name].Cells.Count != cells.Count || housings[name].Cells.Except(cells).Any()))
+                    throw new InvalidDataException($"Two cannons of Draygon's chamber in {room.Name} do not stand in the same {name}.");
+            }
 
             foreach ((DraygonWallCannonSetup cannon, Position16<RoomBlocks> block) in cannons)
             {
-                bool otherWall = cannon.Orientation != shownBroken.Orientation;
-                // Its cap reaches into the block on the side it faces.
-                int capAcross = cannon.Orientation == DraygonCannonOrientation.Left ? -1 : 1;
-                var cells = new List<EngineLayouts.PatchCell>();
-                for (int down = 0; down < 2; down++)
-                {
-                    RoomBlockAppearance look = brokenLook[down];
-                    BlockMirroring mirroring = otherWall ? look.Mirroring ^ BlockMirroring.Horizontal : look.Mirroring;
-                    cells.Add(new EngineLayouts.PatchCell(0, down, broken.Type, look.Block, mirroring, broken.Behavior));
-                    cells.Add(new EngineLayouts.PatchCell(capAcross, down, RoomCollisionType.Air, null, BlockMirroring.None));
-                }
+                string side = cannon.Orientation.ToString().ToLowerInvariant();
 
-                Layouts.Patch(room, state, DraygonCannonBrokenPatch(cannon.Cannon), block, cells);
+                // The wall about the cannon, and the cannon itself with its cap, by how far each block lies from it.
+                var wall = new Dictionary<Offset16<RoomBlocks>, RoomBlockAppearance>();
+                var whole = new Dictionary<Offset16<RoomBlocks>, RoomBlockAppearance>();
+                foreach ((Offset16<RoomBlocks> at, bool ofWall) in DraygonHousingCells(cannon.Orientation))
+                    (ofWall ? wall : whole).Add(at, Layouts.ShownAt(room, state, block.X + at.X, block.Y + at.Y));
+
+                if (cannon.Start != DraygonCannonStart.Destroyed)
+                    Housing($"housing_{side}", new(wall.Concat(whole)));
+                RoomBlockAppearance[] look = BrokenDraygonCannonLook(room, state, cannons, cannon.Orientation);
+                Housing($"broken_housing_{side}", new(wall.Concat(look.Select((shown, down) => KeyValuePair.Create(new Offset16<RoomBlocks>(0, down), shown)))));
             }
         }
 
-        if (!any)
-            throw new InvalidDataException("No room has a cannon of Draygon's chamber to give its broken patch.");
+        foreach ((string name, (string graphicsSet, Dictionary<Offset16<RoomBlocks>, RoomBlockAppearance> cells)) in housings)
+        {
+            // A broken one has no cap, and its picture is as large as the whole one's all the same.
+            int left = name.EndsWith("_left", StringComparison.Ordinal) ? -1 : 2 - DraygonHousingBlocks;
+            timelines[name] = new TimelineData
+            {
+                Steps = [new TimelineStepData { Picture = RoomObjects.LevelPicture(graphicsSet, cells, (left, -1, DraygonHousingBlocks, DraygonHousingBlocks), folder, name), Updates = 1 }],
+                Offset = At(left * EngineRoomObjects.Block, -EngineRoomObjects.Block),
+            };
+        }
     }
 
     /// <summary>
     /// Writes a cannon of Draygon's chamber. The old game made it of the room's own blocks, so its pictures are
-    /// written for every set of graphics. Whole, only missiles harm it: as many as the old game counts, or one super
+    /// written for every set of graphics, but for its housing's, which is its own room's. Its shield, the shield's flash and
+    /// its sparks are each one picture, drawn as it faces left, which the Godot game turns over for one that faces right
+    /// (#5549). Whole, only missiles harm it: as many as the old game counts, or one super
     /// missile. Broken, it is the old game's spikes: it hurts to touch, and drains whoever's grapple beam holds it.
     /// </summary>
+    /// <param name="shot">What the cannons fire, put in their data file.</param>
+    /// <exception cref="InvalidDataException">The old game's cannon that faces right is not the one that faces left mirrored, or is not what the Godot cannon is given.</exception>
     private void WriteDraygonCannon(ShotData shot)
     {
         const string directory = AssetFamilyNames.RoomObjectDraygonCannonVisualDirectoryName;
         const string file = "bosses/draygon_cannon.json";
         string folder = file[..file.LastIndexOf('.')];
-        string Picture(DraygonCannonDraw draw) => RoomObjects.Picture(directory, DraygonCannonDrawKeys.Written.Of(draw), folder);
+        const string leftSide = "left-", rightSide = "right-";
+
+        // One of its pictures, by the one that faces left: what faces right must be that one mirrored in every set of graphics.
+        string Picture(DraygonCannonDraw draw)
+        {
+            string frame = DraygonCannonDrawKeys.Written.Of(draw), facingLeft = frame;
+            if (frame.StartsWith(rightSide, StringComparison.Ordinal))
+            {
+                facingLeft = leftSide + frame[rightSide.Length..];
+                foreach (string graphicsSet in Layouts.GraphicsSets)
+                {
+                    if (!RoomObjects.DrawsTurned(graphicsSet, directory, frame, facingLeft, PictureTurn.FlipX))
+                        throw new InvalidDataException($"The Draygon cannon's {frame} is not its {facingLeft} mirrored in the graphics {graphicsSet}.");
+                }
+            }
+            else if (!frame.StartsWith(leftSide, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException($"The Draygon cannon's frame {frame} is not named for the side it faces.");
+            }
+
+            return RoomObjects.Picture(directory, facingLeft, folder, name: facingLeft[leftSide.Length..]);
+        }
 
         // One of its animations; one that stops says so as it does, for the cannon to put its shield back.
         TimelineData Timeline(Animation<DraygonCannonSegment> animation)
@@ -487,13 +615,21 @@ public sealed partial class EngineAssetWriter
             },
             Timelines = timelines,
         };
-        foreach ((DraygonCannonOrientation way, string side) in new[] { (DraygonCannonOrientation.Left, "left"), (DraygonCannonOrientation.Right, "right") })
+        DraygonCannonLook facesLeft = DraygonCannonAnimationDefinitions.Looks[DraygonCannonOrientation.Left];
+        DraygonCannonLook facesRight = DraygonCannonAnimationDefinitions.Looks[DraygonCannonOrientation.Right];
+        foreach ((string name, Animation<DraygonCannonSegment> toLeft, Animation<DraygonCannonSegment> toRight) in new[]
+                 {
+                     ("shield", facesLeft.Shield, facesRight.Shield), ("hit_flash", facesLeft.HitFlash, facesRight.HitFlash),
+                     ("sparks", facesLeft.Sparks, facesRight.Sparks),
+                 })
         {
-            DraygonCannonLook look = DraygonCannonAnimationDefinitions.Looks[way];
-            timelines["shield_" + side] = Timeline(look.Shield);
-            timelines["hit_flash_" + side] = Timeline(look.HitFlash);
-            timelines["sparks_" + side] = Timeline(look.Sparks);
+            TimelineData timeline = Timeline(toLeft);
+            if (Timeline(toRight).Serialize() != timeline.Serialize())
+                throw new InvalidDataException($"The {name} of a Draygon cannon that faces right does not play as that of one that faces left.");
+            timelines[name] = timeline;
         }
+
+        WriteDraygonCannonHousings(timelines, folder);
 
         _tree.WriteData(file, cannon.Serialize());
     }

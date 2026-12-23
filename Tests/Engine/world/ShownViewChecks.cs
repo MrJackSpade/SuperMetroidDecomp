@@ -16,9 +16,13 @@ namespace Engine.Tests.World;
 /// </summary>
 public sealed class ShownViewChecks
 {
+    /// <summary>The size of the camera's view, the standard screen's, in pixels.</summary>
     private static readonly Vector2I Standard = new(256, 224);
+
+    /// <summary>A display as high as that and 72 pixels wider on each side.</summary>
     private static readonly Vector2I Wide = new(400, 224);
 
+    /// <summary>With the room open well past the view on both sides the display has as much over on each.</summary>
     [Check]
     public void InTheMiddleOfARoomTheViewIsInTheMiddleOfTheDisplay()
     {
@@ -31,6 +35,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(440, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>With the view at the room's left edge the display's left is there too, and with it at the right edge the display's right is.</summary>
     [Check]
     public void AtTheRoomsEdgesTheDisplayIsAlignedToThem()
     {
@@ -45,6 +50,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(624, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>With the screen to the view's right closed the display's right edge is where that screen begins.</summary>
     [Check]
     public void AClosedScreenIsAnEdgeTheDisplayIsAlignedTo()
     {
@@ -56,6 +62,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(112, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>A room of one screen has 72 pixels of nothing on each side of it.</summary>
     [Check]
     public void ARoomNarrowerThanTheDisplayIsInItsMiddle()
     {
@@ -67,6 +74,72 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>A display 46 pixels taller than the standard screen, 23 over on each side.</summary>
+    private static readonly Vector2I Tall = new(256, 270);
+
+    /// <summary>
+    /// A display carried at a row shows the room from that row wherever the camera stands, and never past the room's
+    /// top or bottom (#5405, #5406).
+    /// </summary>
+    [Check]
+    public void ACarriedDisplayShowsTheRowItIsCarriedAtWhereverTheCameraStands()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 1, 3, left: 0);
+        shown.Resize(Tall);
+        shown.Follow(camera, null);
+
+        shown.CarryTopAt(300);
+        Expect.Equal(300, shown.CornerOf(camera).Y);
+        camera.Place(0, 256);
+        shown.Follow(camera, null);
+        Expect.Equal(300, shown.CornerOf(camera).Y);
+
+        shown.CarryTopAt(-50);
+        Expect.Equal(23, shown.CornerOf(camera).Y, "the room's top is at the display's top");
+        shown.CarryTopAt(5000);
+        Expect.Equal(3 * 256 - 270 + 23, shown.CornerOf(camera).Y, "the room's bottom is at the display's bottom");
+    }
+
+    /// <summary>A display carried below the camera goes with the camera, that far below its top.</summary>
+    [Check]
+    public void ADisplayCarriedBelowTheCameraGoesWithIt()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 1, 3, left: 0);
+        shown.Resize(Tall);
+        camera.Place(0, 256);
+        shown.Follow(camera, null);
+
+        shown.CarryBelowCamera(10);
+        Expect.Equal(266, shown.CornerOf(camera).Y);
+        camera.Place(0, 300);
+        shown.Follow(camera, null);
+        Expect.Equal(310, shown.CornerOf(camera).Y);
+    }
+
+    /// <summary>A carried display let go glides, a glide's step an update, back to where the room and the camera put it.</summary>
+    [Check]
+    public void ACarriedDisplayLetGoGlidesBack()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 1, 3, left: 0);
+        shown.Resize(Tall);
+        camera.Place(0, 256);
+        shown.Follow(camera, null);
+        int byCamera = shown.CornerOf(camera).Y;
+
+        shown.CarryTopAt(byCamera + 44);
+        shown.StopCarrying(camera);
+        Expect.Equal(byCamera + 44, shown.CornerOf(camera).Y, "it stands where it was carried until the next update");
+        shown.Follow(camera, null);
+        Expect.Equal(byCamera + 44 - shown.GlideStep, shown.CornerOf(camera).Y);
+        for (int update = 0; update < 10; update++)
+            shown.Follow(camera, null);
+        Expect.Equal(byCamera, shown.CornerOf(camera).Y);
+    }
+
+    /// <summary>A screen closed in play has the display move off it by a glide's step an update, and not at once, until it shows none of it.</summary>
     [Check]
     public void AScreenClosedWhileTheCameraStandsStillIsGlidedAwayFrom()
     {
@@ -84,6 +157,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new Vector2I(-72, 0), shown.Shift);
     }
 
+    /// <summary>A screen closed to the display is open to the camera still, and only what the camera's view has of it is shown.</summary>
     [Check]
     public void AScreenClosedToTheDisplayAloneKeepsTheDisplayOutAndNotTheCamera()
     {
@@ -99,6 +173,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(254, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>A screen opened to the display again has it move back by a glide's step an update until the view is in its middle.</summary>
     [Check]
     public void AScreenOpenedToTheDisplayIsGlidedOnto()
     {
@@ -117,6 +192,7 @@ public sealed class ShownViewChecks
         Expect.Equal(Vector2I.Zero, shown.Shift);
     }
 
+    /// <summary>A screen closed to the display is so no longer once a room is entered, and the view is in its middle at once.</summary>
     [Check]
     public void ARoomEnteredHasNoScreenClosedToTheDisplay()
     {
@@ -143,6 +219,21 @@ public sealed class ShownViewChecks
         Expect.Equal(Standard.X, shown.RectOf(camera).Right);
     }
 
+    /// <summary>A room narrower than the display, shown against its left edge, has its left edge at the display's, where otherwise the display stands about its middle (#5375).</summary>
+    [Check]
+    public void ARoomShownAgainstTheLeftHasItsLeftEdgeAtTheDisplays()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 1, 1, left: 0);
+        shown.Follow(camera, null);
+        Expect.True(shown.RectOf(camera).Left < 0, "about its middle, the display shows past the room's left edge");
+        shown.EnterRoom(cells, 1, 1, viewOnly: false, hidesBelowViewRest: false, againstRight: false, againstBottom: false, priority: []);
+        shown.ReadAgainstLeft();
+        shown.Follow(camera, null);
+
+        Expect.Equal(0, shown.RectOf(camera).Left);
+    }
+
     /// <summary>
     /// A room shorter than the display, shown against its bottom, which its stretch reaches, has its bottom at the
     /// display's, where otherwise the display stands about its middle and shows past its bottom (#5184).
@@ -165,8 +256,8 @@ public sealed class ShownViewChecks
             return shown.RectOf(camera).Bottom;
         }
 
-        Expect.Equal(Camera.Screen + 7, Bottom(againstBottom: false));
-        Expect.Equal(Camera.Screen, Bottom(againstBottom: true));
+        Expect.Equal(Camera.PlainScreen + 7, Bottom(againstBottom: false));
+        Expect.Equal(Camera.PlainScreen, Bottom(againstBottom: true));
     }
 
     /// <summary>
@@ -227,6 +318,7 @@ public sealed class ShownViewChecks
         Expect.Equal(-72, Left(fromMiddle: true));
     }
 
+    /// <summary>A room entered with a screen closed beside the view has the display aligned to it on the first update, with no glide.</summary>
     [Check]
     public void ARoomEnteredIsShownAtOnceWhereItShouldBe()
     {
@@ -241,6 +333,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new Vector2I(-72, 0), shown.Shift);
     }
 
+    /// <summary>A display held aside stays so, no further aside than keeps the whole view on it, and once released glides back.</summary>
     [Check]
     public void AHeldDisplayStaysWhereItIsHeldWithTheViewOnIt()
     {
@@ -259,6 +352,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new Vector2I(72 - shown.GlideStep, 0), shown.Shift);
     }
 
+    /// <summary>In a room that shows the camera's view alone the view is in the display's middle though it is at the room's left edge.</summary>
     [Check]
     public void AFramedShotIsCentredWhereverTheRoomsEdgesAre()
     {
@@ -270,6 +364,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>With the camera moving seven pixels an update to the room's right edge the display never goes back or past that edge, and ends aligned to it.</summary>
     [Check]
     public void ACameraFasterThanAGlideTakesTheDisplayToTheRoomsEdgeAndNoFurther()
     {
@@ -292,6 +387,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(624, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>As the camera goes down between two closed screens the display moves one way only, to stand about the open one's middle.</summary>
     [Check]
     public void AStretchNarrowerThanTheDisplayIsGlidedToItsMiddle()
     {
@@ -320,6 +416,7 @@ public sealed class ShownViewChecks
     /// <summary>Fourteen rows of open space with a wall of shot blocks at column 30, x 480 to 496.</summary>
     private static string[] WalledRows => [.. Enumerable.Repeat(new string('.', 30) + "S" + new string('.', 33), 14)];
 
+    /// <summary>With the player to the right of a whole wall, the display shows no further left than the camera could with them against it.</summary>
     [Check]
     public void TheReachKeepsTheDisplayFromWhatLiesPastAWallNotYetBroken()
     {
@@ -336,6 +433,7 @@ public sealed class ShownViewChecks
         Expect.Equal(336, shown.RectOf(camera).Left);
     }
 
+    /// <summary>With the wall shot away the reach begins as far left as the camera could go with the player at the room's edge.</summary>
     [Check]
     public void TheReachWidensAsTheWallBreaks()
     {
@@ -372,6 +470,7 @@ public sealed class ShownViewChecks
         Expect.Equal((-160, 480 - 96 + 256), reach.Across(view)!.Value);
     }
 
+    /// <summary>Once the camera's view has been past the reach, the reach is no bound at all.</summary>
     [Check]
     public void ACameraShowingPastTheReachEndsTheReachInTheRoom()
     {
@@ -384,6 +483,7 @@ public sealed class ShownViewChecks
         Expect.True(reach.Across(new PixelRect(200, 0, 256, 224)) is null);
     }
 
+    /// <summary>In such a room, with the view kept to its screen's top, a taller display ends at the view's bottom and has all it has over above the room.</summary>
     [Check]
     public void ARoomHidingBelowTheViewsRestShowsNothingBelowWhatTheViewCanReach()
     {
@@ -398,6 +498,7 @@ public sealed class ShownViewChecks
         }
     }
 
+    /// <summary>In such a room, on an open screen with a closed one above and below, a taller display's bottom is that of the open screen.</summary>
     [Check]
     public void ARoomHidingBelowTheViewsRestShowsNothingBelowItBetweenClosedScreens()
     {
@@ -418,6 +519,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(0, 512 - 270, 256, 270), shown.RectOf(camera));
     }
 
+    /// <summary>In such a room, a view across two columns, the left closed below and the right open, has the display end where the left one does.</summary>
     [Check]
     public void ARoomHidingBelowTheViewsRestCountsOnlyTheColumnTheCameraChecksDown()
     {
@@ -438,6 +540,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(32, 512 - 270, 256, 270), shown.RectOf(camera));
     }
 
+    /// <summary>In a room that does not hide what is below the view's rest, a taller display stands about the middle of the whole screen, past the view's bottom.</summary>
     [Check]
     public void AnyOtherRoomShowsTheScreensWholeHeightBelowTheView()
     {
@@ -455,6 +558,8 @@ public sealed class ShownViewChecks
     /// One screen across, the top one aligning the view to its top and the one below it closed, the camera at the top,
     /// and a display taller than the view.
     /// </summary>
+    /// <param name="hidesBelowViewRest">Whether the room shows nothing below where the view comes to rest.</param>
+    /// <returns>The camera, the display's view, and the assets, for the check to let go of.</returns>
     private static (Camera, ShownView, TempAssets) AlignedToTopAboveClosed(bool hidesBelowViewRest)
     {
         var assets = new TempAssets();
@@ -469,6 +574,7 @@ public sealed class ShownViewChecks
         return (camera, shown, assets);
     }
 
+    /// <summary>A closed screen shown to the display is closed to the camera still, and the display shows part of it rather than past the room's left edge.</summary>
     [Check]
     public void AScreenShownToTheDisplayAloneKeepsTheDisplayInTheRoomAndNotTheCamera()
     {
@@ -504,6 +610,7 @@ public sealed class ShownViewChecks
         Expect.Equal(0, shown.RectOf(camera).Left);
     }
 
+    /// <summary>With one open screen between the room's left edge and a closed screen, the display has as much over on each side of it.</summary>
     [Check]
     public void AStretchAgainstTheRoomsEdgeNarrowerThanTheDisplayStandsAboutItsMiddle()
     {
@@ -517,6 +624,7 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>A window's screen is its size over the largest whole scale the standard screen fits at, wide, tall or exact, and the standard screen in a window smaller than it.</summary>
     [Check]
     public void TheWindowShowsTheStandardScreenWholeAndEachSideAsFarAsItReachesAtTheScale()
     {
@@ -528,10 +636,21 @@ public sealed class ShownViewChecks
     }
 
     /// <summary>A camera at <paramref name="left"/> in a room of open screens but those given, and a wide display's view of it.</summary>
+    /// <param name="content">The assets the room's screens are loaded with.</param>
+    /// <param name="columns">How many screens wide the room is.</param>
+    /// <param name="rows">How many high.</param>
+    /// <param name="left">The left edge of the camera's view, in the room's pixels; its top is the room's.</param>
+    /// <param name="screens">How each screen lets the view in, row by row; none for every one open.</param>
     private static (Camera, ShownView, RoomScrollCells) Room(ContentLibrary content, int columns, int rows, int left, params ScreenScroll[] screens) =>
         Room(content, columns, rows, left, viewOnly: false, screens);
 
     /// <summary>The same, for a room that may show the camera's view alone.</summary>
+    /// <param name="content">The assets the room's screens are loaded with.</param>
+    /// <param name="columns">How many screens wide the room is.</param>
+    /// <param name="rows">How many high.</param>
+    /// <param name="left">The left edge of the camera's view, in the room's pixels; its top is the room's.</param>
+    /// <param name="viewOnly">Whether the room shows the camera's view alone, with the display about it wherever the room's edges are.</param>
+    /// <param name="screens">How each screen lets the view in, row by row; none for every one open.</param>
     private static (Camera, ShownView, RoomScrollCells) Room(ContentLibrary content, int columns, int rows, int left, bool viewOnly, params ScreenScroll[] screens)
     {
         var cells = new RoomScrollCells();

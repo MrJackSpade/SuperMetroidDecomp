@@ -16,6 +16,7 @@ namespace SuperMetroid.AssetExtraction.Bosses;
 internal static partial class BossAndIntroOverreadDecoding
 {
     /// <summary>Every read, as the boss and intro over-read services.</summary>
+    /// <param name="cartridge">The cartridge, read past the ends of three of its tables.</param>
     /// <exception cref="InvalidDataException">No shell fragment reads past its curve.</exception>
     internal static BossAndIntroOverreadServices Decode(ICartridgeSource cartridge)
     {
@@ -31,6 +32,7 @@ internal static partial class BossAndIntroOverreadDecoding
     }
 
     /// <summary>The nail contour record the walk reads once a nail lies above all four ledges: the one that follows them.</summary>
+    /// <param name="cartridge">The cartridge, read just past the ledges' contour records.</param>
     private static KraidNailPastLedges KraidNailPastLedges(ICartridgeSource cartridge)
     {
         int record = BossAndIntroOverreadSourceDefinitions.KraidNailContour +
@@ -45,6 +47,8 @@ internal static partial class BossAndIntroOverreadDecoding
     /// steps, a step per frame fallen, until the floor test deletes it, and the steps past the curve that any fragment
     /// reads are kept.
     /// </summary>
+    /// <param name="cartridge">The cartridge the gravity steps are read from.</param>
+    /// <returns>The steps in frame order, the first the one just past the curve's end; empty where none is read.</returns>
     /// <exception cref="InvalidDataException">A fragment would still be airborne when its fall count wraps.</exception>
     private static List<SignedSixteenSixteen> ShellFragmentFallPastCurve(ICartridgeSource cartridge)
     {
@@ -69,6 +73,9 @@ internal static partial class BossAndIntroOverreadDecoding
     }
 
     /// <summary>The gravity step a fragment falls by on <paramref name="frame"/>, read from the cartridge.</summary>
+    /// <param name="cartridge">The cartridge, whose table holds each step as a word of whole pixels and a word of their fraction.</param>
+    /// <param name="frame">The frames the fragment has already fallen; one past the curve reads what the cartridge holds after it.</param>
+    /// <returns>The step in pixels, down where above zero.</returns>
     private static SignedSixteenSixteen GravityStep(ICartridgeSource cartridge, int frame)
     {
         int step = BossAndIntroOverreadSourceDefinitions.ShellFragmentGravity + frame * BossAndIntroOverreadSourceDefinitions.ShellFragmentGravityStepBytes;

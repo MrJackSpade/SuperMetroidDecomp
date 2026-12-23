@@ -13,12 +13,27 @@ namespace Engine.World;
 /// </summary>
 public sealed class WorldIndex
 {
+    /// <summary>Every exit as authored, by its room and its name there.</summary>
     private readonly Dictionary<ExitRef, AuthoredExit> _exits;
+
+    /// <summary>The item type file authored at each place an item lies, by the name the place is remembered by.</summary>
     private readonly Dictionary<string, string> _itemTypes;
+
+    /// <summary>Where each room lies on the maps as authored, by its scene: every room of the world is in it.</summary>
     private readonly Dictionary<string, RoomPlace> _places;
+
+    /// <summary>The cells of its map each room takes, from its top-left one, and how many of the room's pixels one of them is, by its scene.</summary>
     private readonly Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)> _shapes;
+
+    /// <summary>The scene of the room that has each entry point, by the entry point's name, which no two rooms share.</summary>
     private readonly Dictionary<string, string> _entryRooms;
 
+    /// <summary>An index of what the rooms were found to say, checked to fit together (<see cref="Of(IEnumerable{RoomOutline}, ContentLibrary)"/>), with the authored layout made of it.</summary>
+    /// <param name="exits">Every exit as authored, each leading to another of them or nowhere.</param>
+    /// <param name="itemTypes">The item type file at each place an item lies, by the name the place is remembered by.</param>
+    /// <param name="places">Where each room lies on the maps, by its scene.</param>
+    /// <param name="shapes">The cells each room takes and their size in its pixels, by its scene.</param>
+    /// <param name="entryRooms">The scene of the room of each entry point, by the entry point's name.</param>
     private WorldIndex(
         Dictionary<ExitRef, AuthoredExit> exits, Dictionary<string, string> itemTypes, Dictionary<string, RoomPlace> places,
         Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)> shapes, Dictionary<string, string> entryRooms)
@@ -33,7 +48,7 @@ public sealed class WorldIndex
             new Dictionary<ExitRef, ExitHead>(),
             new Dictionary<ExitRef, ArrivalClamp>(),
             [],
-            escape: null,
+            new Dictionary<string, string>(StringComparer.Ordinal),
             isAuthored: true);
     }
 
@@ -50,6 +65,7 @@ public sealed class WorldIndex
     public IReadOnlyCollection<string> Rooms => _places.Keys;
 
     /// <summary>The place on the maps of the room of the scene <paramref name="room"/>, as its scene gives it.</summary>
+    /// <param name="room">The name the world knows the room by, its file's path.</param>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     public RoomPlace PlaceOf(string room) =>
         _places.TryGetValue(room, out RoomPlace place)
@@ -60,10 +76,13 @@ public sealed class WorldIndex
     /// The cells of its map that are the room of the scene <paramref name="room"/>'s own, from its top-left cell
     /// (<see cref="Room.MapCells"/>): none for a room on no map, or one whose every cell another room holds.
     /// </summary>
+    /// <param name="room">The name the world knows the room by, its file's path.</param>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     public IReadOnlyList<Vector2I> ShapeOf(string room) => Shape(room).Cells;
 
     /// <summary>The cells the room of the scene <paramref name="room"/> takes in a world of <paramref name="shapes"/> (<see cref="WorldLayout.Shapes"/>): its own where they say nothing of it.</summary>
+    /// <param name="room">The name the world knows the room by, its file's path.</param>
+    /// <param name="shapes">The cells of the rooms a layout draws otherwise than authored, by their scenes.</param>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     public IReadOnlyList<Vector2I> ShapeOf(string room, IReadOnlyDictionary<string, IReadOnlyList<Vector2I>> shapes)
     {
@@ -72,10 +91,12 @@ public sealed class WorldIndex
     }
 
     /// <summary>The width and height of one of its map's cells in the room of the scene <paramref name="room"/>, in its pixels (<see cref="Room.MapCellSize"/>).</summary>
+    /// <param name="room">The name the world knows the room by, its file's path.</param>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     public Vector2I CellSizeOf(string room) => Shape(room).CellSize;
 
     /// <summary>The scene of the room that has the entry point named <paramref name="entryPoint"/>.</summary>
+    /// <param name="entryPoint">A name that is one of the whole world's, as a save station's or the start of the game is.</param>
     /// <exception cref="InvalidOperationException">No room of the world has an entry point of that name.</exception>
     public string RoomOfEntry(string entryPoint) =>
         _entryRooms.TryGetValue(entryPoint, out string? room)
@@ -83,6 +104,8 @@ public sealed class WorldIndex
             : throw new InvalidOperationException($"No room of the world has an entry point named \"{entryPoint}\".");
 
     /// <summary>The exit <paramref name="exit"/> as authored.</summary>
+    /// <param name="exit">The exit, by its room's scene and its name there.</param>
+    /// <returns>What its room's file says of it, for a passage to know before the room is made.</returns>
     /// <exception cref="InvalidOperationException">The world has no such exit.</exception>
     public AuthoredExit Exit(ExitRef exit) =>
         _exits.TryGetValue(exit, out AuthoredExit? authored)
@@ -98,6 +121,15 @@ public sealed class WorldIndex
     /// their own (<see cref="WorldLayout.Shapes"/>): with none given, each takes its own. <paramref name="heads"/> says what stands at the exits where it
     /// is not what their rooms' scenes put there (<see cref="WorldLayout.Heads"/>).
     /// </summary>
+    /// <param name="leads">Where every exit leads; null for one that leads nowhere, whose doorway is walled up.</param>
+    /// <param name="items">The item type file at every place an item lies, by the name the place is remembered by.</param>
+    /// <param name="places">The area and the map cell of every room, by its scene.</param>
+    /// <param name="joinedAt">How far each area's cells are moved on the one map they are joined in, by the area; empty for none joined.</param>
+    /// <param name="shapes">The cells of the rooms that take others than authored, by their scenes; null for none.</param>
+    /// <param name="heads">What stands at the exits it is said of; null for every exit as its scene has it.</param>
+    /// <param name="clamps">Where across their screen a player arriving through an exit is held, for the exits that hold them; null for none.</param>
+    /// <param name="objectives">The game's objectives in their order, each in a room of the world; null for none.</param>
+    /// <param name="escape">The world's own escape; null for the game's.</param>
     /// <exception cref="InvalidOperationException">
     /// It leaves out or adds an exit, a place or a room, leads to an exit the world has not, joins an area no room of it is in,
     /// or says what stands at an exit or which cells a room takes that the world has not.
@@ -106,7 +138,7 @@ public sealed class WorldIndex
         IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places,
         IReadOnlyDictionary<string, Vector2I> joinedAt, IReadOnlyDictionary<string, IReadOnlyList<Vector2I>>? shapes = null,
         IReadOnlyDictionary<ExitRef, ExitHead>? heads = null, IReadOnlyDictionary<ExitRef, ArrivalClamp>? clamps = null,
-        IReadOnlyList<LayoutObjective>? objectives = null, LayoutEscape? escape = null)
+        IReadOnlyList<LayoutObjective>? objectives = null, IReadOnlyDictionary<string, string>? added = null)
     {
         ArgumentNullException.ThrowIfNull(leads);
         ArgumentNullException.ThrowIfNull(items);
@@ -141,7 +173,7 @@ public sealed class WorldIndex
             new Dictionary<ExitRef, ExitHead>(heads),
             new Dictionary<ExitRef, ArrivalClamp>(clamps),
             [.. objectives],
-            escape,
+            new Dictionary<string, string>(added ?? new Dictionary<string, string>(), StringComparer.Ordinal),
             isAuthored: false);
     }
 
@@ -149,6 +181,8 @@ public sealed class WorldIndex
     /// The world of <paramref name="definition"/>'s rooms (<see cref="GameDefinition.RoomsIn"/>), as
     /// <paramref name="content"/> gives them: read once for a list of rooms and a library, until other mods are laid over it.
     /// </summary>
+    /// <param name="definition">The game, which lists its rooms and reads the outline of each.</param>
+    /// <param name="content">The files, with the mods laid over them as they are now.</param>
     public static WorldIndex Of(GameDefinition definition, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -169,9 +203,13 @@ public sealed class WorldIndex
     }
 
     /// <summary>What keeps the rooms from fitting together, and the places in their files that may be wrong, the likeliest first.</summary>
+    /// <param name="Problem">What is wrong, as a sentence for whoever made the rooms.</param>
+    /// <param name="Places">Each place's file, a room's, and where in it the thing or setting is written.</param>
     private sealed record Mistake(string Problem, params (string File, string At)[] Places);
 
     /// <summary>The world of <paramref name="rooms"/>, whose files <paramref name="content"/> gives.</summary>
+    /// <param name="rooms">What each room's file says of its exits, items, entry points and place, each room once.</param>
+    /// <param name="content">The files they were read from, asked only which mod gave what is wrong.</param>
     /// <exception cref="ContentException">The rooms do not fit together, and it is of what a mod gives, as it says.</exception>
     /// <exception cref="InvalidOperationException">
     /// An exit leads to an exit the rooms have not, an item has no type or no name to be remembered by, or shares it,
@@ -188,9 +226,11 @@ public sealed class WorldIndex
         var entryRooms = new Dictionary<string, string>(StringComparer.Ordinal);
         var itemsAt = new Dictionary<string, (string Room, string At)>(StringComparer.Ordinal);
         var mistakes = new List<Mistake>();
+        var takenAway = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (RoomOutline room in rooms)
         {
             places.Add(room.Scene, room.Place);
+            takenAway.Add(room.Scene, room.TakenAway);
             shapes.Add(room.Scene, (room.MapCells, room.MapCellSize));
             foreach (AuthoredExit exit in room.Exits)
                 exits.Add(exit.Ref, exit);
@@ -223,11 +263,13 @@ public sealed class WorldIndex
         {
             if (exit.LeadsTo is not { } to || exits.ContainsKey(to))
                 continue;
-            string at = ThingNamed(exit.Ref.Exit);
+            // The exit led to may have been laid by a thing of another name, which is then what was taken away.
+            string at = exit.WrittenAt ?? ThingNamed(exit.Ref.Exit);
             mistakes.Add(new(
                 places.ContainsKey(to.Room) ? $"The exit {exit.Ref.Exit} in the room {exit.Ref.Room} leads to the exit {to.Exit} in the room {to.Room}, which has no such exit."
                     : $"The exit {exit.Ref.Exit} in the room {exit.Ref.Room} leads to the room {to.Room}, which does not exist.",
-                (exit.Ref.Room, $"{at}.leads_to_room"), (exit.Ref.Room, $"{at}.leads_to_exit"), (to.Room, ThingNamed(to.Exit))));
+                [(exit.Ref.Room, $"{at}.leads_to_room"), (exit.Ref.Room, $"{at}.leads_to_exit"), (to.Room, ThingNamed(to.Exit)),
+                    .. takenAway.GetValueOrDefault(to.Room, []).Select(taken => (to.Room, taken))]));
         }
 
         if (mistakes.Count > 0)
@@ -236,9 +278,13 @@ public sealed class WorldIndex
     }
 
     /// <summary>Where a room's file writes the thing named <paramref name="name"/>.</summary>
+    /// <param name="name">What the room calls the thing: an exit's or an entry point's name.</param>
     private static string ThingNamed(string name) => $"{RoomBuilder.Things}.{name}";
 
     /// <summary>The failure <paramref name="mistakes"/> are: the first that is of what a mod gives, for the player to be told of it, with all of them behind it; or else all of them.</summary>
+    /// <param name="mistakes">Everything found wrong, at least one, in the order found.</param>
+    /// <param name="content">The files, which know which mod gave what stands at a place in one.</param>
+    /// <returns>The exception to throw.</returns>
     private static Exception Unfit(List<Mistake> mistakes, ContentLibrary content)
     {
         var all = new InvalidOperationException("The world's rooms do not fit together:\n" + string.Join("\n", mistakes.Select(mistake => mistake.Problem)));
@@ -246,6 +292,9 @@ public sealed class WorldIndex
             .FirstOrDefault(wrong => wrong.InMod is not null) as Exception ?? all;
     }
 
+    /// <summary>The cells the room of the scene <paramref name="room"/> takes as authored, and their size in its pixels.</summary>
+    /// <param name="room">The name the world knows the room by, its file's path.</param>
+    /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     private (IReadOnlyList<Vector2I> Cells, Vector2I CellSize) Shape(string room) =>
         _shapes.TryGetValue(room, out (IReadOnlyList<Vector2I> Cells, Vector2I CellSize) shape)
             ? shape

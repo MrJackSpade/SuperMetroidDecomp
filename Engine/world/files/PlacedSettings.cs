@@ -14,11 +14,19 @@ namespace Engine.World;
 public static class PlacedSettings
 {
     /// <summary>One setting of a class: the property it is, and what its values are.</summary>
+    /// <param name="Property">The property as Godot knows it, by which its value is set and read.</param>
+    /// <param name="Type">What kind of value Godot keeps it as.</param>
+    /// <param name="Hint">What the editor is told of its values, by which a whole number that is a choice is known.</param>
+    /// <param name="HintText">The rest of what the editor is told: a choice's words, or what an array's items are.</param>
+    /// <param name="Class">The class of an object it holds; empty for any other kind, or where <paramref name="HintText"/> names it.</param>
     private sealed record Setting(StringName Property, Variant.Type Type, PropertyHint Hint, string HintText, string Class)
     {
         /// <summary>The words of a choice, each with its value; none for a setting that is no choice.</summary>
         public IReadOnlyList<(string Word, long Value)> Choices { get; } = Type == Variant.Type.Int && Hint == PropertyHint.Enum ? ChoicesIn(HintText) : [];
 
+        /// <summary>The words of a choice and their values, as Godot writes them for the editor.</summary>
+        /// <param name="text">The choices parted by commas, each a name and, after a colon, its value; one with no value is one more than the last.</param>
+        /// <returns>Each word as files write it, in lower-case words joined by underscores, with its value.</returns>
         private static List<(string, long)> ChoicesIn(string text)
         {
             var choices = new List<(string, long)>();
@@ -42,6 +50,8 @@ public static class PlacedSettings
     /// <summary>The one setting every placed thing has that is Godot's own and no class's: whether it is shown.</summary>
     private static readonly Setting Visible = new("visible", Variant.Type.Bool, PropertyHint.None, "", "");
 
+    /// <summary>Every setting of the class of <paramref name="thing"/>, by its name in files; found the first time one of the class is asked about, and kept.</summary>
+    /// <param name="thing">An object of the class, whose list of properties Godot gives; what is drawn has <see cref="Visible"/> besides.</param>
     private static IReadOnlyDictionary<string, Setting> SettingsOf(GodotObject thing)
     {
         string of = ClassOf(thing);
@@ -70,6 +80,8 @@ public static class PlacedSettings
     /// What tells the class of <paramref name="thing"/>. The editor makes no object of a class that does not run in it, and
     /// stands Godot's own in its place, which holds the class's settings: that one is told by its script.
     /// </summary>
+    /// <param name="thing">A placed thing or a resource, as the game or the editor made it.</param>
+    /// <returns>The class's full name; or the path of its script, where the object is the editor's stand-in for one.</returns>
     private static string ClassOf(GodotObject thing)
     {
         Type type = thing.GetType();
@@ -83,6 +95,7 @@ public static class PlacedSettings
     private static readonly Dictionary<string, Script> Scripts = new(StringComparer.Ordinal);
 
     /// <summary>The path of the script <paramref name="script"/> is; empty for none.</summary>
+    /// <param name="script">What Godot gives as an object's script; nothing for an object with none.</param>
     internal static string ScriptOf(Variant script)
     {
         if (script.As<Script>() is not { } found)
@@ -93,6 +106,8 @@ public static class PlacedSettings
     }
 
     /// <summary>Whether <paramref name="thing"/> has a setting named <paramref name="name"/>.</summary>
+    /// <param name="thing">An object of the class asked about, whatever its own values are.</param>
+    /// <param name="name">A setting's name as a room's file writes it, as "data_file".</param>
     public static bool Has(GodotObject thing, string name)
     {
         ArgumentNullException.ThrowIfNull(thing);
@@ -100,6 +115,10 @@ public static class PlacedSettings
     }
 
     /// <summary>Gives the setting <paramref name="name"/> of <paramref name="thing"/> the value <paramref name="value"/>, the setting being written at <paramref name="at"/> in its file.</summary>
+    /// <param name="thing">What the value is set on, at once.</param>
+    /// <param name="name">The setting's name as a room's file writes it.</param>
+    /// <param name="value">What the file gives it.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
     /// <exception cref="JsonReadException">The thing has no such setting, or it cannot have the value.</exception>
     private static void Give(GodotObject thing, string name, JsonValue value, string at)
     {
@@ -112,6 +131,10 @@ public static class PlacedSettings
     /// <paramref name="value"/> as that property takes it, the setting being written at <paramref name="at"/> in its file:
     /// what <see cref="Give"/> gives, read once for every room built of a file (<see cref="RoomBuilder"/>).
     /// </summary>
+    /// <param name="thing">An object of the class, asked for its settings and not changed.</param>
+    /// <param name="name">The setting's name as a room's file writes it.</param>
+    /// <param name="value">What the file gives it; null only for a setting that holds an object, which then holds none.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
     /// <exception cref="JsonReadException">The thing has no such setting, or it cannot have the value.</exception>
     public static (StringName Property, Variant Value) Read(GodotObject thing, string name, JsonValue value, string at)
     {
@@ -123,6 +146,9 @@ public static class PlacedSettings
     }
 
     /// <summary>The setting the property <paramref name="property"/> of <paramref name="thing"/> is, and <paramref name="value"/> as a room's file writes it there.</summary>
+    /// <param name="thing">An object of the class, asked for its settings and not for their values.</param>
+    /// <param name="property">The property as Godot knows it, as a scene saved from the editor names it.</param>
+    /// <param name="value">What the scene sets it to.</param>
     /// <exception cref="InvalidDataException">The property is no setting, or a room's file cannot hold the value.</exception>
     public static (string Name, JsonValue Value) Written(GodotObject thing, StringName property, Variant value)
     {
@@ -136,8 +162,17 @@ public static class PlacedSettings
         throw new InvalidDataException($"sets \"{property}\", which a room's file cannot hold");
     }
 
+    /// <summary>The failure of a value the file gives, to be thrown: where it is written, its line, and what is wrong with it.</summary>
+    /// <param name="at">The place in the file, as "things.Waver.starts_facing".</param>
+    /// <param name="value">The value at fault, asked for its line alone.</param>
+    /// <param name="what">What is wrong, read on after the place, as "is not text".</param>
     private static JsonReadException Wrong(string at, JsonValue value, string what) => new(at, value.Line, what);
 
+    /// <summary>What the file gives a setting, as the setting's property takes it.</summary>
+    /// <param name="setting">The setting, whose type says what the value must be.</param>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">The setting cannot have the value, or is of a type a room's file cannot hold.</exception>
     private static Variant Read(Setting setting, JsonValue value, string at)
     {
         // Null is the setting left as having nothing: a condition none, as a mod takes one away.
@@ -192,6 +227,9 @@ public static class PlacedSettings
     }
 
     /// <summary>An array of the type its setting's property holds, without which the property takes nothing.</summary>
+    /// <param name="setting">The setting, whose hint says what its items are.</param>
+    /// <param name="value">An array; or, for a room's versions and its rules, an object of them by name.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
     private static Variant List(Setting setting, JsonValue value, string at)
     {
         (Variant.Type type, string of) = ItemsOf(setting);
@@ -218,6 +256,8 @@ public static class PlacedSettings
     }
 
     /// <summary>What the items of a setting's array are: Godot writes it in the property's hint, as "type/hint:class".</summary>
+    /// <param name="setting">A setting that holds an array.</param>
+    /// <returns>The kind of value each item is, and the class of an object; an empty class for any other kind.</returns>
     private static (Variant.Type Type, string Class) ItemsOf(Setting setting)
     {
         string[] parts = setting.HintText.Split(':', 2);
@@ -225,6 +265,10 @@ public static class PlacedSettings
     }
 
     /// <summary>Things each by a name, as a room's versions and its rules are, for a mod to change one, add another or take one away (null) by it.</summary>
+    /// <typeparam name="T">The class of each, which keeps its name as its resource's.</typeparam>
+    /// <param name="value">The object of them, by name.</param>
+    /// <param name="at">Where it is written, which an error names; empty for a file that is itself the object.</param>
+    /// <returns>Them all, in the file's order.</returns>
     internal static List<T> Named<T>(JsonValue value, string at)
         where T : Resource, new()
     {
@@ -238,12 +282,23 @@ public static class PlacedSettings
         return named;
     }
 
+    /// <summary>The object a setting holds, of the one class a room's file can write alone: a condition.</summary>
+    /// <param name="of">The class the setting holds, by its name in code.</param>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">The class is another, or the value is no condition.</exception>
     private static Variant ResourceOf(string of, JsonValue value, string at) => of switch
     {
         nameof(Condition) => ConditionOf(value, at),
         _ => throw Wrong(at, value, $"is a {of}, which a room's file cannot hold"),
     };
 
+    /// <summary><paramref name="resource"/> given each setting the file gives it.</summary>
+    /// <typeparam name="T">Its class, whose settings the file's members are.</typeparam>
+    /// <param name="resource">A new one, which keeps its own value for each setting the file leaves out.</param>
+    /// <param name="value">The object of its settings, by name.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <returns>The same object.</returns>
     private static T Filled<T>(T resource, JsonValue value, string at)
         where T : Resource
     {
@@ -256,6 +311,9 @@ public static class PlacedSettings
     /// A condition: an object whose one member is the question, by the name of its kind (<see cref="ConditionKind"/>),
     /// and what it is about: a name or a number, the conditions it joins, or true for a question about nothing.
     /// </summary>
+    /// <param name="value">What the file gives, as { "fact_recorded": "zebes_awake" }.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is not one question, is none there is, or is about what no question is.</exception>
     internal static Condition ConditionOf(JsonValue value, string at)
     {
         IReadOnlyList<KeyValuePair<string, JsonValue>> members = Members(value, at);
@@ -282,6 +340,8 @@ public static class PlacedSettings
         };
     }
 
+    /// <summary>A condition as a room's file writes it (<see cref="ConditionOf"/> reads it back).</summary>
+    /// <param name="condition">The question, with those it joins, however deep.</param>
     private static JsonObject Written(Condition condition)
     {
         JsonValue about = condition.Kind is ConditionKind.All or ConditionKind.Any or ConditionKind.None
@@ -290,6 +350,9 @@ public static class PlacedSettings
         return new JsonObject().Add(PlacedKind.SnakeCase(condition.Kind.ToString()), about);
     }
 
+    /// <summary>A room's version or a rule as a room's file writes it: only the settings that are not as a new one has them.</summary>
+    /// <param name="resource">The version or the rule, whose own name is not written here.</param>
+    /// <exception cref="InvalidDataException">It is of another class, or has a setting a room's file cannot hold.</exception>
     private static JsonObject Written(Resource resource)
     {
         var written = new JsonObject();
@@ -310,6 +373,10 @@ public static class PlacedSettings
         return written;
     }
 
+    /// <summary>A setting's value as a room's file writes it, which reads back as the same value.</summary>
+    /// <param name="setting">The setting, whose type says how its value is written.</param>
+    /// <param name="value">What its property holds.</param>
+    /// <exception cref="InvalidDataException">A room's file cannot hold a value of that type, or one of its named items has no name.</exception>
     private static JsonValue Write(Setting setting, Variant value)
     {
         switch (setting.Type)
@@ -370,8 +437,12 @@ public static class PlacedSettings
     }
 
     /// <summary>The path a thing finds another by that stands beside it: every thing of a room stands beside the others.</summary>
+    /// <param name="name">What the room calls the other; empty for no thing, whose path is empty too.</param>
     private static NodePath BesideIt(string name) => new(name.Length == 0 ? "" : "../" + name);
 
+    /// <summary>What a room's file calls the thing a path finds, as <see cref="BesideIt"/> makes one of it.</summary>
+    /// <param name="path">A path from one thing of the room to another beside it; empty for none.</param>
+    /// <exception cref="InvalidDataException">What it finds does not stand beside the thing.</exception>
     private static string NameOf(NodePath path)
     {
         string text = path.ToString();
@@ -382,35 +453,72 @@ public static class PlacedSettings
             : throw new InvalidDataException($"names \"{text}\", which does not stand beside it");
     }
 
+    /// <summary>The words of a value that must be text.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is not text.</exception>
     internal static string Text(JsonValue value, string at) => ((value as JsonText) ?? throw Wrong(at, value, "is not text")).Value;
 
+    /// <summary>Whether a value that must be true or false is true.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is neither.</exception>
     internal static bool Flag(JsonValue value, string at) => ((value as JsonBoolean) ?? throw Wrong(at, value, "is not true or false")).Value;
 
+    /// <summary>The number of a value that must be one, whole or not.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is not a number.</exception>
     internal static double Number(JsonValue value, string at) => ((value as JsonNumber) ?? throw Wrong(at, value, "is not a number")).Value;
 
+    /// <summary>The number of a value that must be a whole one of 32 bits.</summary>
+    /// <param name="value">What the file gives; 2.0 is a whole number too.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is no number, has a fraction, or is too large.</exception>
     private static int Whole(JsonValue value, string at)
     {
         double number = Number(value, at);
         return number == Math.Floor(number) && number is >= int.MinValue and <= int.MaxValue ? (int)number : throw Wrong(at, value, "is not a whole number");
     }
 
+    /// <summary>The values in one that must be an array, in order.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is not an array.</exception>
     internal static IReadOnlyList<JsonValue> Items(JsonValue value, string at) => ((value as JsonArray) ?? throw Wrong(at, value, "is not a list")).Items;
 
+    /// <summary>The names and values in one that must be an object, in the file's order.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is not an object.</exception>
     private static IReadOnlyList<KeyValuePair<string, JsonValue>> Members(JsonValue value, string at) =>
         ((value as JsonObject) ?? throw Wrong(at, value, "is not an object")).Members;
 
+    /// <summary>The numbers in an array that must hold just so many.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="count">How many it must hold.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is no array of that many numbers.</exception>
     internal static double[] Numbers(JsonValue value, int count, string at)
     {
         IReadOnlyList<JsonValue> items = Items(value, at);
         return items.Count == count ? [.. items.Select((item, index) => Number(item, $"{at}[{index}]"))] : throw Wrong(at, value, $"is not {count} numbers");
     }
 
+    /// <summary>The whole numbers across and down of an array that must be the two.</summary>
+    /// <param name="value">What the file gives, as [3, 1].</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is no array of two whole numbers.</exception>
     internal static Vector2I Cell(JsonValue value, string at)
     {
         int[] numbers = [.. Items(value, at).Select((item, index) => Whole(item, $"{at}[{index}]"))];
         return numbers.Length == 2 ? new Vector2I(numbers[0], numbers[1]) : throw Wrong(at, value, "is not 2 numbers");
     }
 
+    /// <summary>The rectangle an array of four whole numbers is: its left, its top, its width and its height.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">The place in the file, which an error names.</param>
+    /// <exception cref="JsonReadException">It is no array of four whole numbers.</exception>
     private static Rect2I Rectangle(JsonValue value, string at)
     {
         int[] numbers = [.. Items(value, at).Select((item, index) => Whole(item, $"{at}[{index}]"))];

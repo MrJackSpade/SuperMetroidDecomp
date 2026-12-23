@@ -15,15 +15,16 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/brinstar/xray_scope_in_red_brinstar_kraid.json",
-   "lit_through": ["tiles/red_brinstar_kraid/100_h.png", "tiles/red_brinstar_kraid/101_h.png", "tiles/red_brinstar_kraid/102_h.png", "tiles/red_brinstar_kraid/69_h.png", "tiles/red_brinstar_kraid/70_h.png", "tiles/red_brinstar_kraid/71_h.png", "tiles/red_brinstar_kraid/72_h.png", "tiles/red_brinstar_kraid/73_h.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToRedBrinstarFirefleas": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_brinstar_firefleas.room",
-   "leads_to_exit": "ToXrayScope",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToRedBrinstarFirefleas"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo_mirrored.json",
+   "at": [96, 112]
   },
   "ShutterShootable": {
    "definition": "enemies/shutter_shootable.json",
@@ -46,23 +47,21 @@
   "XrayScope": {
    "definition": "items/xray_scope.json",
    "at": [88, 120],
+   "in_ball": true,
    "remembered_as": "xray_scope_chozo_xray_scope"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [80, 112],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "xray_scope_chozo_xray_scope"
-     }
-    ]
+  "DoorToRedBrinstarFirefleas": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToRedBrinstarFirefleas",
+   "leads_to_room": "rooms/brinstar/red_brinstar_firefleas.room",
+   "leads_to_exit": "ToXrayScope",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
    }
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToRedBrinstarFirefleas"
   },
   "Backdrop": {
    "kind": "backdrop",

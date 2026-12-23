@@ -18,9 +18,11 @@ public interface IPageRing
     /// Which way <paramref name="input"/> turns from the options by this screen's own buttons: forward, back, or none
     /// (null). A turn is heard as it begins.
     /// </summary>
+    /// <param name="input">The update's input, as the options menu was given it.</param>
     bool? TurnsFromOptions(GameInput input);
 
     /// <summary>Whether <paramref name="input"/> leaves the screen from the options as Start does, by the pointer pressed on its bar's way out (#4848).</summary>
+    /// <param name="input">The update's input, of which the pointer is read.</param>
     bool LeavesFromOptions(GameInput input);
 
     /// <summary>
@@ -28,6 +30,7 @@ public interface IPageRing
     /// on to the page <paramref name="forward"/> or back of the options, or with neither (null) to the page they were
     /// turned to from.
     /// </summary>
+    /// <param name="forward">True for the page after the options in the ring, false for the one before; null to go back.</param>
     GameMode TurnedFromOptions(bool? forward);
 
     /// <summary>
@@ -40,12 +43,14 @@ public interface IPageRing
     /// Holds the options as they show, to slide away to the side they are turned toward (<paramref name="forward"/>) as
     /// the page turned to is put in place, and says whether it does: where it fades from page to page it does not, and they darken as the screen's pages do.
     /// </summary>
+    /// <param name="forward">Whether the turn is to the page after the options in the ring, and not the one before.</param>
     bool HoldsForSlide(bool forward);
 
     /// <summary>Whether a page is sliding away over the options, which then show at once rather than brightening.</summary>
     bool Slides { get; }
 
     /// <summary>Shows the screen as covered as the options are as they fade out for play: none to all (1).</summary>
+    /// <param name="covered">How much of the light is gone, from 0, wholly seen, to 1, black.</param>
     void ShowLeaving(float covered);
 
     /// <summary>

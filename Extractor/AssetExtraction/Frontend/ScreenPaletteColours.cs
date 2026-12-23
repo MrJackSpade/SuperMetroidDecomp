@@ -13,10 +13,15 @@ namespace SuperMetroid.AssetExtraction.Frontend;
 internal static partial class ScreenPaletteColours
 {
     /// <summary>The title's palette.</summary>
+    /// <param name="palette">The title's extracted colours.</param>
+    /// <returns>The background colours, then the sprite colours.</returns>
     internal static ReadOnlySpan<RgbColor> TitleColours(TitlePalettePresentation palette) =>
         Ensure.NotNull(palette).Colours.AsSpan();
 
     /// <summary>The ending's palette <paramref name="palette"/> from <paramref name="palettes"/>.</summary>
+    /// <param name="palettes">The ending's palettes.</param>
+    /// <param name="palette">One that colours a whole screen; any other throws.</param>
+    /// <returns>The background colours, then the sprite colours.</returns>
     internal static ReadOnlySpan<RgbColor> EndingColours(EndingPaletteSet palettes, EndingPaletteId palette)
     {
         EndingPalette screen = Ensure.NotNull(palettes)[palette];
@@ -26,6 +31,7 @@ internal static partial class ScreenPaletteColours
     }
 
     /// <summary>The Ceres flight's colours, which only the extractor's read of the opening <paramref name="intro"/> holds (#1544).</summary>
+    /// <param name="intro">The opening's extracted artwork.</param>
     /// <exception cref="InvalidDataException">The opening was not read for the extractor.</exception>
     internal static ReadOnlySpan<RgbColor> FlightColours(DecodedIntroCinematicArtwork intro) =>
         intro.FlightPalette.Colours.AsSpan();

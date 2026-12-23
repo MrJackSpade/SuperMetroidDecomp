@@ -16,6 +16,7 @@ namespace MovieTrace;
 /// </remarks>
 internal static class CartridgeRooms
 {
+    /// <summary>Reads the table of addresses and writes the file over the one there is; gives the exit code.</summary>
     public static int Run()
     {
         Dictionary<string, Room> rooms = Legacy.Rooms();
@@ -34,10 +35,12 @@ internal static class CartridgeRooms
             "{",
             "    /// <summary>The scene of the room the cartridge keeps at <paramref name=\"address\"/>.</summary>",
             "    /// <exception cref=\"System.Collections.Generic.KeyNotFoundException\">The cartridge keeps no room there.</exception>",
+            "    /// <param name=\"address\">The address of the room's header, within the bank the cartridge keeps its rooms in.</param>",
             "    public static string SceneOf(int address) => Scenes.TryGetValue(address, out string? scene)",
             "        ? scene",
             "        : throw new System.Collections.Generic.KeyNotFoundException($\"The cartridge keeps no room at ${address:X4}.\");",
             "",
+            "    /// <summary>The game's room file for each of the cartridge's rooms, by the address of the room's header.</summary>",
             "    private static readonly System.Collections.Generic.Dictionary<int, string> Scenes = new()",
             "    {",
         };
@@ -58,6 +61,10 @@ internal static class CartridgeRooms
             "    /// <paramref name=\"layoutFile\"/>: a room with a part played as a room of its own is played either in the part's",
             "    /// layout, whose file ends with the part's name, or in the rest. A room with no such part is played whole.",
             "    /// </summary>",
+            "    /// <param name=\"scene\">The game's room file, as <see cref=\"SceneOf\"/> gives it.</param>",
+            "    /// <param name=\"layoutFile\">The file of the layout the room is being played in; empty where it has none of its own.</param>",
+            "    /// <param name=\"x\">The place across the cartridge's room, in pixels.</param>",
+            "    /// <param name=\"y\">The place down the cartridge's room, in pixels.</param>",
             "    public static bool OnSidePlayed(string scene, string layoutFile, int x, int y)",
             "    {",
             "        if (!Parts.TryGetValue(scene, out (string Name, int X, int Y, int Width, int Height) part))",
@@ -66,6 +73,10 @@ internal static class CartridgeRooms
             "        return inPart == layoutFile.EndsWith($\"_{part.Name}.json\", System.StringComparison.Ordinal);",
             "    }",
             "",
+            "    /// <summary>",
+            "    /// The rooms with a part the game plays as a room of its own, by the room's file: the part's name, which ends its layout's",
+            "    /// file, and its rectangle in the cartridge's room, in pixels.",
+            "    /// </summary>",
             "    private static readonly System.Collections.Generic.Dictionary<string, (string Name, int X, int Y, int Width, int Height)> Parts = new()",
             "    {",
         ]);

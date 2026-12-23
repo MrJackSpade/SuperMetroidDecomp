@@ -32,25 +32,6 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <inheritdoc/>
     protected override NinjaPirateValues NewValues() => new();
 
-    /// <summary>What a box of the gold one's picture does with a beam or a missile.</summary>
-    private enum Box
-    {
-        /// <summary>What its data's reactions say.</summary>
-        Plain,
-
-        /// <summary>What its data's reactions say where the shot would harm it; a shot that would not is turned away.</summary>
-        Vulnerable,
-
-        /// <summary>Every shot is turned away.</summary>
-        Armour,
-    }
-
-    /// <summary>
-    /// What each box of the gold one does with a shot, by its pose and the hurtbox struck. Only the gold one's data
-    /// says ("shots" in a pose): the silver one's boxes all answer as its reactions say.
-    /// </summary>
-    private readonly Dictionary<(string Pose, string Part), Box> _boxes = [];
-
     /// <summary>The colours its dive-kick flashes it in ("gold_colours"), shown under <see cref="GoldColours"/>.</summary>
     private Engine.Ui.ColourChange _gold = Engine.Ui.ColourChange.None;
 
@@ -62,44 +43,23 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     {
         base.ReadValues(content);
         _gold = Engine.Ui.ColourChange.From(Values.GoldColours);
-        _boxes.Clear();
-        foreach ((string name, PiratePoseData pose) in Values.Poses)
-        {
-            foreach ((string part, string answer) in pose.Shots ?? [])
-            {
-                _boxes[(name, part)] = answer switch
-                {
-                    "plain" => Box.Plain,
-                    "vulnerable" => Box.Vulnerable,
-                    "armour" => Box.Armour,
-                    string other => throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers shots as \"{other}\", which is not \"plain\", \"vulnerable\" or \"armour\"."),
-                };
-            }
-        }
     }
 
     /// <summary>
-    /// The gold one answers a hit by the box of its picture it lands on. A bomb's blast does nothing to it on any.
-    /// A beam, missile or super missile on its armour is turned away, and so is one on a vulnerable box that would do
-    /// it no harm; it then cannot be hit for a few updates. Anything else is answered as its reactions say.
+    /// The gold one answers a hit by the box of its picture it lands on, as its data's answers say ("plain",
+    /// "vulnerable" and "armour"): a bomb's blast does nothing to it on any, and a beam, missile or super missile on
+    /// its armour is turned away, as is one on a vulnerable box that would do it no harm. Having turned one, it cannot
+    /// be hit for a few updates.
     /// </summary>
-    public override HitResult TakeHit(Hit hit, Collider part)
+    protected override void OnTurnedBack(Hit hit, Collider part)
     {
-        ArgumentNullException.ThrowIfNull(hit);
-        ArgumentNullException.ThrowIfNull(part);
-        if (IsDead || !_boxes.TryGetValue((Pose, part.Name.ToString()), out Box box))
-            return base.TakeHit(hit, part);
-        if (hit.Carries(new HitKind(HitKinds.Bomb)))
-            return HitResult.Ignored;
-        bool shot = hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
-        if (!shot || box == Box.Plain || (box == Box.Vulnerable && DamageOf(ReactionTo(hit, part), hit) > 0))
-            return base.TakeHit(hit, part);
         BeUnhittableFor(Values.ReflectUnhittableUpdates);
         Sound(Values.ReflectSound);
-        return HitResult.TurnedBack;
     }
 
     /// <summary>A shot fired level goes up and away from the way it came; any other goes straight down.</summary>
+    /// <param name="hit">The hit of the shot it turned away, whose direction is the way the shot was going.</param>
+    /// <returns>1 for right or down, -1 for left or up, and 0 for neither.</returns>
     public (int Across, int Down) TurnedWay(Hit hit)
     {
         ArgumentNullException.ThrowIfNull(hit);
@@ -118,23 +78,37 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     protected override void OnDied()
     {
         // Each is placed by a fresh random number, as far as sixteen pixels off either way.
-        for (int drop = 0; drop < Values.ScatteredDrops; drop++)
-        {
-            RandomDraw draw = Random.Draw();
-            Drop(Drops, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
-        }
+        DropScattered(Drops, Values.ScatteredDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(-16, -16), 0, 5, 8, 5), PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole));
     }
 
+    /// <summary>What it is doing, mostly as its timelines' cues "state:" set it.</summary>
     private enum Doing
     {
+        /// <summary>It does nothing but play its timeline.</summary>
         Still,
+
+        /// <summary>It waits at its post for Samus to come within reach across, flinching from shots.</summary>
         Awaiting,
+
+        /// <summary>It fights from its post: it flinches, kicks, throws its claws, or somersaults to its other post.</summary>
         Active,
+
+        /// <summary>It is in the first half of a somersault, climbing and gaining speed.</summary>
         SpinRising,
+
+        /// <summary>It is in the second half, coming down and slowing, to land on its other post.</summary>
         SpinFalling,
+
+        /// <summary>It is ready to dive: it flinches or kicks, or leaps when Samus is between its posts.</summary>
         Ready,
+
+        /// <summary>It leaps straight up before its dive.</summary>
         DiveJump,
+
+        /// <summary>It dives across and down, its kick out, until it lands.</summary>
         Dive,
+
+        /// <summary>It runs on to the post it dived toward.</summary>
         WalkToPost,
     }
 
@@ -145,13 +119,28 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     private static readonly MoveOptions Falls =
         MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The way it somersaults, dives or runs, as the cue that set it off said.</summary>
     private Facing _heading;
+
+    /// <summary>Where across the room its left post is, in pixels.</summary>
     private int _leftPost;
+
+    /// <summary>Where across the room its right post is, in pixels.</summary>
     private int _rightPost;
+
+    /// <summary>Where across the room the middle between its posts is, in pixels: the top of its somersault, and what Samus must be near for it to leap.</summary>
     private int _midpoint;
+
+    /// <summary>The height in the room it was placed at, in pixels, which it is put back to as a dive lands.</summary>
     private int _floorY;
+
+    /// <summary>How fast its somersault goes across, in pixels an update: from nothing up to the middle, and down to nothing at its end.</summary>
     private Pixels _spinSpeed;
+
+    /// <summary>How fast it goes up in the leap before its dive, and then down in the dive, slowing in both.</summary>
     private Pixels _diveSpeed;
 
     /// <inheritdoc/>
@@ -177,9 +166,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        if (TakePose(cue))
-            return;
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "state":
@@ -219,8 +206,11 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
             case "claw":
                 Facing thrown = parts[1] == "left" ? Facing.Left : Facing.Right;
                 PixelPosition from = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole)
-                    + PixelOffset.FromWhole(int.Parse(parts[2], CultureInfo.InvariantCulture), int.Parse(parts[3], CultureInfo.InvariantCulture));
+                    + PixelOffset.FromWhole(parts.Whole(2), parts.Whole(3));
                 Fire("claw", from, new PixelVelocity(thrown.Toward(Shot("claw").Speed), Pixels.Zero));
+                break;
+            default:
+                base.OnCue(cue);
                 break;
         }
     }
@@ -236,7 +226,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.Awaiting:
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Values.ActivationDistance)
+                if (!PlayerWithinAcross(Values.ActivationDistance))
                     Flinches();
                 else
                     Play(Sided("active", FacingSamus), restart: true);
@@ -308,7 +298,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
             case Doing.Dive:
                 Position += PixelOffset.FromWhole(right ? Values.DiveStep : -Values.DiveStep, 0);
                 // The cartridge falls by the speed's whole pixels and counts its 256ths of a pixel only as 65536ths.
-                bool landed = Room.Mover.MoveDown(MovingBody(), Pixels.FromParts(_diveSpeed.Whole, _diveSpeed.Fraction / 256), Falls).Blocked;
+                bool landed = MoveDownBy(Pixels.FromParts(_diveSpeed.Whole, _diveSpeed.Fraction / 256), Falls).Blocked;
                 if (!landed)
                 {
                     _diveSpeed -= diveChange;
@@ -337,11 +327,8 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         }
     }
 
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The ninja pirate \"{Name}\" has no body collider.");
-
     /// <summary>The name of one of its timelines for a side.</summary>
-    private static string Sided(string timeline, Facing side) => side == Facing.Left ? $"{timeline}_left" : $"{timeline}_right";
+    private static string Sided(string timeline, Facing side) => side.Sided(timeline);
 
     // Its own and not the engine's side of the player, which is right where the two stand in one pixel column.
     /// <summary>The way it turns to face Samus: right only while her whole pixel lies right of its own, as on the cartridge.</summary>
@@ -366,7 +353,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <summary>Kicks, facing Samus, if she is close by whole pixels; returns whether it did.</summary>
     private bool Kicks()
     {
-        if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.KickDistance || Math.Abs(Target.Y.Whole - Position.Y.Whole) >= Values.KickDistance)
+        if (!PlayerWithin(Values.KickDistance, Values.KickDistance))
             return false;
         Play(Sided("kick", FacingSamus), restart: true);
         return true;

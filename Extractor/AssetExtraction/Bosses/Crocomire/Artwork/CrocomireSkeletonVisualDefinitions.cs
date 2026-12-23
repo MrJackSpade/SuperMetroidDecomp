@@ -51,5 +51,6 @@ internal static partial class CrocomireSkeletonVisualDefinitions
     ];
 
     /// <summary>Whether <paramref name="frame"/> is one of the skeleton frames.</summary>
+    /// <param name="frame">Any enemy's frame.</param>
     internal static bool IsFrame(EnemyFrameId frame) => Frames.Contains(frame);
 }

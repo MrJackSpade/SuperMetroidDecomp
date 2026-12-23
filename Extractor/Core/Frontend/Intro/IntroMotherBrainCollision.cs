@@ -10,6 +10,8 @@ namespace SuperMetroid.Core.Frontend.Intro;
 internal static partial class IntroMotherBrainCollision
 {
     /// <summary>How the block at <paramref name="column"/> of <paramref name="row"/> collides.</summary>
+    /// <param name="row">From 0 at the top of the room, in blocks.</param>
+    /// <param name="column">From 0 at its left, in blocks.</param>
     private static PlainTerrainBlock Block(int row, int column)
     {
         if (row is CeilingRow or FloorRow) return Solid;

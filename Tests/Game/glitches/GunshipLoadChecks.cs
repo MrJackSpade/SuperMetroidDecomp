@@ -1,13 +1,16 @@
 using Game.Settings;
+using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Configuration;
 using Engine.Input;
 using Engine.Shared;
 using Engine.Tests;
 using Game.Objects;
+using Godot;
 
 namespace Game.Tests.Glitches;
 
-/// <summary>Checks of play begun again from a game saved in the gunship.</summary>
+/// <summary>Checks of play begun again from a game saved in the gunship, and of going aboard it.</summary>
 public sealed class GunshipLoadChecks
 {
     /// <summary>
@@ -34,7 +37,7 @@ public sealed class GunshipLoadChecks
     }
 
     /// <summary>
-    /// With the VISOR HUD, and play not held to the cartridge's, the gunship saves in play as she answers yes, its work
+    /// With the mod Visor HUD's style, its station bar telling, and play not held to the cartridge's, the gunship saves in play as she answers yes, its work
     /// shown meanwhile and no message after it; with TAS SYNC on its message tells of it, with no work shown, as on the
     /// cartridge.
     /// </summary>
@@ -43,8 +46,8 @@ public sealed class GunshipLoadChecks
     {
         foreach (bool held in new[] { false, true })
         {
-            using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Facing.Right, tasSync: held);
-            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Game.Settings.HudStyle.Visor });
+            using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Facing.Right, projectMods: [new ProjectMod("visor", "station_bar_tells")], tasSync: held);
+            play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Looks.VisorModChecks.Visor });
             play.RestartThrough(play.Room.GetNode<Gunship>("Gunship").SavesAt, Facing.Right);
             Gunship ship = play.Room.GetNode<Gunship>("Gunship");
             play.Samus.Appear();
@@ -79,6 +82,31 @@ public sealed class GunshipLoadChecks
     }
 
     /// <summary>
+    /// The light the gunship's band of lights throws down stands a pixel right of and 38 below its place, 336 pixels wide and
+    /// 288 high, as it did where the lower half of the hull had a picture of its own (#5577).
+    /// </summary>
+    [Check]
+    public void TheBandsLightStandsAtTheLowerHalfOfTheHull()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        Engine.World.Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
+        Gunship ship = room.GetNode<Gunship>("Gunship");
+        PointLight2D? light = null;
+
+        // The band is black at the glow's first step, and red at those that follow.
+        for (int update = 0; update < 70 && light is not { Enabled: true }; update++)
+        {
+            play.Run(1);
+            ship._Process(0);
+            light = ship.GetNodeOrNull<PointLight2D>("BandLight");
+        }
+
+        Expect.True(light is { Enabled: true }, "the band's light is on");
+        Expect.Equal(new Vector2(1, 38), light!.Position.Round(), "where it stands from the ship's place");
+        Expect.Equal(new Vector2(336, 288), light.Texture.GetSize(), "how large it is");
+    }
+
+    /// <summary>
     /// Samus taken aboard by a press of down: the hatch opens with its sound and closes over her with its sound,
     /// as the cartridge's ship queues sound 15h as it lowers her in (<c>$A2:AA8F</c>) (#4789).
     /// </summary>
@@ -108,5 +136,30 @@ public sealed class GunshipLoadChecks
         }
 
         Expect.Equal($"{ship.Values.PadOpeningSound},{ship.Values.PadClosingSound}", string.Join(",", heard), "the sounds of her going aboard");
+    }
+
+    /// <summary>
+    /// Samus taken aboard once the escape has begun: as its engines catch the ship raises three clouds of dust to its right
+    /// and then, as far to its left, the same three mirrored (#5529), in the order the cartridge gives them their places.
+    /// </summary>
+    [Check]
+    public void TheDustToTheShipsLeftIsThatToItsRightMirrored()
+    {
+        using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Facing.Right);
+        play.RestartThrough(play.Room.GetNode<Gunship>("Gunship").SavesAt, Facing.Right);
+        play.Samus.Appear();
+        // She is taken aboard only standing: her appearing ends first.
+        for (int update = 0; update < 600 && play.Samus.State is AppearingState; update++)
+            play.Step();
+        play.Session.Progress.Record(Game.Data.StoryEvents.EscapeStarted);
+        play.Step(GameAction.Down);
+        Effect[] Dust() => [.. play.Room.GetChildren().OfType<Effect>().Where(effect => effect.LookName.StartsWith("dust_", StringComparison.Ordinal))];
+        for (int update = 0; update < 1200 && Dust().Length == 0; update++)
+            play.Step();
+
+        Expect.Equal(
+            "dust_inner 64 False, dust_middle 72 False, dust_outer 80 False, dust_inner -64 True, dust_middle -72 True, dust_outer -80 True",
+            string.Join(", ", Dust().Select(cloud => $"{cloud.LookName} {cloud.Position.X.Whole - play.Samus.Position.X.Whole} {cloud.GetNode<ActorVisual>("Visual").ShownMirrored}")),
+            "the clouds of dust, how far across from her each is, and whether it is mirrored");
     }
 }

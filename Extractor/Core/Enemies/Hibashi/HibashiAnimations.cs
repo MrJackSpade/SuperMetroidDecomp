@@ -70,6 +70,7 @@ internal static partial class HibashiAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The flame that is seen, or the hidden part that burns Samus.</param>
     internal static Animation<HibashiSegment> StartingWith(HibashiSegment segment) => StartingAt[segment];
 
     /// <summary>
@@ -92,11 +93,15 @@ internal static partial class HibashiAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The flame at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, HibashiCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, HibashiCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): the collision part's still picture rests on it.</summary>
+    /// <param name="frame">Never drawn; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, HibashiCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, HibashiCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: play the eruption's sound, move and size the hit area, or finish.</param>
     private static AnimationBeat<EnemyFrameId, HibashiCue> Cue(HibashiCue cue) => new AnimationBeat<EnemyFrameId, HibashiCue>.Event(cue);
 }

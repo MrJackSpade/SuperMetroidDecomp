@@ -14,91 +14,194 @@
  "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "view_above_otherwise": 144,
- "shown_across_from_middle_row": true,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/crateria/west_ocean_in_upper_crateria.json"
   },
-  "ToAttic": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 608],
+   "doorway_of": "ToBowlingAlleyPath"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [1504, 608],
+   "doorway_of": "ToWreckedShipEntranceAt95x38"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [1504, 864],
+   "doorway_of": "ToGravitySuit"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_left.json",
+   "at": [2016, 96],
+   "doorway_of": "ToAttic"
+  },
+  "Doorway5": {
+   "definition": "objects/doorway_left.json",
+   "at": [2016, 352],
+   "doorway_of": "ToBowlingAlley"
+  },
+  "Doorway6": {
+   "definition": "objects/doorway_left.json",
+   "at": [2016, 1120],
+   "doorway_of": "ToWreckedShipEntrance"
+  },
+  "Doorway7": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1120],
+   "doorway_of": "ToMoat"
+  },
+  "Doorway8": {
+   "definition": "objects/doorway_right.json",
+   "at": [1312, 608],
+   "doorway_of": "ToMoatAt80x38"
+  },
+  "DoorToAttic": {
+   "kind": "standard_door",
    "at": [2032, 96],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToAttic",
+   "way_out_beside": true,
    "leads_to_room": "rooms/wrecked_ship/attic.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "after": "MissileTank3"
+    }
+   }
   },
-  "ToBowlingAlley": {
-   "kind": "door",
+  "DoorToBowlingAlley": {
+   "kind": "standard_door",
    "at": [2032, 352],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToBowlingAlley",
+   "way_out_beside": true,
    "leads_to_room": "rooms/wrecked_ship/bowling_alley.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap",
+     "after": "MissileTank3"
+    }
+   }
   },
-  "ToBowlingAlleyPath": {
-   "kind": "door",
+  "DoorToBowlingAlleyPath": {
+   "kind": "standard_door",
    "at": [752, 608],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToBowlingAlleyPath",
+   "way_out_beside": true,
    "leads_to_room": "rooms/crateria/bowling_alley_path.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap",
+     "after": "MissileTank3"
+    }
+   }
   },
-  "ToGravitySuit": {
-   "kind": "door",
+  "DoorToGravitySuit": {
+   "kind": "standard_door",
    "at": [1520, 864],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToGravitySuit",
+   "way_out_beside": true,
    "leads_to_room": "rooms/wrecked_ship/gravity_suit.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "Tripper3",
+     "held_shut_by": {
+      "any": []
+     }
+    }
+   }
   },
-  "ToMoat": {
-   "kind": "door",
+  "DoorToMoat": {
+   "kind": "standard_door",
    "at": [0, 1120],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToMoat",
+   "way_out_beside": true,
    "leads_to_room": "rooms/crateria/moat.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [40, 40]
+   "parts": {
+    "BlueCap6": {
+     "kind": "door_cap",
+     "after": "MissileTank3"
+    }
+   }
   },
-  "ToMoatAt48x38": {
-   "kind": "door",
+  "DoorToMoatAt48x38": {
+   "kind": "standard_door",
    "at": [768, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "way_out": "ToMoatAt48x38",
    "leads_to_room": "rooms/crateria/moat.room",
    "leads_to_exit": "ToWestOcean",
    "arrival_offset": [8, 32]
   },
-  "ToMoatAt80x38": {
-   "kind": "door",
+  "DoorToMoatAt80x38": {
+   "kind": "standard_door",
    "at": [1280, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToMoatAt80x38",
+   "way_out_beside": true,
    "leads_to_room": "rooms/crateria/moat.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [8, 32]
+   "arrival_offset": [8, 32],
+   "parts": {
+    "BlueCap4": {
+     "kind": "door_cap",
+     "after": "BlueCap3",
+     "closes_behind": false
+    }
+   }
   },
-  "ToWreckedShipEntrance": {
-   "kind": "door",
+  "DoorToWreckedShipEntrance": {
+   "kind": "standard_door",
    "at": [2032, 1120],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToWreckedShipEntrance",
+   "way_out_beside": true,
    "leads_to_room": "rooms/wrecked_ship/wrecked_ship_entrance.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "after": "Tripper3",
+     "remembered_as": "west_ocean_green_door_facing_left"
+    }
+   }
   },
-  "ToWreckedShipEntranceAt95x38": {
-   "kind": "door",
+  "DoorToWreckedShipEntranceAt95x38": {
+   "kind": "standard_door",
    "at": [1520, 608],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToWreckedShipEntranceAt95x38",
+   "way_out_beside": true,
    "leads_to_room": "rooms/wrecked_ship/wrecked_ship_entrance.room",
    "leads_to_exit": "ToWestOcean",
-   "arrival_offset": [8, 32]
+   "arrival_offset": [8, 32],
+   "parts": {
+    "BlueCap5": {
+     "kind": "door_cap",
+     "after": "BlueCap4",
+     "closes_behind": false
+    }
+   }
   },
-  "ToWreckedShipEntranceAt79x38": {
-   "kind": "door",
+  "DoorToWreckedShipEntranceAt79x38": {
+   "kind": "standard_door",
    "at": [1264, 608],
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "facing": "left",
+   "way_out": "ToWreckedShipEntranceAt79x38",
    "leads_to_room": "rooms/wrecked_ship/wrecked_ship_entrance.room",
    "leads_to_exit": "ToWestOcean",
    "arrival_offset": [8, 32]
@@ -147,21 +250,6 @@
    "fastest_mark": 0,
    "starts_facing": "right"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [1504, 864],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToGravitySuit"
-  },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [2016, 1120],
-   "remembered": "plain",
-   "closes_behind_entry": "ToWreckedShipEntrance",
-   "remembered_as": "west_ocean_green_door_facing_left"
-  },
   "MissileTank": {
    "definition": "items/missile_tank.json",
    "at": [40, 1464],
@@ -176,34 +264,6 @@
    "definition": "items/missile_tank.json",
    "at": [24, 760],
    "remembered_as": "west_ocean_exposed_missile_tank_at1x47"
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [2016, 96],
-   "closes_behind_entry": "ToAttic"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [2016, 352],
-   "closes_behind_entry": "ToBowlingAlley"
-  },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 608],
-   "closes_behind_entry": "ToBowlingAlleyPath"
-  },
-  "BlueCap4": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [1296, 608]
-  },
-  "BlueCap5": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1504, 608]
-  },
-  "BlueCap6": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 1120],
-   "closes_behind_entry": "ToMoat"
   },
   "Screen3x2": {
    "kind": "camera_zone",
@@ -230,21 +290,23 @@
    "at": [1792, 768]
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water.json",
    "low_surface": 1264,
    "high_surface": 1264,
    "drifts": true
   },
-  "WaterLook": {
-   "kind": "real_water"
-  },
   "Backdrop": {
    "kind": "banded_backdrop",
    "bands_file": "backdrops/scrolling_sky_bands.json",
-   "picture": "backdrops/{graphics}/scrolling_sky_west_ocean.png",
+   "picture": "backdrops/{graphics}/scrolling_sky_ocean.png",
    "scroll_share": [0, 1],
-   "moving_file": "backdrops/{graphics}/scrolling_sky_west_ocean_crateria_lake.json"
+   "moving_file": "backdrops/{graphics}/scrolling_sky_ocean_crateria_lake.json"
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "shown_across_from_middle_row": true
   }
  }
 }

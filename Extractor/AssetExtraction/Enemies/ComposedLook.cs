@@ -13,9 +13,12 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal readonly partial record struct ComposedLook(ComposedEncounter Encounter, string Name)
 {
     /// <summary>The look <paramref name="encounter"/> shows as its room loads, until it shows another.</summary>
+    /// <param name="encounter">The encounter; every one has this look, by the same name.</param>
     internal static ComposedLook Loaded(ComposedEncounter encounter) => new(encounter, EncounterLook.LoadedName);
 
     /// <summary>The look of <paramref name="encounter"/> gameplay names as <paramref name="look"/>.</summary>
+    /// <param name="encounter">The encounter; it is not checked to have the look.</param>
+    /// <param name="look">The look the game shows, of which only the name is kept.</param>
     internal static ComposedLook Of(ComposedEncounter encounter, EncounterLook look) => new(encounter, look.Name);
 
     /// <summary>Whether the look is its encounter's room load, which copies nothing.</summary>

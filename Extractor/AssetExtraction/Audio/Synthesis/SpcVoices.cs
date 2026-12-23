@@ -17,6 +17,8 @@ internal sealed partial class SpcVoices
     private readonly ManagedSnesDsp dsp;
 
     /// <summary>Builds the component from the collaborators it uses.</summary>
+    /// <param name="ram">Audio RAM, for the instrument records and what follows the pan table.</param>
+    /// <param name="dsp">The DSP written to.</param>
     internal SpcVoices(SpcRam ram, ManagedSnesDsp dsp)
     {
         this.ram = ram;
@@ -24,6 +26,8 @@ internal sealed partial class SpcVoices
     }
 
     /// <summary>Interpolates the native pan table into stereo DSP volumes unless a sound effect currently borrows the voice.</summary>
+    /// <param name="channel">The voice, whose final volume and pan flags are used.</param>
+    /// <param name="volume">The pan position, an 8.8 word: 0 is wholly right and 20 wholly left.</param>
     internal void WriteVolume(ManagedSpcMusicChannel channel, int volume)
     {
         // A sound effect owns this hardware voice while its bit is set. Music state continues
@@ -62,6 +66,7 @@ internal sealed partial class SpcVoices
     }
 
     /// <summary>The pan flag that inverts <paramref name="side"/>'s phase: bit 7 the left's, bit 6 the right's.</summary>
+    /// <param name="side">The output channel.</param>
     private static int PhaseInversionBit(DspStereoSide side) => side switch
     {
         DspStereoSide.Left => 0x80,
@@ -70,6 +75,8 @@ internal sealed partial class SpcVoices
     };
 
     /// <summary>Converts a fractional note through the twelve-semitone table and instrument pitch base into DSP frequency.</summary>
+    /// <param name="channel">The voice; nothing is written while a sound effect borrows it from the music that asks.</param>
+    /// <param name="pitch">The note as an 8.8 word: its number, twelve to an octave, and 256ths of a semitone.</param>
     internal void WritePitchInner(ManagedSpcMusicChannel channel, int pitch)
     {
         int note = SpcDriverBytes.NoteNumber(SpcFixedPoint.Whole(pitch));
@@ -95,6 +102,8 @@ internal sealed partial class SpcVoices
     }
 
     /// <summary>Installs an instrument's source, envelope, gain and pitch base without replacing the channel's remembered ID.</summary>
+    /// <param name="channel">The voice; nothing is written while a sound effect borrows it from the music that asks.</param>
+    /// <param name="instrument">The instrument byte; with bit seven set, counted from the track's percussion base.</param>
     internal void SetInstrumentWithoutSavingId(ManagedSpcMusicChannel channel, int instrument)
     {
         if (SpcDriverBytes.IsPercussion(instrument))
@@ -122,15 +131,20 @@ internal sealed partial class SpcVoices
     }
 
     /// <summary>The little-endian pointer word at <paramref name="address"/>; the high byte wraps at 16 bits.</summary>
+    /// <param name="address">The audio-RAM address of the low byte.</param>
     internal ushort ReadWord(int address) => SpcRamWords.Read(ram, address);
 
     /// <summary>Entry <paramref name="index"/> of the pointer table at <paramref name="table"/> (two bytes per entry).</summary>
+    /// <param name="table">The audio-RAM address of the table's entry 0.</param>
+    /// <param name="index">The entry; its end is not checked.</param>
     internal ushort ReadPointerEntry(int table, int index) => ReadWord(table + index * 2);
 
     /// <summary>The pan-volume table pair (this entry and the next) at <paramref name="address"/>.</summary>
+    /// <param name="address">The audio-RAM address of this entry.</param>
     internal PanVolumePair ReadPanVolumePair(int address) => new PanVolumePair(ram[address], ram[address + 1]);
 
     /// <summary>The instrument record at <paramref name="address"/> (pitch base big-endian).</summary>
+    /// <param name="address">The audio-RAM address of the record's first of six bytes.</param>
     internal SpcInstrumentRecord ReadInstrument(int address) => new(
         ram[address], ram[address + 1], ram[address + 2], ram[address + 3],
         unchecked(LittleEndianBytes.Word(ram[address + 5], ram[address + 4])));

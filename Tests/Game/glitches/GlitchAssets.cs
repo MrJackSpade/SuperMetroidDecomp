@@ -20,6 +20,7 @@ public sealed class GlitchAssets : IDisposable
     /// <summary>The folder, within the assets, that the data a check authors is written to.</summary>
     private const string DataFolder = "glitch_data";
 
+    /// <summary>The whole path of each junction made, to be taken away again one by one.</summary>
     private readonly List<string> _junctions = [];
 
     /// <summary>Makes the folder, joining each of the project's asset folders into it.</summary>
@@ -48,6 +49,7 @@ public sealed class GlitchAssets : IDisposable
     /// <summary>The folder the assets are read from.</summary>
     public string Root { get; }
 
+    /// <summary>What <see cref="Library"/> gives; null until it is asked for or a layout is written, and again once data is written.</summary>
     private ContentLibrary? _library;
 
     /// <summary>The library of each layout written, with what the layout held, by its path.</summary>
@@ -62,6 +64,7 @@ public sealed class GlitchAssets : IDisposable
     public ContentLibrary Library => _library ??= new ContentLibrary(Root, OwnFiles.All);
 
     /// <summary>Writes <paramref name="room"/>'s layout, and returns its path within the assets.</summary>
+    /// <param name="room">The room, whose name the file has; one written before with the same layout is not written again.</param>
     public string WriteLayout(GlitchRoom room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -102,6 +105,8 @@ public sealed class GlitchAssets : IDisposable
     /// Writes <paramref name="data"/> as the data file <paramref name="name"/>, as the check authors it, and returns its
     /// path within the assets.
     /// </summary>
+    /// <param name="name">The file's name, without its ending.</param>
+    /// <param name="data">The whole of what the file holds.</param>
     public string WriteData(string name, System.Text.Json.Nodes.JsonNode data)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -114,6 +119,8 @@ public sealed class GlitchAssets : IDisposable
     }
 
     /// <summary>Reads the project's data file <paramref name="path"/>, for a check to author its own from.</summary>
+    /// <param name="path">The file's path within the project's assets.</param>
+    /// <returns>What it holds, the caller's own to change.</returns>
     public static System.Text.Json.Nodes.JsonNode ReadProjectData(string path) =>
         System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(ProjectSettings.GlobalizePath($"res://assets/{path}")))
             ?? throw new InvalidOperationException($"The data file {path} holds nothing.");
@@ -131,6 +138,9 @@ public sealed class GlitchAssets : IDisposable
     }
 
     /// <summary>Makes <paramref name="link"/> a junction to <paramref name="target"/>, which needs no privilege, as a link does.</summary>
+    /// <param name="link">The path of the junction, where nothing is yet.</param>
+    /// <param name="target">The folder it leads to.</param>
+    /// <exception cref="InvalidOperationException">Windows did not make it.</exception>
     private static void Junction(string link, string target)
     {
         var start = new ProcessStartInfo("cmd.exe")

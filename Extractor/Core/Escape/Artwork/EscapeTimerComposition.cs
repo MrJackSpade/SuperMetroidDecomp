@@ -12,5 +12,6 @@ public static partial class EscapeTimerComposition
     public static EscapeTimerGlyph DigitGlyph(int digit) => Ensure.Element(EscapeTimerPresentationDefinitions.DigitGlyphs, digit);
 
     /// <summary>The sheet frame name of a glyph: Label, or Digit.0 through Digit.9.</summary>
+    /// <param name="glyph">The timer's label or one of its ten digits.</param>
     public static string FrameName(EscapeTimerGlyph glyph) => EscapeTimerPresentationDefinitions.FrameNames[glyph];
 }

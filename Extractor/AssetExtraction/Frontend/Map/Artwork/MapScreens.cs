@@ -9,6 +9,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Map.Artwork;
 public static partial class MapScreens
 {
     /// <summary>Returns <paramref name="area"/> when it is a playable Zebes area, rejecting menu or other non-area identities.</summary>
+    /// <param name="area">The area; Ceres is none of Zebes's and throws.</param>
     internal static AreaId RequireZebesArea(AreaId area) => AreaIds.IsZebes(area)
         ? area : throw new ArgumentOutOfRangeException(nameof(area));
 

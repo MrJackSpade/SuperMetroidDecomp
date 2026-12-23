@@ -18,6 +18,8 @@ public sealed partial record PadSource
     }
 
     /// <summary>The source <paramref name="input"/>, at rest at <paramref name="rest"/>.</summary>
+    /// <param name="input">The controller's input, as a binding writes it, such as "pad:3" or "axis:2+".</param>
+    /// <param name="rest">Where an axis rests, from -1 to 1; 0 for a button.</param>
     public PadSource(string input, float rest = 0)
     {
         Input = input;
@@ -42,11 +44,19 @@ public sealed partial record PadSource
 /// </summary>
 public sealed class LaidOutPad : IPadState
 {
+    /// <summary>The controller as Godot gives it.</summary>
     private readonly IPadState _given;
+
+    /// <summary>What gives each control of the standard controller, by the control's binding.</summary>
     private readonly IReadOnlyDictionary<string, PadSource> _layout;
+
+    /// <summary>How far an axis that gives a button is pushed, of its reach from rest, before the button is pressed.</summary>
     private readonly float _deadzone;
 
     /// <summary>Reads <paramref name="given"/>, the controller as Godot gives it, through <paramref name="layout"/>, a button from an axis pressed once pushed <paramref name="deadzone"/>.</summary>
+    /// <param name="given">The controller as Godot gives it.</param>
+    /// <param name="layout">What gives each control, by the control's binding; a control not in it is never pressed.</param>
+    /// <param name="deadzone">The share of its reach from rest, from 0 to 1.</param>
     public LaidOutPad(IPadState given, IReadOnlyDictionary<string, PadSource> layout, float deadzone)
     {
         _given = given ?? throw new ArgumentNullException(nameof(given));
@@ -74,6 +84,7 @@ public sealed class LaidOutPad : IPadState
     }
 
     /// <summary>How far <paramref name="source"/> is pushed, from nothing to one: a button pressed whole; an axis its push its way from rest, over its reach that way.</summary>
+    /// <param name="source">What gives the control.</param>
     private float Push(PadSource source)
     {
         (bool isAxis, int number, int way) = Read(source);
@@ -84,6 +95,8 @@ public sealed class LaidOutPad : IPadState
     }
 
     /// <summary>What <paramref name="source"/> names: a button or an axis, its number, and an axis's way, plus or minus one.</summary>
+    /// <param name="source">What gives a control, as the layout writes it.</param>
+    /// <returns>A button's way is plus one, and says nothing.</returns>
     /// <exception cref="InvalidDataException">The source is not written as a button or an axis pushed one way.</exception>
     private static (bool IsAxis, int Number, int Way) Read(PadSource source)
     {

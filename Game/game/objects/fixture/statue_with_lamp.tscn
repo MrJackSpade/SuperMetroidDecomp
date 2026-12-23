@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://engine/world/objects/fixture/Fixture.cs" id="1"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="2"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="3"]
+
+[node name="StatueWithLamp" type="Node2D"]
+z_index = -10
+script = ExtResource("1")
+DataFile = "objects/growing_shutter_housing.json"
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2")
+LitAsOneBody = true
+
+[node name="Lamp" type="Node2D" parent="."]
+script = ExtResource("3")
+Visual = NodePath("../Visual")
+Glow = 0.6
+GlowsByMap = true
+LightsOwnPicture = true
+Strength = 0.0

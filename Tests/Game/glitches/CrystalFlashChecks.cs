@@ -101,11 +101,14 @@ public sealed class CrystalFlashChecks
     }
 
     /// <summary>Every action the game is given while the buttons of <paramref name="actions"/>, on the keyboard or on a controller, are held.</summary>
+    /// <param name="play">The play whose player's buttons and control schemes are asked.</param>
+    /// <param name="actions">The actions of play the buttons are bound to.</param>
+    /// <param name="keyboard">Whether they are held by their keys, not by a controller's buttons.</param>
     private static GameAction[] GivenWith(GlitchPlay play, GameAction[] actions, bool keyboard)
     {
         Engine.Core.Options options = play.Session.Options;
         ControlSchemes schemes = play.Session.Schemes;
-        var buttons = actions.SelectMany(action => options.ButtonsOf(action.Name)).Where(button => button.StartsWith("key:", StringComparison.Ordinal) == keyboard).ToHashSet();
+        var buttons = actions.SelectMany(action => Game.Schemes.CartridgeControls.ButtonsOf(options, action.Name)).Where(button => button.StartsWith("key:", StringComparison.Ordinal) == keyboard).ToHashSet();
         if (buttons.Contains(FaceButtons.MenuButton(GameAction.Confirm, FaceLabels.Nintendo)!))
             buttons.Add(InputMapping.PrintedConfirm);
         return [.. schemes.InputsGivenBy(buttons).Select(input => new GameAction(input))];
@@ -324,6 +327,18 @@ public sealed class CrystalFlashChecks
     /// keeps, where that timer is the charge, and not the runtime one's, where it also counts a finished flash's
     /// colours and a spark's windup, through all <paramref name="updates"/>, and otherwise only to her release.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="expectedCases">How many cases it must hold.</param>
+    /// <param name="updates">How many updates each case must have.</param>
+    /// <param name="firstDrain">The update the flash first takes ammunition on, by which the play's clock is set.</param>
+    /// <param name="wholePlay">Whether every update is compared, and her place to the part of a pixel, not only until her release.</param>
+    /// <param name="comparesCharge">Whether her holding a charge is compared with the capture's shine timer.</param>
+    /// <param name="startX">Her place across the room as the case begins, in pixels.</param>
+    /// <param name="speedBooster">Whether she has the Speed Booster.</param>
+    /// <param name="scopeOn">The update the run is held on to take up the X-ray Scope, which she then has chosen; null for a case without it.</param>
+    /// <param name="roomOf">The case's room, given whether she faces right and its mode; null for the probe's plain room.</param>
+    /// <param name="beforeUpdate">What is done before each update, given the play, the case's mode and the update; null for nothing.</param>
     /// <param name="flashOfferedOn">
     /// The update as which a crystal flash is offered afresh, the probe's admission at the end of the update before it:
     /// a Power Bomb laid where she stood then, early enough that its blast ends as this update opens, and the chord held
@@ -331,6 +346,7 @@ public sealed class CrystalFlashChecks
     /// from. Where the capture refuses the flash, the bomb may throw her and the chord crouches her, where the probe had
     /// no bomb and pressed nothing: her place is compared no further from the bomb's laying.
     /// </param>
+    /// <param name="afterwards">What is played on and checked once the capture's rows are done, given the play and the last row; null for nothing.</param>
     private static void RunFlashesInDraygonsGrip(string zip, string entry, int expectedCases, int updates, int firstDrain, bool wholePlay, bool comparesCharge = false, int startX = 256, bool speedBooster = false, int? scopeOn = null,
         Func<bool, int, GlitchRoom>? roomOf = null, Action<GlitchPlay, int, int>? beforeUpdate = null, int? flashOfferedOn = null,
         Action<GlitchPlay, string[]>? afterwards = null)
@@ -482,6 +498,12 @@ public sealed class CrystalFlashChecks
     /// as <see cref="SuitsCollectedInACrystalFlashMatchTheCartridge"/> says, with the bomb its <c>bomb</c> column
     /// gives laid by <paramref name="layBomb"/>: as the case is set up, or on the updates the action it returns lays it.
     /// </summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="expectedCases">How many cases it must hold.</param>
+    /// <param name="layBomb">
+    /// Given her, the case's bomb number, the Bombs' data and their projectile's settings, lays the bomb or gives what lays
+    /// it, which is called with each update.
+    /// </param>
     private static void RunSuitsInAFlash(string entry, int expectedCases, Func<Samus, int, WeaponStats, ProjectileSettings, Action<int>> layBomb)
     {
         string[] lines = Lines("flash-interruptions-434.zip", entry);
@@ -574,7 +596,7 @@ public sealed class CrystalFlashChecks
         {
             using var play = new GlitchPlay(DraygonFlashRoom, PixelPosition.FromWhole(256, 491), facingRight ? Facing.Right : Facing.Left, assets: assets);
             Samus samus = play.Samus;
-            var count = Compatibility.EscapeAndDrainCount.Of(play.Session);
+            var count = play.Session.Service<Compatibility.EscapeAndDrainCount>();
             foreach ((string[] fields, int index) in rows.Select((fields, at) => (fields, at)))
             {
                 if ((fields[right] == "1") != facingRight || !Engine.Tests.CheckShard.Takes(index))
@@ -689,6 +711,9 @@ public sealed class CrystalFlashChecks
     /// keyed by its suit where it has one, its facing and the place on the clock's count of eight its first update
     /// reads, and compares every update, as <see cref="CrystalFlashesRunAsOnTheCartridge"/> says.
     /// </summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="touched">Whether the capture's first column is a suit, one of which she then has.</param>
+    /// <param name="expectedUpdates">How many updates all its cases must come to.</param>
     private static void RunFlashes(string entry, bool touched, int expectedUpdates)
     {
         string[] lines = Lines("crystal-flash-408.zip", entry);
@@ -773,6 +798,8 @@ public sealed class CrystalFlashChecks
     /// Gives her the ball, its Power Bombs chosen, and what the probe's case gave her: energy, ammunition, reserves. She
     /// has a Power Bomb more than the case's, for the one she lays.
     /// </summary>
+    /// <param name="samus">She who is given it, standing where the ball is to lie.</param>
+    /// <param name="test">The probe's number for the case; 0 is the plain one, with energy 49 of 99 and ten of each ammunition.</param>
     private static void Arm(Samus samus, int test)
     {
         samus.Inventory.Grant(Equipment.MorphBall);
@@ -798,6 +825,10 @@ public sealed class CrystalFlashChecks
     }
 
     /// <summary>Gives her <paramref name="capacity"/> of <paramref name="name"/> to hold and <paramref name="amount"/> of it.</summary>
+    /// <param name="samus">She who is given it.</param>
+    /// <param name="name">Which of the game's amounts, energy or a kind of ammunition.</param>
+    /// <param name="capacity">The most she can hold.</param>
+    /// <param name="amount">What is added to what she has, up to that.</param>
     private static void Fill(Samus samus, string name, int capacity, int amount)
     {
         samus.Inventory.SetCapacity(name, capacity);
@@ -805,6 +836,7 @@ public sealed class CrystalFlashChecks
     }
 
     /// <summary>What the probe's case held: Down, the attack and both angle actions, or what the case changes of them.</summary>
+    /// <param name="test">The probe's number for the case; 18 to 33 hold each of the sixteen choices of the four.</param>
     private static GameAction[] Chord(int test)
     {
         GameAction[] all = [GameAction.Down, Actions.AngleDown, Actions.AngleUp, GameAction.Attack];
@@ -825,6 +857,8 @@ public sealed class CrystalFlashChecks
     }
 
     /// <summary>What the probe's case changed of her place and her speed down, from where she laid the bomb at rest.</summary>
+    /// <param name="samus">She who is moved, by a pixel or a part of one, or set falling.</param>
+    /// <param name="test">The probe's number for the case; most change nothing.</param>
     private static void Offset(Samus samus, int test)
     {
         Pixels part = Pixels.FromParts(0, 0xffff);

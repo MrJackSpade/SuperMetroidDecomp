@@ -11,6 +11,9 @@ internal sealed partial class EngineSheets
     /// What each colour of a sheet shows as under several of its shades laid one over another: a later shade's word
     /// on a colour stands over an earlier one's, as the old game lays a fade over the dark it fades out of.
     /// </summary>
+    /// <param name="sheet">The sheet's name, for the error.</param>
+    /// <param name="document">The sheet, which holds the shades.</param>
+    /// <param name="shades">The shades' names, the first laid down first; one the sheet lacks throws.</param>
     private static Dictionary<(int Colour, int Region), RgbaPixel> ShadesOf(string sheet, ConvertedSheetDocument document, IReadOnlyList<string> shades)
     {
         var shown = new Dictionary<(int Colour, int Region), RgbaPixel>();
@@ -28,6 +31,11 @@ internal sealed partial class EngineSheets
     /// size, and lie where, the sheet's own do.
     /// </summary>
     /// <exception cref="InvalidDataException">The assets have no such sheet, or the sheet lacks one of the shades.</exception>
+    /// <param name="tree">The tree the pictures are written into.</param>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="sheet">The sheet's name in its family.</param>
+    /// <param name="shades">The shades' names, the first laid down first.</param>
     internal EngineSheetPictures CutShades(EngineAssetTree tree, string family, string folder, string sheet, params string[] shades)
     {
         ConvertedSheetDocument document = _composed.TryGetValue((family, sheet), out ConvertedSheetDocument? found)
@@ -38,6 +46,11 @@ internal sealed partial class EngineSheets
 
     /// <summary>Cuts named pictures of what an enemy spawns as <see cref="CutSpawned"/> does, as one of their sheet's shades shows them.</summary>
     /// <exception cref="InvalidDataException">A picture is on no sheet, or its sheet has no such shade.</exception>
+    /// <param name="tree">The tree the pictures are written into.</param>
+    /// <param name="folder">The folder they are written under.</param>
+    /// <param name="spawner">The enemy, as the assets name what it spawns.</param>
+    /// <param name="frames">The pictures' names; one named twice is cut once.</param>
+    /// <param name="shade">The shade's name, or several joined by plus signs, laid one over another.</param>
     internal EngineSheetPictures CutSpawnedShade(EngineAssetTree tree, string folder, string spawner, IEnumerable<string> frames, string shade)
     {
         var placed = new List<(string Name, string Sheet)>();

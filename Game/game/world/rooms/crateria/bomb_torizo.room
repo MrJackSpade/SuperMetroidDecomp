@@ -36,14 +36,10 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/bomb_torizo_in_lower_crateria.json"
   },
-  "ToFlyway": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/flyway.room",
-   "leads_to_exit": "ToBombTorizo",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToFlyway"
   },
   "BombTorizo": {
    "definition": "bosses/bomb_torizo.json",
@@ -125,33 +121,71 @@
    },
    "remembered_as": "bomb_torizo_defeated"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "fact_recorded": "bomb_torizo_defeated"
-   },
-   "held_open_by": {
-    "any": [
-     {
-      "none": [
+  "DoorToFlyway": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToFlyway",
+   "leads_to_room": "rooms/crateria/flyway.room",
+   "leads_to_exit": "ToBombTorizo",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "bomb_torizo_defeated"
+     },
+     "held_open_by": {
+      "any": [
        {
-        "player_collected": "bombs"
+        "none": [
+         {
+          "player_collected": "bombs"
+         },
+         {
+          "fact_recorded": "all_items_spawn"
+         }
+        ]
        },
        {
-        "fact_recorded": "all_items_spawn"
+        "all": [
+         {
+          "fact_recorded": "all_items_spawn"
+         },
+         {
+          "none": [
+           {
+            "item_taken": true
+           },
+           {
+            "fact_recorded": "bomb_torizo_defeated"
+           }
+          ]
+         }
+        ]
        }
       ]
      },
-     {
-      "all": [
+     "shuts_once_clear": true,
+     "present_when": {
+      "any": [
        {
-        "fact_recorded": "all_items_spawn"
+        "all": [
+         {
+          "fact_recorded": "bomb_torizo_defeated"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           }
+          ]
+         }
+        ]
        },
        {
         "none": [
          {
-          "item_taken": true
+          "fact_recorded": "escape_started"
          },
          {
           "fact_recorded": "bomb_torizo_defeated"
@@ -159,45 +193,27 @@
         ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToFlyway",
-   "present_when": {
-    "any": [
-     {
-      "all": [
-       {
-        "fact_recorded": "bomb_torizo_defeated"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
-         }
-        ]
-       }
-      ]
      },
-     {
-      "none": [
-       {
-        "fact_recorded": "escape_started"
-       },
-       {
-        "fact_recorded": "bomb_torizo_defeated"
-       }
-      ]
-     }
-    ]
-   },
-   "remembered_as": "bomb_torizo_grey_door"
+     "remembered_as": "bomb_torizo_grey_door"
+    },
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "EscapeEtecoon3",
+     "held_shut_by": {
+      "fact_recorded": "animals_escaped"
+     },
+     "present_when": {
+      "fact_recorded": "escape_started"
+     },
+     "remembered_as": "bomb_torizo_grey_door_facing_right"
+    }
+   }
   },
   "Bombs": {
    "definition": "items/bombs.json",
    "at": [200, 168],
+   "in_ball": true,
    "present_when": {
     "any": [
      {
@@ -227,49 +243,6 @@
     ]
    },
    "remembered_as": "bomb_torizo_chozo_bombs"
-  },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [192, 160],
-   "present_when": {
-    "all": [
-     {
-      "any": [
-       {
-        "all": [
-         {
-          "fact_recorded": "bomb_torizo_defeated"
-         },
-         {
-          "none": [
-           {
-            "fact_recorded": "escape_started"
-           }
-          ]
-         }
-        ]
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
-         },
-         {
-          "fact_recorded": "bomb_torizo_defeated"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "bomb_torizo_chozo_bombs"
-       }
-      ]
-     }
-    ]
-   }
   },
   "BombTorizoHand": {
    "definition": "bosses/bomb_torizo_hand.json",
@@ -342,6 +315,20 @@
    "picture": "backdrops/{graphics}/crateria_mechanical.png",
    "scroll_share": [0.75, 0.75]
   },
+  "Liquid": {
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "silent",
+   "type_file": "liquids/acid.json",
+   "low_surface": 240,
+   "high_surface": 184,
+   "move_speed": 0.0625,
+   "sets_off_at_once": true,
+   "present_when": {
+    "fact_recorded": "escape_started"
+   },
+   "move_delay": 48
+  },
   "EscapeDachora": {
    "definition": "objects/escape_dachora.json",
    "at": [224, 184],
@@ -377,49 +364,6 @@
     "fact_recorded": "escape_started"
    },
    "turns_with_enemies": true
-  },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "fact_recorded": "animals_escaped"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToFlyway",
-   "present_when": {
-    "fact_recorded": "escape_started"
-   },
-   "remembered_as": "bomb_torizo_grey_door_facing_right"
-  },
-  "Liquid": {
-   "kind": "liquid",
-   "type_file": "liquids/acid.json",
-   "low_surface": 240,
-   "high_surface": 184,
-   "move_speed": 0.0625,
-   "sets_off_at_once": true,
-   "present_when": {
-    "fact_recorded": "escape_started"
-   },
-   "move_delay": 48
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid",
-   "present_when": {
-    "fact_recorded": "escape_started"
-   }
-  },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "silent": true,
-   "starts_when": {
-    "all": []
-   },
-   "present_when": {
-    "fact_recorded": "escape_started"
-   }
   },
   "Escape": {
    "kind": "escape_room",

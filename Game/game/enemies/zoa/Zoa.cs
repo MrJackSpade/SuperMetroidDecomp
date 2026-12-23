@@ -24,15 +24,26 @@ public partial class Zoa : Enemy
     /// <inheritdoc/>
     protected override ZoaValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It lies unseen where it was placed, until Samus is near across.</summary>
         Hidden,
+
+        /// <summary>It rises until it is level with Samus.</summary>
         Rising,
+
+        /// <summary>It shoots straight across, until it is out of view.</summary>
         Shooting,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Where it was placed, which it is put back to once it is out of view.</summary>
     private PixelPosition _home;
+
+    /// <summary>How fast it shoots across, in pixels an update, as its timeline's cue "speed:" last said.</summary>
     private Pixels _speed;
 
     /// <inheritdoc/>
@@ -47,8 +58,11 @@ public partial class Zoa : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        if (cue.StartsWith("speed:", StringComparison.Ordinal))
-            _speed = Pixels.FromNumber(double.Parse(cue["speed:".Length..], System.Globalization.CultureInfo.InvariantCulture));
+        Cue read = Cue.Of(cue);
+        if (read.Name == "speed")
+            _speed = Pixels.FromNumber(read.Number(1));
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>
@@ -57,7 +71,7 @@ public partial class Zoa : Enemy
         switch (_doing)
         {
             case Doing.Hidden:
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
+                if (!PlayerWithinAcross(Values.Reach))
                     return;
                 Facing = TowardPlayer;
                 Play(Facing == Facing.Left ? "rising_left" : "rising_right");
@@ -78,7 +92,7 @@ public partial class Zoa : Enemy
 
             case Doing.Shooting:
                 Position += new PixelOffset(Facing.Toward(_speed), Pixels.Zero);
-                if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
+                if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
                     return;
                 // Back home it keeps where it lay within a pixel, the speed its timeline last gave it, and that timeline
                 // if it shot left: it plays on unseen.

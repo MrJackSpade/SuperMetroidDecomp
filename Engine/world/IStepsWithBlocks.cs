@@ -8,5 +8,6 @@ namespace Engine.World;
 public interface IStepsWithBlocks
 {
     /// <summary>Plays its part of one step of <paramref name="room"/>'s animated blocks outside play.</summary>
+    /// <param name="room">The room it is a sequence of.</param>
     void StepWithBlocks(Room room);
 }

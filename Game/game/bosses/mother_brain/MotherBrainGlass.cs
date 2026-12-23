@@ -16,12 +16,15 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>
 /// It stands at the block of the tank that shots strike, and is that block and those that carry on from it while it
-/// lasts: solid, and struck there. The rest of the tank is the room's own blocks, which it changes as it breaks: its
-/// data lists its "stages" in order, each with the terrain "patch" that shows it, the "cells" of the glass it then is,
+/// lasts: solid, and struck there. The rest of the tank is the room's own blocks, which it changes as it breaks, and what is
+/// seen of it is the still things the room shows while each change is applied: its
+/// data lists its "stages" in order, each with the terrain "patch" that makes it so, the "cells" of the glass it then is,
 /// in blocks from its own place, the count of "hits" at which it gives way to the next, and, for a stage that bursts,
 /// the shards thrown as it bursts ("first") and a few updates after ("second"), each a list of the places shards fly
 /// from, across from its own place. Its shots are "shard_0" and on, one for each arc of the turn a shard may be thrown
 /// into, counted clockwise from straight up.
+/// <para>It shows its looks (#5311) the cue "mother_brain_glass_shattered" at the middle of the tank as its last pane
+/// bursts.</para>
 /// </remarks>
 public partial class MotherBrainGlass : Enemy
 {
@@ -35,16 +38,33 @@ public partial class MotherBrainGlass : Enemy
     [Export]
     public string RecordsFact { get; set; } = "";
 
+    /// <summary>One stage of the tank's breaking.</summary>
+    /// <param name="Patch">The terrain patch that shows the tank as it then is.</param>
+    /// <param name="Cells">The blocks the glass then is, from its own place, in blocks across and down.</param>
+    /// <param name="Hits">How many shots, counted from the first of all, it gives way at.</param>
+    /// <param name="First">Where shards fly from as it bursts, in pixels across from its own place; empty for a stage that only cracks.</param>
+    /// <param name="Second">Where more shards fly from a few updates after, in the same way.</param>
     private sealed record GlassStage(string Patch, IReadOnlyList<Vector2I> Cells, int Hits, IReadOnlyList<int> First, IReadOnlyList<int> Second);
 
     /// <summary>The colliders it stands and is struck by, a solid and a hurtbox for each cell it may be: those of its scene for the first.</summary>
     private readonly List<(Collider Solid, Collider Hurtbox)> _cells = [];
 
+    /// <summary>The stages of its breaking, in order; the last of them bursts.</summary>
     private readonly List<GlassStage> _stages = [];
+
+    /// <summary>The number of the stage it is in.</summary>
     private int _stage;
+
+    /// <summary>How many shots have told against it: those that struck it and those that struck Mother Brain's head inside.</summary>
     private int _hits;
+
+    /// <summary>How many more updates it waits between the two throws of a burst's shards, or before it is gone for good.</summary>
     private int _hold;
+
+    /// <summary>Whether a pane has burst and the second throw of its shards is to come.</summary>
     private bool _bursting;
+
+    /// <summary>Whether its last pane has burst and thrown all its shards, so that it is gone once its wait is over.</summary>
     private bool _shattering;
 
     /// <summary>Counts a shot that landed on Mother Brain's head inside the tank.</summary>
@@ -84,6 +104,7 @@ public partial class MotherBrainGlass : Enemy
     }
 
     /// <summary>Shows <paramref name="stage"/>: the room's blocks as its patch has them, and the glass over its cells.</summary>
+    /// <param name="stage">The stage, one of <see cref="_stages"/>.</param>
     private void Show(GlassStage stage)
     {
         Room.Terrain.ApplyPatch(stage.Patch);
@@ -96,6 +117,7 @@ public partial class MotherBrainGlass : Enemy
     /// cartridge's glass is blocks of the room: its first pane is one block, and the rest of the pane, below it and
     /// behind it, the room's extension cells that continue that block, met as it is.
     /// </summary>
+    /// <param name="cells">The blocks, across and down from its place; none for it to stand nowhere.</param>
     private void StandOver(IReadOnlyList<Vector2I> cells)
     {
         int block = Room.Terrain.TileSize;
@@ -189,11 +211,14 @@ public partial class MotherBrainGlass : Enemy
         else
         {
             Room.Terrain.ApplyPatch(Values.ShatteredPatch);
+            if (Room.TellsLooks && OwnRect is { } tank)
+                Room.Shows("mother_brain_glass_shattered", PixelPosition.FromWhole(tank.Left + tank.Width / 2, tank.Top + tank.Height / 2));
             StandOver([]);
         }
     }
 
     /// <summary>Throws shards from the places given, each a chance way: mostly up or down, a little across.</summary>
+    /// <param name="places">How far across from its own place each shard flies from, in pixels, one shard for each.</param>
     private void Throw(IReadOnlyList<int> places)
     {
         Sound(Values.ShatterSound);
@@ -206,13 +231,10 @@ public partial class MotherBrainGlass : Enemy
             // A pixel an update across by the angle's coarse sine, and four down by its sine a quarter turn back, in
             // 256ths of a pixel.
             var velocity = new PixelVelocity(
-                From256ths(CartridgeAngles.SpeedAlong(256, angle)),
-                From256ths(CartridgeAngles.SpeedAlong(4 * 256, angle - Turns.PerTurn / 4)));
+                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, angle)),
+                CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(4 * 256, angle - Turns.PerTurn / 4)));
             int right = Random.Draw().Part(0, 4) - 8, down = Random.Draw().Part(0, 4) - 8;
             Fire($"shard_{angle * Values.ShardArcs / Turns.PerTurn}", Position + PixelOffset.FromWhole(across + right, Values.ShardDrop + down), velocity);
         }
     }
-
-    /// <summary>A distance from a count of 256ths of a pixel.</summary>
-    private static Pixels From256ths(int count) => Pixels.FromParts(count >> 8, (count & 255) * 256);
 }

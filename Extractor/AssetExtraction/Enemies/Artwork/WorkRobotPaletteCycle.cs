@@ -24,6 +24,8 @@ public sealed partial class WorkRobotPaletteCycle
     internal WorkRobotPaletteCycle(ColourRows steps) => this.steps = steps;
 
     /// <summary>The colours the glow shows <paramref name="place"/> in: the record of every step showing it, which must agree.</summary>
+    /// <param name="place">Where the glow stands.</param>
+    /// <returns>The four colours the glow replaces.</returns>
     /// <exception cref="InvalidDataException">Two steps showing the place have different colours, or no step shows it.</exception>
     internal RgbColor[] GlowColours(WorkRobotGlowPlace place)
     {
@@ -38,6 +40,8 @@ public sealed partial class WorkRobotPaletteCycle
     }
 
     /// <summary>The shade that shows the robot's glow at <paramref name="place"/>, recolouring its glow inks in the colour group from <paramref name="firstInkOfGroup"/>.</summary>
+    /// <param name="place">Where the glow stands.</param>
+    /// <param name="firstInkOfGroup">The first ink of the row the robot draws in: sixteen times the row.</param>
     /// <exception cref="InvalidDataException">The place's colouring is not one colouring.</exception>
     internal SheetShade GlowShade(WorkRobotGlowPlace place, int firstInkOfGroup) =>
         SheetShade.Run(WorkRobotShades.Glow(place), firstInkOfGroup + FirstGlowInk, [.. GlowColours(place)]);

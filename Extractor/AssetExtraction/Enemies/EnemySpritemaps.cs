@@ -8,6 +8,10 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class EnemySpritemaps
 {
     /// <summary>Resolves an editable presentation binding, or <see cref="EnemySpritemapParts.Empty"/> when no bound frame is extracted.</summary>
+    /// <param name="catalog">The extracted compositions and their display bindings.</param>
+    /// <param name="frame">The frame gameplay shows.</param>
+    /// <param name="parts">The displayed frame's parts, or the empty composition.</param>
+    /// <returns>Whether a binding for the frame and the composition it selects both exist.</returns>
     internal static bool TryGetDisplay(EnemySpritemapCatalog catalog, EnemyFrameId frame, out EnemySpritemapParts parts)
     {
         if (catalog.selection.DisplayFrames.TryGetValue(frame, out EnemyFrameId selected) &&

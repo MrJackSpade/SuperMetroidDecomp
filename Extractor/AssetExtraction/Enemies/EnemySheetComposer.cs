@@ -41,6 +41,8 @@ internal static partial class EnemySheetComposer
     /// order, the session start's first, whose variants are the standard ones: a sheet or variant the same as an earlier one
     /// takes its name. Each population is then named the variants of the set its rooms draw under.
     /// </summary>
+    /// <param name="inputs">The extracted artwork every set is loaded from.</param>
+    /// <returns>The sheets by name, and the manifest that says which each room's population draws from.</returns>
     internal static EnemySheetComposition Compose(EnemySheetInputs inputs)
     {
         Ensure.NotNull(inputs);
@@ -144,6 +146,7 @@ internal static partial class EnemySheetComposer
     }
 
     /// <summary>Where a rotting corpse lies in each frame that shows one, as the manifest spells it: by frame (#1539).</summary>
+    /// <param name="frames">Where the corpse lies in each frame, by the frame's name on its sheet.</param>
     private static Dictionary<string, CorpsePictureDocument> Document(IReadOnlyDictionary<string, CorpsePicturePlacement> frames) =>
         frames.ToDictionary(frame => frame.Key, frame => CorpsePictureDocument.Of(frame.Value), StringComparer.Ordinal);
 
@@ -151,6 +154,7 @@ internal static partial class EnemySheetComposer
     /// How encounters' looks change each frame, as the manifest spells it (#1538): by frame, then encounter name in encounter
     /// order, the names of the looks the frame is drawn in.
     /// </summary>
+    /// <param name="frames">Each encounter's looks of each frame, by the frame's name on its sheet.</param>
     private static Dictionary<string, Dictionary<string, string[]>> Document(IReadOnlyDictionary<string, IReadOnlyList<FrameLookChange>> frames) =>
         frames.ToDictionary(frame => frame.Key, frame => frame.Value.OrderBy(change => change.Encounter).ToDictionary(change => EncounterArtworkKeys.Written.Of(change.Encounter),
             change => change.Looks.ToArray(), StringComparer.Ordinal), StringComparer.Ordinal);
@@ -159,6 +163,9 @@ internal static partial class EnemySheetComposer
     /// The index in <paramref name="layouts"/> of the first layout with <paramref name="layout"/>'s identity, adding it when
     /// it is the first.
     /// </summary>
+    /// <param name="layout">The layout of one of a set's sheets.</param>
+    /// <param name="layouts">The distinct layouts so far, added to.</param>
+    /// <param name="layoutOf">Each of their places in <paramref name="layouts"/>, by identity; added to with it.</param>
     private static int Laid(SpriteSheetLayout layout, List<SpriteSheetLayout> layouts, Dictionary<string, int> layoutOf)
     {
         if (!layoutOf.TryGetValue(layout.Identity, out int index))
@@ -205,6 +212,7 @@ internal static partial class EnemySheetComposer
     /// The part of an extracted sheet's or variant's name that says what it holds: the first twelve hexadecimal digits of the
     /// digest of <paramref name="content"/>, how its content is spelled.
     /// </summary>
+    /// <param name="content">The spelling; the same one always gives the same name.</param>
     private static string ContentName(string content) =>
         Convert.ToHexString(Sha256Hash.HashData(System.Text.Encoding.UTF8.GetBytes(content)))[..12];
 
@@ -236,7 +244,10 @@ internal static partial class EnemySheetComposer
         /// The name of <paramref name="owner"/>'s variant <paramref name="document"/> spells: its standard variant when
         /// <paramref name="standard"/> names it for the session start's set.
         /// </summary>
-        /// <exception cref="ArgumentException">The owner has two standard variants.</exception>
+        /// <param name="owner">The written name of the enemy, or of the spawned objects' owner.</param>
+        /// <param name="document">The variant as the manifest holds it; kept under its name when it is new.</param>
+        /// <param name="standard">Whether it is of the session start's set.</param>
+        /// <exception cref="InvalidOperationException">Two variants of the owner come to one name, as two standard ones do.</exception>
         internal string Of(string owner, TDocument document, bool standard)
         {
             string identity = $"{owner}\n{spelling(document)}";
@@ -271,6 +282,8 @@ internal static partial class EnemySheetComposer
         internal Dictionary<string, ConvertedSheetDocument> Sheets { get; } = new(StringComparer.Ordinal);
 
         /// <summary>The written name of <paramref name="sheet"/>, owned by <paramref name="owner"/> when it is new.</summary>
+        /// <param name="sheet">The converted sheet; kept under its name when it is new.</param>
+        /// <param name="owner">What a new sheet's name begins with; unused for one already named.</param>
         internal string Of(ConvertedSheetDocument sheet, string owner)
         {
             if (names.TryGetValue(sheet, out string? known))
@@ -295,6 +308,8 @@ internal static partial class EnemySheetComposer
     /// draws from characters it uploads, has no sheet. And each spawned-object sheet, when its spawned objects draw from
     /// sheets.
     /// </summary>
+    /// <param name="inputs">The extracted artwork the set is loaded from.</param>
+    /// <param name="set">The graphics set.</param>
     internal static GraphicsSetSheetSources Sources(EnemySheetInputs inputs, RoomEnemyGraphicsSetDefinition set)
     {
         LoadedGraphicsSet loaded = LoadedGraphicsSet.Of(inputs, set);
@@ -311,6 +326,9 @@ internal static partial class EnemySheetComposer
     /// Whether a sheet of <paramref name="pictures"/> pictures holds any (#1513). A sheet with none shows nothing and is
     /// not extracted: its owner draws nothing from it.
     /// </summary>
+    /// <param name="pictures">How many pictures the sheet holds.</param>
+    /// <param name="blank">The names of its frames that show nothing.</param>
+    /// <param name="sheet">The sheet, in words, for the error.</param>
     /// <exception cref="InvalidDataException">
     /// The sheet holds no picture but names frames that show nothing, which the game would look up on a sheet that is not extracted.
     /// </exception>
@@ -325,6 +343,9 @@ internal static partial class EnemySheetComposer
     }
 
     /// <summary>What each enemy drawn under <paramref name="loaded"/> composes.</summary>
+    /// <param name="inputs">The extracted artwork, of which the enemies' frames are read.</param>
+    /// <param name="loaded">The graphics set as a room load leaves it.</param>
+    /// <returns>A source for each enemy that has a picture to show, in the order they are drawn under the set.</returns>
     private static IEnumerable<EnemySheetSource> EnemySources(EnemySheetInputs inputs, LoadedGraphicsSet loaded)
     {
         GraphicsSetCharacterLayout layout = loaded.Layout;
@@ -367,6 +388,7 @@ internal static partial class EnemySheetComposer
     /// The placements the rooms drawing under graphics set <paramref name="set"/> place each enemy with, by enemy: an enemy
     /// whose initialization chooses its colours by its placement first shows in the colours its placements choose (#1642).
     /// </summary>
+    /// <param name="set">The graphics set.</param>
     private static Dictionary<EnemyDefinitionId, IReadOnlySet<EnemySpawnSettings>> Placements(RoomEnemyGraphicsSetDefinition set)
     {
         var placements = new Dictionary<EnemyDefinitionId, HashSet<EnemySpawnSettings>>();
@@ -386,6 +408,8 @@ internal static partial class EnemySheetComposer
     /// The common spawners whose objects graphics set <paramref name="set"/>'s shared sheet holds: those its rooms run
     /// (#1513), its members as <paramref name="members"/> holds them by set.
     /// </summary>
+    /// <param name="set">The graphics set.</param>
+    /// <param name="members">The records each graphics set loads.</param>
     /// <exception cref="InvalidDataException">A common spawner has no presence, or the set's members are not catalogued.</exception>
     internal static IReadOnlyList<CommonSpawnedObjects> CommonSpawnersOf(RoomEnemyGraphicsSetDefinition set,
         IReadOnlyDictionary<RoomEnemyGraphicsSetDefinition, RoomEnemyGraphicsSetMembers> members)
@@ -400,6 +424,8 @@ internal static partial class EnemySheetComposer
     /// record order, then each enemy its rooms place without the set loading it, then the enemies those enemies'
     /// encounters spawn.
     /// </summary>
+    /// <param name="set">The graphics set, which finds the rooms.</param>
+    /// <param name="layout">The set's layout, which lists its members.</param>
     private static EnemyDefinitionId[] DrawnUnder(RoomEnemyGraphicsSetDefinition set, GraphicsSetCharacterLayout layout)
     {
         // A record loading artwork for no enemy draws nothing (#1686); only the set's enemies are drawn under it.
@@ -415,6 +441,7 @@ internal static partial class EnemySheetComposer
     }
 
     /// <summary>Each of <paramref name="enemies"/> once, in <see cref="AppendedOrder"/>.</summary>
+    /// <param name="enemies">The enemies, in any order and with any repeated.</param>
     private static IEnumerable<EnemyDefinitionId> InAppendedOrder(IEnumerable<EnemyDefinitionId> enemies)
     {
         HashSet<EnemyDefinitionId> appended = [.. enemies];
@@ -427,6 +454,7 @@ internal static partial class EnemySheetComposer
     /// (<c>RoomEnemySystem</c>'s population load), so such a room's spawned objects draw under the session-start set,
     /// whatever set its state names (#1560).
     /// </summary>
+    /// <param name="set">The graphics set.</param>
     private static RoomStateSettings[] StatesOf(RoomEnemyGraphicsSetDefinition set) =>
         [.. RoomStateDefinitions.All.Where(state => RoomEnemyGraphicsSetLists.DrawnUnderIn(state) == set)];
 
@@ -434,6 +462,8 @@ internal static partial class EnemySheetComposer
     /// The encounters played under graphics set <paramref name="set"/> (#1538): each its members play, with what each of their
     /// looks copies, resolved against <paramref name="inputs"/>.
     /// </summary>
+    /// <param name="inputs">The extracted artwork the looks' copies are taken from.</param>
+    /// <param name="set">The set's records.</param>
     private static IReadOnlyList<EncounterLookSteps> Encounters(EnemySheetInputs inputs, RoomEnemyGraphicsSetMembers set) =>
         [.. EncounterLookUploads.Of(set).Select(encounter => EncounterLookUploads.Steps(encounter, inputs))];
 
@@ -451,6 +481,8 @@ internal static partial class EnemySheetComposer
         /// its OBJ page, its sprite colours, and the enemies drawn under it, its members in record order, then each enemy its
         /// rooms place without the set loading it, then the enemies those enemies' encounters spawn.
         /// </summary>
+        /// <param name="inputs">The extracted artwork.</param>
+        /// <param name="set">The graphics set.</param>
         internal static LoadedGraphicsSet Of(EnemySheetInputs inputs, RoomEnemyGraphicsSetDefinition set)
         {
             Ensure.NotNull(inputs);
@@ -465,6 +497,9 @@ internal static partial class EnemySheetComposer
     }
 
     /// <summary>The OBJ character table as the set leaves it: the standard characters, then each member's tile upload.</summary>
+    /// <param name="inputs">The extracted artwork, which holds the standard characters and the members' tiles.</param>
+    /// <param name="layout">Where each member's tiles land.</param>
+    /// <returns>A new table of <see cref="SpriteCharacterTableLayout.TableByteCount"/> bytes; tiles past its end are dropped.</returns>
     private static byte[] Table(EnemySheetInputs inputs, GraphicsSetCharacterLayout layout)
     {
         var table = new byte[SpriteCharacterTableLayout.TableByteCount];
@@ -487,6 +522,11 @@ internal static partial class EnemySheetComposer
     /// are composed into it at their placements (#1513). Each frame counts from the characters <paramref name="layout"/>
     /// gives <paramref name="enemy"/> for it: its own, or those of the artwork it draws the frame from (#2327).
     /// </summary>
+    /// <param name="enemies">The enemies' extracted compositions.</param>
+    /// <param name="enemy">The enemy whose sheet the frames are for.</param>
+    /// <param name="shown">The frames it shows.</param>
+    /// <param name="layout">Where the set's tiles land.</param>
+    /// <param name="characters">The set's OBJ characters under each look.</param>
     private static IEnumerable<FramePictures> Frames(EnemyTileSourceArtwork enemies, EnemyDefinitionId enemy, IReadOnlyList<EnemyFrameId> shown,
         GraphicsSetCharacterLayout layout, SetCharacters characters) =>
         // The palette bits are the sheet's, ORed in at composition, so each pixel keeps its part's own row. A rotting corpse's
@@ -499,6 +539,8 @@ internal static partial class EnemySheetComposer
     /// own (#2633, #2634): the game draws her far leg behind the room's front tiles and her body, her near leg in front of
     /// them, so each is a picture at its own depth. The far leg is every piece the game draws behind the room's front tiles.
     /// </summary>
+    /// <param name="enemy">The enemy that shows the frame.</param>
+    /// <param name="frame">The frame's whole composition.</param>
     /// <exception cref="InvalidDataException">One of her body frames has no far leg, or nothing but one.</exception>
     private static IEnumerable<ComposedFrame> WithSecondPictures(EnemyDefinitionId enemy, ComposedFrame frame)
     {
@@ -516,6 +558,8 @@ internal static partial class EnemySheetComposer
     }
 
     /// <summary>The pieces of <paramref name="pieces"/> with only their parts <paramref name="kept"/> keeps; a piece left with none is dropped.</summary>
+    /// <param name="pieces">A frame's pieces in drawing order.</param>
+    /// <param name="kept">Whether a part is kept.</param>
     private static EnemyExtendedDrawComponent[] PiecesWhere(ReadOnlyMemory<EnemyExtendedDrawComponent> pieces, Func<SpritePart, bool> kept) =>
     [
         .. pieces.ToArray()
@@ -528,11 +572,16 @@ internal static partial class EnemySheetComposer
     /// extended frame as its pieces in drawing order. A frame no extracted composition shows, and an extended frame with
     /// no sprite piece, draw nothing to compose.
     /// </summary>
+    /// <param name="enemies">The enemies' extracted compositions.</param>
+    /// <param name="shown">The frames an enemy shows.</param>
     private static IEnumerable<ComposedFrame> Composed(EnemyTileSourceArtwork enemies, IReadOnlyList<EnemyFrameId> shown) =>
         Composed(enemies.Spritemaps,
             enemies.ExtendedFrames, shown);
 
     /// <summary>Each shown frame's composition by sheet frame name, from the enemy compositions and extended frames.</summary>
+    /// <param name="spritemaps">The ordinary frames' compositions, looked in first.</param>
+    /// <param name="extended">The extended frames' compositions.</param>
+    /// <param name="shown">The frames an enemy shows.</param>
     private static IEnumerable<ComposedFrame> Composed(EnemySpritemapCatalog spritemaps, EnemyExtendedFrameCatalog extended, IReadOnlyList<EnemyFrameId> shown)
     {
         foreach (EnemyFrameId frame in shown)
@@ -555,6 +604,7 @@ internal static partial class EnemySheetComposer
         /// the piece's placement, the earlier pieces' parts in front of the later ones'. A single piece at the origin is
         /// the piece's own frame.
         /// </summary>
+        /// <param name="tileBase">The OBJ character the frame's own character numbers count from.</param>
         internal SpriteFrame Picture(int tileBase)
         {
             ReadOnlySpan<EnemyExtendedDrawComponent> pieces = Pieces.Span;

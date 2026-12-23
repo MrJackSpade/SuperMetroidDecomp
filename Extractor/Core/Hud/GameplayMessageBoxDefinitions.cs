@@ -70,6 +70,7 @@ public static partial class GameplayMessageBoxDefinitions
     });
 
     /// <summary>The definition of <paramref name="messageId"/>.</summary>
+    /// <param name="messageId">What the box tells or asks; each message has a definition.</param>
     public static GameplayMessageDefinition Message(GameplayMessageId messageId) => Messages[messageId];
 
     /// <summary>Which button an item panel names for its action.</summary>

@@ -1,0 +1,11 @@
+{
+  "hud_style_visor": "VISOR",
+  "station_downloading": "DESCARGANDO",
+  "station_energy_full": "ENERGÍA LLENA",
+  "station_map_updated": "MAPA LISTO",
+  "station_missiles_full": "MISILES LLENOS",
+  "station_recharging": "RECARGANDO",
+  "station_reloading": "RECARGANDO",
+  "station_save_complete": "GUARDADO",
+  "station_saving": "GUARDANDO"
+}

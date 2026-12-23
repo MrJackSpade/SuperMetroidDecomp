@@ -12,6 +12,8 @@ namespace SuperMetroid.Core.Enemies.BossBodies;
 public sealed partial class PictureDissolve
 {
     /// <summary>The dissolve of a picture of <paramref name="size"/>: <paramref name="pixels"/>, in reading order.</summary>
+    /// <param name="size">The width and height of the picture.</param>
+    /// <param name="pixels">When each pixel goes, one entry for each pixel of the picture, null for one that never does.</param>
     /// <exception cref="ArgumentException">
     /// The pixels are not one for each pixel of the picture, or one names a band below zero or is erased after no steps.
     /// </exception>

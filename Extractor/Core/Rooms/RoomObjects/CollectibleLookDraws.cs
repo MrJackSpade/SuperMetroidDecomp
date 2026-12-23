@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Rooms.RoomObjects;
 internal readonly partial record struct CollectibleLookDraws(CollectibleDraw Primary, CollectibleDraw Alternate)
 {
     /// <summary>The draw of <paramref name="look"/>.</summary>
+    /// <param name="look">The look the block is showing now.</param>
     /// <exception cref="InvalidOperationException">The look is undefined.</exception>
     internal CollectibleDraw Of(CollectibleLook look) => look switch
     {

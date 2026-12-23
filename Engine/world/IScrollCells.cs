@@ -20,8 +20,13 @@ public interface IScrollCells
     void Load(int columns, int rows, IReadOnlyList<ScreenScroll> screens, string layout, ContentLibrary content);
 
     /// <summary>How the screen at a column and row lets the view in. The camera also asks about screens beside and below the room's own.</summary>
+    /// <param name="column">The screen's column, which may be past the room's last or before its first.</param>
+    /// <param name="row">The screen's row, which may be past the room's last or before its first.</param>
     ScreenScroll Read(int column, int row);
 
     /// <summary>Sets how the screen at a column and row lets the view in.</summary>
+    /// <param name="column">The screen's column.</param>
+    /// <param name="row">The screen's row; a camera zone may stand below the room's last.</param>
+    /// <param name="state">Closed to the view, open, or open with the view aligned to its top.</param>
     void Write(int column, int row, ScreenScroll state);
 }

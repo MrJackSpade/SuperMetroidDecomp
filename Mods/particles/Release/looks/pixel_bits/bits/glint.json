@@ -1,0 +1,12 @@
+// A glint of something's light: flaring white, then its colour, going out as it drifts up. It gives its own light, and
+// passes over what it meets.
+{
+  "palette": [[1.0, 1.0, 1.0, 1.0], [0.9, 0.9, 0.9, 1.0], [0.8, 0.8, 0.8, 1.0], [0.5, 0.5, 0.5, 1.0]],
+  "cooling": 16,
+  "step": 8,
+  "size": 1,
+  "depth": "blasts",
+  "gravity": -0.005,
+  "drag": 0.95,
+  "lit": false
+}

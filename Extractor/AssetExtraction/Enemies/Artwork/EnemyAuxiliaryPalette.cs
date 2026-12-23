@@ -1,6 +1,6 @@
 namespace SuperMetroid.AssetExtraction.Enemies.Artwork;
 
-/// <summary>Four distinct RGB5 animation sources; values are identities, not composable bits.</summary>
+/// <summary>Five distinct RGB5 animation sources; values are identities, not composable bits.</summary>
 public enum EnemyAuxiliaryPalette
 {
     /// <summary>Eight four-color glow steps for the Blue Brinstar face block, selected by its shared timed palette hook.</summary>
@@ -11,4 +11,6 @@ public enum EnemyAuxiliaryPalette
     GoldenTorizoBody,
     /// <summary>Eight sixteen-color belly health bands paired with the body bands, copied to sprite palette 2 using the same runtime health selector.</summary>
     GoldenTorizoBelly,
+    /// <summary>The eight four-colour steps of the Reflecs' glow; the two the cartridge holds after them it never reaches (#5472).</summary>
+    Reflec,
 }

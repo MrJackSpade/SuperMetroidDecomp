@@ -6,6 +6,7 @@ namespace Game.Tests.Movies;
 public static class TraceLayouts
 {
     /// <summary>The runs of the layout named <paramref name="layout"/>: where each starts and how long it is.</summary>
+    /// <param name="layout">The name a trace's manifest gives its layout; one not here is an error.</param>
     public static (int Start, int Length)[] Of(string layout) => layout switch
     {
         "movie-desync" => MovieDesync,

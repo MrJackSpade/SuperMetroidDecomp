@@ -73,6 +73,7 @@ public partial class EscapeRoom : RoomSequence
     /// While the room is held still, as under the X-ray scope or a refill from her reserves, the shaking's own count
     /// goes on and its chance is still drawn, as the cartridge's are; the blasts wait.
     /// </summary>
+    /// <param name="room">The room being escaped through, whose shake it keeps.</param>
     protected override void WhileRoomHeld(Room room) => KeepShaking(room, room.Session.Service<Escape>());
 
     /// <summary>
@@ -80,6 +81,8 @@ public partial class EscapeRoom : RoomSequence
     /// is left as it is. A room that never turns harder neither counts a spell down nor draws for one. Out of doors
     /// the shake then has its length taken from it, whatever gave it one.
     /// </summary>
+    /// <param name="room">The room that shakes, whose game's random number the chance is drawn from.</param>
+    /// <param name="escape">The escape, which keeps how much of a harder spell is left from one room to the next.</param>
     private void KeepShaking(Room room, Escape escape)
     {
         if (TurnsHarder)

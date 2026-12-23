@@ -81,21 +81,27 @@ internal static partial class PhantoonFlameAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">What the flame starts doing: falling, landing, circling, dying and the like.</param>
     internal static Animation<PhantoonFlameSegment> StartingWith(PhantoonFlameSegment segment) => StartingAt[segment];
 
     /// <summary>A falling flame's flicker: <paramref name="pose"/> for one update, then nothing for one.</summary>
+    /// <param name="pose">The flame's picture, seen on every other update.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, PhantoonFlameCue>[] Flicker(EnemyProjectileFrameId pose) =>
         [Show(pose, 1), Hide(1)];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <param name="frame">The flame's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, PhantoonFlameCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) =>
         new AnimationBeat<EnemyProjectileFrameId, PhantoonFlameCue>.Frame(frame, duration);
 
     /// <summary>Shows nothing for <paramref name="duration"/> updates (#2558): the projectile is hidden until its next frame.</summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationHiddenBeat<EnemyProjectileFrameId, PhantoonFlameCue> Hide(int duration) =>
         new AnimationHiddenBeat<EnemyProjectileFrameId, PhantoonFlameCue>(duration);
 
     /// <summary>Raises <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the flame does as the beat passes, its own end among them.</param>
     private static AnimationBeat<EnemyProjectileFrameId, PhantoonFlameCue>.Unpaused Cue(PhantoonFlameCue cue) =>
         new AnimationBeat<EnemyProjectileFrameId, PhantoonFlameCue>.Event(cue);
 }

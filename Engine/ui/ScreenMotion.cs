@@ -14,15 +14,31 @@ public sealed partial class ScreenMotion : CanvasLayer
     /// <summary>The layer it is drawn on, over the screen's darkness (<see cref="ScreenDarkness.CoverLayer"/>).</summary>
     public const int MotionLayer = ScreenDarkness.CoverLayer + 1;
 
+    /// <summary>The uniform that says what is shown: 1 for the picture in blocks, 2 for one held or sliding.</summary>
     private static readonly StringName ModeUniform = "mode";
+
+    /// <summary>The uniform that holds how many of the game's pixels each block is, each way.</summary>
     private static readonly StringName BlockUniform = "block";
+
+    /// <summary>The uniform that holds what share of the picture one of the game's pixels is, across and down.</summary>
     private static readonly StringName PixelUniform = "pixel";
+
+    /// <summary>The uniform that holds the picture held.</summary>
     private static readonly StringName HeldUniform = "held";
+
+    /// <summary>The uniform that holds how far the held picture has slid, as a share of its width: more than nothing to the left.</summary>
     private static readonly StringName MovedUniform = "moved";
+
+    /// <summary>The uniform that holds the line below which nothing slides, as a share of the picture's height.</summary>
     private static readonly StringName LineUniform = "line";
+
+    /// <summary>The uniform that says whether the held picture is what shows below that line, not the one beneath.</summary>
     private static readonly StringName HeldBelowUniform = "held_below";
+
+    /// <summary>The uniform that holds the line above which the picture is shown as it is, as a share of its height.</summary>
     private static readonly StringName TopUniform = "top";
 
+    /// <summary>The shader that shows the picture in blocks, or the held one sliding away over it.</summary>
     private const string Code = """
         shader_type canvas_item;
         uniform sampler2D screen : hint_screen_texture, filter_nearest;
@@ -60,7 +76,10 @@ public sealed partial class ScreenMotion : CanvasLayer
         }
         """;
 
+    /// <summary>What draws the motion over the whole picture; hidden while nothing is asked.</summary>
     private readonly ColorRect _cover;
+
+    /// <summary>The way it is drawn, which holds what is asked.</summary>
     private readonly ShaderMaterial _look;
 
     /// <summary>
@@ -68,12 +87,26 @@ public sealed partial class ScreenMotion : CanvasLayer
     /// Godot draws before the picture it lies in, and so from that picture as it was last drawn.
     /// </summary>
     private readonly SubViewport _held;
+
+    /// <summary>What draws the picture copied into the one held.</summary>
     private readonly TextureRect _copied;
+
+    /// <summary>What <see cref="Slides"/> gives.</summary>
     private bool _holds;
+
+    /// <summary>The blocks last asked for, in the game's pixels, shown again once a held picture has gone; 1 for none.</summary>
     private int _block = 1;
+
+    /// <summary>The line above which those blocks leave the picture as it is, in the game's pixels.</summary>
     private float _blockTop;
+
+    /// <summary>How many updates the slide takes; 0 while the picture is only held.</summary>
     private int _slideUpdates;
+
+    /// <summary>How many updates of the slide have gone by, parts of one too.</summary>
     private double _slid;
+
+    /// <summary>Which way it slides: 1 to the left, -1 to the right.</summary>
     private int _way;
 
     /// <summary>Nothing moving, ready to be asked.</summary>
@@ -99,6 +132,8 @@ public sealed partial class ScreenMotion : CanvasLayer
     /// at 1 it is shown as it is. What is above <paramref name="top"/>, in the game's pixels from the top of the picture,
     /// is shown as it is. A picture held is shown as it is held, whatever is asked.
     /// </summary>
+    /// <param name="block">How many of the game's pixels each block is, 1 or more.</param>
+    /// <param name="top">The line the blocks are laid from, down.</param>
     public void Mosaic(int block, float top = 0)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(block, 1);
@@ -117,6 +152,8 @@ public sealed partial class ScreenMotion : CanvasLayer
     /// from <paramref name="line"/> (in the game's pixels from the top of the picture) down. What is above <paramref name="top"/> is not held: it is
     /// shown as it is drawn beneath, for what stays the same on both pictures, such as the strip across the top of play.
     /// </summary>
+    /// <param name="line">The line at which what stays put as the rest slides begins.</param>
+    /// <param name="top">The line above which the picture beneath shows, in the game's pixels from the top; 0 for none.</param>
     public void Hold(float line, float top = 0)
     {
         Viewport picture = GetViewport();
@@ -139,6 +176,8 @@ public sealed partial class ScreenMotion : CanvasLayer
     /// and to the right where not, the picture beneath following it in; below the line the held picture gives way to the
     /// one beneath halfway.
     /// </summary>
+    /// <param name="forward">Whether it slides to the left. With no picture held, nothing is done.</param>
+    /// <param name="updates">How many updates it takes, 1 or more.</param>
     public void Slide(bool forward, int updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
@@ -152,6 +191,7 @@ public sealed partial class ScreenMotion : CanvasLayer
     /// Moves a slide on by the time drawn since the last picture, at the game's sixty updates a second, so that the
     /// picture slides away while another mode has control too, and lets the picture held go at its end.
     /// </summary>
+    /// <param name="delta">The seconds since the last picture.</param>
     public override void _Process(double delta)
     {
         if (!Slides || _slideUpdates == 0)

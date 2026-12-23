@@ -10,6 +10,7 @@ public sealed class GameRandom
     private readonly IRandomSequence _sequence;
 
     /// <summary>A generator drawing from <paramref name="sequence"/>.</summary>
+    /// <param name="sequence">The game's sequence, which nothing else draws from.</param>
     public GameRandom(IRandomSequence sequence)
     {
         ArgumentNullException.ThrowIfNull(sequence);
@@ -23,6 +24,7 @@ public sealed class GameRandom
     public RandomDraw Last => new(_sequence.Current);
 
     /// <summary>Starts the sequence again from <paramref name="seed"/>, as a game whose outcomes follow a fixed course does at set points.</summary>
+    /// <param name="seed">What the sequence goes on from, as it reads it.</param>
     public void Restart(uint seed) => _sequence.Restart(seed);
 
     /// <summary>
@@ -37,6 +39,10 @@ public sealed class GameRandom
     /// across and another down, each a number below the spread less how far into the spread the middle lies, drawn
     /// again for as long as it falls short of the middle. The spreads are powers of two.
     /// </summary>
+    /// <param name="width">The spread across, in pixels, a power of two.</param>
+    /// <param name="height">The spread down, in pixels, a power of two.</param>
+    /// <param name="middleX">How far into the spread across the middle lies, less than the whole of it.</param>
+    /// <param name="middleY">How far into the spread down the middle lies, less than the whole of it.</param>
     public PixelOffset Scatter(int width, int height, int middleX, int middleY)
     {
         RandomDraw signs = Draw();
@@ -45,6 +51,9 @@ public sealed class GameRandom
     }
 
     /// <summary>A chance distance within a spread, measured from its middle; a draw short of the middle is drawn again.</summary>
+    /// <param name="span">The spread, in pixels, a power of two.</param>
+    /// <param name="middle">How far into the spread its middle lies.</param>
+    /// <returns>From 0 to one less than what of the spread lies past the middle.</returns>
     private int ScatterDistance(int span, int middle)
     {
         if (span <= 0 || (span & (span - 1)) != 0 || middle < 0 || middle >= span)
@@ -58,6 +67,7 @@ public sealed class GameRandom
     }
 
     /// <summary>A number from 0 up to, not including, <paramref name="count"/>.</summary>
+    /// <param name="count">How many numbers it may be.</param>
     /// <exception cref="ArgumentOutOfRangeException">The count is not positive.</exception>
     public int NextBelow(int count)
     {

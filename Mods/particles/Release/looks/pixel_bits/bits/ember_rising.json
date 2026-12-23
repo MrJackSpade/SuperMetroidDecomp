@@ -1,0 +1,13 @@
+// An ember rising off heat: cooling from orange to a dark speck as it goes up, giving its own light, gone where it strikes
+// the terrain.
+{
+  "palette": [[0.973, 0.784, 0.188, 1.0], [0.973, 0.533, 0.0, 1.0], [0.816, 0.251, 0.0, 1.0], [0.565, 0.094, 0.031, 1.0], [0.22, 0.157, 0.141, 1.0]],
+  "cooling": 30,
+  "step": 14,
+  "size": 1,
+  "depth": "blasts",
+  "gravity": -0.004,
+  "drag": 0.99,
+  "lit": false,
+  "strike": "gone"
+}

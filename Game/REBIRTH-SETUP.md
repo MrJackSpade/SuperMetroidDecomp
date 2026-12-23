@@ -43,6 +43,21 @@ The game makes its assets with `SuperMetroidRebirthAssets`, which came beside it
 chooser is the desktop's own, through `xdg-desktop-portal`, which desktop Linux systems carry. Your ROM is read and
 never changed; the game keeps a copy of it beside its assets, in the game's folder, as on Windows.
 
+## macOS
+
+For Apple Silicon Macs. Nobody has tried this build on a Mac.
+
+1. Unpack the ZIP and move `Super Metroid Rebirth.app` to your Applications folder.
+2. The game is not signed by an Apple developer account, so macOS refuses it until you allow it, in Terminal:
+   `xattr -dr com.apple.quarantine "/Applications/Super Metroid Rebirth.app"`.
+3. Start it. The first time, a window opens for you to choose your ROM.
+4. Wait while the assets are made. A bar shows how far the making has come. Leave the game open until it is done:
+   if it is closed part-way, nothing half-made is kept, and the making starts again the next time.
+5. The game begins.
+
+The game keeps its assets, a copy of your ROM, your saves, mods and options in
+`~/Library/Application Support/Godot/app_userdata/Super Metroid Rebirth`. In Finder, Go, Go to Folder opens it.
+
 ## Android
 
 The game makes its own assets on the device, the first time it starts.
@@ -74,7 +89,8 @@ others there, renamed to end in `.replaced`.
 The game keeps its saves, its options, its controls and its mods in its own folder, beside its assets: `saves`,
 `options.json` and `mods`. Move or copy the folder to another place or another computer, and they go with it. (Only
 the logs, the compiled shaders and any input recordings stay behind.) Started by RecompLauncher, the game keeps them in
-the folder the launcher has for it instead.
+the folder the launcher has for it instead. On macOS the folder is not beside the application but in your Library, as
+above.
 
 ## After an update
 
@@ -83,6 +99,7 @@ A new version may read assets the old one did not write.
 - **Windows and Linux:** unpacked over the old version, or its AppImage put in the old one's place, it makes them again
   from the ROM it kept, the first time it starts.
   Unpacked into a new folder, it asks for the ROM again.
+- **macOS:** put the new application in the old one's place and allow it again. It makes them again from the ROM it kept.
 - **Android:** nothing to do. A new version sees that the assets were made by another, and makes them again from
   the ROM it kept, the first time it starts. To have it ask for a ROM again, clear the game's storage in the
   device's settings.

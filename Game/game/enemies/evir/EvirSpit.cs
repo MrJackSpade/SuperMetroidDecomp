@@ -22,14 +22,23 @@ public partial class EvirSpit : Enemy
     /// <inheritdoc/>
     protected override EvirSpitValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It sits in the Evir's grip until Samus comes near across.</summary>
         Held,
+
+        /// <summary>It flies straight on until it is far out of view.</summary>
         Flying,
+
+        /// <summary>It grows back in the grip.</summary>
         GrowingBack,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>How far right of the grip it is as it grows back, in pixels, less than nothing for left.</summary>
     private int _regrowAcross;
 
     /// <summary>The Evir that holds it.</summary>
@@ -40,9 +49,6 @@ public partial class EvirSpit : Enemy
 
     /// <summary>Whether it is growing back in the Evir's grip.</summary>
     public bool IsGrowingBack => _doing == Doing.GrowingBack;
-
-    /// <summary>Takes it out of the room along with the Evir that held it.</summary>
-    public void GoWithHolder() => Vanish();
 
     /// <inheritdoc/>
     /// <remarks>
@@ -69,6 +75,9 @@ public partial class EvirSpit : Enemy
                 break;
             case "regrown":
                 _doing = Doing.Held;
+                break;
+            default:
+                base.OnCue(cue);
                 break;
         }
     }
@@ -99,7 +108,7 @@ public partial class EvirSpit : Enemy
 
             case Doing.Flying:
                 Play("idle");
-                if (!EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole, Values.RegrowMargin) && !holder.IsFrozen)
+                if (!Room.IsInView(Position.X.Whole, Position.Y.Whole, Values.RegrowMargin) && !holder.IsFrozen)
                 {
                     _doing = Doing.GrowingBack;
                     Play("regrowing", restart: true);
@@ -120,6 +129,7 @@ public partial class EvirSpit : Enemy
     }
 
     /// <summary>Puts its whole pixels at <paramref name="place"/>'s: the part of a pixel its last flight left it at stays.</summary>
+    /// <param name="place">The place in the room.</param>
     private void PutAt(PixelPosition place) =>
         Position = new PixelPosition(Position.X.WithWhole(place.X.Whole), Position.Y.WithWhole(place.Y.Whole));
 

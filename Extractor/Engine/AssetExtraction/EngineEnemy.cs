@@ -37,6 +37,10 @@ internal static partial class EngineEnemy
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
     /// <summary>A collider, from the place of what it belongs to.</summary>
+    /// <param name="left">Its left edge, in pixels to the right of that place, or left of it below nought.</param>
+    /// <param name="top">Its top edge, in pixels below that place, or above it below nought.</param>
+    /// <param name="width">Its width in pixels.</param>
+    /// <param name="height">Its height in pixels.</param>
     internal static Box Box(int left, int top, int width, int height) => new() { Left = left, Top = top, Width = width, Height = height };
 }
 
@@ -48,11 +52,17 @@ internal static partial class EngineEnemy
 internal sealed partial class EngineEnemy<TValues>
     where TValues : EnemyValues, new()
 {
+    /// <summary>The tree its file, its timelines' files and its pictures are written into.</summary>
     private readonly EngineAssetTree _tree;
+    /// <summary>The sheets its pictures and those of what it launches are cut from.</summary>
     private readonly EngineSheets _sheets;
+    /// <summary>The old game's enemy, whose name the sheets of what it spawns are found by.</summary>
     private readonly EnemyDefinitionId _id;
+    /// <summary>Its data file's path in the tree.</summary>
     private readonly string _file;
+    /// <summary>Its own timelines so far, by the name the Godot enemy plays each by.</summary>
     private readonly Dictionary<string, TimelineData> _timelines = new(StringComparer.Ordinal);
+    /// <summary>The scene's colliders it sizes, by their name in the scene.</summary>
     private readonly Dictionary<string, Box> _colliders = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -60,6 +70,12 @@ internal sealed partial class EngineEnemy<TValues>
     /// pictures <paramref name="pictures"/>, which lie in the places <paramref name="places"/>, each cut from the
     /// sheets given for it.
     /// </summary>
+    /// <param name="tree">The tree its files are written into.</param>
+    /// <param name="sheets">The sheets its pictures are cut from.</param>
+    /// <param name="file">The data file, as the Godot project names it.</param>
+    /// <param name="id">The old game's enemy; one its lists do not have throws.</param>
+    /// <param name="pictures">Its pictures, cut or only laid out.</param>
+    /// <param name="places">Each folder they are shown from, with the sheets those there were cut from.</param>
     internal EngineEnemy(EngineAssetTree tree, EngineSheets sheets, string file, EnemyDefinitionId id, EngineSheetPictures pictures,
         IReadOnlyDictionary<string, IReadOnlyList<string>> places)
     {
@@ -140,10 +156,13 @@ internal sealed partial class EngineEnemy<TValues>
     /// The picture of one of its frames, found by the name the extracted sheets keep the frame under; none for the
     /// frame that shows nothing.
     /// </summary>
+    /// <param name="frame">The old game's frame.</param>
+    /// <returns>The picture's path in the asset tree, or an empty text for none.</returns>
     internal string Picture(EnemyFrameId frame) =>
         frame == EnemyFrameId.PointAtOrigin ? "" : Pictures.Of(EnemySheetDefinitions.FrameName(frame));
 
     /// <summary>Gives it values of the class its type reads.</summary>
+    /// <param name="give">Sets one or more of the values.</param>
     internal EngineEnemy<TValues> With(Action<TValues> give)
     {
         give(Data);
@@ -154,6 +173,7 @@ internal sealed partial class EngineEnemy<TValues>
     /// Sizes the scene's colliders of these names by the half-width and half-height the old game gives the enemy,
     /// about its place.
     /// </summary>
+    /// <param name="names">The colliders' names in the scene, each given the same size.</param>
     internal EngineEnemy<TValues> BodyColliders(params ReadOnlySpan<string> names)
     {
         foreach (string name in names)
@@ -162,10 +182,17 @@ internal sealed partial class EngineEnemy<TValues>
     }
 
     /// <summary>Sizes one of the scene's colliders, from the enemy's place.</summary>
+    /// <param name="name">The collider's name in the scene.</param>
+    /// <param name="left">Its left edge, in pixels to the right of the enemy's place, or left of it below nought.</param>
+    /// <param name="top">Its top edge, in pixels below the enemy's place, or above it below nought.</param>
+    /// <param name="width">Its width in pixels.</param>
+    /// <param name="height">Its height in pixels.</param>
     internal EngineEnemy<TValues> Collider(string name, int left, int top, int width, int height) =>
         Collider(name, EngineEnemy.Box(left, top, width, height));
 
     /// <summary>Sizes one of the scene's colliders, from the enemy's place.</summary>
+    /// <param name="name">The collider's name in the scene; one sized before is sized again.</param>
+    /// <param name="box">Its rectangle, in pixels from the enemy's place.</param>
     internal EngineEnemy<TValues> Collider(string name, Box box)
     {
         _colliders[name] = box;
@@ -173,6 +200,12 @@ internal sealed partial class EngineEnemy<TValues>
     }
 
     /// <summary>Adds the timeline of one of the old game's animations, under the name the Godot game plays it by.</summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TEvent">What the animations raise beside their frames.</typeparam>
+    /// <param name="name">The name; a timeline already of that name is replaced.</param>
+    /// <param name="segments">The beats of every segment of the enemy's animations.</param>
+    /// <param name="animation">The animation, by the segments it plays.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
     internal EngineEnemy<TValues> Timeline<TSegment, TEvent>(
         string name, AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Animation<TSegment> animation, Func<TEvent, string?> cue)
         where TSegment : struct
@@ -186,6 +219,13 @@ internal sealed partial class EngineEnemy<TValues>
     /// Adds a timeline as the one above is added, with <paramref name="hiddenFirst"/> updates of nothing shown before
     /// its first beat: for an enemy the old game sets up with its list to be read some turns late.
     /// </summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TEvent">What the animations raise beside their frames.</typeparam>
+    /// <param name="name">The name the Godot game plays it by.</param>
+    /// <param name="segments">The beats of every segment of the enemy's animations.</param>
+    /// <param name="animation">The animation, by the segments it plays.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
+    /// <param name="hiddenFirst">How many updates it shows nothing for first; they are not played again when it comes round.</param>
     internal EngineEnemy<TValues> TimelineAfter<TSegment, TEvent>(
         string name, AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Animation<TSegment> animation, Func<TEvent, string?> cue,
         int hiddenFirst)
@@ -199,6 +239,11 @@ internal sealed partial class EngineEnemy<TValues>
     }
 
     /// <summary>Adds the timeline of an animation whose events the Godot game hears none of.</summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TEvent">What the animations raise beside their frames, all of it left out.</typeparam>
+    /// <param name="name">The name the Godot game plays it by.</param>
+    /// <param name="segments">The beats of every segment of the enemy's animations.</param>
+    /// <param name="animation">The animation, by the segments it plays.</param>
     internal EngineEnemy<TValues> Timeline<TSegment, TEvent>(
         string name, AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Animation<TSegment> animation)
         where TSegment : struct
@@ -209,6 +254,11 @@ internal sealed partial class EngineEnemy<TValues>
     /// Adds a timeline for each of the old game's animations that begins at a named segment and whose events the Godot
     /// game hears none of: the name the Godot game plays it by, and the segment.
     /// </summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TEvent">What the animations raise beside their frames, all of it left out.</typeparam>
+    /// <param name="segments">The beats of every segment of the enemy's animations.</param>
+    /// <param name="startingWith">Gives the animation that begins at a segment.</param>
+    /// <param name="named">Each timeline's name and the segment it begins at.</param>
     internal EngineEnemy<TValues> Looks<TSegment, TEvent>(
         AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Func<TSegment, Animation<TSegment>> startingWith,
         params ReadOnlySpan<(string Name, TSegment Segment)> named)
@@ -224,6 +274,12 @@ internal sealed partial class EngineEnemy<TValues>
     /// Adds a timeline for each of the old game's animations that begins at a named segment, with what each of its
     /// events becomes.
     /// </summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TEvent">What the animations raise beside their frames.</typeparam>
+    /// <param name="segments">The beats of every segment of the enemy's animations.</param>
+    /// <param name="startingWith">Gives the animation that begins at a segment.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
+    /// <param name="named">Each timeline's name and the segment it begins at.</param>
     internal EngineEnemy<TValues> Looks<TSegment, TEvent>(
         AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Func<TSegment, Animation<TSegment>> startingWith, Func<TEvent, string?> cue,
         params ReadOnlySpan<(string Name, TSegment Segment)> named)
@@ -236,6 +292,8 @@ internal sealed partial class EngineEnemy<TValues>
     }
 
     /// <summary>Adds a timeline already made.</summary>
+    /// <param name="name">The name the Godot enemy plays it by; a timeline already of that name is replaced.</param>
+    /// <param name="timeline">The timeline, which is kept and not copied.</param>
     internal EngineEnemy<TValues> Timeline(string name, TimelineData timeline)
     {
         _timelines[name] = timeline;
@@ -245,6 +303,7 @@ internal sealed partial class EngineEnemy<TValues>
     /// <summary>The timelines it has so far, by name.</summary>
     internal IReadOnlyDictionary<string, TimelineData> Timelines => _timelines;
 
+    /// <summary>What <see cref="PictureSets"/> was given, or null for an enemy with one set of pictures.</summary>
     private string? _pictureSets;
 
     /// <summary>
@@ -252,6 +311,7 @@ internal sealed partial class EngineEnemy<TValues>
     /// by what it puts for <paramref name="placeholder"/>: the pictures' folder is named with the placeholder after
     /// it, and each set is the folder of that name with something put for it.
     /// </summary>
+    /// <param name="placeholder">What the Godot enemy looks for in a picture's path to put the set's word in its place.</param>
     internal EngineEnemy<TValues> PictureSets(string placeholder)
     {
         _pictureSets = placeholder;
@@ -259,6 +319,8 @@ internal sealed partial class EngineEnemy<TValues>
     }
 
     /// <summary>Cuts another set of its pictures, in one of its sheet's shades, into the folder named as its own with <paramref name="after"/> added.</summary>
+    /// <param name="after">What the set's folder is named with after the enemy's own.</param>
+    /// <param name="shade">The key of the shade the set is cut in.</param>
     /// <exception cref="InvalidDataException">Its own pictures are not cut from one sheet.</exception>
     internal EngineEnemy<TValues> ShadedSet(string after, string shade)
     {
@@ -280,6 +342,12 @@ internal sealed partial class EngineEnemy<TValues>
     /// colours of its frozen look (<see cref="EnemyValues.FrozenColours"/>) are added to the same way, by that look's
     /// shade, where <paramref name="frozen"/> is asked.
     /// </summary>
+    /// <param name="place">The folder of the set.</param>
+    /// <param name="family">The family of sheets the sheet is of.</param>
+    /// <param name="sheet">The sheet the set was cut from.</param>
+    /// <param name="shade">The key of the shade it was cut in.</param>
+    /// <param name="flash">The key of the sheet's shade for the hurt flash, or for the frozen look.</param>
+    /// <param name="frozen">Whether the frozen look's colours are added to, rather than the hurt flash's.</param>
     /// <exception cref="InvalidDataException">One colour of the set would flash as two.</exception>
     internal EngineEnemy<TValues> FlashShaded(string place, string family, string sheet, string shade, string flash, bool frozen = false)
     {
@@ -336,10 +404,12 @@ internal sealed partial class EngineEnemy<TValues>
     }
 
     /// <summary>Whether a text of its data names a picture cut directly in its own folder.</summary>
+    /// <param name="text">One text of the written file.</param>
     private bool NamesOwnPicture(string text) =>
         text.StartsWith(Folder + "/", StringComparison.Ordinal) && text.EndsWith(".png", StringComparison.Ordinal) && !text[(Folder.Length + 1)..].Contains('/');
 
     /// <summary>Every text of a data file as written: the paths a file names are written without escapes.</summary>
+    /// <param name="json">The file as it is to be written.</param>
     private static IEnumerable<string> Texts(string json) => EngineEnemy.Texts().Matches(json).Select(match => match.Groups[1].Value);
 }
 

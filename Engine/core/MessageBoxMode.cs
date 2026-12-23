@@ -31,17 +31,35 @@ public partial class MessageBoxMode : GameMode
     /// <summary>What a message shown through a window is doing.</summary>
     private enum Phase
     {
+        /// <summary>Nothing shows yet, for the updates before its window begins to open.</summary>
         BeforeOpening,
+
+        /// <summary>Its window is opening, a step an update.</summary>
         Opening,
+
+        /// <summary>It stands fully open and cannot be dismissed yet.</summary>
         Held,
+
+        /// <summary>It stands fully open for the player to dismiss or answer.</summary>
         Waiting,
+
+        /// <summary>Its window is closing, a step an update.</summary>
         Closing,
+
+        /// <summary>A question answered yes has closed, and the message that follows it has yet to begin.</summary>
         BeforeFollowing,
+
+        /// <summary>Its window has closed, and the mode beneath has yet to come back.</summary>
         AfterClosing,
     }
 
+    /// <summary>The mode it is laid over and hands back to.</summary>
     private GameMode _returnsTo;
+
+    /// <summary>The message asked for, by name.</summary>
     private readonly string _message;
+
+    /// <summary>Who is given a question's answer, as the mode beneath comes back; null for a plain message.</summary>
     private readonly Action<bool>? _answered;
 
     /// <summary>The message showing now: the one asked for, or the one that follows a yes to it.</summary>
@@ -52,14 +70,22 @@ public partial class MessageBoxMode : GameMode
 
     /// <summary>How many updates the message showing now stays up before it can be dismissed.</summary>
     private int _hold;
+
+    /// <summary>What shows the message; null until it takes control.</summary>
     private MessageBox? _box;
+
+    /// <summary>How the game's messages are shown; null until it takes control.</summary>
     private MessageBoxStyle? _style;
+
+    /// <summary>For a question, whether the choice showing is yes, which it begins at.</summary>
     private bool _yes = true;
 
     /// <summary>The message and the answer chosen that the box shows now; null before it shows any.</summary>
     private (string Message, bool? Answer)? _showing;
 
     /// <summary>A plain message, named <paramref name="message"/> in the game's words, laid over <paramref name="returnsTo"/>.</summary>
+    /// <param name="returnsTo">The mode kept beneath it, which it hands back to.</param>
+    /// <param name="message">The message's name.</param>
     public MessageBoxMode(GameMode returnsTo, string message)
     {
         ArgumentNullException.ThrowIfNull(returnsTo);
@@ -70,6 +96,9 @@ public partial class MessageBoxMode : GameMode
     }
 
     /// <summary>A message that asks yes or no, giving the answer to <paramref name="answered"/> as it is dismissed.</summary>
+    /// <param name="returnsTo">The mode kept beneath it, which it hands back to.</param>
+    /// <param name="message">The message's name.</param>
+    /// <param name="answered">Given true for yes and false for no, just before the mode beneath comes back.</param>
     public MessageBoxMode(GameMode returnsTo, string message, Action<bool> answered) : this(returnsTo, message)
     {
         ArgumentNullException.ThrowIfNull(answered);
@@ -101,12 +130,25 @@ public partial class MessageBoxMode : GameMode
     /// <summary>Whether this message cut off the sounds playing as it opened.</summary>
     public bool CutSoundsOff { get; private set; }
 
+    /// <summary>What it is doing now.</summary>
     private Phase _phase;
+
+    /// <summary>The updates left of the wait it is in: a pause of nothing, its hold, before a question's next look, or before what follows a yes.</summary>
     private int _wait;
+
+    /// <summary>How far open the window shows now, from its middle, in pixels; 0 for shut.</summary>
     private int _radius;
+
+    /// <summary>How far open it shows on the next update of its opening or closing.</summary>
     private int _nextRadius;
+
+    /// <summary>Whether the choice showing has just moved, whose sound the next update asks for.</summary>
     private bool _choiceMoved;
+
+    /// <summary>The answer a question was given, true for yes; no until one is.</summary>
     private bool _answer;
+
+    /// <summary>The actions a question looks at that were held at its last look, against which a press is new.</summary>
     private HashSet<GameAction> _heldAtLastLook = [];
 
     /// <summary>Whether the buttons have first been looked at, from which on the pointer answers too (#4627).</summary>
@@ -114,7 +156,11 @@ public partial class MessageBoxMode : GameMode
 
     /// <summary>The pause running while nothing shows, an entry for each of its updates, and how many of them have been played.</summary>
     private IReadOnlyList<MessagePauseUpdate> _pause = [];
+
+    /// <summary>How many of the pause's updates have been played.</summary>
     private int _pauseAt;
+
+    /// <summary>What <see cref="SoundWorkAtClose"/> says of the update just played.</summary>
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
 
     /// <summary>
@@ -174,6 +220,7 @@ public partial class MessageBoxMode : GameMode
         {
             box.Show(Session.Definition.ShowsMessage(Session, _shown, _asks, style)
                 ?? new BoxedMessage(_shown, _asks, Session.Definition.WritesMessage(Session, _shown, style.Lettering), style, Session.Content, Session.Text));
+            box.Shown?.Holds(_hold);
         }
 
         ShownMessage shown = box.Shown ?? throw NotShown();
@@ -183,6 +230,7 @@ public partial class MessageBoxMode : GameMode
         shown.Open(style.CentreY, _radius, style.FullRadius);
     }
 
+    /// <summary>The failure of a message played before it has taken control.</summary>
     private static InvalidOperationException NotShown() => new("The message has not been shown.");
 
     /// <inheritdoc/>
@@ -198,6 +246,7 @@ public partial class MessageBoxMode : GameMode
     /// the picture. That mode then takes back for the one beneath it (<see cref="GameMode.TakeBack"/>) and plays what
     /// of it goes on beneath the message.
     /// </summary>
+    /// <param name="mode">The mode it hands back to from now on, and keeps on screen beneath it.</param>
     public void HandBackTo(GameMode mode)
     {
         ArgumentNullException.ThrowIfNull(mode);
@@ -205,6 +254,7 @@ public partial class MessageBoxMode : GameMode
     }
 
     /// <summary>Turns from the question answered yes to the message that follows it, sounding its sound.</summary>
+    /// <param name="after">The message that follows, its hold and its sound.</param>
     private void Follow(MessageAfterYes after)
     {
         if (after.Sound.Length > 0)
@@ -213,6 +263,9 @@ public partial class MessageBoxMode : GameMode
     }
 
     /// <summary>One update of a message shown through a window.</summary>
+    /// <param name="input">What the player wants on this update.</param>
+    /// <param name="style">How the game's messages are shown.</param>
+    /// <returns>The mode in control next: this one until its last update.</returns>
     private GameMode StepWindow(GameInput input, MessageBoxStyle style)
     {
         _closing = new ClosingSoundWork(MusicTurn: true, SoundTurns: 1);
@@ -313,6 +366,8 @@ public partial class MessageBoxMode : GameMode
     /// choice; an answer it pressed given; going back answered no. Says the mode in control after it, or none where it
     /// asked nothing.
     /// </summary>
+    /// <param name="pointer">The pointer on this update.</param>
+    /// <param name="style">How the game's messages are shown.</param>
     private GameMode? AskedOfPointer(Pointer pointer, MessageBoxStyle style)
     {
         if (pointer.Back)
@@ -347,10 +402,13 @@ public partial class MessageBoxMode : GameMode
     }
 
     /// <summary>The actions a question looks at that <paramref name="input"/> holds.</summary>
+    /// <param name="input">What the player wants on one update.</param>
+    /// <param name="style">How the game's messages are shown, which names the actions that move the choice.</param>
     private static HashSet<GameAction> HeldOf(GameInput input, MessageBoxStyle style) =>
         [.. style.MoveActions.Append(GameAction.Confirm).Append(GameAction.Cancel).Where(input.IsHeld)];
 
     /// <summary>Begins a message from a shut window, with a pause of nothing, an entry an update, before it begins to open.</summary>
+    /// <param name="pause">What each update of the pause does; none to begin opening at once.</param>
     private void BeginOpening(IReadOnlyList<MessagePauseUpdate> pause)
     {
         BeginOpening(pause.Count);
@@ -361,6 +419,7 @@ public partial class MessageBoxMode : GameMode
     /// Begins a message from a shut window, with so many updates of nothing before it begins to open, each giving
     /// the music a turn and the sounds one.
     /// </summary>
+    /// <param name="updatesBefore">How many updates show nothing first; 0 to begin opening at once.</param>
     private void BeginOpening(int updatesBefore)
     {
         (_radius, _nextRadius) = (0, 0);
@@ -383,6 +442,8 @@ public partial class MessageBoxMode : GameMode
     }
 
     /// <summary>Begins closing the window; its first closing update is this one.</summary>
+    /// <param name="style">How the game's messages are shown.</param>
+    /// <returns>This mode, still in control.</returns>
     private GameMode BeginClosing(MessageBoxStyle style)
     {
         RestoreMusic();
@@ -392,6 +453,8 @@ public partial class MessageBoxMode : GameMode
     }
 
     /// <summary>Shows the window one step further closed; once it has shown nothing, the wait after closing begins.</summary>
+    /// <param name="style">How the game's messages are shown.</param>
+    /// <returns>This mode, still in control.</returns>
     private GameMode StepClosing(MessageBoxStyle style)
     {
         _radius = _nextRadius;
@@ -425,6 +488,7 @@ public partial class MessageBoxMode : GameMode
     /// Gives the answer to whoever asked, and control back to the mode beneath, which does within this update
     /// whatever of its own it had left undone and says what is in control next.
     /// </summary>
+    /// <param name="input">What the player wants on this update, which the mode beneath takes back control on.</param>
     private GameMode Finish(GameInput input)
     {
         _answered?.Invoke(_answer);

@@ -43,16 +43,21 @@ public sealed partial class PhantoonColorCatalog
     }
 
     /// <summary>Phantoon's extracted health target <paramref name="color"/> of <paramref name="band"/>, selected by the health-palette update.</summary>
+    /// <param name="band">The band of health he is in.</param>
+    /// <param name="color">The colour's place in his body's palette, 0 through 15.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colour is outside the band's palette.</exception>
     public RgbColor ResolveHealth(PhantoonHealthBand band, int color) => health[Ensure.NotNull(band)].Colour(color);
 
     /// <summary>The extracted fade-out target <paramref name="color"/>.</summary>
+    /// <param name="color">The colour's place in his body's palette, from 0.</param>
     public RgbColor ResolveFadeOut(int color) => fadeOut.Colour(color);
 
     /// <summary>
     /// The powered ship's extracted target colour <paramref name="color"/> of <paramref name="part"/>, one of the parts the
     /// power-on fades.
     /// </summary>
+    /// <param name="part">The part of the room, which has a tile palette of its own.</param>
+    /// <param name="color">The colour's place in that palette, 0 through 15.</param>
     /// <exception cref="ArgumentOutOfRangeException">The power-on does not fade <paramref name="part"/>, or the colour is outside its group.</exception>
     public RgbColor ResolvePowerOn(WreckedShipPoweredPart part, int color) => powerOn.TryGetValue(part, out ColourRows? colours)
         ? colours.Colour(color)

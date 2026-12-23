@@ -12,6 +12,7 @@ namespace SuperMetroid.AssetExtraction.Areas.Escape;
 internal static partial class EscapeTypewriterGlyphTiles
 {
     /// <summary>The tile of the letter A <paramref name="program"/>'s typewriter types from.</summary>
+    /// <param name="program">The warning being typed; each types in its own colour variant and part of the characters.</param>
     /// <exception cref="ArgumentOutOfRangeException">No escape typewriter types <paramref name="program"/>.</exception>
     internal static BackgroundTile TileBaseOf(EscapeTypewriterMessageId program) => program switch
     {
@@ -21,6 +22,8 @@ internal static partial class EscapeTypewriterGlyphTiles
     };
 
     /// <summary>The tile <paramref name="character"/> types from <paramref name="tileBase"/>, or null where it types no glyph.</summary>
+    /// <param name="character">The program's character byte, in ASCII.</param>
+    /// <param name="tileBase">The tile of the program's letter A (<see cref="TileBaseOf"/>), whose colours and priority the glyph takes.</param>
     internal static BackgroundTile? GlyphOf(int character, BackgroundTile tileBase)
     {
         if (!EscapeTypewriterGlyph.Types((char)character))

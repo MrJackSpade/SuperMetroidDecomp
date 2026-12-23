@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
@@ -68,7 +69,10 @@ public partial class ChozoStatue : Enemy, IClosingStep
     [Export]
     public Godot.Collections.Array<NodePath> OpenedToTopAsItFreesHer { get; set; } = [];
 
+    /// <summary>Whether its timeline has said that it is ready to wake.</summary>
     private bool _ready;
+
+    /// <summary>Whether its hand has taken Samus.</summary>
     private bool _handTaken;
 
     /// <summary>
@@ -76,11 +80,28 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// after its turn, so it takes her on its next turn, as the cartridge's hand block tells the statue only then.
     /// </summary>
     private bool _handPressed;
+
+    /// <summary>Whether it has woken, now or on a visit before, after which its hand looks for her no more.</summary>
     private bool _awake;
+
+    /// <summary>Whether it holds Samus, from its hand's taking her until it lets her go.</summary>
     private bool _carrying;
+    private readonly Hold _hold;
+
+    /// <summary>A statue, with the hold its hand has on Samus.</summary>
+    public ChozoStatue() => _hold = NewHold(new Hold());
+
+
+    /// <summary>How many more updates until the room's liquid is told to fall; none while it is not to.</summary>
     private int _lowerIn;
+
+    /// <summary>How the dust of a footstep is thrown: the spread's width and height, and where in it the foot lies, in pixels.</summary>
     private (int Width, int Height, int MiddleX, int MiddleY) _footstepScatter = (1, 1, 0, 0);
+
+    /// <summary>The top-left of the block its hand pulls a plug from, in the room; null for a statue that pulls none.</summary>
     private PixelPosition? _handPlug;
+
+    /// <summary>Its open hand, which can be stood on; null until it is in a room.</summary>
     private Collider? _hand;
 
     /// <inheritdoc/>
@@ -127,7 +148,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         Player samus = Room.Player;
         switch (parts[0])
         {
@@ -152,7 +173,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
                 break;
 
             case "unlock":
-                LetGo(samus);
+                LetGo();
                 Tell(ShutAsItFreesHer, "close");
                 Tell(OpenedToTopAsItFreesHer, "open_to_top");
                 break;
@@ -164,7 +185,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
                 break;
 
             case "release":
-                LetGo(samus);
+                LetGo();
                 Tell(ShutAsItFreesHer, "close");
                 Tell(OpenedToTopAsItFreesHer, "open_to_top");
                 if (Values.WayPatch.Length > 0)
@@ -198,7 +219,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
             // movement brings her into it: she is held as she is, and nothing asked of the ball since moves it. The
             // hand takes her on the next update.
             _handPressed = true;
-            samus.HoldAsTheyAre(shownStill: true);
+            HoldAsSheIs(samus);
         }
         if (!_handTaken || !_ready)
             return;
@@ -211,6 +232,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// controls within the movement that brings her into it, so nothing she presses on the next update is read. The
     /// hand notices her on its next turn, as before.
     /// </summary>
+    /// <param name="room">The room it is in, whose Samus is looked for.</param>
     public void StepClosing(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -218,10 +240,12 @@ public partial class ChozoStatue : Enemy, IClosingStep
             return;
         Player samus = room.Player;
         if (samus.State is not HeldState && SamusIsInHand(samus, hand.RoomRect))
-            samus.HoldAsTheyAre(shownStill: true);
+            HoldAsSheIs(samus);
     }
 
     /// <summary>Whether Samus has come down onto its hand as a ball, with everything it waits for done.</summary>
+    /// <param name="samus">Samus, who must be a still ball in her own control and not moving up.</param>
+    /// <param name="hand">The rectangle of its hand, in the room's pixels, whose top she must lie on.</param>
     private bool SamusIsInHand(Player samus, PixelRect hand)
     {
         if (ArmedWhen is { } armed && !armed.IsTrue(Room))
@@ -242,6 +266,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     }
 
     /// <summary>Its hand has her: she is held, and the room is made ready for what it does.</summary>
+    /// <param name="samus">Samus, in its hand.</param>
     private void TakeHand(Player samus)
     {
         _handTaken = true;
@@ -250,7 +275,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
             hand.Enabled = false;
 
         // Its hold only stops her taking part, as the cartridge's does: what she was doing is hers again as it lets go.
-        samus.HoldAsTheyAre(shownStill: true);
+        HoldAsSheIs(samus);
         if (RecordsFact.Length > 0)
             Room.Session.Progress.Record(RecordsFact);
         if (RecordsUse.Length > 0)
@@ -269,10 +294,11 @@ public partial class ChozoStatue : Enemy, IClosingStep
     }
 
     /// <summary>Tells each of the screens at <paramref name="screens"/> how to let the view in.</summary>
+    /// <param name="screens">The paths of the screens from the statue; one that can be told nothing throws.</param>
+    /// <param name="what">What they are told: "open_fully", "open_to_top" or "close".</param>
     private void Tell(Godot.Collections.Array<NodePath> screens, string what)
     {
-        foreach (NodePath path in screens)
-            (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"The Chozo statue \"{Name}\" is to tell \"{path}\" to {what}, but that is nothing that can be told.")).Triggered(what);
+        Telling.Tell(this, screens, what);
     }
 
     /// <summary>
@@ -290,6 +316,10 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// the move; then pressed down as far as it strode, whichever way it walks, so that its feet stay on the ground;
     /// then put where sloped ground has it under its middle.
     /// </summary>
+    /// <param name="samus">Samus, moved with it only while it holds her.</param>
+    /// <param name="stride">How far right it steps, in pixels, left when less than nothing; none for no step.</param>
+    /// <param name="holdAcross">How far right of its middle it holds her, in pixels.</param>
+    /// <param name="holdDown">How far below its middle it holds her, in pixels.</param>
     private void Stride(Player samus, int stride, int holdAcross, int holdDown)
     {
         if (stride != 0)
@@ -315,6 +345,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// Its foot comes down: what lies in the block it comes down in, where that can be broken through, gives way, and
     /// dust is thrown up a chance distance from the foot.
     /// </summary>
+    /// <param name="across">How far right of its middle the foot comes down, in pixels.</param>
     private void Tread(int across)
     {
         if (Values.PlugPatches.Length == 0)
@@ -341,16 +372,27 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// A plug breaks up over the block at <paramref name="corner"/>, its top-left, which is already empty: drawn as the
     /// room's own tiles are, behind everything standing in the room.
     /// </summary>
+    /// <param name="corner">The block's top-left in the room.</param>
     private void Crumble(PixelPosition corner) => LeaveEffect(Values.PlugCrumble, corner, Standing.Hindmost);
 
-    private void LetGo(Player samus)
+    /// <summary>Holds Samus as she is, with the hold it may already have on her.</summary>
+    private void HoldAsSheIs(Player samus)
+    {
+        if (_hold.Holds)
+            samus.HoldAsTheyAre(shownStill: true);
+        else
+            _hold.TakeAsTheyAre(samus, shownStill: true);
+    }
+
+    private void LetGo()
     {
         if (!_carrying)
             return;
         _carrying = false;
-        if (samus.State is HeldState)
-            samus.Release();
+        _hold.LetGo();
     }
 
+    /// <summary>The number a part of a cue writes.</summary>
+    /// <param name="text">The part; one that writes no whole number throws.</param>
     private static int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 }

@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Enemies.Shaktool;
 /// <param name="Motion">The segment's motion.</param>
 /// <param name="AngularVelocity">The turn the segment curls by each update.</param>
 /// <param name="CollisionAnimation">The head bob the segment plays as the chain recovers from striking a wall.</param>
+/// <param name="AttackAnimation">The animation the segment plays through the attack, which the cartridge never begins (#5472).</param>
 /// <param name="AnchorsChain">Whether the segment is the chain's fixed anchor rather than centred on the segment before it.</param>
 /// <param name="IsSaw">Whether the segment is one of the chain's two saws, which the swap's fractions of a pixel pass by.</param>
 internal readonly partial record struct ShaktoolSegmentDefinition(
@@ -18,5 +19,6 @@ internal readonly partial record struct ShaktoolSegmentDefinition(
     ShaktoolSegmentMotion Motion,
     RotationAngle AngularVelocity,
     ShaktoolSegment CollisionAnimation,
+    ShaktoolSegment AttackAnimation,
     bool AnchorsChain = false,
     bool IsSaw = false);

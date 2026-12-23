@@ -14,6 +14,7 @@ public readonly partial record struct NuclearWaffleSweepAngle : IComparable<Nucl
     private const int FractionsPerStep = 256;
 
     /// <summary>The angle <paramref name="fractionsOfStep"/> fractions of a step on from zero.</summary>
+    /// <param name="fractionsOfStep">256 to a step, zero or more, past a full turn if need be.</param>
     /// <exception cref="ArgumentOutOfRangeException">The angle lies below zero.</exception>
     private NuclearWaffleSweepAngle(int fractionsOfStep) =>
         FractionsOfStep = Ensure.AtLeastZero(fractionsOfStep);
@@ -22,11 +23,13 @@ public readonly partial record struct NuclearWaffleSweepAngle : IComparable<Nucl
     internal int FractionsOfStep { get; }
 
     /// <summary>The angle <paramref name="steps"/> whole steps on from zero, counted on past each full turn, with no fraction.</summary>
+    /// <param name="steps">Zero or more; a full turn's worth and over is kept as it is.</param>
     /// <exception cref="ArgumentOutOfRangeException">The angle lies below zero.</exception>
     public static NuclearWaffleSweepAngle FromSteps(int steps) =>
         new(Ensure.AtLeastZero(steps) * FractionsPerStep);
 
     /// <summary>The angle turned by <paramref name="steps"/> whole steps, back when negative, keeping its fraction.</summary>
+    /// <param name="steps">Above zero goes on along the count, below zero back toward its start.</param>
     /// <exception cref="ArgumentOutOfRangeException">The turned angle lies below zero.</exception>
     public NuclearWaffleSweepAngle TurnedBySteps(int steps) => new(FractionsOfStep + steps * FractionsPerStep);
 

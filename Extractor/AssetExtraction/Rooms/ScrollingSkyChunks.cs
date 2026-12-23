@@ -47,5 +47,6 @@ internal static partial class ScrollingSkyChunks
     }
 
     /// <summary>The page the ocean sky's chunk <paramref name="own"/> of its repeating span shows: past its skipped page, the page after.</summary>
+    /// <param name="own">The chunk within the span, from 0.</param>
     private static int OceanPageOf(int own) => own < OceanSkippedPage ? own : own + 1;
 }

@@ -27,6 +27,9 @@ public sealed class ReduxGunshipChecks
     /// each update it begins more than <paramref name="pixels"/> above where it rests and 2.5 in each it begins no
     /// higher, with <paramref name="mod"/> laid.
     /// </summary>
+    /// <param name="pixels">The height above its rest at which it slows.</param>
+    /// <param name="mod">The Redux mod, with GUNSHIP LANDING on or off.</param>
+    /// <param name="what">What a failure's words begin with.</param>
     private static void ExpectSlowsAbove(int pixels, ProjectMod mod, string what)
     {
         // Where she arrives on Zebes (the landing site's AtZebesArrival).

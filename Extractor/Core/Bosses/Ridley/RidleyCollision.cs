@@ -16,6 +16,7 @@ internal static partial class RidleyCollision
     /// The components of <paramref name="frame"/>: the forward body alone, or the side-facing legs, hand, torso and head
     /// (#1937). A right-facing pose mirrors the left-facing origins but keeps its own authored rectangles.
     /// </summary>
+    /// <param name="frame">One of his body frames; a side-facing one also says which legs and head it has.</param>
     private static ImmutableArray<RidleyCollisionComponent> ComponentsOf(EnemyFrameId frame)
     {
         if (frame == EnemyFrameId.RidleyBodyForward)
@@ -37,6 +38,7 @@ internal static partial class RidleyCollision
     }
 
     /// <summary>The computed collision components of the body frame <paramref name="frame"/> shows.</summary>
+    /// <param name="frame">The picture his body shows, or null while it shows none, which has no components.</param>
     /// <exception cref="InvalidDataException"><paramref name="frame"/> shows no Ridley body frame.</exception>
     internal static ImmutableArray<RidleyCollisionComponent> ComponentsAt(EnemyFrameId? frame) =>
         frame is not { } shown ? []

@@ -4,28 +4,66 @@ using OggVorbisEncoder.Setup;
 
 namespace OggVorbisEncoder.Lookups;
 
+/// <summary>
+///     Finds where a stream's sound jumps, in any channel and band, so that short blocks are used there: within a long one
+///     the noise of coding it would be heard before the sound that hides it.
+/// </summary>
 public class EnvelopeLookup
 {
+    /// <summary>How many windows a band's level after a jump is taken over.</summary>
     public const int EnvelopePost = 2;
+
+    /// <summary>How many samples lie from one window looked at to the next.</summary>
     private const int SearchStep = 64;
+
+    /// <summary>How many samples a window looked at has.</summary>
     private const int WindowLength = 128;
+
+    /// <summary>How many steps short of the last sample the search stops.</summary>
     private const int EnvelopeWindow = 4;
+
+    /// <summary>The fewest windows before that a band's level is compared with.</summary>
     private const int EnvelopeMinStretch = 2;
+
+    /// <summary>The most windows before that a band's level is compared with.</summary>
     private const int EnvelopeMaxStretch = 12; // One third full block
+
+    /// <summary>The bands the sound is listened to in, from the lowest.</summary>
     private readonly EnvelopeBand[] _bands;
+
+    /// <summary>What each band of each channel remembers of the windows before, channel by channel.</summary>
     private readonly EnvelopeFilterState[] _filters;
+
+    /// <summary>The transform of a window.</summary>
     private readonly MdctLookup _mdctLookup;
 
+    /// <summary>What each sample of a window is multiplied by before it is transformed: a sine's square.</summary>
     private readonly float[] _mdctWindow;
+
+    /// <summary>The level, in decibels, that anything quieter is taken for, so that near silence starts no short block.</summary>
     private readonly float _minEnergy;
+
+    /// <summary>The setup's thresholds.</summary>
     private readonly PsyGlobal _psyGlobal;
+
+    /// <summary>The sample the search has marked up to; like the two below, it is counted from the start of the buffer.</summary>
     private int _current;
+
+    /// <summary>The sample of the jump last found.</summary>
     private int _currentMark;
+
+    /// <summary>The sample the next search for a jump begins at.</summary>
     private int _cursor;
 
+    /// <summary>For each step of the buffer, 1 where the sound jumps and 0 elsewhere.</summary>
     private int[] _mark;
+
+    /// <summary>How many windows ago the last strike was, up to twice the most looked back; half of it are looked back.</summary>
     private int _stretch;
 
+    /// <summary>A search at a stream's beginning.</summary>
+    /// <param name="psyGlobal">The setup's thresholds.</param>
+    /// <param name="info">The stream's setup, for its channels and its long block's size.</param>
     public EnvelopeLookup(PsyGlobal psyGlobal, VorbisInfo info)
     {
         _psyGlobal = psyGlobal;
@@ -61,6 +99,8 @@ public class EnvelopeLookup
         _mark = new int[WindowLength];
     }
 
+    /// <summary>Counts everything back as the buffer drops its oldest samples.</summary>
+    /// <param name="shift">How many samples are dropped.</param>
     public void Shift(int shift)
     {
         var smallsize = _current / SearchStep + EnvelopePost;
@@ -74,6 +114,9 @@ public class EnvelopeLookup
         _cursor -= shift;
     }
 
+    /// <summary>Whether the sound jumps anywhere in a run of samples already searched.</summary>
+    /// <param name="beginWindow">The first sample.</param>
+    /// <param name="endWindow">The sample past the last.</param>
     public bool Mark(int beginWindow, int endWindow)
     {
         if ((_currentMark >= beginWindow) && (_currentMark < endWindow))
@@ -89,6 +132,12 @@ public class EnvelopeLookup
         return false;
     }
 
+    /// <summary>Marks the jumps in the samples come since it was last asked, and looks for one after the block being written.</summary>
+    /// <param name="pcm">Each channel's samples.</param>
+    /// <param name="pcmCurrent">How many samples a channel there are.</param>
+    /// <param name="centerWindow">The sample the middle of the block being written is at.</param>
+    /// <param name="testWindow">The sample the next block would reach if it were long.</param>
+    /// <returns>1 where the next block may be long, 0 where a jump before that asks for a short one, and -1 for too few samples to tell.</returns>
     public int Search(
         float[][] pcm,
         int pcmCurrent,
@@ -101,10 +150,10 @@ public class EnvelopeLookup
         if (first < 0)
             first = 0;
 
-        // make sure we have enough storage to match the PCM
+        // make sure we have enough storage to match the PCM; the marks already made are kept
         var requiredStorage = last + EnvelopeWindow + EnvelopePost;
         if (requiredStorage > _mark.Length)
-            _mark = new int[requiredStorage];
+            Array.Resize(ref _mark, requiredStorage);
 
         for (var j = first; j < last; j++)
         {
@@ -163,6 +212,11 @@ public class EnvelopeLookup
         return -1;
     }
 
+    /// <summary>Looks at one window of one channel: whether any of its bands has struck or broken off.</summary>
+    /// <param name="pcm">The channel's samples.</param>
+    /// <param name="pcmOffset">The window's first sample.</param>
+    /// <param name="filterOffset">Where the channel's bands begin among the filters.</param>
+    /// <returns>Bits: 1 for a strike, 2 for a breaking off, and 4 for a strike too, by which the looking back begins again.</returns>
     private int AmpPcm(
         float[] pcm,
         int pcmOffset,

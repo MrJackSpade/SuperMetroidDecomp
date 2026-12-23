@@ -20,23 +20,14 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/red_pirate_shaft_in_heated_norfair.json"
   },
-  "ToAcidSnakesTunnel": {
-   "kind": "door",
-   "at": [96, 752],
-   "travel": "down",
-   "samus_step": 2,
-   "size": [64, 16],
-   "leads_to_room": "rooms/norfair/acid_snakes_tunnel.room",
-   "leads_to_exit": "ToRedPirateShaft",
-   "arrival_offset": [32, -24]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToUpperNorfairFarming"
   },
-  "ToUpperNorfairFarming": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/upper_norfair_farming.room",
-   "leads_to_exit": "ToRedPirateShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_up.json",
+   "at": [96, 720]
   },
   "PirateRedWalking": {
    "definition": "enemies/walking_pirate_red.json",
@@ -83,15 +74,32 @@
    "at": [128, 216],
    "crawl_speed": 0.75
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToUpperNorfairFarming"
+  "DoorToUpperNorfairFarming": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToUpperNorfairFarming",
+   "leads_to_room": "rooms/norfair/upper_norfair_farming.room",
+   "leads_to_exit": "ToRedPirateShaft",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_up.json",
-   "at": [96, 720],
-   "closes_behind_entry": "ToAcidSnakesTunnel"
+  "DoorToAcidSnakesTunnel": {
+   "kind": "standard_door",
+   "at": [96, 752],
+   "facing": "up",
+   "way_out": "ToAcidSnakesTunnel",
+   "leads_to_room": "rooms/norfair/acid_snakes_tunnel.room",
+   "leads_to_exit": "ToRedPirateShaft",
+   "samus_step": 2,
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

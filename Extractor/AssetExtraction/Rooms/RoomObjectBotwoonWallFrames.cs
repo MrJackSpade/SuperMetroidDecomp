@@ -14,10 +14,12 @@ public static partial class RoomObjectBotwoonWallFrames
         RoomObjectFrameExtractor.DrawFamily("Botwoon wall", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
     /// <summary>Assigns the lone wall-clear draw its stable artwork key and rejects other draw identities.</summary>
+    /// <param name="draw">The draw; any but the wall's clearing throws.</param>
     internal static string VisualId(RoomObjectDraw draw) => draw == BotwoonWallObjectDrawDefinitions.Clear
         ? "clear-wall"
         : throw new InvalidDataException($"Botwoon wall draw {draw} has no visual ID.");

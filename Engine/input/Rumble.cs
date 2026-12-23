@@ -12,6 +12,7 @@ namespace Engine.Input;
 public sealed record Rumble(RumbleStrength Strength, int Updates)
 {
     /// <summary>The rumble <paramref name="data"/> writes.</summary>
+    /// <param name="data">How hard it is and how many updates it lasts, as a data file writes them.</param>
     /// <exception cref="InvalidDataException">It has no length.</exception>
     public static Rumble From(RumbleData data)
     {

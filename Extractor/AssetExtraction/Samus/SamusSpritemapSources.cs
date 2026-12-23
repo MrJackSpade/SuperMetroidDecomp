@@ -51,6 +51,8 @@ public sealed partial class SamusSpritemapSources
     }
 
     /// <summary>The composition <paramref name="frame"/> shows; false only for a frame with none, which composes nothing.</summary>
+    /// <param name="frame">The pose, half and picture frame, which must have been decoded.</param>
+    /// <param name="composition">Receives the composition's identity, or the default when false.</param>
     /// <exception cref="InvalidDataException">The pose half frame is not decoded.</exception>
     internal bool TryGetComposition(SamusBodyHalfFrame frame, out SamusSpritemapId composition)
     {
@@ -84,32 +86,43 @@ public sealed partial class SamusSpritemapSources
     }
 
     /// <summary>Whether <paramref name="composition"/> reads <paramref name="half"/>'s picture.</summary>
+    /// <param name="composition">The composition, or null for a half that draws nothing, which reads neither.</param>
+    /// <param name="half">The top or the bottom; a composition that reads both reads either.</param>
     private bool Shows(SamusSpritemapId? composition, SamusBodyHalvesShown half) =>
         composition is { } shown && (halvesShown[shown] == half || halvesShown[shown] == SamusBodyHalvesShown.Both);
 
     /// <summary>Whether <paramref name="frame"/> is a decoded pose half frame.</summary>
+    /// <param name="frame">The pose, half and picture frame; one decoded as drawing nothing counts too.</param>
     internal bool Covers(SamusBodyHalfFrame frame) => halves.ContainsKey(frame);
 
     /// <summary>
     /// The composition <paramref name="halfFrame"/> shows as a whole frame; false for a frame that is not decoded or one
     /// with no composition, which draws nothing.
     /// </summary>
+    /// <param name="halfFrame">The pose, half and picture frame looked up.</param>
+    /// <param name="frame">Receives the half's parts, or null when false.</param>
     public bool TryGetFrame(SamusBodyHalfFrame halfFrame, [NotNullWhen(true)] out SpriteFrame? frame) =>
         TryGetFrame(halves.GetValueOrDefault(halfFrame), out frame);
 
     /// <summary>The composition the suit-explosion sheet frame <paramref name="name"/> shows as a whole frame; false for one that shows nothing.</summary>
+    /// <param name="name">The frame's name on the death sheet, which holds its facing.</param>
+    /// <param name="frame">Receives the frame's parts, or null when false.</param>
     /// <exception cref="InvalidDataException">The explosion has no such frame.</exception>
     public bool TryGetExplosionFrame(string name, [NotNullWhen(true)] out SpriteFrame? frame) =>
         TryGetFrame(explosion.TryGetValue(name, out SamusSpritemapId? composition)
             ? composition : throw new InvalidDataException($"Samus's explosion has no frame {name}."), out frame);
 
     /// <summary>The composition the diving-splash or bubbles sheet frame <paramref name="name"/> shows as a whole frame; false for one that shows nothing.</summary>
+    /// <param name="name">The frame's name on the atmosphere sheet.</param>
+    /// <param name="frame">Receives the frame's parts, or null when false.</param>
     /// <exception cref="InvalidDataException">The atmosphere has no such frame.</exception>
     public bool TryGetAtmosphereFrame(string name, [NotNullWhen(true)] out SpriteFrame? frame) =>
         TryGetFrame(atmosphere.TryGetValue(name, out SamusSpritemapId? composition)
             ? composition : throw new InvalidDataException($"Samus's atmosphere has no frame {name}."), out frame);
 
     /// <summary><paramref name="composition"/> as a whole frame whose parts' characters are their sheet characters; false for none.</summary>
+    /// <param name="composition">One of the compositions, or null for a frame that shows nothing.</param>
+    /// <param name="frame">Receives the frame, built once for each composition, or null when false.</param>
     private bool TryGetFrame(SamusSpritemapId? composition, [NotNullWhen(true)] out SpriteFrame? frame)
     {
         if (composition is not { } shown)
@@ -122,6 +135,8 @@ public sealed partial class SamusSpritemapSources
     }
 
     /// <summary><paramref name="references"/>, copied, each of which must name one of the compositions.</summary>
+    /// <typeparam name="TKey">What refers to a composition: a pose half frame, or a sheet frame's name.</typeparam>
+    /// <param name="references">The composition each shows, null for one that shows none.</param>
     /// <exception cref="InvalidDataException">A reference names no composition.</exception>
     private Dictionary<TKey, SamusSpritemapId?> Referenced<TKey>(IReadOnlyDictionary<TKey, SamusSpritemapId?> references) where TKey : notnull
     {
@@ -132,6 +147,8 @@ public sealed partial class SamusSpritemapSources
     }
 
     /// <summary><paramref name="definition"/> as a whole frame named by <paramref name="composition"/>.</summary>
+    /// <param name="composition">The identity whose name the frame takes.</param>
+    /// <param name="definition">The parts, turned into the frame's in their order with their characters unshifted.</param>
     private static SpriteFrame Frame(SamusSpritemapId composition, SamusSpritemapDefinition definition) =>
         new(composition.Name, [.. definition.Parts.Select(part => SpritePartFrames.Part(part, 0))]);
 
@@ -139,6 +156,7 @@ public sealed partial class SamusSpritemapSources
     /// The body halves <paramref name="frame"/> reads characters of: a body character in the first eight columns of
     /// its sixteen-wide row is the top half's, any other body character the bottom half's.
     /// </summary>
+    /// <param name="frame">A composition as a frame; characters past the body's, such as the standard objects', count for neither.</param>
     private static SamusBodyHalvesShown HalvesShown(SpriteFrame frame)
     {
         bool top = false, bottom = false;
@@ -165,6 +183,7 @@ public sealed partial class SamusSpritemapSources
     }
 
     /// <summary>The column of <paramref name="character"/> within its sixteen-wide character row, 0 through 15.</summary>
+    /// <param name="character">A character number; a negative one counts back from the row's end.</param>
     private static int Column(int character)
     {
         int remainder = character % SpriteArtwork.CharactersPerRow;

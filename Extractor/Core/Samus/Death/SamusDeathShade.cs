@@ -10,6 +10,7 @@ namespace SuperMetroid.Core.Samus.Death;
 public readonly partial record struct SamusDeathShade
 {
     /// <summary>The shade <paramref name="step"/> of the death shades, from zero.</summary>
+    /// <param name="step">Its place, below <see cref="SamusShadeDefinitions.Death.ExplosionShadeCount"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException">There is no such death shade.</exception>
     public SamusDeathShade(int step) =>
         Step = Ensure.BetweenInclusive(0, SamusShadeDefinitions.Death.ExplosionShadeCount - 1, step);

@@ -34,6 +34,9 @@ internal sealed partial class EndingLogoCrossfadeColours
     }
 
     /// <summary>Colour <paramref name="colour"/> of <paramref name="layer"/> at crossfade step <paramref name="step"/>.</summary>
+    /// <param name="step">The step, from 0.</param>
+    /// <param name="layer">The background or the sprites.</param>
+    /// <param name="colour">The colour within the layer's palette, 0 through 15.</param>
     /// <exception cref="ArgumentOutOfRangeException">The step, layer or colour is outside the crossfade.</exception>
     internal RgbColor Colour(int step, EndingLogoLayer layer, int colour) => layer switch
     {
@@ -43,6 +46,8 @@ internal sealed partial class EndingLogoCrossfadeColours
     };
 
     /// <summary>Where one layer's array holds colour <paramref name="colour"/> of step <paramref name="step"/>.</summary>
+    /// <param name="step">The step; one outside the crossfade throws.</param>
+    /// <param name="colour">The colour, 0 through 15; any other throws.</param>
     private static int Cell(int step, int colour) =>
         Ensure.BetweenInclusive(0, EndingLogoDefinitions.CrossfadeSteps - 1, step) * ColoursPerLayer +
         Ensure.BetweenInclusive(0, ColoursPerLayer - 1, colour);

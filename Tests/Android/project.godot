@@ -64,6 +64,10 @@ environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 
 [shader_globals]
 
+game_time={
+"type": "float",
+"value": 0.0
+}
 light_given={
 "type": "float",
 "value": 1.0

@@ -9,7 +9,7 @@ namespace Engine.Actors;
 /// moves them by it while they are held, and whether they were on the way up stays as it was, so the view goes on
 /// following where they are carried as it follows a rise or a fall.
 /// </param>
-public sealed class HeldState(PlayerState was, bool keepsSpeed = false) : PlayerState
+public class HeldState(PlayerState was, bool keepsSpeed = false) : PlayerState
 {
     /// <summary>
     /// What the player was doing as they were taken hold of, for a game that goes on showing them so while they are

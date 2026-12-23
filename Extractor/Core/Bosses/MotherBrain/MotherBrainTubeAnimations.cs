@@ -24,6 +24,7 @@ internal static partial class MotherBrainTubeAnimations
             piece => new Animation<MotherBrainTubePiece>([Segments.Whole(piece)], AnimationEnd.Holds));
 
     /// <summary>A still picture (#2250): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The tube piece's one picture as it falls.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame) =>
         new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 }

@@ -79,43 +79,101 @@ public partial class Etecoon : Creature
     [Export]
     public double Gravity { get; set; } = 0.109375;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>Asleep, until Samus comes level with it.</summary>
         Dormant,
+
+        /// <summary>Awake and flexing, before its first hop.</summary>
         Flexing,
+
+        /// <summary>Crouched before a hop where it woke.</summary>
         PreJumpCountdown,
+
+        /// <summary>Hopping where it woke, over and over until she is near as it lands.</summary>
         InitialJump,
+
+        /// <summary>Looking at her a moment before it runs the other way.</summary>
         FaceSamusPause,
+
+        /// <summary>Running left until a wall turns it.</summary>
         RunLeftToWall,
+
+        /// <summary>Running right until the shaft's wall is just ahead, which it leaps at.</summary>
         RunRightToWall,
+
+        /// <summary>In the air in the shaft, on its way to the wall across or to the ground at the top.</summary>
         Airborne,
+
+        /// <summary>Clinging to a wall before it kicks off it.</summary>
         WallPause,
+
+        /// <summary>Landed at the top, crouched before it goes on by its route.</summary>
         RouteAfterLanding,
+
+        /// <summary>Running left to where the first lesson is given.</summary>
         MoveLeftToTeachingStart,
+
+        /// <summary>Running right to where the other lesson is given.</summary>
         MoveRightToTeachingStart,
+
+        /// <summary>Running right to where its long leap starts.</summary>
         RunRightToLongJump,
+
+        /// <summary>In the first half of its long leap.</summary>
         LongJump,
+
+        /// <summary>Running level across the gap, from the middle of the long leap to its end.</summary>
         RunRightAfterLongJump,
+
+        /// <summary>Coming down from the long leap.</summary>
         LongJumpLanding,
+
+        /// <summary>Hopping in place to show how it is done.</summary>
         TeachingJump,
+
+        /// <summary>Crouched between those hops.</summary>
         IdleBetweenTeachingJumps,
+
+        /// <summary>Crouched between them where the long leap can be taken, which it takes if Samus is close.</summary>
         WaitForSamusBeforeLongRun,
+
+        /// <summary>Its lesson over, running right to where it leaps back down.</summary>
         RunRightToReturnJump,
+
+        /// <summary>Leaping back down, to climb again.</summary>
         ReturnJump,
     }
 
+    /// <summary>The speed a hop or a kick off a wall sends it up at, in pixels an update.</summary>
     private static readonly Pixels Hop = Pixels.FromWhole(-3);
+
+    /// <summary>How fast it goes to the right, on the ground or in the air, in pixels an update.</summary>
     private static readonly Pixels RunRight = Pixels.FromWhole(2);
+
+    /// <summary>How fast it goes to the left, as a number below nothing.</summary>
     private static readonly Pixels RunLeft = Pixels.FromWhole(-2);
+
+    /// <summary>The speed past which its fall gathers no more, in pixels an update.</summary>
     private static readonly Pixels FastestFall = Pixels.FromWhole(5);
 
     /// <summary>How long it crouches before a hop, and how near counts as near, in updates and pixels.</summary>
     private const int HopCrouch = 11, Near = 64;
 
+    /// <summary>What it is doing now.</summary>
     private Doing _doing;
+
+    /// <summary>How many updates are left of the wait it is in: its flexing, a crouch, a look at Samus or a cling to a wall.</summary>
     private int _timer;
+
+    /// <summary>How many updates it still stops for because the room shook.</summary>
     private int _quakePause;
+
+    /// <summary>How many hops of the lesson it has done, begun again after the fourth.</summary>
     private int _teachingHops;
+
+    /// <summary>Whether it is on its way to the right, and not to the left.</summary>
     private bool _headsRight;
 
     /// <inheritdoc/>
@@ -417,6 +475,7 @@ public partial class Etecoon : Creature
         }
     }
 
+    /// <summary>Crouches where it has got to, before a hop of the lesson.</summary>
     private void BeginLessonPause()
     {
         (_doing, _timer) = (Doing.IdleBetweenTeachingJumps, HopCrouch);
@@ -430,12 +489,16 @@ public partial class Etecoon : Creature
         Play("hop_from_crest", restart: true);
     }
 
+    /// <summary>Sets which way it is on its way, and starts the count of the lesson's hops over; its speed is not changed.</summary>
+    /// <param name="right">Whether that is to the right.</param>
     private void Head(bool right)
     {
         _headsRight = right;
         _teachingHops = 0;
     }
 
+    /// <summary>Cries as it hops, where Samus is far enough across the room to hear it.</summary>
+    /// <param name="samus">Samus, whose place across the room is set against <see cref="HeardFromSamusX"/>.</param>
     private void JumpCry(Player samus)
     {
         if (samus.Position.X.Whole >= HeardFromSamusX)
@@ -451,7 +514,7 @@ public partial class Etecoon : Creature
     }
 
     /// <summary>Moves it across at its speed. Returns whether something stopped it.</summary>
-    private bool MoveAcross() => MoveAcrossBy(Velocity.X);
+    private bool MoveAcross() => MoveAcrossBy(Velocity.X).Blocked;
 
     /// <summary>Moves it up or down at its speed, which gravity then adds to. Returns whether something stopped it.</summary>
     private bool MoveDown()
@@ -459,14 +522,21 @@ public partial class Etecoon : Creature
         Pixels by = Velocity.Y;
         if (Velocity.Y < FastestFall)
             Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Gravity));
-        return MoveDownBy(by);
+        return MoveDownBy(by).Blocked;
     }
 
+    /// <summary>Whether Samus's middle is nearer than so far across from its own, however far up or down.</summary>
+    /// <param name="samus">Samus, whose place is looked at.</param>
+    /// <param name="distance">In whole pixels, itself too far.</param>
     private bool WithinAcross(Player samus, int distance) => Math.Abs(Position.X.Whole - samus.Position.X.Whole) < distance;
 
+    /// <summary>Whether Samus's middle is nearer than so far up or down from its own, however far across.</summary>
+    /// <param name="samus">Samus, whose place is looked at.</param>
+    /// <param name="distance">In whole pixels, itself too far.</param>
     private bool WithinDown(Player samus, int distance) => Math.Abs(Position.Y.Whole - samus.Position.Y.Whole) < distance;
 
     /// <summary>Whether Samus is to its left; one straight above or below it counts as to its right.</summary>
+    /// <param name="samus">Samus; straight above or below is 32 pixels or more up or down and less than 32 across.</param>
     private bool SamusIsToItsLeft(Player samus)
     {
         PixelOffset to = samus.Position - Position;

@@ -141,11 +141,14 @@ internal static partial class NoobTubeProjectileAnimations
     /// A shard's animation over its own <paramref name="flicker"/>: its flight out of the tube, the start of its fall, its
     /// swaying fall and its deletion.
     /// </summary>
+    /// <param name="flicker">The shard's segment, played before the fall and again through it.</param>
     private static Animation<NoobTubeProjectileSegment> ShardFlight(NoobTubeProjectileSegment flicker) =>
         new([Segments.Repeated(flicker, FlightFlickers), Segments.Whole(P.ShardFallStart), Segments.Repeated(flicker, FallFlickers), Segments.Whole(P.Deletion)],
             AnimationEnd.Holds);
 
     /// <summary>A shard flickering with its mirror image across the tube, <paramref name="shard"/> and <paramref name="mirrored"/>.</summary>
+    /// <param name="shard">The shard on its own side of the tube, shown on odd updates.</param>
+    /// <param name="mirrored">Its image on the far side, shown on even ones.</param>
     private static AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Unpaused[] ReflectedFlicker(EnemyProjectileFrameId shard, EnemyProjectileFrameId mirrored) =>
         [Cue(new(K.FlickerReflected)), Flicker(shard, mirrored)];
 
@@ -159,18 +162,24 @@ internal static partial class NoobTubeProjectileAnimations
     private const int FallFlickers = 272;
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The crack, shard or bubble at this beat, with no mirror image.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) => new AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Frame(new(frame), duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: set how the piece flickers, start its fall or rise, or delete it.</param>
     private static AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Unpaused Cue(NoobTubeProjectileCue cue) => new AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Event(cue);
 
     /// <summary>
     /// Shows <paramref name="shard"/>, or on even updates its mirror image <paramref name="mirrored"/> across the tube, for
     /// the one update a flicker lasts.
     /// </summary>
+    /// <param name="shard">The shard's own picture.</param>
+    /// <param name="mirrored">The picture of its reflection.</param>
     private static AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Unpaused Flicker(EnemyProjectileFrameId shard, EnemyProjectileFrameId mirrored) => new AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Frame(new(shard, mirrored), 1);
 
     /// <summary>Shows <paramref name="shard"/> for the one update a flicker lasts; on even updates the flicker hides it.</summary>
+    /// <param name="shard">A shard with no reflection: the one flying straight up.</param>
     private static AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Unpaused Flicker(EnemyProjectileFrameId shard) => new AnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>.Frame(new(shard), 1);
 
     /// <summary>Every frame the pieces show, a shard's mirror images after its own, in the order the animations first show them.</summary>

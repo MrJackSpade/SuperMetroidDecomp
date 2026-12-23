@@ -2,8 +2,8 @@
 
 **English** · [Español](mods.es.md)
 
-A mod changes what the game shows, plays or uses: its pictures, music, sounds, words, filters, or the values its play
-is made of. Mods are found, installed, switched on and off, ordered, updated and uninstalled on the **MODS** page of the
+A mod changes what the game shows, plays or uses: its pictures, music, sounds, words, fonts, filters, or the values its
+play is made of. Mods are found, installed, switched on and off, ordered, updated and uninstalled on the **MODS** page of the
 title screen. They are kept in the game's own data, so an update of the game, and the assets being made again from your
 ROM, leave them as they are.
 
@@ -72,7 +72,8 @@ there is so in every game. A game saved in a room that only a mod gives needs th
 ## When a mod is wrong
 
 If something in a mod is wrong, play stops as the game comes to it, on a screen that says which mod, which file and what. **TITLE**
-goes to the title and **MODS** to the mod's page. Its maker will want to know what the screen says.
+goes to the title and **MODS** to the mod's page. If the mod's repository has an update of it, **UPDATE** installs it. Its
+maker will want to know what the screen says.
 
 A mod may have code. It cannot reach your files, the network or other mods. If it goes on without end, the game says so, and
 Escape, a controller's Start or a touch on the screen stops it.
@@ -84,6 +85,7 @@ then. A mod's own files, and each of its options, are judged apart: a part is on
 is one of these, and only those parts stay on under TAS SYNC:
 
 - pictures (`.png`);
+- fonts (`.ttf`, `.otf`);
 - sounds and music (`.ogg`), and your own music tracks (`.pcm`, `.wav`);
 - a sound's list of layers (`.layers.json`);
 - languages (`languages/`);

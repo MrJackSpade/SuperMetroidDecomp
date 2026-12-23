@@ -14,6 +14,7 @@ public sealed class ScreenDarkness
     /// <summary>The layer its cover is drawn on, over every other.</summary>
     public const int CoverLayer = 100;
 
+    /// <summary>What draws the darkness, under the host.</summary>
     private readonly ScreenFade _cover;
 
     /// <summary>How many updates the fade waits before each step.</summary>
@@ -26,6 +27,8 @@ public sealed class ScreenDarkness
     private bool _showsAnother;
 
     /// <summary>The screen's darkness, drawn under <paramref name="host"/>, in <paramref name="levels"/> levels from fully lit to black.</summary>
+    /// <param name="host">What the cover is put under, beside the modes.</param>
+    /// <param name="levels">How many steps there are from fully lit to black, 1 or more.</param>
     public ScreenDarkness(Node host, int levels)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -69,6 +72,7 @@ public sealed class ScreenDarkness
     public bool IsFullyLit => Dark == 0;
 
     /// <summary>Shows the screen <paramref name="dark"/> levels dark, the fade's pace left as it is.</summary>
+    /// <param name="dark">The levels, from 0, fully lit, to <see cref="Levels"/>, black.</param>
     public void Show(int dark)
     {
         if (dark < 0 || dark > Levels)
@@ -83,6 +87,8 @@ public sealed class ScreenDarkness
     /// dark from the next, which is what it is from now on to whoever asks: for a fade whose last step is seen for
     /// one update and then leaves the screen as it found it.
     /// </summary>
+    /// <param name="dark">The levels seen for this update alone, from 0 to <see cref="Levels"/>.</param>
+    /// <param name="after">The levels the screen is left at, from 0 to <see cref="Levels"/>.</param>
     public void ShowThenLeave(int dark, int after)
     {
         Show(after);
@@ -95,6 +101,8 @@ public sealed class ScreenDarkness
     }
 
     /// <summary>Sets the fade's pace: how many updates it waits before each step, and before its first from now.</summary>
+    /// <param name="waitBeforeEachStep">The updates spent waiting between one step and the next; 0 for a step every update.</param>
+    /// <param name="firstWait">The updates spent waiting before the first step from now.</param>
     public void SetPace(int waitBeforeEachStep, int firstWait)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(waitBeforeEachStep);
@@ -103,6 +111,8 @@ public sealed class ScreenDarkness
     }
 
     /// <summary>Shows the screen <paramref name="dark"/> levels dark and sets the fade's pace, the wait coming before its first step too.</summary>
+    /// <param name="dark">The levels, from 0, fully lit, to <see cref="Levels"/>, black.</param>
+    /// <param name="waitBeforeEachStep">The updates spent waiting before each step; 0 for a step every update.</param>
     public void Restart(int dark, int waitBeforeEachStep)
     {
         Show(dark);
@@ -110,6 +120,7 @@ public sealed class ScreenDarkness
     }
 
     /// <summary>Plays one update of darkening: once its wait is over the screen is <paramref name="by"/> levels darker. Returns whether it is black.</summary>
+    /// <param name="by">How many levels a step takes, none past black.</param>
     public bool Darken(int by = 1)
     {
         if (!Waits())
@@ -118,6 +129,7 @@ public sealed class ScreenDarkness
     }
 
     /// <summary>Plays one update of brightening: once its wait is over the screen is <paramref name="by"/> levels lighter. Returns whether it is fully lit.</summary>
+    /// <param name="by">How many levels a step takes, none past fully lit.</param>
     public bool Brighten(int by = 1)
     {
         if (!Waits())
@@ -133,6 +145,7 @@ public sealed class ScreenDarkness
     }
 
     /// <summary>Draws the darkness or not: the session draws it only while play is on screen or kept.</summary>
+    /// <param name="drawn">Whether it is drawn; how dark the screen is stays as it is either way.</param>
     internal void DrawWhile(bool drawn) => _cover.Visible = drawn;
 
     /// <summary>How much of what lies beneath it the darkness takes away as it is drawn now: none while it is not drawn.</summary>

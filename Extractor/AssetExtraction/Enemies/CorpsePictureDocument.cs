@@ -13,5 +13,6 @@ internal sealed partial record CorpsePictureDocument
     public required int Top { get; init; }
 
     /// <summary><paramref name="placement"/>, as the manifest spells it.</summary>
+    /// <param name="placement">Where the corpse lies in its picture.</param>
     internal static CorpsePictureDocument Of(CorpsePicturePlacement placement) => new() { Top = Ensure.NotNull(placement).Top };
 }

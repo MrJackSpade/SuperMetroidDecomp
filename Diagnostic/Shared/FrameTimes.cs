@@ -34,16 +34,37 @@ public sealed partial class FrameTimes : Node
     /// </summary>
     private const int LookEvery = 30;
 
+    /// <summary>The run's session: its mode and room, its settings, mods and words.</summary>
     private readonly GameSession _session;
+
+    /// <summary>Every frame timed, in order, held until the run is written.</summary>
     private readonly List<FrameTime> _frames = [];
+
+    /// <summary>The viewports measured, the window's own among them, as last found.</summary>
     private readonly List<Viewport> _viewports = [];
+
+    /// <summary>When the run was made ready, which its folder is named for.</summary>
     private readonly DateTime _began = DateTime.Now;
+
+    /// <summary>When this frame's processing and the last's began, in microseconds; the last's is 0 before the first frame played.</summary>
     private ulong _frameStart, _lastFrameStart;
+
+    /// <summary>How many milliseconds this frame's updates have taken.</summary>
     private double _updateMs;
+
+    /// <summary>How many updates this frame has played.</summary>
     private int _updates;
+
+    /// <summary>How long the garbage collector had held the game, in all, as the last frame was timed.</summary>
     private TimeSpan _gcPaused;
+
+    /// <summary>How many collections there had been by then.</summary>
     private int _gcs;
+
+    /// <summary>The frames since the last look, begun so that the first frame looks; and the lights it found on, and those that cast shadows.</summary>
     private int _sinceLook = LookEvery, _lightsOn, _shadowed;
+
+    /// <summary>Whether the run is written, or was begun to be, so that leaving the tree does not write it again.</summary>
     private bool _written;
 
     /// <summary>Whether the run is playing, and so timed: a host's from when the host has begun until it is over.</summary>
@@ -53,6 +74,7 @@ public sealed partial class FrameTimes : Node
     public bool Waits { get; private set; }
 
     /// <summary>The timing of a diagnostic run of <paramref name="session"/>, which times once it is in the tree and its build has it play.</summary>
+    /// <param name="session">The run's session, begun and ready to play.</param>
     public FrameTimes(GameSession session)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -70,12 +92,16 @@ public sealed partial class FrameTimes : Node
     partial void Heard();
 
     /// <summary>What the build does once the run's play is over and what it timed is written into <paramref name="folder"/>.</summary>
+    /// <param name="folder">The run's own folder, which holds the summary and every frame.</param>
     private partial void Finished(string folder);
 
     /// <summary>What the build does once a run left before it was over is written into <paramref name="folder"/>.</summary>
+    /// <param name="folder">The run's own folder, which holds the summary and the frames timed so far.</param>
     private partial void Left(string folder);
 
     /// <summary>The game's words of <paramref name="name"/>, in the player's language, with what is written in their braces.</summary>
+    /// <param name="name">What the words are called, one of <see cref="DiagnosticWords"/>.</param>
+    /// <param name="filled">What stands in each of their braces, by the name within them.</param>
     private string Words(string name, params (string Name, string Value)[] filled) => _session.Text.Get(name, filled);
 
     /// <summary>A frame is late when it comes more than half as late again as the one update a frame the game draws at most.</summary>
@@ -90,6 +116,7 @@ public sealed partial class FrameTimes : Node
     }
 
     /// <summary>Notes that one update of the game was played, taking <paramref name="microseconds"/>.</summary>
+    /// <param name="microseconds">How long the update took, by the wall clock.</param>
     public void Updated(ulong microseconds)
     {
         _updateMs += microseconds / 1000.0;
@@ -118,6 +145,7 @@ public sealed partial class FrameTimes : Node
     }
 
     /// <summary>The frame whose processing ends at <paramref name="end"/>.</summary>
+    /// <param name="end">When its processing ended, in microseconds on Godot's clock.</param>
     private FrameTime Frame(ulong end)
     {
         if (++_sinceLook >= LookEvery)
@@ -182,6 +210,8 @@ public sealed partial class FrameTimes : Node
             RenderingServer.ViewportSetMeasureRenderTime(viewport.GetViewportRid(), true);
     }
 
+    /// <summary>Every node below another, at any depth, Godot's own internal ones among them.</summary>
+    /// <param name="from">The node looked below, which is not among them.</param>
     private static IEnumerable<Node> Everything(Node from)
     {
         foreach (Node child in from.GetChildren(includeInternal: true))
@@ -227,6 +257,7 @@ public sealed partial class FrameTimes : Node
     /// Writes the CSV of every frame and the summary into the run's own folder, named for when it began, and prints the
     /// summary into Godot's log; answers the folder.
     /// </summary>
+    /// <param name="whole">Whether the run was played to its end, which the summary says.</param>
     private string Write(bool whole)
     {
         _written = true;
@@ -257,6 +288,8 @@ public sealed partial class FrameTimes : Node
     }
 
     /// <summary>The run, the machine it ran on, its graphics and display, and the player's settings and mods.</summary>
+    /// <param name="whole">Whether the run was played to its end.</param>
+    /// <returns>The summary's first lines.</returns>
     private IEnumerable<string> Machine(bool whole)
     {
         Window window = GetWindow();
@@ -286,6 +319,7 @@ public sealed partial class FrameTimes : Node
     }
 
     /// <summary>The process boundary: the error is printed in full and the program ends failing.</summary>
+    /// <param name="exception">What went wrong; no frame is timed after it.</param>
     private void Fail(Exception exception)
     {
         GD.PrintErr(exception.ToString());
@@ -294,6 +328,7 @@ public sealed partial class FrameTimes : Node
     }
 
     /// <summary>Every value <paramref name="configuration"/> holds, by its path, in the order of their paths.</summary>
+    /// <param name="configuration">The settings, or a section of them: those within its sections are found too.</param>
     private static IEnumerable<Engine.Configuration.IConfigurationSection> Values(Engine.Configuration.IConfiguration configuration)
     {
         foreach (Engine.Configuration.IConfigurationSection section in configuration.GetChildren())

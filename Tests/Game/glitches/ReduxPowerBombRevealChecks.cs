@@ -77,6 +77,8 @@ public sealed class ReduxPowerBombRevealChecks
         };
 
     /// <summary>A tile of the block type <paramref name="type"/>, by its file's name.</summary>
+    /// <param name="type">The file's name, without its folder or ending.</param>
+    /// <returns>The tile as a room's layout defines one.</returns>
     private static Dictionary<string, object> Block(string type) =>
         new() { ["kind"] = "block", ["block"] = $"blocks/{type}.json" };
 
@@ -84,6 +86,8 @@ public sealed class ReduxPowerBombRevealChecks
     /// Lays a Power Bomb at her feet, between the blocks, with <paramref name="mod"/> laid, and tells the blocks once
     /// the blast is over.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the option of a Power Bomb's revealing blocks on or off.</param>
+    /// <returns>The blocks' states, as <see cref="Blocks"/> writes them.</returns>
     private static string Blast(ProjectMod mod)
     {
         using var play = ReduxPhysicsChecks.Play(Room(), PixelPosition.FromWhole(152, 171), mod);
@@ -104,6 +108,8 @@ public sealed class ReduxPowerBombRevealChecks
     /// Lays a bomb beside the respawning block alone, with <paramref name="mod"/> laid, and tells the blocks once it
     /// has gone off.
     /// </summary>
+    /// <param name="mod">The Redux mod, with that option on or off.</param>
+    /// <returns>The blocks' states, as <see cref="Blocks"/> writes them.</returns>
     private static string Bombed(ProjectMod mod)
     {
         using var play = ReduxPhysicsChecks.Play(Room(), PixelPosition.FromWhole(40, 171), mod);
@@ -122,6 +128,7 @@ public sealed class ReduxPowerBombRevealChecks
     }
 
     /// <summary>Whether each block stands hidden or shown, and which are broken.</summary>
+    /// <param name="play">The play, in the room of the four blocks.</param>
     private static string Blocks(GlitchPlay play)
     {
         Terrain terrain = play.Room.Terrain;

@@ -23,6 +23,7 @@ internal sealed partial class GodotValuesLetGo : RefCounted
     /// Let go of as Godot shuts down: every value of Godot's dropped by now is found and finished, in Godot, before it
     /// goes on. A finalizer running this (<paramref name="disposing"/> false) finishes nothing.
     /// </summary>
+    /// <param name="disposing">Whether it is let go of outright; otherwise a finalizer runs this.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing)

@@ -13,6 +13,8 @@ internal abstract partial class EnemyProjectileSilentAnimation<TSegment, TFrame>
     where TFrame : struct
 {
     /// <summary>Starts <paramref name="animation"/> before its first play.</summary>
+    /// <param name="startsAt">The segment the family's table keys the animation by.</param>
+    /// <param name="animation">The animation, none of whose beats raises a cue.</param>
     private protected EnemyProjectileSilentAnimation(TSegment startsAt, Animation<TSegment> animation)
         : base(startsAt, animation)
     {

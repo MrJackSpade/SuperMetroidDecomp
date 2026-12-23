@@ -26,7 +26,7 @@ parecido a Lua. El código se conecta a esas mismas cinco cosas.
 ## Antes de empezar
 
 - El juego, versión 2.1.0 o posterior, iniciado una vez para que se hagan sus recursos. Están en la carpeta `assets`, junto a él:
-  JSON, PNG y OGG normales. Todo lo que quieras cambiar o copiar está ahí para leerlo.
+  JSON, PNG, OGG y fuentes TrueType normales. Todo lo que quieras cambiar o copiar está ahí para leerlo.
 - Un editor de texto. A uno que compruebe Luau se le pueden dar [los tipos](mod-api/rebirth.d.luau).
 
 ## Tu primer mod
@@ -160,7 +160,7 @@ Juega cualquier partida, y ahí está, en el lugar de aterrizaje.
 | Para | Mira |
 | --- | --- |
 | añadir objetos, salas, reglas, sonidos, una forma de jugar, una página propia | [Añadir al juego](modding-new-things.es.md) |
-| cambiar lo que hay: imágenes, música, palabras, valores | [Hacer mods](modding.es.md) |
+| cambiar lo que hay: imágenes, música, palabras, fuentes, valores | [Hacer mods](modding.es.md) |
 | darle opciones, vistas previas y etiquetas, y publicarlo | [Hacer mods](modding.es.md) |
 | buscar una función, un archivo, un ajuste o un nombre | [La referencia](mod-api/README.md) |
 | leer un mod que hace cada cosa | [El mod Example](../csharp/test-fixtures/example-mod/example/1.1.0), guardado con las comprobaciones del juego |

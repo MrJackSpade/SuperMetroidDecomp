@@ -23,10 +23,12 @@ public readonly partial record struct ReturningClawSpeed
     private readonly int _twoHundredFiftySixths;
 
     /// <summary>Keeps <paramref name="twoHundredFiftySixths"/> as the speed.</summary>
+    /// <param name="twoHundredFiftySixths">256ths of a pixel an update, 0 through 65535; any other throws.</param>
     private ReturningClawSpeed(int twoHundredFiftySixths) =>
         _twoHundredFiftySixths = Ensure.BetweenInclusive(0, SpeedRange - 1, twoHundredFiftySixths);
 
     /// <summary>A claw's speed of <paramref name="pixels"/> whole pixels an update, 0 through 255.</summary>
+    /// <param name="pixels">The speed the claw is thrown with, with no fraction of a pixel.</param>
     public static ReturningClawSpeed FromPixels(int pixels) => new(Ensure.BetweenInclusive(0, PartsPerPixel - 1, pixels) * PartsPerPixel);
 
     /// <summary>The whole pixels the claw moves in an update at this speed.</summary>

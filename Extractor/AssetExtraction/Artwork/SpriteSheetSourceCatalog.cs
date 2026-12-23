@@ -72,6 +72,7 @@ internal sealed partial class SpriteSheetSourceCatalog
     /// Composes sheet <paramref name="sheet"/> with the composer bound to it: a painted sheet's own composer, or the sprite
     /// parts <see cref="For"/> names.
     /// </summary>
+    /// <param name="sheet">The sheet; one bound to no composer, as the escape timer's is not, throws.</param>
     internal ComposedSpriteSheet Compose(SpriteSheetId sheet) => _painted.TryGetValue(sheet, out Func<ComposedSpriteSheet>? paint)
         ? paint()
         : new SpriteSheetLayout(For(sheet), DefaultPalette, DefaultDepth).Compose();
@@ -109,6 +110,7 @@ internal sealed partial class SpriteSheetSourceCatalog
         new(() => maps.Value, () => intro.Value, () => ending.Value, () => endingPalettes, () => endingMode7.Value);
 
     /// <summary>What sheet <paramref name="sheet"/> composes from sprite parts.</summary>
+    /// <param name="sheet">A sheet of the menus', the opening's, the ending's or Samus's sprites.</param>
     /// <exception cref="KeyNotFoundException">
     /// The sheet does not compose from sprite parts: the escape timer composes from the cartridge, and the painted sheets
     /// from their pages, images, floors and pictures.

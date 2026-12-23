@@ -40,10 +40,13 @@ internal static partial class StationAnimationDefinitions
         };
 
     /// <summary>The whole of <paramref name="segment"/>, again and again.</summary>
+    /// <param name="segment">The one sequence, which starts over from its first beat.</param>
     private static Animation<StationAnimation> Looping(StationAnimation segment) =>
         Animation<StationAnimation>.Looping([Segments.Whole(segment)]);
 
     /// <summary>Shows <paramref name="draw"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="draw">The look of the station the beat shows.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<StationDraw, NoAnimationCue> Show(StationDraw draw, int duration) =>
         new AnimationBeat<StationDraw, NoAnimationCue>.Frame(draw, duration);
 }

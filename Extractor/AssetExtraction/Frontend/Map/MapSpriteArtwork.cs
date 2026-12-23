@@ -33,6 +33,7 @@ public sealed partial class MapSpriteArtwork : MapSpriteCompositions
     public SpriteArtwork Page { get; }
 
     /// <summary>A named map marker, elevator, label, or indicator as a whole frame over the menu OBJ page (#1392).</summary>
+    /// <param name="id">The map sprite.</param>
     internal SpriteFrame Frame(MapSpriteId id)
     {
         string name = MapSpriteDefinitions.Names[id];

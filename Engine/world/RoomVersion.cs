@@ -29,7 +29,7 @@ public partial class RoomVersion : Resource
     /// <summary>
     /// The set of music this version's music is of, by name, for a game whose music comes in sets of which one is
     /// loaded at a time; empty when it names none, and the set already loaded stays. The engine's own flow of sound
-    /// has no sets and does not read it.
+    /// has no sets and does not read it: it is kept for the game's flow of sound to read.
     /// </summary>
     [Export]
     public string MusicSet { get; set; } = "";
@@ -49,7 +49,10 @@ public partial class RoomVersion : Resource
     [Export]
     public int[] Screens { get; set; } = [];
 
-    /// <summary>The name of this version's scroll layout, for a game that keeps more about one than the room does; empty when it has none.</summary>
+    /// <summary>
+    /// The name of this version's scroll layout, for a game that keeps more about one than the room does; empty when it
+    /// has none. The room gives it to what keeps the session's screens as it is entered (<see cref="IScrollCells.Load"/>).
+    /// </summary>
     [Export]
     public string ScrollLayout { get; set; } = "";
 
@@ -72,8 +75,15 @@ public partial class RoomVersion : Resource
     public bool HasBoss { get; set; }
 
     /// <summary>
+    /// Whether this version of the room hides the map for as long as the room lasts, as a boss's room may: the map is
+    /// not shown, and the cell the player is in is not marked explored.
+    /// </summary>
+    [Export]
+    public bool HidesMap { get; set; }
+
+    /// <summary>
     /// Whether this version of the room is lit: only a slight dark lies over it, not the world's or the room's
-    /// (<see cref="WorldLight.RoomLit"/>), and Samus's visor gives off no light in it, as inside the Wrecked Ship once its
+    /// (<see cref="WorldLight.RoomLit"/>), and the player's visor gives off no light in it, as inside the Wrecked Ship once its
     /// power is back.
     /// </summary>
     [Export]

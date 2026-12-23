@@ -25,6 +25,7 @@ internal static partial class MotherBrainTopTubeAnimations
         Enum.GetValues<P>().ToDictionary(tube => tube, tube => new Animation<P>([Segments.Whole(tube)], AnimationEnd.Holds));
 
     /// <summary>A still picture (#2250): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The ceiling tube's one picture as it falls.</param>
     private static AnimationBeat<EnemyProjectileFrameId, NoAnimationCue>.Unpaused Show(EnemyProjectileFrameId frame) =>
         new AnimationBeat<EnemyProjectileFrameId, NoAnimationCue>.HeldFrame(frame);
 }

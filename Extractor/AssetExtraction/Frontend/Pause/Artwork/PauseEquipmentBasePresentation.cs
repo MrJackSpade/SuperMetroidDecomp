@@ -11,6 +11,7 @@ public sealed partial class PauseEquipmentBasePresentation
     /// <summary>The page's every cell, in row-major order.</summary>
     private readonly BackgroundTile[] tilemap;
     /// <summary>Keeps every cell.</summary>
+    /// <param name="tilemap">The 1024 tiles, 32 to a row; kept, not copied.</param>
     internal PauseEquipmentBasePresentation(BackgroundTile[] tilemap) => this.tilemap = tilemap;
 
     /// <summary>The whole 32-by-32 tilemap.</summary>

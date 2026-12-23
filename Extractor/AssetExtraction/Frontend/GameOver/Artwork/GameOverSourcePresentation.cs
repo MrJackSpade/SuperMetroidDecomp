@@ -30,6 +30,15 @@ public sealed partial class GameOverSourcePresentation
     internal readonly Dictionary<MenuMissileFrame, SpriteComposition> cursorSprites;
 
     /// <summary>Retains the layout, the page, the Baby's colourings, the compositions and their palette selectors.</summary>
+    /// <param name="presentation">The layout the game is given.</param>
+    /// <param name="tilemap">The page's tiles, row by row.</param>
+    /// <param name="babyPaint">The Baby's idle and crying colours.</param>
+    /// <param name="babySprites">Each of the Baby's frames.</param>
+    /// <param name="eggSprite">The egg's composition.</param>
+    /// <param name="cursorSprites">Each frame of the missile cursor's roll.</param>
+    /// <param name="babyPalette">The Baby's sprite palette, 0 through 7.</param>
+    /// <param name="eggPalette">The egg's sprite palette, 0 through 7.</param>
+    /// <param name="cursorPalette">The cursor's sprite palette, 0 through 7.</param>
     internal GameOverSourcePresentation(GameOverPresentation presentation, BackgroundTile[] tilemap, GameOverBabyPaint babyPaint,
         Dictionary<GameOverBabyFrame, SpriteComposition> babySprites, SpriteComposition eggSprite, Dictionary<MenuMissileFrame, SpriteComposition> cursorSprites,
         int babyPalette, int eggPalette, int cursorPalette)

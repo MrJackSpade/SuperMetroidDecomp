@@ -42,6 +42,8 @@ internal static partial class IntroScenePictureSheetComposer
     private const int CharacterPixels = RoomTileCanvas.CharacterPixels;
 
     /// <summary>Composes the sheet from the extracted intro artwork, the fight lights' records coloured from <paramref name="paletteFx"/>.</summary>
+    /// <param name="intro">The opening's artwork: its scene pages, portrait, eyes, characters and colours.</param>
+    /// <param name="paletteFx">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A fight lights record has no extracted colour, or writes past the lights' set.</exception>
     internal static ComposedSpriteSheet Compose(DecodedIntroCinematicArtwork intro, IPaletteFxColorSource paletteFx)
     {
@@ -69,6 +71,9 @@ internal static partial class IntroScenePictureSheetComposer
     }
 
     /// <summary>The picture of <paramref name="tiles"/>, rows of <paramref name="columns"/> cells, over <paramref name="characters"/>.</summary>
+    /// <param name="columns">The picture's width in cells.</param>
+    /// <param name="tiles">Its tiles, row by row.</param>
+    /// <param name="characters">The four-bit characters from tile number zero; a tile past them paints nothing.</param>
     private static RoomTileCanvas Painted(int columns, ReadOnlySpan<BackgroundTile> tiles, byte[] characters)
     {
         var canvas = RoomTileCanvas.OfCharacters(columns, tiles.Length / columns);

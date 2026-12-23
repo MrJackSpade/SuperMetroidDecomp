@@ -37,9 +37,14 @@ internal static partial class WaverAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Flying steady or spinning, facing one way.</param>
     internal static Animation<WaverSegment> StartingWith(WaverSegment segment) => StartingAt[segment];
 
     /// <summary>A Waver's spin over a facing's poses, <paramref name="edgeOn"/>, <paramref name="tilted"/>, <paramref name="underside"/>, <paramref name="turningBack"/>.</summary>
+    /// <param name="edgeOn">Seen from the side, shown first, for 8 updates as each is.</param>
+    /// <param name="tilted">Rolled part way over.</param>
+    /// <param name="underside">Rolled to show its belly.</param>
+    /// <param name="turningBack">Rolling upright again, before the spin is reported finished.</param>
     private static AnimationBeat<EnemyFrameId, WaverCue>[] Spinning(EnemyFrameId edgeOn, EnemyFrameId tilted, EnemyFrameId underside, EnemyFrameId turningBack) =>
     [
         Show(edgeOn, 8),
@@ -50,11 +55,15 @@ internal static partial class WaverAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How far it has rolled at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, WaverCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, WaverCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2276): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">Its steady picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, WaverCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, WaverCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The end of a spin, the only cue there is.</param>
     private static AnimationBeat<EnemyFrameId, WaverCue> Cue(WaverCue cue) => new AnimationBeat<EnemyFrameId, WaverCue>.Event(cue);
 }

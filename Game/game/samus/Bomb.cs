@@ -41,14 +41,21 @@ public partial class Bomb : Projectile
         AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", Glow = 0.8f, Strength = 1f });
     }
 
+    /// <summary>Whether it was thrown, as those of a spread are, and so flies; one laid stays where it is.</summary>
     private bool _thrown;
+
+    /// <summary>The speed it flies at, which it moves by itself: its speed as a projectile is kept at nothing.</summary>
     private PixelVelocity _flight;
+
+    /// <summary>The speed down it was first thrown at, less than nothing for up, which the floor throws it back up with.</summary>
     private Pixels _throwDown;
 
     /// <summary>Throws the bomb at a speed, to fall faster each update by the gravity of whoever threw it.</summary>
+    /// <param name="speed">How far it goes each update to begin with, across and down.</param>
     public void Throw(PixelVelocity speed) => (_thrown, _flight, _throwDown) = (true, speed, speed.Y);
 
     /// <summary>Whether the room stops a thrown bomb where it lies: what its middle point is in.</summary>
+    /// <param name="room">The room it flies in, whose terrain is asked at that one pixel.</param>
     private bool IsStopped(Room room) =>
         room.Terrain.IsSolidIn(new PixelRect(Position.X.Whole, Position.Y.Whole, 1, 1), SlopeTreatment.WholeUnlessMiddleHeld);
 
@@ -57,6 +64,8 @@ public partial class Bomb : Projectile
     /// <paramref name="fuseLeft"/> updates of its fuse left, and that is the count at which her bombs throw her, and
     /// she lies against it.
     /// </summary>
+    /// <param name="bomb">The bomb, or another projectile laid as one; one that is not Samus's throws nobody.</param>
+    /// <param name="fuseLeft">How many updates its fuse has left once this one is over.</param>
     internal static void ThrowBall(Projectile bomb, int fuseLeft)
     {
         // With the instant bomb, down held keeps the bomb from throwing her ($A0:F800).

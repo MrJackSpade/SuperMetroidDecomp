@@ -14,6 +14,8 @@ public sealed partial class CeresRidleyGetawayBoostDelays
     private readonly IdentityTable<CeresGetawayWingBeat, IReadOnlyList<int>> leftByWings;
 
     /// <summary>Keeps the delays the extractor validated for each wing frame, by running frame.</summary>
+    /// <param name="leftByWingsRaised">The ten delays the raised wings' frame leaves.</param>
+    /// <param name="leftByWingsLowered">The ten delays the lowered wings' frame leaves.</param>
     internal CeresRidleyGetawayBoostDelays(IReadOnlyList<int> leftByWingsRaised, IReadOnlyList<int> leftByWingsLowered) =>
         leftByWings = new(new Dictionary<CeresGetawayWingBeat, IReadOnlyList<int>>
         {
@@ -22,5 +24,6 @@ public sealed partial class CeresRidleyGetawayBoostDelays
         });
 
     /// <summary>The ten delays wing beat <paramref name="beat"/> leaves behind, by running frame.</summary>
+    /// <param name="beat">Whether his wings were last drawn raised or lowered as he flies off.</param>
     public IReadOnlyList<int> LeftBy(CeresGetawayWingBeat beat) => leftByWings[beat];
 }

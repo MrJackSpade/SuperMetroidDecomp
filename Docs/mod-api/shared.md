@@ -81,6 +81,7 @@ A marker on an area's map: a small picture it shows, or a picture of its own.
 | `when` | one of [AreaMarkerShows](#areamarkershows); may be left out | When it shows; with its cell when not given. |
 | `shows` | text; may be left out | The small picture it shows. |
 | `picture` | text; may be left out | A picture of its own. |
+| `turn` | a whole number; may be left out | How its own picture, and its changed one, is turned in itself from the way its file has it, as a number: 1 flipped left for right, 2 top for bottom, 4 rows made columns, added together and done in the order 4, 2, 1; not given, as the file has it. |
 | `x` | a whole number; may be left out | How far across its own picture lies in its cell. |
 | `y` | a whole number; may be left out | How far down its own picture lies in its cell. |
 | `facts` | a list, each text; may be left out | The facts that change its own picture. |
@@ -109,15 +110,6 @@ A box in whole pixels: its top-left corner from a thing's place, and its size.
 | `width` | a whole number | How wide it is. |
 | `height` | a whole number | How tall it is. |
 
-## CapitalsData
-
-Where a lettering's capitals stand in their cells, as an H's ink does: how far down they begin, and how tall they are.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `top` | a whole number | How far down a cell its capitals begin. |
-| `height` | a whole number | How tall its capitals are. |
-
 ## CellSizeData
 
 The size of a cell, in pixels.
@@ -134,6 +126,8 @@ One pose of a thing's colliders: the size of each it changes, by its name.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `colliders` | an object, each name with a [Box](#box) | The sizes of the colliders the pose changes, each by its name. |
+| `shots` | an object, each name with text; may be left out | The answer each part gives a hit in the pose, by the part's name; those not named answer as ever. |
+| `touches` | an object, each name with text; may be left out | What each part does at a touch in the pose, by the part's name, in its owner's own words. |
 
 ## ColourStepData
 
@@ -234,6 +228,7 @@ What the data file of an enemy gives it.
 | `health` | a whole number | How much damage destroys it. |
 | `contact_damage` | a whole number | The damage it does to the player on contact; zero for none. |
 | `reactions` | an object, each name with a [ReactionData](#reactiondata); may be left out | How it answers hits of each kind, each answer by a name of its own, so that a mod may add one or change one by its name; every hit does its full damage when none are given. |
+| `answers` | an object, each name with a list, each a [HitAnswerRuleData](#hitanswerruledata); may be left out | The answers a part of it may give a hit in place of its reactions, each by its name: the rules of one, of which the first a hit matches says what becomes of it. A pose gives one to a part, and a state to the whole enemy. |
 | `drops` | a [DropTableData](#droptabledata); may be left out | What it leaves behind when it is destroyed; nothing when not given. |
 | `timelines` | an object, each name with a [TimelineData](#timelinedata); may be left out | Its timelines, each by its name. |
 | `colliders` | an object, each name with a [Box](#box); may be left out | The sizes of its colliders, each by its name; as its scene sizes them when not given. |
@@ -268,6 +263,17 @@ A tile whose block is read halfway through.
 | `column` | a whole number | Its column. |
 | `row` | a whole number | Its row. |
 | `block` | text | The block read. |
+
+## HitAnswerRuleData
+
+One rule of how something answers a hit: the hits it is for, and what becomes of them.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `kinds` | a list, each text; may be left out | The kinds of hit the rule is for: a hit that carries any of them. Every hit when not given. |
+| `with` | a list, each text; may be left out | Kinds the hit must carry besides, every one of them; none when not given. |
+| `outcome` | text | What becomes of the hit: "passes" (it takes no notice), "swallowed" (it is spent with nothing shown), "turned" (it is turned back), "nothing" (it lands and does no harm), or "reactions" (as the reactions say). |
+| `unless_harmed` | true or false; may be left out | Whether a hit that would do harm is answered as the reactions say after all; no when not given. |
 
 ## IntroEggValues
 
@@ -306,6 +312,19 @@ An effect left behind, and where.
 | `effect` | text | The data file of the timeline it plays. |
 | `at` | a [Point](#point) | Where it is left, from the place of what leaves it. |
 
+## LetterFontData
+
+A lettering: the letters of a font file, at a size and in the colours they are shown in.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `font` | text | The font file its letters are drawn from, a TrueType or OpenType file by its path: one file holds one set of letter shapes, whatever colours they are shown in. |
+| `size` | a whole number | The size the font is drawn at, at which a pixel of its letters is a pixel of the game's. |
+| `colours` | a list, each text | The colours its letters are shown in, as "rrggbb": the first is the letters' own; the second is their shadow's or outline's, which the font draws under its feature "ss01"; a third is drawn under "ss02". |
+| `cell` | a [CellSizeData](#cellsizedata) | The size of a cell of the grid its words are laid on: a letter the font lacks is as wide as one. |
+| `line_height` | a whole number; may be left out | How far apart its lines lie; the height of a cell when not given. |
+| `proportional` | true or false; may be left out | Whether each letter is as wide as it is drawn, so that its words do not lie on the grid of cells; they do when not given. |
+
 ## PatchSequenceData
 
 A change to a room's terrain made in steps.
@@ -325,20 +344,6 @@ One step of a change to a room's terrain.
 | `reverts` | text; may be left out | The patch taken back. |
 | `updates` | a whole number; may be left out | How many updates it stands for; only the last step may stand for none. |
 | `sound` | text; may be left out | The sound heard as it is made. |
-
-## PixelFontData
-
-A font drawn from a picture of its characters side by side, each in a cell of one size.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `cell` | a [CellSizeData](#cellsizedata) | The size of each character's cell. |
-| `characters` | text | The characters, in the order the picture holds them. |
-| `picture` | text | The picture of the characters. |
-| `capitals` | a [CapitalsData](#capitalsdata); may be left out | Where its capitals stand in their cells; none for a lettering with no H. |
-| `line_height` | a whole number; may be left out | How far apart its lines lie; the height of a cell when not given. |
-| `widths` | a list, each a whole number; may be left out | How wide each character is, in the order of characters, for a lettering whose letters are not all a cell wide: each still lies at the left of its own cell of the picture. A cell wide each when not given. |
-| `kerning` | an object, each name with a whole number; may be left out | For a pair of letters spaced otherwise than a letter's width keeps, by the pair: how many pixels further apart, or nearer, the second lies. None when not given. |
 
 ## Pixels
 
@@ -699,6 +704,7 @@ A kind of tile a layout's letter stands for.
 | --- | --- | --- |
 | `kind` | one of [TileKind](#tilekind) | What kind of tile it is. |
 | `picture` | text; may be left out | Its picture. |
+| `turn` | a whole number; may be left out | How its picture, and each of its pictures in turn, is turned in itself, as a number: 1 flipped left for right, 2 top for bottom, 4 rows made columns, added together and done in the order 4, 2, 1; not given, as it is drawn. |
 | `solid` | a list, each a whole number; may be left out | For a slope, how many pixels are solid in each column of its width. |
 | `from` | one of [SlopeAnchor](#slopeanchor); may be left out | For a slope, the edge its solid columns are measured from; the bottom when not given. |
 | `share` | a whole number; may be left out | For a slope, the 256ths of a move along it that get through; all when not given. |
@@ -732,6 +738,7 @@ Where a small picture lies in a sheet of them.
 | --- | --- | --- |
 | `column` | a whole number | Its column. |
 | `row` | a whole number | Its row. |
+| `turn` | a whole number; may be left out | How it is turned in itself from the way the sheet has it, as a number: 1 flipped left for right, 2 top for bottom, 4 rows made columns, added together and done in the order 4, 2, 1; not given, as the sheet has it. |
 
 ## TimelineData
 
@@ -742,6 +749,19 @@ A timed sequence of pictures and cues, as a data file writes it.
 | `steps` | a list, each a [TimelineStepData](#timelinestepdata) | The steps, in order. |
 | `loops_to` | a whole number; may be left out | The step played after the last one; none when the timeline ends there. |
 | `offset` | a [Point](#point); may be left out | Where the top-left corner of each picture lies from the place of the thing shown; none for where the thing puts them. |
+| `turn` | a whole number; may be left out | How every step is shown turned about the place of the thing shown, as the number of a turn's flags (turn), where the step gives none of its own; none, as it is. |
+
+## TimelinePieceData
+
+One of the pieces a timeline's step shows together in place of one picture.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `picture` | text | The piece's picture, by its path. |
+| `x` | a whole number | How far its left edge lies from the step's own offset, in whole pixels. |
+| `y` | a whole number | How far its top edge lies from the step's own offset, in whole pixels. |
+| `from` | a list, each a whole number; may be left out | The piece of the picture that is shown, as where its corner lies in it across and down and its width and height, in whole pixels; the whole of it when not given. |
+| `turn` | a whole number; may be left out | The turn it is shown by in itself, as the number of a turn's flags; none, unturned. |
 
 ## TimelineStepData
 
@@ -753,4 +773,6 @@ One step of a timeline: the picture shown, for how long, and the cues it gives.
 | `updates` | a whole number | How many updates the step lasts. |
 | `cues` | a list, each text; may be left out | The cues the step gives as it begins; none when it gives none. |
 | `offset` | a [Point](#point); may be left out | Where the picture lies from the timeline's own offset, for a picture that moves about as the timeline plays. |
+| `turn` | a whole number; may be left out | How the step is shown turned about the place of the thing shown, as the number of a turn's flags (1 flipped left for right, 2 top for bottom, 4 its rows made its columns, done in the order 4, 2, 1); none, the timeline's. |
+| `pieces` | a list, each a [TimelinePieceData](#timelinepiecedata); may be left out | The pieces shown together in place of one picture, the first the furthest beneath: one sprite shown several times, or several. |
 | `pictures` | a list, each text; may be left out | The pictures of the parts of a thing drawn in parts, in place of one picture. |

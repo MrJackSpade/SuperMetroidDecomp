@@ -20,6 +20,7 @@ public sealed class GbaChecks
     private static GlitchRoom Floor() => GlitchRoom.Open("gba_floor", 64, 16, (column, row) => row >= 14 || column >= 40);
 
     /// <summary>Play by the GBA mod, standing at <paramref name="x"/> with ten of each ammunition and the ball.</summary>
+    /// <param name="x">Her place across the room, in pixels; the floor ends in a wall at 640.</param>
     private static GlitchPlay Play(int x = 256)
     {
         var play = new GlitchPlay(Floor(), PixelPosition.FromWhole(x, 176), Facing.Right, projectMods: [new ProjectMod("gba")], tasSync: false);
@@ -38,6 +39,10 @@ public sealed class GbaChecks
         return play;
     }
 
+    /// <summary>Plays with the same of the scheme's inputs held on every update, those not held before being pressed on the first.</summary>
+    /// <param name="play">The play stepped.</param>
+    /// <param name="updates">How many updates are played.</param>
+    /// <param name="held">The inputs, by the names the GBA scheme gives them; none for nothing held.</param>
     private static void Hold(GlitchPlay play, int updates, params string[] held)
     {
         for (int update = 0; update < updates; update++)
@@ -45,6 +50,7 @@ public sealed class GbaChecks
     }
 
     /// <summary>Curls her into the ball, as two presses of down do.</summary>
+    /// <param name="play">The play, in which she stands; she must be in the ball after it.</param>
     private static void Curl(GlitchPlay play)
     {
         foreach (int _ in new[] { 1, 2 })
@@ -56,6 +62,10 @@ public sealed class GbaChecks
         Expect.True(play.Samus.State is CrawlingState, $"she is in the ball, and not in {play.Samus.State.GetType().Name}");
     }
 
+    /// <summary>
+    /// ARM held has the missiles in her hand and let go puts them away, though the HUD shows them all along; ITEM SELECT
+    /// changes to the Super Missiles and back, ARM has out whichever kind is left, and with neither left nothing.
+    /// </summary>
     [Check]
     public void ArmHasTheMissilesOutWithNothingChosen()
     {
@@ -85,6 +95,7 @@ public sealed class GbaChecks
         Expect.Equal("", samus.ShownSelected, "nor does the HUD show any");
     }
 
+    /// <summary>In the ball the shot lays a bomb, with ARM held it lays a Power Bomb, and ARM let go puts the Power Bombs away.</summary>
     [Check]
     public void ArmHasThePowerBombsOutInTheBall()
     {
@@ -103,6 +114,10 @@ public sealed class GbaChecks
         Expect.Equal("", samus.Selected, "let go, they are away");
     }
 
+    /// <summary>
+    /// AIM held aims diagonally up at first, and down or up pressed with it changes the diagonal, which it keeps, before
+    /// either crouches her or stands her up; so too as she runs and in the air; and once let go it begins at up again.
+    /// </summary>
     [Check]
     public void AimKeepsTheDiagonalLastAskedFor()
     {
@@ -144,6 +159,7 @@ public sealed class GbaChecks
         Expect.True(samus.State is JumpingState && samus.Aim == Aim.DiagonalDown, $"in the air down changes it too, and aims her no other way: {samus.State.GetType().Name}, {samus.Aim}");
     }
 
+    /// <summary>She goes farther in the same time with nothing held but right than with WALK held too, down as she runs aims down, and with MOONWALK on she still turns about as she shoots.</summary>
     [Check]
     public void SheRunsUnaskedAndWalksWhileWalkIsHeld()
     {
@@ -168,6 +184,7 @@ public sealed class GbaChecks
         Expect.True(play.Samus.Facing == Facing.Left && play.Samus.State is RunningState, $"she turns and never moonwalks, MOONWALK on: {play.Samus.Facing}, {play.Samus.State.GetType().Name}");
     }
 
+    /// <summary>As she boosts, down held leaves her running, and the way then let go stores the shine, with AIM held or not; without a boost the same does not crouch her.</summary>
     [Check]
     public void ABoostIsStoredAsTheWayIsLetGoWithDownHeld()
     {
@@ -192,6 +209,7 @@ public sealed class GbaChecks
         Expect.True(plain.Samus.State is not CrouchingState, "with no boost it does not crouch her");
     }
 
+    /// <summary>X-RAY held has her looking through the scope and GRAPPLE fires the beam, with nothing chosen before or after.</summary>
     [Check]
     public void TheXrayScopeAndTheGrappleBeamHaveButtonsOfTheirOwn()
     {
@@ -208,6 +226,7 @@ public sealed class GbaChecks
         Expect.Equal("", samus.Selected, "let go, nothing is in her hand");
     }
 
+    /// <summary>A shot out of a spin jump leaves ahead, diagonally up with AIM or up and right, diagonally down with down and right, and straight up with up alone; AIM by itself leaves her spinning.</summary>
     [Check]
     public void ASpinGoesOnWithAimHeldAndAShotOutOfItLeavesAsAimed()
     {
@@ -235,6 +254,7 @@ public sealed class GbaChecks
         }
     }
 
+    /// <summary>In the ball with energy 49 and enough ammunition, a Power Bomb laid with ARM, AIM, down and the shot, all held on, comes to a crystal flash.</summary>
     [Check]
     public void TheFourButtonsOfACrystalFlashStartOne()
     {
@@ -252,6 +272,10 @@ public sealed class GbaChecks
         Expect.True(samus.State is CrystalFlashState, $"AIM, ARM, DOWN and SHOT held start a crystal flash, and not {samus.State.GetType().Name}");
     }
 
+    /// <summary>
+    /// ITEM SELECT with a charge not yet full changes the missiles and keeps the charge; with a full one it lets the Ice
+    /// Beam's four lights loose for one Power Bomb, and leaves the missiles as they were and nothing in her hand.
+    /// </summary>
     [Check]
     public void ItemSelectWithAFullChargeLetsLooseTheBeamsAttack()
     {
@@ -273,6 +297,7 @@ public sealed class GbaChecks
         Expect.Equal(Amounts.SuperMissiles, samus.ShownSelected, "and the missiles as they were");
     }
 
+    /// <summary>Buttons kept from the scheme's first version, for angling, cancelling an item and arming, give AIM, ARM, X-RAY and GRAPPLE now, and the jump keeps its own.</summary>
     [Check]
     public void APlayerOfTheFirstVersionHasTheNewInputsOnTheirButtons()
     {

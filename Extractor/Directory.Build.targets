@@ -4,6 +4,9 @@
        generator that writes each [JsonSerializable] class's Serialize and Deserialize. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'SuperMetroid.Generators'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Shared/Core/Rebirth.Core.csproj" />
+    <!-- The classes of this game's own data files, which the files are written from. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Shared/Game/Values/Rebirth.Values.Game.csproj" />
+    <Using Include="Rebirth.Values.Game" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Shared/Generators/Json/Rebirth.Json.Generator.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />

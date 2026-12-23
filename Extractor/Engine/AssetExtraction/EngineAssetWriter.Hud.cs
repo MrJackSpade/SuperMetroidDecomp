@@ -19,20 +19,30 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>What is shown over play: the strip across the top of the screen, the escape's countdown, and the areas' maps.</summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>The path in the tree of a picture of the HUD's strip.</summary>
+    /// <param name="image">The picture.</param>
+    private static string HudPicturePath(HudImage image) => $"hud/{EngineSheets.FileName(image.FrameName)}.png";
+
     /// <summary>Writes the HUD's data file and pictures, and each area's map as the HUD and as the pause screen show it.</summary>
     private void WriteHud()
     {
         const string folder = "hud";
         ScreenContent screens = _cartridge.Maps.Game;
         GameplayHudPresentation hud = screens.GameplayHud;
-        string Picture(HudImage image) => _sheets.WriteSprite(_tree, SpriteSheetId.PauseHud, image.FrameName, $"{folder}/{EngineSheets.FileName(image.FrameName)}.png");
+        string Picture(HudImage image) => SharedSprite(SpriteSheetId.PauseHud, image.FrameName, HudPicturePath(image));
         static Point Corner(PlacedHudImage placed) => At(placed.Corner.X, placed.Corner.Y);
 
-        // A picture of the strip's, and beside it the copy of it the styles other than CLASSIC draw over the room (#5128).
-        string Copied(HudImage image)
+        // The copy of a picture of the strip's that the styles other than CLASSIC draw over the room (#5128).
+        string Copy(HudImage image)
         {
             (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.PauseHud, image.FrameName);
-            OffTheStrip(EngineSheets.FileName(image.FrameName)["hud_".Length..], pixels, width, height, edged: true);
+            return OffTheStrip(EngineSheets.FileName(image.FrameName)["hud_".Length..], pixels, width, height, edged: true);
+        }
+
+        // A picture of the strip's, with its copy beside it.
+        string Copied(HudImage image)
+        {
+            Copy(image);
             return Picture(image);
         }
 
@@ -41,7 +51,7 @@ public sealed partial class EngineAssetWriter
         // nothing else: on the cartridge's HUD every black pixel is colour 3 of the digits', the tanks' and AUTO's colour
         // groups, which paint nothing but that ground, and no picture has black ink. The colour's number alone cannot say so,
         // as the icons' groups paint their ink in colour 3 (#5157).
-        void OffTheStrip(string name, ReadOnlySpan<RgbaPixel> pixels, int width, int height, bool edged)
+        string OffTheStrip(string name, ReadOnlySpan<RgbaPixel> pixels, int width, int height, bool edged)
         {
             int edge = edged ? 1 : 0, across = width + 2 * edge, down = height + 2 * edge;
             bool[] inked = new bool[across * down];
@@ -73,10 +83,12 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
-            _tree.WritePicture($"{folder}/floating/{name}.png", across, down, drawn, PictureSource.Made($"{name} of the HUD's strip, its black clear{(edged ? " and a dark edge about it" : "")}"));
+            string path = $"{folder}/floating/{name}.png";
+            _tree.WritePicture(path, across, down, drawn, PictureSource.Made($"{name} of the HUD's strip, its black clear{(edged ? " and a dark edge about it" : "")}"));
             // What is edged is drawn in the HUD's own parts, which the visor lights by their pictures' glow.
             if (edged)
-                WriteGlow($"{folder}/floating/{name}.png", drawn, across, down);
+                WriteGlow(path, drawn, across, down);
+            return path;
         }
 
         // Its background is the old game's top row and the rows under it, as one picture.
@@ -87,16 +99,19 @@ public sealed partial class EngineAssetWriter
         var template = new RgbaPixel[topWidth * (topHeight + restHeight)];
         top.CopyTo(template, 0);
         rest.CopyTo(template, top.Length);
-        _tree.WritePicture(folder + "/template.png", topWidth, topHeight + restHeight, template, PictureSource.Made("the HUD's template: the pause HUD sheet's top row over the rows under it"));
+        WriteStrip(folder + "/template.png", template, topWidth, Corner(hud.EnergyCount(0).First()));
         WriteOwn();
+        WriteOwnLetterings();
 
         var digits = new List<string>();
         var ammoDigits = new List<string>();
         for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
         {
-            digits.Add(Copied(new HudEnergyDigitImage(numeral)));
-            ammoDigits.Add(Copied(new HudAmmoDigitImage(numeral)));
+            digits.Add(Copy(new HudEnergyDigitImage(numeral)));
+            ammoDigits.Add(Copy(new HudAmmoDigitImage(numeral)));
         }
+
+        WriteStripFigures();
 
         var tankPlaces = new List<Point>();
         for (int tank = 0; tank < GameplayHudDefinitions.EnergyTankCount; tank++)
@@ -155,19 +170,22 @@ public sealed partial class EngineAssetWriter
         var selectedMaxDigits = new List<string>();
         for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
         {
-            maxDigits.Add(Copied(new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected)));
-            selectedMaxDigits.Add(Copied(new HudMaxAmmoDigitImage(numeral, HudIconShade.Selected)));
+            maxDigits.Add(Copy(new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected)));
+            selectedMaxDigits.Add(Copy(new HudMaxAmmoDigitImage(numeral, HudIconShade.Selected)));
         }
 
         PlacedHudImage full = hud.AutoReserve(HudReserveIndicator.Filled);
         var reserve = new HudReserveData { X = full.Corner.X, Y = full.Corner.Y };
-        reserve.Full = Copied(full.Image);
-        reserve.Empty = Copied(hud.AutoReserve(HudReserveIndicator.Empty).Image);
+        HudImage empty = hud.AutoReserve(HudReserveIndicator.Empty).Image;
+        Copy(full.Image);
+        Copy(empty);
+        reserve.Full = WriteReserveSign(full.Image, StripAutoFull);
+        reserve.Empty = WriteReserveSign(empty, StripAutoEmpty);
         reserve.Cleared = Picture(hud.AutoReserve(HudReserveIndicator.Cleared).Image);
 
         PlacedHudImage hidden = hud.MinimapCell(default, MinimapHiddenCell.Instance);
 
-        // What the strip's picture alone draws of her energy's word and of the map's edges, its top and its right, which lie
+        // What the cartridge's strip alone draws of her energy's word and of the map's edges, its top and its right, which lie
         // just outside the map's cells.
         RgbaPixel[] Part(int x, int y, int width, int height) =>
             [.. Enumerable.Range(0, width * height).Select(at => template[(y + at / width) * topWidth + x + at % width])];
@@ -249,23 +267,24 @@ public sealed partial class EngineAssetWriter
         WriteAreaMaps(
             screens, folder + "/areas",
             new AreaMapLook(
-                tile => HudCell(tile, MinimapShade.Explored), tile => VariaMap.MinimapUnexplored(tile, HudCell(tile, MinimapShade.Unexplored)),
-                tile => HudCell(tile, MinimapShade.SamusLocation),
-                mark => Picture(new HudVariaMinimapMarkImage(mark)),
-                VariaMap.MinimapFillPixels),
+                area => WriteMapSheets(
+                    $"{folder}/areas/{Named(area)}", TilesOf(area),
+                    tile => HudCell(tile, MinimapShade.Explored), tile => VariaMap.MinimapUnexplored(tile, HudCell(tile, MinimapShade.Unexplored)),
+                    tile => HudCell(tile, MinimapShade.SamusLocation), VariaMap.MinimapFillPixels),
+                mark => Picture(new HudVariaMinimapMarkImage(mark))),
             null, doors);
         WriteAreaMaps(
             screens, "areas", PauseMapLook(),
-            (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"),
+            (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause),
             // The map stations' signs and the ship's, drawn after them, are the cartridge's pause map's ($82:B672, #4801,
             // #4972); VARIA's tiles show the save stations and those that refill her.
-            area => [.. doors(area), .. StationMarkers(screens, area, MapStationKind.Map, MapSpriteScreen.Pause, "areas/markers"),
-                .. MapLandmarks.ShowsGunship(area) ? [ShipMarker(screens, MapSpriteScreen.Pause, "areas/markers")] : (AreaMarkerData[])[]]);
+            area => [.. doors(area), .. StationMarkers(screens, area, MapStationKind.Map, MapSpriteScreen.Pause, SharedMarkersFolder),
+                .. MapLandmarks.ShowsGunship(area) ? [ShipMarker(screens, MapSpriteScreen.Pause, SharedMarkersFolder)] : (AreaMarkerData[])[]]);
     }
 
     /// <summary>
     /// How the pause screen and the map of a saved game draw an area's map: VARIA's tiles in its colours, explored and
-    /// not yet, and the item marks in the colour of its explored tiles' marks.
+    /// not yet, of one set for every area's map on both (#5556), and the item marks in the colour of its explored tiles' marks.
     /// </summary>
     private AreaMapLook PauseMapLook()
     {
@@ -276,7 +295,105 @@ public sealed partial class EngineAssetWriter
             return path;
         })).Value;
 
-        return new AreaMapLook(tile => VariaMap.PausePixels(tile, explored: true), tile => VariaMap.PausePixels(tile, explored: false), null, Mark, VariaMap.PauseFillPixels);
+        return new AreaMapLook(_ => _pauseMapSheets.Value, Mark);
+    }
+
+    /// <summary>
+    /// The one set of small pictures the pause screen's maps and the saved game's are drawn from
+    /// (<see cref="WritePauseMapSheets"/>), written once by whichever map first asks.
+    /// </summary>
+    private readonly Lazy<AreaMapSheets> _pauseMapSheets;
+
+    /// <summary>
+    /// Writes the pause screen's small pictures: those of every tile any area's map shows. Each area's file lists them all, as
+    /// the sheets are the same ones whichever area's file names them.
+    /// </summary>
+    private AreaMapSheets WritePauseMapSheets() => WriteMapSheets(
+        "areas/cells", VariaMap.Tiles(),
+        tile => VariaMap.PausePixels(tile, explored: true), tile => VariaMap.PausePixels(tile, explored: false), null, VariaMap.PauseFillPixels);
+
+    /// <summary>Each of VARIA's tiles that an area's map shows, once.</summary>
+    /// <param name="area">The area; one with no map has none.</param>
+    private static IReadOnlyList<VariaMapTile> TilesOf(AreaId area) => [.. VariaMap.Cells(area).Values.Distinct()];
+
+    /// <summary>
+    /// Writes the sheets of small pictures that cells of a map are drawn from, each a strip of the same drawings in the same
+    /// order. A drawing is on them once (#5556): a tile that is another turned, on every one of the sheets alike, has that
+    /// one's place and says its turn. The one drawn is the first by the tiles' numbers and then by their names, so of a tile
+    /// and it turned over, the tile as it is.
+    /// </summary>
+    /// <param name="path">What the sheets' paths begin with, which the name of what each shows follows.</param>
+    /// <param name="tiles">The tiles, each once, in any order.</param>
+    /// <param name="explored">The pixels of a tile once its cell is explored.</param>
+    /// <param name="unexplored">The pixels of a tile shown by the map station alone.</param>
+    /// <param name="here">The pixels of a tile as the cell Samus is in, or null for a map that shows it no differently.</param>
+    /// <param name="fill">The pixels of a tile that its fill, such as a hot room's, colours.</param>
+    private AreaMapSheets WriteMapSheets(
+        string path, IReadOnlyList<VariaMapTile> tiles, Func<VariaMapTile, RgbaPixel[]> explored, Func<VariaMapTile, RgbaPixel[]> unexplored,
+        Func<VariaMapTile, RgbaPixel[]>? here, Func<VariaMapTile, RgbaPixel[]> fill)
+    {
+        // Each drawing kept, in every one of its shades: explored, unexplored, its fill and, where the map has it, here.
+        var drawings = new List<RgbaPixel[][]>();
+        var places = new Dictionary<string, TilePlaceData>(StringComparer.Ordinal);
+        foreach (VariaMapTile tile in tiles.OrderBy(tile => tile.Number).ThenBy(tile => tile.Name, StringComparer.Ordinal))
+        {
+            RgbaPixel[][] shades = here is null ? [explored(tile), unexplored(tile), fill(tile)] : [explored(tile), unexplored(tile), fill(tile), here(tile)];
+            var place = new TilePlaceData { Column = drawings.Count, Row = 0 };
+            for (int column = 0; column < drawings.Count; column++)
+            {
+                if (TurnMaking(shades, drawings[column]) is not { } turn)
+                    continue;
+                place.Column = column;
+                if (turn != PictureTurn.None)
+                    place.Turn = (int)turn;
+                break;
+            }
+
+            if (place.Column == drawings.Count)
+                drawings.Add(shades);
+            places[tile.Name] = place;
+        }
+
+        // An area with no map (the station above Zebes) still has its sheets, of no drawings.
+        const int size = VariaMap.TilePixels;
+        int across = Math.Max(1, drawings.Count);
+        string Sheet(string shade, int at)
+        {
+            string sheet = $"{path}_{shade}.png";
+            var strip = new RgbaPixel[across * size * size];
+            for (int column = 0; column < drawings.Count; column++)
+            {
+                for (int y = 0; y < size; y++)
+                    drawings[column][at].AsSpan(y * size, size).CopyTo(strip.AsSpan((y * across + column) * size, size));
+            }
+
+            _tree.WritePicture(sheet, across * size, size, strip, PictureSource.Made($"a strip of an area map's tiles, each drawing once, in VARIA's {shade} colours"));
+            return sheet;
+        }
+
+        return new AreaMapSheets(Sheet("explored", 0), Sheet("unexplored", 1), here is null ? null : Sheet("here", 3), Sheet("fill", 2), places);
+    }
+
+    /// <summary>The first turn that makes <paramref name="drawing"/> show <paramref name="shown"/>, pixel for pixel in every shade; null where none does.</summary>
+    /// <param name="shown">A map's tile in each of its shades, row by row.</param>
+    /// <param name="drawing">Another, in the same shades in the same order.</param>
+    private static PictureTurn? TurnMaking(RgbaPixel[][] shown, RgbaPixel[][] drawing)
+    {
+        var turned = new RgbaPixel[VariaMap.TilePixels * VariaMap.TilePixels];
+        foreach (PictureTurn turn in PictureTurns.All)
+        {
+            bool same = true;
+            for (int shade = 0; same && shade < shown.Length; shade++)
+            {
+                PictureTurns.Turn<RgbaPixel>(drawing[shade], VariaMap.TilePixels, VariaMap.TilePixels, turn, turned);
+                same = turned.AsSpan().SequenceEqual(shown[shade]);
+            }
+
+            if (same)
+                return turn;
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -286,12 +403,20 @@ public sealed partial class EngineAssetWriter
     private readonly System.Collections.Concurrent.ConcurrentDictionary<VariaMapMark, Lazy<string>> _pauseMarks = new();
 
     /// <summary>
-    /// How one of the maps draws an area: each of VARIA's tiles explored, not yet explored, and, where it shows it
-    /// otherwise, as the cell Samus is in; the file of each item mark's picture; and where each tile shows its fill.
+    /// How one of the maps draws an area: the sheets of small pictures its cells are drawn from, and the file of each item
+    /// mark's picture.
     /// </summary>
-    private sealed partial record AreaMapLook(
-        Func<VariaMapTile, RgbaPixel[]> Explored, Func<VariaMapTile, RgbaPixel[]> Unexplored, Func<VariaMapTile, RgbaPixel[]>? Here, Func<VariaMapMark, string> Mark,
-        Func<VariaMapTile, RgbaPixel[]> Fill);
+    /// <param name="Sheets">Writes an area's sheets, where they are not written yet, and says where they are.</param>
+    /// <param name="Mark">Writes an item mark's picture and gives its path.</param>
+    private sealed partial record AreaMapLook(Func<AreaId, AreaMapSheets> Sheets, Func<VariaMapMark, string> Mark);
+
+    /// <summary>The sheets of small pictures cells of a map are drawn from, by their paths, all laid out alike.</summary>
+    /// <param name="Explored">The sheet of explored cells.</param>
+    /// <param name="Unexplored">The sheet of cells the map station alone shows.</param>
+    /// <param name="Here">The sheet of the cell Samus is in, or null for a map that shows it no differently.</param>
+    /// <param name="Fill">The sheet of what each tile's fill colours.</param>
+    /// <param name="Tiles">Where on the sheets each tile's drawing is, and how it is turned to show the tile, by the tile's name.</param>
+    private sealed partial record AreaMapSheets(string Explored, string Unexplored, string? Here, string Fill, Dictionary<string, TilePlaceData> Tiles);
 
     /// <summary>
     /// The colour an explored cell's fill shows in where it is not the look's own: a room whose heat burns Samus red
@@ -390,6 +515,8 @@ public sealed partial class EngineAssetWriter
     /// The highest line, from the room's top, the water's surface reaches in any of <paramref name="states"/>, entered by
     /// any door; null when one of them can show no water.
     /// </summary>
+    /// <param name="states">Every state of one room.</param>
+    /// <returns>Pixels down from the room's top, or null.</returns>
     private static int? HighestWater(IEnumerable<SuperMetroid.Core.World.RoomStates.RoomStateSettings> states)
     {
         int? highest = null;
@@ -434,6 +561,11 @@ public sealed partial class EngineAssetWriter
     /// is the picture's drawn size and <see cref="GlowReach"/> pixels more each way, as the glow reaches past it. It is the map
     /// "glow" at the picture's own size and "glow_<c>scale</c>" at another. The HUD tints it as it tints the picture.
     /// </summary>
+    /// <param name="path">The picture's path, ending in <c>.png</c>.</param>
+    /// <param name="pixels">The picture at its own size, row by row.</param>
+    /// <param name="width">How many pixels a row of it has.</param>
+    /// <param name="height">How many rows it has.</param>
+    /// <param name="scale">How many times its size it is drawn, a whole number from 1.</param>
     private void WriteGlow(string path, ReadOnlySpan<RgbaPixel> pixels, int width, int height, int scale = 1)
     {
         int across = width * scale + 2 * GlowReach, down = height * scale + 2 * GlowReach;
@@ -501,6 +633,11 @@ public sealed partial class EngineAssetWriter
     /// has them, as the cell Samus is in, and a marker on each cell holding items (#3041): VARIA's circle while one is
     /// still to be taken, its dot once all are.
     /// </summary>
+    /// <param name="screens">The cartridge's screens, whose maps say which cells their map station reveals.</param>
+    /// <param name="folder">The folder of the tree the maps go in.</param>
+    /// <param name="look">How the map draws a cell.</param>
+    /// <param name="labels">Gives the words laid over an area's map, told the area and what reveals it; null for a map with none.</param>
+    /// <param name="markers">Gives the markers of an area besides its items', such as doors and stations; null for a map with none.</param>
     private void WriteAreaMaps(ScreenContent screens, string folder, AreaMapLook look, Func<AreaId, string, List<AreaLabelData>>? labels, Func<AreaId, List<AreaMarkerData>>? markers)
     {
         Dictionary<AreaId, Dictionary<Position16<MapTiles>, SortedSet<string>>> itemCells = ItemCells();
@@ -513,11 +650,8 @@ public sealed partial class EngineAssetWriter
             IReadOnlyDictionary<Position16<MapTiles>, VariaMapTile> shown = VariaMap.Cells(id);
             string name = Named(id);
             var cells = new List<AreaCellData>();
-            var kinds = new List<VariaMapTile>();
             foreach ((Position16<MapTiles> place, VariaMapTile tile) in shown.OrderBy(cell => cell.Key.Y).ThenBy(cell => cell.Key.X))
             {
-                if (!kinds.Contains(tile))
-                    kinds.Add(tile);
                 var entry = new AreaCellData { Column = place.X, Row = place.Y, Shows = tile.Name };
                 bool heatedHere = heatedCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? heated) && heated.Contains(place);
                 bool underwater = underwaterCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? flooded) && flooded.Contains(place);
@@ -560,25 +694,7 @@ public sealed partial class EngineAssetWriter
             }
 
             // An area with no map (the station above Zebes) still has a file, of no cells.
-            const int size = VariaMap.TilePixels;
-            var tiles = new Dictionary<string, TilePlaceData>(StringComparer.Ordinal);
-            for (int kind = 0; kind < kinds.Count; kind++)
-                tiles[kinds[kind].Name] = new TilePlaceData { Column = kind, Row = 0 };
-            string Sheet(string shade, Func<VariaMapTile, RgbaPixel[]> drawn)
-            {
-                string path = $"{folder}/{name}_{shade}.png";
-                int across = Math.Max(1, kinds.Count);
-                var strip = new RgbaPixel[across * size * size];
-                for (int kind = 0; kind < kinds.Count; kind++)
-                {
-                    RgbaPixel[] pixels = drawn(kinds[kind]);
-                    for (int y = 0; y < size; y++)
-                        pixels.AsSpan(y * size, size).CopyTo(strip.AsSpan((y * across + kind) * size, size));
-                }
-
-                _tree.WritePicture(path, across * size, size, strip, PictureSource.Made($"a strip of an area map's tiles, each drawn in VARIA's {shade} colours"));
-                return path;
-            }
+            AreaMapSheets sheets = look.Sheets(id);
 
             // The fact the Godot engine's map station records for the area it is in.
             string revealedBy = $"map revealed: {name}";
@@ -586,15 +702,14 @@ public sealed partial class EngineAssetWriter
             {
                 Name = name,
                 RevealedBy = revealedBy,
-                Sheet = Sheet("explored", look.Explored),
-                UnexploredSheet = Sheet("unexplored", look.Unexplored),
-                FillSheet = Sheet("fill", look.Fill),
+                Sheet = sheets.Explored,
+                UnexploredSheet = sheets.Unexplored,
+                FillSheet = sheets.Fill,
+                HereSheet = sheets.Here,
             };
-            if (look.Here is not null)
-                data.HereSheet = Sheet("here", look.Here);
-            data.TileSize = size;
+            data.TileSize = VariaMap.TilePixels;
             data.Doorway = new AreaDoorwayData { From = VariaMap.DoorwayFrom, Length = VariaMap.DoorwayPixels };
-            data.Tiles = tiles;
+            data.Tiles = sheets.Tiles;
             data.Cells = cells;
             if (markers?.Invoke(id) is { Count: > 0 } others)
                 marked.AddRange(others);

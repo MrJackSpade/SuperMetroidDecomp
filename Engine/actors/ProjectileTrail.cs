@@ -20,6 +20,8 @@ namespace Engine.Actors;
 public sealed record ProjectileTrail(int FirstAfter, int Every, IReadOnlyList<IReadOnlyList<(string Effect, PixelOffset At)>> Steps)
 {
     /// <summary>The trail the data file <paramref name="path"/> writes.</summary>
+    /// <param name="content">The game's content, the mods played with laid over it.</param>
+    /// <param name="path">The data file's path within the assets tree, any "{direction}" in it already filled in.</param>
     /// <exception cref="ContentException">It is left after no updates.</exception>
     public static ProjectileTrail Read(ContentLibrary content, string path)
     {

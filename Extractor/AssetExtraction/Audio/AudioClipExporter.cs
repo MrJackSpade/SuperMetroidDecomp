@@ -41,6 +41,8 @@ internal static partial class AudioClipExporter
     }
 
     /// <summary>Every nonzero track-table entry of every music bank.</summary>
+    /// <param name="catalog">The decoded audio, whose banks hold their track tables.</param>
+    /// <returns>The tracks, bank by bank in cartridge order and by number in each; a song two banks list is there twice.</returns>
     internal static IReadOnlyList<MusicKey> AllTracks(ExtractedAudioAssetCatalog catalog)
     {
         var keys = new List<MusicKey>();
@@ -61,6 +63,7 @@ internal static partial class AudioClipExporter
     /// Every effect a sound of the game requests, of every library, once. A library's other effects, which no sound of the
     /// game requests (#1686), stay in the catalog and get no clip.
     /// </summary>
+    /// <param name="catalog">The decoded audio, whose libraries hold their effects.</param>
     internal static IReadOnlyList<SoundEffectKey> AllSoundEffects(ExtractedAudioAssetCatalog catalog) =>
         [.. from library in catalog.SoundLibraries
             let sounds = SoundLibraryNumbers.Decode(library.Library)
@@ -76,6 +79,16 @@ internal static partial class AudioClipExporter
     /// rendered it. <paramref name="step"/> is told <paramref name="steps"/> times as the songs and effects are done, by
     /// how long each takes to render (<see cref="EffectWeight"/>), the last as the last is done.
     /// </summary>
+    /// <param name="catalog">The decoded audio every render plays from.</param>
+    /// <param name="keep">Takes a clip's path beneath the audio root and its interleaved 16-bit stereo samples; called from many threads.</param>
+    /// <param name="tracks">The tracks to render; the index lists them in this order.</param>
+    /// <param name="effects">The sound effects to render; the index lists them in this order.</param>
+    /// <param name="rate">The rate the clips are rendered at.</param>
+    /// <param name="loopPoint">Where a looping song is taken to loop, which decides how much of it its clip holds.</param>
+    /// <param name="musicRendered">Told each listing of a track; null for no one. Called from many threads.</param>
+    /// <param name="effectRendered">Told each sound effect; null for no one. Called from many threads.</param>
+    /// <param name="steps">How many times <paramref name="step"/> is called in all; it says nothing where that is null.</param>
+    /// <param name="step">Told of the work's progress; null for no one. Called from many threads.</param>
     internal static AudioClipManifest Render(
         ExtractedAudioAssetCatalog catalog,
         Action<string, short[]> keep,
@@ -163,6 +176,16 @@ internal static partial class AudioClipExporter
     /// another number. A set that holds all of a render's footprint plays the song sample for sample as that render does,
     /// so its listing takes that render's clip, loop and tempo timeline.
     /// </summary>
+    /// <param name="catalog">The decoded audio the song plays from.</param>
+    /// <param name="keep">Takes each distinct clip, with its path.</param>
+    /// <param name="files">The clips kept so far by any thread, by path, which new ones are added to.</param>
+    /// <param name="tracks">Every track being rendered.</param>
+    /// <param name="listings">The places in <paramref name="tracks"/> that list this song, at least one.</param>
+    /// <param name="firstAnalysis">The analysis of the first listing, made before to tell how long the song is.</param>
+    /// <param name="music">The index's entries, one a track; those at the listings' places are set here.</param>
+    /// <param name="rate">The rate the clip is rendered at.</param>
+    /// <param name="loopPoint">Where the song is taken to loop, for the later listings that are analysed here.</param>
+    /// <param name="musicRendered">Told each listing's entry as it is set; null for no one.</param>
     private static void ExportSong(
         ExtractedAudioAssetCatalog catalog,
         Action<string, short[]> keep,
@@ -211,6 +234,14 @@ internal static partial class AudioClipExporter
     /// Renders one track, analysed as <paramref name="track"/>, and records its loop and tempo timeline, keeping what the
     /// render read in <paramref name="footprint"/>.
     /// </summary>
+    /// <param name="catalog">The decoded audio the track plays from.</param>
+    /// <param name="keep">Takes the clip, with its path, where no other is the same.</param>
+    /// <param name="files">The clips kept so far by any thread, by path.</param>
+    /// <param name="key">The listing rendered, whose data set and number name the song.</param>
+    /// <param name="track">The track's start, end or loop, and tempo changes, in native samples.</param>
+    /// <param name="rate">The rate the clip is rendered at and its positions are given in.</param>
+    /// <param name="footprint">Filled with what the render reads of the state its loads leave.</param>
+    /// <returns>The listing's entry in the index, its positions counted from the clip's first frame.</returns>
     private static MusicClipEntry ExportTrack(
         ExtractedAudioAssetCatalog catalog,
         Action<string, short[]> keep,
@@ -244,6 +275,7 @@ internal static partial class AudioClipExporter
     /// room state <see cref="SoundEffectRoomStateDefinitions"/> names for a sound that plays an instrument only a music data
     /// set defines (#2603), or null for every other sound, which renders from the shared sounds alone (#2057).
     /// </summary>
+    /// <param name="sound">The sound effect, by its game identity.</param>
     /// <exception cref="InvalidDataException">The sound's room state keeps the data set loaded before it.</exception>
     internal static AudioBank? RenderContext(SoundEffectId sound) =>
         SoundEffectRoomStateDefinitions.PlayedIn.TryGetValue(sound, out RoomStateSettings? room)
@@ -255,6 +287,11 @@ internal static partial class AudioClipExporter
     /// The instruments <paramref name="effect"/>'s programs key that <paramref name="context"/>, or the shared sounds for
     /// none, cannot play (<see cref="SoundEffectProgramScan.UnplayableInstruments"/>).
     /// </summary>
+    /// <param name="catalog">The decoded audio, whose banks hold their instruments and samples.</param>
+    /// <param name="scans">Each channel program's scan, by the program's identity.</param>
+    /// <param name="effect">The effect, whose channels name their programs.</param>
+    /// <param name="context">The bank loaded over the shared sounds, or null for them alone.</param>
+    /// <returns>What is wrong with each such instrument, in words; empty where every one can be played.</returns>
     internal static string[] UnplayableInstruments(
         ExtractedAudioAssetCatalog catalog,
         IReadOnlyDictionary<string, SoundEffectProgramScan> scans,
@@ -273,6 +310,13 @@ internal static partial class AudioClipExporter
     /// Renders one effect once, in its <see cref="RenderContext"/>: the shared sounds alone (#2057), or the music data set
     /// the one room state that plays it loads (#2603).
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="keep">Takes each distinct clip, with its path.</param>
+    /// <param name="files">The clips kept so far by any thread, by path.</param>
+    /// <param name="scans">Each channel program's scan, by the program's identity.</param>
+    /// <param name="key">The effect rendered.</param>
+    /// <param name="rate">The rate its clips are rendered at.</param>
+    /// <returns>The effect's entry in the index, with how it plays in each data set that plays it otherwise.</returns>
     /// <exception cref="InvalidDataException">The effect plays an instrument its render context cannot play.</exception>
     private static SoundEffectClip ExportSoundEffect(
         ExtractedAudioAssetCatalog catalog,
@@ -313,22 +357,38 @@ internal static partial class AudioClipExporter
     }
 
     /// <summary>The effect <paramref name="key"/> names, in its library.</summary>
+    /// <param name="catalog">The decoded audio, whose libraries hold their effects.</param>
+    /// <param name="key">The library and the request byte; one the library does not hold throws.</param>
     private static AudioSoundEffectMetadata EffectOf(ExtractedAudioAssetCatalog catalog, SoundEffectKey key) =>
         catalog.SoundLibraries
             .Single(library => library.Library == SoundLibraryNumbers.Number(key.Library))
             .Effects.Single(candidate => candidate.Command == key.Command);
 
     /// <summary>Whether <paramref name="effect"/> never ends: one of its channels' programs repeats forever.</summary>
+    /// <param name="scans">Each channel program's scan, by the program's identity.</param>
+    /// <param name="effect">The effect, whose channels name their programs.</param>
     private static bool Loops(Dictionary<string, SoundEffectProgramScan> scans, AudioSoundEffectMetadata effect) =>
         effect.ChannelPrograms.Any(program => scans[program].RepeatsForever);
 
     /// <summary>A render of one channel of a never-ending effect: its voice, what it read of the state its loads left, and the layer.</summary>
+    /// <param name="Voice">The S-DSP voice the channel plays on, as its bit among the eight.</param>
+    /// <param name="Footprint">What the render read; a set that holds it all plays the channel the same.</param>
+    /// <param name="Layer">The channel's clip and where it loops.</param>
     private sealed partial record LayerRender(int Voice, RenderFootprint Footprint, LoopingSoundEffectLayer Layer);
 
     /// <summary>A render of a one-shot effect: what it read of the state its loads left, and the effect as rendered.</summary>
+    /// <param name="Footprint">What the render read; a set that holds it all plays the effect the same.</param>
+    /// <param name="Shape">The effect's clip, none where it is silent, and how long it occupies its library.</param>
     private sealed partial record OneShotRender(RenderFootprint Footprint, OneShotSoundEffect Shape);
 
     /// <summary>Renders one channel of a never-ending effect, <paramref name="loop"/>, with <paramref name="context"/>'s bank loaded after the shared sounds, or with them alone.</summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="keep">Takes the layer's clip, with its path, where no other is the same.</param>
+    /// <param name="files">The clips kept so far by any thread, by path.</param>
+    /// <param name="key">The library and request number of the never-ending effect.</param>
+    /// <param name="context">The bank loaded over the shared sounds, or null for them alone.</param>
+    /// <param name="loop">The channel: its voice, and where its state first repeats, found with the same bank loaded.</param>
+    /// <param name="rate">The rate the clip is rendered at.</param>
     private static LayerRender RenderLayer(
         ExtractedAudioAssetCatalog catalog,
         Action<string, short[]> keep,
@@ -345,6 +405,12 @@ internal static partial class AudioClipExporter
     }
 
     /// <summary>Renders a one-shot effect with <paramref name="context"/>'s bank loaded after the shared sounds, or with them alone.</summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="keep">Takes the clip, with its path, where no other is the same; not called for a silent effect.</param>
+    /// <param name="files">The clips kept so far by any thread, by path.</param>
+    /// <param name="key">The library and request number the one-shot effect is started by.</param>
+    /// <param name="context">The bank loaded over the shared sounds, or null for them alone.</param>
+    /// <param name="rate">The rate the clip is rendered at.</param>
     private static OneShotRender RenderOneShot(
         ExtractedAudioAssetCatalog catalog,
         Action<string, short[]> keep,
@@ -366,6 +432,14 @@ internal static partial class AudioClipExporter
     /// and rendered again with the set's bank loaded where no render's footprint holds. A channel the sets play alike is
     /// rendered once however many sets there are.
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="keep">Takes each distinct clip, with its path.</param>
+    /// <param name="files">The clips kept so far by any thread, by path.</param>
+    /// <param name="effect">The effect's routing, for how many channels it allocates.</param>
+    /// <param name="key">The effect's library and request number, which its channels are rendered by and errors name.</param>
+    /// <param name="home">The effect's channels as rendered in its own context, the first renders to be used again.</param>
+    /// <param name="rate">The rate the clips are rendered at.</param>
+    /// <returns>A function that keeps every render it makes, to be called for one set after another on one thread.</returns>
     private static Func<AudioBank, ManagedSpcPlayer, SoundEffectShape> LayersInSet(
         ExtractedAudioAssetCatalog catalog,
         Action<string, short[]> keep,
@@ -407,6 +481,13 @@ internal static partial class AudioClipExporter
     /// earlier render played it, where the set holds all that render read (<see cref="RenderFootprint"/>), and rendered
     /// again with the set's bank loaded where no render's footprint holds.
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="keep">Takes each distinct clip, with its path.</param>
+    /// <param name="files">The clips kept so far by any thread, by path.</param>
+    /// <param name="key">The effect's library and request number, which a set that plays it differently renders it by.</param>
+    /// <param name="home">The effect as rendered in its own context, the first render to be used again.</param>
+    /// <param name="rate">The rate the clips are rendered at.</param>
+    /// <returns>A function that keeps every render it makes, to be called for one set after another on one thread.</returns>
     private static Func<AudioBank, ManagedSpcPlayer, SoundEffectShape> OneShotInSet(
         ExtractedAudioAssetCatalog catalog,
         Action<string, short[]> keep,
@@ -437,6 +518,13 @@ internal static partial class AudioClipExporter
     /// plays it; a set whose shape differs keeps it. The sets are taken in order, so a set reuses what an earlier one
     /// rendered wherever it plays the same.
     /// </summary>
+    /// <param name="catalog">The decoded audio, whose banks hold their instruments and samples.</param>
+    /// <param name="scans">Each channel program's scan, by the program's identity.</param>
+    /// <param name="effect">The effect, whose channels name their programs.</param>
+    /// <param name="context">The bank the effect's own render was made in, or null for the shared sounds alone.</param>
+    /// <param name="shape">How the effect plays in its own context, which a set is compared with.</param>
+    /// <param name="inSet">Gives how the effect plays with a bank loaded, from the bank and the driver as its loads leave it.</param>
+    /// <returns>One for each data set that plays it otherwise; empty where all play it alike.</returns>
     private static List<SoundEffectSetShape> DataSetShapes(
         ExtractedAudioAssetCatalog catalog,
         Dictionary<string, SoundEffectProgramScan> scans,
@@ -468,6 +556,10 @@ internal static partial class AudioClipExporter
     /// or on a sample it does not load is one the game never plays the effect in: the credits' and the last Metroid's sets,
     /// which load no enemy's sounds' instruments, and no sound of theirs reaches them. The effect keeps its own clip there.
     /// </summary>
+    /// <param name="catalog">The decoded audio, whose banks hold their instruments and samples.</param>
+    /// <param name="scans">Each channel program's scan, by the program's identity.</param>
+    /// <param name="effect">The effect, whose channels name their programs.</param>
+    /// <param name="bank">The music bank loaded over the shared sounds.</param>
     private static bool PlaysAll(ExtractedAudioAssetCatalog catalog, Dictionary<string, SoundEffectProgramScan> scans,
         AudioSoundEffectMetadata effect, AudioBank bank) =>
         UnplayableInstruments(catalog, scans, effect, bank).Length == 0;
@@ -476,6 +568,10 @@ internal static partial class AudioClipExporter
     /// Whether <paramref name="bank"/> holds a different instrument record than <paramref name="home"/> for any of
     /// <paramref name="records"/>, or a different sample for one: either changes how the effect sounds.
     /// </summary>
+    /// <param name="catalog">The decoded audio, whose banks hold their instruments and samples.</param>
+    /// <param name="records">The instrument table's records the effect keys, by index; one past a bank's table counts as none.</param>
+    /// <param name="home">The bank the effect's own render was made in.</param>
+    /// <param name="bank">The bank compared with it.</param>
     private static bool InstrumentsDiffer(ExtractedAudioAssetCatalog catalog, IReadOnlyList<int> records, AudioBank home, AudioBank bank)
     {
         IReadOnlyList<AudioInstrumentMetadata> homeTable = catalog.GetInstrumentBank(home), table = catalog.GetInstrumentBank(bank);
@@ -497,10 +593,14 @@ internal static partial class AudioClipExporter
     }
 
     /// <summary>Whether two samples play the same: both absent, or the same rate, loop and PCM.</summary>
+    /// <param name="a">One bank's sample, or null where it loads none for the source.</param>
+    /// <param name="b">The other bank's, or null likewise.</param>
     private static bool SameSample(ManagedPcmSample? a, ManagedPcmSample? b) =>
         a is null || b is null ? a is null && b is null : a.PlaysAs(b);
 
     /// <summary>Whether two shapes play the same clips the same way.</summary>
+    /// <param name="a">How one set plays the effect.</param>
+    /// <param name="b">How another does; a one-shot and a looping shape are never the same.</param>
     private static bool SameShape(SoundEffectShape a, SoundEffectShape b) => (a, b) switch
     {
         (OneShotSoundEffect one, OneShotSoundEffect other) => one == other,
@@ -513,6 +613,10 @@ internal static partial class AudioClipExporter
     /// configuration from each possible priority and low-health mode shows whether it sets them or
     /// keeps them, and the rejection rule shows which states it ignores.
     /// </summary>
+    /// <param name="soundLibrary">The library the effect belongs to.</param>
+    /// <param name="command">The effect's request byte, which the library's rejection rule is asked with.</param>
+    /// <param name="policyKey">The written key of the effect's voice-allocation policy in that library.</param>
+    /// <exception cref="InvalidDataException">The configuration sets a priority or mode the clips have no name for.</exception>
     internal static SoundEffectClipPolicy Policy(SoundEffectLibrary soundLibrary, int command, string policyKey)
     {
         ManagedSpcSoundLibrary Configure(int priority, SoundLibraryMode mode)
@@ -549,6 +653,10 @@ internal static partial class AudioClipExporter
     /// Keeps <paramref name="pcm"/> once, named by its samples' SHA-256 so identical PCM shares one clip, and returns its
     /// index record.
     /// </summary>
+    /// <param name="keep">Takes the clip, with its path, the first time it is met.</param>
+    /// <param name="directory">The clip's directory beneath the audio root.</param>
+    /// <param name="files">The clips kept so far by any thread, by path, which a new one is added to.</param>
+    /// <param name="pcm">The clip's interleaved stereo samples.</param>
     private static AudioClipFile Write(Action<string, short[]> keep, string directory, ConcurrentDictionary<string, Lazy<AudioClipFile>> files, short[] pcm)
     {
         string pcmHash = Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(pcm.AsSpan())));

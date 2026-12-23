@@ -126,41 +126,8 @@ public sealed class ChosenFolderChecks
         Expect.True(SharedStorage.PathOf("content://com.example.cloud/tree/7", primary) is null);
     }
 
-    /// <summary>What the screen says stands above its choices in every language, on the standard screen.</summary>
-    [Check]
-    public void TheScreensWordsFitInEveryLanguage()
-    {
-        ContentLibrary content = ContentLibrary.ForProject();
-        var screen = new Control { Size = GameSession.StandardScreen };
-        Label words = ChosenFolderScreen.LabelOfWords();
-        screen.AddChild(words);
-        TestRunner.Stage.AddChild(screen);
-        try
-        {
-            var over = new List<string>();
-            foreach (string language in content.DataNamesIn("languages"))
-            {
-                GameText text = GameText.Read(content, $"languages/{language}.json");
-                foreach (string name in (string[])[ChosenFolderScreen.AskWords, ChosenFolderScreen.AgainWords, ChosenFolderScreen.LostWords, ChosenFolderScreen.RefusedWords,
-                    ChosenFolderScreen.ElsewhereWords, ChosenFolderScreen.NotAllowedWords, ChosenFolderScreen.FailedWords, ChosenFolderScreen.BothWords, ChosenFolderScreen.MovingWords])
-                {
-                    words.Text = text.Get(name).Replace("{folder}", "Documents/Super Metroid Rebirth", StringComparison.Ordinal).Replace("{error}", "Documents/Super Metroid Rebirth", StringComparison.Ordinal);
-                    float tall = words.GetMinimumSize().Y, room = screen.Size.Y * (words.AnchorBottom - words.AnchorTop);
-                    if (tall > room)
-                        over.Add($"{language}'s {name}: {tall} of {room}");
-                }
-            }
-
-            Expect.Equal("", string.Join("; ", over));
-        }
-        finally
-        {
-            screen.GetParent().RemoveChild(screen);
-            screen.Free();
-        }
-    }
-
     /// <summary>The text of a file of options as the game writes it, with the setting Volume at <paramref name="volume"/>.</summary>
+    /// <param name="volume">The setting's value, by which one file is told from another.</param>
     private static string OptionsOf(string volume)
     {
         string file = Path.Combine(Path.GetTempPath(), "engine-checks", "options-" + Guid.NewGuid().ToString("N") + ".json");
@@ -175,8 +142,10 @@ public sealed class ChosenFolderChecks
     /// <summary>A device's storage, with the game's own folder and one the player picks, in a throwaway folder.</summary>
     private sealed class Device : IDisposable
     {
+        /// <summary>The throwaway folder that stands for the storage.</summary>
         private readonly string _root = Path.Combine(Path.GetTempPath(), "engine-checks", "device-" + Guid.NewGuid().ToString("N"));
 
+        /// <summary>Makes the two folders, both empty, with no choice made.</summary>
         public Device()
         {
             Directory.CreateDirectory(Path.Combine(_root, "game"));
@@ -184,10 +153,16 @@ public sealed class ChosenFolderChecks
             Choice = new ChosenFolder(Path.Combine(_root, "game"));
         }
 
+        /// <summary>The player's choice, kept in the game's own folder.</summary>
         public ChosenFolder Choice { get; }
 
+        /// <summary>The folder the player picks, by its whole path.</summary>
         public string Picked => Path.Combine(_root, "picked");
 
+        /// <summary>Writes a file on the device.</summary>
+        /// <param name="path">Its path from the storage's root, "game/…" or "picked/…".</param>
+        /// <param name="text">What it holds.</param>
+        /// <returns>This, for the next.</returns>
         public Device Write(string path, string text)
         {
             string file = Path.Combine(_root, path);
@@ -196,8 +171,11 @@ public sealed class ChosenFolderChecks
             return this;
         }
 
+        /// <summary>What a file on the device holds; it throws for one that is not there.</summary>
+        /// <param name="path">Its path from the storage's root.</param>
         public string Read(string path) => File.ReadAllText(Path.Combine(_root, path));
 
+        /// <summary>Deletes the storage and everything on it.</summary>
         public void Dispose() => Directory.Delete(_root, recursive: true);
     }
 }

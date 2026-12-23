@@ -14,14 +14,16 @@ namespace Game;
 /// after it is decided, as the line ends; she does not move meanwhile. Dropped, she is crouched aiming diagonally
 /// down, as the wall's pose is.
 /// </summary>
-public sealed class GrappleWallGrabState : PlayerState, ISamusLook
+public sealed class GrappleWallGrabState : PlayerState, IPlayerLook
 {
+    /// <summary>Where in the room her middle is put, against the wall.</summary>
     private readonly PixelPosition _at;
 
     /// <summary>The updates left of the window after she let go; below nothing while she still holds on.</summary>
     private int _window = -1;
 
     /// <summary>Against the wall at <paramref name="at"/>.</summary>
+    /// <param name="at">Where in the room her middle is put, as the stop the swing came to gives it.</param>
     public GrappleWallGrabState(PixelPosition at) => _at = at;
 
     /// <inheritdoc/>
@@ -40,6 +42,7 @@ public sealed class GrappleWallGrabState : PlayerState, ISamusLook
     /// The crouch's body, as compact as the wall's pose, taken with no feeling for room and hers at once, as the
     /// cartridge sets that pose and its size outright as the swing stops: she is then put against the wall.
     /// </summary>
+    /// <param name="owner">Samus, whose crouched form is asked for.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(owner.FormOr(Player.Crouching), Unfitted: true, AtOnce: true);
 
     /// <inheritdoc/>
@@ -121,5 +124,6 @@ public sealed class GrappleWallGrabState : PlayerState, ISamusLook
         WallJump,
     }
 
+    /// <summary>What was decided on the update before, to be done on the next.</summary>
     private Ending _ending;
 }

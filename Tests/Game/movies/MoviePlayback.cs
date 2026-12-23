@@ -24,16 +24,26 @@ namespace Game.Tests.Movies;
 /// </remarks>
 public sealed class MoviePlayback : IDisposable
 {
+    /// <summary>The node each game begun is put under.</summary>
     private readonly Node _host;
+    /// <summary>Makes what plays the sounds of a game, once for each game begun.</summary>
     private readonly Func<GameSession, AudioDirector> _directorOf;
+    /// <summary>Told of each game once it has been begun and has its sounds.</summary>
     private readonly Action<GameLoop> _begun;
+    /// <summary>The movie's own file: its starting memory, and its buttons frame by frame for a message box.</summary>
     private readonly MovieFile _file;
+    /// <summary>The game as a movie's host begins it, always a <see cref="MovieGame"/>.</summary>
     private readonly GameDefinition _definition;
+    /// <summary>The folder made for this play's saves and options, deleted as it is closed.</summary>
     private readonly string _saves;
+    /// <summary>The settings of the display each game is begun with.</summary>
     private readonly Game.Tools.RecordedLook _look;
 
+    /// <summary>The game being played; null between the end of one and the beginning of the next.</summary>
     private GameLoop? _loop;
+    /// <summary>What plays that game's sounds, given its turn after each update; null with no game.</summary>
     private AudioDirector? _director;
+    /// <summary>The controller that game is played with, given the movie's buttons; null with no game.</summary>
     private MovieController? _controller;
 
     /// <summary>The states of the cartridge's sound handler in the record of the update last played; null when that update had none.</summary>
@@ -41,6 +51,7 @@ public sealed class MoviePlayback : IDisposable
 
     /// <summary>The special settings and the controls the cartridge has with each file, by its slot; and the slot of the file being played.</summary>
     private readonly Dictionary<int, (CartridgeFileSettings Settings, Dictionary<string, string> Controls)> _ofFile = [];
+    /// <summary>The slot of the file being played; null before one is taken and after a reset.</summary>
     private int? _playing;
 
     /// <summary>
@@ -49,6 +60,12 @@ public sealed class MoviePlayback : IDisposable
     /// and <paramref name="begun"/> is told of each game begun, the first and any begun again by a reset; each is drawn
     /// in <paramref name="look"/>.
     /// </summary>
+    /// <param name="host">A node in the tree, which the game is put under and taken from.</param>
+    /// <param name="folder">The trace's folder, whole or from the folder the program runs in.</param>
+    /// <param name="folders">Where the movie's file is read from and the saves are kept.</param>
+    /// <param name="directorOf">Makes the player of a game's sounds, given the game.</param>
+    /// <param name="begun">Told of each game begun, to fit it to a window or do nothing.</param>
+    /// <param name="look">Which of the game's lights and 3D effects it is drawn with.</param>
     public MoviePlayback(Node host, string folder, MovieFolders folders, Func<GameSession, AudioDirector> directorOf, Action<GameLoop> begun, Game.Tools.RecordedLook look)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -170,7 +187,6 @@ public sealed class MoviePlayback : IDisposable
         // The options as the game's own start makes them: the game's standard buttons, and its actions on its controls.
         Options options = Options.Load(Path.Combine(_saves, "options.json"), _definition.StandardBindings);
         _look.Apply(_definition.ConfigurationOf(options));
-        options.AddMissingControls(_definition.StandardControls);
         _controller = new MovieController();
         _loop = new GameLoop { Name = "MovieLoop" };
         _loop.Start(_definition, _controller, Engine.Content.ContentLibrary.ForProject(), Engine.Content.InstalledMods.None, new SaveFile(_saves, _definition.SaveSlots), options);
@@ -193,6 +209,7 @@ public sealed class MoviePlayback : IDisposable
     }
 
     /// <summary>Plays one update of the game with <paramref name="input"/>, and gives the sounds' host its turn after it.</summary>
+    /// <param name="input">What is held and newly pressed in the update, as the game's actions.</param>
     private void Step(GameInput input)
     {
         Session.Step(input);
@@ -204,6 +221,7 @@ public sealed class MoviePlayback : IDisposable
     /// with each (the game keeps one set, #4647): a saved game's, or a new one's, the special settings off, in English, with
     /// the standard controls. What the movie then changes in the options it changes from there.
     /// </summary>
+    /// <param name="slot">The slot of the file taken, counted from one.</param>
     private void TakeFile(int slot)
     {
         Options options = Session.Options;
@@ -211,7 +229,7 @@ public sealed class MoviePlayback : IDisposable
         _playing = slot;
         if (!Session.Saves.Has(slot))
         {
-            _ofFile[slot] = (new CartridgeFileSettings(Settings.TextSettings.DefaultLanguage, Moonwalk: false, IconCancel: false), new Dictionary<string, string>(_definition.StandardControls));
+            _ofFile[slot] = (new CartridgeFileSettings(Settings.TextSettings.DefaultLanguage, Moonwalk: false, IconCancel: false), new Dictionary<string, string>(Data.Actions.StandardControls));
         }
 
         if (!_ofFile.TryGetValue(slot, out (CartridgeFileSettings Settings, Dictionary<string, string> Controls) file))
@@ -233,6 +251,9 @@ public sealed class MoviePlayback : IDisposable
         _playing = null;
     }
 
+    /// <summary>What the movie's buttons do in an update, by the controls the game has at that moment.</summary>
+    /// <param name="held">The buttons held, by their bits in the cartridge's controller word.</param>
+    /// <param name="pressed">Those of them newly pressed, by the same bits.</param>
     private GameInput InputOf(int held, int pressed) =>
         Session.Schemes.IntentsOf((_controller ?? throw new InvalidOperationException("The game has not been begun.")).SampleOf(held, pressed, Session.Schemes));
 
@@ -241,6 +262,7 @@ public sealed class MoviePlayback : IDisposable
     /// cartridge's sound handler as it began and as it ended, where the update and the one before it have records and
     /// the trace's layout keeps them.
     /// </summary>
+    /// <param name="update">The movie's update about to be played.</param>
     private void ExpectSounds(MovieUpdate update)
     {
         CapturedSoundProgram program = ((MovieGame)_definition).Program ?? throw new InvalidOperationException("The game has not been begun.");
@@ -260,6 +282,10 @@ public sealed class MoviePlayback : IDisposable
     /// buttons on each, a step of the enumeration before each, and adds to <paramref name="differences"/> how the game's
     /// box differed from the cartridge's.
     /// </summary>
+    /// <param name="update">The movie's update, of which the game has just played its one update.</param>
+    /// <param name="next">The update after it; null for the movie's last.</param>
+    /// <param name="boxContinues">Whether the game had a box open already as the update began.</param>
+    /// <param name="differences">The differences of the update so far, added to as the steps are taken.</param>
     private IEnumerable<MovieStep> PlayMessageBox(MovieUpdate update, MovieUpdate? next, bool boxContinues, List<string> differences)
     {
         if (Session.Mode is not MessageBoxMode)
@@ -318,4 +344,8 @@ public sealed class MoviePlayback : IDisposable
 /// <paramref name="Last"/>, and, where it ends one, the <paramref name="Differences"/> of the game from the cartridge
 /// after it.
 /// </summary>
+/// <param name="Update">The movie's update that the game's was part of; several of the game's share one inside a message box.</param>
+/// <param name="Ends">Whether the movie's update is over, and so has been compared where it has a record.</param>
+/// <param name="Last">Whether there is no update of the movie after it; false on every step that does not end one.</param>
+/// <param name="Differences">Each difference in a line, with both values; empty where they agree, and on a step that does not end an update.</param>
 public sealed record MovieStep(MovieUpdate Update, bool Ends, bool Last, IReadOnlyList<string> Differences);

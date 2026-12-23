@@ -37,5 +37,7 @@ internal static partial class SamusDeathAnimations
         });
 
     /// <summary>Shows explosion picture <paramref name="frame"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="frame">How far the suit's explosion has gone.</param>
+    /// <param name="updates">The updates before the next picture shows.</param>
     private static AnimationBeat<E, NoAnimationCue> Picture(E frame, int updates) => new AnimationBeat<E, NoAnimationCue>.Frame(frame, updates);
 }

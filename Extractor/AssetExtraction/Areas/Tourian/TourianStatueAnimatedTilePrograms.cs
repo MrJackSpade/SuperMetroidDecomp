@@ -24,9 +24,11 @@ internal static partial class TourianStatueAnimatedTilePrograms
     }
 
     /// <summary>The animated-tile object whose header copies <paramref name="statue"/>'s pictures.</summary>
+    /// <param name="statue">One of the four bosses' statues.</param>
     /// <exception cref="InvalidDataException"><paramref name="statue"/> is not one statue.</exception>
     internal static BlockAnimation ObjectOf(TourianStatue statue) => RoomFxBlockAnimationPictures.TourianStatueWindow(statue).Object;
 
     /// <summary>The animation of <paramref name="statue"/>.</summary>
+    /// <param name="statue">The statue; one with no animation defined throws.</param>
     private static TourianStatueAnimationDefinition Require(TourianStatue statue) => TourianStatueAnimationDefinitions.Statues[statue];
 }

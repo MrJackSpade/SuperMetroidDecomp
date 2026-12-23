@@ -39,9 +39,11 @@ internal static partial class FakeKraidAnimations
             [Segments.Whole(segment), Segments.Whole(P.ChooseAction)], AnimationEnd.Holds));
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A step forwards, a step backwards or a spit, facing one way; the choice of the next has none.</param>
     internal static Animation<FakeKraidSegment> StartingWith(FakeKraidSegment segment) => StartingAt[segment];
 
     /// <summary>His step forwards over a facing's poses (#2557): feet together, the front foot lifting and forward, then planted, moving as it plants.</summary>
+    /// <param name="poses">One facing's pictures, of which the four of his step are used.</param>
     private static AnimationBeat<EnemyFrameId, FakeKraidCue>[] StepForwards(FakeKraidPoses poses) =>
     [
         Show(poses.SteppingFeetTogether, 16),
@@ -52,6 +54,7 @@ internal static partial class FakeKraidAnimations
     ];
 
     /// <summary>His step backwards over a facing's poses (#2557): feet together, moving, then planted and the front foot forward and lifting.</summary>
+    /// <param name="poses">One facing's pictures, of which the four of his step are used, the last three the other way round.</param>
     private static AnimationBeat<EnemyFrameId, FakeKraidCue>[] StepBackwards(FakeKraidPoses poses) =>
     [
         Show(poses.SteppingFeetTogether, 16),
@@ -62,6 +65,7 @@ internal static partial class FakeKraidAnimations
     ];
 
     /// <summary>His spit over a facing's poses (#2557): his mouth closed, his cry, opening, spitting the way he faces, wide and closing.</summary>
+    /// <param name="poses">One facing's pictures, of which the mouth's three are used, and the way the spit flies.</param>
     private static AnimationBeat<EnemyFrameId, FakeKraidCue>[] FireSpit(FakeKraidPoses poses) =>
     [
         Show(poses.MouthClosed, 16),
@@ -73,8 +77,11 @@ internal static partial class FakeKraidAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">His picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, FakeKraidCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, FakeKraidCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What he does as the beat passes: move, cry, spit or choose his next action.</param>
     private static AnimationBeat<EnemyFrameId, FakeKraidCue> Cue(FakeKraidCue cue) => new AnimationBeat<EnemyFrameId, FakeKraidCue>.Event(cue);
 }

@@ -25,15 +25,16 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/crateria/final_missile_in_lower_crateria.json",
-   "lit_through": ["tiles/lower_crateria/100_h.png", "tiles/lower_crateria/101_h.png", "tiles/lower_crateria/102_h.png", "tiles/lower_crateria/69_h.png", "tiles/lower_crateria/70_h.png", "tiles/lower_crateria/71_h.png", "tiles/lower_crateria/72_h.png", "tiles/lower_crateria/73_h.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToFinalMissileBombway": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/final_missile_bombway.room",
-   "leads_to_exit": "ToFinalMissile",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToFinalMissileBombway"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo_mirrored.json",
+   "at": [80, 112]
   },
   "MorphBallEye": {
    "definition": "objects/morph_ball_eye.json",
@@ -49,10 +50,18 @@
    },
    "turns_with_enemies": true
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToFinalMissileBombway"
+  "DoorToFinalMissileBombway": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToFinalMissileBombway",
+   "leads_to_room": "rooms/crateria/final_missile_bombway.room",
+   "leads_to_exit": "ToFinalMissile",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

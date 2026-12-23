@@ -1,0 +1,3 @@
+// A spark of a burst of energy, in the colours of its beam, which its throw gives: white, then its colour, and its colour
+// darkened, a step every three updates, falling as it flies. It gives its own light, and is gone where it meets the ground.
+{ "palette": [[1.0, 1.0, 1.0, 1.0], [0.501961, 0.501961, 0.501961, 1.0], [0.352941, 0.352941, 0.352941, 1.0], [0.227451, 0.227451, 0.227451, 1.0]], "cooling": 14, "step": 3, "size": 1, "depth": "blasts", "gravity": 0.16, "lit": false, "strike": "gone" }

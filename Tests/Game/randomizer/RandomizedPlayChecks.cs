@@ -55,7 +55,7 @@ public sealed class RandomizedPlayChecks
             new(Rebirth.Scripting.ModValue.Of("difficulty"), Rebirth.Scripting.ModValue.Of("easy")),
             new(Rebirth.Scripting.ModValue.Of("seed"), Rebirth.Scripting.ModValue.Of(5.0)),
         ]);
-        Menus.ModeJob job = RandomizerMod.Generating(chosen);
+        Engine.Mods.ModeJob job = RandomizerMod.Generating(chosen);
         job.Stop();
         while (!job.IsOver)
             System.Threading.Thread.Sleep(1);
@@ -231,18 +231,17 @@ public sealed class RandomizedPlayChecks
         var unseen = new SortedSet<string>(StringComparer.Ordinal);
         foreach (AuthoredDoor door in WorldIndex.Of(ProjectDefinition.Loaded, content).Exits.OfType<AuthoredDoor>())
         {
-            if (door.Caps.FirstOrDefault(file => file.StartsWith("objects/door_cap_", StringComparison.Ordinal)) is not { } cap)
+            if (!door.Caps.Any(file => file.StartsWith("objects/door_cap_", StringComparison.Ordinal)))
                 continue;
-            string way = cap[(cap.LastIndexOf('_') + 1)..^".json".Length];
             Room room = ProjectDefinition.Loaded.CreateRoom(door.Ref.Room, content);
             string[] layouts = [.. room.Versions.Select(version => version.LayoutFile).Append(room.GetChildren().OfType<Terrain>().Single().LayoutFile).Where(file => file.Length > 0).Distinct()];
             room.Free();
             foreach (string layout in layouts)
             {
                 string graphics = content.Data<Rebirth.Values.TerrainLayoutData>(layout).Graphics ?? "";
-                foreach (string look in new[] { $"{way}_closed", $"red_{way}_closed", $"green_{way}_closed", $"yellow_{way}_closed" })
+                foreach ((string cap, string look) in new[] { ("blue_cap", "closed"), ("red_cap", "red_closed"), ("green_cap", "green_closed"), ("yellow_cap", "yellow_closed") })
                 {
-                    using Image picture = content.DrawnWith(graphics).LoadTexture($"objects/door_cap/{ContentLibrary.GraphicsPlaceholder}/{look}.png").GetImage();
+                    using Image picture = content.DrawnWith(graphics).LoadTexture($"objects/door_cap/{ContentLibrary.ColouringOpening}{cap}}}/{look}.png").GetImage();
                     if (!picture.GetUsedRect().HasArea())
                         unseen.Add($"{graphics} {look}");
                 }
@@ -270,7 +269,7 @@ public sealed class RandomizedPlayChecks
             Expect.Equal(string.Join(",", Data.Areas.All.Where(area => area != Data.Areas.Ceres).Order(StringComparer.Ordinal)), string.Join(",", joined.Keys.Order(StringComparer.Ordinal)), $"on map {at} every area of Zebes is joined");
             foreach (string look in new[] { "areas", "hud/areas" })
             {
-                Area whole = Area.Joined(Data.Areas.Crateria, joined.Select(each => (Maps.AreaMaps.Of(play.Session, layout, look, each.Key), each.Value)));
+                Area whole = Area.Joined(Data.Areas.Crateria, joined.Select(each => (AreaMaps.Of(play.Session, layout, look, each.Key), each.Value)));
                 Expect.True(whole.Cells.All(cell => cell.Place.X >= 0 && cell.Place.Y >= 0), $"on map {at} the {look} whole map begins at its corner");
             }
         }
@@ -319,6 +318,7 @@ public sealed class RandomizedPlayChecks
     }
 
     /// <summary>Every item in <paramref name="node"/>, however deep.</summary>
+    /// <param name="node">A room, or anything within one; an item is not looked inside.</param>
     private static IEnumerable<Item> ItemsIn(Node node) =>
         node.GetChildren().SelectMany(child => child is Item item ? [item] : ItemsIn(child));
 
@@ -335,14 +335,14 @@ public sealed class RandomizedPlayChecks
         foreach (string look in new[] { "areas", "hud/areas", "menus/save_map/areas" })
         {
             foreach (string area in index.Rooms.Select(room => layout.PlaceOf(room).Area).Where(area => area.Length > 0).Distinct())
-                _ = Maps.AreaMaps.Of(play.Session, layout, look, area);
+                _ = AreaMaps.Of(play.Session, layout, look, area);
         }
 
         string moved = index.Rooms.Order(StringComparer.Ordinal)
             .First(room => index.ShapeOf(room).Count > 0 && layout.PlaceOf(room).Area != index.PlaceOf(room).Area);
         RoomPlace authored = index.PlaceOf(moved), placed = layout.PlaceOf(moved);
         Area own = Area.Read(play.Session.Content, $"areas/{authored.Area}.json");
-        Area drawn = Maps.AreaMaps.Of(play.Session, layout, "areas", placed.Area);
+        Area drawn = AreaMaps.Of(play.Session, layout, "areas", placed.Area);
         foreach (Vector2I cell in index.ShapeOf(moved, layout.Shapes).Where(cell => own.CellAt(authored.MapCell.X + cell.X, authored.MapCell.Y + cell.Y) is not null))
         {
             AreaCell from = own.CellAt(authored.MapCell.X + cell.X, authored.MapCell.Y + cell.Y)!;

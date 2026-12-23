@@ -7,6 +7,7 @@ namespace SuperMetroid.AssetExtraction.Video;
 /// background and OBJ banks and their 16-colour rows. Domain code reaches its own named ranges
 /// through its catalog's view instead.
 /// </summary>
+/// <param name="cgram">The 256 colours the views read and write through to.</param>
 public readonly partial struct CgramPalettes(IPaletteColors cgram)
 {
     /// <summary>Colours in a complete CGRAM image.</summary>
@@ -25,9 +26,11 @@ public readonly partial struct CgramPalettes(IPaletteColors cgram)
     public ReadOnlySpan<RgbColor> Image => All.Colors;
 
     /// <summary>Background palette row <paramref name="row"/> (0-7).</summary>
+    /// <param name="row">The palette number a tilemap word names; one past 7 throws.</param>
     public CgramPalette BackgroundRow(int row) => Background.Slice(RowStart(row), PpuMemoryLayout.ColorsPerRow);
 
     /// <summary>Converts a bank-local row from zero through seven into its first color index.</summary>
+    /// <param name="row">One of the eight rows of a background or sprite bank; any other throws.</param>
     private static int RowStart(int row) => (uint)row < PpuMemoryLayout.PaletteRowCount
         ? row * PpuMemoryLayout.ColorsPerRow
         : throw new ArgumentOutOfRangeException(nameof(row), row, "A palette bank has eight rows.");

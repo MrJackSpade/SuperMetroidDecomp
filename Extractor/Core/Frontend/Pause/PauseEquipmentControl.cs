@@ -9,6 +9,8 @@ namespace SuperMetroid.Core.Frontend.Pause;
 public abstract partial class PauseEquipmentControl
 {
     /// <summary>Names a control of <paramref name="category"/> whose selector stands at the extracted anchor <paramref name="anchor"/>.</summary>
+    /// <param name="category">The column the control stands in.</param>
+    /// <param name="anchor">The name the extracted selector document gives the control's place.</param>
     private protected PauseEquipmentControl(PauseEquipmentCategory category, string anchor)
     {
         Category = category;

@@ -21,6 +21,7 @@ internal static partial class GameplayBasePaletteDecoder
     private const int FirstSpriteColour = CgramPalettes.ColorCount / 2;
 
     /// <summary>The starting 256 colours and the 16 common-sprite colours of <paramref name="bus"/>.</summary>
+    /// <param name="bus">The cartridge both palettes are read from.</param>
     /// <exception cref="InvalidDataException">A colour exceeds RGB5.</exception>
     internal static GameplayBasePalette Decode(ISnesAddressSpace bus)
     {
@@ -35,6 +36,7 @@ internal static partial class GameplayBasePaletteDecoder
     /// The eight sprite palette rows as a room load leaves them: the initial image's upper half, with the common sprite
     /// colours in the first row. The enemy-projectile row a room load copies is the initial image's own.
     /// </summary>
+    /// <param name="bus">The cartridge the initial and the common sprite colours are read from.</param>
     internal static RgbColor[] RoomLoadSpriteColours(ISnesAddressSpace bus)
     {
         RgbColor[] initial = Compile(ReadColors(bus, GameplayBasePaletteSourceDefinitions.InitialPalette, CgramPalettes.ColorCount), "initial");
@@ -46,6 +48,8 @@ internal static partial class GameplayBasePaletteDecoder
     }
 
     /// <summary>Checks each colour's channels are within RGB5 before converting it to RGB.</summary>
+    /// <param name="source">The colours, each channel 0 through 31.</param>
+    /// <param name="name">What the palette is called in the error of a channel out of range.</param>
     private static RgbColor[] Compile(PaletteRgb5[] source, string name)
     {
         var result = new RgbColor[source.Length];
@@ -60,6 +64,12 @@ internal static partial class GameplayBasePaletteDecoder
     }
 
     /// <summary>Reads <paramref name="count"/> colours from the cartridge at <paramref name="address"/>.</summary>
+    /// <param name="bus">The cartridge the colour words lie in, uncompressed.</param>
+    /// <param name="address">
+    /// The SNES address of the first colour. Each is a little-endian word of five bits a channel, red lowest, whose top bit
+    /// is ignored.
+    /// </param>
+    /// <param name="count">How many colours follow one another there, two bytes each.</param>
     private static PaletteRgb5[] ReadColors(ISnesAddressSpace bus, int address, int count)
     {
         var colors = new PaletteRgb5[count];

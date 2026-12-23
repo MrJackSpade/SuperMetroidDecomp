@@ -11,6 +11,7 @@ namespace SuperMetroid.AssetExtraction.Frontend;
 internal static partial class MenuAnimationTimings
 {
     /// <summary>The ticks the menu missile holds each frame: the one value every frame's timer reload holds.</summary>
+    /// <param name="bus">The cartridge, which holds a word of ticks for each frame of the roll.</param>
     /// <exception cref="InvalidDataException">The cartridge's reloads differ, which one extracted hold cannot carry.</exception>
     internal static int MissileFrameDuration(ISnesAddressSpace bus)
     {
@@ -26,6 +27,7 @@ internal static partial class MenuAnimationTimings
     }
 
     /// <summary>The ticks the file-select helmet holds each frame.</summary>
+    /// <param name="bus">The cartridge, which holds one word of ticks for all the helmet's frames.</param>
     internal static int HelmetFrameDuration(ISnesAddressSpace bus) =>
         RomDataReader.ReadWordFixedBank(bus, MenuAnimationSourceDefinitions.HelmetFrameDuration);
 }

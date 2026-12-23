@@ -57,9 +57,26 @@ internal static partial class NinjaSpacePirateAnimations
         FacedStarts(LeftSegments).Concat(FacedStarts(RightSegments)).ToDictionary();
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">One thing the ninja starts to do facing one way; the parts that only follow another start none.</param>
     internal static Animation<NinjaSpacePirateSegment> StartingWith(NinjaSpacePirateSegment segment) => StartingAt[segment];
 
     /// <summary>The segments a ninja plays facing one way.</summary>
+    /// <param name="ClawAttack">Two claws thrown, high and then low.</param>
+    /// <param name="SpinJump">One claw thrown, then a crouch into the jump.</param>
+    /// <param name="SpinJumpSpinning">The spin the jump goes on in.</param>
+    /// <param name="Active">The entry to standing ready, a cue alone.</param>
+    /// <param name="ActiveStance">The ready stance that repeats after it.</param>
+    /// <param name="Flinch">Its answer to being hurt, for 16 updates.</param>
+    /// <param name="DivekickJump">The crouch and the leap a divekick starts with.</param>
+    /// <param name="DivekickJumpFlash">The tucked leap, flashing between its own and the gold wall colours.</param>
+    /// <param name="DivekickDive">The kick held on the way down.</param>
+    /// <param name="WalkToPost">The entry to its run back to its post, a cue alone.</param>
+    /// <param name="RunningToPost">The run that repeats after it.</param>
+    /// <param name="AwaitingSamus">The entry to its wait for Samus, a cue alone.</param>
+    /// <param name="LookingAround">The looking from side to side that repeats after it.</param>
+    /// <param name="Land">Its landing, turning to face the other way.</param>
+    /// <param name="LandReady">The ready stance that repeats after it, facing the other way.</param>
+    /// <param name="Kick">The standing kick, after which it stands ready.</param>
     private sealed partial record FacedSegments(
         P ClawAttack, P SpinJump, P SpinJumpSpinning, P Active, P ActiveStance, P Flinch, P DivekickJump, P DivekickJumpFlash,
         P DivekickDive, P WalkToPost, P RunningToPost, P AwaitingSamus, P LookingAround, P Land, P LandReady, P Kick);
@@ -69,6 +86,10 @@ internal static partial class NinjaSpacePirateAnimations
     /// twice, the second throw as <paramref name="secondThrow"/> plays it, and its landing turns to face as
     /// <paramref name="opposite"/> does.
     /// </summary>
+    /// <param name="side">The pictures of the way it faces.</param>
+    /// <param name="opposite">The pictures of the other way, which its landing ends in.</param>
+    /// <param name="segments">The names the beats are listed under.</param>
+    /// <param name="secondThrow">Given the claw poses and the low throw's offset in room pixels, the throw's beats.</param>
     private static Dictionary<P, AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>[]> FacedBeats(NinjaSpacePirateSide side,
         NinjaSpacePirateSide opposite, FacedSegments segments,
         Func<NinjaSpacePirateClawPoses, Offset16<RoomPixels>, AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>[]> secondThrow) => new()
@@ -169,6 +190,7 @@ internal static partial class NinjaSpacePirateAnimations
     };
 
     /// <summary>The animations a ninja facing one way starts at its <paramref name="segments"/>.</summary>
+    /// <param name="segments">One facing's; a claw attack, a flinch and a kick all go on into its ready stance.</param>
     private static Dictionary<P, Animation<P>> FacedStarts(FacedSegments segments) => new()
     {
         [segments.ClawAttack] = Active([segments.ClawAttack], segments.Active, segments.ActiveStance),
@@ -184,6 +206,7 @@ internal static partial class NinjaSpacePirateAnimations
     };
 
     /// <summary>The ready stance <paramref name="side"/> shows, its feet close, apart, wide and apart again.</summary>
+    /// <param name="side">The facing whose three stances are shown.</param>
     private static AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>[] Ready(NinjaSpacePirateSide side) =>
         Beats.Steady(ReadyPoseUpdates, side.ReadyFeetClose, side.ReadyFeetApart, side.ReadyFeetWide, side.ReadyFeetApart);
 
@@ -191,6 +214,9 @@ internal static partial class NinjaSpacePirateAnimations
     /// Plays each of <paramref name="before"/> whole, then the active stance's entry, <paramref name="entry"/>, once and its
     /// stance <paramref name="stance"/> for good (#2414).
     /// </summary>
+    /// <param name="before">What it does first, in order; empty to stand ready at once.</param>
+    /// <param name="entry">The segment whose cue makes it active.</param>
+    /// <param name="stance">The segment that repeats.</param>
     private static Animation<P> Active(IReadOnlyList<P> before, P entry, P stance) =>
         Animation<P>.LeadingInto([.. before.Select(Segments.Whole), Segments.Whole(entry)], [Segments.Whole(stance)]);
 
@@ -198,6 +224,8 @@ internal static partial class NinjaSpacePirateAnimations
     /// A claw throw on <paramref name="poses"/> (#2451): the wind-up, the claw thrown from <paramref name="offset"/> the way the
     /// pirate faces with the attack sound, and the follow-through.
     /// </summary>
+    /// <param name="poses">One facing's throwing pictures, with the way the claw flies.</param>
+    /// <param name="offset">Where the claw appears, in room pixels from the ninja.</param>
     private static AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>[] ClawThrow(NinjaSpacePirateClawPoses poses, Offset16<RoomPixels> offset) =>
     [
         .. ClawWindUp(poses),
@@ -212,6 +240,8 @@ internal static partial class NinjaSpacePirateAnimations
     /// A claw throw as <see cref="ClawThrow"/> plays it, but with the attack sound a pose later, after the follow-through's
     /// first pose (#2451): the right-facing claw attack's second throw sounds so.
     /// </summary>
+    /// <param name="poses">One facing's throwing pictures, with the way the claw flies.</param>
+    /// <param name="offset">Where the claw appears, in room pixels from the ninja.</param>
     private static AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>[] ClawThrowSoundingLate(NinjaSpacePirateClawPoses poses, Offset16<RoomPixels> offset) =>
     [
         .. ClawWindUp(poses),
@@ -223,6 +253,7 @@ internal static partial class NinjaSpacePirateAnimations
     ];
 
     /// <summary>A claw throw's wind-up on <paramref name="poses"/>: crouching, then raising the claw overhead and swinging it forward.</summary>
+    /// <param name="poses">One facing's throwing pictures, five shown for 5 updates each and the swing for 2.</param>
     private static AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>[] ClawWindUp(NinjaSpacePirateClawPoses poses) =>
     [
         Show(poses.Crouch, 5),
@@ -234,11 +265,15 @@ internal static partial class NinjaSpacePirateAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The dive's kick; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NinjaSpacePirateCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>.HeldFrame(frame);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The ninja's pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NinjaSpacePirateCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: begin an action, throw a claw, play a sound, recolour it or signal.</param>
     private static AnimationBeat<EnemyFrameId, NinjaSpacePirateCue> Cue(NinjaSpacePirateCue cue) => new AnimationBeat<EnemyFrameId, NinjaSpacePirateCue>.Event(cue);
 }

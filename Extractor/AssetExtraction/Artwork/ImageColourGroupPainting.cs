@@ -20,14 +20,17 @@ internal static partial class ImageColourGroupPainting
         internal static ImmutableArray<ImageColourGroup> Every => EveryGroup;
 
         /// <summary>The group whose colours the image keeps at place <paramref name="number"/>.</summary>
+        /// <param name="number">The group's place, 0 through 7.</param>
         /// <exception cref="ArgumentOutOfRangeException">The place is not one of the image's groups.</exception>
         internal static ImageColourGroup Numbered(int number) => EveryGroup[Ensure.BetweenInclusive(0, ImageColourGroup.Count - 1, number)];
     }
 
     /// <summary>Reading which groups a set holds.</summary>
+    /// <param name="groups">The set read.</param>
     extension(ImageColourGroups groups)
     {
         /// <summary>Whether the set holds <paramref name="group"/>.</summary>
+        /// <param name="group">The group looked for.</param>
         internal bool Contains(ImageColourGroup group) => (groups.Members & (1 << group.Number)) != 0;
     }
 
@@ -39,12 +42,15 @@ internal static partial class ImageColourGroupPainting
     }
 
     /// <summary>Adding groups to a set.</summary>
+    /// <param name="groups">The set added to, which is not itself changed.</param>
     extension(ImageColourGroups groups)
     {
         /// <summary>This set with <paramref name="group"/> added.</summary>
+        /// <param name="group">The group added; one the set already holds leaves it as it is.</param>
         internal ImageColourGroups With(ImageColourGroup group) => new(groups.Members | (1 << group.Number));
 
         /// <summary>The groups either this set or <paramref name="other"/> holds.</summary>
+        /// <param name="other">The other set.</param>
         internal ImageColourGroups Union(ImageColourGroups other) => new(groups.Members | other.Members);
     }
 }

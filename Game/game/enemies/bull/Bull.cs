@@ -34,20 +34,41 @@ public partial class Bull : Enemy
     [Export]
     public double MaximumSpeed { get; set; } = 2;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It floats still for a moment.</summary>
         Waiting,
+
+        /// <summary>It takes its line toward Samus.</summary>
         Aiming,
+
+        /// <summary>It drifts along its line, gathering speed, until she is well off it.</summary>
         Gathering,
+
+        /// <summary>It drifts on, slowing to a stop, after a drift or a knock.</summary>
         Slowing,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates it goes on waiting.</summary>
     private Countdown _wait;
+
+    /// <summary>The updates until its speed next changes.</summary>
     private Countdown _interval;
+
+    /// <summary>The updates it cannot be knocked again for.</summary>
     private Countdown _guard = Countdown.Over;
+
+    /// <summary>The line it drifts along, in 256ths of a turn: 0 straight right and a quarter turn straight down.</summary>
     private int _angle;
+
+    /// <summary>Its speed, in pixels an update, of which it drifts at half.</summary>
     private Pixels _speed;
+
+    /// <summary>What its speed next grows by, or lessens by as it slows; it changes itself each time.</summary>
     private Pixels _gain;
 
     /// <summary>
@@ -63,6 +84,7 @@ public partial class Bull : Enemy
     /// The Bull that takes its place has what is left of its guard against a knock: the cartridge's setup does not
     /// write the guard, so a new Bull whose predecessor's was still running cannot be knocked until it runs out.
     /// </summary>
+    /// <param name="replacement">The enemy that takes its place, which must be a Bull.</param>
     protected override void OnReplacedBy(Enemy replacement) => ((Bull)replacement)._guard = _guard;
 
     /// <inheritdoc/>
@@ -161,26 +183,12 @@ public partial class Bull : Enemy
     protected override void OnAbsorbed(Hit hit, Collider part) => Knock(hit);
 
     /// <summary>Knocks it away along <paramref name="hit"/>, unless a knock not long before still guards it.</summary>
+    /// <param name="hit">The hit, whose direction alone is used; one with none knocks it upward.</param>
     private void Knock(Hit hit)
     {
         if (_guard.IsRunning)
             return;
-        // A shot knocks it the way the shot was going, as the cartridge takes it: one of the eight ways, straight or
-        // diagonal, by which ways across and down the shot was going. Anything with no direction, such as a bomb, knocks
-        // it upward.
-        PixelOffset way = hit.Direction;
-        int across = way.X.IsZero ? 0 : way.X.IsNegative ? -1 : 1, down = way.Y.IsZero ? 0 : way.Y.IsNegative ? -1 : 1;
-        _angle = (across, down) switch
-        {
-            (1, 0) => 0,
-            (1, 1) => Turns.PerTurn / 8,
-            (0, 1) => Turns.PerTurn / 4,
-            (-1, 1) => Turns.PerTurn * 3 / 8,
-            (-1, 0) => Turns.PerTurn / 2,
-            (-1, -1) => Turns.PerTurn * 5 / 8,
-            (1, -1) => Turns.PerTurn * 7 / 8,
-            _ => Turns.PerTurn * 3 / 4,
-        };
+        _angle = CartridgeDrift.AngleOfKnock(hit.Direction);
         // The count between changes of speed runs on from where it stood.
         _gain = Pixels.FromNumber(Values.KickAcceleration);
         _speed = Pixels.FromNumber(Values.KickSpeed);
@@ -190,6 +198,7 @@ public partial class Bull : Enemy
     }
 
     /// <summary>Counts down the interval between changes of speed, and says when one is due.</summary>
+    /// <param name="interval">How many updates the next interval lasts, once this one is over.</param>
     private bool Tick(int interval)
     {
         _interval = _interval.Stepped();
@@ -199,35 +208,9 @@ public partial class Bull : Enemy
         return true;
     }
 
-    /// <summary>
-    /// The angle from it to Samus, 0 straight right and a quarter turn straight down: the cartridge's aim between whole
-    /// pixels, which counts up from right, taken backward.
-    /// </summary>
-    private int AngleToSamus() =>
-        Turns.Wrap(-CartridgeAngles.AimAngle(Target.X.Whole - Position.X.Whole, Target.Y.Whole - Position.Y.Whole));
+    /// <summary>The angle from it to Samus, 0 straight right and a quarter turn straight down.</summary>
+    private int AngleToSamus() => CartridgeDrift.AngleToward(Position, Target);
 
-    /// <summary>Drifts one update along its line, at half its speed.</summary>
-    private void Drift()
-    {
-        int speedIn256ths = _speed.Whole * 256 + _speed.Fraction / 256;
-        Position += new PixelOffset(Step(_angle + Turns.PerTurn / 4, speedIn256ths), Step(_angle, speedIn256ths));
-    }
-
-    /// <summary>
-    /// Its step along the axis whose angle is given, as the cartridge reckons it: the fine sine read coarsely in 128ths
-    /// times the speed in 256ths of a pixel, halved, which is the size in 65536ths of a pixel; then reversed up or left
-    /// in the turn's second half.
-    /// </summary>
-    private static Pixels Step(int axisAngle, int speedIn256ths)
-    {
-        int size = CartridgeAngles.CoarseSizeOfFineSine(axisAngle) * 2 * speedIn256ths / 2;
-        Pixels forward = Pixels.FromParts(size / Pixels.FractionsPerPixel, size % Pixels.FractionsPerPixel);
-        return Turns.Wrap(axisAngle) >= Turns.PerTurn / 2 ? Reversed(-forward) : forward;
-    }
-
-    /// <summary>
-    /// A step up or left as the cartridge reverses it: one whose size is whole pixels with no fraction goes one 65536th
-    /// of a pixel further.
-    /// </summary>
-    private static Pixels Reversed(Pixels step) => step.IsNegative && step.Fraction == 0 ? step - Pixels.FromParts(0, 1) : step;
+    /// <summary>Drifts one update along its line.</summary>
+    private void Drift() => Position += CartridgeDrift.Step(_angle, _speed);
 }

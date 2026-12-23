@@ -15,5 +15,6 @@ internal static partial class DspBrrLayout
     private const int HeaderFlagsMask = 3;
 
     /// <summary>How the block whose header byte is <paramref name="header"/> ends its sample (#2563).</summary>
+    /// <param name="header">The header byte: END in bit 0, LOOP in bit 1, the filter in bits 2-3 and the shift in bits 4-7.</param>
     internal static BrrBlockEnd EndOf(int header) => (BrrBlockEnd)(header & HeaderFlagsMask);
 }

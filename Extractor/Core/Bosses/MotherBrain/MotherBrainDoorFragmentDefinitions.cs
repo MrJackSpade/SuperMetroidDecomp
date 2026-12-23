@@ -21,6 +21,8 @@ internal static partial class MotherBrainDoorFragmentDefinitions
     ];
 
     /// <summary>A fragment starting <paramref name="y"/> pixels below the door that flies right at <paramref name="ySpeed"/>.</summary>
+    /// <param name="y">Room pixels below the door's own place, negative above it.</param>
+    /// <param name="ySpeed">Its downward speed in pixels and 256ths an update, negative upwards.</param>
     private static MotherBrainDoorFragmentDefinition Fragment(int y, SignedEightEight ySpeed) =>
         new(new Offset16<RoomPixels>(0, y), new PixelVelocity<RoomPixels>(SignedEightEight.FromPixels(5), ySpeed));
 }

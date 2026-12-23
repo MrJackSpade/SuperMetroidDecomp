@@ -21,26 +21,19 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/hi_jump_energy_tank_in_unheated_norfair.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToBusinessCenter"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToHiJumpBoots"
+  },
   "ShownToDisplay1x1": {
    "kind": "screen_shown_to_display",
    "at": [256, 256]
-  },
-  "ToBusinessCenter": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/business_center.room",
-   "leads_to_exit": "ToHiJumpEnergyTank",
-   "arrival_offset": [-24, 40]
-  },
-  "ToHiJumpBoots": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/hi_jump_boots.room",
-   "leads_to_exit": "ToHiJumpEnergyTank",
-   "arrival_offset": [40, 40]
   },
   "Sova": {
    "definition": "enemies/sova.json",
@@ -49,15 +42,23 @@
    "crawl_speed": 1.25,
    "always_active": true
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [480, 96],
-   "held_shut_by": {
-    "enemies_killed": "1"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToBusinessCenter",
-   "remembered_as": "hi_jump_energy_tank_grey_door_facing_left"
+  "DoorToBusinessCenter": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToBusinessCenter",
+   "leads_to_room": "rooms/norfair/business_center.room",
+   "leads_to_exit": "ToHiJumpEnergyTank",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "1"
+     },
+     "remembered_as": "hi_jump_energy_tank_grey_door_facing_left"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",
@@ -79,10 +80,17 @@
    "at": [376, 136],
    "remembered_as": "hi_jump_energy_tank_exposed_energy_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToHiJumpBoots"
+  "DoorToHiJumpBoots": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToHiJumpBoots",
+   "leads_to_room": "rooms/norfair/hi_jump_boots.room",
+   "leads_to_exit": "ToHiJumpEnergyTank",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"

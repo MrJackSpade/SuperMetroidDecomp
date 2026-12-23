@@ -14,6 +14,7 @@ namespace Game.Tests.Randomizer;
 /// </summary>
 public sealed class OneSidedDoorChecks
 {
+    /// <summary>Mother Brain's room, and the door the escape begins by, which no one comes in by on the cartridge.</summary>
     private const string MotherBrainsRoom = "rooms/tourian/mother_brain.room", WayOut = "ToTourianEscape1";
 
     /// <summary>
@@ -154,12 +155,16 @@ public sealed class OneSidedDoorChecks
     }
 
     /// <summary>Each of <paramref name="facts"/> is one that some room of the game, or the game itself, knows by that name.</summary>
+    /// <param name="facts">The names of facts of the story, as the randomizer's escape records them.</param>
     private static void EachIsAskedAfter(string[] facts)
     {
         string scenes = string.Concat(Engine.Content.OwnFiles.All.Where(file => file.Key.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal)).Select(file => file.Value));
         Expect.Equal("", string.Join(", ", facts.Where(fact => !StoryEvents.All.Contains(fact) && !scenes.Contains($"\"{fact}\"", StringComparison.Ordinal))));
     }
 
+    /// <summary>A game with Samus in a room, its world the cartridge's.</summary>
+    /// <param name="room">The room's file, by its path among the game's assets.</param>
+    /// <param name="randomized">Whether it is a randomizer game, with the escape the Randomizer mod lays.</param>
     private static Glitches.GlitchPlay Begun(string room, bool randomized)
     {
         var play = new Glitches.GlitchPlay(room, PixelPosition.FromWhole(128, 128), Facing.Right);
@@ -173,6 +178,8 @@ public sealed class OneSidedDoorChecks
     }
 
     /// <summary>Whether Samus, running <paramref name="way"/>, shooting and jumping now and then, leaves the room.</summary>
+    /// <param name="play">The game, played on for 300 updates at most, or until she has left.</param>
+    /// <param name="way">Which way she runs, left or right.</param>
     private static bool GoesOut(Glitches.GlitchPlay play, GameAction way)
     {
         Room room = play.Room;

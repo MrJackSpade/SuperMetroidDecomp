@@ -15,6 +15,7 @@ public static partial class ColourText
     private const int Length = 7;
 
     /// <summary><paramref name="colour"/> as the manifest writes it.</summary>
+    /// <param name="colour">The colour, of eight bits a channel.</param>
     public static string Format(RgbColor colour) =>
         string.Create(CultureInfo.InvariantCulture, $"#{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}");
 

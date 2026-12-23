@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Shared;
 using Engine.World;
@@ -21,20 +22,36 @@ public partial class Ridley
     /// <summary>How long his death roar lasts, and how long the blasts break out over him before he breaks up.</summary>
     private const int DeathRoarUpdates = 33, DeathExplosionsUpdates = 161;
 
+    /// <summary>One of the pieces he breaks into.</summary>
+    /// <param name="Effect">The effect that shows it, whose name may hold "{side}" and "{tip}".</param>
+    /// <param name="X">How far right of his middle it starts when he faces left, in pixels, and left when he faces right.</param>
+    /// <param name="Y">How far below his middle it starts, in pixels.</param>
+    /// <param name="TailLink">The number of the link of his tail it was, where it starts instead; -1 for one that was none.</param>
+    /// <param name="Updates">How many updates it lasts before it goes off.</param>
     private sealed record Piece(string Effect, int X, int Y, int TailLink, int Updates);
 
+    /// <summary>Where the blasts of his death go off, from his middle, taken in turn over and over.</summary>
     private readonly List<PixelOffset> _deathExplosions = [];
+
+    /// <summary>The pieces he breaks into, all at once.</summary>
     private readonly List<Piece> _breakup = [];
+
+    /// <summary>His pieces in the air: what shows each, how fast it flies, how many moves it has left and how many it has made.</summary>
     private readonly List<(Effect Sprite, PixelVelocity Speed, int Left, int Moved)> _pieces = [];
+
+    /// <summary>What each piece may leave as it goes off.</summary>
     private DropTable _pieceDrops = DropTable.Nothing;
-    private int _explosionWait;
-    private int _nextExplosion;
+    private Emitter<PixelOffset> _explosions = new(ExplosionEvery, []);
+
+    /// <summary>How many updates pass from one blast of his death to the next.</summary>
+    private const int ExplosionEvery = 5;
 
     /// <summary>Reads what he is given for his death.</summary>
     private void ReadDeathValues()
     {
         _deathExplosions.Clear();
         _deathExplosions.AddRange((Values.DeathExplosions ?? throw new InvalidDataException("Ridley must be given the places of his death's explosions.")).Select(at => PixelOffset.FromWhole(at.X, at.Y)));
+        _explosions = new Emitter<PixelOffset>(ExplosionEvery, _deathExplosions);
         _breakup.Clear();
         _breakup.AddRange((Values.Breakup ?? throw new InvalidDataException("Ridley must be given the pieces of his breakup.")).Select(piece => new Piece(
             piece.Effect, piece.X ?? 0, piece.Y ?? 0, piece.Tail ?? -1, piece.Updates)));
@@ -42,18 +59,13 @@ public partial class Ridley
     }
 
     /// <summary>Has the blasts of his death begin, the first on this update.</summary>
-    private void BeginExploding() => (_explosionWait, _nextExplosion) = (1, 0);
+    private void BeginExploding() => _explosions.Begin();
 
     /// <summary>Sets off the blasts of its death, one every few updates, at places that come round in turn.</summary>
     private void Explode()
     {
-        if (_explosionWait > 0 && --_explosionWait > 0)
+        if (_explosions.Step() is not { } at)
             return;
-        _explosionWait = 5;
-        if (_deathExplosions.Count == 0)
-            return;
-        PixelOffset at = _deathExplosions[_nextExplosion];
-        _nextExplosion = (_nextExplosion + 1) % _deathExplosions.Count;
         if (Values.ExplosionEffect.Length > 0)
             LeaveHoldingPlace(Values.ExplosionEffect, Position + at);
         Sound(Values.ExplosionSound);

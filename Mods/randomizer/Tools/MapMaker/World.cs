@@ -37,6 +37,7 @@ internal sealed class End
     /// <summary>The ends it may be joined to: those that meet it, of pieces that then do not clash with its own (door_variant_compatibility).</summary>
     public End[] Compatible { get; set; } = [];
 
+    /// <summary>One cell on in each way, by the way's number.</summary>
     private static readonly (int X, int Y)[] Outward = [(-1, 0), (1, 0), (0, -1), (0, 1)];
 }
 
@@ -64,6 +65,7 @@ internal sealed class Piece
     /// <summary>The first of its parts' numbers, and how many it has.</summary>
     public required int FirstPart { get; init; }
 
+    /// <summary>How many parts it has: groups of its doors that Samus may not get between within it, or only one way.</summary>
     public required int PartCount { get; init; }
 
     /// <summary>How far it is from each of its parts to each other within it: 0, or <see cref="Distances.None"/> where no way leads.</summary>
@@ -75,18 +77,22 @@ internal sealed class Piece
     /// <summary>Whether it is Phantoon's room or the Wrecked Ship's map or save room, which share an area.</summary>
     public required bool IsPhantoons { get; init; }
 
+    /// <summary>Whether it has a map station, one of which each area must have.</summary>
     public required bool HasMapStation { get; init; }
 
+    /// <summary>Whether Samus can save in it; no two such rooms may be near.</summary>
     public required bool HasSave { get; init; }
 
     /// <summary>Whether it refills Samus, the ship and the stations among what does.</summary>
     public required bool HasRefill { get; init; }
 
+    /// <summary>Whether it has a refill station; no two such rooms may be near.</summary>
     public required bool HasRefillStation { get; init; }
 
     /// <summary>How much water and heat are in it, 0 to 3.</summary>
     public required int Water { get; init; }
 
+    /// <summary>How hot it is, 0 for not at all to 3: the hotter, the likelier it is wanted in Norfair.</summary>
     public required int Heat { get; init; }
 
     /// <summary>Its ends, in the order Map Rando's room has them.</summary>
@@ -100,6 +106,9 @@ internal sealed class Piece
 }
 
 /// <summary>A way a room of several parts lacks, which the map must give, by the numbers of the parts.</summary>
+/// <param name="Piece">The room both parts are of.</param>
+/// <param name="From">The number of the part it leads from, among every part of every room.</param>
+/// <param name="To">The number of the part it leads to, likewise.</param>
 internal readonly record struct MissingWay(Piece Piece, int From, int To);
 
 /// <summary>
@@ -121,8 +130,14 @@ internal sealed class World
     /// <summary>The area that stays as it is, being no part of Map Rando's maps.</summary>
     private const string KeptArea = "ceres";
 
+    /// <summary>The kinds of end, as Map Rando numbers them (<see cref="End.Kind"/>).</summary>
     private const int Door = 0, Elevator = 1, Sand = 2;
 
+    /// <summary>Reads Map Rando's rooms, finds this game's rooms and exits in them, and which ends may be joined.</summary>
+    /// <param name="scenes">This game's rooms and exits.</param>
+    /// <param name="roomsFile">The path of map-gen's list of its rooms.</param>
+    /// <param name="logicNames">The logic's name of each room of this game, by its scene.</param>
+    /// <exception cref="InvalidDataException">The two games' rooms do not agree in their cells or their doors.</exception>
     public World(Scenes scenes, string roomsFile, IReadOnlyDictionary<string, string> logicNames)
     {
         Scenes = scenes;
@@ -143,6 +158,7 @@ internal sealed class World
         }
     }
 
+    /// <summary>This game's rooms and exits, which a map is written in.</summary>
     public Scenes Scenes { get; }
 
     /// <summary>Every room of Map Rando's.</summary>
@@ -157,12 +173,16 @@ internal sealed class World
     /// <summary>The room with the ship, which the map is begun with, as Map Rando begins one for a game that starts there.</summary>
     public Piece Start { get; }
 
+    /// <summary>Phantoon's room, which must share a neighbour with the Wrecked Ship's map room and an area with it and the save room.</summary>
     public Piece PhantoonBoss { get; }
 
+    /// <summary>The Wrecked Ship's map room.</summary>
     public Piece PhantoonMap { get; }
 
+    /// <summary>The Wrecked Ship's save room.</summary>
     public Piece PhantoonSave { get; }
 
+    /// <summary>The Toilet, Maridia's tube between two of its rooms, which passes through one other room on its way.</summary>
     public Piece Toilet { get; }
 
     /// <summary>The rooms that stay as they are.</summary>
@@ -181,6 +201,9 @@ internal sealed class World
     public List<(int Exit, int Main)> Follows { get; } = [];
 
     /// <summary>Whether the Toilet, at <paramref name="toilet"/>, crosses a piece at <paramref name="at"/> (room_crosses_toilet).</summary>
+    /// <param name="piece">A piece other than the Toilet.</param>
+    /// <param name="at">The cell of the map its own are counted from.</param>
+    /// <param name="toilet">The cell of the map the Toilet's own are counted from, its top one.</param>
     public static bool Crosses(Piece piece, (int X, int Y) at, (int X, int Y) toilet)
     {
         // The Toilet's own cells are its first and last two; it passes through the six between.
@@ -198,6 +221,9 @@ internal sealed class World
         return false;
     }
 
+    /// <summary>Reads the pieces, their parts and their ends, numbering each as map-gen does, and the ways they lack.</summary>
+    /// <param name="roomsFile">The path of map-gen's list of its rooms.</param>
+    /// <param name="special">What each piece of a special type is added to, by the type, as "ship".</param>
     private void ReadRooms(string roomsFile, Dictionary<string, Piece> special)
     {
         string[] ways = ["left", "right", "up", "down"];
@@ -281,10 +307,16 @@ internal sealed class World
         Missing = [.. missing];
     }
 
+    /// <summary>The ways between a room's parts that its list gives under a name, each by the parts' places in the room.</summary>
+    /// <param name="room">The room as the list has it.</param>
+    /// <param name="property">The name: "connections" for the ways it has, "missing_connections" for those it lacks.</param>
     private static (int From, int To)[] Ways(JsonElement room, string property) =>
         [.. room.GetProperty(property).EnumerateArray().Select(way => (way[0].GetInt32(), way[1].GetInt32()))];
 
     /// <summary>How far each part of a room is from each other within it (room_part_distances): passing within a room is no distance.</summary>
+    /// <param name="parts">How many parts the room has.</param>
+    /// <param name="ways">The ways it has between them, each one way only.</param>
+    /// <returns>A row for each part it is from, of those it is to.</returns>
     private static byte[] PartDistances(int parts, (int From, int To)[] ways)
     {
         byte[] distances = new byte[parts * parts];
@@ -309,6 +341,9 @@ internal sealed class World
     }
 
     /// <summary>Finds which piece each room of this game is of, and where in it; its cells are those of its rooms.</summary>
+    /// <param name="logicNames">The logic's name of each room of this game, by its scene, which map-gen's is found from.</param>
+    /// <returns>The piece of each room of this game, by the room's scene.</returns>
+    /// <exception cref="InvalidDataException">A piece takes other cells than its rooms do.</exception>
     private Dictionary<string, Piece> PlaceRooms(IReadOnlyDictionary<string, string> logicNames)
     {
         Dictionary<string, Piece> byName = Pieces.ToDictionary(piece => piece.Name, StringComparer.Ordinal);
@@ -335,6 +370,8 @@ internal sealed class World
     /// Finds which exit of this game's each end is: doors that lead both ways, falls through sand and the ways in they come
     /// to. A door's further blocks of its doorway follow it, and one within a piece, or of a room that stays, leads where it did.
     /// </summary>
+    /// <param name="pieceOf">The piece of each room of this game, by the room's scene; a room that stays has none.</param>
+    /// <exception cref="InvalidDataException">An exit is no one end, an end is no exit, or an exit leads to one that is not there.</exception>
     private void ReadExits(Dictionary<string, Piece> pieceOf)
     {
         Dictionary<ExitRef, Exit> exits = Scenes.Exits.ToDictionary(exit => exit.Ref);
@@ -394,6 +431,9 @@ internal sealed class World
     /// Whether a piece and another, so far from it, clash: their cells lie over each other, a door of one opens on the other
     /// where it has none to meet it, or one is the Toilet and crosses the other where it may not (slow_has_geometry_intersection).
     /// </summary>
+    /// <param name="one">The piece the other's place is counted from.</param>
+    /// <param name="other">The other piece.</param>
+    /// <param name="by">How many cells right of the one, and under it, the other's first cell is.</param>
     private bool Clash(Piece one, Piece other, (int X, int Y) by)
     {
         (int X, int Y) back = (-by.X, -by.Y);
@@ -410,6 +450,8 @@ internal sealed class World
     }
 
     /// <summary>The cell of its room's map an elevator's end is in, as Map Rando's maps place it: the end of its shaft.</summary>
+    /// <param name="room">The room, whose cells in the exit's column are the shaft.</param>
+    /// <param name="exit">The elevator's exit: the lowest cell is its end where it is passed down, and the highest where up.</param>
     private static (int X, int Y) ShaftEnd(Room room, Exit exit)
     {
         int[] column = [.. room.Shape.Where(cell => cell.X == exit.Cell.X).Select(cell => cell.Y)];

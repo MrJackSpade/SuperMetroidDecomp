@@ -87,21 +87,28 @@ internal static partial class PhantoonAnimations
         P.Tentacles);
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">What his body, eye, tentacles or mouth starts doing.</param>
     internal static Animation<PhantoonPartSegment> StartingWith(PhantoonPartSegment segment) => StartingAt[segment];
 
     /// <summary>Plays <paramref name="first"/>, then <paramref name="then"/>, and holds the last frame.</summary>
+    /// <param name="first">The segment that moves the part, such as the eye closing.</param>
+    /// <param name="then">The still one the part comes to rest in.</param>
     private static Animation<PhantoonPartSegment> HeldAfter(PhantoonPartSegment first, PhantoonPartSegment then) =>
         new([Segments.Whole(first), Segments.Whole(then)], AnimationEnd.Holds);
 
     /// <summary>A still picture (#2250): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The part's one picture.</param>
     private static AnimationBeat<EnemyFrameId, PhantoonPartCue>[] Still(EnemyFrameId frame) =>
         [new AnimationBeat<EnemyFrameId, PhantoonPartCue>.HeldFrame(frame)];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The part's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, PhantoonPartCue> Show(EnemyFrameId frame, int duration) =>
         new AnimationBeat<EnemyFrameId, PhantoonPartCue>.Frame(frame, duration);
 
     /// <summary>Raises <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the fight does as the beat passes, such as spawning a flame or picking a new pattern.</param>
     private static AnimationBeat<EnemyFrameId, PhantoonPartCue> Cue(PhantoonPartCue cue) =>
         new AnimationBeat<EnemyFrameId, PhantoonPartCue>.Event(cue);
 }

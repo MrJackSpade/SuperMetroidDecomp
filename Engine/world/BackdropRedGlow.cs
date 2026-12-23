@@ -14,6 +14,7 @@ namespace Engine.World;
 /// </summary>
 public partial class BackdropRedGlow : Node2D
 {
+    /// <summary>The way it is drawn, which holds the colours shown now.</summary>
     private readonly ShaderMaterial _look = RedAsShown.Made();
 
     /// <summary>The colours each effect shows now, by the name it shows them under.</summary>
@@ -22,9 +23,12 @@ public partial class BackdropRedGlow : Node2D
     /// <summary>The backdrop whose picture it draws.</summary>
     internal Backdrop? Of { get; set; }
 
+    /// <summary>A glow that shows nothing until an effect changes a colour.</summary>
     public BackdropRedGlow() => Material = _look;
 
     /// <summary>Shows the colours <paramref name="source"/> shows now, in place of those it showed; none takes them back.</summary>
+    /// <param name="source">The name the effect changes colours under.</param>
+    /// <param name="swaps">The colours it changes now.</param>
     internal void Show(string source, IReadOnlyList<ColourSwap> swaps)
     {
         if (swaps.Count == 0)

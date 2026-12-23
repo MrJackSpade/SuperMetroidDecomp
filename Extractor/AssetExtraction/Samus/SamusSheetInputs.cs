@@ -32,6 +32,7 @@ internal sealed partial record SamusSheetInputs(DecodedProjectileArtwork Project
     SuperMetroid.Core.Samus.Drawing.SamusShownFrames ShownFrames)
 {
     /// <summary>The stock artwork and colour tables, from the cartridge's decoded parts.</summary>
+    /// <param name="cartridge">The cartridge's decoded parts, of which Samus's body, the projectiles, base palettes, intro, map screens' Samus colours and standard objects are taken.</param>
     internal static SamusSheetInputs Load(DecodedCartridge cartridge)
     {
         Ensure.NotNull(cartridge);
@@ -68,7 +69,8 @@ internal sealed partial record SamusSheetInputs(DecodedProjectileArtwork Project
             samusBody.Binding.ShownFrames);
     }
 
-    /// <summary>The standard OBJ sheet extracted under <paramref name="content"/>, as a page, from its cartridge data (#1636).</summary>
+    /// <summary>The standard OBJ sheet of <paramref name="cartridge"/>, as a page, from its cartridge data (#1636).</summary>
+    /// <param name="cartridge">The cartridge's decoded parts, whose standard object characters fill the page.</param>
     internal static SpriteArtwork LoadStandardObjects(DecodedCartridge cartridge) =>
         ObjCharacterPage.Create(new SpriteArtworkId(SpriteArtworkKind.StandardObjects), Ensure.NotNull(cartridge).StandardObjects.Characters.Span);
 
@@ -91,6 +93,8 @@ internal sealed partial record SamusSheetInputs(DecodedProjectileArtwork Project
             SamusBeamCombination.Power);
 
     /// <summary><paramref name="colours"/>, sprite colours, with <paramref name="combination"/>'s beam colours in her beams' place.</summary>
+    /// <param name="colours">The 128 sprite colours, written in place and returned.</param>
+    /// <param name="combination">The beams whose sixteen colours are laid in.</param>
     internal RgbColor[] WithBeams(RgbColor[] colours, SamusBeamCombination combination) =>
         WithRun(colours, SamusSheetInks.Beams, SamusBeamColours.Of(combination, ShadeSources.BeamPalettes));
 
@@ -98,6 +102,9 @@ internal sealed partial record SamusSheetInputs(DecodedProjectileArtwork Project
     internal RgbColor[] RoomLoadSpriteColours() => RoomLoadPalettes.SpriteColours(Palettes);
 
     /// <summary><paramref name="colours"/> with <paramref name="run"/> laid from ink <paramref name="first"/>.</summary>
+    /// <param name="colours">The sprite colours, written in place and returned.</param>
+    /// <param name="first">The ink the run's first colour replaces.</param>
+    /// <param name="run">The colours to lay, one an ink.</param>
     private static RgbColor[] WithRun(RgbColor[] colours, int first, ReadOnlySpan<RgbColor> run)
     {
         run.CopyTo(colours.AsSpan(first, run.Length));

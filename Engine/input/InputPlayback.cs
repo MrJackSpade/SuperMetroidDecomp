@@ -26,6 +26,12 @@ public sealed class InputPlayback : IInputSource
     /// <summary>The mods that change play the session started with.</summary>
     private readonly IReadOnlyList<Content.RecordedMod> _mods;
 
+    /// <summary>A recording read, none of its updates given yet.</summary>
+    /// <param name="file">The recording's path on disk.</param>
+    /// <param name="files">The player's files it starts from, by their path within the player's folder, each its text.</param>
+    /// <param name="mods">The mods that change play its session started with.</param>
+    /// <param name="updates">Each update's inputs down, by name, buttons pressed, pointer and fingers, the first update's first.</param>
+    /// <param name="screens">The picture's width and height as of each update it changed on, in order.</param>
     private InputPlayback(string file, Dictionary<string, string> files, IReadOnlyList<Content.RecordedMod> mods, List<(string[], string[], Pointer, Touch[])> updates, List<(long, int, int)> screens)
     {
         File = file;
@@ -42,6 +48,9 @@ public sealed class InputPlayback : IInputSource
     public int Updates => _updates.Count;
 
     /// <summary>The file <paramref name="arguments"/> ask to be played, after <c>--play=</c>; null when none asks.</summary>
+    /// <param name="arguments">The arguments the game was started with.</param>
+    /// <returns>The file's full path.</returns>
+    /// <exception cref="ArgumentException">The argument names no file.</exception>
     public static string? AskedFile(IEnumerable<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -53,10 +62,19 @@ public sealed class InputPlayback : IInputSource
     }
 
     /// <summary>Reads the recording at <paramref name="file"/>.</summary>
+    /// <param name="file">The recording's path on disk.</param>
     /// <exception cref="InvalidDataException">It is not a recording, or a line of it is not one a recording writes.</exception>
-    public static InputPlayback Read(string file)
+    public static InputPlayback Read(string file) => Read(file, static line => line);
+
+    /// <summary>
+    /// Reads the recording at <paramref name="file"/>, each line of it as <paramref name="fromEarlier"/> gives it: a game
+    /// rewrites what an earlier version of itself wrote (<see cref="Core.GameDefinition.FromEarlierVersion"/>).
+    /// </summary>
+    /// <exception cref="InvalidDataException">It is not a recording, or a line of it is not one a recording writes.</exception>
+    public static InputPlayback Read(string file, Func<string, string> fromEarlier)
     {
-        string[] lines = [.. System.IO.File.ReadAllLines(file).Select(World.EarlierRoomNames.Renamed)];
+        ArgumentNullException.ThrowIfNull(fromEarlier);
+        string[] lines = [.. System.IO.File.ReadAllLines(file).Select(fromEarlier)];
         if (lines.Length == 0)
             throw new InvalidDataException($"The recording {file} is empty.");
         var start = new RecordingStart();
@@ -131,6 +149,9 @@ public sealed class InputPlayback : IInputSource
     /// Puts the player's files the recording starts from in a new folder of their own under <paramref name="parent"/>,
     /// with the mods its session had, copied from <paramref name="mods"/>, and says which.
     /// </summary>
+    /// <param name="parent">The folder on disk the new one is made in, named for the recording and the time.</param>
+    /// <param name="mods">The mods installed here.</param>
+    /// <returns>The new folder's path.</returns>
     /// <exception cref="InvalidDataException">A mod it was made with is not among <paramref name="mods"/> at that version.</exception>
     public string Unpack(string parent, Content.InstalledMods mods)
     {
@@ -151,6 +172,7 @@ public sealed class InputPlayback : IInputSource
     }
 
     /// <summary>The picture's size, in the game's pixels, the recording has for update <paramref name="update"/>: the last it changed to on or before it.</summary>
+    /// <param name="update">The update's number, counting from 1.</param>
     /// <exception cref="InvalidDataException">The recording gives no size by then.</exception>
     public (int Width, int Height) ScreenFor(long update)
     {
@@ -166,6 +188,7 @@ public sealed class InputPlayback : IInputSource
     }
 
     /// <summary>Whether the recording has the picture change size on update <paramref name="update"/>.</summary>
+    /// <param name="update">The update's number, counting from 1.</param>
     public bool ScreenChangesOn(long update) => _screens.Any(screen => screen.Update == update);
 
     /// <inheritdoc/>
@@ -186,13 +209,17 @@ public sealed class InputPlayback : IInputSource
     /// last stood, asked nothing.
     /// </remarks>
     public Pointer TakePointer() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Pointer
-        : _updates.Count > 0 ? _updates[^1].Pointer with { Moved = false, Pressed = false, Back = false, Wheel = 0 } : Pointer.None;
+        : _updates.Count > 0 ? _updates[^1].Pointer with { Moved = false, Pressed = false, Back = false, Wheel = 0, Tapped = false, Swiped = Swipe.None } : Pointer.None;
 
     /// <inheritdoc/>
     /// <remarks>The fingers the recording has in the update whose inputs were last given; once the recording is over, none.</remarks>
     public IReadOnlyList<Touch> TakeTouches() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Touches : [];
 
     /// <summary>Fills a line's class from line <paramref name="index"/> of the recording.</summary>
+    /// <param name="file">The recording's path, for what is said where the line cannot be read.</param>
+    /// <param name="lines">The recording's lines.</param>
+    /// <param name="index">The line's number, counting from 0.</param>
+    /// <param name="fill">Given the line's text, reads it into its class.</param>
     /// <exception cref="InvalidDataException">The line is not one a recording writes.</exception>
     private static void ReadLine(string file, string[] lines, int index, Action<string> fill)
     {
@@ -207,6 +234,11 @@ public sealed class InputPlayback : IInputSource
     }
 
     /// <summary>The value <paramref name="name"/> of line <paramref name="index"/>, which that line must have.</summary>
+    /// <typeparam name="T">The value's type.</typeparam>
+    /// <param name="file">The recording's path, for what is said where there is none.</param>
+    /// <param name="index">The line's number, counting from 0.</param>
+    /// <param name="value">The value as it was read; null where the line gives none.</param>
+    /// <param name="name">What the line calls it.</param>
     /// <exception cref="InvalidDataException">The line has none.</exception>
     private static T Required<T>(string file, int index, T? value, string name)
         where T : class =>

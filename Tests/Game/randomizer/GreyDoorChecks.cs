@@ -74,6 +74,11 @@ public sealed class GreyDoorChecks
         Expect.Equal(0, GreyDoors(spores.Room).Count);
     }
 
+    /// <summary>A game with Samus in a boss's room, or in a room its enemies hold shut.</summary>
+    /// <param name="name">The room's file, by its area and name, without its folder and ending.</param>
+    /// <param name="randomized">
+    /// Whether it is a randomizer game, as the fact that every item spawns has the room know; the room is then set up again.
+    /// </param>
     private static Glitches.GlitchPlay Begun(string name, bool randomized)
     {
         var play = new Glitches.GlitchPlay($"rooms/{name}.room", PixelPosition.FromWhole(128, 128), Facing.Right);
@@ -86,6 +91,8 @@ public sealed class GreyDoorChecks
         return play;
     }
 
+    /// <summary>The grey caps of a room's doors, open or shut, known by their data files' names.</summary>
+    /// <param name="room">The room as it is set up now, which has more of them in a randomizer game.</param>
     private static List<Barrier> GreyDoors(Room room) =>
         [.. room.GetChildren().OfType<Barrier>().Where(barrier => barrier.DataFile.StartsWith("objects/door_cap_grey", StringComparison.Ordinal))];
 }

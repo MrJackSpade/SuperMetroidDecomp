@@ -19,9 +19,11 @@ internal static partial class SporeSpawnCollisionDefinitions
     internal static readonly EnemyReaction Dud = EnemyReaction.DudShot;
 
     /// <summary>Builds the trailing vulnerable rectangle with active or dud shot response.</summary>
+    /// <param name="shot">What a shot does there: <see cref="Shot"/> hurts, <see cref="Dud"/> does not.</param>
     private static EnemyCollisionHitbox InnerPoint(EnemyReaction shot) => new(-15, -24, 14, 23, Touch, shot);
 
     /// <summary>Head rectangles shared by the husk's and the shut head's lists, which differ only in how Samus's touch reacts.</summary>
+    /// <param name="touch">What Samus's touch does: <see cref="Touch"/> hurts her, <see cref="Inert"/> passes through.</param>
     private static EnemyCollisionHitbox[] Head(EnemyReaction touch) =>
         [new(-41, -30, 41, 30, touch, Dud), new(-16, -45, 15, -30, touch, Dud)];
 
@@ -59,6 +61,8 @@ internal static partial class SporeSpawnCollisionDefinitions
     internal static readonly EnemyCollisionHitbox[] DudPointList = [InnerPoint(Dud)];
 
     /// <summary>A zero-offset head followed by its zero-offset inner point.</summary>
+    /// <param name="head">The rectangles of the head parted as the picture shows it.</param>
+    /// <param name="point">The inner point that takes shots or the one that rejects them.</param>
     private static EnemyCollisionComponent[] HeadAndPoint(EnemyCollisionHitbox[] head, EnemyCollisionHitbox[] point) =>
         [new(Offset16<RoomPixels>.Zero, head), new(Offset16<RoomPixels>.Zero, point)];
 

@@ -29,53 +29,73 @@
    "kind": "terrain",
    "layout_file": "rooms/wrecked_ship/electric_death_in_wrecked_ship_power_off.json"
   },
-  "ToEastOcean": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/east_ocean.room",
-   "leads_to_exit": "ToElectricDeath",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToEastOcean"
   },
-  "ToSpikyDeath": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/spiky_death.room",
-   "leads_to_exit": "ToElectricDeath",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToWreckedShipEnergyTank"
   },
-  "ToWreckedShipEnergyTank": {
-   "kind": "door",
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToSpikyDeath"
+  },
+  "DoorToWreckedShipEnergyTank": {
+   "kind": "standard_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToWreckedShipEnergyTank",
    "leads_to_room": "rooms/wrecked_ship/wrecked_ship_energy_tank.room",
    "leads_to_exit": "ToElectricDeath",
-   "arrival_offset": [40, 40]
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToWreckedShipEnergyTank",
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "phantoon_defeated"
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "present_when": {
+      "none": [
+       {
+        "fact_recorded": "phantoon_defeated"
+       }
+      ]
      }
-    ]
+    },
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "after": "Spark7",
+     "present_when": {
+      "fact_recorded": "phantoon_defeated"
+     },
+     "remembered_as": "electric_death_red_door_facing_right"
+    }
    }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 352],
-   "closes_behind_entry": "ToEastOcean"
+  "DoorToEastOcean": {
+   "kind": "standard_door",
+   "at": [240, 352],
+   "facing": "left",
+   "way_out": "ToEastOcean",
+   "leads_to_room": "rooms/crateria/east_ocean.room",
+   "leads_to_exit": "ToElectricDeath",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToSpikyDeath"
+  "DoorToSpikyDeath": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToSpikyDeath",
+   "leads_to_room": "rooms/wrecked_ship/spiky_death.room",
+   "leads_to_exit": "ToElectricDeath",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -176,18 +196,10 @@
     "fact_recorded": "phantoon_defeated"
    }
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_right.json",
-   "at": [16, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToWreckedShipEnergyTank",
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   },
-   "remembered_as": "electric_death_red_door_facing_right"
-  },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 680,
    "high_surface": 680,
@@ -195,20 +207,6 @@
     "fact_recorded": "phantoon_defeated"
    },
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water",
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   }
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave",
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   }
   },
   "WreckedShipGreenLights": {
    "kind": "colour_effect",

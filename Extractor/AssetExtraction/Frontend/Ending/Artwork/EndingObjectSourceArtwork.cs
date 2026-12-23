@@ -43,6 +43,7 @@ public partial class EndingObjectSourceArtwork
     private readonly Dictionary<EndingExplosionPicture, RoomBackgroundTilemapAtlas> fragmentsById;
 
     /// <summary>Whether <paramref name="map"/> holds exactly one 32-by-32 page of tiles.</summary>
+    /// <param name="map">An extracted map.</param>
     private static bool IsWholeMap(RoomBackgroundTilemapAtlas map) => map.Tiles.Length == EndingObjectArtworkFormat.MapCellCount;
 
     /// <summary>The waiting scene's 32x32 backdrop map.</summary>
@@ -53,6 +54,7 @@ public partial class EndingObjectSourceArtwork
     public RoomBackgroundTilemapAtlas PostShotLogoMap { get; }
 
     /// <summary>One 32-by-32-cell explosion map.</summary>
+    /// <param name="id">The explosion's picture the map holds.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="id"/> is not one of the four maps.</exception>
     public RoomBackgroundTilemapAtlas Fragment(EndingExplosionPicture id) => Ensure.Listed(fragmentsById, id);
 
@@ -68,6 +70,7 @@ public partial class EndingObjectSourceArtwork
     internal CinematicSpriteFamilyFrames LogoSprites { get; }
 
     /// <summary>The compositions of <paramref name="family"/>: the ending's own, or the escaping animals' compiled pods.</summary>
+    /// <param name="family">An ending's sprite family.</param>
     /// <exception cref="ArgumentOutOfRangeException">The family is not an ending family.</exception>
     internal ICinematicSpriteFrames SpritesOf(CinematicSpriteFamily family) => family switch
     {

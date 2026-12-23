@@ -77,9 +77,12 @@ internal static partial class MorphBallEyeAnimations
         EnemyFrameId.MorphBallEyeLookingUpUpLeft);
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The eye shut, opening or closing, or the mount on one side of it.</param>
     internal static Animation<MorphBallEyeSegment> StartingWith(MorphBallEyeSegment segment) => StartingAt[segment];
 
     /// <summary>The eye closing over a facing's lid poses, <paramref name="halfOpen"/>, <paramref name="ballEyeLooking"/>.</summary>
+    /// <param name="halfOpen">The lid half down, for 8 updates first and for the last 5.</param>
+    /// <param name="ballEyeLooking">The eye open and looking the other way, for 48 updates between.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Deactivating(EnemyFrameId halfOpen, EnemyFrameId ballEyeLooking) =>
     [
         Show(halfOpen, 8),
@@ -88,6 +91,8 @@ internal static partial class MorphBallEyeAnimations
     ];
 
     /// <summary>The eye opening over a facing's lid poses, <paramref name="closed"/>, <paramref name="halfOpen"/>.</summary>
+    /// <param name="closed">The lid down, for the first 32 updates.</param>
+    /// <param name="halfOpen">The lid half up, held until the eye's tracking picks its picture.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Activating(EnemyFrameId closed, EnemyFrameId halfOpen) =>
     [
         Show(closed, 32),
@@ -95,8 +100,11 @@ internal static partial class MorphBallEyeAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The lid, or the eye looking, at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">A lid or a mount; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 }

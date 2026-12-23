@@ -24,7 +24,8 @@ namespace Game;
 /// <para>
 /// The fade is a black cover, and what the cartridge's fade leaves lit is drawn again over it: the room's tiles in
 /// the few colours the passage keeps (<see cref="LitColours"/>, written for each set of graphics), which the doors'
-/// frames are drawn in, as dark as the world's light leaves the rooms. The room left gives up its terrain as the next is loaded and its screen stays where it was,
+/// frames are drawn in, as dark as the world's light leaves the rooms; and with them its fixtures, which the cartridge
+/// draws with the tiles (<see cref="LitFixtures"/>). The room left gives up its terrain as the next is loaded and its screen stays where it was,
 /// sliding off as the next room scrolls in round it. Under the cover the rooms and what stands in them are drawn as
 /// ever and are not seen. A passage into or out of a room that shows only what stands in it through its doors
 /// (<see cref="Door.ShowsTilesThrough"/>, both doors' own) shows no tiles through its scroll.
@@ -37,26 +38,56 @@ namespace Game;
 /// </remarks>
 public partial class DoorTransitionMode : GameMode
 {
+    /// <summary>The steps of the passage, in the order they are taken; each lasts an update unless it says otherwise.</summary>
     private enum Stage
     {
+        /// <summary>The door's first update, before which an elevator going down rides on for its wait.</summary>
         Entering,
+
+        /// <summary>The room left goes on until no sound asked for is still waiting.</summary>
         WaitingForSounds,
+
+        /// <summary>The room left darkens but for what stays lit, a step an update.</summary>
         FadingOut,
+
+        /// <summary>The room is dark, and its liquid moves for the last time.</summary>
         BeginningDisplay,
+
+        /// <summary>The view is moved until it stands square to a screen across the door's way.</summary>
         AligningView,
+
+        /// <summary>A set wait, while the cartridge sets up the next room.</summary>
         WaitingForSetup,
+
+        /// <summary>Where Samus stands is noted, for the scroll to carry her on from.</summary>
         MovingToScrollStart,
+
+        /// <summary>An update on which the cartridge places Samus for the load; nothing is moved here.</summary>
         PlacingSamus,
+
+        /// <summary>The next room is put in play with Samus in it, and the scroll's first two steps are taken.</summary>
         Loading,
+
+        /// <summary>The next room scrolls in, an update to each step or to two, and its enemies are set up on the way.</summary>
         Scrolling,
+
+        /// <summary>Samus is brought to the edge of her half block, by a door across.</summary>
         AligningSamus,
+
+        /// <summary>The next room's terrain takes its first step, still dark.</summary>
         SteppingBlocks,
+
+        /// <summary>The room stays dark until no music asked for is still waiting, and its own is asked for.</summary>
         WaitingForMusic,
+
+        /// <summary>Samus is moved clear of the doorway, or given to the elevator she rides.</summary>
         Finishing,
+
+        /// <summary>The next room comes to light, a step an update, its enemies already going on; then play has control.</summary>
         FadingIn,
     }
 
-    /// <summary>The file of the pace of every door's passage (<see cref="Rebirth.Values.DoorPassageData"/>).</summary>
+    /// <summary>The file of the pace of every door's passage (<see cref="Rebirth.Values.Game.DoorPassageData"/>).</summary>
     private const string PassageFile = "rooms/door_passage.json";
 
     /// <summary>The cartridge's move of the view on each update of the scroll, in pixels, which each door's step for Samus is written for.</summary>
@@ -77,37 +108,79 @@ public partial class DoorTransitionMode : GameMode
     /// <summary>Half a block: what a doorway across aligns Samus to.</summary>
     private const int HalfBlock = 8;
 
+    /// <summary>The width and height of a block of the rooms, in pixels.</summary>
     private const int Block = 16;
 
+    /// <summary>The play the passage is made in, which changes its room under it and is handed back to at its end.</summary>
     private readonly PlayingMode _playing;
+
+    /// <summary>The room the door leads to, by its scene's file.</summary>
     private readonly string _toRoom;
+
+    /// <summary>The door Samus arrives through there, by its name in that room.</summary>
     private readonly string _toExit;
+
+    /// <summary>The way Samus travels through the door, which the scroll goes too.</summary>
     private readonly Door.Way _way;
+
+    /// <summary>The screen of the next room she arrives in, counted in screens across and down it.</summary>
     private readonly Vector2I _toScreen;
+
+    /// <summary>How far she is carried on each step of the scroll, in 256ths of a pixel, what is finer dropped.</summary>
     private readonly Pixels _samusStep;
 
-    /// <summary>How far the view moves on each update of the scroll, in pixels (<see cref="Rebirth.Values.DoorPassageData.ScrollStep"/>).</summary>
+    /// <summary>How far the view moves on each update of the scroll, in pixels (<see cref="Rebirth.Values.Game.DoorPassageData.ScrollStep"/>).</summary>
     private readonly int _viewStep;
 
     /// <summary>The last of a fade's counted steps that moves its colours, one past its parts; the step after ends it.</summary>
     private readonly int _fadeLastStep;
+
+    /// <summary>The black cover the rooms fade under; null until the passage has taken control.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>The step the passage is at.</summary>
     private Stage _stage = Stage.Entering;
+
+    /// <summary>How many steps of the fade under way have been taken.</summary>
     private int _fadeSteps;
+
+    /// <summary>How many more updates the wait for the next room's setting up lasts.</summary>
     private int _wait;
+
+    /// <summary>How many steps of the scroll are left.</summary>
     private int _scrollLeft;
+
+    /// <summary>Where Samus stood in the room left as the scroll was begun.</summary>
     private PixelPosition _sourceSamus;
+
+    /// <summary>The corner of the view through the scroll, in the next room's pixels.</summary>
     private Vector2I _view;
+
+    /// <summary>How far across Samus stood as the scroll last put her, which the view takes her to have stood at as play begins.</summary>
     private int _stoodAtX;
+
+    /// <summary>How far down Samus stood as the scroll last put her, which the view takes her to have stood at as play begins.</summary>
     private int _stoodAtY;
+
+    /// <summary>What the sounds waiting are given to do as this update closes: nothing while the next room loads.</summary>
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
+
+    /// <summary>Whether it has been asked, as it is once, if the door is an elevator's.</summary>
     private bool _elevatorAsked;
+
+    /// <summary>How many more updates an elevator going down rides on before the passage begins.</summary>
     private int _elevatorWait;
+
+    /// <summary>How long the next room's load is taken to last, as the cartridge's hardware has it.</summary>
     private readonly IRoomLoadPace _loads;
 
     /// <summary>How many of the scroll's updates are left before the main loop's turn, and after it before the room's enemies are set up.</summary>
     private int _turnIn;
+
+    /// <summary>How many of the scroll's updates, once the main loop has had its turn, are left before the next room's enemies are set up.</summary>
     private int _enemiesIn;
+
+    /// <summary>Whether the next room's enemies have been set up, as they must be before the scroll ends.</summary>
     private bool _enemiesSetUp;
 
     /// <summary>
@@ -122,6 +195,9 @@ public partial class DoorTransitionMode : GameMode
     /// and what the passage knows of the door it arrives at is that door's own, as the world's index gives it: the
     /// screen the view comes to rest on is the one Samus arrives in, and she is carried at the pace of her arrival.
     /// </summary>
+    /// <param name="playing">The play the door was entered in, its room still the one being left.</param>
+    /// <param name="door">The door entered, whose own node goes with its room; one that leads nowhere throws.</param>
+    /// <param name="loads">How many updates pass before the main loop's turn and the enemies of the room it leads to.</param>
     public DoorTransitionMode(PlayingMode playing, Door door, IRoomLoadPace loads)
     {
         ArgumentNullException.ThrowIfNull(playing);
@@ -138,14 +214,14 @@ public partial class DoorTransitionMode : GameMode
 
         // The door is gone with its room before the passage is over: what it says is taken now.
         (_toRoom, _toExit, _way) = (to.Room, to.Exit, door.Travel);
-        _toScreen = new Vector2I(arrival.ArrivalPoint.X.Whole / Camera.Screen, arrival.ArrivalPoint.Y.Whole / Camera.Screen);
+        _toScreen = new Vector2I(arrival.ArrivalPoint.X.Whole / SuperMetroid.RoomScreen, arrival.ArrivalPoint.Y.Whole / SuperMetroid.RoomScreen);
         _showsTilesThrough = door.ShowsTilesThrough && arrival.ShowsTilesThrough;
         _exchangesExploredMaps = door.ExchangesExploredMaps;
 
         // The passage's pace is the same for every door. Samus is carried through at the door's own step, written for
         // the cartridge's scroll: a quicker scroll carries her that much farther an update, her step
         // taken in 256ths of a pixel as the cartridge holds it ($82:DE50).
-        Rebirth.Values.DoorPassageData pace = session.Content.Data<Rebirth.Values.DoorPassageData>(PassageFile);
+        Rebirth.Values.Game.DoorPassageData pace = session.Content.Data<Rebirth.Values.Game.DoorPassageData>(PassageFile);
         if (pace.ScrollStep <= 0 || 32 % pace.ScrollStep != 0)
             throw new ContentException(PassageFile, $"gives a scroll step of {pace.ScrollStep} pixels: a step divides 32, so that steps fill a screen.");
         if (pace.FadeParts <= 0)
@@ -168,6 +244,7 @@ public partial class DoorTransitionMode : GameMode
     /// </summary>
     private readonly (int Least, int Most)? _sandRange;
 
+    /// <summary>Whether going through into another area exchanges the explored maps kept (<see cref="Door.ExchangesExploredMaps"/>).</summary>
     private readonly bool _exchangesExploredMaps;
 
     /// <inheritdoc/>
@@ -199,9 +276,19 @@ public partial class DoorTransitionMode : GameMode
         PlaceLit();
     }
 
+    /// <summary>Whether tiles show through the scroll: both doors, the one entered and the one arrived at, show theirs.</summary>
     private readonly bool _showsTilesThrough;
+
+    /// <summary>What everything lit is drawn in, over the cover: the display below the HUD's strip. Null until the passage has taken control.</summary>
     private Control? _litArea;
+
+    /// <summary>The lit copy of the tiles of the room in play; null while there is none.</summary>
     private LitTiles? _litTiles;
+
+    /// <summary>The lit copy of that room's fixtures, beneath the copy of its tiles; null while there is none.</summary>
+    private LitFixtures? _litFixtures;
+
+    /// <summary>The window onto the terrain of the room left, which slides off with the scroll; null before the scroll, or where no tiles show.</summary>
     private Control? _leftScreen;
 
     /// <summary>The view at which the scroll into the next room began, which the screen of the room left lies at.</summary>
@@ -236,6 +323,7 @@ public partial class DoorTransitionMode : GameMode
     };
 
     /// <summary>The colours a room's tiles keep lit through this door, as its set of graphics has them.</summary>
+    /// <param name="room">The room left or the one arrived in, whose set of graphics names the file.</param>
     private LitColours LitOf(Room room)
     {
         string file = room.Content.Named("tiles/{graphics}/door_lit.json");
@@ -243,37 +331,45 @@ public partial class DoorTransitionMode : GameMode
         return ContentLibrary.Made(file, () => LitColours.From(_showsTilesThrough ? lit.LitBetweenCommonRooms : lit.Lit));
     }
 
-    /// <summary>Draws the lit colours of a room's tiles over the cover, in place of those of the room before it.</summary>
+    /// <summary>Draws the lit colours of a room's tiles and fixtures over the cover, in place of those of the room before it.</summary>
+    /// <param name="room">The room whose terrain is copied: the one left at first, then the one arrived in.</param>
     private void ShowLitTilesOf(Room room)
     {
         Control area = _litArea ?? throw new InvalidOperationException("The door's passage has not taken control.");
         DropLitTiles();
         _litTiles = new LitTiles { Name = "Tiles", Of = room.Terrain, Material = LitOf(room).Material() };
         area.AddChild(_litTiles);
+        _litFixtures = new LitFixtures(room) { Name = "Fixtures", UseParentMaterial = true };
+        _litTiles.AddChild(_litFixtures);
     }
 
-    /// <summary>Does away at once with the lit copy of a room's tiles, whose terrain is about to go or to be handed on.</summary>
+    /// <summary>Does away at once with the lit copy of a room's tiles, whose terrain is about to go or to be handed on, and of its fixtures where they are still beneath it.</summary>
     private void DropLitTiles()
     {
         if (_litTiles is null)
             return;
         _litTiles.GetParent().RemoveChild(_litTiles);
         _litTiles.Free();
-        _litTiles = null;
+        (_litTiles, _litFixtures) = (null, null);
     }
 
     /// <summary>
-    /// Keeps the screen of the room being left in sight: the room gives up its terrain, which is drawn in its lit
-    /// colours over black in a window the size of the play area, where the screen was. Called before the next room
+    /// Keeps the screen of the room being left in sight: the room gives up its terrain, which is drawn, with the fixtures as
+    /// they were last shown, in its lit colours over black in a window the size of the play area, where the screen was. Called before the next room
     /// is loaded.
     /// </summary>
+    /// <param name="left">The room being left, which has no terrain from here on.</param>
     private void KeepScreenOf(Room left)
     {
         Control area = _litArea ?? throw new InvalidOperationException("The door's passage has not taken control.");
         ShaderMaterial lit = LitOf(left).Material();
         var view = new Vector2(Session.Camera.Left, Session.Camera.Top);
+        LitFixtures fixtures = _litFixtures ?? throw new InvalidOperationException("The door's passage draws no fixtures of the room being left.");
+        fixtures.GetParent().RemoveChild(fixtures);
         DropLitTiles();
         Terrain terrain = left.ReleaseTerrain();
+        terrain.AddChild(fixtures);
+        fixtures.ShowOnlyInFront();
 
         // The window is the whole display, the rows under the status bar with it: they were never seen in the room
         // left, and slide into sight under the play area's top edge as a door leads up. On the side the door leads
@@ -315,6 +411,7 @@ public partial class DoorTransitionMode : GameMode
         if (_litTiles is not null)
         {
             _litTiles.Follow();
+            _litFixtures!.Follow();
 
             // Under a cover that is not yet whole the room's own tiles still show: the lit copy comes in with the cover.
             _litTiles.Modulate = new Color(1, 1, 1, (float)fade.Covered / fade.Steps);
@@ -363,7 +460,7 @@ public partial class DoorTransitionMode : GameMode
                 if (!_elevatorAsked)
                 {
                     _elevatorAsked = true;
-                    ElevatorJourney journey = ElevatorJourney.Of(Session);
+                    ElevatorJourney journey = Session.Service<ElevatorJourney>();
                     if (journey.DoorArmed && journey.GoesDown)
                         _elevatorWait = ElevatorDownWaitUpdates;
                 }
@@ -551,7 +648,7 @@ public partial class DoorTransitionMode : GameMode
                 // An elevator's door leaves her in the elevator's hands. One going down sets her up for the ride
                 // afresh though she rides already: she is turned to face the screen again, which lifts her again,
                 // the body she rides in being still the one she boarded with.
-                ElevatorJourney ride = ElevatorJourney.Of(Session);
+                ElevatorJourney ride = Session.Service<ElevatorJourney>();
                 if (ride.DoorArmed && samus.State is not RidingElevatorState)
                     samus.ChangeState(new RidingElevatorState());
                 else if (ride.DoorArmed && ride.GoesDown)
@@ -601,6 +698,7 @@ public partial class DoorTransitionMode : GameMode
     /// the step after its last ends it. When it ends is by the count every fade of the cartridge shares
     /// (<see cref="SharedFadeCount"/>); how far it shows is by its own steps.
     /// </summary>
+    /// <param name="moved">How many of its parts the fade has moved by, none on its first step, for the cover to show.</param>
     /// <returns>Whether the fade ended on this update, moving nothing.</returns>
     private bool TakeFadeStep(out int moved)
     {
@@ -624,13 +722,13 @@ public partial class DoorTransitionMode : GameMode
         bool alignsAcross = _way is Door.Way.Down or Door.Way.Up;
         Camera camera = Session.Camera;
         int coordinate = alignsAcross ? camera.Left : camera.Top;
-        int within = ((coordinate % Camera.Screen) + Camera.Screen) % Camera.Screen;
+        int within = ((coordinate % SuperMetroid.RoomScreen) + SuperMetroid.RoomScreen) % SuperMetroid.RoomScreen;
         if (within == 0)
             return true;
 
         // A pixel an update, or two with VARIA's fast doors (#3025), never past the screen's edge.
-        bool onward = within >= Camera.Screen / 2;
-        int step = Math.Min(FastDoors ? 2 : 1, onward ? Camera.Screen - within : within);
+        bool onward = within >= SuperMetroid.RoomScreen / 2;
+        int step = Math.Min(FastDoors ? 2 : 1, onward ? SuperMetroid.RoomScreen - within : within);
         int moved = coordinate + (onward ? step : -step);
         camera.MoveTo(alignsAcross ? moved : camera.Left, alignsAcross ? camera.Top : moved);
         _playing.Room.ShowNow();
@@ -651,19 +749,19 @@ public partial class DoorTransitionMode : GameMode
     private bool DoublesScroll => FastDoors && _viewStep == CartridgeViewStep;
 
     /// <summary>Where the view comes to rest in the next room: on the screen Samus arrives in, a little lower for a door going up.</summary>
-    private Vector2I RestingView => new(_toScreen.X * Camera.Screen, _toScreen.Y * Camera.Screen + (_way == Door.Way.Up ? UpwardViewSnap : 0));
+    private Vector2I RestingView => new(_toScreen.X * SuperMetroid.RoomScreen, _toScreen.Y * SuperMetroid.RoomScreen + (_way == Door.Way.Up ? UpwardViewSnap : 0));
 
     /// <summary>Where the view stands as the next room's scroll is set up, from the screen the door leads to.</summary>
     /// <remarks>
     /// The cartridge sets the scroll up a screen back across, the play area's height back down, and a screen and a pixel
     /// less back up, and takes the first step there across and up ($80:AD4A to $80:ADC8).
     /// </remarks>
-    private Vector2I SetupView => new Vector2I(_toScreen.X * Camera.Screen, _toScreen.Y * Camera.Screen) + _way switch
+    private Vector2I SetupView => new Vector2I(_toScreen.X * SuperMetroid.RoomScreen, _toScreen.Y * SuperMetroid.RoomScreen) + _way switch
     {
-        Door.Way.Right => new Vector2I(-(Camera.Screen - _viewStep), 0),
-        Door.Way.Left => new Vector2I(Camera.Screen - _viewStep, 0),
+        Door.Way.Right => new Vector2I(-(SuperMetroid.RoomScreen - _viewStep), 0),
+        Door.Way.Left => new Vector2I(SuperMetroid.RoomScreen - _viewStep, 0),
         Door.Way.Down => new Vector2I(0, -ScrollDown),
-        Door.Way.Up => new Vector2I(0, Camera.Screen - 1 - _viewStep),
+        Door.Way.Up => new Vector2I(0, SuperMetroid.RoomScreen - 1 - _viewStep),
         _ => throw new InvalidOperationException($"Undefined way {_way} through a door."),
     };
 
@@ -674,7 +772,7 @@ public partial class DoorTransitionMode : GameMode
     /// </summary>
     private int MovingUpdates => _way switch
     {
-        Door.Way.Right or Door.Way.Left => Camera.Screen / _viewStep - 1,
+        Door.Way.Right or Door.Way.Left => SuperMetroid.RoomScreen / _viewStep - 1,
         Door.Way.Down => ScrollDown / _viewStep,
         Door.Way.Up => ScrollDown / _viewStep - 1,
         _ => throw new InvalidOperationException($"Undefined way {_way} through a door."),
@@ -691,6 +789,7 @@ public partial class DoorTransitionMode : GameMode
     };
 
     /// <summary>Samus moved by one update of the scroll, along the door's way at the door's speed.</summary>
+    /// <param name="from">Where she is before it.</param>
     private PixelPosition Stepped(PixelPosition from) => _way switch
     {
         Door.Way.Right => new PixelPosition(from.X + _samusStep, from.Y),
@@ -707,6 +806,7 @@ public partial class DoorTransitionMode : GameMode
     /// place, fractions and all. An elevator that receives a ride puts her above it as the room is set up, and
     /// after the scroll's first step she is put back there, at a whole pixel's height, to be carried on from it.
     /// </summary>
+    /// <param name="samus">Samus, who enters the next room with the speed and the facing she has.</param>
     private void Load(Samus samus)
     {
         PixelPosition moved = _way == Door.Way.Down ? _sourceSamus : Stepped(_sourceSamus);
@@ -718,7 +818,7 @@ public partial class DoorTransitionMode : GameMode
         (_stoodAtX, _stoodAtY) = (rebased.X.Whole, rebased.Y.Whole);
 
         // A ride that was leaving the room arrives in the next.
-        ElevatorJourney journey = ElevatorJourney.Of(Session);
+        ElevatorJourney journey = Session.Service<ElevatorJourney>();
         journey.PassDoor();
         var entry = new RoomEntry(_toExit, samus.Velocity, samus.Facing) { At = rebased, KeepsView = true, EnemiesEnterLater = true };
 
@@ -732,7 +832,7 @@ public partial class DoorTransitionMode : GameMode
         // A door into another area that exchanges the explored maps does so with the next room loaded, before it plays.
         string entered = _playing.Room.Place.Area;
         if (_exchangesExploredMaps && entered != left)
-            KeptExploredMaps.Of(Session).PassDoor(left, entered);
+            Session.Service<KeptExploredMaps>().PassDoor(left, entered);
         ShowLitTilesOf(_playing.Room);
         samus.Position = rebased;
         _view = setup;
@@ -754,15 +854,17 @@ public partial class DoorTransitionMode : GameMode
     /// that was leaving the room left arrives with them: its elevator puts Samus above it, and the scroll carries
     /// her on from that place.
     /// </summary>
+    /// <param name="samus">Samus, moved only by an elevator that receives her.</param>
     private void SetUpEnemies(Samus samus)
     {
         _playing.Room.BringInEnemies();
-        if (ElevatorJourney.Of(Session).TakeSetDownPlace() is { } place)
+        if (Session.Service<ElevatorJourney>().TakeSetDownPlace() is { } place)
             samus.Position = new PixelPosition(samus.Position.X.WithWhole(place.X.Whole), Pixels.FromWhole(place.Y.Whole));
         _enemiesSetUp = true;
     }
 
     /// <summary>One update of the scroll: the view and Samus each move along the door's way.</summary>
+    /// <param name="samus">Samus, carried a step of the door's own.</param>
     private void Scroll(Samus samus)
     {
         _view += ViewStepAlong;
@@ -779,13 +881,15 @@ public partial class DoorTransitionMode : GameMode
             _stoodAtY = samus.Position.Y.Whole;
     }
 
-    private static int WithinScreen(int pixel) => ((pixel % Camera.Screen) + Camera.Screen) % Camera.Screen;
+    private static int WithinScreen(int pixel) => ((pixel % SuperMetroid.RoomScreen) + SuperMetroid.RoomScreen) % SuperMetroid.RoomScreen;
 
     /// <summary>A place in the second block of its screen is moved on past that block's end.</summary>
+    /// <param name="pixel">The place across or down the room, in whole pixels; any other is given back as it is.</param>
     private static int OffNearEdge(int pixel) =>
         WithinScreen(pixel) / Block == 1 ? pixel - pixel % Block + Block - 1 + HalfBlock : pixel;
 
     /// <summary>A place in the fifteenth block of its screen is moved back before that block's start.</summary>
+    /// <param name="pixel">The place across the room, in whole pixels; any other is given back as it is.</param>
     private static int OffFarEdge(int pixel) =>
         WithinScreen(pixel) / Block == 14 ? pixel - pixel % Block - HalfBlock : pixel;
 
@@ -804,6 +908,8 @@ public partial class DoorTransitionMode : GameMode
     /// <paramref name="input"/> holds it, the input of this update, the door's first. No number of sounds waiting
     /// turns these away.
     /// </summary>
+    /// <param name="samus">Samus, by whether she spins and whether a charge of hers sounds.</param>
+    /// <param name="input">What is held on the door's first update.</param>
     private void StopSounds(Samus samus, GameInput input)
     {
         if (samus.State is SpinJumpingState or Engine.Actors.WallJumpingState)

@@ -15,6 +15,9 @@ public sealed partial class EndingTextPresentation
     private readonly BackgroundTile[] japaneseSubtitle;
 
     /// <summary>Retains the panels.</summary>
+    /// <param name="resultPanel">The result credits' tiles, 32 to a row.</param>
+    /// <param name="copyrightPanel">The copyright's tiles, 32 to a row.</param>
+    /// <param name="japaneseSubtitle">The subtitle's tiles, 32 to a row; copied.</param>
     private EndingTextPresentation(
         BackgroundTile[] resultPanel,
         BackgroundTile[] copyrightPanel,
@@ -37,10 +40,12 @@ public sealed partial class EndingTextPresentation
         /// <summary>Presentation whose subtitle supplies this view.</summary>
         private readonly EndingTextPresentation owner;
         /// <summary>Creates a read-only view of the presentation's resolved Japanese subtitle cells.</summary>
+        /// <param name="owner">The presentation whose subtitle cells are read through the view, not copied.</param>
         internal SubtitleSequence(EndingTextPresentation owner) => this.owner = owner;
         /// <summary>Number of row-major subtitle tiles: two rows of 32 cells.</summary>
         public int Count => EndingTextLayoutDefinitions.SubtitleCellCount;
         /// <summary>Gets the tile at a zero-based row-major index from 0 through 63.</summary>
+        /// <param name="index">The cell; one outside the two rows throws.</param>
         public BackgroundTile this[int index] => (uint)index < (uint)Count
             ? owner.japaneseSubtitle[index]
             : throw new ArgumentOutOfRangeException(nameof(index));
@@ -54,11 +59,16 @@ public sealed partial class EndingTextPresentation
     }
 
     /// <summary>The text the game types: the item percentage's heading and detail, and the final message.</summary>
+    /// <param name="heading">The line above the percentage, at most 13 characters.</param>
+    /// <param name="detail">The line below the heading, at most 19 characters.</param>
+    /// <param name="finalMessage">The large message, at most 20 characters.</param>
     /// <exception cref="InvalidDataException">A label's length or glyphs are invalid.</exception>
     internal static EndingTypewriterText Typewriter(string heading, string detail, string finalMessage) =>
         new([.. Percentage(heading, detail)], [.. Final(finalMessage)]);
 
     /// <summary>The item-percentage characters, compiled from the heading and detail labels.</summary>
+    /// <param name="heading">The first line, at most 13 characters.</param>
+    /// <param name="detail">The second line, at most 19 characters.</param>
     /// <exception cref="InvalidDataException">A label's length or glyphs are invalid.</exception>
     private static EndingTextCharacter[] Percentage(string heading, string detail) =>
     [
@@ -67,6 +77,7 @@ public sealed partial class EndingTextPresentation
     ];
 
     /// <summary>The final message's characters, compiled from its label.</summary>
+    /// <param name="finalMessage">The message, at most 20 characters.</param>
     /// <exception cref="InvalidDataException">The label's length or glyphs are invalid.</exception>
     private static EndingTextCharacter[] Final(string finalMessage) => Compile(finalMessage, EndingTextDefinitions.FinalMessage, "final message");
 
@@ -74,6 +85,11 @@ public sealed partial class EndingTextPresentation
     /// The panels: the result panel's tiles with <paramref name="producedBy"/> written in, the copyright's year and company
     /// in large glyphs, and the Japanese subtitle's tiles.
     /// </summary>
+    /// <param name="resultTemplate">The result panel's tiles as the cartridge holds them, 32 to a row; copied.</param>
+    /// <param name="producedBy">The label written over the template's own.</param>
+    /// <param name="copyrightYear">The year, at most four characters.</param>
+    /// <param name="copyrightCompany">The company, at most eight characters.</param>
+    /// <param name="japaneseSubtitle">The subtitle's tiles, 32 to a row.</param>
     /// <exception cref="InvalidDataException">A label's length or glyphs are invalid.</exception>
     internal static EndingTextPresentation Create(BackgroundTile[] resultTemplate, string producedBy, string copyrightYear, string copyrightCompany,
         BackgroundTile[] japaneseSubtitle)
@@ -95,6 +111,11 @@ public sealed partial class EndingTextPresentation
     }
 
     /// <summary>Compiles a bounded label into its target tilemap, including the lower row of large glyphs.</summary>
+    /// <param name="target">The panel's tiles, 32 to a row; written in place.</param>
+    /// <param name="text">The label written, one tile a character, or two for a large one.</param>
+    /// <param name="region">Where it stands and its style.</param>
+    /// <param name="rows">The panel's rows.</param>
+    /// <param name="identity">The label, in words, for the errors.</param>
     private static void Apply(BackgroundTile[] target, string text,
         EndingTextRegionDefinition region, int rows, string identity)
     {
@@ -111,9 +132,13 @@ public sealed partial class EndingTextPresentation
     }
 
     /// <summary>Whether <paramref name="style"/>'s glyphs are two rows tall.</summary>
+    /// <param name="style">The style a label is written in; the copyright's and the final message's are the large ones.</param>
     public static bool IsLarge(EndingTextStyle style) => style is EndingTextStyle.CopyrightLarge or EndingTextStyle.FinalLarge;
 
     /// <summary>Validates label length and glyph support, then places each glyph within the specified region.</summary>
+    /// <param name="text">The label; one that is empty or wider than the region throws.</param>
+    /// <param name="region">Where it stands and its style.</param>
+    /// <param name="identity">The label, in words, for the errors.</param>
     private static EndingTextCharacter[] Compile(string text,
         EndingTextRegionDefinition region, string identity)
     {

@@ -78,6 +78,9 @@ public sealed partial class SamusBodySources
     /// The half pictures <paramref name="pose"/>'s <paramref name="animationFrame"/> selects, when the pose has a record and
     /// the frame is decoded; false for any other pair.
     /// </summary>
+    /// <param name="pose">The pose whose decoded frames are looked in.</param>
+    /// <param name="animationFrame">Frames from the start of the pose's animation, as the cartridge counts them.</param>
+    /// <param name="pictures">Receives the top and bottom half pictures, or the default when false.</param>
     internal bool TryPictures(SamusPoseId pose, int animationFrame, out SamusBodyFramePictures pictures)
     {
         pictures = default;
@@ -92,6 +95,9 @@ public sealed partial class SamusBodySources
     /// <paramref name="decoded"/>, where each of <paramref name="pose"/>'s decoded frames places the body, by the frame of
     /// the animation each lies at.
     /// </summary>
+    /// <param name="pose">The pose, whose animation names the frames.</param>
+    /// <param name="decoded">The pose's decoded frames, by frames from its animation's start.</param>
+    /// <returns>The pixels each frame places the body above its drawn point.</returns>
     private static Dictionary<SamusAnimationFrame, int> NamedRises(SamusPoseId pose, IReadOnlyDictionary<int, SamusBodyDecodedFrame> decoded)
     {
         SamusPoseAnimation animation = SamusAnimationDelays.AnimationForPose(pose);
@@ -108,8 +114,9 @@ public sealed partial class SamusBodySources
 
     /// <summary>
     /// Every whole picture the body sheet holds, in the assets' pose order and frame order: each frame
-    /// <paramref name="extracted"/> pictures, composed of the halves its own frame selects (#1513, #1585).
+    /// <paramref name="installed"/> pictures, composed of the halves its own frame selects (#1513, #1585).
     /// </summary>
+    /// <param name="installed">What the game binds of this body, whose frames are the ones pictured.</param>
     /// <exception cref="InvalidDataException">A pictured frame is not decoded.</exception>
     internal IEnumerable<SamusShownBody> SheetBodies(SamusBodyBinding installed)
     {
@@ -127,6 +134,8 @@ public sealed partial class SamusBodySources
     /// each pose some path gives Samus, as <paramref name="shown"/> decided her animation shows it, that the extractor decoded,
     /// by the frame of the pose's animation.
     /// </summary>
+    /// <param name="shown">The picture each shown frame of a pose draws; a pose absent from it gets no frames.</param>
+    /// <returns>Every recorded pose, with the pixels each of its pictured frames places the body above its drawn point.</returns>
     private Dictionary<SamusPoseId, IReadOnlyDictionary<SamusAnimationFrame, int>> SheetFrames(SamusShownFrames shown)
     {
         Dictionary<SamusPoseId, Dictionary<SamusAnimationFrame, int>> pictured =

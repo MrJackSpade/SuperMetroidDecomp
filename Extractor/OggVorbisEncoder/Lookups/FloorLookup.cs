@@ -5,20 +5,36 @@ using OggVorbisEncoder.Setup;
 
 namespace OggVorbisEncoder.Lookups;
 
+/// <summary>
+///     Fits a floor of type one to a channel's mask and writes it: straight lines between posts, whose heights are steps of
+///     about 0.14 decibels from 0 to 1023.
+/// </summary>
 public class FloorLookup
 {
+    /// <summary>The most posts a floor may have between its two ends.</summary>
     private const int Posit = 63;
+    /// <summary>The floor's setup.</summary>
     private readonly Floor _floor;
+    /// <summary>Which post of the setup's list is at each place from the lowest line up.</summary>
     private readonly int[] _forwardIndex = new int[Posit + 2];
+    /// <summary>For each post after the ends, the nearest above it of those before it in the list.</summary>
     private readonly int[] _highNeighbor = new int[Posit];
 
+    /// <summary>For each post after the ends, the nearest below it of those before it in the list.</summary>
     private readonly int[] _lowNeighbor = new int[Posit];
+    /// <summary>The line the last post is at, which is how many lines the block has.</summary>
     private readonly int _n;
+    /// <summary>How many posts there are, the two ends among them.</summary>
     private readonly int _posts;
+    /// <summary>How many heights can be written: 256, 128, 86 or 64 as the setup has them more or less coarse.</summary>
     private readonly int _quantQ;
+    /// <summary>The place from the lowest line up of each post of the setup's list.</summary>
     private readonly int[] _reverseIndex = new int[Posit + 2];
+    /// <summary>The line of the post at each place from the lowest up.</summary>
     private readonly int[] _sortedIndex = new int[Posit + 2];
 
+    /// <summary>Works out the order of a floor's posts and each one's neighbours.</summary>
+    /// <param name="floor">The floor's setup.</param>
     public FloorLookup(Floor floor)
     {
         _floor = floor;
@@ -101,6 +117,16 @@ public class FloorLookup
         }
     }
 
+    /// <summary>
+    ///     Fits the floor to a mask: one line from end to end, split at each post in the setup's order where it lies too far
+    ///     from the mask.
+    /// </summary>
+    /// <param name="logmdct">The channel's lines, in decibels, by which those that are heard count for more.</param>
+    /// <param name="logmask">Its mask, in decibels.</param>
+    /// <returns>
+    ///     The height of each post of the setup's list, with bit 15 set on one the line between its neighbours already goes
+    ///     through; null where no line is heard.
+    /// </returns>
     public int[] Fit(in Span<float> logmdct, float[] logmask)
     {
         var n = _n;
@@ -265,6 +291,13 @@ public class FloorLookup
         return null;
     }
 
+    /// <summary>Whether a straight line lies too far from the mask, at one line that is heard or in the mean of all.</summary>
+    /// <param name="x0">The line of the spectrum it begins at.</param>
+    /// <param name="x1">The line it ends at, which is not looked at.</param>
+    /// <param name="y0">Its height where it begins.</param>
+    /// <param name="y1">Its height where it ends.</param>
+    /// <param name="mask">The mask, in decibels.</param>
+    /// <param name="mdct">The channel's lines, in decibels.</param>
     private bool InspectError(int x0, int x1, int y0, int y1, float[] mask, in Span<float> mdct)
     {
         var dy = y1 - y0;
@@ -332,6 +365,13 @@ public class FloorLookup
         return false;
     }
 
+    /// <summary>The straight line nearest the mask over some runs side by side, by least squares.</summary>
+    /// <param name="acc">The sums of every run between two posts.</param>
+    /// <param name="offset">The first run.</param>
+    /// <param name="fits">How many runs.</param>
+    /// <param name="y0">Its height at the first run's beginning, from 0 to 1023.</param>
+    /// <param name="y1">Its height at the last run's end, likewise.</param>
+    /// <returns>0, or 1 where the runs hold too little to fit a line to, both heights then being 0.</returns>
     private int FitLine(in Span<FitAccumulation> acc, int offset, int fits, out int y0, out int y1)
     {
         y0 = -200;
@@ -396,6 +436,12 @@ public class FloorLookup
         }
     }
 
+    /// <summary>The height a straight line between two posts has at a line of the spectrum, in whole steps as a decoder finds it.</summary>
+    /// <param name="x0">The lower post's line.</param>
+    /// <param name="x1">The higher post's line.</param>
+    /// <param name="y0">The lower post's height; bit 15 does not count.</param>
+    /// <param name="y1">The higher post's height, likewise.</param>
+    /// <param name="x">The line asked about, between the two.</param>
     private static int RenderPoint(int x0, int x1, int y0, int y1, int x)
     {
         y0 &= 0x7fff; // mask off flag
@@ -413,6 +459,10 @@ public class FloorLookup
         return y0 + off;
     }
 
+    /// <summary>A post's height, midway between where the lines on its two sides end; that of one where the other has none.</summary>
+    /// <param name="a">Where the line below each post ends, below nought for none.</param>
+    /// <param name="b">Where the line above each post begins, likewise.</param>
+    /// <param name="pos">The post, by its place in the setup's list.</param>
     private static int PostY(in Span<int> a, in Span<int> b, int pos)
     {
         if (a[pos] < 0)
@@ -424,6 +474,14 @@ public class FloorLookup
         return (a[pos] + b[pos]) >> 1;
     }
 
+    /// <summary>Adds up, over the lines from one post to the next, what a straight line is fitted by.</summary>
+    /// <param name="flr">The mask, in decibels; a line where it is of no height is left out.</param>
+    /// <param name="mdct">The channel's lines, in decibels, which tell those that are heard.</param>
+    /// <param name="x0">The first line.</param>
+    /// <param name="x1">The last line, itself among them.</param>
+    /// <param name="fits">Where the sums are written.</param>
+    /// <param name="n">How many lines there are.</param>
+    /// <returns>How many of the lines are heard.</returns>
     private int AccumulateFit(float[] flr, in Span<float> mdct, int x0, int x1, ref FitAccumulation fits, int n)
     {
         int xa = 0, ya = 0, x2a = 0, xya = 0, na = 0, xb = 0, yb = 0, x2b = 0, xyb = 0, nb = 0;
@@ -471,6 +529,8 @@ public class FloorLookup
         return na;
     }
 
+    /// <summary>A level as a floor's height: 1023 at nought, 0 at about -140.</summary>
+    /// <param name="x">The level, in decibels; one past either end is taken for it.</param>
     private static int DecibelQuant(float x)
     {
         var i = (int)(x * 7.3142857f + 1023.5f);
@@ -484,6 +544,18 @@ public class FloorLookup
         return i;
     }
 
+    /// <summary>
+    ///     Writes a fitted floor into a packet, each post as how far it lies from the line between its neighbours, and draws it
+    ///     as a decoder will.
+    /// </summary>
+    /// <param name="buffer">The packet, written on from where it stands.</param>
+    /// <param name="staticBooks">The stream's books as the setup gives them.</param>
+    /// <param name="books">The same books made ready to encode with.</param>
+    /// <param name="post">What <see cref="Fit"/> gave, made coarser in place; null for a silent channel, which takes one bit.</param>
+    /// <param name="ilogmask">Where the floor's height at each line is written, from 0 to 255; all 0 for a silent channel.</param>
+    /// <param name="pcmEnd">How many samples the block has, twice its lines.</param>
+    /// <param name="n">How many lines the floor is drawn over.</param>
+    /// <returns>Whether there was a floor to write.</returns>
     public bool Encode(
         EncodeBuffer buffer,
         IList<IStaticCodeBook> staticBooks,
@@ -664,6 +736,13 @@ public class FloorLookup
         return false;
     }
 
+    /// <summary>Draws the straight line between two posts, in whole steps as a decoder draws it.</summary>
+    /// <param name="n">How many lines there are; nothing is drawn past them.</param>
+    /// <param name="x0">The lower post's line, the first drawn.</param>
+    /// <param name="x1">The higher post's line, which is left for the next.</param>
+    /// <param name="y0">The lower post's height.</param>
+    /// <param name="y1">The higher post's height.</param>
+    /// <param name="d">Where the height at each line is written.</param>
     private static void RenderLine0(int n, int x0, int x1, int y0, int y1, int[] d)
     {
         var dy = y1 - y0;
@@ -699,19 +778,32 @@ public class FloorLookup
         }
     }
 
+    /// <summary>The sums a straight line is fitted by, over the lines from one post to the next: those that are heard apart from those that are masked.</summary>
     private struct FitAccumulation
     {
+        /// <summary>The first line.</summary>
         public int x0;
+        /// <summary>The last line.</summary>
         public int x1;
+        /// <summary>The sum of the places of the lines that are heard.</summary>
         public int xa;
+        /// <summary>The sum of the mask's heights at them.</summary>
         public int ya;
+        /// <summary>The sum of the squares of their places.</summary>
         public int x2a;
+        /// <summary>The sum of each one's place times the mask's height there.</summary>
         public int xya;
+        /// <summary>How many lines are heard.</summary>
         public int an;
+        /// <summary>The sum of the places of the lines that are masked.</summary>
         public int xb;
+        /// <summary>The sum of the mask's heights at those.</summary>
         public int yb;
+        /// <summary>The sum of the squares of their places.</summary>
         public int x2b;
+        /// <summary>The sum of each masked one's place times the mask's height there.</summary>
         public int xyb;
+        /// <summary>How many lines are masked.</summary>
         public int bn;
     }
 }

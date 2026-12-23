@@ -25,6 +25,9 @@ internal static partial class SamusBodyCompositions
     /// of: its top half, its bottom half unless the pose's own movement type makes the top half the complete body, and the
     /// chest cover between them for the forward-facing Power Suit body.
     /// </summary>
+    /// <param name="pose">The pose, whose own movement type decides whether a bottom half is drawn.</param>
+    /// <param name="pictureFrame">Frames from the start of the pose's animation, as the cartridge counts them.</param>
+    /// <param name="artwork">The decoded body, whose origin rise places the chest cover.</param>
     /// <exception cref="InvalidDataException">The pose has no movement type, or the forward-facing Power Suit frame is not extracted.</exception>
     internal static SamusBodyComposition Of(SamusPoseId pose, int pictureFrame, SamusBodySources artwork)
     {
@@ -39,6 +42,8 @@ internal static partial class SamusBodyCompositions
     /// Whether the body's picture frame shows its bottom half, porting the draw's complete lower-half dispatcher for the
     /// pose's own movement type: a frame whose top half is the complete body shows none.
     /// </summary>
+    /// <param name="pose">The pose, whose movement type and pose family select the rule.</param>
+    /// <param name="animationFrame">Frames from the start of the pose's animation; several rules hold for a range of them only.</param>
     /// <exception cref="InvalidDataException">The pose has no movement type.</exception>
     internal static bool ShowsBottomHalf(SamusPoseId pose, int animationFrame)
     {
@@ -92,6 +97,9 @@ internal static partial class SamusBodyCompositions
     /// no cover. The game places it at <see cref="SamusBodyPlacementSourceDefinitions.ChestCoverFromWorldPoint"/> from
     /// Samus's world point, which is the body's drawn point offset by its origin rise.
     /// </summary>
+    /// <param name="pose">The pose; only one of <see cref="SamusPoseFamily.ChestCovered"/> has a cover.</param>
+    /// <param name="animationFrame">Frames from the start of the pose's animation, whose rise the cover follows.</param>
+    /// <param name="artwork">The decoded body the frame's origin rise is read from.</param>
     /// <remarks>
     /// The game positions the cover from the unrotated world point while Ceres's turning floor rotates the body's;
     /// the whole picture keeps the cover where it sits on the body, a presentation quirk the port does not replicate

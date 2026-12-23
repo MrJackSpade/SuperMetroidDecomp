@@ -117,6 +117,14 @@ public enum RoomEnemyProjectileKind
     PolypRock,
     /// <summary>A Cacatac's directional spike.</summary>
     CacatacSpike,
+    /// <summary>A fireball a Stoke spits; no room of the cartridge places a Stoke (#5472).</summary>
+    StokeFireball,
+    /// <summary>The orb that leads the three of Shaktool's attack, which the cartridge's Shaktool never makes (#5472); it alone hurts.</summary>
+    ShaktoolOrbLead,
+    /// <summary>The second orb of Shaktool's attack, which follows the first.</summary>
+    ShaktoolOrbMiddle,
+    /// <summary>The last orb of Shaktool's attack, which follows the first too.</summary>
+    ShaktoolOrbLast,
     /// <summary>A fireball a Namihe spits.</summary>
     NamiheFireball,
     /// <summary>A fireball a Fune spits.</summary>

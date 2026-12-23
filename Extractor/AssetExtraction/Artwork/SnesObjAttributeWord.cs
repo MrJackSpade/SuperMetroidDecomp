@@ -56,6 +56,11 @@ public readonly partial record struct SnesObjAttributeWord(ushort Raw)
     internal const ushort PaletteFieldMask = ThreeBitMask << PaletteShift;
 
     /// <summary>Encodes every field in one standard two-byte low-OAM attribute record.</summary>
+    /// <param name="tileNumber">The OBJ character, 0 through 511 (bits 0-8).</param>
+    /// <param name="paletteIndex">The OBJ palette, 0 through 7 (bits 9-11).</param>
+    /// <param name="priority">The priority tier, 0 through 3 (bits 12-13).</param>
+    /// <param name="flips">The mirroring: left to right (bit 14) and top to bottom (bit 15).</param>
+    /// <exception cref="ArgumentOutOfRangeException">A value does not fit its field.</exception>
     public static SnesObjAttributeWord Create(
         int tileNumber,
         int paletteIndex,
@@ -78,6 +83,10 @@ public readonly partial record struct SnesObjAttributeWord(ushort Raw)
     }
 
     /// <summary>Encodes a word whose object draws at <paramref name="depth"/>, written with the one tier that draws there.</summary>
+    /// <param name="tileNumber">The OBJ character, 0 through 511.</param>
+    /// <param name="paletteIndex">The OBJ palette, 0 through 7.</param>
+    /// <param name="depth">Where the object draws among the room's layers; tiers 0 through 3 run from behind the room to its front.</param>
+    /// <param name="flips">The axes the character is drawn mirrored about, none by default.</param>
     private static SnesObjAttributeWord Create(int tileNumber, int paletteIndex, ActorDepth depth, PictureFlip flips = PictureFlip.None) =>
         Create(tileNumber, paletteIndex, depth switch
         {
@@ -92,19 +101,23 @@ public readonly partial record struct SnesObjAttributeWord(ushort Raw)
     /// Adds a native base-tile value to the complete packed word. Enemy spritemap writers
     /// deliberately allow tile-number overflow to carry into the adjacent attribute bits.
     /// </summary>
+    /// <param name="baseTileNumber">The character the enemy's artwork was loaded at, added to the whole word, wrapping at 16 bits.</param>
     public SnesObjAttributeWord AddPackedTileBase(ushort baseTileNumber) =>
         new(unchecked((ushort)(Raw + baseTileNumber)));
 
     /// <summary>ORs another already-validated packed attribute fragment.</summary>
+    /// <param name="attributes">The bits to set, a palette row's for one; bits already set stay set.</param>
     public SnesObjAttributeWord Or(SnesObjAttributeWord attributes) =>
         new(unchecked((ushort)(Raw | attributes.Raw)));
 
     /// <summary>The attribute bits that store <paramref name="flips"/>.</summary>
+    /// <param name="flips">The mirroring, already checked.</param>
     private static int FlipBits(PictureFlip flips) =>
         ((flips & PictureFlip.Horizontal) != 0 ? HorizontalFlipBit : 0) |
         ((flips & PictureFlip.Vertical) != 0 ? VerticalFlipBit : 0);
 
     /// <summary>Rejects unsupported reflection bits before composing an OBJ attribute word.</summary>
+    /// <param name="flips">The flags; any but the horizontal and vertical ones throws.</param>
     private static void ValidateFlips(PictureFlip flips)
     {
         if ((flips & ~(PictureFlip.Horizontal | PictureFlip.Vertical)) != 0)
@@ -112,11 +125,13 @@ public readonly partial record struct SnesObjAttributeWord(ushort Raw)
     }
 
     /// <summary>The word that stores <paramref name="part"/>'s character, palette row, depth and mirroring.</summary>
+    /// <param name="part">The piece; its offset and size are not in the word.</param>
     public static SnesObjAttributeWord From(SpritePart part) => Create(part.Character, part.Palette, part.Depth, part.Flip);
 
     /// <summary>The single small piece at the origin this word describes.</summary>
     public SpritePart ToSinglePart() => SpritePart.Single(TileNumber, PaletteIndex, Depth, FlipFlags);
 
     /// <summary>Wraps an existing low-OAM attribute word without changing its bit pattern.</summary>
+    /// <param name="raw">The packed word, every value of which is an attribute word.</param>
     public static implicit operator SnesObjAttributeWord(ushort raw) => new(raw);
 }

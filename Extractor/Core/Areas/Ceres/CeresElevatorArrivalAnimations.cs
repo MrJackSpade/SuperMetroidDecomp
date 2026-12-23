@@ -34,9 +34,12 @@ internal static partial class CeresElevatorArrivalAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The pad's or the platform's, whichever the actor is.</param>
     internal static Animation<CeresElevatorArrivalSegment> StartingWith(CeresElevatorArrivalSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="pose"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="pose">The pad lit or unlit.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<CeresElevatorArrivalPose, NoAnimationCue> Show(CeresElevatorArrivalPose pose, int duration) =>
         new AnimationBeat<CeresElevatorArrivalPose, NoAnimationCue>.Frame(pose, duration);
 }

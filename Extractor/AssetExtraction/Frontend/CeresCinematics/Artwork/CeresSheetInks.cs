@@ -59,6 +59,8 @@ internal static partial class CeresSheetInks
     private const int ZebesTitleFadeColour = 1;
 
     /// <summary>The sprite set <paramref name="colouring"/> draws in.</summary>
+    /// <param name="colouring">The actor's colouring.</param>
+    /// <returns>The set, 0 through 7.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The colouring is not a Ceres actor colouring.</exception>
     internal static int SpriteSet(CeresSpriteColouring colouring) => Sets.TryGetValue(colouring, out int set)
         ? set
@@ -68,6 +70,7 @@ internal static partial class CeresSheetInks
     /// The shade of every record the Ceres destruction's gunship engine flicker shows, coloured from
     /// <paramref name="colours"/> over the background inks it recolours, which the gunship's floor shows it in.
     /// </summary>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A record has no extracted colour, or writes past the engine's set.</exception>
     internal static IReadOnlyList<SheetShade> EngineShades(IPaletteFxColorSource colours) =>
         PaletteFxScreenShades.Of([CeresDestructionSceneDefinitions.GunshipEngineFlicker], ColourEffectColours.CutsceneGunshipEngine,
@@ -77,6 +80,7 @@ internal static partial class CeresSheetInks
     /// The shade of every record the Ceres destruction's navigation lights show (#1733), coloured from
     /// <paramref name="colours"/> over the background inks they recolour, which the turning floor shows them in.
     /// </summary>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A record has no extracted colour, or writes past the lights' set.</exception>
     internal static IReadOnlyList<SheetShade> FloorNavigationLightShades(IPaletteFxColorSource colours) =>
         PaletteFxScreenShades.Of([CeresDestructionSceneDefinitions.NavigationLights], ColourEffectColours.CeresNavigationLightsBackground,
@@ -86,6 +90,7 @@ internal static partial class CeresSheetInks
     /// The shade of every record the Ceres flight's navigation lights show (#1733), coloured from <paramref name="colours"/>
     /// over the station sprite's inks they recolour.
     /// </summary>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A record has no extracted colour, or writes past the station's set.</exception>
     internal static IReadOnlyList<SheetShade> StationNavigationLightShades(IPaletteFxColorSource colours) =>
         PaletteFxScreenShades.Of([CeresFlightSceneDefinitions.NavigationLights], ColourEffectColours.CeresNavigationLightsSprite,
@@ -95,12 +100,15 @@ internal static partial class CeresSheetInks
     /// The shade of every record the PLANET ZEBES caption's fades show (#1733), coloured from <paramref name="colours"/> over
     /// the caption sprite's inks they recolour.
     /// </summary>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A record has no extracted colour, or writes past the caption's set.</exception>
     internal static IReadOnlyList<SheetShade> ZebesTitleFadeShades(IPaletteFxColorSource colours) =>
         PaletteFxScreenShades.Of([CeresDestructionSceneDefinitions.ZebesTextFadeIn, CeresDestructionSceneDefinitions.ZebesTextFadeOut],
             ColourEffectColours.PlanetZebesText, RunToSetEnd(SpriteSet(CeresSpriteColouring.ZebesTitle), ZebesTitleFadeColour), Ensure.NotNull(colours));
 
     /// <summary>The inks from colour <paramref name="colour"/> of set <paramref name="set"/> to that set's end.</summary>
+    /// <param name="set">The set, 0 through 7 of the background's or the sprites'.</param>
+    /// <param name="colour">The first colour within it, 0 through 15.</param>
     private static InkRange RunToSetEnd(int set, int colour) => new(set * SetColours + colour, (set + 1) * SetColours);
 
     /// <summary>
@@ -108,6 +116,7 @@ internal static partial class CeresSheetInks
     /// that set's own inks, which every frame the colouring draws is coloured in, so the shade shows each such frame as the
     /// sheet pictures it and carries whether its draws take part in colour math.
     /// </summary>
+    /// <param name="sprites">The flight's sprite colours, sixteen a set.</param>
     internal static IReadOnlyList<SheetShade> DrawnShades(RgbColor[] sprites)
     {
         Ensure.NotNull(sprites);

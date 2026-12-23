@@ -17,6 +17,7 @@ using SuperMetroid.Core.Enemies.FaceBlocks.Artwork;
 using SuperMetroid.Core.Enemies.Gunship;
 using SuperMetroid.Core.Enemies.Magdollite;
 using SuperMetroid.Core.Enemies.Magdollite.Artwork;
+using SuperMetroid.Core.Enemies.Reflec;
 using SuperMetroid.Core.Enemies.SpacePirates.Artwork;
 using SuperMetroid.Core.Enemies.WorkRobots;
 using SuperMetroid.Core.Enemies.WreckedShip;
@@ -73,6 +74,9 @@ internal sealed partial class EnemySheetShades
     /// Builds the shades of a set whose load leaves <paramref name="colours"/> and whose rooms place each enemy with the
     /// <paramref name="placements"/> named for it.
     /// </summary>
+    /// <param name="inputs">The extracted artwork the effects' colours come from.</param>
+    /// <param name="colours">The colours the set's load leaves, and the row each enemy draws in.</param>
+    /// <param name="placements">Each way the set's rooms place an enemy, by enemy; one they never place is absent.</param>
     internal EnemySheetShades(EnemySheetInputs inputs, LoadedSetColours colours,
         IReadOnlyDictionary<EnemyDefinitionId, IReadOnlySet<EnemySpawnSettings>> placements)
     {
@@ -99,6 +103,7 @@ internal sealed partial class EnemySheetShades
     /// placement the set's rooms place it with (<see cref="EnemyFirstShownColourDefinitions.ByPlacement"/>, #1642); none for
     /// an enemy that shows the colours the set's load leaves.
     /// </summary>
+    /// <param name="enemy">The enemy, looked up with every placement the set's rooms give it.</param>
     /// <exception cref="InvalidDataException">
     /// The enemy is catalogued both by enemy and by placement, or the set's rooms place it so that its frames would first
     /// show in two colourings: with two placements the catalogue colours apart, or with one it colours and one it does not.
@@ -132,6 +137,8 @@ internal sealed partial class EnemySheetShades
     /// and the objects drawn in those rows, first show. The shades are an enemy's own effects or its fixed ones, laid in
     /// order, so a later one wins.
     /// </summary>
+    /// <param name="enemies">The sheet's enemies; one repeated counts once.</param>
+    /// <returns>A new array of the eight sprite rows' colours, sixteen each.</returns>
     /// <exception cref="InvalidDataException">
     /// An enemy's effects lack a shade the catalogue names, an enemy's first colouring is not one (see
     /// <see cref="FirstShownShades"/>), or two enemies would leave one colour two colourings.
@@ -175,6 +182,11 @@ internal sealed partial class EnemySheetShades
     /// two spawners whose colourings differ in rows their objects never ink colour one sheet. A frame neither names keeps
     /// the sheet's colours.
     /// </summary>
+    /// <param name="sheetColours">The colours the sheet is otherwise drawn in, sixteen a row; copied, not changed.</param>
+    /// <param name="frames">The sheet's frames with their pictures.</param>
+    /// <param name="paletteBits">The row number the sheet's draws OR into each part's own.</param>
+    /// <param name="sharedSpawners">The enemies that spawn each frame, for a set's shared sheet; none for any other sheet.</param>
+    /// <returns>A new array of the sheet's colours.</returns>
     /// <exception cref="InvalidDataException">
     /// A colouring names a shade its owner's effects lack, or two colourings of the sheet's frames, two spawners' of one
     /// frame among them, need one colour in two colours; the sheet holds one picture per frame, drawn in one colour per ink.
@@ -233,6 +245,8 @@ internal sealed partial class EnemySheetShades
     /// The shade <paramref name="name"/> among <paramref name="enemy"/>'s effects: its own row's, its fixed ones and those
     /// of the objects it spawns.
     /// </summary>
+    /// <param name="enemy">The enemy whose effect it is.</param>
+    /// <param name="name">The shade's identity.</param>
     /// <exception cref="InvalidDataException">None of them is named so.</exception>
     private SheetShade EffectOf(EnemyDefinitionId enemy, PictureShade name)
     {
@@ -244,6 +258,7 @@ internal sealed partial class EnemySheetShades
     /// <paramref name="enemy"/>'s effects by shade, in order: its own row's, its fixed ones and those of the objects it
     /// spawns, the first of any shade named twice standing for it.
     /// </summary>
+    /// <param name="enemy">The enemy, whose own effects are taken over the row it draws in under the set.</param>
     private Dictionary<PictureShade, SheetShade> EffectsOf(EnemyDefinitionId enemy)
     {
         var byShade = new Dictionary<PictureShade, SheetShade>();
@@ -267,6 +282,7 @@ internal sealed partial class EnemySheetShades
     /// The selection shades <paramref name="enemy"/>'s sheets take (#1643): the shared ones (<see cref="Shared"/>) but those
     /// its draws never select (<see cref="EnemyUnselectedShadeDefinitions.NeverSelected"/>), which no draw of it shows.
     /// </summary>
+    /// <param name="enemy">The enemy the sheets are of.</param>
     /// <exception cref="InvalidDataException">The catalogue names a shade for the enemy that is no shared one.</exception>
     internal IReadOnlyList<SheetRowShade> SharedSelectedBy(EnemyDefinitionId enemy)
     {
@@ -283,9 +299,11 @@ internal sealed partial class EnemySheetShades
 
     /// <summary>
     /// The shades of the effects <paramref name="enemy"/> shows by recolouring the row it draws in, <paramref name="row"/>
-    /// on the sheet: Dachora's colours, the face blocks', Magdollites' and Work Robots' glows, the ghost's fade and the
+    /// on the sheet: Dachora's colours, the face blocks', Magdollites', Work Robots' and Reflecs' glows, the ghost's fade and the
     /// Baby Metroid victim's drain.
     /// </summary>
+    /// <param name="enemy">The enemy that draws in the row; one with no such effect may still show the face blocks' glow.</param>
+    /// <param name="row">The sprite palette row it draws in, 0 through 7.</param>
     internal IReadOnlyList<SheetShade> OwnRow(EnemyDefinitionId enemy, int row) =>
     [
         .. ownRowEffects.TryGetValue(enemy, out OwnRowShading? shading) ? shading(enemy, row, row * LoadedSetColours.RowColours) : [],
@@ -297,12 +315,17 @@ internal sealed partial class EnemySheetShades
     /// loads them (#2622): the game draws it in their colours, so their glow shows on it, as on the Morph Ball eye's pupil in
     /// their room; none for the face blocks themselves or an enemy drawing in another row.
     /// </summary>
+    /// <param name="enemy">The enemy drawing in the row.</param>
+    /// <param name="row">The sprite palette row, 0 through 7.</param>
     private IEnumerable<SheetShade> SharedRowGlow(EnemyDefinitionId enemy, int row) =>
         enemy != EnemyDefinitionId.FaceBlock && colours.Loads(EnemyDefinitionId.FaceBlock) && colours.RowOf(EnemyDefinitionId.FaceBlock) == row
             ? FaceBlockGlow(row * LoadedSetColours.RowColours)
             : [];
 
     /// <summary>The shades one enemy's effects lay over the row it draws in, <paramref name="row"/>, from its first ink <paramref name="first"/>.</summary>
+    /// <param name="enemy">The enemy showing the effects, for a shading that several enemies share.</param>
+    /// <param name="row">The sprite palette row it draws in, 0 through 7.</param>
+    /// <param name="first">That row's first ink among the sprite colours: sixteen times <paramref name="row"/>.</param>
     private delegate IEnumerable<SheetShade> OwnRowShading(EnemyDefinitionId enemy, int row, int first);
 
     /// <summary>
@@ -330,6 +353,7 @@ internal sealed partial class EnemySheetShades
             [EnemyDefinitionId.FaceBlock] = (_, _, first) => FaceBlockGlow(first),
             [EnemyDefinitionId.Magdollite] = (_, _, first) => MagdolliteGlow(first),
             [EnemyDefinitionId.WorkRobot] = (_, _, first) => WorkRobotGlow(first),
+            [EnemyDefinitionId.Reflec] = (_, _, first) => ReflecGlow(first),
             // The first escape room's shutters show the escape's red flash over their own row.
             [EnemyDefinitionId.ShutterDestroyable] = (_, _, first) => PaletteFxSpriteShades.Of(ColourEffectId.TourianShutterRedFlashing,
                 ColourEffectColours.TourianShutters, first, inputs.Maps.RoomPaletteFx),
@@ -369,6 +393,7 @@ internal sealed partial class EnemySheetShades
     }
 
     /// <summary>Dachora's colours over its row from <paramref name="first"/>: its default colouring and each frame of its speed and shine.</summary>
+    /// <param name="first">The row's first ink, whose colour the shades replace too.</param>
     private List<SheetShade> DachoraColours(int first)
     {
         DachoraColorCatalog dachora = inputs.Enemies.DachoraColors;
@@ -386,6 +411,7 @@ internal sealed partial class EnemySheetShades
     }
 
     /// <summary>The face blocks' glow over their row from <paramref name="first"/>: one shade a level.</summary>
+    /// <param name="first">The row's first ink; the glow recolours four from <see cref="EnemySheetRowDefinitions.GlowFirstColour"/> on.</param>
     private IEnumerable<SheetShade> FaceBlockGlow(int first)
     {
         EnemyAuxiliaryColorCatalog auxiliary = inputs.Enemies.AuxiliaryColors;
@@ -396,6 +422,7 @@ internal sealed partial class EnemySheetShades
     }
 
     /// <summary>The Magdollites' glow over their row from <paramref name="first"/>: one shade a glow frame.</summary>
+    /// <param name="first">The row's first ink; the glow starts <see cref="MagdollitePaletteCycle.FirstAnimatedColor"/> after it.</param>
     private List<SheetShade> MagdolliteGlow(int first)
     {
         MagdollitePaletteCycle cycle = inputs.Enemies.MagdollitePaletteCycle;
@@ -412,6 +439,7 @@ internal sealed partial class EnemySheetShades
     }
 
     /// <summary>The Work Robots' glow over their row from <paramref name="first"/>: one shade a place.</summary>
+    /// <param name="first">The row's first ink.</param>
     private IEnumerable<SheetShade> WorkRobotGlow(int first)
     {
         WorkRobotPaletteCycle cycle = inputs.Enemies.WorkRobotPaletteCycle;
@@ -420,7 +448,28 @@ internal sealed partial class EnemySheetShades
         return [.. WorkRobotGlowAnimations.Places.Select(place => cycle.GlowShade(place, first))];
     }
 
+    /// <summary>The Reflecs' glow over their row from <paramref name="first"/> (#5472): one shade a level.</summary>
+    /// <param name="first">The row's first ink; the glow recolours four from <see cref="EnemySheetRowDefinitions.GlowFirstColour"/> on.</param>
+    /// <exception cref="InvalidDataException">Two steps that show one level have colours that differ.</exception>
+    private IEnumerable<SheetShade> ReflecGlow(int first)
+    {
+        EnemyAuxiliaryColorCatalog auxiliary = inputs.Enemies.AuxiliaryColors;
+        var byLevel = new Dictionary<ReflecGlowLevel, RgbColor[]>();
+        for (int step = 0; step < ReflecGlowDefinitions.Cycle.Count; step++)
+        {
+            int shown = step;
+            ReflecGlowLevel level = ReflecGlowDefinitions.Cycle[step];
+            RgbColor[] colours = Frame(4, colour => auxiliary.Resolve(EnemyAuxiliaryPalette.Reflec, shown, colour));
+            if (byLevel.TryGetValue(level, out RgbColor[]? already) && !already.SequenceEqual(colours))
+                throw new InvalidDataException($"The Reflec glow's colour records for {level} differ; each level has one colouring.");
+            byLevel[level] = colours;
+        }
+
+        return [.. byLevel.Select(level => SheetShade.Run(ReflecGlowDefinitions.Shade(level.Key), first + EnemySheetRowDefinitions.GlowFirstColour, level.Value))];
+    }
+
     /// <summary>A Torizo's colourings over its own rows (#1512), with <paramref name="belly"/>, its belly's glow.</summary>
+    /// <param name="belly">The colour effect that glows on this Torizo's belly.</param>
     private IEnumerable<SheetShade> TorizoColourings(ColourEffectId belly) =>
         SuperMetroid.AssetExtraction.Bosses.TorizoSheetShades.Of(inputs.Enemies.AuxiliaryColors,
             inputs.Maps.RoomPaletteFx, belly);
@@ -429,6 +478,9 @@ internal sealed partial class EnemySheetShades
     /// The Baby Metroid's victim's colours over its row from <paramref name="first"/>: the encounter's entry colours before
     /// it is drained, then each shaded stage of its drain (#1512).
     /// </summary>
+    /// <param name="first">
+    /// The row's first ink; the drain starts <see cref="EnemySheetRowDefinitions.SidehopperDrainFirstColour"/> after it.
+    /// </param>
     private List<SheetShade> SidehopperDrain(int first)
     {
         var shades = new List<SheetShade>(SuperMetroid.AssetExtraction.Bosses.MotherBrainSheetShades.BabyMetroid(inputs.Bosses));
@@ -448,6 +500,7 @@ internal sealed partial class EnemySheetShades
     /// row, which hold wherever its sheets lie: the Chozo statues', the drained corpses', the Ninja Pirates' gold wall and
     /// the Ceres doors'.
     /// </summary>
+    /// <param name="enemy">The enemy; one with no such effect has no shades here.</param>
     internal SheetShadeSet Fixed(EnemyDefinitionId enemy) =>
         fixedEffects.TryGetValue(enemy, out Func<SheetShadeSet>? shades) ? shades() : new SheetShadeSet([], []);
 
@@ -503,6 +556,7 @@ internal sealed partial class EnemySheetShades
     /// the entrance statue's decorations and sprite statues show on the shared sheet they spawn onto (#1534); none for any
     /// other enemy.
     /// </summary>
+    /// <param name="enemy">The enemy that spawns the objects, not one of them.</param>
     internal SheetShadeSet SpawnedBy(EnemyDefinitionId enemy)
     {
         IEnumerable<SheetShade> inks = SuperMetroid.AssetExtraction.Bosses.BossSheetShades.SpawnedObjects(inputs.Bosses, enemy);
@@ -547,6 +601,7 @@ internal sealed partial class EnemySheetShades
     /// elevator concealer's cleared colour, the Ceres doors' looks the escape's falling tiles show, and Ridley's sprite
     /// colours.
     /// </summary>
+    /// <param name="named">The shades the common spawner's presence names.</param>
     internal SheetShadeSet Common(IEnumerable<CommonSpawnerShades> named)
     {
         Ensure.NotNull(named);
@@ -654,6 +709,8 @@ internal sealed partial class EnemySheetShades
     }
 
     /// <summary>Steps <paramref name="fade"/> toward its target until a step moves nothing, recording each step's colours.</summary>
+    /// <param name="steps">The colours of each shade seen so far, added to.</param>
+    /// <param name="fade">The fade, its target set; its own colours are not recorded, only those of the steps from it.</param>
     /// <returns>The fade at its target.</returns>
     private static WreckedShipGhostFade RecordFade(Dictionary<PictureShade, RgbColor[]> steps, WreckedShipGhostFade fade)
     {
@@ -666,6 +723,9 @@ internal sealed partial class EnemySheetShades
     }
 
     /// <summary>Records the fade's colours under its shade.</summary>
+    /// <param name="steps">The colours of each shade seen so far, added to.</param>
+    /// <param name="fade">The fade at one step.</param>
+    /// <exception cref="InvalidDataException">Its shade is already recorded with other colours.</exception>
     private static void Record(Dictionary<PictureShade, RgbColor[]> steps, WreckedShipGhostFade fade)
     {
         RgbColor[] shown = [.. fade.Shown];
@@ -683,12 +743,17 @@ internal sealed partial class EnemySheetShades
     }
 
     /// <summary><paramref name="count"/> colours, colour after colour.</summary>
+    /// <param name="count">How many colours.</param>
+    /// <param name="colour">The colour at each place, from 0.</param>
     private static RgbColor[] Frame(int count, Func<int, RgbColor> colour) => [.. Enumerable.Range(0, count).Select(colour)];
 
     /// <summary>
     /// The colours of face-block glow level <paramref name="level"/> (#2477): those of every colour record of a step showing
     /// it, which must agree.
     /// </summary>
+    /// <param name="auxiliary">The colours that hold the glow's records, one a step.</param>
+    /// <param name="level">How bright the glow is, a level the cycle passes through on one step or more.</param>
+    /// <returns>The four colours the glow replaces.</returns>
     /// <exception cref="InvalidDataException">The records of the steps showing the level differ.</exception>
     private static RgbColor[] FaceBlockGlowColours(EnemyAuxiliaryColorCatalog auxiliary, FaceBlockGlowLevel level)
     {

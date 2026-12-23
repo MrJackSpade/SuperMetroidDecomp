@@ -69,9 +69,12 @@ internal static partial class BossBodySheetComposer
     };
 
     /// <summary>Whether <paramref name="enemy"/> is a boss whose body a body sheet pictures, drawn on its room's background.</summary>
+    /// <param name="enemy">Any enemy. Of a boss of several, only the one that is its body counts.</param>
     internal static bool DrawsBodyOf(EnemyDefinitionId enemy) => Enemies.ContainsValue(enemy);
 
     /// <summary>Composes every boss's body sheet from the extracted stock artwork.</summary>
+    /// <param name="inputs">The rooms' characters, palettes and maps, and the bosses' artwork.</param>
+    /// <returns>One sheet for each boss, in the order the sheets are listed.</returns>
     /// <exception cref="InvalidDataException">
     /// A boss's artwork is missing, no room shows the boss, or a frame reads a character its room rebinds after loading.
     /// </exception>
@@ -94,6 +97,7 @@ internal static partial class BossBodySheetComposer
     }
 
     /// <summary>The first room state, in room order, whose population places <paramref name="owner"/>.</summary>
+    /// <param name="owner">The boss, looked for by the enemy that is its body.</param>
     /// <exception cref="InvalidDataException">No room state shows the boss.</exception>
     private static RoomStateSettings FirstStateShowing(BossBodyOwner owner)
     {
@@ -113,6 +117,8 @@ internal static partial class BossBodySheetComposer
     /// Composes <paramref name="owner"/>'s sheet over the first room state, in room order, that shows the boss: the
     /// characters every frame reads there, as the tile word sheets were composed before (#1392).
     /// </summary>
+    /// <param name="inputs">The rooms' characters, palettes and maps, and the bosses' artwork.</param>
+    /// <param name="owner">The boss whose background body is composed; every frame it shows goes on the one sheet.</param>
     internal static ComposedBossBodySheet Compose(RoomBlockSheetInputs inputs, BossBodyOwner owner)
     {
         BossRoomCharacters characters = RoomBlockUploads.ShownUnderBoss(inputs, FirstStateShowing(owner));
@@ -130,9 +136,11 @@ internal static partial class BossBodySheetComposer
     }
 
     /// <summary>The extracted sheet name of <paramref name="owner"/>'s body sheet.</summary>
+    /// <param name="owner">The boss, whose written key follows <c>BossBody.</c> in the name.</param>
     internal static string SheetNameOf(BossBodyOwner owner) => $"BossBody.{BossBodyOwnerKeys.Written.Of(owner)}";
 
     /// <summary>The tile <paramref name="owner"/> clears its body layer with.</summary>
+    /// <param name="owner">The boss; Kraid's blank is his own, and the rest share one.</param>
     internal static BackgroundTile BlankOf(BossBodyOwner owner) => owner switch
     {
         BossBodyOwner.Kraid => KraidWorkingMapDefinitions.BlankTile,
@@ -141,6 +149,8 @@ internal static partial class BossBodySheetComposer
     };
 
     /// <summary>Every frame <paramref name="owner"/> shows, whole, at the layer cells it covers.</summary>
+    /// <param name="bosses">The bosses' artwork, whose tilemaps the frames are read from.</param>
+    /// <param name="owner">The boss whose frames are wanted; Crocomire's take in the states of his melting.</param>
     /// <exception cref="InvalidDataException">The boss's extracted artwork is missing.</exception>
     internal static IEnumerable<BossBodyFrameSource> Frames(BossSourceArtwork bosses, BossBodyOwner owner)
     {
@@ -168,6 +178,9 @@ internal static partial class BossBodySheetComposer
     /// dissolve erases a column, every band of its characters unerased, with how the dissolve erases each of its pixels.
     /// Core hides the pixels each band's steps have erased as it shows the image, so no step is pictured.
     /// </summary>
+    /// <param name="melting">His melting artwork, with each image's tilemap.</param>
+    /// <param name="image">The image: his flesh, or his bare skull.</param>
+    /// <returns>A list of the one frame.</returns>
     private static List<BossBodyFrameSource> CrocomireMeltStates(CrocomireMeltingArtwork melting, CrocomireMeltingIllustration image)
     {
         var selected = new Dictionary<ArtworkAnimation, ArtworkFrame>();
@@ -186,6 +199,7 @@ internal static partial class BossBodySheetComposer
     /// (<see cref="CrocomireMeltDissolveDefinitions.ColumnOrder"/>), down every row of the character. Every other pixel is
     /// kept: a cell showing another character, or a character of the band the dissolve never erases.
     /// </summary>
+    /// <param name="source">The image's frame, whose cells say which character each of its pixels is of.</param>
     private static PictureDissolve DissolveOf(BossBodyFrameSource source)
     {
         const int cell = RoomTileCanvas.CharacterPixels;
@@ -215,6 +229,8 @@ internal static partial class BossBodySheetComposer
     /// The first step of the dissolve that erases pixel column <paramref name="column"/> of a character of group
     /// <paramref name="group"/>, counted from zero, or null when no step does.
     /// </summary>
+    /// <param name="group">The character's place in its band's row, each a group of eight pixel columns.</param>
+    /// <param name="column">The pixel's column in the character as it is stored, 0 through 7, whatever way the cell is turned.</param>
     private static int? ErasingStep(int group, int column)
     {
         ReadOnlySpan<int> order = CrocomireMeltDissolveDefinitions.ColumnOrder;
@@ -233,6 +249,7 @@ internal static partial class BossBodySheetComposer
     /// in front of the sprites, the same pictures at another depth (#1634), so neither is pictured again. Each mouth stage is
     /// written over every one of those rows, so his head shows there alone and is a frame beside his body, never over it.
     /// </summary>
+    /// <param name="art">His body's upper and lower tilemaps and his head's four.</param>
     private static IEnumerable<BossBodyFrameSource> KraidFrames(KraidBackgroundArtwork art)
     {
         BackgroundTile[] working = KraidWorkingMap.Compose(art);
@@ -254,6 +271,8 @@ internal static partial class BossBodySheetComposer
     /// Each of a catalog's frames, named for its enemy frame, whole: at the cells its writes reach, the last write to a
     /// cell winning, written over the whole frame it is drawn over (<see cref="BossBodySourceDefinitions.FramesDrawnOver"/>).
     /// </summary>
+    /// <param name="catalog">One boss's frames, each as the tilemap writes the cartridge makes for it.</param>
+    /// <returns>The frames in the order of their sheet keys.</returns>
     /// <exception cref="InvalidDataException">A frame is drawn over one the catalog does not hold.</exception>
     private static IEnumerable<BossBodyFrameSource> EnemyFrames(EnemyBg2FrameCatalog catalog)
     {

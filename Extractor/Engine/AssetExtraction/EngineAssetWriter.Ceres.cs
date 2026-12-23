@@ -19,6 +19,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The path of one of the pictures shown on a turning floor, with the set of graphics it is coloured by.</summary>
+    /// <param name="graphics">The folder name of the set of graphics.</param>
+    /// <param name="picture">Which of the things on the floor it shows.</param>
     private static string CeresFloorPicture(string graphics, CeresFloorActorPicture picture) =>
         $"backdrops/{graphics}/ceres_{EngineSheets.FileName(picture.ToString())}.png";
 
@@ -27,6 +29,7 @@ public sealed partial class EngineAssetWriter
     /// out of the shaft's picture as a picture of its own, a part of the floor as the platform is, so that its glow gives
     /// off light in the colours the room's glow shows it in.
     /// </summary>
+    /// <param name="graphics">The folder name of the shaft's set of graphics.</param>
     private static string CeresElevatorLampPicture(string graphics) => $"backdrops/{graphics}/ceres_elevator_lamp.png";
 
     /// <summary>
@@ -75,6 +78,9 @@ public sealed partial class EngineAssetWriter
     /// Takes the elevator dock's lamp out of the shaft's picture, <paramref name="pixels"/> laid in rows
     /// <paramref name="width"/> wide, leaving it clear where the lamp was, and gives the lamp's pixels.
     /// </summary>
+    /// <param name="pixels">The shaft's picture, which is changed.</param>
+    /// <param name="width">How many pixels a row of it has.</param>
+    /// <param name="path">The shaft's picture's path, named in a failure.</param>
     /// <exception cref="InvalidDataException">The picture shows nothing where the lamp lies.</exception>
     private static RgbaPixel[] CutCeresElevatorLamp(RgbaPixel[] pixels, int width, string path)
     {
@@ -144,27 +150,38 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// Writes the looks of what sets Samus down in the station: the pad under her feet, which flickers, and the
-    /// platform she is lowered to.
+    /// Writes the looks of what sets Samus down in the station: the pad under her feet, which flickers as an elevator's
+    /// does and shows the elevator's own pictures (#5576), and the platform she is lowered to.
     /// </summary>
     private void WriteCeresArrival()
     {
-        foreach ((CeresElevatorArrivalSegment segment, string name) in new[]
-                 {
-                     (CeresElevatorArrivalSegment.Pad, "pad"), (CeresElevatorArrivalSegment.Platform, "platform"),
-                 })
+        EngineSheetPictures pad = ElevatorPad();
+        WriteCeresArrivalLook("objects/ceres_arrival_pad.json", CeresElevatorArrivalSegment.Pad, pad, pose => PictureOf(pad, pose switch
         {
-            (List<IAnimationBeat<CeresElevatorArrivalPose, NoAnimationCue>> lead, List<IAnimationBeat<CeresElevatorArrivalPose, NoAnimationCue>>? cycle) =
-                EngineTimelines.Played(CeresElevatorArrivalAnimations.Segments, CeresElevatorArrivalAnimations.StartingWith(segment));
-            string file = $"objects/ceres_arrival_{name}.json";
-            IEnumerable<string> frames = lead.Concat(cycle ?? []).Select(beat => beat.ShownFrame).Where(frame => frame.HasValue)
-                .Select(frame => CeresElevatorArrivalPictures.SheetName(frame!.Value)).Distinct(StringComparer.Ordinal);
-            EngineSheetPictures pictures = _sheets.CutSpawnedShades(
-                _tree, file[..file.LastIndexOf('.')], EngineSheets.SharedSpawner, frames, CeresElevatorShades.ConcealerCleared.Key);
-            TimelineData timeline = EngineTimelines.Of(lead, cycle, pose => pictures.Of(CeresElevatorArrivalPictures.SheetName(pose)), static (NoAnimationCue _) => null);
-            timeline.Offset = At(pictures.OffsetX, pictures.OffsetY);
-            _tree.WriteData(file, timeline.Serialize());
-        }
+            CeresElevatorArrivalPose.PadUnlit => EnemyFrameId.ElevatorPadUnlit,
+            CeresElevatorArrivalPose.PadLit => EnemyFrameId.ElevatorPadLit,
+            _ => throw new InvalidDataException($"The pad that sets Samus down in Ceres shows {pose}, which is no look of an elevator's pad."),
+        }));
+
+        const string platformFile = "objects/ceres_arrival_platform.json";
+        string shown = CeresElevatorArrivalPictures.SheetName(CeresElevatorArrivalPose.Platform);
+        EngineSheetPictures platform = _sheets.CutSpawnedShades(
+            _tree, platformFile[..platformFile.LastIndexOf('.')], EngineSheets.SharedSpawner, [shown], CeresElevatorShades.ConcealerCleared.Key);
+        WriteCeresArrivalLook(platformFile, CeresElevatorArrivalSegment.Platform, platform, pose => platform.Of(CeresElevatorArrivalPictures.SheetName(pose)));
+    }
+
+    /// <summary>Writes the timeline of one of the things that set Samus down in the station.</summary>
+    /// <param name="file">The timeline's path in the tree.</param>
+    /// <param name="segment">The part of the old game's arrival it plays.</param>
+    /// <param name="pictures">The pictures it shows, for where they lie from its place.</param>
+    /// <param name="picture">The picture of each pose, as its path in the tree.</param>
+    private void WriteCeresArrivalLook(
+        string file, CeresElevatorArrivalSegment segment, EngineSheetPictures pictures, Func<CeresElevatorArrivalPose, string> picture)
+    {
+        TimelineData timeline = EngineTimelines.Of(
+            CeresElevatorArrivalAnimations.Segments, CeresElevatorArrivalAnimations.StartingWith(segment), picture, static (NoAnimationCue _) => null);
+        timeline.Offset = At(pictures.OffsetX, pictures.OffsetY);
+        _tree.WriteData(file, timeline.Serialize());
     }
 
     /// <summary>

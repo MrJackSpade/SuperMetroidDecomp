@@ -9,6 +9,9 @@ namespace Game.Sprites;
 public static class SpriteSheetPalettes
 {
     /// <summary>A colour as SpriteSomething works it: red, green and blue, in fractions.</summary>
+    /// <param name="R">The red, 255 at its brightest; worked past either end until it is written.</param>
+    /// <param name="G">The green, likewise.</param>
+    /// <param name="B">The blue, likewise.</param>
     private readonly record struct Rgb(double R, double G, double B);
 
     /// <summary>
@@ -16,6 +19,7 @@ public static class SpriteSheetPalettes
     /// row): her suits' palettes and their glows, the loading's, the heat's, the sepia's, the death's, the crystal flash's,
     /// the x-ray visor's, the hyper beam's, the doors' visor and the file select's.
     /// </summary>
+    /// <param name="block">The image <see cref="SpriteSheetLayout.PaletteBlock"/>, a pixel a colour.</param>
     public static IReadOnlyDictionary<int, int> Writes(SheetPixels block)
     {
         ArgumentNullException.ThrowIfNull(block);
@@ -123,16 +127,25 @@ public static class SpriteSheetPalettes
         return words;
     }
 
+    /// <summary>White, which the charge, the shinespark's squat, being hurt and her death pull her colours toward.</summary>
     private static readonly Rgb White = new(0xFF, 0xFF, 0xFF);
 
     /// <summary>The colours moved by so much in each channel.</summary>
+    /// <param name="colours">The colours to move, which are left as they are; the moved ones are new, and may be past 0 to 255.</param>
+    /// <param name="r">What is added to each red.</param>
+    /// <param name="g">What is added to each green.</param>
+    /// <param name="b">What is added to each blue.</param>
     private static Rgb[] Shifted(Rgb[] colours, double r, double g, double b) => [.. colours.Select(c => new Rgb(c.R + r, c.G + g, c.B + b))];
 
     /// <summary>The colours pulled toward <paramref name="to"/> by <paramref name="bias"/>, nothing at 0 and wholly at 1.</summary>
+    /// <param name="colours">The colours to pull, all by the same share; they are left as they are, and the pulled ones are new.</param>
+    /// <param name="to">The colour they are pulled toward.</param>
+    /// <param name="bias">How far, from 0 to 1.</param>
     private static Rgb[] Pulled(Rgb[] colours, Rgb to, double bias) =>
         [.. colours.Select(c => new Rgb(c.R * (1 - bias) + to.R * bias, c.G * (1 - bias) + to.G * bias, c.B * (1 - bias) + to.B * bias))];
 
     /// <summary>The colours in greys by SpriteSomething's brightness, the visor's as bright as its brightest channel.</summary>
+    /// <param name="colours">A suit's fifteen colours, the visor's the fourth.</param>
     private static Rgb[] Greyed(Rgb[] colours)
     {
         Rgb[] grey = [.. colours.Select(c => 0.31 * c.R + 0.52 * c.G + 0.17 * c.B).Select(x => new Rgb(x, x, x))];
@@ -142,9 +155,12 @@ public static class SpriteSheetPalettes
     }
 
     /// <summary>The colours in greys, their blue at thirteen sixteenths.</summary>
+    /// <param name="colours">A suit's fifteen colours, the visor's the fourth.</param>
     private static Rgb[] Sepia(Rgb[] colours) => [.. Greyed(colours).Select(c => new Rgb(c.R, c.G, c.B * 13.0 / 16.0))];
 
     /// <summary>A colour as the cartridge's word: each channel cut to a whole number from 0 to 255, then its eighth.</summary>
+    /// <param name="colour">The colour, in fractions.</param>
+    /// <returns>The word: blue in its highest five bits, then green, then red.</returns>
     private static int Word(Rgb colour)
     {
         static int Level(double value) => Math.Clamp((int)value, 0, 255) / 8;
@@ -155,6 +171,8 @@ public static class SpriteSheetPalettes
     /// The colour the cartridge's colour word <paramref name="word"/> shows, as six hexadecimal digits: each level of a
     /// channel eight values apart, its quarter added, so the brightest is 255.
     /// </summary>
+    /// <param name="word">The word, five bits a channel, red the lowest.</param>
+    /// <returns>Red, green and blue, two digits each.</returns>
     public static string Shown(int word)
     {
         static int Channel(int level) => level * 8 + level / 4;

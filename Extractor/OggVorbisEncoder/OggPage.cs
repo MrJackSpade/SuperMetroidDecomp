@@ -13,6 +13,9 @@ namespace OggVorbisEncoder;
 /// </remarks>
 public class OggPage
 {
+    /// <summary>A page of a header and the packets' bytes it carries.</summary>
+    /// <param name="header">Its header with the checksum already in it, kept and not copied.</param>
+    /// <param name="body">The bytes of the packets, or parts of packets, laid in it.</param>
     public OggPage(
         byte[] header,
         byte[] body)

@@ -10,6 +10,8 @@ namespace Engine.Actors;
 public sealed record WeaponShot(int Side, ProjectileSettings Projectile, string Scene = "")
 {
     /// <summary>The shots <paramref name="given"/> writes; a shot that gives no projectile launches <paramref name="weaponProjectile"/>.</summary>
+    /// <param name="given">The projectiles of one shot as the weapon's data file lists them; one that gives no side starts on the shot's line.</param>
+    /// <param name="weaponProjectile">How the weapon's own projectile behaves.</param>
     public static IReadOnlyList<WeaponShot> ListFrom(IEnumerable<WeaponShotData> given, ProjectileSettings weaponProjectile) =>
         given.Select(shot => new WeaponShot(
             shot.Side ?? 0,

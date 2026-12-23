@@ -1,0 +1,11 @@
+{
+  "hud_style_visor": "VISOR",
+  "station_downloading": "DOWNLOADING",
+  "station_energy_full": "ENERGY FULL",
+  "station_map_updated": "MAP UPDATED",
+  "station_missiles_full": "MISSILES FULL",
+  "station_recharging": "RECHARGING",
+  "station_reloading": "RELOADING",
+  "station_save_complete": "SAVE COMPLETE",
+  "station_saving": "SAVING"
+}

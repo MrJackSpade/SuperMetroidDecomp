@@ -72,6 +72,7 @@ internal static partial class HudImageSheet
     /// keeps showing the last area's map until it next updates, as across an area's elevator, so every area's cells can
     /// show in any room.
     /// </summary>
+    /// <param name="maps">Every area's map.</param>
     internal static IReadOnlyList<HudImage> Images(IEnumerable<IAreaMapView> maps)
     {
         var images = new List<HudImage> { HudTopRowImage.Instance, HudTemplateImage.Instance };
@@ -138,6 +139,7 @@ internal static partial class HudImageSheet
     }
 
     /// <summary>Every extracted area map, in area order, whose cells the minimap can show.</summary>
+    /// <param name="maps">The screens' content, which holds every area's map.</param>
     internal static IEnumerable<IAreaMapView> Maps(ScreenContent maps) =>
         AreaIds.All.Select(Ensure.NotNull(maps).Get);
 
@@ -145,6 +147,7 @@ internal static partial class HudImageSheet
     /// The characters <paramref name="image"/> is drawn from: the cartridge's own; the cartridge's with VARIA's max ammo
     /// display's tiles written over them (#3031); or VARIA's map's own (#3032).
     /// </summary>
+    /// <param name="image">The HUD image, whose kind alone decides.</param>
     private static HudCharacters CharactersOf(HudImage image) => image switch
     {
         HudMaxAmmoDigitImage or HudMaxAmmoIconImage => HudCharacters.MaxAmmo,
@@ -155,8 +158,11 @@ internal static partial class HudImageSheet
     /// <summary>The sets of characters the HUD's pictures are drawn from.</summary>
     private enum HudCharacters
     {
+        /// <summary>The cartridge's own HUD characters.</summary>
         Cartridge,
+        /// <summary>The cartridge's, with the tiles of VARIA's max ammo display written over them.</summary>
         MaxAmmo,
+        /// <summary>VARIA's map's own characters, with its item marks.</summary>
         VariaMinimap,
     }
 
@@ -165,6 +171,7 @@ internal static partial class HudImageSheet
     /// characters under the pause palette (#1466), after requiring those characters to picture each minimap cell once
     /// (#1513). A tile naming a character beyond the HUD's shows nothing, as pause shows nothing there.
     /// </summary>
+    /// <param name="maps">The extracted menus and map, with the HUD's characters, tiles and pause palette.</param>
     /// <exception cref="InvalidDataException">Two map characters that picture one minimap cell paint different pixels.</exception>
     internal static ComposedSpriteSheet ComposePause(DecodedAreaMapPresentation maps)
     {

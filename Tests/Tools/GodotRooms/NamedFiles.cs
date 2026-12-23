@@ -15,6 +15,7 @@ namespace GodotRooms;
 /// </remarks>
 internal static class NamedFiles
 {
+    /// <summary>Reads the manifest and the writers, prints each file nothing matches, and gives the exit code: 0, whatever it listed.</summary>
     public static int Run()
     {
         string manifest = Project.Read(Project.Manifest);

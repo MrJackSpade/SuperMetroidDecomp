@@ -37,6 +37,30 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/climb_in_old_tourian.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [352, 48]
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 2144],
+   "doorway_of": "ToPit"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToCrateriaSuperUpper"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 1888],
+   "doorway_of": "ToCrateriaSuperLower"
+  },
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 2144],
+   "doorway_of": "ToTourianEscape4"
+  },
   "HiddenUpperLoop": {
    "kind": "hidden_area",
    "hides": [[512, 0, 256, 512]],
@@ -57,50 +81,6 @@
     "fact_recorded": "escape_started"
    },
    "remembered_as": "climb_hidden_escape_exit"
-  },
-  "ToCrateriaSuperLower": {
-   "kind": "door",
-   "at": [752, 1888],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/crateria_super.room",
-   "leads_to_exit": "ToClimbLower",
-   "arrival_offset": [-24, 40]
-  },
-  "ToCrateriaSuperUpper": {
-   "kind": "door",
-   "at": [752, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/crateria_super.room",
-   "leads_to_exit": "ToClimbUpper",
-   "arrival_offset": [-24, 40]
-  },
-  "ToParlor": {
-   "kind": "door",
-   "at": [352, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/crateria/parlor.room",
-   "leads_to_exit": "ToClimb",
-   "arrival_offset": [32, 40]
-  },
-  "ToPit": {
-   "kind": "door",
-   "at": [496, 2144],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/pit.room",
-   "leads_to_exit": "ToClimb",
-   "arrival_offset": [-24, 40]
-  },
-  "ToTourianEscape4": {
-   "kind": "door",
-   "at": [0, 2144],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "exchanges_explored_maps": false,
-   "leads_to_room": "rooms/tourian/tourian_escape4.room",
-   "leads_to_exit": "ToClimb",
-   "arrival_offset": [40, 40]
   },
   "Sbug": {
    "definition": "enemies/sbug.json",
@@ -282,93 +262,157 @@
    },
    "look": "climb_default"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [736, 96],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToCrateriaSuperUpper"
+  "DoorToCrateriaSuperUpper": {
+   "kind": "standard_door",
+   "at": [752, 96],
+   "facing": "left",
+   "way_out": "ToCrateriaSuperUpper",
+   "leads_to_room": "rooms/crateria/crateria_super.room",
+   "leads_to_exit": "ToClimbUpper",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "any": []
+     }
+    }
+   }
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 2144],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToTourianEscape4"
+  "DoorToTourianEscape4": {
+   "kind": "standard_door",
+   "at": [0, 2144],
+   "way_out": "ToTourianEscape4",
+   "leads_to_room": "rooms/tourian/tourian_escape4.room",
+   "leads_to_exit": "ToClimb",
+   "exchanges_explored_maps": false,
+   "parts": {
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "any": []
+     }
+    }
+   }
   },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_left.json",
-   "at": [736, 1888],
-   "remembered": "plain",
-   "closes_behind_entry": "ToCrateriaSuperLower",
-   "present_when": {
-    "any": [
-     {
-      "all": [
+  "DoorToCrateriaSuperLower": {
+   "kind": "standard_door",
+   "at": [752, 1888],
+   "facing": "left",
+   "way_out": "ToCrateriaSuperLower",
+   "leads_to_room": "rooms/crateria/crateria_super.room",
+   "leads_to_exit": "ToClimbLower",
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "present_when": {
+      "any": [
        {
-        "fact_recorded": "zebes_awake"
+        "all": [
+         {
+          "fact_recorded": "zebes_awake"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           }
+          ]
+         }
+        ]
        },
        {
         "none": [
          {
           "fact_recorded": "escape_started"
+         },
+         {
+          "fact_recorded": "zebes_awake"
          }
         ]
        }
       ]
      },
-     {
-      "none": [
-       {
-        "fact_recorded": "escape_started"
-       },
-       {
-        "fact_recorded": "zebes_awake"
-       }
-      ]
+     "remembered_as": "climb_yellow_door_facing_left"
+    },
+    "GreyCap3": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "PirateSilverNinja2",
+     "held_shut_by": {
+      "any": []
+     },
+     "present_when": {
+      "fact_recorded": "escape_started"
      }
-    ]
-   },
-   "remembered_as": "climb_yellow_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [352, 32],
-   "closes_behind_entry": "ToParlor"
+  "DoorToParlor": {
+   "kind": "standard_door",
+   "at": [352, 0],
+   "facing": "down",
+   "way_out": "ToParlor",
+   "leads_to_room": "rooms/crateria/parlor.room",
+   "leads_to_exit": "ToClimb",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 2144],
-   "closes_behind_entry": "ToPit",
-   "present_when": {
-    "any": [
-     {
-      "all": [
+  "DoorToPit": {
+   "kind": "standard_door",
+   "at": [496, 2144],
+   "facing": "left",
+   "way_out": "ToPit",
+   "leads_to_room": "rooms/crateria/pit.room",
+   "leads_to_exit": "ToClimb",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap",
+     "present_when": {
+      "any": [
        {
-        "fact_recorded": "zebes_awake"
+        "all": [
+         {
+          "fact_recorded": "zebes_awake"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           }
+          ]
+         }
+        ]
        },
        {
         "none": [
          {
           "fact_recorded": "escape_started"
+         },
+         {
+          "fact_recorded": "zebes_awake"
          }
         ]
        }
       ]
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "escape_started"
-       },
-       {
-        "fact_recorded": "zebes_awake"
-       }
-      ]
      }
-    ]
+    },
+    "GreyCap4": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "PirateSilverNinja2",
+     "held_shut_by": {
+      "any": []
+     },
+     "present_when": {
+      "fact_recorded": "escape_started"
+     }
+    }
    }
   },
   "Screen0x0": {
@@ -818,7 +862,10 @@
    }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "silent",
+   "bubbles": true,
    "type_file": "liquids/lava.json",
    "low_surface": 2312,
    "move_speed": 0.5,
@@ -845,31 +892,6 @@
     ]
    },
    "move_delay": 32
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid",
-   "present_when": {
-    "all": [
-     {
-      "all": [
-       {
-        "fact_recorded": "zebes_awake"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "entered_at": "ToTourianEscape4"
-     }
-    ]
-   }
   },
   "HeatShimmer": {
    "kind": "heat_shimmer",
@@ -1057,56 +1079,6 @@
     ]
    }
   },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "silent": true,
-   "starts_when": {
-    "all": []
-   },
-   "present_when": {
-    "any": [
-     {
-      "fact_recorded": "escape_started"
-     },
-     {
-      "all": [
-       {
-        "fact_recorded": "zebes_awake"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
-         }
-        ]
-       }
-      ]
-     }
-    ]
-   }
-  },
-  "LavaBubbling": {
-   "kind": "lava_bubbling",
-   "sounds": ["enemy_lava_bubbling_burst", "enemy_lava_bubbling_falling", "enemy_lava_bubbling_rising"],
-   "starts_when": {
-    "all": []
-   },
-   "present_when": {
-    "all": [
-     {
-      "fact_recorded": "zebes_awake"
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "escape_started"
-       }
-      ]
-     }
-    ]
-   }
-  },
   "Backdrop2": {
    "kind": "backdrop",
    "glows_red_as_shown": true,
@@ -1152,30 +1124,10 @@
    },
    "always_active": true
   },
-  "GreyCap3": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [736, 1888],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToCrateriaSuperLower",
-   "present_when": {
-    "fact_recorded": "escape_started"
-   }
-  },
-  "GreyCap4": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [480, 2144],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToPit",
-   "present_when": {
-    "fact_recorded": "escape_started"
-   }
-  },
   "Liquid2": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "silent",
    "type_file": "liquids/acid.json",
    "low_surface": 2280,
    "high_surface": 16,
@@ -1185,13 +1137,6 @@
     "fact_recorded": "escape_started"
    },
    "move_delay": 40
-  },
-  "BoilingLook2": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid2",
-   "present_when": {
-    "fact_recorded": "escape_started"
-   }
   },
   "OldTourianRedFlashing2": {
    "kind": "colour_effect",
@@ -1226,6 +1171,17 @@
     "fact_recorded": "escape_started"
    }
   },
+  "PastEscapeWall": {
+   "kind": "trigger",
+   "at": [241, 2081],
+   "size": [527, 223],
+   "target": "EscapeWall",
+   "what": "open",
+   "meets_middle": true,
+   "present_when": {
+    "fact_recorded": "escape_started"
+   }
+  },
   "Escape": {
    "kind": "escape_room",
    "outdoors": true,
@@ -1253,17 +1209,6 @@
    "patch": "escape_wall_destroyed",
    "blast_at": [272, 2184],
    "blast_shot": "rooms/escape_shaft_wall_blast.json"
-  },
-  "PastEscapeWall": {
-   "kind": "trigger",
-   "at": [241, 2081],
-   "size": [527, 223],
-   "target": "EscapeWall",
-   "what": "open",
-   "meets_middle": true,
-   "present_when": {
-    "fact_recorded": "escape_started"
-   }
   }
  }
 }

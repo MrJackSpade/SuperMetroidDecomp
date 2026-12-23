@@ -43,5 +43,6 @@ public static partial class SpecialAirReactions
     public static SpecialAirCollisionReaction CollisionOf(SpecialAirReaction reaction) => Of(reaction).Collision;
 
     /// <summary>What the block's reaction does.</summary>
+    /// <param name="reaction">The reaction as extracted, its room's area already taken into account.</param>
     private static SpecialAirReactionEffects Of(SpecialAirReaction reaction) => Reactions[reaction];
 }

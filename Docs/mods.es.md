@@ -2,8 +2,8 @@
 
 [English](mods.md) · **Español**
 
-Un mod cambia lo que el juego muestra, reproduce o usa: sus imágenes, su música, sus sonidos, sus textos, sus filtros o
-los valores de los que está hecho su juego. Los mods se buscan, se instalan, se activan y desactivan, se ordenan, se
+Un mod cambia lo que el juego muestra, reproduce o usa: sus imágenes, su música, sus sonidos, sus textos, sus fuentes, sus
+filtros o los valores de los que está hecho su juego. Los mods se buscan, se instalan, se activan y desactivan, se ordenan, se
 actualizan y se desinstalan en la página **MODS** de la pantalla de título. Se guardan en los datos propios del juego,
 así que una actualización del juego, y los recursos creados de nuevo a partir de tu ROM, los dejan tal como están.
 
@@ -75,6 +75,7 @@ desinstalas ahí vale para todas las partidas. Una partida guardada en una sala 
 
 Si algo de un mod está mal, el juego se detiene al llegar a ello, en una pantalla que dice qué mod, qué archivo y qué pasa. **TITLE**
 lleva al título y **MODS** a la página del mod. A su autor le interesará saber lo que dice la pantalla.
+Si el repositorio del mod tiene una actualización, **UPDATE** la instala.
 
 Un mod puede tener código. No llega a tus archivos, ni a la red, ni a otros mods. Si no acaba nunca, el juego lo dice, y Escape, el
 Start de un mando o un toque en la pantalla lo detiene.
@@ -86,6 +87,7 @@ apartado entonces. Los archivos propios de un mod, y cada una de sus opciones, s
 de aspecto o de sonido cuando todos sus archivos son de estos tipos, y solo esas partes siguen activas con TAS SYNC:
 
 - imágenes (`.png`);
+- fuentes (`.ttf`, `.otf`);
 - sonidos y música (`.ogg`), y tus propias pistas de música (`.pcm`, `.wav`);
 - la lista de capas de un sonido (`.layers.json`);
 - idiomas (`languages/`);

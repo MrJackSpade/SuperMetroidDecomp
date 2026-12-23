@@ -107,6 +107,7 @@ internal sealed partial class ManagedSpcMusicChannel
     internal SpcMusicCutKey CutKey;
 
     /// <summary>Appends every field of this music voice, in declaration order, to a driver-state snapshot (#1305).</summary>
+    /// <param name="state">The snapshot so far; the voice's bytes are added first, then its words.</param>
     internal void WriteState(List<byte> state)
     {
         SpcDriverSnapshot.AddBytes(state, [Index, NoteTicksLeft, NoteKeyOffTicksLeft, SubroutineLoops, VolumeFadeTicks, PanTicks, PitchSlideLength, PitchSlideDelayLeft, VibratoHoldCount, VibratoDepth, TremoloHoldCount, TremoloDepth, VibratoChangeCount, NoteLength, NoteGateOffFixedPoint, ChannelVolumeMaster, InstrumentId, PitchEnvelopeTicks, PitchEnvelopeDelay, SpcDriverSnapshot.Byte(PitchEnvelopeDirection), PitchEnvelopeSlide, VibratoCount, VibratoRate, VibratoDelayTicks, VibratoFadeTicks, VibratoFadeAddPerTick, VibratoDepthTarget, TremoloCount, TremoloRate, TremoloDelayTicks, ChannelTransposition, VolumeFadeTarget, FinalVolume, PanTarget, PanFlags, PitchTarget, FineTune, CutKey.DriverByte]);

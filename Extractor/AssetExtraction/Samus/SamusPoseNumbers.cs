@@ -17,6 +17,7 @@ internal static partial class SamusPoseNumbers
         .ToFrozenDictionary(SamusPoseNumbering.FromNumber, number => number);
 
     /// <summary>The pose's number, as the pose tables store it.</summary>
+    /// <param name="pose">A pose some path of the game gives Samus.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="pose"/> is not a pose.</exception>
     internal static byte Number(SamusPoseId pose) => Numbers.TryGetValue(pose, out int number)
         ? checked((byte)number)
@@ -30,6 +31,8 @@ internal static partial class SamusPoseNumbers
         [.. Enumerable.Range(0, SamusPoseNumbering.RecordCount).Where(SamusPoseNumbering.NamesPose).Select(SamusPoseNumbering.FromNumber)];
 
     /// <summary>Whether <paramref name="table"/> has an entry for exactly the poses with records.</summary>
+    /// <typeparam name="TValue">What the table holds for a pose; it is not looked at.</typeparam>
+    /// <param name="table">A per-pose table, of which only the poses are checked.</param>
     internal static bool CoversRecordedPoses<TValue>(IReadOnlyDictionary<SamusPoseId, TValue> table) =>
         table.Count == RecordedPoses.Count && RecordedPoses.All(table.ContainsKey);
 }

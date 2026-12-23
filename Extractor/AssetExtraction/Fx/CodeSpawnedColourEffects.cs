@@ -16,6 +16,7 @@ namespace SuperMetroid.AssetExtraction.Fx;
 internal sealed partial record CodeSpawnedColourEffects(RoomSetupBehavior? Setup, EnemyDefinitionId? Enemy, ImmutableArray<ColourEffectId> Effects)
 {
     /// <summary>Whether a room loading <paramref name="state"/> runs the setup, or places the enemy, that spawns the objects.</summary>
+    /// <param name="state">The room state, of which the setup and the enemies placed are read.</param>
     internal bool RunsIn(RoomStateSettings state)
     {
         Ensure.NotNull(state);

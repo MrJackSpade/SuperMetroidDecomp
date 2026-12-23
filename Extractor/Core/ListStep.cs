@@ -11,6 +11,8 @@ public readonly partial record struct ListStep<T>
     private readonly IReadOnlyList<T> _list;
 
     /// <summary>The entry at <paramref name="place"/> of <paramref name="list"/>.</summary>
+    /// <param name="list">The list walked; kept, not copied.</param>
+    /// <param name="place">Where in it the walk stands, already known to be within it.</param>
     private ListStep(IReadOnlyList<T> list, int place)
     {
         _list = list;
@@ -27,6 +29,8 @@ public readonly partial record struct ListStep<T>
     public ListStep<T> NextInCycle => new(_list, (Place + 1) % _list.Count);
 
     /// <summary>The entry at <paramref name="place"/> of <paramref name="list"/>, counting from zero.</summary>
+    /// <param name="list">The list its owner walks, in the order it is walked.</param>
+    /// <param name="place">Where the walk stands, 0 for the first entry.</param>
     /// <exception cref="ArgumentOutOfRangeException">The list has no such place.</exception>
     public static ListStep<T> At(IReadOnlyList<T> list, int place) =>
         new(Ensure.NotNull(list), Ensure.BetweenInclusive(0, list.Count - 1, place));

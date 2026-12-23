@@ -20,9 +20,6 @@ public sealed class SpacetimeTravel : ISessionService
     /// <summary>Whether the beam was pressed on this update.</summary>
     private bool _asked;
 
-    /// <summary>The service of <paramref name="session"/>.</summary>
-    public static SpacetimeTravel Of(GameSession session) => session.Service<SpacetimeTravel>();
-
     /// <summary>
     /// Asks for the beam's travel, as it is pressed. It takes play over as the update ends, everything stopped while the
     /// beam is held (<see cref="SpacetimeFold"/>), until it is let go or reaches the reset.
@@ -53,6 +50,8 @@ public sealed class SpacetimeTravel : ISessionService
     }
 
     /// <summary>A room picked at random from all the game's rooms, any but Ceres's, which is the charge's.</summary>
+    /// <param name="session">The game, for its rooms and the areas its layout puts them in.</param>
+    /// <returns>The room's file.</returns>
     private string RoomOutsideCeres(GameSession session)
     {
         string[] rooms = [.. session.Definition.RoomsIn(session.Content)];
@@ -71,6 +70,8 @@ public sealed class SpacetimeTravel : ISessionService
     /// wholly within the room and meets nothing solid, in the air or not, in a liquid or not. The places tried are her
     /// middle at each block's middle across and at each block's middle down; a room with none open fails loudly.
     /// </summary>
+    /// <param name="room">The room she is sent to, with her in it for the size of her body.</param>
+    /// <returns>Where her middle goes.</returns>
     private PixelPosition OpenPlace(Room room)
     {
         Player samus = room.Player;

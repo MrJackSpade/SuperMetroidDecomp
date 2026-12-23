@@ -17,15 +17,25 @@ public partial class ShinesparkEcho : Projectile
     /// <summary>What a flying echo's distance from her is counted within.</summary>
     private const int ReachCountedWithin = 256;
 
+    /// <summary>The way it lies from her, clockwise from straight up in 256ths of a turn.</summary>
     private int _angle;
+
+    /// <summary>How far it lies from her, in pixels; flying, how far it has flown in all.</summary>
     private int _radius;
+
+    /// <summary>Whether it has been let go and flies out, and not circles her.</summary>
     private bool _flying;
+
+    /// <summary>What draws it, repeating her body's picture; null before it is launched.</summary>
     private ActorVisual? _picture;
 
     /// <summary>What the first echo leaves its height to on each update it flies; none for the second.</summary>
     private Compatibility.CrashOrbitTravel? _leavesHeightTo;
 
     /// <summary>Puts the echo at an angle and distance from her, while it circles.</summary>
+    /// <param name="samus">Samus, held where she crashed.</param>
+    /// <param name="angle">The way it lies from her, clockwise from straight up in 256ths of a turn.</param>
+    /// <param name="radius">How far from her it lies, in pixels.</param>
     public void Circle(Player samus, int angle, int radius)
     {
         ArgumentNullException.ThrowIfNull(samus);
@@ -34,6 +44,8 @@ public partial class ShinesparkEcho : Projectile
     }
 
     /// <summary>Lets the echo go, straight out from her at an angle; the first leaves its height to <paramref name="leavesHeightTo"/> as it flies.</summary>
+    /// <param name="angle">The way it flies, clockwise from straight up in 256ths of a turn.</param>
+    /// <param name="leavesHeightTo">What the next crash's echoes count their circling on from; null for the second echo.</param>
     public void Fly(int angle, Compatibility.CrashOrbitTravel? leavesHeightTo) =>
         (_angle, _radius, _flying, _leavesHeightTo) = (angle, 0, true, leavesHeightTo);
 
@@ -53,6 +65,9 @@ public partial class ShinesparkEcho : Projectile
     /// any shot of the beam's family that is turned: the shot of the beams an echo carries, the wave and the plasma,
     /// uncharged, whatever she has on. It holds the echo's place among her shots, and the echo is gone.
     /// </summary>
+    /// <param name="player">Samus, among whose shots the beam takes its place.</param>
+    /// <param name="across">The way it is turned across: -1 for left, 1 for right, 0 for neither.</param>
+    /// <param name="down">The way it is turned down: -1 for up, 1 for down, 0 for neither.</param>
     protected override void OnTurned(Player player, int across, int down)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -86,6 +101,7 @@ public partial class ShinesparkEcho : Projectile
     }
 
     /// <summary>Takes the echo away, for a shinespark that ends some other way.</summary>
+    /// <param name="room">The room it leaves; one that has ended already is let be.</param>
     public void Dismiss(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -93,6 +109,8 @@ public partial class ShinesparkEcho : Projectile
             Leave(room);
     }
 
+    /// <summary>Puts it at its angle and distance from where she is now.</summary>
+    /// <param name="samus">Samus, by the whole pixel she is at.</param>
     private void Place(Player samus)
     {
         // Flying, it is placed by how far it has flown counted within 256.

@@ -4,10 +4,16 @@ using U2 = OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo16.Uncoupled.Chapte
 
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo16.Uncoupled;
 
+/// <summary>
+///     The books the residue of channels each by itself at 15 to 26 kilohertz is written by, a block for each of three steps
+///     of quality: a row for each class of partition, and in it the book of each stage, null for a stage left out.
+/// </summary>
 class Blocks
 {
+    /// <summary>The books at quality -0.1 to 0.05.</summary>
     public class Block0 : IStaticBookBlock
     {
+        /// <summary>The books of eight classes, by the stage. Class 0 is not written, and 1 to 5 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new U0.Page1_0()},
@@ -20,8 +26,10 @@ class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.05 to 0.5.</summary>
     public class Block1 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 6 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new U1.Page1_0()},
@@ -36,8 +44,10 @@ class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.5 to 1.</summary>
     public class Block2 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 4 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new U2.Page1_0()},

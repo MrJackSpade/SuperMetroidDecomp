@@ -15,10 +15,13 @@ namespace GodotRooms;
 internal static class Words
 {
     /// <summary>The text of every string constant a Godot class of names declares.</summary>
+    /// <param name="path">The class's C# file; the names of its actions, given as <c>GameAction</c>s, are taken too.</param>
     private static List<string> Constants(string path) =>
         [.. Regex.Matches(Project.Read(path), @"(?:const string \w+|GameAction \w+ \{ get; \}) = (?:new\()?""([a-z0-9_]+)""").Select(match => match.Groups[1].Value)];
 
     /// <summary>The text of a call's arguments, from just after its opening bracket to its matching closing one.</summary>
+    /// <param name="text">The whole of the source the call is in.</param>
+    /// <param name="start">Where in it the first argument begins; a bracket inside a string is counted as one of the code's.</param>
     private static string CallArgument(string text, int start)
     {
         int depth = 1, at = start;
@@ -40,17 +43,21 @@ internal static class Words
     private static readonly Dictionary<string, string> OwnWords = new(StringComparer.Ordinal)
     {
         ["game/menus/OptionsMenuMode.cs"] = "menu_",
-        ["game/menus/ButtonMapping.cs"] = "mapping_",
-        ["game/menus/ControllerSetup.cs"] = "setup_",
+        ["../Engine/ui/OptionRows.cs"] = "menu_",
+        ["../Engine/input/ButtonMapping.cs"] = "mapping_",
+        ["../Engine/input/ControllerSetup.cs"] = "setup_",
         ["game/menus/DifficultyMode.cs"] = "difficulty_",
         ["game/menus/TitleRestLook.cs"] = "title_menu_",
         ["game/schemes/PlayInputs.cs"] = "mapping_",
         ["game/schemes/ClassicScheme.cs"] = "mapping_item_",
-        ["game/schemes/InstalledSchemes.cs"] = "menu_",
-        ["game/schemes/TouchScheme.cs"] = "touch_",
+        ["game/schemes/SamusSchemes.cs"] = "menu_",
+        ["game/schemes/TouchSchemes.cs"] = "touch_",
+        ["../Engine/ui/TouchLayoutScreen.cs"] = "menu_",
         ["game/assists/GlitchBeams.cs"] = "glitch_",
     };
 
+    /// <summary>The path of the one file of a name in what is kept of the old game; none, or several, is an error.</summary>
+    /// <param name="name">The file's name, without its folder.</param>
     private static string OldGameFile(string name)
     {
         string[] found = Directory.GetFiles(Project.OldGame, name, SearchOption.AllDirectories);
@@ -59,6 +66,7 @@ internal static class Words
         return found[0];
     }
 
+    /// <summary>Runs the check, printing each name asked for that nothing writes, and gives the exit code: 0 for none, 1 for any.</summary>
     public static int Run()
     {
         // What a name built in code from a list of the game's own names stands for, by what it begins with.

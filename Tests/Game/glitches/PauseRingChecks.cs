@@ -389,10 +389,19 @@ public sealed class PauseRingChecks
             Expect.True(lit, $"{side}'s button pressed shows no orange");
             float middle = shown.GlobalPosition.X + picture.GetWidth() / 2f;
             Expect.True(side == "R" ? middle > 128 : middle < 128, $"{side}'s button pressed shows at {middle}, on the other side");
+
+            // Its letter is written on the bar and, once more, on the button pressed, sunk with it.
+            string letter = $"button_{side.ToLowerInvariant()}";
+            float[] tops = [.. pause.FindChildren(letter, nameof(Godot.Control), recursive: true, owned: false).OfType<PixelText>()
+                .Where(words => words.IsVisibleInTree() && !words.IsQueuedForDeletion()).Select(words => words.GlobalPosition.Y).Order()];
+            Expect.Equal(2, tops.Length, $"{side} is written on the bar and on the button pressed");
+            Expect.Equal(tops[0] + PressedShoulder.Sinks, tops[1], $"{side} sinks with its button");
         }
     }
 
     /// <summary>The shoulder buttons the pause screen's bar shows pressed.</summary>
+    /// <param name="pause">The pause screen in use.</param>
+    /// <returns>The pictures of those seen now, one just let go of not among them.</returns>
     private static List<Godot.Sprite2D> Pressed(PauseScreen pause) =>
         [.. pause.FindChildren("Pressed", "Sprite2D", recursive: true, owned: false).OfType<Godot.Sprite2D>()
             .Where(sprite => sprite.IsVisibleInTree() && !sprite.IsQueuedForDeletion())];
@@ -409,6 +418,7 @@ public sealed class PauseRingChecks
     }
 
     /// <summary>How many updates the pause screen takes from the pause pressed to its coming into use.</summary>
+    /// <param name="tasSync">Whether TAS SYNC is on.</param>
     private static int UpdatesToPause(bool tasSync)
     {
         GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
@@ -418,11 +428,14 @@ public sealed class PauseRingChecks
     }
 
     /// <summary>The first thing the pause screen's frame shows, which is drawn again as the bar's buttons change.</summary>
+    /// <param name="pause">The pause screen in use.</param>
+    /// <returns>A node that is another object once the frame has been drawn again.</returns>
     private static Godot.Node BarShown(PauseScreen pause) =>
         (pause.FindChild("Frame", recursive: true, owned: false) ?? throw new CheckFailedException("The pause screen shows no frame."))
             .GetChildren().FirstOrDefault(part => !part.IsQueuedForDeletion()) ?? throw new CheckFailedException("The pause screen's frame shows nothing.");
 
     /// <summary>Pauses, and opens the options from the map with L held, its fade in played; gives them.</summary>
+    /// <param name="play">The play, not yet paused.</param>
     private static OptionsMenuMode OpenOptions(GlitchPlay play)
     {
         play.Step(GameAction.Pause);
@@ -434,6 +447,9 @@ public sealed class PauseRingChecks
     }
 
     /// <summary>Whether the row of <paramref name="options"/> named <paramref name="words"/> has the band behind it that marks the row chosen.</summary>
+    /// <param name="play">The play, by whose language the words are read.</param>
+    /// <param name="options">The options open.</param>
+    /// <param name="words">The key of the row's words in the language's file.</param>
     private static bool Banded(GlitchPlay play, OptionsMenuMode options, string words) =>
         Shown(play, options, words).GetParent().GetChildren().Any(part => part.Name == "Band" && !part.IsQueuedForDeletion());
 
@@ -467,7 +483,7 @@ public sealed class PauseRingChecks
         play.Session.Step(new GameInput([], [], [r]));
         IReadOnlySet<string> given = play.Session.Schemes.InputsGivenBy(new HashSet<string> { r });
         Expect.True(given.Contains(Actions.AngleUp.Name) && given.Contains(Actions.MenuPageRight.Name),
-            $"R gives the row's action and the turn forward; it gives {string.Join(", ", given)}, the row's buttons {string.Join(", ", play.Session.Options.ButtonsOf(Actions.AngleUp.Name))}");
+            $"R gives the row's action and the turn forward; it gives {string.Join(", ", given)}, the row's buttons {string.Join(", ", Game.Schemes.CartridgeControls.ButtonsOf(play.Session.Options, Actions.AngleUp.Name))}");
         for (int update = 0; update < fade.OutUpdates + fade.InUpdates + 2; update++)
             play.Step(Actions.MenuPageRight);
         Expect.True(play.Session.Mode is OptionsMenuMode, $"the button given turned the page to {play.Session.Mode.GetType().Name}");
@@ -479,11 +495,17 @@ public sealed class PauseRingChecks
     }
 
     /// <summary>The label <paramref name="options"/> shows with the words named <paramref name="words"/>, a page's opener with its mark after them.</summary>
+    /// <param name="play">The play, by whose language the words are read.</param>
+    /// <param name="options">The options open.</param>
+    /// <param name="words">The words' key in the language's file; a label with them that is not there fails the check.</param>
     private static Godot.Label Shown(GlitchPlay play, OptionsMenuMode options, string words) =>
         options.FindChildren("*", "Label", true, false).OfType<Godot.Label>().FirstOrDefault(label => IsOf(play, label, words))
         ?? throw new CheckFailedException($"The options show no {play.Session.Text.Get(words)}.");
 
     /// <summary>Whether <paramref name="options"/> shows the words named <paramref name="words"/>.</summary>
+    /// <param name="play">The play, by whose language the words are read.</param>
+    /// <param name="options">The options open.</param>
+    /// <param name="words">The words' key in the language's file.</param>
     private static bool Shows(GlitchPlay play, OptionsMenuMode options, string words) =>
         options.FindChildren("*", "Label", true, false).OfType<Godot.Label>().Any(label => IsOf(play, label, words));
 
@@ -491,6 +513,9 @@ public sealed class PauseRingChecks
     /// Whether <paramref name="label"/> is shown with the words named <paramref name="words"/>, an opener's mark after them
     /// or not: one of a page laid out before, let go of but not yet freed, as no frame passes between a check's updates, is not.
     /// </summary>
+    /// <param name="play">The play, by whose language the words are read.</param>
+    /// <param name="label">A label under the options.</param>
+    /// <param name="words">The words' key in the language's file.</param>
     private static bool IsOf(GlitchPlay play, Godot.Label label, string words)
     {
         for (Godot.Node? node = label; node is not null; node = node.GetParent())
@@ -503,6 +528,10 @@ public sealed class PauseRingChecks
     }
 
     /// <summary>Plays updates with <paramref name="held"/> held until <paramref name="done"/>; returns how many it took.</summary>
+    /// <param name="play">The play stepped, one update at least.</param>
+    /// <param name="done">What is waited for, asked after each update.</param>
+    /// <param name="held">The actions held on every one of them.</param>
+    /// <param name="what">What a failure says was not seen.</param>
     private static int StepUntil(GlitchPlay play, Func<bool> done, GameAction[] held, string what)
     {
         for (int update = 1; update <= Most; update++)

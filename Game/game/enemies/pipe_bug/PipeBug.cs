@@ -23,16 +23,29 @@ public partial class PipeBug : Enemy
     /// <summary>What it is doing.</summary>
     internal enum Doing
     {
+        /// <summary>It is in its pipe, which has yet to come within the window in which enemies take turns.</summary>
         WaitingToBeSeen,
+
+        /// <summary>It is in its pipe, unseen, until Samus is near and above.</summary>
         WaitingForSamus,
+
+        /// <summary>It rises out of its pipe until it is above Samus's height and well clear of the pipe.</summary>
         Emerging,
+
+        /// <summary>It shoots off straight across, until it is out of view.</summary>
         Flying,
+
+        /// <summary>It is back in its pipe, and pauses before it watches for Samus again.</summary>
         Resting,
     }
 
     /// <summary>What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.</summary>
     internal Doing Now { get; set; }
+
+    /// <summary>Where it was placed, on whole pixels: its place in its pipe.</summary>
     private PixelPosition _pipe;
+
+    /// <summary>The updates left of its pause in the pipe after a flight.</summary>
     private Countdown _rest;
 
     /// <inheritdoc/>
@@ -60,7 +73,7 @@ public partial class PipeBug : Enemy
                 if (below >= 0 || below < -Values.TriggerTop)
                     return;
                 Facing = Target.X.Whole - Position.X.Whole < 0 ? Facing.Left : Facing.Right;
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Values.TriggerWidth)
+                if (!PlayerWithinAcross(Values.TriggerWidth))
                     return;
                 Now = Doing.Emerging;
                 Visual?.SetShown(true);
@@ -83,7 +96,7 @@ public partial class PipeBug : Enemy
                 Position += PixelOffset.FromWhole(Facing == Facing.Left ? -Values.FlightStep : Values.FlightStep, 0);
                 // It flies on until its middle has passed the right edge of the enemies' view, or its body has wholly
                 // passed the left, or the room's: the cartridge's square, and the display too without TAS SYNC (#4564).
-                PixelRect view = EnemyView.Of(Room);
+                PixelRect view = Room.Session.ThingsView;
                 int x = Position.X.Whole;
                 if (x >= 0 && x + BodyHalfWidth >= view.Left && x < view.Right)
                     return;

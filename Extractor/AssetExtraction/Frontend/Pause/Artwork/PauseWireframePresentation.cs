@@ -13,6 +13,7 @@ public sealed partial class PauseWireframePresentation
     /// <summary>The four equipment wireframe variants' cells, in eight-column row order.</summary>
     private readonly Dictionary<PauseWireframe, BackgroundTile[]> frames;
     /// <summary>Keeps the variants.</summary>
+    /// <param name="frames">Each variant's 136 tiles, eight to a row; kept, not copied.</param>
     internal PauseWireframePresentation(Dictionary<PauseWireframe, BackgroundTile[]> frames) => this.frames = frames;
 
     /// <summary>Patches the selected eight-column, seventeen-row wireframe into the equipment page at tile (12, 7), matching native <c>EquipmentScreen_WriteSamusWireframeTilemap</c> at <c>$82:B20C</c>; leaves all other cells untouched and does not choose the inventory variant or queue VRAM.</summary>

@@ -114,13 +114,23 @@ internal static partial class YardAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Crawling, turning a corner, hiding, hidden on a floor, or knocked into the air.</param>
     internal static Animation<YardSegment> StartingWith(YardSegment segment) => StartingAt[segment];
 
     /// <summary>An outside turn over a direction's poses, <paramref name="turned22"/>, <paramref name="turned45"/>, <paramref name="turned67"/>: the Yard rounds the corner and moves onto the next surface by <paramref name="corner"/>.</summary>
+    /// <param name="turned22">22 degrees round the corner, for 7 updates.</param>
+    /// <param name="turned45">45 degrees, for 4.</param>
+    /// <param name="turned67">67 degrees, for 7.</param>
+    /// <param name="corner">Room pixels the Yard is moved at the end, right and down positive.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] OutsideTurn(EnemyFrameId turned22, EnemyFrameId turned45, EnemyFrameId turned67, Offset16<RoomPixels> corner) =>
         [.. InsideTurn(turned22, turned45, turned67), Cue(new YardCue.MoveBy(corner))];
 
     /// <summary>A crawl <paramref name="direction"/> over its poses, <paramref name="direction"/>, <paramref name="hiding"/>, <paramref name="legsTucked"/>, <paramref name="legsSpread"/>, <paramref name="legsStepping"/>, hiding as <paramref name="hiding"/> if Samus comes near.</summary>
+    /// <param name="direction">The surface it is on and the way along it, set again every cycle.</param>
+    /// <param name="hiding">The animation it hides with from here.</param>
+    /// <param name="legsTucked">Shown first, for 9 updates.</param>
+    /// <param name="legsSpread">Shown second, for 13.</param>
+    /// <param name="legsStepping">Shown last, for 9.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] Crawl(YardDirection direction, YardSegment hiding, EnemyFrameId legsTucked, EnemyFrameId legsSpread, EnemyFrameId legsStepping) =>
     [
         Cue(new YardCue.BeginCrawling(Crawl: direction)),
@@ -132,6 +142,9 @@ internal static partial class YardAnimations
     ];
 
     /// <summary>A turn round a corner over a direction's poses, <paramref name="turned22"/>, <paramref name="turned45"/>, <paramref name="turned67"/>: the Yard cannot hide while it turns.</summary>
+    /// <param name="turned22">22 degrees round, for 7 updates.</param>
+    /// <param name="turned45">45 degrees, for 4.</param>
+    /// <param name="turned67">67 degrees, for 7, after which the next surface's crawl starts.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] InsideTurn(EnemyFrameId turned22, EnemyFrameId turned45, EnemyFrameId turned67) =>
     [
         Cue(new YardCue.Signal(K.BeginTurn)),
@@ -142,6 +155,7 @@ internal static partial class YardAnimations
     ];
 
     /// <summary>A Yard starting to hide over a direction's tucking legs, <paramref name="legsTucking"/>.</summary>
+    /// <param name="legsTucking">Its legs going in, for 5 updates.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] Hiding(EnemyFrameId legsTucking) =>
     [
         Cue(new YardCue.Signal(K.BeginHiding)),
@@ -149,6 +163,7 @@ internal static partial class YardAnimations
     ];
 
     /// <summary>A Yard's shell closing over a direction's closed shell, <paramref name="shellClosed"/>.</summary>
+    /// <param name="shellClosed">Shown for one update, after which the Yard decides whether to stay shut for another.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] ShellClosed(EnemyFrameId shellClosed) =>
     [
         Show(shellClosed, 1),
@@ -156,6 +171,8 @@ internal static partial class YardAnimations
     ];
 
     /// <summary>A hidden Yard over a direction's poses, <paramref name="shellClosed"/>, <paramref name="legsEmerging"/>: its shell stays closed, then its legs emerge.</summary>
+    /// <param name="shellClosed">Shown for 48 updates.</param>
+    /// <param name="legsEmerging">Shown for 16, before it crawls on.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] Hidden(EnemyFrameId shellClosed, EnemyFrameId legsEmerging) =>
     [
         Show(shellClosed, 48),
@@ -163,6 +180,8 @@ internal static partial class YardAnimations
     ];
 
     /// <summary>A Yard knocked airborne, its shell closed as <paramref name="shell"/>, landing into <paramref name="landing"/>.</summary>
+    /// <param name="shell">The tumble's picture as it starts, for 3 updates.</param>
+    /// <param name="landing">The hidden Yard on the floor it is to become when its flight ends.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] Airborne(EnemyFrameId shell, P landing) =>
     [
         Cue(new YardCue.BeginFlight(landing)),
@@ -170,6 +189,9 @@ internal static partial class YardAnimations
     ];
 
     /// <summary>An airborne Yard tumbling over a facing's closed shells, <paramref name="quarterTurned"/>, <paramref name="halfTurned"/>, <paramref name="shell"/>, three updates each.</summary>
+    /// <param name="quarterTurned">The shell a quarter turn on from where the flight began.</param>
+    /// <param name="halfTurned">A quarter turn further.</param>
+    /// <param name="shell">The picture the flight began with; no fourth turn is shown between.</param>
     private static AnimationBeat<EnemyFrameId, YardCue>[] Tumbling(EnemyFrameId quarterTurned, EnemyFrameId halfTurned, EnemyFrameId shell) =>
     [
         Show(quarterTurned, 3),
@@ -178,8 +200,11 @@ internal static partial class YardAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The Yard's pose at this beat, drawn for its surface and the way it faces.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, YardCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, YardCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: move the Yard, set its direction, its crawl or its hide, or launch it.</param>
     private static AnimationBeat<EnemyFrameId, YardCue> Cue(YardCue cue) => new AnimationBeat<EnemyFrameId, YardCue>.Event(cue);
 }

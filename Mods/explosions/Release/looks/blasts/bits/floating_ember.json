@@ -1,0 +1,3 @@
+// An ember floating up off a fiery blast, slowing as it goes, cooling from yellow to a dark red a step every eight updates.
+// It gives its own light, and is gone where it meets the ground.
+{ "palette": [[0.972549, 0.847059, 0.313725, 1.0], [0.941176, 0.564706, 0.12549, 1.0], [0.784314, 0.282353, 0.062745, 1.0], [0.501961, 0.12549, 0.062745, 1.0]], "cooling": 40, "step": 8, "size": 1, "depth": "blasts", "gravity": 0.05, "drag": 0.96, "lit": false, "strike": "gone" }

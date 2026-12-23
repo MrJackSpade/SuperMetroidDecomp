@@ -15,24 +15,66 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/crateria/lower_mushrooms_in_lower_crateria.json"
+   "layout_file": "rooms/crateria/lower_mushrooms_in_lower_crateria.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToGreenBrinstarElevator": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/green_brinstar_elevator.room",
-   "leads_to_exit": "ToLowerMushrooms",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 96],
+   "doorway_of": "ToGreenPiratesShaft"
   },
-  "ToGreenPiratesShaft": {
-   "kind": "door",
-   "at": [1008, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/green_pirates_shaft.room",
-   "leads_to_exit": "ToLowerMushrooms",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToGreenBrinstarElevator"
+  },
+  "MushroomCap": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [160, 96]
+  },
+  "MushroomStalk": {
+   "definition": "objects/giant_mushroom_stalk.json",
+   "at": [160, 128]
+  },
+  "MushroomFoot": {
+   "definition": "objects/giant_mushroom_foot.json",
+   "at": [160, 176]
+  },
+  "MushroomCap2": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [400, 112]
+  },
+  "MushroomStalk2": {
+   "definition": "objects/giant_mushroom_stalk.json",
+   "at": [400, 144]
+  },
+  "MushroomFoot2": {
+   "definition": "objects/giant_mushroom_foot.json",
+   "at": [400, 192]
+  },
+  "MushroomCap3": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [560, 96]
+  },
+  "MushroomStalk3": {
+   "definition": "objects/giant_mushroom_stalk.json",
+   "at": [560, 128]
+  },
+  "MushroomFoot3": {
+   "definition": "objects/giant_mushroom_foot.json",
+   "at": [560, 176]
+  },
+  "MushroomCap4": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [736, 112]
+  },
+  "MushroomStalk4": {
+   "definition": "objects/giant_mushroom_stalk.json",
+   "at": [736, 144]
+  },
+  "MushroomFoot4": {
+   "definition": "objects/giant_mushroom_foot.json",
+   "at": [736, 192]
   },
   "Kago": {
    "definition": "enemies/kago.json",
@@ -55,15 +97,30 @@
    "at": [424, 112],
    "crawl_speed": 0.75
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToGreenBrinstarElevator"
+  "DoorToGreenBrinstarElevator": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToGreenBrinstarElevator",
+   "leads_to_room": "rooms/crateria/green_brinstar_elevator.room",
+   "leads_to_exit": "ToLowerMushrooms",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 96],
-   "closes_behind_entry": "ToGreenPiratesShaft"
+  "DoorToGreenPiratesShaft": {
+   "kind": "standard_door",
+   "at": [1008, 96],
+   "facing": "left",
+   "way_out": "ToGreenPiratesShaft",
+   "leads_to_room": "rooms/crateria/green_pirates_shaft.room",
+   "leads_to_exit": "ToLowerMushrooms",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

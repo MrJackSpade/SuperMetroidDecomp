@@ -7,6 +7,7 @@ namespace SuperMetroid.AssetExtraction.Video;
 internal static partial class BgCharacterWords
 {
     /// <summary>Whether <paramref name="firstWord"/> lies among the room's tile characters.</summary>
+    /// <param name="firstWord">A VRAM word address, where some artwork's copy starts.</param>
     internal static bool AmongTiles(int firstWord) =>
         firstWord >= RoomGraphicsLayout.AreaCharacters.Offset && firstWord < RoomGraphicsLayout.AreaCharacters.Offset + RoomGraphicsLayout.AreaCharacters.Count;
 
@@ -14,6 +15,9 @@ internal static partial class BgCharacterWords
     /// <paramref name="bytes"/> of <paramref name="identity"/>, which the cartridge copies to <paramref name="firstWord"/>,
     /// placed over the room's tile characters or the standard layer-3 characters there.
     /// </summary>
+    /// <param name="identity">What artwork the bytes are.</param>
+    /// <param name="firstWord">The VRAM word address the copy starts at, which must be a character's first.</param>
+    /// <param name="bytes">The artwork's planar characters.</param>
     /// <exception cref="InvalidDataException">The words hold neither, or not from a character's first word.</exception>
     internal static BgCharacterUpload Place(BgArtworkIdentity identity, int firstWord, ReadOnlyMemory<byte> bytes)
     {

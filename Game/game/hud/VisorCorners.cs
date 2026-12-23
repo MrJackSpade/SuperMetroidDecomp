@@ -1,48 +1,44 @@
+using Engine.Ui;
 using Engine.Core;
 using Godot;
 
 namespace Game;
 
 /// <summary>
-/// The corners of Samus's visor: the room darkens toward them, and in an escape its edges glow the alarm's red, over half as
-/// much of the display as is darkened. It covers the display only where the room is darkened, about the clear middle.
+/// The corners of Samus's visor, under the messages' band (<see cref="VisorBand"/>): the room darkens toward them. It covers the
+/// display only where the room is darkened, about the clear middle.
 /// </summary>
 public partial class VisorCorners : Node2D
 {
+    /// <summary>The shader that draws black, as solid at each place as the visor is dark there, times how strongly it is shown.</summary>
     private const string Code = """
 shader_type canvas_item;
 render_mode unshaded;
 uniform float strength = 1.0;
-uniform float alarm = 0.0;
 """ + VisorOptics.Shared + """
-// The alarm's red is as strong at the display's edge as the dark is, and fades out this many times nearer it, which has it
-// cover half of what the dark does.
-const float NEARER = 2.409;
-
-void fragment() {
-	vec2 p = SCREEN_UV - 0.5;
-	// How far the middle is from the display's edge this way, as the corners measure it.
-	float at = length(p * vec2(1.0, 0.8)), edge = at / max(2.0 * max(abs(p.x), abs(p.y)), 0.001);
-	float dark = corners(SCREEN_UV) * strength, red = smoothstep(0.25, 0.65, edge - (edge - at) * NEARER) * alarm;
-	COLOR = vec4(vec3(1.0, 0.16, 0.08) * red / max(dark + red, 0.001), dark + red);
-}
+void fragment() { COLOR = vec4(0.0, 0.0, 0.0, corners(SCREEN_UV) * strength); }
 """;
 
     /// <summary>How far from the middle the clear of it reaches, across and down, as shares of the display: where <see cref="VisorOptics.Shared"/>'s corners begin.</summary>
     private const float ClearAcross = 0.25f, ClearDown = 0.25f / 0.8f;
 
+    /// <summary>How many four-sided pieces the ring about the clear middle is drawn in.</summary>
     private const int Sides = 24;
+
+    /// <summary>The material of <see cref="Code"/>, which holds how strongly the corners are shown.</summary>
     private readonly ShaderMaterial _look = new() { Shader = KeptShaders.Of(Code) };
+
+    /// <summary>How large the display was when the ring was last drawn, which is drawn again only as that changes.</summary>
     private Vector2 _display;
 
     /// <summary>The corners, not yet shown.</summary>
     public VisorCorners() => (Name, Material) = ("Corners", _look);
 
-    /// <summary>Shows them over the whole display, as dark as <paramref name="strength"/> of them and as red as <paramref name="alarm"/>.</summary>
-    public void Show(float strength, float alarm = 0)
+    /// <summary>Shows them over the whole display, as dark as <paramref name="strength"/> of them.</summary>
+    /// <param name="strength">The share of their full darkness, from 0, when nothing is darkened, to 1.</param>
+    public void Show(float strength)
     {
         _look.SetShaderParameter("strength", strength);
-        _look.SetShaderParameter("alarm", alarm);
         Vector2 display = GetViewportRect().Size;
         if (display == _display)
             return;

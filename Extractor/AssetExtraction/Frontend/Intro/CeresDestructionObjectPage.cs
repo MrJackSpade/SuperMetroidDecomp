@@ -12,6 +12,9 @@ namespace SuperMetroid.AssetExtraction.Frontend.Intro;
 internal static partial class CeresDestructionObjectPage
 {
     /// <summary>The page's characters, with the Zebes reveal's loaded when <paramref name="zebesRevealed"/>.</summary>
+    /// <param name="artwork">The opening's and the Ceres scenes' extracted artwork.</param>
+    /// <param name="zebesRevealed">Whether the page is as the Zebes reveal leaves it, or as the destruction does.</param>
+    /// <returns>The four-bit planar characters, a new array.</returns>
     internal static byte[] Characters(DecodedIntroCinematicArtwork artwork, bool zebesRevealed)
     {
         var page = new byte[CeresFlightArtworkFileFormat.ObjectByteCount];
@@ -24,6 +27,7 @@ internal static partial class CeresDestructionObjectPage
     }
 
     /// <summary>The page of <paramref name="characters"/> as the scene's sprite artwork.</summary>
+    /// <param name="characters">The page's characters (<see cref="Characters"/>).</param>
     internal static SpriteArtwork Of(byte[] characters) =>
         new(new SpriteArtworkId(SpriteArtworkKind.CeresDestructionObjects), characters);
 }

@@ -17,45 +17,31 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/halfie_climb_in_sandy_maridia.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToColosseum"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [1248, 608],
+   "doorway_of": "ToMaridiaMissileRefill"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToEastCactusAlley"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToBotwoonEnergyTank"
+  },
   "HiddenCorridor": {
    "kind": "hidden_area",
    "hides": [[256, 512, 1024, 256]],
    "reveals": [[224, 656, 32, 16], [256, 512, 1024, 256]],
    "remembered_as": "halfie_climb_hidden_corridor"
-  },
-  "ToBotwoonEnergyTank": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/botwoon_energy_tank.room",
-   "leads_to_exit": "ToHalfieClimb",
-   "arrival_offset": [40, 40]
-  },
-  "ToColosseum": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/colosseum.room",
-   "leads_to_exit": "ToHalfieClimb",
-   "arrival_offset": [-24, 40]
-  },
-  "ToEastCactusAlley": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/east_cactus_alley.room",
-   "leads_to_exit": "ToHalfieClimb",
-   "arrival_offset": [40, 40]
-  },
-  "ToMaridiaMissileRefill": {
-   "kind": "door",
-   "at": [1264, 608],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/maridia_missile_refill.room",
-   "leads_to_exit": "ToHalfieClimb",
-   "arrival_offset": [-24, 40]
   },
   "Oum": {
    "definition": "enemies/oum.json",
@@ -84,29 +70,61 @@
    "definition": "enemies/mochtroid.json",
    "at": [96, 128]
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 352],
-   "held_shut_by": {
-    "fact_recorded": "draygon_defeated"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToEastCactusAlley",
-   "remembered_as": "halfie_climb_grey_door_facing_right"
+  "DoorToEastCactusAlley": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToEastCactusAlley",
+   "leads_to_room": "rooms/maridia/east_cactus_alley.room",
+   "leads_to_exit": "ToHalfieClimb",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "draygon_defeated"
+     },
+     "remembered_as": "halfie_climb_grey_door_facing_right"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96]
+  "DoorToColosseum": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToColosseum",
+   "leads_to_room": "rooms/maridia/colosseum.room",
+   "leads_to_exit": "ToHalfieClimb",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "closes_behind": false
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToBotwoonEnergyTank"
+  "DoorToBotwoonEnergyTank": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToBotwoonEnergyTank",
+   "leads_to_room": "rooms/maridia/botwoon_energy_tank.room",
+   "leads_to_exit": "ToHalfieClimb",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1248, 608],
-   "closes_behind_entry": "ToMaridiaMissileRefill"
+  "DoorToMaridiaMissileRefill": {
+   "kind": "standard_door",
+   "at": [1264, 608],
+   "facing": "left",
+   "way_out": "ToMaridiaMissileRefill",
+   "leads_to_room": "rooms/maridia/maridia_missile_refill.room",
+   "leads_to_exit": "ToHalfieClimb",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x0": {
    "kind": "camera_zone",
@@ -209,19 +227,13 @@
    "at_entry": "ToMaridiaMissileRefill"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_purple.json",
    "low_surface": 309,
    "high_surface": 309,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "MaridiaBackgroundWaterfalls": {
    "kind": "colour_effect",

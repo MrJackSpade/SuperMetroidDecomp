@@ -18,6 +18,8 @@ namespace SuperMetroid.AssetExtraction.Frontend;
 internal static partial class MenuPictureSheet
 {
     /// <summary>Every picture the sheet holds, in sheet order.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
+    /// <returns>The game-over screen's page, then the options' and the file select's pictures, their words still on them.</returns>
     internal static IReadOnlyList<ScreenPictureSubject> Subjects(DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(maps);
@@ -25,6 +27,7 @@ internal static partial class MenuPictureSheet
     }
 
     /// <summary>The characters the menus' pages name: the world foreground's, then the map's after them.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
     internal static ScreenCharacters Characters(DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(maps);
@@ -38,11 +41,13 @@ internal static partial class MenuPictureSheet
     /// The pictures that spell words (#4829): the pages, the rows of languages and the toggles. The sheet holds the pages
     /// without their words; the rows of languages and the toggles are nothing but words and are not held.
     /// </summary>
+    /// <param name="subject">One of the menus' pictures, told by its name.</param>
     internal static bool SpellsWords(ScreenPictureSubject subject) =>
         subject.Name.StartsWith("GameOver.Page", StringComparison.Ordinal) || subject.Name.StartsWith("Options.Page.", StringComparison.Ordinal)
         || subject.Name.StartsWith("FileSelect.Page.", StringComparison.Ordinal) || IsOnlyWords(subject);
 
     /// <summary>Whether <paramref name="subject"/> is nothing but words: a row of languages or a toggle.</summary>
+    /// <param name="subject">One of the menus' pictures, told by its name.</param>
     internal static bool IsOnlyWords(ScreenPictureSubject subject) =>
         subject.Name.StartsWith("Options.Language.", StringComparison.Ordinal) || subject.Name.StartsWith("Options.Toggle.", StringComparison.Ordinal);
 
@@ -50,6 +55,7 @@ internal static partial class MenuPictureSheet
     /// The pictures the sheet holds, in sheet order: each picture, a page without its words, and a picture of each
     /// lettering the words are spelt in, in each set of colours they are spelt in (<see cref="MenuLettering"/>).
     /// </summary>
+    /// <param name="maps">The extracted menus and map.</param>
     internal static IReadOnlyList<ScreenPictureSubject> Composed(DecodedAreaMapPresentation maps)
     {
         IReadOnlyList<ScreenPictureSubject> subjects = Subjects(maps);
@@ -87,10 +93,13 @@ internal static partial class MenuPictureSheet
     }
 
     /// <summary>Whether the sheet holds a picture of <paramref name="frame"/>: a page that shows something besides its words, or a picture of no words.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
+    /// <param name="frame">The picture's name.</param>
     internal static bool Holds(DecodedAreaMapPresentation maps, string frame) =>
         Composed(maps).Any(subject => string.Equals(subject.Name, frame, StringComparison.Ordinal));
 
     /// <summary>Composes the sheet.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
     /// <exception cref="InvalidDataException">Two pictures share a name.</exception>
     internal static ComposedSpriteSheet Compose(DecodedAreaMapPresentation maps)
     {

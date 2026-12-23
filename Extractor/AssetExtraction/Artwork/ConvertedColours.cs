@@ -15,5 +15,6 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 internal sealed partial record ConvertedColours(SpriteImageColours Palette, RgbaPixel[] Shown, int[]? Regions, bool[] Blends)
 {
     /// <summary>The recolour region of <paramref name="place"/>.</summary>
+    /// <param name="place">The place in the sheet's list of colours.</param>
     internal int RegionOf(int place) => Regions is null ? 0 : Regions[place];
 }

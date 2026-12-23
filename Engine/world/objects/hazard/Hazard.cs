@@ -14,10 +14,39 @@ namespace Engine.World.Objects;
 /// look moves on: a region holds for the updates of its step, each an update after the step shows, as the cartridge
 /// tries an enemy's touch before the enemy takes its turn.
 /// </remarks>
-public partial class Hazard : RoomObject
+public partial class Hazard : RoomObject, Engine.Looks.IDrawnByLook
 {
     /// <inheritdoc/>
     public override HazardValues Values => (HazardValues)base.Values;
+
+    /// <summary>
+    /// A look draws a hazard in its place (#5311) by <c>draw_</c> and the name of its definition's file: <c>draw_ceres_steam_up</c>
+    /// for one of <c>objects/ceres_steam_up.json</c>.
+    /// </summary>
+    public string LookName => Path.GetFileNameWithoutExtension(DataFile);
+
+    /// <summary>Whether its pictures are shown, not made clear for a look drawn in its place.</summary>
+    private bool _showsOwn = true;
+
+    /// <summary>
+    /// Its pictures are shown, or made clear, as the look that draws in its place has it (#5311): made clear, they go on being
+    /// read by everything of play as ever.
+    /// </summary>
+    /// <param name="shown">Whether its own pictures are seen; false while a look draws it in their place.</param>
+    public void ShowOwn(bool shown)
+    {
+        if (_showsOwn == shown)
+            return;
+        _showsOwn = shown;
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
+            visual.Tint(shown ? Colors.White : new Color(1, 1, 1, 0));
+    }
+
+    /// <summary>What a look sees of it, once asked.</summary>
+    private Engine.Looks.SeenObject? _seen;
+
+    /// <summary>It as a mod's look sees it, which its function is given: where it is and what it is; a hazard of the game's that knows more of itself may say more.</summary>
+    public virtual object Seen => _seen ??= new Engine.Looks.SeenObject(this);
 
     /// <inheritdoc/>
     protected override HazardValues NewValues() => new();
@@ -34,13 +63,19 @@ public partial class Hazard : RoomObject
     [Export]
     public int StartsWithinUpdates { get; set; }
 
+    /// <summary>The timelines its data names, of which it shows "rest".</summary>
     private TimelineSet _timelines = TimelineSet.None;
-    private TimelinePlayer? _showing;
+
+    /// <summary>The region its timeline last said it covers, from where it stands; null until it says, while it covers its own size.</summary>
     private PixelRect? _reach;
+
+    /// <summary>Whether it covers nothing now, as its timeline said or as it is still out of sight.</summary>
     private bool _safe;
 
     /// <summary>Whether it has yet to come into sight, and how many more of its turns it stays out for.</summary>
     private bool _waiting;
+
+    /// <summary>How many more of its turns it stays out of sight, while it is waiting.</summary>
     private int _startsIn;
 
     /// <summary>The region of the room the hazard covers; empty while it covers nothing.</summary>
@@ -66,7 +101,7 @@ public partial class Hazard : RoomObject
             // Until its wait is over it shows nothing and covers nothing.
             _startsIn = Room.Session.Random.Draw().Below(StartsWithinUpdates) + 1;
             (_safe, _waiting) = (true, true);
-            _showing = null;
+            ShowNoLook();
             foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
                 visual.Show("");
             return;
@@ -112,9 +147,7 @@ public partial class Hazard : RoomObject
     /// <summary>Moves what shows it on by one update and acts on its cues.</summary>
     private void StepLook()
     {
-        if (_showing is null)
-            return;
-        foreach (string cue in _showing.Step())
+        foreach (string cue in StepShownLook())
         {
             if (cue == "safe")
                 _safe = true;
@@ -123,12 +156,12 @@ public partial class Hazard : RoomObject
             else
                 throw new InvalidOperationException($"The hazard \"{Name}\" shows a timeline with the cue \"{cue}\", which it does not know.");
         }
-
-        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
-            visual.Show(_showing.Shown);
     }
 
     /// <summary>Reads the region an "area:" cue names.</summary>
+    /// <param name="cue">The whole cue, as "area:-8:0:16:32".</param>
+    /// <returns>The region, measured from where the hazard stands.</returns>
+    /// <exception cref="InvalidOperationException">It is not four whole numbers, or its width or height is below zero.</exception>
     private PixelRect ReachOf(string cue)
     {
         string[] parts = cue.Split(':');
@@ -141,10 +174,9 @@ public partial class Hazard : RoomObject
     /// <summary>Shows its timeline at rest, if its data has one.</summary>
     private void ShowAtRest()
     {
-        _showing = _timelines.Has("rest") ? new TimelinePlayer(_timelines.Get("rest")) : null;
-        if (_showing is null)
-            return;
-        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
-            visual.Show(_showing.Shown);
+        if (_timelines.Has("rest"))
+            ShowLook(_timelines.Get("rest"));
+        else
+            ShowNoLook();
     }
 }

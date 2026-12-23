@@ -59,6 +59,9 @@ public sealed partial class DecodedIntroCinematicArtwork : IntroCinematicSourceA
     }
 
     /// <summary>Requires a tilemap page of one 32x32 page's cells.</summary>
+    /// <param name="page">The tilemap checked; null, for one that was not decoded, throws.</param>
+    /// <param name="name">The page, in words, for the error.</param>
+    /// <returns>Its tiles, row by row.</returns>
     /// <exception cref="InvalidDataException">The page is missing or is not one 32x32 page.</exception>
     private static ReadOnlyMemory<BackgroundTile> RequirePage(RoomBackgroundTilemapAtlas? page, string name)
     {
@@ -74,6 +77,7 @@ public sealed partial class DecodedIntroCinematicArtwork : IntroCinematicSourceA
     internal IntroCinematicSprites Sprites { get; }
 
     /// <summary>The compositions of <paramref name="family"/>: the Ceres approach's are the flight's, the others the opening's.</summary>
+    /// <param name="family">A sprite family of the opening or the Ceres scenes.</param>
     /// <exception cref="ArgumentOutOfRangeException">The family is not an opening or Ceres family.</exception>
     internal ICinematicSpriteFrames SpritesOf(CinematicSpriteFamily family) => family switch
     {

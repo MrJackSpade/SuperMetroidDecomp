@@ -68,6 +68,8 @@ public sealed class ReduxSkipCeresChecks
 
     /// <summary>Whether Samus has appeared and finished appearing, <paramref name="appeared"/> noting that she has been
     /// seen appearing.</summary>
+    /// <param name="play">The play, asked after each update.</param>
+    /// <param name="appeared">Whether she has been seen appearing in any asking so far, kept by the caller.</param>
     private static bool Arrived(GlitchPlay play, ref bool appeared)
     {
         if (play.Samus.State is AppearingState)
@@ -79,6 +81,7 @@ public sealed class ReduxSkipCeresChecks
     /// Lets the page of difficulties fade in, moves down onto HARD and confirms it, then plays on until the page has
     /// faded out and what it led to has loaded; gives the mode the game is then in.
     /// </summary>
+    /// <param name="play">The play, begun on the page.</param>
     private static GameMode ChooseHard(GlitchPlay play)
     {
         GameSession session = play.Session;
@@ -100,6 +103,7 @@ public sealed class ReduxSkipCeresChecks
 
     /// <summary>The game begun on the page of difficulties with <paramref name="mod"/> laid, out of TAS SYNC, where a
     /// mod is set aside.</summary>
+    /// <param name="mod">The Redux mod, with the skipping of Ceres on or off.</param>
     private static GlitchPlay Play(ProjectMod mod) =>
         new("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Facing.Right,
             projectMods: [mod], tasSync: false, first: static () => new Menus.DifficultyMode());

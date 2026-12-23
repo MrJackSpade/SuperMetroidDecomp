@@ -50,7 +50,7 @@ public sealed class PointerChecks
         // The HUD is pressed by nothing while play is held to the cartridge's, as the checks' play is. The icons are the
         // CLASSIC strip's; the other styles show the weapon readout in their place (#5252).
         play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
-        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyle.Classic });
+        play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Classic });
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 5);
         play.Samus.Inventory.Fill(Amounts.Missiles);
         play.Step();
@@ -97,6 +97,8 @@ public sealed class PointerChecks
         new(GlitchRoom.Open("pointer", 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Facing.Right);
 
     /// <summary>The HUD's control named <paramref name="name"/>.</summary>
+    /// <param name="play">The play, which must be in a room with its HUD shown.</param>
+    /// <param name="name">Its node's path from the HUD.</param>
     private static Control HudControl(GlitchPlay play, string name)
     {
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
@@ -105,9 +107,11 @@ public sealed class PointerChecks
     }
 
     /// <summary>Whether the pause screen shows its equipment page.</summary>
+    /// <param name="pause">The pause screen, whose pages are made as they are turned to.</param>
     private static bool ShowsEquipment(PauseScreen pause) => pause.FindChild("Equipment", recursive: true, owned: false) is not null;
 
     /// <summary>Plays updates until the pause screen is in use, and gives it.</summary>
+    /// <param name="play">The play, already asked to pause.</param>
     private static PauseScreen StepUntilInUse(GlitchPlay play)
     {
         StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, "the pause screen comes into use");
@@ -115,6 +119,9 @@ public sealed class PointerChecks
     }
 
     /// <summary>Plays updates with nothing held until <paramref name="done"/>.</summary>
+    /// <param name="play">The play stepped, one update at least.</param>
+    /// <param name="done">What is waited for, asked after each update.</param>
+    /// <param name="what">What a failure says was not seen.</param>
     private static void StepUntil(GlitchPlay play, Func<bool> done, string what)
     {
         for (int update = 1; update <= Most; update++)

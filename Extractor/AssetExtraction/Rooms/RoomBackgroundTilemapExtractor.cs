@@ -10,6 +10,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 public static partial class RoomBackgroundTilemapExtractor
 {
     /// <summary>The placed tiles of one or two 32-by-32 tilemap pages, in page order, without interpreting their room geometry.</summary>
+    /// <param name="native">The cartridge's tilemap words, low byte first, 2 KiB to a page.</param>
     /// <exception cref="InvalidDataException">The tilemap is not one or two whole pages.</exception>
     internal static RoomBackgroundTilemapAtlas Decode(ReadOnlySpan<byte> native)
     {

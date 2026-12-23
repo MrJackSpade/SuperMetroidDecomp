@@ -27,6 +27,8 @@ internal sealed partial class EngineSoundEncodings(int sampleRate, TaskScheduler
     internal byte[] Silence => _silence.Value;
 
     /// <summary>Keeps a clip as it is rendered, to be encoded (<see cref="AudioClipExporter.Render"/>).</summary>
+    /// <param name="clip">The path the clips' index names it at.</param>
+    /// <param name="samples">Its samples, the left and the right by turns, kept and not copied.</param>
     /// <exception cref="InvalidOperationException">A clip of that path was kept before.</exception>
     internal void Keep(string clip, short[] samples)
     {
@@ -38,9 +40,12 @@ internal sealed partial class EngineSoundEncodings(int sampleRate, TaskScheduler
     /// Encodes <paramref name="clip"/>, unless it is encoded, and lets its samples go: done as this returns, on the
     /// calling thread where it is the scheduler's.
     /// </summary>
+    /// <param name="clip">The clip as the clips' index lists it; one never rendered throws.</param>
     internal void Encode(AudioClipFile clip) => _ = Encoding(clip).GetAwaiter().GetResult();
 
     /// <summary>The file of <paramref name="clip"/>, looping from <paramref name="loopStart"/>.</summary>
+    /// <param name="clip">The clip as the clips' index lists it; it is encoded first where it is not yet.</param>
+    /// <param name="loopStart">The frame it loops from, or null for one played once.</param>
     internal byte[] Of(AudioClipFile clip, long? loopStart) => Encoding(clip).GetAwaiter().GetResult().File(loopStart);
 
     /// <summary>
@@ -63,11 +68,13 @@ internal sealed partial class EngineSoundEncodings(int sampleRate, TaskScheduler
     }
 
     /// <summary>The encoding of <paramref name="clip"/>, begun the first time it is asked for.</summary>
+    /// <param name="clip">The clip as the clips' index lists it.</param>
     private Task<EncodedSound> Encoding(AudioClipFile clip) =>
         _encodings.GetOrAdd(clip.Path, path => new Lazy<Task<EncodedSound>>(() => Task.Factory.StartNew(
             () => EngineAssetTree.EncodeSound(path, sampleRate, Taken(path)), CancellationToken.None, TaskCreationOptions.DenyChildAttach, scheduler))).Value;
 
     /// <summary>The samples of the clip at <paramref name="path"/>, as it was rendered, which are kept here no longer.</summary>
+    /// <param name="path">The path the clips' index names it at.</param>
     /// <exception cref="InvalidOperationException">The clip was not rendered.</exception>
     private short[] Taken(string path) =>
         _clips.TryRemove(path, out short[]? samples) ? samples : throw new InvalidOperationException($"The audio clip {path} was never rendered.");

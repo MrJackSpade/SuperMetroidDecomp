@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Spatial;
 public readonly partial record struct TrigonometryAngle : IComparable<TrigonometryAngle>
 {
     /// <summary>Orders angles by how far they lie through the turn from zero.</summary>
+    /// <param name="other">The angle compared with; the wrap at a full turn is not looked across.</param>
     public int CompareTo(TrigonometryAngle other) => RawValue.CompareTo(other.RawValue);
 
     /// <summary>The angle of <paramref name="rawValue"/> steps, 0 through 255.</summary>
@@ -34,15 +35,18 @@ public readonly partial record struct TrigonometryAngle : IComparable<Trigonomet
     public static TrigonometryAngle HalfTurn { get; } = new(0x80);
 
     /// <summary>Turns the angle by <paramref name="delta"/> signed steps, continuing around the turn.</summary>
+    /// <param name="delta">How far to turn, 256 for the whole way round; negative turns back.</param>
     public TrigonometryAngle TurnedBySteps(int delta) => Wrapped(RawValue + delta);
 
     /// <summary>The angle turned on by <paramref name="turn"/>, wrapping around the full turn.</summary>
+    /// <param name="turn">How far to turn, as an angle from zero.</param>
     public TrigonometryAngle TurnedBy(TrigonometryAngle turn) => Wrapped(RawValue + turn.RawValue);
 
     /// <summary>
     /// The turn from <paramref name="origin"/> to this angle the shorter way round, in steps, -128 through 127: negative
     /// when this angle lies behind the origin, as an edge compares itself with a limit it may not cross.
     /// </summary>
+    /// <param name="origin">The angle the turn is measured from; one exactly opposite gives -128.</param>
     public int StepsFrom(TrigonometryAngle origin) => unchecked((sbyte)(RawValue - origin.RawValue));
 
     /// <summary>
@@ -61,25 +65,37 @@ public readonly partial record struct TrigonometryAngle : IComparable<Trigonomet
     private const int StepsPerTurn = 256;
 
     /// <summary>The angle turned on by <paramref name="turn"/>, wrapping around the full turn.</summary>
+    /// <param name="angle">The angle turned.</param>
+    /// <param name="turn">How far it is turned on, as an angle from zero.</param>
     public static TrigonometryAngle operator +(TrigonometryAngle angle, TrigonometryAngle turn) => angle.TurnedBy(turn);
 
     /// <summary>
     /// The angle turned back by <paramref name="turn"/>, wrapping below zero: the sine a quarter turn back is the negative
     /// cosine the up-zero headings read their vertical speed from.
     /// </summary>
+    /// <param name="angle">The angle turned.</param>
+    /// <param name="turn">How far it is turned back, as an angle from zero.</param>
     public static TrigonometryAngle operator -(TrigonometryAngle angle, TrigonometryAngle turn) =>
         Wrapped(angle.RawValue - turn.RawValue);
 
     /// <summary>Whether <paramref name="left"/> lies earlier in the turn from zero than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers false.</param>
     public static bool operator <(TrigonometryAngle left, TrigonometryAngle right) => left.RawValue < right.RawValue;
 
     /// <summary>Whether <paramref name="left"/> lies later in the turn from zero than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers false.</param>
     public static bool operator >(TrigonometryAngle left, TrigonometryAngle right) => left.RawValue > right.RawValue;
 
     /// <summary>Whether <paramref name="left"/> lies no later in the turn from zero than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers true.</param>
     public static bool operator <=(TrigonometryAngle left, TrigonometryAngle right) => left.RawValue <= right.RawValue;
 
     /// <summary>Whether <paramref name="left"/> lies no earlier in the turn from zero than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers true.</param>
     public static bool operator >=(TrigonometryAngle left, TrigonometryAngle right) => left.RawValue >= right.RawValue;
 
     /// <summary>

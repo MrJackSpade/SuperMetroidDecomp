@@ -17,6 +17,12 @@ public partial class EnemyValues
     /// <summary>How it answers hits of each kind, each answer by a name of its own, so that a mod may add one or change one by its name; every hit does its full damage when none are given.</summary>
     public Dictionary<string, ReactionData>? Reactions { get; set; }
 
+    /// <summary>
+    /// The answers a part of it may give a hit in place of its reactions, each by its name: the rules of one, of which
+    /// the first a hit matches says what becomes of it. A pose gives one to a part, and a state to the whole enemy.
+    /// </summary>
+    public Dictionary<string, List<HitAnswerRuleData>>? Answers { get; set; }
+
     /// <summary>What it leaves behind when it is destroyed; nothing when not given.</summary>
     public DropTableData? Drops { get; set; }
 

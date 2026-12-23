@@ -4,7 +4,7 @@ namespace Game.Tests.Movies;
 
 /// <summary>
 /// Plays one recorded movie through the game and checks the game against the cartridge on every update: the scene
-/// <c>godot/movie.ps1</c> runs. The movie is played as <see cref="MoviePlayback"/> plays it, straight through, and it
+/// <c>Tests/movie.ps1</c> runs. The movie is played as <see cref="MoviePlayback"/> plays it, straight through, and it
 /// stops at the first update on which the game and the cartridge differ.
 /// </summary>
 /// <remarks>
@@ -32,6 +32,8 @@ public partial class MovieRunner : Node
         GetTree().Quit(exitCode);
     }
 
+    /// <summary>Plays the whole movie before the first frame is drawn, printing its report, and gives the code to end with.</summary>
+    /// <param name="arguments">The arguments after Godot's <c>--</c>, as <see cref="MovieArguments"/> reads them.</param>
     private int Run(string[] arguments)
     {
         (string folder, int until) = MovieArguments.Read(arguments);

@@ -32,6 +32,8 @@ internal sealed partial class KeyedColourRows<T>
     }
 
     /// <summary>The extracted colour <paramref name="colour"/> of <paramref name="identity"/>'s row.</summary>
+    /// <param name="identity">The health band, frame or other identity whose row is read.</param>
+    /// <param name="colour">The colour's place in the row, from 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The table holds no row for the identity, or the colour is outside the row.</exception>
     internal RgbColor Colour(T identity, int colour) => rows.TryGetValue(identity, out ColourRows? row)
         ? row.Colour(colour)

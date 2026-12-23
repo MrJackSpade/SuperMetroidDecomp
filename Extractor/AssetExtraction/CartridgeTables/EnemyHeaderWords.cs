@@ -16,6 +16,7 @@ internal static partial class EnemyHeaderWords
     internal static readonly NativeWordIdentities<EnemyDefinitionId> Headers = new(new Dictionary<EnemyDefinitionId, ushort>
     {
         [EnemyDefinitionId.Boyon] = 0xcebf,
+        [EnemyDefinitionId.Stoke] = 0xceff,
         [EnemyDefinitionId.MamaTurtle] = 0xcf3f,
         [EnemyDefinitionId.BabyTurtle] = 0xcf7f,
         [EnemyDefinitionId.Puyo] = 0xcfbf,
@@ -61,8 +62,10 @@ internal static partial class EnemyHeaderWords
         [EnemyDefinitionId.DessgeegaLarge] = 0xda3f,
         [EnemyDefinitionId.Zoa] = 0xda7f,
         [EnemyDefinitionId.Viola] = 0xdabf,
+        [EnemyDefinitionId.Bang] = 0xdb3f,
         [EnemyDefinitionId.Skree] = 0xdb7f,
         [EnemyDefinitionId.Yard] = 0xdbbf,
+        [EnemyDefinitionId.Reflec] = 0xdbff,
         [EnemyDefinitionId.OrangeZoomer] = 0xdc3f,
         [EnemyDefinitionId.Zeela] = 0xdc7f,
         [EnemyDefinitionId.Sova] = 0xdcbf,
@@ -168,7 +171,6 @@ internal static partial class EnemyHeaderWords
     /// </summary>
     internal static readonly NativeWordIdentities<UnplacedEnemyArtwork> UnplacedArtworkHeaders = new(new Dictionary<UnplacedEnemyArtwork, ushort>
     {
-        [UnplacedEnemyArtwork.Stoke] = 0xceff,
         [UnplacedEnemyArtwork.DeadSidehopperLivingTiles] = 0xedbf,
         [UnplacedEnemyArtwork.TourianStatueGhosts] = 0xf03f,
         [UnplacedEnemyArtwork.CeresDoors] = 0xe23f,

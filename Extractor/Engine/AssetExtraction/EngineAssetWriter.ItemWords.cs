@@ -28,6 +28,9 @@ public sealed partial class EngineAssetWriter
     private sealed partial record ItemWords(string Title, string[] Description, string Controls = "", IReadOnlyDictionary<string, string>? Styles = null, string Cartridge = "");
 
     /// <summary>How an item held in hand with item select is used in each style, by the action that uses it and the item's own button.</summary>
+    /// <param name="use">What follows choosing it, with the action's button in braces; begun with what joins it to that.</param>
+    /// <param name="ownButton">The button the modern style gives the item, in braces, put in place of the action's.</param>
+    /// <param name="after">What either style says last, begun with a space; empty for nothing.</param>
     private static Dictionary<string, string> SelectedItem(string use, string ownButton, string after = "") => new()
     {
         ["classic"] = $"SELECT {{icon}} WITH {{item_select}} {use}{after}.",

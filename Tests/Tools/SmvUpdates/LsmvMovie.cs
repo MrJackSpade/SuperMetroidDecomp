@@ -10,9 +10,12 @@ namespace SmvUpdates;
 /// </summary>
 public static class LsmvMovie
 {
+    /// <summary>What the name of the emulator core a movie was recorded on must begin with: the one the capture is built on.</summary>
     private const string CorePrefix = "bsnes v085";
 
     /// <summary>The movie's per-frame input words, after checking the movie against the ROM.</summary>
+    /// <param name="moviePath">The <c>.lsmv</c> file.</param>
+    /// <param name="romBytes">The whole of the ROM, which must be the one the movie names by its digest.</param>
     public static List<ushort> ReadFrames(string moviePath, byte[] romBytes)
     {
         using ZipArchive archive = ZipFile.OpenRead(moviePath);

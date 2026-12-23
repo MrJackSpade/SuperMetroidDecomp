@@ -17,22 +17,23 @@ namespace Game.Enemies;
 /// timeline of its burst gives the cues "harmless", from which it no longer hurts; "drop", on which it leaves its
 /// drop; and "sound:" and a sound's name.
 /// </remarks>
-public partial class SporeSpawnSpore : Projectile
+public partial class SporeSpawnSpore : ValuedProjectile<SporeSpawnSporeValues>
 {
-    private SporeSpawnSporeValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public SporeSpawnSporeValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private readonly List<PixelOffset> _drift = [];
+
+    /// <summary>Whether it takes its path the other way across.</summary>
     private bool _driftsLeft;
+
+    /// <summary>The number in <see cref="_drift"/> of the step it takes next.</summary>
     private int _step;
+
+    /// <summary>The height in the room it was let out at, in pixels, from which its fall is measured.</summary>
     private int _startY;
+
+    /// <summary>Whether it has been shot and bursts where it is.</summary>
     private bool _bursting;
+
+    /// <summary>Whether its burst has made it harmless.</summary>
     private bool _harmless;
 
     /// <summary>Takes its drift from its values, once they are read.</summary>
@@ -62,7 +63,6 @@ public partial class SporeSpawnSpore : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         // The speed it is launched with only says which way it drifts; its path does the moving.
         _driftsLeft = Velocity.X.IsNegative;
         Velocity = PixelVelocity.Zero;
@@ -117,6 +117,7 @@ public partial class SporeSpawnSpore : Projectile
     /// A bursting spore that has turned harmless still meets Samus: it knocks her back for no damage and is gone, as the
     /// old game's spore did.
     /// </summary>
+    /// <param name="room">The room it is in, whose player it may meet.</param>
     private void MeetWhileHarmless(Room room)
     {
         var away = PixelOffset.FromWhole(room.Player.Position.X >= Position.X ? 1 : -1, 0);
@@ -125,11 +126,6 @@ public partial class SporeSpawnSpore : Projectile
             Leave(room);
     }
 
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        SporeSpawnSporeValues values = content.Data<SporeSpawnSporeValues>(DataFile);
-        _values = values;
-        ContentLibrary.Made(DataFile, ReadValues);
-    }
+    /// <inheritdoc/>
+    protected override void OnValuesRead() => ContentLibrary.Made(DataFile, ReadValues);
 }

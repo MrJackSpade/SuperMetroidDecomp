@@ -7,7 +7,7 @@ namespace Engine.Actors;
 /// Standing upright on the ground. Standing keeps none of the player's speed across: on each update a dash's speed
 /// alone still carries them, and then everything across is at rest.
 /// </summary>
-public sealed class StandingState : PlayerState
+public class StandingState : PlayerState
 {
     /// <summary>A throw that goes on carrying the player once they stand carries them by the move values they stand by.</summary>
     public override string? MovesWhenThrown => StandingMoves;
@@ -36,6 +36,9 @@ public sealed class StandingState : PlayerState
     /// player holds still landing out of it (<see cref="PlayerDecisions.LandingHoldsStill"/>), their speed across is not brought
     /// to rest, and they hold still while they settle.
     /// </summary>
+    /// <param name="owner">The player, whose speed down is still the one they came down at.</param>
+    /// <param name="from">The state the landing ends.</param>
+    /// <returns>The state to go on into, which the player has yet to enter.</returns>
     public static StandingState Landed(Player owner, PlayerState from)
     {
         bool still = owner.Decides(PlayerDecisions.LandingHoldsStill) && from.MayLandStill(owner);
@@ -172,5 +175,6 @@ public sealed class StandingState : PlayerState
     }
 
     /// <summary>Left and right held together are read as the way behind: the player turns, and turns again once turned.</summary>
+    /// <param name="owner">The standing player, whose facing says which way is behind.</param>
     public override int ReadsBothAcross(Player owner) => -Forward(owner);
 }

@@ -16,8 +16,6 @@ namespace Engine.World.Objects;
 [ModKind("creature")]
 public abstract partial class Creature : RoomObject, IMoves
 {
-    private TimelinePlayer? _animation;
-
     /// <summary>The speed it is moving at, an update.</summary>
     [ForMods(Settable = true)]
     public PixelVelocity Velocity { get; set; }
@@ -67,7 +65,15 @@ public abstract partial class Creature : RoomObject, IMoves
     [AsksMods]
     protected virtual void OnCue(string cue)
     {
+        if (!TakesAnyCue)
+            throw Actors.Cue.Unknown(cue, $"The creature \"{Name}\"");
     }
+
+    /// <summary>
+    /// Whether a cue it does not act on is no error: so for a kind whose cues are for code the engine cannot read, as
+    /// a mod's object's are. For every other kind a cue nothing acts on is a mistake in its data, and stops the game.
+    /// </summary>
+    protected virtual bool TakesAnyCue => false;
 
     /// <summary>Shows the timeline named <paramref name="name"/> from its start. Naming the one showing changes nothing unless <paramref name="restart"/> is asked for.</summary>
     /// <param name="name">The timeline, by its name among the definition's <c>timelines</c>.</param>
@@ -75,34 +81,62 @@ public abstract partial class Creature : RoomObject, IMoves
     [ForMods]
     protected void Play(string name, bool restart = false)
     {
-        if (name == Playing && !restart && _animation is not null)
+        if (name == Playing && !restart && ShownLook is not null)
             return;
         Playing = name;
-        _animation = new TimelinePlayer(Timelines.Get(name));
-        ShowPicture();
+        ShowLook(Timelines.Get(name));
     }
 
-    /// <summary>Asks for a sound; an empty name asks for none.</summary>
-    /// <param name="sound">The sound, by its name: its file is <c>sounds/</c>, the name, and <c>.ogg</c>.</param>
-    [ForMods]
-    protected void Sound(string sound)
+    /// <summary>Whether its timeline is held where it is rather than moving on each update, as an enemy's may be.</summary>
+    protected bool HoldsTimeline { get; set; }
+
+    /// <summary>
+    /// Ends the step of its timeline it is on, whatever time the step had left (<see cref="TimelinePlayer.EndStep"/>):
+    /// what it shows stays, and its timeline's next update is the first of what follows.
+    /// </summary>
+    protected void EndTimelineStep() => ShownLook?.EndStep();
+
+    /// <summary>
+    /// Shows the timeline named <paramref name="name"/> from its start once the step showing has had its time: the
+    /// picture showing stays out its updates, none of the cues left of the timeline it leaves come, and the new
+    /// timeline's first cues come as its first step begins. It is the timeline playing from now.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It shows no timeline for another to follow.</exception>
+    protected void PlayAfterStep(string name)
     {
-        if (sound.Length > 0)
-            Room.Session.Sounds.Request(sound, channel: "objects", from: this);
+        TimelinePlayer playing = ShownLook ?? throw new InvalidOperationException($"The creature \"{Name}\" shows no timeline for \"{name}\" to follow.");
+        Playing = name;
+        playing.FollowWith(Timelines.Get(name));
     }
 
-    /// <summary>Moves it across by <paramref name="distance"/> and returns whether something stopped it.</summary>
-    protected bool MoveAcrossBy(Pixels distance, SlopeTreatment slopes = SlopeTreatment.Wall) =>
-        Room.Mover.MoveAcross(MovingBody, distance, MoveOptions.AmongBlocks with { Slopes = slopes }).Blocked;
+    /// <summary>
+    /// Shows the timeline named <paramref name="name"/> from its start once the picture showing has been held
+    /// <paramref name="updates"/> more updates, whatever time its step had left: none of the cues left of the
+    /// timeline it leaves come. It is the timeline playing from now.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It shows no timeline for another to follow.</exception>
+    protected void PlayAfterHolding(string name, int updates)
+    {
+        TimelinePlayer playing = ShownLook ?? throw new InvalidOperationException($"The creature \"{Name}\" shows no timeline for \"{name}\" to follow.");
+        Playing = name;
+        playing.FollowAfterHolding(Timelines.Get(name), updates);
+    }
 
-    /// <summary>Moves it down by <paramref name="distance"/>, upward when negative, and returns whether something stopped it.</summary>
-    protected bool MoveDownBy(Pixels distance, SlopeTreatment slopes = SlopeTreatment.Wall) =>
-        Room.Mover.MoveDown(MovingBody, distance, MoveOptions.AmongBlocks with { Slopes = slopes }).Blocked;
+    /// <summary>Moves it across by <paramref name="distance"/>, leftward when less than nothing, and says what stopped it.</summary>
+    protected MoveResult MoveAcrossBy(Pixels distance, SlopeTreatment slopes = SlopeTreatment.Wall) =>
+        Room.Mover.MoveAcross(MovingBody, distance, MoveOptions.AmongBlocks with { Slopes = slopes });
+
+    /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing, and says what stopped it.</summary>
+    protected MoveResult MoveDownBy(Pixels distance, SlopeTreatment slopes = SlopeTreatment.Wall) =>
+        Room.Mover.MoveDown(MovingBody, distance, MoveOptions.AmongBlocks with { Slopes = slopes });
+
+    /// <summary>Whether it stands on the room's blocks.</summary>
+    protected bool IsOnGround => Room.Mover.IsOnGround(MovingBody, MoveOptions.AmongBlocks);
 
     /// <summary>Moves its timeline on by one update and acts on the cues it reaches.</summary>
     private void StepAnimation()
     {
-        if (_animation is not { } playing)
+        if (ShownLook is not { } playing || HoldsTimeline)
             return;
         foreach (string cue in playing.Step())
         {
@@ -112,18 +146,10 @@ public abstract partial class Creature : RoomObject, IMoves
                 OnCue(cue);
 
             // A cue that started another timeline ends this one's turn.
-            if (_animation != playing)
+            if (ShownLook != playing)
                 return;
         }
 
-        ShowPicture();
-    }
-
-    private void ShowPicture()
-    {
-        if (_animation is null)
-            return;
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
-            visual.Show(_animation.Shown);
+        ShowLookNow();
     }
 }

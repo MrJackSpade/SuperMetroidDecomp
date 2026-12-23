@@ -45,6 +45,9 @@ public sealed class MovieController : IInputSource
     /// <paramref name="pressed"/> as newly pressed, with the inputs of <paramref name="schemes"/>: one is newly pressed when it
     /// is down now and would not be with the newly pressed buttons let go.
     /// </summary>
+    /// <param name="held">The buttons held, by their bits in the cartridge's controller word; kept as <see cref="Held"/>.</param>
+    /// <param name="pressed">Those of them newly pressed, by the same bits.</param>
+    /// <param name="schemes">The game's control schemes, by which buttons give inputs.</param>
     public InputSample SampleOf(int held, int pressed, ControlSchemes schemes)
     {
         ArgumentNullException.ThrowIfNull(schemes);
@@ -60,16 +63,18 @@ public sealed class MovieController : IInputSource
         return schemes.InputsGivenBy(Given(Held));
     }
 
-    /// <summary>The buttons the update last given newly pressed (<see cref="InputOf"/>).</summary>
+    /// <summary>The buttons the update last given newly pressed (<see cref="SampleOf"/>).</summary>
     private int _pressed;
 
     /// <inheritdoc/>
     public IReadOnlyList<string> TakeButtonsPressed() => [.. ButtonsOf(_pressed)];
 
     /// <summary>The controller's buttons among <paramref name="buttons"/>, as bindings write them.</summary>
+    /// <param name="buttons">Any of the cartridge's buttons, by their bits in its controller word; other bits are passed over.</param>
     private static IEnumerable<string> ButtonsOf(int buttons) => Buttons.Where(entry => (buttons & entry.Bit) != 0).Select(entry => entry.Button);
 
     /// <summary>What holding <paramref name="buttons"/> gives: the menus confirm and go back on the buttons a pad labelled as the cartridge's is, A and B (#4896).</summary>
+    /// <param name="buttons">The buttons held, by their bits in the cartridge's controller word.</param>
     private static HashSet<string> Given(int buttons)
     {
         HashSet<string> given = [.. ButtonsOf(buttons)];

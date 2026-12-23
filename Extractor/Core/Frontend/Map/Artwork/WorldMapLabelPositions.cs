@@ -19,6 +19,12 @@ public sealed partial class WorldMapLabelPositions
     private readonly Offset16<ScreenPixels> tourian;
 
     /// <summary>Retains six independently supplied label positions without deriving one area from another.</summary>
+    /// <param name="crateria">Where Crateria's label is drawn, in screen pixels, as each of these is.</param>
+    /// <param name="brinstar">Brinstar's.</param>
+    /// <param name="norfair">Norfair's.</param>
+    /// <param name="wreckedShip">The Wrecked Ship's.</param>
+    /// <param name="maridia">Maridia's.</param>
+    /// <param name="tourian">Tourian's.</param>
     internal WorldMapLabelPositions(Offset16<ScreenPixels> crateria, Offset16<ScreenPixels> brinstar, Offset16<ScreenPixels> norfair,
         Offset16<ScreenPixels> wreckedShip, Offset16<ScreenPixels> maridia, Offset16<ScreenPixels> tourian)
     {
@@ -31,6 +37,7 @@ public sealed partial class WorldMapLabelPositions
     }
 
     /// <summary>The extracted place of a Zebes area's label.</summary>
+    /// <param name="area">The area whose name the label is.</param>
     /// <remarks>Each of the six Zebes areas' labels is drawn at its own extracted place; only they have
     /// labels.</remarks>
     public Offset16<ScreenPixels> Get(ZebesArea area) => Labels[area];

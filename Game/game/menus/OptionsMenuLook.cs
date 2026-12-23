@@ -31,6 +31,56 @@ public static class OptionsMenuLook
     /// <summary>How wide a character of either lettering is.</summary>
     public const int CellWidth = 8;
 
+    /// <summary>Where a page's first row's slot stands down, under its heading; the line a page's slots stay above; and how far apart its rows stand.</summary>
+    public const int PageFirstRowY = 40, PageBottom = 216, RowStep = 20;
+
+    /// <summary>The lettering and the layout of these menus' rows.</summary>
+    private sealed class MenuRowsLook : RowsLook
+    {
+        /// <inheritdoc/>
+        public override int CellWidth => OptionsMenuLook.CellWidth;
+
+        /// <inheritdoc/>
+        public override int RowStep => OptionsMenuLook.RowStep;
+
+        /// <inheritdoc/>
+        public override int SlotHeight => 16;
+
+        /// <inheritdoc/>
+        public override int CursorLeft => 8;
+
+        /// <inheritdoc/>
+        public override Color Greyed => new(0.5f, 0.5f, 0.5f);
+
+        /// <inheritdoc/>
+        public override int CellHeight(bool small) => OptionsMenuLook.CellHeight(Of(small));
+
+        /// <inheritdoc/>
+        public override Label Words(string name, string words, bool small, int x, int y) => OptionsMenuLook.Words(name, words, Of(small), x, y);
+
+        /// <inheritdoc/>
+        public override Vector2 PlaceOf(bool small, int x, int y) => OptionsMenuLook.PlaceOf(Of(small), x, y);
+
+        /// <inheritdoc/>
+        public override void Rewrite(Label label, string words) => OptionsMenuLook.Rewrite(label, words);
+
+        private static Lettering Of(bool small) => small ? Lettering.Small : Lettering.Large;
+    }
+
+    private static readonly MenuRowsLook RowsLookOfMenus = new();
+
+    /// <summary>
+    /// The rows of a page of the Godot game's own menus, in the cartridge's white lettering: a page's main entries large,
+    /// as the file select's SAMUS DATA, and an entry's sub-items small under it, as its DATA CLEAR.
+    /// </summary>
+    /// <param name="rows">Top to bottom, those that stand at the page's foot last.</param>
+    /// <param name="nameX">In the standard screen's pixels, the cursor standing a character left of it.</param>
+    /// <param name="values">One column for all, or each after its own name; null for a page with no settings.</param>
+    /// <param name="firstRowY">In the standard screen's pixels, under a page's heading where it is left out.</param>
+    /// <param name="bottom">In the standard screen's pixels, the page's foot where it is left out.</param>
+    public static MenuRows Rows(IReadOnlyList<MenuRows.Row> rows, int nameX, MenuRows.Values? values, int firstRowY = PageFirstRowY, int bottom = PageBottom) =>
+        new(rows, RowsLookOfMenus, nameX, values, firstRowY, bottom);
+
     /// <summary>The standard screen's width and height, which the menus are laid out on, and where the names of a page's rows stand across.</summary>
     public const int ScreenWidth = 256, ScreenHeight = 224, NameX = 56;
 
@@ -40,7 +90,10 @@ public static class OptionsMenuLook
     /// </summary>
     private const int HeadingPadding = 16, HeadingY = 8, FrameCorner = 8;
 
+    /// <summary>The font, size, colour and shadow of the large lettering.</summary>
     private static readonly LabelSettings LargeLettering = GD.Load<LabelSettings>("res://game/menus/lettering_large.tres");
+
+    /// <summary>The font, size, colour and shadow of the small lettering.</summary>
     private static readonly LabelSettings SmallLettering = GD.Load<LabelSettings>("res://game/menus/lettering_small.tres");
 
     /// <summary>The font of the menus' small lettering, which another lettering may fall back on for the characters it lacks.</summary>
@@ -50,6 +103,8 @@ public static class OptionsMenuLook
     /// <paramref name="words"/> broken into lines of no more than <paramref name="most"/> characters, between words; a
     /// word longer than a line has a line to itself.
     /// </summary>
+    /// <param name="words">Words with spaces between; several spaces together count as one, and a line break as no space.</param>
+    /// <param name="most">How many characters fit in a line.</param>
     public static IReadOnlyList<string> Wrapped(string words, int most)
     {
         ArgumentNullException.ThrowIfNull(words);
@@ -66,6 +121,7 @@ public static class OptionsMenuLook
     }
 
     /// <summary>How tall a character of <paramref name="lettering"/> is.</summary>
+    /// <param name="lettering">Which size, whose cell's height in pixels is given.</param>
     public static int CellHeight(Lettering lettering) => lettering == Lettering.Large ? 16 : 8;
 
     /// <summary>
@@ -73,6 +129,11 @@ public static class OptionsMenuLook
     /// <paramref name="y"/>): the large font's letters stand two rows into their cell, as the cartridge draws them, and
     /// its line begins at its letters' tops.
     /// </summary>
+    /// <param name="name">What the label's node is called.</param>
+    /// <param name="words">In any case: they are shown in capitals.</param>
+    /// <param name="lettering">Which size they are in.</param>
+    /// <param name="x">How far across, in the standard screen's pixels.</param>
+    /// <param name="y">How far down.</param>
     public static Label Words(string name, string words, Lettering lettering, int x, int y)
     {
         LabelSettings settings = lettering == Lettering.Large ? LargeLettering : SmallLettering;
@@ -87,6 +148,11 @@ public static class OptionsMenuLook
     /// Words in the small lettering in one colour, <paramref name="colour"/>, without its shadow, as words lettered on a
     /// field are, the corner of their first character's cell at (<paramref name="x"/>, <paramref name="y"/>).
     /// </summary>
+    /// <param name="name">What the label's node is called.</param>
+    /// <param name="words">In any case: they are shown in capitals.</param>
+    /// <param name="colour">What every letter is drawn in, in place of the lettering's white.</param>
+    /// <param name="x">How far across, in the pixels of what the label is added to.</param>
+    /// <param name="y">How far down.</param>
     public static Label Lettered(string name, string words, Color colour, int x, int y) => new()
     {
         Name = name, Text = Shown(SmallLettering.Font, words), MouseFilter = Control.MouseFilterEnum.Ignore, Position = PlaceOf(Lettering.Small, x, y),
@@ -99,6 +165,10 @@ public static class OptionsMenuLook
     /// typed is shown in capitals, as the lettering draws them; the page of mods asks for a GitHub repository so (#4860),
     /// whose names GitHub reads in either case.
     /// </summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="x">How far across, in the standard screen's pixels.</param>
+    /// <param name="y">How far down.</param>
+    /// <param name="width">In pixels; more may be typed than it shows at once.</param>
     public static LineEdit Entry(string name, int x, int y, int width)
     {
         var entry = new LineEdit { Name = name, Position = PlaceOf(Lettering.Small, x, y), Size = new Vector2(width, CellHeight(Lettering.Small) + 4), Flat = true };
@@ -118,9 +188,14 @@ public static class OptionsMenuLook
     }
 
     /// <summary>Where words in <paramref name="lettering"/> stand, the corner of their first character's cell at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+    /// <param name="lettering">Which size they are in: the large one's line begins two rows down its cell.</param>
+    /// <param name="x">How far across the cell's corner is.</param>
+    /// <param name="y">How far down it is.</param>
     public static Vector2 PlaceOf(Lettering lettering, int x, int y) => new(x, y + (lettering == Lettering.Large ? 2 : 0));
 
     /// <summary>Writes <paramref name="words"/> in place of what <paramref name="label"/>, made by <see cref="Words"/>, says.</summary>
+    /// <param name="label">The words to change, whose own font says which characters can be shown.</param>
+    /// <param name="words">In any case: they are shown in capitals.</param>
     public static void Rewrite(Label label, string words)
     {
         ArgumentNullException.ThrowIfNull(label);
@@ -132,6 +207,11 @@ public static class OptionsMenuLook
     /// options' data) drawn as wide as the words need, at the screen's top and in the middle of the stretch
     /// <paramref name="width"/> wide from <paramref name="left"/>, on the grid of the characters.
     /// </summary>
+    /// <param name="session">The game, whose content the frame's picture is loaded from.</param>
+    /// <param name="data">The options' data, which names that picture.</param>
+    /// <param name="words">One line of them, as long as fits the stretch with the frame's ends.</param>
+    /// <param name="left">Where the stretch begins across the standard screen, in pixels.</param>
+    /// <param name="width">How wide it is, the whole screen's width for a heading in its middle.</param>
     public static Control Heading(GameSession session, OptionsMenuData data, string words, int left, int width)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -155,6 +235,8 @@ public static class OptionsMenuLook
     }
 
     /// <summary>Words as <paramref name="font"/> can show them: in capitals, with a space for each character it has not.</summary>
+    /// <param name="font">Asked for each character whether it has it.</param>
+    /// <param name="words">As the game's text or the player gives them, in any case.</param>
     private static string Shown(Font font, string words)
     {
         ArgumentNullException.ThrowIfNull(words);
@@ -168,6 +250,10 @@ public static class OptionsMenuLook
     /// within a backing that can be hidden as a whole, and their cursor, which it
     /// gives back with the layer and the backing.
     /// </summary>
+    /// <param name="owner">The menu, which the layer is added to and goes with.</param>
+    /// <param name="session">The game, whose content the pictures are loaded from.</param>
+    /// <param name="data">The options' data: the backdrop's colour, the background's picture and the cursor's timeline.</param>
+    /// <param name="depth">Which of the screen's layers it is, a higher one lying over a lower.</param>
     public static (ScreenLayer Layer, CinematicSprite Cursor, Node2D Backing) Lay(Node owner, GameSession session, OptionsMenuData data, int depth)
     {
         ArgumentNullException.ThrowIfNull(owner);

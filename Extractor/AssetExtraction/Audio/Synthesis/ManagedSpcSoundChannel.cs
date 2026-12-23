@@ -17,7 +17,7 @@ internal sealed partial class ManagedSpcSoundChannel
     internal int PointerIndex;
     /// <summary>Twice the borrowed hardware voice number, matching SPC DSP addressing.</summary>
     internal int VoiceIndex;
-    /// <summary>Eight times the borrowed voice number for per-voice ADSR register writes.</summary>
+    /// <summary>Eight times <see cref="VoiceIndex"/>, so sixteen times the borrowed voice number: where that voice's DSP registers begin, for its ADSR writes.</summary>
     internal int VoiceIndexTimesEight;
     /// <summary>Short key-off delay used before a non-legato stream releases its note.</summary>
     internal int ReleaseTimer;
@@ -49,6 +49,7 @@ internal sealed partial class ManagedSpcSoundChannel
     internal bool UpdateAdsr;
 
     /// <summary>Appends every field of this sound-effect channel, in declaration order, to a driver-state snapshot (#1305).</summary>
+    /// <param name="state">The snapshot so far; the channel's bytes are added first, then its words.</param>
     internal void WriteState(List<byte> state)
     {
         SpcDriverSnapshot.AddBytes(state, [VoiceBitset, FrameHold, Subnote, RepeatPoint, Note, PointerIndex, VoiceIndex, VoiceIndexTimesEight, ReleaseTimer, Volume, TargetNote, PhaseInvert, RepeatCounter,

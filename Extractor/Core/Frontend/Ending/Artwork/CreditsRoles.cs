@@ -82,11 +82,14 @@ public static partial class CreditsRoles
     ];
 
     /// <summary>A section's heading line <paramref name="role"/>, in the small glyphs, a section's space below the line before it.</summary>
+    /// <param name="role">The line's name in the credits document, such as <c>general-manager-heading</c>.</param>
     private static CreditsLineDefinition Heading(string role) => new(role, CreditsLineStyle.Small, SectionSpace);
 
     /// <summary>A heading line <paramref name="role"/> paired with the heading before it, in the small glyphs, directly beneath it.</summary>
+    /// <param name="role">The name in the credits document of the pair's second line.</param>
     private static CreditsLineDefinition PairedHeading(string role) => new(role, CreditsLineStyle.Small, SpaceBefore: 0);
 
     /// <summary>A name line <paramref name="role"/>, in the large glyphs, a line's space below the line before it.</summary>
+    /// <param name="role">The line's name in the credits document, such as <c>general-manager-name</c>.</param>
     private static CreditsLineDefinition Name(string role) => new(role, CreditsLineStyle.Large, InterLineSpace);
 }

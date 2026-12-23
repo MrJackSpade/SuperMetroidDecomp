@@ -18,12 +18,20 @@ internal sealed class CapturedSoundProgram : ISoundProgram
     /// <summary>The states of the cartridge's handler in which a library waits on the program: for its sound, and for its withdrawal.</summary>
     private const int AwaitingSound = 1, AwaitingWithdrawal = 3;
 
+    /// <summary>The game's own program, told all this one is and answering where the recording shows nothing.</summary>
     private readonly ISoundProgram _own;
+    /// <summary>What each library last asked the program for, by its name; null for its sound's withdrawal, or for nothing.</summary>
     private readonly Dictionary<string, string?> _asked = new(StringComparer.Ordinal);
+    /// <summary>The last sound each library asked for, by its name, kept through a withdrawal; a library not here has asked for none.</summary>
     private readonly Dictionary<string, string> _lastSound = new(StringComparer.Ordinal);
+    /// <summary>
+    /// Whether the cartridge's program answered each library that was waiting on it as this update began, by the library's
+    /// name; one not here was not waiting, or the recording does not say.
+    /// </summary>
     private readonly Dictionary<string, bool> _answered = new(StringComparer.Ordinal);
 
     /// <summary>A program that answers as the recording shows, and as <paramref name="own"/> where it shows nothing.</summary>
+    /// <param name="own">The game's own program, which from now on is driven through this one alone.</param>
     public CapturedSoundProgram(ISoundProgram own) => _own = own;
 
     /// <summary>
@@ -31,6 +39,8 @@ internal sealed class CapturedSoundProgram : ISoundProgram
     /// handler as the update began and as it ended, or nothing for an update it does not show. A library that was
     /// waiting on the program and has left that state was answered.
     /// </summary>
+    /// <param name="before">Each library's state as the update began, in the order of <see cref="Libraries"/>; null where there is no record of it.</param>
+    /// <param name="after">Each library's state as the update ended, in the same order; null where there is no record of it.</param>
     public void Expect(IReadOnlyList<int>? before, IReadOnlyList<int>? after)
     {
         _answered.Clear();

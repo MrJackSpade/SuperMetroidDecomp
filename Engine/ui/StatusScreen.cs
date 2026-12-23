@@ -10,6 +10,7 @@ namespace Engine.Ui;
 /// </summary>
 public partial class StatusScreen : Control
 {
+    /// <summary>The words, over the upper three quarters of the screen.</summary>
     private readonly Label _lines = new()
     {
         Name = "Words",
@@ -21,6 +22,7 @@ public partial class StatusScreen : Control
         AnchorBottom = 0.75f,
     };
 
+    /// <summary>The bar beneath them; hidden while there is no measure to show.</summary>
     private readonly ProgressBar _bar = new()
     {
         Name = "Bar",
@@ -36,6 +38,7 @@ public partial class StatusScreen : Control
     };
 
     /// <summary>A screen with nothing said on it yet, named <paramref name="name"/>.</summary>
+    /// <param name="name">The node's name in the tree.</param>
     public StatusScreen(string name)
     {
         Name = name;
@@ -48,9 +51,11 @@ public partial class StatusScreen : Control
     public override void _Ready() => SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
     /// <summary>Shows lines of words, a blank line between each two; an empty line is left out.</summary>
+    /// <param name="lines">The lines, in the player's language, in place of those shown before.</param>
     public void Say(params string[] lines) => _lines.Text = string.Join("\n\n", lines.Where(line => line.Length > 0));
 
     /// <summary>Shows the bar at <paramref name="done"/>, from none to all of the work, or hides it for none.</summary>
+    /// <param name="done">The share of the work done, from 0 to 1; null for no bar.</param>
     public void Measure(double? done)
     {
         _bar.Visible = done is not null;

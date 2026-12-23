@@ -41,6 +41,11 @@ public sealed class TitleMenuChecks
     /// game's own <paramref name="button"/>, or by confirm where there is none or <paramref name="thenConfirm"/>; the player's
     /// TAS SYNC as <paramref name="tasSync"/> has it.
     /// </summary>
+    /// <param name="definition">The game, the project's own or one played as a movie.</param>
+    /// <param name="tasSync">Whether the player's TAS SYNC is on.</param>
+    /// <param name="button">The game's own control whose button is pressed; null for none.</param>
+    /// <param name="thenConfirm">Whether confirm is pressed after it, the title being still at rest.</param>
+    /// <returns>The class of the mode the title gives way to.</returns>
     private static Type LeftFor(GameDefinition definition, bool tasSync, string? button, bool thenConfirm = false)
     {
         string saves = Path.Combine(Path.GetTempPath(), "title-" + Guid.NewGuid().ToString("N"));
@@ -78,6 +83,8 @@ public sealed class TitleMenuChecks
     }
 
     /// <summary>Presses <paramref name="action"/> for one update, and lets go of it for one.</summary>
+    /// <param name="session">The session stepped, on its title.</param>
+    /// <param name="action">One of the menus' actions.</param>
     private static void Press(GameSession session, GameAction action)
     {
         session.Step(new GameInput([action], [action]));
@@ -85,6 +92,9 @@ public sealed class TitleMenuChecks
     }
 
     /// <summary>Plays updates with nothing held until <paramref name="done"/>.</summary>
+    /// <param name="session">The session stepped, not at all where it is so already.</param>
+    /// <param name="done">What is waited for, asked before each update.</param>
+    /// <param name="what">What must be so in the end, for a failure's words.</param>
     private static void StepUntil(GameSession session, Func<bool> done, string what)
     {
         for (int update = 0; update < Most && !done(); update++)

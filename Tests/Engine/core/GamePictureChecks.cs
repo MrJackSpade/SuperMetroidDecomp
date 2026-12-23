@@ -5,6 +5,7 @@ namespace Engine.Tests.Core;
 /// <summary>Checks of what the window shows of the game's picture: the filter it is shown through.</summary>
 public sealed class GamePictureChecks
 {
+    /// <summary>A picture whose filter was freed has none, and another set is the one it is shown through.</summary>
     [Check]
     public void AFilterFreedByItsMakerIsLetGoAndAnotherTakesItsPlace()
     {
@@ -28,6 +29,7 @@ public sealed class GamePictureChecks
         picture.Free();
     }
 
+    /// <summary>A filter replaced by another is out of the tree and not freed, and freeing it then does nothing to the one in its place.</summary>
     [Check]
     public void AFilterSetAsideIsKeptByItsMakerAndNotLetGoAgain()
     {

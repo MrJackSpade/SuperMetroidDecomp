@@ -88,6 +88,7 @@ public partial class Trigger : Node2D, IPlaced
     /// <summary>
     /// Fires for the entry point the room was entered by, if it is one that does and it may. Returns whether it fired.
     /// </summary>
+    /// <param name="room">The room just entered, which knows the entry point used and is asked the trigger's condition.</param>
     internal bool FireOnArrival(Room room)
     {
         if (AtEntry.Length == 0 || room.Entry?.EntryPoint != AtEntry || (OnlyWhen is not null && !OnlyWhen.IsTrue(room)))
@@ -101,6 +102,9 @@ public partial class Trigger : Node2D, IPlaced
     /// while touched, if the player touches it on this update. <paramref name="raised"/> holds, for this update's pass
     /// over the room's triggers, whether each region whose triggers act by a room object found a place for it.
     /// </summary>
+    /// <param name="room">The room being played, asked for its player, its terrain and what of it is held still.</param>
+    /// <param name="playerBody">What the player's state has reach the triggers: their body, or a reach of the state's own.</param>
+    /// <param name="raised">Empty as the room's pass over its triggers begins, and filled by them as it goes.</param>
     internal void Step(Room room, PixelRect playerBody, Dictionary<PixelRect, bool> raised)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -145,6 +149,8 @@ public partial class Trigger : Node2D, IPlaced
     /// Fires, by the room object its region raises on this update if it acts by one (<see cref="ActsByRoomObject"/>):
     /// not at all when that found no place, and only once the room's objects are let go while they are held still.
     /// </summary>
+    /// <param name="room">The room whose object places one is taken from, and whose objects may be held still.</param>
+    /// <param name="raised">Whether each region already asked for on this update found a place, which its other triggers go by.</param>
     private void FireByRoomObject(Room room, Dictionary<PixelRect, bool> raised)
     {
         if (ActsByRoomObject)

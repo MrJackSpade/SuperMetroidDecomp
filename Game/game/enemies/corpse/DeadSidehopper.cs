@@ -62,21 +62,38 @@ public partial class DeadSidehopper : Enemy
     [Export]
     public Vector2I DustFrom { get; set; } = new(-14, 16);
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It stands until the view has come near enough.</summary>
         WaitingForView,
+
+        /// <summary>It is in the air.</summary>
         Hopping,
+
+        /// <summary>It has come down, and its landing plays out.</summary>
         Landing,
+
+        /// <summary>The pause before its next hop is set.</summary>
         BeginPause,
+
+        /// <summary>It waits on the ground.</summary>
         Pause,
+
+        /// <summary>The life drains out of it where it stands.</summary>
         Draining,
+
+        /// <summary>It is a husk, which lies until it is disturbed and then crumbles.</summary>
         Husk,
     }
 
     /// <summary>How many shades its draining goes through.</summary>
     private const int DrainStages = 8;
 
+    /// <summary>What its speed down grows by each update while it rises.</summary>
     private static readonly Pixels RisingGravity = Pixels.FromNumber(0.125);
+
+    /// <summary>What it grows by each update while it falls.</summary>
     private static readonly Pixels FallingGravity = Pixels.FromNumber(0.5);
 
     /// <summary>The speeds it leaves the ground at, hop after hop.</summary>
@@ -86,24 +103,30 @@ public partial class DeadSidehopper : Enemy
         new(Pixels.FromNumber(1.125), Pixels.FromWhole(-2)), new(Pixels.FromWhole(3), Pixels.FromWhole(-4)),
     ];
 
-    /// <summary>
-    /// How its moves over the room's terrain are tried, as the cartridge moves an enemy: only where each would end, and
-    /// sloped ground that holds things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
     private Doing _doing;
+
+    /// <summary>How fast it moves in its hop, in pixels an update.</summary>
     private PixelVelocity _speed;
+
+    /// <summary>The number in <see cref="Launches"/> of the speed its next hop leaves the ground at.</summary>
     private int _nextLaunch;
+
+    /// <summary>How far down the room the level floor it first hops on is, in pixels.</summary>
     private int _floor;
+
+    /// <summary>How many more updates its pause lasts, or the shade it is drained to.</summary>
     private int _timer;
+
+    /// <summary>How far drained it is: none while it lives, <see cref="LatchedOn"/> once the Metroid has fed, <see cref="DrainStages"/> for a husk.</summary>
     private int _stage;
+
+    /// <summary>How the husk's rows come apart; null until something disturbs it.</summary>
     private RowCrumble? _crumble;
+
+    /// <summary>The change of its colours each stage after <see cref="LatchedOn"/> shows, the husk's last.</summary>
     private ColourChange[] _drain = [];
+
+    /// <summary>The change of its colours one placed already dead lies in.</summary>
     private ColourChange _drained = ColourChange.None;
 
     /// <summary>The name its draining's colours are shown under.</summary>
@@ -123,6 +146,7 @@ public partial class DeadSidehopper : Enemy
     }
 
     /// <summary>Shows <paramref name="colours"/> on its pictures, in place of the drain's colours shown before.</summary>
+    /// <param name="colours">The change; one that changes nothing gives its pictures back their own colours.</param>
     private void ShowColours(ColourChange colours)
     {
         if (Visual is { } visual)
@@ -268,6 +292,7 @@ public partial class DeadSidehopper : Enemy
     private int _huskHalfHeight;
 
     /// <summary>Has every collider of its reach <paramref name="halfHeight"/> up and down from its middle, as wide as before.</summary>
+    /// <param name="halfHeight">How far each reaches up and down, in pixels.</param>
     private void StandTall(int halfHeight)
     {
         foreach (Collider part in EntityNode.CollidersOf(this))
@@ -280,9 +305,9 @@ public partial class DeadSidehopper : Enemy
         bool landed;
         if (Position.X.Whole >= TerrainFrom)
         {
-            Room.Mover.MoveAcross(MovingBody(), _speed.X, MovesAcross);
+            MoveAcrossBy(_speed.X);
             _speed = _speed.WithY(_speed.Y + (_speed.Y.IsNegative ? RisingGravity : FallingGravity));
-            landed = Room.Mover.MoveDown(MovingBody(), _speed.Y, Moves).Blocked;
+            landed = MoveDownBy(_speed.Y).Blocked;
         }
         else
         {
@@ -325,9 +350,6 @@ public partial class DeadSidehopper : Enemy
         _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
     }
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The dead Sidehopper \"{Name}\" has no body collider.");
 
     /// <summary>
     /// Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one

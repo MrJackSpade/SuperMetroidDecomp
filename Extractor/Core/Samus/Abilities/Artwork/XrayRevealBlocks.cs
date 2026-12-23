@@ -67,11 +67,14 @@ public sealed partial class XrayRevealBlocks
     public XrayOverlays Overlays { get; }
 
     /// <summary>Whether <paramref name="reaction"/> is a reaction <paramref name="type"/> reads, or null for a kind that reads none.</summary>
+    /// <param name="type">The collision kind whose readings are searched.</param>
+    /// <param name="reaction">The reaction, or null, which is right only for a kind with no readings.</param>
     private static bool IsReadingOf(RoomCollisionType type, BlockReaction? reaction) => reaction is { } read
         ? BlockReactionFamilies.ReadingsOf(type).Contains(read)
         : BlockReactionFamilies.ReadingsOf(type).Count == 0;
 
     /// <summary>Rejects a negative reveal block, as an appearance of it would; the tileset's sheet bounds the rest (#2100).</summary>
+    /// <param name="visual">The reveal, every block of which is checked.</param>
     private static void ValidateBlocks(XrayRevealVisualBlocks visual)
     {
         foreach (Rooms.Backgrounds.RoomCellPicture block in visual.InReadingOrder)
@@ -79,6 +82,7 @@ public sealed partial class XrayRevealBlocks
     }
 
     /// <summary>Whether this reveal shape carries authored visual blocks.</summary>
+    /// <param name="shape">The reveal shape a block selects.</param>
     /// <remarks>
     /// The game has seven reachable revealed-block shapes. Five copy one, Brinstar-only one, wide, tall and square
     /// blocks; the other two traverse vertical and horizontal extensions instead. A shape is drawable exactly when it
@@ -87,6 +91,8 @@ public sealed partial class XrayRevealBlocks
     private static bool IsDrawable(XrayRevealShape shape) => IsDrawable(shape, out _);
 
     /// <summary>Whether this reveal shape carries authored visual blocks, and the copy shape it is: <paramref name="copy"/>.</summary>
+    /// <param name="shape">The reveal shape a block selects.</param>
+    /// <param name="copy">How many blocks it copies and how they stand; meaningless when the answer is false.</param>
     public static bool IsDrawable(XrayRevealShape shape, out XrayRevealCopyShape copy) => CopyShapes.TryGetValue(shape, out copy);
 
     /// <summary>The copy shape each of the five copying reveal shapes is; the two extension shapes are none.</summary>

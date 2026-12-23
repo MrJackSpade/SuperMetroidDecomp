@@ -9,12 +9,14 @@ internal static partial class PaletteFxRecordSources
     internal static readonly Dictionary<PaletteFxRecord, ushort> Addresses = PaletteFxRecordSourceDefinitions.ByAddress.ToDictionary(pair => pair.Value, pair => pair.Key);
 
     /// <summary>The bank-$8D address of <paramref name="record"/>'s timer word.</summary>
+    /// <param name="record">The record; one the cartridge does not hold throws.</param>
     internal static ushort Address(PaletteFxRecord record) => Addresses[record];
 
     /// <summary>
     /// The bank-$8D address of the colour word <paramref name="key"/> names: after the record's timer word, counting each
     /// written colour and each skip command as one word.
     /// </summary>
+    /// <param name="key">The record, and the colour's place among those it writes; one past them throws.</param>
     internal static ushort ColorAddress(PaletteFxColorKey key)
     {
         int word = Address(key.Record) + sizeof(ushort);

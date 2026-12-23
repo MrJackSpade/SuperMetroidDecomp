@@ -20,6 +20,8 @@ public sealed partial class EndingRewardIconCharacters : EndingRewardIconArtwork
     public ReadOnlyMemory<byte> Bytes { get; }
 
     /// <summary>The reward icon's 128x128 map and its interleaved native transfer.</summary>
+    /// <param name="map">A tile number a cell, row by row; any other length than 128x128 throws.</param>
+    /// <param name="transfer">The $8000-byte stream, a map byte then a character byte in each word; any other length throws.</param>
     internal static EndingRewardIconCharacters Of(byte[] map, byte[] transfer)
     {
         if (Ensure.NotNull(map).Length != EndingRewardIconArtworkFormat.MapBytes ||

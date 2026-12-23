@@ -12,8 +12,10 @@ public readonly record struct PixelVelocity(Pixels X, Pixels Y)
     public PixelOffset OverOneUpdate => new(X, Y);
 
     /// <summary>This speed with its horizontal part replaced.</summary>
+    /// <param name="x">The distance moved rightward each update; less than nothing for leftward.</param>
     public PixelVelocity WithX(Pixels x) => this with { X = x };
 
     /// <summary>This speed with its vertical part replaced.</summary>
+    /// <param name="y">The distance moved downward each update; less than nothing for upward.</param>
     public PixelVelocity WithY(Pixels y) => this with { Y = y };
 }

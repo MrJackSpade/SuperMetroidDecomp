@@ -64,10 +64,14 @@ internal static partial class BlockBreakups
         ]);
 
     /// <summary>A breakup frame as a reaction that saves the terrain it changes shows it.</summary>
+    /// <param name="frame">The frame as a reaction that never restores the terrain shows it: its image, wait and sound are kept.</param>
     private static BlockReactionFrame Saving(LastingBlockReactionFrame frame) =>
         new(frame.Image, frame.Updates, frame.SoundBefore) { SoundPriority = frame.SoundPriority };
 
     /// <summary>The rock, pieces and dust of a breaking block, the rock with its sound.</summary>
+    /// <param name="arrangement">How many blocks wide and high the breaking block is.</param>
+    /// <param name="pace">The updates each of the three images shows.</param>
+    /// <param name="sound">The sound and its priority, or null for a block that breaks silently.</param>
     private static LastingBlockReactionFrame[] Breaking(BlockArrangement arrangement, BlockBreakupPace pace, BlockBreakupSound? sound) =>
     [
         new(Breakup(arrangement, Stage.Rock), pace.Rock, sound?.Effect) { SoundPriority = sound?.Priority ?? SoundRequestPriority.Normal },

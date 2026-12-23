@@ -6,7 +6,7 @@
 # beside the main checkout ("Super Metroid.smc"), which this never changes.
 #
 # Each time it makes the assets it records, in the checkout's own git folder, what the extractor's sources were
-# (every file under extractor and core, committed or not). With -IfStale it makes them only when the checkout has no assets or
+# (every file under Extractor and Shared, committed or not). With -IfStale it makes them only when the checkout has no assets or
 # those sources are no longer what was recorded: godot/movie.ps1 runs it so before every movie, so the assets follow
 # the extractor however a change to it arrives, by a merge made here or elsewhere, by a commit or by hand.
 # It says as it starts why it is making them, then each step as it begins: building the extractor, and each part the
@@ -19,10 +19,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-# One hash standing for every file under extractor and core (the files are written with the shared core) as the checkout
+# One hash standing for every file under Extractor and Shared (the extractor is built with the shared core) as the checkout
 # has it now, tracked or new, committed or not.
 function Get-ExtractorSources([string] $Root) {
-    $paths = @(& git -C $Root ls-files --cached --others --exclude-standard -- extractor core)
+    $paths = @(& git -C $Root ls-files --cached --others --exclude-standard -- Extractor Shared)
     if ($LASTEXITCODE -ne 0) { throw 'git could not list the extractor''s sources.' }
     $present = @($paths | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) })
     $hashes = @($present | & git -C $Root hash-object --stdin-paths)
@@ -47,7 +47,7 @@ try {
     $why = if (-not $IfStale) { 'asked for' }
         elseif (-not (Test-Path $assets)) { 'this checkout has none' }
         elseif (-not (Test-Path $record)) { 'nothing records what extractor made them' }
-        else { 'the extractor''s sources, under extractor or core, changed since they were made' }
+        else { 'the extractor''s sources, under Extractor or Shared, changed since they were made' }
     $log = Join-Path $PSScriptRoot '.godot\assets.log'
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     Write-Output "Making the Godot game's assets: $why. The extractor's output is shown here and kept in $log."
@@ -69,9 +69,11 @@ try {
     if (-not (Test-Path $runner)) { throw "The build left no extractor at $runner." }
 
     New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
-    # The extractor makes them whole beside the assets and puts them in their place, so the folder holds what this
-    # extractor writes and nothing an earlier one wrote that this one does not. It writes the .gdignore that has Godot
-    # leave the folder alone: the game reads it as files, never as imported resources.
+    # The extractor empties the folder first, so it holds what this extractor writes and nothing an earlier one wrote
+    # that this one does not. What records them made goes before that, so that a making that fails leaves none to be taken
+    # for finished. It writes the .gdignore that has Godot leave the folder alone: the game reads it as files, never as
+    # imported resources.
+    if (Test-Path $record) { Remove-Item -LiteralPath $record }
     Write-Output "Extracting from $rom into $assets..."
     # The extractor gives up when its input closes, as it does when the game that ran it goes away; this holds its input
     # open until it ends, as the game does.

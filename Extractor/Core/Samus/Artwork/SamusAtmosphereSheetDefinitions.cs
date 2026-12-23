@@ -66,5 +66,6 @@ public static partial class SamusAtmosphereSheetDefinitions
     };
 
     /// <summary>The sheet frame <paramref name="frame"/> is written under.</summary>
+    /// <param name="frame">A picture of a splash, spray, dust or bubbles.</param>
     public static string FrameName(F frame) => Names[frame];
 }

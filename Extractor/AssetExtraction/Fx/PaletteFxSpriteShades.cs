@@ -29,6 +29,10 @@ internal static partial class PaletteFxSpriteShades
     /// The shade of every record <paramref name="effect"/>'s program shows in <paramref name="group"/>, over the sprite
     /// row whose first ink is <paramref name="rowFirstInk"/>, coloured from <paramref name="colours"/>.
     /// </summary>
+    /// <param name="effect">The colour effect.</param>
+    /// <param name="group">The colours it writes.</param>
+    /// <param name="rowFirstInk">The row's first ink on the sheet: sixteen times the row.</param>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">
     /// The group recolours no sprite row, the program shows another group, a colour is missing from the extractor's
     /// palette-effect colours, or a record writes

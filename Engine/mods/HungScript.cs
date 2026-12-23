@@ -28,6 +28,8 @@ internal static class HungScript
     public static Func<string, string> NameOf { get; set; } = static folder => folder;
 
     /// <summary>The code of the mod <paramref name="code"/> goes on, <paramref name="milliseconds"/> after it was called; or is over, where that is null.</summary>
+    /// <param name="code">The code of the mod called.</param>
+    /// <param name="milliseconds">How long the call has gone on; null as it ends, which takes the notice away.</param>
     public static void Watch(LuauMod code, long? milliseconds)
     {
         if (milliseconds is null)
@@ -58,6 +60,8 @@ internal static class HungScript
     /// Draws the notice over the window's picture: by the rendering server itself, as a node added now is drawn only once
     /// Godot's own turn comes, which waits on the code.
     /// </summary>
+    /// <param name="tree">Godot's tree, in whose window it is drawn.</param>
+    /// <param name="code">The code that goes on, whose mod the notice names.</param>
     private static void Show(SceneTree tree, LuauMod code)
     {
         Rid canvas = RenderingServer.CanvasCreate(), item = RenderingServer.CanvasItemCreate();

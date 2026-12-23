@@ -5,7 +5,7 @@ namespace SuperMetroid.Core.Frontend.Ending;
 /// </summary>
 internal static partial class EndingRewardActors
 {
-    /// <summary>The get of each definition.</summary>
+    /// <summary>Where each reward actor starts, and its animation.</summary>
     private static IdentityTable<EndingRewardActor, EndingRewardActorDefinition> GetByDefinition => field ??= new(new Dictionary<EndingRewardActor, EndingRewardActorDefinition>
     {
         [EndingRewardActor.SuitlessUpper] = new(EndingRewardStartDefinitions.Suitless, EndingRewardAnimation.HairRelease),
@@ -24,6 +24,7 @@ internal static partial class EndingRewardActors
     /// Resolves one reward actor's start and animation. The selected animation is a typed cinematic sprite animation
     /// (#641); the start is the reward part's, which its idle actor shares (#2205).
     /// </summary>
+    /// <param name="definition">The part of Samus, and whether she is gesturing or jumping.</param>
     public static EndingRewardActorDefinition Get(EndingRewardActor definition) => GetByDefinition[definition];
 
 }

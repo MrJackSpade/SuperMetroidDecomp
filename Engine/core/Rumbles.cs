@@ -12,12 +12,15 @@ internal sealed class Rumbles
 {
     /// <summary>The rumble felt now, and how many updates are left of it, this one among them; none once it is over.</summary>
     private Rumble? _felt;
+
+    /// <summary>How many updates are left of the rumble felt, this one among them; 0 while none is.</summary>
     private int _left;
 
     /// <summary>The rumble that started on this update, not yet taken; none if none did.</summary>
     private Rumble? _started;
 
     /// <summary>Asks for <paramref name="rumble"/> to be felt from this update.</summary>
+    /// <param name="rumble">How hard it is and how many updates it lasts, against which the one felt now is weighed.</param>
     public void Request(Rumble rumble)
     {
         ArgumentNullException.ThrowIfNull(rumble);

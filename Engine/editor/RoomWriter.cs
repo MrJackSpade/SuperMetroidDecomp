@@ -10,14 +10,18 @@ namespace Engine.Editor;
 /// scene is what was set on each thing beyond what its class or its own scene gives it, which is what the file says. What
 /// a file cannot hold is an error that names the node, never left out.
 /// </summary>
+/// <param name="content">The library the things' definitions and their scenes are read from.</param>
+/// <param name="kinds">The kinds of thing a room may hold.</param>
 public sealed class RoomWriter(ContentLibrary content, IReadOnlyList<PlacedKind> kinds)
 {
+    /// <summary>The kinds of thing, each by the path of its class's script, which a node of the scene is known by.</summary>
     private readonly Dictionary<string, PlacedKind> _byScript = kinds.ToDictionary(kind => kind.Script, StringComparer.Ordinal);
 
     /// <summary>
     /// The room <paramref name="root"/>, built for the editor (<see cref="RoomBuilder"/>), as a scene: every thing the
     /// file placed is the room's, and whatever a thing's own scene holds stays that scene's.
     /// </summary>
+    /// <param name="root">The room, which is left standing for whoever built it to free.</param>
     public static PackedScene Pack(Node root)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -40,6 +44,7 @@ public sealed class RoomWriter(ContentLibrary content, IReadOnlyList<PlacedKind>
     }
 
     /// <summary>The room's file, for the scene <paramref name="scene"/>.</summary>
+    /// <param name="scene">The room as the editor holds it.</param>
     /// <exception cref="InvalidDataException">The scene holds something a room's file cannot: the message names the node.</exception>
     public string Write(PackedScene scene)
     {
@@ -81,6 +86,13 @@ public sealed class RoomWriter(ContentLibrary content, IReadOnlyList<PlacedKind>
         return room + "\n";
     }
 
+    /// <summary>
+    /// A thing of the room as its file writes it: its definition, for one made from a scene of its own, or else its kind,
+    /// and what is set on it.
+    /// </summary>
+    /// <param name="state">The room's scene.</param>
+    /// <param name="at">The thing's number among the scene's nodes, the room itself being 0.</param>
+    /// <exception cref="InvalidDataException">It is something a room's file cannot hold; the message is to follow the node's name.</exception>
     private JsonObject Thing(SceneState state, int at)
     {
         var thing = new JsonObject();
@@ -108,6 +120,12 @@ public sealed class RoomWriter(ContentLibrary content, IReadOnlyList<PlacedKind>
     /// The definition the thing at a place of the scene is made from, and the setting that holds its path: the file it
     /// reads its values from, or else the one definition there is of its scene.
     /// </summary>
+    /// <param name="state">The room's scene.</param>
+    /// <param name="at">The thing's number among the scene's nodes.</param>
+    /// <param name="made">A thing newly made from the same scene, for what is not set on this one.</param>
+    /// <param name="scene">The path of the scene the thing is made from.</param>
+    /// <returns>The definition's path in the assets tree, and the setting; null for the setting where the scene has the one definition.</returns>
+    /// <exception cref="InvalidDataException">Its definition is of another scene, or its scene has not just one.</exception>
     private (string Definition, string? Setting) DefinitionOf(SceneState state, int at, Node made, string scene)
     {
         foreach (string setting in RoomBuilder.DefinedBy)
@@ -128,6 +146,11 @@ public sealed class RoomWriter(ContentLibrary content, IReadOnlyList<PlacedKind>
     }
 
     /// <summary>Writes what is set on the thing at a place of the scene, <paramref name="made"/> being a thing of its kind, which is done with then.</summary>
+    /// <param name="state">The room's scene.</param>
+    /// <param name="at">The thing's number among the scene's nodes, the room itself being 0.</param>
+    /// <param name="thing">What the file says of the thing, which the settings are added to.</param>
+    /// <param name="made">A thing newly made, whose own values are not written; it is freed here.</param>
+    /// <param name="definedBy">The setting that holds its definition's path, which is written already; null for none.</param>
     private static void Settings(SceneState state, int at, JsonObject thing, Node made, string? definedBy = null)
     {
         try
@@ -154,6 +177,10 @@ public sealed class RoomWriter(ContentLibrary content, IReadOnlyList<PlacedKind>
         }
     }
 
+    /// <summary>What the scene sets a property of a node to; null where it leaves it as the node's class or own scene has it.</summary>
+    /// <param name="state">The room's scene.</param>
+    /// <param name="at">The node's number among the scene's.</param>
+    /// <param name="name">The property's name, as Godot has it.</param>
     private static Variant? Given(SceneState state, int at, string name)
     {
         for (int property = 0; property < state.GetNodePropertyCount(at); property++)

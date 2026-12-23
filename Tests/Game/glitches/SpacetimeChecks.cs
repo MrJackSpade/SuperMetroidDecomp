@@ -52,7 +52,7 @@ public sealed class SpacetimeChecks
         using GlitchPlay play = ArmedPlay(charge: false);
 
         // The warp's room is drawn at random: she must not die in it while the check watches for a second warp.
-        Game.Assists.TesterAssists.Of(play.Session).Settings.Invincible = true;
+        play.Session.Service<Game.Assists.TesterAssists>().Settings.Invincible = true;
         PixelPosition stood = play.Samus.Position;
         play.Step(GameAction.Attack);
         for (int update = 0; update < 200; update++)
@@ -207,6 +207,7 @@ public sealed class SpacetimeChecks
     /// Samus standing in a room of the check's own with Ice, Spazer and Plasma on together, and the Charge Beam with
     /// them where <paramref name="charge"/> says.
     /// </summary>
+    /// <param name="charge">Whether she has the Charge Beam too.</param>
     private static GlitchPlay ArmedPlay(bool charge)
     {
         GlitchRoom room = GlitchRoom.Open("spacetime", 16, 16, (_, row) => row >= 12);
@@ -225,6 +226,8 @@ public sealed class SpacetimeChecks
     /// Plays on, <paramref name="held"/> held, until play is back in control after the load and its arrival, and hands
     /// it back.
     /// </summary>
+    /// <param name="play">The play, its saved game being loaded; one update at least is played.</param>
+    /// <param name="held">The actions held on every update; none for nothing.</param>
     private static PlayingMode PlayAgain(GlitchPlay play, params GameAction[] held)
     {
         for (int update = 0; update < 400; update++)

@@ -16,30 +16,42 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/brinstar/early_supers_in_green_blue_brinstar.json"
+   "layout_file": "rooms/brinstar/early_supers_in_green_blue_brinstar.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBrinstarReserveTank": {
-   "kind": "door",
-   "at": [752, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/brinstar_reserve_tank.room",
-   "leads_to_exit": "ToEarlySupers",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 352],
+   "doorway_of": "ToBrinstarReserveTank"
   },
-  "ToGreenBrinstarMainShaft": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
-   "leads_to_exit": "ToEarlySupers",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToGreenBrinstarMainShaft"
+  },
+  "PipeOpening": {
+   "definition": "objects/pipe_opening.json",
+   "at": [128, 432]
+  },
+  "ShutterHousing": {
+   "definition": "objects/growing_shutter_housing.json",
+   "at": [384, 288]
+  },
+  "ShutterHousing2": {
+   "definition": "objects/growing_shutter_housing.json",
+   "at": [528, 288]
+  },
+  "ShutterHousing3": {
+   "definition": "objects/growing_shutter_housing.json",
+   "at": [624, 288]
   },
   "HiddenTop": {
    "kind": "hidden_area",
    "hides": [[0, 0, 768, 256]],
    "reveals": [[64, 128, 16, 160]],
-   "revealed_when": {"block_broken": "672,272"},
+   "revealed_when": {
+    "block_broken": "672,272"
+   },
    "remembered_as": "early_supers_hidden_top"
   },
   "HiddenLeftShaft": {
@@ -52,7 +64,9 @@
   "HiddenRightShaft": {
    "kind": "hidden_area",
    "hides": [[656, 256, 48, 32]],
-   "revealed_when": {"block_broken": "672,272"},
+   "revealed_when": {
+    "block_broken": "672,272"
+   },
    "cover_from": [720, 256, 32, 32],
    "remembered_as": "early_supers_hidden_right_shaft"
   },
@@ -128,12 +142,20 @@
    "at": [387, 61],
    "on_ceiling": true
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [736, 352],
-   "remembered": "plain",
-   "closes_behind_entry": "ToBrinstarReserveTank",
-   "remembered_as": "early_supers_red_door_facing_left"
+  "DoorToBrinstarReserveTank": {
+   "kind": "standard_door",
+   "at": [752, 352],
+   "facing": "left",
+   "way_out": "ToBrinstarReserveTank",
+   "leads_to_room": "rooms/brinstar/brinstar_reserve_tank.room",
+   "leads_to_exit": "ToEarlySupers",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "early_supers_red_door_facing_left"
+    }
+   }
   },
   "MissileTank": {
    "definition": "items/missile_tank.json",
@@ -145,10 +167,17 @@
    "at": [72, 104],
    "remembered_as": "early_supers_exposed_super_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToGreenBrinstarMainShaft"
+  "DoorToGreenBrinstarMainShaft": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToGreenBrinstarMainShaft",
+   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
+   "leads_to_exit": "ToEarlySupers",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"

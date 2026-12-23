@@ -29,5 +29,7 @@ public sealed partial class TitleScreenAmbientPaletteFxColorDefinition
     public PaletteFxColorFrames ColorFrames { get; }
 
     /// <summary>Colour <paramref name="color"/> of record <paramref name="frame"/>.</summary>
+    /// <param name="frame">The record, from 0 to below <see cref="FrameCount"/>.</param>
+    /// <param name="color">The colour in it, from 0 to below <see cref="ColorsPerFrame"/>.</param>
     public PaletteFxColorKey Color(int frame, int color) => ColorFrames.Color(frame, color);
 }

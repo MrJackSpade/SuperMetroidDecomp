@@ -10,7 +10,7 @@ namespace Game;
 /// still aim and fire. Her struggle against what holds her is the grip's, which goes on whatever she does in it
 /// (<see cref="Grip"/>).
 /// </summary>
-public sealed class GrabbedState : PlayerState, ISamusLook
+public sealed class GrabbedState : PlayerState, IPlayerLook
 {
     /// <inheritdoc/>
     public string Look => "grabbed";
@@ -22,6 +22,9 @@ public sealed class GrabbedState : PlayerState, ISamusLook
     /// </summary>
     public string Hold { get; private set; } = "forward";
 
+    /// <summary>How she holds herself by what is held now, asked in the order <see cref="Hold"/> gives.</summary>
+    /// <param name="owner">Samus, by what she holds and which way she faces.</param>
+    /// <returns>"diagonal_up", "diagonal_down", "firing", "moving" or, for nothing held, "forward".</returns>
     private static string HoldOf(Player owner)
     {
         GameInput input = owner.Input;
@@ -44,6 +47,7 @@ public sealed class GrabbedState : PlayerState, ISamusLook
     }
 
     /// <summary>The way each of her holds aims, as the cartridge's grabbed poses do: diagonally where she aims so, else level.</summary>
+    /// <param name="hold">One of the names <see cref="Hold"/> takes.</param>
     private static Aim AimOf(string hold) => hold switch
     {
         "diagonal_up" => Aim.DiagonalUp,
@@ -68,14 +72,15 @@ public sealed class GrabbedState : PlayerState, ISamusLook
     /// The upright body, taken where she is with no feeling for room and hers at once, as the cartridge sets the grabbed
     /// pose and its size outright as it seizes her: whatever holds her has her, whatever was about her.
     /// </summary>
+    /// <param name="owner">Samus as she is seized; the form asked for is the same whatever she is.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing, Unfitted: true, AtOnce: true);
 
-    /// <inheritdoc/>
     /// <summary>
     /// Her own speed is at rest for as long as she is held. A dash's speed, and her run's momentum, are left as they
     /// are: the cartridge's hold touches neither, so one seized with a dash still on her, as out of a shinespark's
     /// windup, has it to carry her on her first move once she is free.
     /// </summary>
+    /// <param name="owner">Samus as she is seized, whose speed is put to nothing.</param>
     public override void Enter(Player owner) => owner.Velocity = PixelVelocity.Zero;
 
     /// <inheritdoc/>
@@ -104,6 +109,7 @@ public sealed class GrabbedState : PlayerState, ISamusLook
     /// whatever she was doing as she was seized: the cartridge's release leaves her speed up and down with no way to
     /// it at all. One seized out of a shinespark's windup, which had set her rising, does not come out still rising.
     /// </summary>
+    /// <param name="owner">Samus, whose grapple beam, if it is out, is let go of too.</param>
     public override void Exit(Player owner)
     {
         if (owner is Samus { Grapple: { IsOut: true } grapple })

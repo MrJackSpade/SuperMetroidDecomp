@@ -8,6 +8,8 @@ namespace SuperMetroid.Core.Frontend.Options;
 public sealed partial record GameOptionsScreen
 {
     /// <summary>Holds the screen's page and language.</summary>
+    /// <param name="page">The primary page, or one of the two settings pages.</param>
+    /// <param name="language">What a settings page's labels are written in, or null for the primary page.</param>
     private GameOptionsScreen(GameOptionsPage page, TextLanguage? language)
     {
         Page = page;
@@ -34,6 +36,8 @@ public sealed partial record GameOptionsScreen
     public TextLanguage? Language { get; }
 
     /// <summary>The settings page <paramref name="page"/> written in <paramref name="language"/>.</summary>
+    /// <param name="page">The controller settings or the special settings.</param>
+    /// <param name="language">English or Japanese; each page has a screen in both.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="page"/> is the primary page, which is no settings page.</exception>
     public static GameOptionsScreen Settings(GameOptionsPage page, TextLanguage language) => page switch
     {
@@ -43,6 +47,8 @@ public sealed partial record GameOptionsScreen
     };
 
     /// <summary>The screen the menu shows for <paramref name="page"/> while <paramref name="language"/> is chosen.</summary>
+    /// <param name="page">The page the menu is on.</param>
+    /// <param name="language">The chosen language, which the primary page does not depend on.</param>
     public static GameOptionsScreen Shown(GameOptionsPage page, TextLanguage language) =>
         page == GameOptionsPage.Primary ? Primary : Settings(page, language);
 }

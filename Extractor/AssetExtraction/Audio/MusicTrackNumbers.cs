@@ -62,6 +62,8 @@ internal static partial class MusicTrackNumbers
     }.ToFrozenDictionary();
 
     /// <summary>The song track <paramref name="number"/> plays with <paramref name="dataSet"/> loaded, or with only the shared songs for none.</summary>
+    /// <param name="dataSet">The music data set loaded, or null for none.</param>
+    /// <param name="number">The track number: 1 through 4 a shared song, 5 and up the data set's own.</param>
     /// <exception cref="InvalidDataException">No song of the data set, or no shared song, has the number.</exception>
     internal static MusicTrack Decode(MusicDataSet? dataSet, int number)
     {
@@ -78,10 +80,14 @@ internal static partial class MusicTrackNumbers
     }
 
     /// <summary>The song track <paramref name="number"/> plays with <paramref name="bank"/> loaded after the shared upload.</summary>
+    /// <param name="bank">The bank; with the resident driver's own, only the shared songs have a number.</param>
+    /// <param name="number">The track number written to the music port.</param>
     /// <exception cref="InvalidDataException">No song the bank's data set holds has the number.</exception>
     internal static MusicTrack Decode(AudioBank bank, int number) => Decode(AudioAssetCatalogDefinitions.Get(bank).DataSet, number);
 
     /// <summary>The track number the sound driver plays <paramref name="track"/> by with <paramref name="dataSet"/> loaded.</summary>
+    /// <param name="dataSet">The music data set loaded, or null for none; a shared song's number is the same in all.</param>
+    /// <param name="track">A shared song, or one of the loaded set's own.</param>
     /// <exception cref="ArgumentOutOfRangeException">Neither the data set nor the shared songs hold <paramref name="track"/>.</exception>
     internal static int Number(MusicDataSet? dataSet, MusicTrack track)
     {

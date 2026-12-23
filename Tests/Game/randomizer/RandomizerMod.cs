@@ -15,7 +15,9 @@ namespace Game.Tests.Randomizer;
 /// </summary>
 internal static class RandomizerMod
 {
+    /// <summary>The folder of the mod's own files, as a player installs them.</summary>
     private static readonly string Release = RepositoryFolder.Of("Mods", "randomizer", "Release");
+    /// <summary>The folder of the mod's checks in Luau, which no player is given.</summary>
     private static readonly string Checks = RepositoryFolder.Of("Mods", "randomizer", "Tests");
 
     /// <summary>The game's content with the mod laid over it.</summary>
@@ -27,6 +29,9 @@ internal static class RandomizerMod
     }
 
     /// <summary>What the function <paramref name="function"/> of the mod's file <paramref name="file"/> gives, given the worker and then <paramref name="given"/>.</summary>
+    /// <param name="file">The file's path in the mod, or in its checks where it begins <c>tests/</c>.</param>
+    /// <param name="function">The name the file's module gives the function by; it is an error for it to give none.</param>
+    /// <param name="given">What the function is given after the worker, in order.</param>
     public static ModValue Call(string file, string function, params ModValue[] given)
     {
         ContentLibrary content = Content();
@@ -46,6 +51,7 @@ internal static class RandomizerMod
     }
 
     /// <summary>The mod's job that makes a world (<c>generate.luau</c>), running, given <paramref name="given"/>, as its page runs it.</summary>
+    /// <param name="given">What the job is given after the worker: the features chosen, as the page hands them on.</param>
     public static ModeJob Generating(params ModValue[] given)
     {
         ContentLibrary content = Content();
@@ -88,6 +94,8 @@ internal static class RandomizerMod
     }
 
     /// <summary>The objectives the mod lays, as the layout holds them: every one, or those of OBJECTIVES' <paramref name="choice"/>, drawn from <paramref name="seed"/>.</summary>
+    /// <param name="choice">The value of the page's OBJECTIVES; null for every objective the mod knows.</param>
+    /// <param name="seed">What a choice that draws its objectives draws them from; not read with no choice.</param>
     public static IReadOnlyList<LayoutObjective> Objectives(string? choice = null, int seed = 1)
     {
         ModValue laid = choice is null ? Call("tests/layouts.luau", "objectives") : Call("tests/layouts.luau", "objectivesOf", ModValue.Of(choice), ModValue.Of(seed));
@@ -96,11 +104,7 @@ internal static class RandomizerMod
     }
 
     /// <summary>The escape of a randomizer game not of MAP, as the layout holds it.</summary>
-    public static LayoutEscape Escape()
-    {
-        ModeEscape escape = ModRecords.FromGameMenusModeEscape(Call("tests/layouts.luau", "escape"));
-        return new LayoutEscape(escape.RecordsAsItBegins, escape.StationsSave, escape.BeamAlsoCarries, escape.Time);
-    }
+    public static LaidEscape Escape() => ModRecords.FromGameMenusModeEscape(Call("tests/layouts.luau", "escape")).Laid();
 
     /// <summary>The sand entries a world of MAP holds Samus across, by the exit.</summary>
     public static Dictionary<ExitRef, ArrivalClamp> SandClamps() =>
@@ -108,6 +112,9 @@ internal static class RandomizerMod
             .ToDictionary(clamp => new ExitRef(clamp.Room, clamp.Exit), clamp => new ArrivalClamp(clamp.Least, clamp.Most));
 
     /// <summary>The world of <paramref name="index"/> as the pool's map numbered <paramref name="map"/> (from 1) lays it, its items as authored, each area on a map of its own or, <paramref name="joined"/>, all on one.</summary>
+    /// <param name="index">The world's rooms, exits and items as the cartridge has them.</param>
+    /// <param name="map">Which of the pool's maps, counted from 1.</param>
+    /// <param name="joined">Whether every area is drawn on one map, and not each on its own.</param>
     public static WorldLayout Map(WorldIndex index, int map, bool joined = false) =>
         ModRecords.FromGameMenusModeLayout(Call("tests/layouts.luau", "map", ModValue.Of(map), ModValue.Of(joined))).LaidIn(index);
 
@@ -115,9 +122,11 @@ internal static class RandomizerMod
     public static IReadOnlyList<string> LockedItems() => ModValues.ListOf(Call("tests/layouts.luau", "lockedItems"), static place => place.Text);
 
     /// <summary>The failures of the mod's file of checks <paramref name="file"/>, run by its harness, each named for its check, with its line.</summary>
+    /// <param name="file">The file's path in the folder of the mod's checks; an empty answer means all of it passed.</param>
     public static IReadOnlyList<string> RunChecks(string file) => ModValues.ListOf(Call("tests/run.luau", "run", ModValue.Of("tests/" + file)), static failure => failure.Text);
 
     /// <summary>The mod's files of code, and its checks', by their paths: "tests/" the checks', any other the mod's own.</summary>
+    /// <param name="path">The path the mod's code requires the file by.</param>
     private static string Source(string path)
     {
         const string ChecksFolder = "tests/";

@@ -57,8 +57,10 @@ internal static partial class BoyonAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment"><c>Idle</c> or <c>Bouncing</c>, whose entry cues it then raises; the others only follow them.</param>
     internal static Animation<BoyonSegment> StartingWith(BoyonSegment segment) => StartingAt[segment];
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: play the bounce sound, or start or stop processing off screen.</param>
     private static AnimationBeat<EnemyFrameId, BoyonCue> Cue(BoyonCue cue) => new AnimationBeat<EnemyFrameId, BoyonCue>.Event(cue);
 }

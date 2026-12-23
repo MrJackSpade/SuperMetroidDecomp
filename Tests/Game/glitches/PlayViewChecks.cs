@@ -13,6 +13,7 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class PlayViewChecks
 {
+    /// <summary>On a display 400 pixels wide, play goes by the camera's own view with TAS SYNC on, and by a wider one that holds it with TAS SYNC off, changing as the setting does.</summary>
     [Check]
     public void PlayGoesByTheWideDisplayUnlessTasSyncIsOn()
     {
@@ -33,7 +34,7 @@ public sealed class PlayViewChecks
             "the view of play holds the camera's view");
         Expect.True(wide.Width > view.Width, "with TAS SYNC off, play goes by the wider display");
 
-        // A game layer's TAS SYNC wins over the home layer's.
+        // Switched on again, TAS SYNC has play go by the camera's view as before.
         session.Configuration.Update<PlaySettings>(group => group with { TasSync = true });
         Expect.True(session.PlayView == view, "a game set to TAS SYNC plays by the camera's view");
     }

@@ -51,6 +51,8 @@ public sealed partial class ManagedPcmSampleBank
     /// source can still be selected while a different voice sample reaches END/LOOP;
     /// its native loop address can point to the start of another canonical sample.
     /// </summary>
+    /// <param name="sourceNumber">The source the voice's register names when its sample ends; one not mapped throws.</param>
+    /// <returns>The sample played from there, and the frame of it to go on from.</returns>
     public PcmLoopEntry ResolveLoopEntry(int sourceNumber)
     {
         if (loopEntrySources.TryGetValue(sourceNumber, out int target))

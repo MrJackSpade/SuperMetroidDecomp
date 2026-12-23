@@ -1,3 +1,4 @@
+using Engine.World.Effects;
 using Engine.Content;
 using Engine.Actors.Components;
 using Engine.World;
@@ -46,11 +47,23 @@ public sealed class SpitInDepth
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName ColourUniform = "colour";
+
+    /// <summary>The uniform of a flame's colour at its coolest.</summary>
     private static readonly StringName DeepUniform = "deep";
+
+    /// <summary>The uniform of where in the noise a rough glow's roughness is taken from.</summary>
     private static readonly StringName DriftUniform = "drift";
+
+    /// <summary>The uniform of a flame's colour at its hottest.</summary>
     private static readonly StringName HotUniform = "hot";
+
+    /// <summary>The uniform of a flame's colour between the two.</summary>
     private static readonly StringName MidUniform = "mid";
+
+    /// <summary>The uniform of how rough a rough glow is, in game pixels.</summary>
     private static readonly StringName RoughPxUniform = "rough_px";
+
+    /// <summary>The uniform of where in the noise a flame's flickering is taken from.</summary>
     private static readonly StringName SeedUniform = "seed";
 
     /// <summary>What is spat.</summary>
@@ -85,6 +98,7 @@ public sealed class SpitInDepth
     }
 
     /// <summary>What a picture is the spit of, if it is one's in flight.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
     public static Kind? Of(string picture) =>
         picture.Contains("/projectile_fune_namihe_fireball_", StringComparison.Ordinal) ? Kind.Fireball
         : picture.StartsWith("enemies/eye_door_spit/fired/", StringComparison.Ordinal) ? Kind.EnergyBall
@@ -98,8 +112,12 @@ public sealed class SpitInDepth
         : null;
 
     /// <summary>A picture's colours: its brightest, its most coloured, and its darkest.</summary>
+    /// <param name="Hot">Its brightest pixel's colour.</param>
+    /// <param name="Mid">Its most coloured pixel's colour, which its light has too.</param>
+    /// <param name="Deep">Its darkest pixel's colour.</param>
     private sealed record Colours(Color Hot, Color Mid, Color Deep);
 
+    /// <summary>The colours of each picture asked about so far.</summary>
     private static readonly PerPicture<Colours> Known = new();
 
     /// <summary>How long the fireball's tail of flame is, and how tall, in game pixels; how far along it its round head's middle lies.</summary>
@@ -114,14 +132,25 @@ public sealed class SpitInDepth
     /// <summary>How much of its deep colour the iris of a flame of Phantoon's shows: dark against the flame's bright head.</summary>
     private const float IrisShows = 0.6f;
 
+    /// <summary>What is spat, which it was made as and stays.</summary>
     private readonly Kind _kind;
+
+    /// <summary>What holds all of its pieces, standing where it does in the scene.</summary>
     private readonly Node3D _root = new() { Name = "Spit" };
+
+    /// <summary>The ball at its heart.</summary>
     private readonly MeshInstance3D _core = Solid();
+
+    /// <summary>The see-through shell about its heart.</summary>
     private readonly MeshInstance3D _shell = Glowing();
+
+    /// <summary>Its ring, facing the camera: a rinka, Mother Brain's, the eye door's spit's, or the one energy throws off.</summary>
     private readonly MeshInstance3D _ring = Glowing();
 
     /// <summary>The white-hot line along the middle of Mother Brain's blue ring.</summary>
     private readonly MeshInstance3D _glint = Glowing();
+
+    /// <summary>The soft round glow behind it.</summary>
     private readonly MeshInstance3D _halo = Halo();
 
     /// <summary>
@@ -130,9 +159,17 @@ public sealed class SpitInDepth
     /// cartridge's glint is. Shown for its flames alone.
     /// </summary>
     private readonly MeshInstance3D _iris = Solid(), _pupil = Solid();
+
+    /// <summary>The tail of flame: a fireball's, a flame's or the hand's fire's.</summary>
     private readonly MeshInstance3D _flame;
+
+    /// <summary>What the flame is drawn with.</summary>
     private readonly ShaderMaterial _flameLook = new() { Shader = EffectNoise.Flame };
+
+    /// <summary>Its own generator, never the game's random number.</summary>
     private readonly RandomNumberGenerator _random = new();
+
+    /// <summary>How long it has been shown, in seconds, which its pulsing and turning go by.</summary>
     private float _age;
 
     /// <summary>Its light in the room.</summary>
@@ -143,6 +180,9 @@ public sealed class SpitInDepth
     };
 
     /// <summary>A spit of a kind, put into <paramref name="scene"/>, its light among <paramref name="lights"/>.</summary>
+    /// <param name="scene">The 3D scene it lies in, drawn a unit to a game pixel.</param>
+    /// <param name="lights">The node the lights of the effects in depth stand under.</param>
+    /// <param name="kind">What is spat.</param>
     public SpitInDepth(Node scene, Node lights, Kind kind)
     {
         _kind = kind;
@@ -213,6 +253,14 @@ public sealed class SpitInDepth
     /// the way <paramref name="going"/> points in the room (none while it stands); its light given at <paramref
     /// name="given"/> of its strength, the share every light is (<see cref="Engine.World.WorldLight.Given"/>, #4673).
     /// </summary>
+    /// <param name="middle">Its picture's middle on the canvas, where its light stands.</param>
+    /// <param name="at">The same place in the 3D scene.</param>
+    /// <param name="picture">Its picture's path, whose name says which stage of it is shown.</param>
+    /// <param name="shown">The picture itself, which its size and colours are taken from.</param>
+    /// <param name="shownAs">What takes a colour of the picture to the one it is shown as now.</param>
+    /// <param name="delta">How long has passed since the frame before, in seconds.</param>
+    /// <param name="going">How far it has moved since then, in the room's pixels; its way alone is used.</param>
+    /// <param name="given">The share of its strength its light is given.</param>
     public void Show(Vector2 middle, Vector3 at, string picture, Texture2D shown, Func<Color, Color> shownAs, float delta, Vector2 going, float given)
     {
         ArgumentNullException.ThrowIfNull(shownAs);
@@ -268,6 +316,15 @@ public sealed class SpitInDepth
     /// core's radius and its shell's, how wide its halo is, its eye's iris and pupil (their radii, and where the pupil
     /// lies from the iris's middle, across and up), and how its tail of flame is stretched along it and across it.
     /// </summary>
+    /// <param name="HeadAhead">How far ahead of the picture's middle its head's middle lies, the way it goes.</param>
+    /// <param name="Core">Its core's radius.</param>
+    /// <param name="Shell">Its shell's radius.</param>
+    /// <param name="Halo">How far across its halo is.</param>
+    /// <param name="Iris">Its iris's radius, shown for a flame of Phantoon's alone.</param>
+    /// <param name="Pupil">Its pupil's radius, shown likewise.</param>
+    /// <param name="PupilAt">Where the pupil lies from the iris's middle, across and up.</param>
+    /// <param name="TailAlong">How many times its own length its tail of flame is stretched to.</param>
+    /// <param name="TailAcross">How many times its own height it is stretched to across that.</param>
     private sealed record Shape(float HeadAhead, float Core, float Shell, float Halo, float Iris, float Pupil, Vector2 PupilAt, float TailAlong, float TailAcross);
 
     /// <summary>The Fune's and Ridley's fireballs, and the hand's.</summary>
@@ -288,6 +345,11 @@ public sealed class SpitInDepth
     /// (<paramref name="going"/>, in the room, down the screen positive), all of it <paramref name="size"/> times its full
     /// size; how bright its light is.
     /// </summary>
+    /// <param name="colours">The colours it is shown in.</param>
+    /// <param name="flicker">How much larger or smaller than its own size its shell is for this frame, about 1.</param>
+    /// <param name="going">The way it goes, a unit long.</param>
+    /// <param name="size">How many times its full size it is.</param>
+    /// <param name="shape">Its make at its full size.</param>
     private float ShowFireball(Colours colours, float flicker, Vector2 going, float size, Shape shape)
     {
         // In the scene up is positive: the room's way down is the scene's way down.
@@ -332,6 +394,10 @@ public sealed class SpitInDepth
     /// A shot of Draygon's wall cannons: an orb as large as its picture, white at its heart in a shell of its green,
     /// pulsing; or, while it gathers, a mote of light where each of its picture's sparks lies. How bright its light is.
     /// </summary>
+    /// <param name="picture">Its picture's path, whose name says whether it is still gathering its sparks.</param>
+    /// <param name="shown">The picture itself.</param>
+    /// <param name="colours">The colours it is shown in.</param>
+    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
     private float ShowOrb(string picture, Texture2D shown, Colours colours, float flicker)
     {
         _flame.Visible = false;
@@ -388,9 +454,14 @@ public sealed class SpitInDepth
     /// <summary>The motes of light of a cannon's gathering sparks, made as many are needed and kept.</summary>
     private readonly List<MeshInstance3D> _motes = [];
 
-    /// <summary>A rinka: a ring of fire as large as its picture, turning slowly, glowing in its picture's colours. How bright its light is.</summary>
+    /// <summary>The yellow a rinka's ring is drawn toward from its picture's own middle colour, six tenths of the way, while it is not recoloured.</summary>
     private static readonly Color RinkaYellow = new(1f, 0.85f, 0.2f);
 
+    /// <summary>A rinka: its ring of fire alone, as large as its picture, turning slowly. How bright its light is.</summary>
+    /// <param name="shown">The rinka's picture now, whose width the ring is made as wide as.</param>
+    /// <param name="colours">The colours it is shown in.</param>
+    /// <param name="recoloured">Whether they are not its picture's own, as of one frozen or flashing: it is then made no yellower.</param>
+    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
     private float ShowRing(Texture2D shown, Colours colours, bool recoloured, float flicker)
     {
         _flame.Visible = false;
@@ -412,6 +483,9 @@ public sealed class SpitInDepth
     /// Mother Brain's blue ring: a thin hoop as large as its picture, white-hot along its middle, its edge boiling,
     /// tilting as it flies and shimmering, nothing in its middle. How bright its light is.
     /// </summary>
+    /// <param name="shown">The blue ring's picture now, whose width the hoop is made as wide as.</param>
+    /// <param name="colours">The colours it is shown in.</param>
+    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
     private float ShowBlueRing(Texture2D shown, Colours colours, float flicker)
     {
         _flame.Visible = false;
@@ -443,6 +517,10 @@ public sealed class SpitInDepth
     /// up from it, as large as its picture and as hot as its picture's stage (small and red as it is laid, white as it
     /// flares). How bright its light is.
     /// </summary>
+    /// <param name="picture">Its picture's path, whose name says its stage; one it is not built for throws.</param>
+    /// <param name="shown">The picture itself, which its size is taken from.</param>
+    /// <param name="colours">The colours it is shown in.</param>
+    /// <param name="flicker">How strong it flickers for this frame, about 1.</param>
     private float ShowHandFire(string picture, Texture2D shown, Colours colours, float flicker)
     {
         string stage = Path.GetFileNameWithoutExtension(picture);
@@ -475,6 +553,9 @@ public sealed class SpitInDepth
     /// Energy to be picked up: its orb white at its heart in a shell of its magenta, and the ring of light it throws off,
     /// each as its picture's stage has it, all as large as its picture. How bright its light is.
     /// </summary>
+    /// <param name="picture">Its picture's path, whose name's end says its stage; one it is not built for throws.</param>
+    /// <param name="shown">The picture itself, which its size is taken from.</param>
+    /// <param name="colours">The colours it is shown in.</param>
     private float ShowEnergy(string picture, Texture2D shown, Colours colours)
     {
         string name = Path.GetFileNameWithoutExtension(picture);
@@ -514,6 +595,8 @@ public sealed class SpitInDepth
     private static readonly PerPicture<Vector2[]> Sparks = new();
 
     /// <summary>How far across and down a picture's drawn pixels reach.</summary>
+    /// <param name="picture">The picture, which must have a pixel drawn.</param>
+    /// <returns>The width and height of what is drawn, in pixels.</returns>
     private static Vector2 ExtentOf(Texture2D picture)
     {
         if (Extents.TryGetValue(picture, out Vector2 known))
@@ -526,6 +609,8 @@ public sealed class SpitInDepth
     }
 
     /// <summary>Where a picture's drawn pixels lie from its middle: a cannon's sparks.</summary>
+    /// <param name="picture">The picture of the sparks gathering.</param>
+    /// <returns>Each one's place, in pixels, down the picture positive.</returns>
     private static IReadOnlyList<Vector2> SparksOf(Texture2D picture)
     {
         if (!Sparks.TryGetValue(picture, out Vector2[]? known))
@@ -534,6 +619,7 @@ public sealed class SpitInDepth
     }
 
     /// <summary>Each drawn pixel of a picture, its middle, from the picture's middle.</summary>
+    /// <param name="picture">The picture, read afresh each time.</param>
     private static Vector2[] DrawnOf(Texture2D picture)
     {
         Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
@@ -554,6 +640,8 @@ public sealed class SpitInDepth
     }
 
     /// <summary>The eye door's spit: its ring tightening and filling into a ball as its picture goes; how bright its light is.</summary>
+    /// <param name="picture">Its picture's path, whose name says its stage; one it is not built for throws.</param>
+    /// <param name="colours">The colours it is shown in.</param>
     private float ShowEnergyBall(string picture, Colours colours)
     {
         _flame.Visible = false;
@@ -597,6 +685,7 @@ public sealed class SpitInDepth
     private const float OrbRough = 3f, RingRough = 1.5f, TurretRough = 5f;
 
     /// <summary>A rough glow (<see cref="EffectNoise.RoughGlow"/>) as rough as <paramref name="pixels"/>.</summary>
+    /// <param name="pixels">How far its surface is pushed in and out, in game pixels.</param>
     private ShaderMaterial Rough(float pixels)
     {
         var look = new ShaderMaterial { Shader = EffectNoise.RoughGlow };
@@ -608,6 +697,8 @@ public sealed class SpitInDepth
     /// <summary>The spheres it is made of, made once for each size and kept.</summary>
     private static readonly Dictionary<float, SphereMesh> Spheres = [];
 
+    /// <summary>The sphere of a size, made the first time it is asked for.</summary>
+    /// <param name="radius">Its radius in game pixels, taken to the nearest tenth.</param>
     private static SphereMesh Sphere(float radius)
     {
         radius = MathF.Round(radius * 10) / 10;
@@ -645,11 +736,18 @@ public sealed class SpitInDepth
     };
 
     /// <summary>A colour at so much of its strength.</summary>
+    /// <param name="colour">The colour at its full strength. What comes of it is opaque, whatever this one's alpha.</param>
+    /// <param name="by">What its red, green and blue are multiplied by.</param>
     private static Color Shown(Color colour, float by) => new(colour.R * by, colour.G * by, colour.B * by);
 
+    /// <summary>Gives a solid piece its colour.</summary>
+    /// <param name="piece">A core, an iris, a pupil or a mote.</param>
+    /// <param name="colour">The colour it shows as it is, no light of the scene's falling on it.</param>
     private static void Paint(MeshInstance3D piece, Color colour) => Tint(piece, colour);
 
     /// <summary>Gives a piece its colour: a rough glow's by its setting, any other's as its albedo.</summary>
+    /// <param name="piece">Any piece of the spit, solid or see-through, told apart by its material.</param>
+    /// <param name="colour">The colour, its alpha how much of a see-through piece is added.</param>
     private static void Tint(MeshInstance3D piece, Color colour)
     {
         if (piece.MaterialOverride is ShaderMaterial rough)
@@ -659,6 +757,7 @@ public sealed class SpitInDepth
     }
 
     /// <summary>A picture's colours, worked out once.</summary>
+    /// <param name="picture">The picture, which must have an opaque pixel.</param>
     private static Colours ColoursOf(Texture2D picture)
     {
         if (Known.TryGetValue(picture, out Colours? known))

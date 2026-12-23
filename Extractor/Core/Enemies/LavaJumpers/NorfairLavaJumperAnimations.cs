@@ -56,14 +56,19 @@ internal static partial class NorfairLavaJumperAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The jumper hidden or jumping, or the flame that follows it.</param>
     internal static Animation<NorfairLavaJumperSegment> StartingWith(NorfairLavaJumperSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The claws or the flame at this beat; the point at the origin hides the flame between flickers.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NorfairLavaJumperCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NorfairLavaJumperCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The hidden jumper's curled claws; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NorfairLavaJumperCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NorfairLavaJumperCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The end of the jump's poses, the only cue there is.</param>
     private static AnimationBeat<EnemyFrameId, NorfairLavaJumperCue> Cue(NorfairLavaJumperCue cue) => new AnimationBeat<EnemyFrameId, NorfairLavaJumperCue>.Event(cue);
 }

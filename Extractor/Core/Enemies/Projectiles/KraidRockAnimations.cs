@@ -37,5 +37,6 @@ internal static partial class KraidRockAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A rock's still pose, or the burst of a spat rock Samus shot.</param>
     internal static Animation<KraidRockSegment> StartingWith(KraidRockSegment segment) => StartingAt[segment];
 }

@@ -24,6 +24,8 @@ public partial class SuperMetroid
     public override GameMode CreateModFailureMode(Engine.Content.ModFailure failure) => new Menus.ModFailureMode(failure);
 
     /// <summary>Pausing brings up the map and equipment screens.</summary>
+    /// <param name="playing">The play being paused, kept on screen beneath the pause.</param>
+    /// <param name="askedBy">Who asked for the pause: the player, or something in the room.</param>
     /// <remarks>The player's pause asked for by the HUD's energy opens on the equipment page (#4627).</remarks>
     public override GameMode CreatePauseMode(PlayingMode playing, PauseAsker askedBy) =>
         new PauseScreen(playing, askedBy, onEquipment: askedBy == PauseAsker.Player && playing.UpdateInput.WasPressed(Game.Data.Actions.PauseOnEquipment));
@@ -32,15 +34,17 @@ public partial class SuperMetroid
     /// A new game begins with its page of difficulties and then the opening; under TAS SYNC with the opening alone, on
     /// Normal, as on the cartridge (#3038).
     /// </summary>
+    /// <param name="session">The session the game begins in, asked whether play is held to the cartridge's.</param>
     public override GameMode CreateModeForNewGame(GameSession session) =>
         Settings.CartridgePlay.Holds(session) ? new Intro([]) : new Menus.DifficultyMode();
 
     /// <summary>Samus's death is played by its own mode, and the game over screen comes after it.</summary>
+    /// <param name="playing">The play she died in, which the mode is laid over.</param>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
 
     /// <summary>Which of the title's demos is due, whether a newer release is out, and what was held on the pause screen from one pause to the next.</summary>
-    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [CreateDemoSchedule(), new Menus.ReleaseCheck(), new PauseHeldButtons()];
+    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [CreateDemoSchedule(), new ReleaseCheck(this), new PauseHeldButtons()];
 
     /// <summary>Makes the schedule of the title's demos for a session: the title's own, a set each time it is left alone.</summary>
-    protected virtual Menus.DemoSchedule CreateDemoSchedule() => new();
+    protected virtual DemoSchedule CreateDemoSchedule() => new();
 }

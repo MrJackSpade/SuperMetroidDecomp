@@ -14,6 +14,7 @@ internal static partial class EngineEnemy
     /// Where something an enemy launches stands against Samus, as the Godot game names it: the old game draws each
     /// kind behind her and behind every enemy, or in front of her and of every enemy.
     /// </summary>
+    /// <param name="old">The old game's definition of the projectile, of which the depth is read.</param>
     internal static Standing StandingOf(EnemyProjectileDefinition old) => old.Depth switch
     {
         EnemyProjectileDepth.BehindSamus => Standing.Hindmost,
@@ -22,6 +23,7 @@ internal static partial class EngineEnemy
     };
 
     /// <summary>The name of the picture of a lesser effect's frame on the extracted sheets.</summary>
+    /// <param name="picture">What the effect shows; one that is no enemy's frame throws.</param>
     internal static string EffectFrame(RoomEffectActorPicture picture) => picture.EnemyFrame is { } frame
         ? EnemySheetDefinitions.EffectActorFrameName(frame)
         : throw new InvalidDataException("A lesser effect shows a picture that is not on the enemies' sheets.");
@@ -39,6 +41,7 @@ internal static partial class EngineEnemy
     /// Makes a projectile one the old game takes away once it is out of the enemies' view of the room, which is the
     /// screen and as far again below it as that view is taller than the screen.
     /// </summary>
+    /// <param name="projectile">The projectile, whose margins about the view are set.</param>
     internal static void GoneOutOfView(ProjectileData projectile)
     {
         projectile.ViewMargin = 0;
@@ -46,6 +49,7 @@ internal static partial class EngineEnemy
     }
 
     /// <summary>Makes a projectile one the old game takes away only once it has fallen its limit below the top of the view.</summary>
+    /// <param name="projectile">The projectile, which no other side of the view then takes away.</param>
     internal static void GoneFarBelowView(ProjectileData projectile)
     {
         projectile.ViewMargin = -1;
@@ -53,6 +57,8 @@ internal static partial class EngineEnemy
     }
 
     /// <summary>The cue of something launched that only ever takes itself away, which a timeline does by ending.</summary>
+    /// <param name="cue">The event raised; any but its taking itself away throws.</param>
+    /// <returns>Always null: the timeline raises nothing.</returns>
     internal static string? EndsOnly(EnemyProjectileCommonCue cue) => cue is EnemyProjectileCommonCue.Signal { Kind: EnemyProjectileCommonCueKind.Delete }
         ? null
         : throw new InvalidDataException($"Something launched raises {cue}, which this does not know.");
@@ -62,6 +68,7 @@ internal static partial class EngineEnemy
 internal sealed partial class EngineEnemy<TValues>
     where TValues : EnemyValues, new()
 {
+    /// <summary>Its shots so far, by the name the Godot enemy fires each by.</summary>
     private readonly Dictionary<string, ShotData> _shots = new(StringComparer.Ordinal);
 
     /// <summary>The folder its pictures and the timelines of what it launches are written under: its file's name without the ending.</summary>
@@ -74,6 +81,9 @@ internal sealed partial class EngineEnemy<TValues>
     /// It is not taken away for leaving the view, since the old game's is not. <paramref name="more"/> adds whatever
     /// else the shot and its projectile are given.
     /// </summary>
+    /// <param name="name">The name; a shot already of that name is replaced.</param>
+    /// <param name="kind">The old game's projectile.</param>
+    /// <param name="more">Given this enemy, the shot and its projectile, to change either; null for a shot left as it is.</param>
     internal EngineEnemy<TValues> Shot(string name, RoomEnemyProjectileKind kind, Action<EngineEnemy<TValues>, ShotData, ProjectileData>? more = null)
     {
         EnemyProjectileDefinition old = EnemyProjectileDefinitionCatalog.Definitions[kind];
@@ -99,6 +109,15 @@ internal sealed partial class EngineEnemy<TValues>
     /// Writes the timeline of something it launches, under its own folder, with pictures cut from the sheets of what
     /// it spawns, and returns the timeline's data file.
     /// </summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TEvent">What the animations raise beside their frames.</typeparam>
+    /// <typeparam name="TBeat">The kind of beat the segments are made of.</typeparam>
+    /// <typeparam name="TShown">The kind of beat that shows a frame.</typeparam>
+    /// <param name="name">The timeline's name, which its file and its pictures' folder have.</param>
+    /// <param name="segments">The beats of every segment of the old animations.</param>
+    /// <param name="animation">The animation, by the segments it plays.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
+    /// <param name="shade">The key of the shade the pictures are cut in, or null for the sheet's own colours.</param>
     internal string SpawnedTimeline<TSegment, TEvent, TBeat, TShown>(
         string name, AnimationSegmentPlay<TSegment, EnemyProjectileFrameId, TEvent, TBeat, TShown> segments, Animation<TSegment> animation,
         Func<TEvent, string?> cue, string? shade = null)
@@ -113,6 +132,13 @@ internal sealed partial class EngineEnemy<TValues>
     }
 
     /// <summary>Writes the timeline of something it launches from the beats it plays once and then, where it does, over and over.</summary>
+    /// <typeparam name="TEvent">What the animation raises beside its frames.</typeparam>
+    /// <param name="name">The timeline's name, which its file and its pictures' folder have.</param>
+    /// <param name="lead">The beats played once.</param>
+    /// <param name="cycle">The beats played over and over after them, or null where it ends.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
+    /// <param name="shade">The key of the shade the pictures are cut in, or null for the sheet's own colours.</param>
+    /// <returns>The timeline's data file.</returns>
     internal string SpawnedTimeline<TEvent>(
         string name, IReadOnlyList<IAnimationBeat<EnemyProjectileFrameId, TEvent>> lead, IReadOnlyList<IAnimationBeat<EnemyProjectileFrameId, TEvent>>? cycle,
         Func<TEvent, string?> cue, string? shade = null)
@@ -126,6 +152,15 @@ internal sealed partial class EngineEnemy<TValues>
     /// projectiles' shared colours, and not in its sheet's own. With a <paramref name="pictureFolder"/> they are cut
     /// into that folder instead: the same pictures another of its timelines cut there and shows.
     /// </summary>
+    /// <typeparam name="TFrame">What names a frame of the animation.</typeparam>
+    /// <typeparam name="TEvent">What the animation raises beside its frames.</typeparam>
+    /// <param name="file">The timeline's data file.</param>
+    /// <param name="lead">The beats played once.</param>
+    /// <param name="cycle">The beats played over and over after them, or null where it ends.</param>
+    /// <param name="frameName">Gives a frame's name on the sheets.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
+    /// <param name="shade">The key of the shade the pictures are cut in, or null for the sheet's own colours.</param>
+    /// <param name="pictureFolder">The folder the pictures are cut into, or null for the one named as the file is.</param>
     internal string SpawnedTimelineAt<TFrame, TEvent>(
         string file, IReadOnlyList<IAnimationBeat<TFrame, TEvent>> lead, IReadOnlyList<IAnimationBeat<TFrame, TEvent>>? cycle, Func<TFrame, string> frameName,
         Func<TEvent, string?> cue, string? shade = null, string? pictureFolder = null)
@@ -148,6 +183,8 @@ internal sealed partial class EngineEnemy<TValues>
     /// Writes the timeline of one of the old game's lesser effects as this enemy's rooms draw it, under its own
     /// folder, and returns the timeline's data file.
     /// </summary>
+    /// <param name="name">The timeline's name, which its file and its pictures' folder have.</param>
+    /// <param name="kind">The lesser effect.</param>
     internal string SpawnedEffect(string name, RoomEffectActorKind kind)
     {
         (List<IAnimationBeat<RoomEffectActorPicture, NoAnimationCue>> lead, List<IAnimationBeat<RoomEffectActorPicture, NoAnimationCue>>? cycle) =
@@ -160,6 +197,8 @@ internal sealed partial class EngineEnemy<TValues>
     /// part of it. Its pictures are on the sheets of what the enemy spawns and are cut to a size of their own, so the
     /// timeline says where they lie beyond where the enemy's own pictures do.
     /// </summary>
+    /// <param name="name">The name the Godot enemy plays it by.</param>
+    /// <param name="kind">The lesser effect.</param>
     internal EngineEnemy<TValues> SpawnedLook(string name, RoomEffectActorKind kind)
     {
         (List<IAnimationBeat<RoomEffectActorPicture, NoAnimationCue>> lead, List<IAnimationBeat<RoomEffectActorPicture, NoAnimationCue>>? cycle) =
@@ -171,6 +210,14 @@ internal sealed partial class EngineEnemy<TValues>
     /// Adds a timeline of its own that the old game drew as something the enemy launched and kept by it: a part of
     /// it, shown by pictures on the sheets of what it spawns.
     /// </summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TEvent">What the animations raise beside their frames.</typeparam>
+    /// <typeparam name="TBeat">The kind of beat the segments are made of.</typeparam>
+    /// <typeparam name="TShown">The kind of beat that shows a frame.</typeparam>
+    /// <param name="name">The name the Godot enemy plays it by.</param>
+    /// <param name="segments">The beats of every segment of the old animations.</param>
+    /// <param name="animation">The animation, by the segments it plays.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
     internal EngineEnemy<TValues> SpawnedLook<TSegment, TEvent, TBeat, TShown>(
         string name, AnimationSegmentPlay<TSegment, EnemyProjectileFrameId, TEvent, TBeat, TShown> segments, Animation<TSegment> animation,
         Func<TEvent, string?> cue)
@@ -188,6 +235,13 @@ internal sealed partial class EngineEnemy<TValues>
     /// Adds a timeline of its own whose pictures are on the sheets of what it spawns. They are cut to a size of their
     /// own, so the timeline says where they lie beyond where the enemy's own pictures do.
     /// </summary>
+    /// <typeparam name="TFrame">What names a frame of the animation.</typeparam>
+    /// <typeparam name="TEvent">What the animation raises beside its frames.</typeparam>
+    /// <param name="name">The name the Godot enemy plays it by, which its pictures' folder has too.</param>
+    /// <param name="lead">The beats played once.</param>
+    /// <param name="cycle">The beats played over and over after them, or null where it ends.</param>
+    /// <param name="frameName">Gives a frame's name on the sheets.</param>
+    /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
     internal EngineEnemy<TValues> SpawnedLook<TFrame, TEvent>(
         string name, IReadOnlyList<IAnimationBeat<TFrame, TEvent>> lead, IReadOnlyList<IAnimationBeat<TFrame, TEvent>>? cycle, Func<TFrame, string> frameName,
         Func<TEvent, string?> cue)
@@ -205,6 +259,8 @@ internal sealed partial class EngineEnemy<TValues>
     /// Writes the timeline of something it launches that is one picture and never changes, under its own folder, and
     /// returns the timeline's data file.
     /// </summary>
+    /// <param name="name">The timeline's name, which its file and its picture's folder have.</param>
+    /// <param name="frame">The one frame it shows.</param>
     internal string SpawnedPicture(string name, EnemyProjectileFrameId frame) =>
         SpawnedTimeline<NoAnimationCue>(name, [new AnimationBeat<EnemyProjectileFrameId, NoAnimationCue>.HeldFrame(frame)], null, static _ => null);
 
@@ -212,6 +268,8 @@ internal sealed partial class EngineEnemy<TValues>
     /// Writes the data file of a projectile that is a scene of its own in the Godot project: <paramref name="json"/>,
     /// the class its type reads, serialized.
     /// </summary>
+    /// <param name="file">The projectile's data file, as its scene names it.</param>
+    /// <param name="json">What the file is to hold.</param>
     internal EngineEnemy<TValues> ProjectileData(string file, string json)
     {
         _tree.WriteData(file, json);

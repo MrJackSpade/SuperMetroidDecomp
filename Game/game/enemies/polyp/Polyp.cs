@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Content;
 using Engine.Shared;
@@ -23,17 +24,16 @@ public partial class Polyp : Enemy
     /// <inheritdoc/>
     protected override PolypValues NewValues() => new();
 
-    private enum Doing
-    {
-        WaitingForSamus,
-        AboutToLob,
-        Cooling,
-    }
+    private readonly StateMachine<Polyp> _doing;
 
+    /// <summary>A Polyp, waiting for Samus.</summary>
+    public Polyp() => _doing = new StateMachine<Polyp>(this, new WaitingForSamus());
+
+    /// <summary>The sixteen speeds across a rock may leave with, in pixels an update, of which chance picks one.</summary>
     private readonly List<Pixels> _drifts = [];
+
+    /// <summary>The eight waits there may be after a rock, in updates, of which chance picks one.</summary>
     private readonly List<int> _cooldowns = [];
-    private Countdown _cooldown;
-    private Doing _doing;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -54,36 +54,42 @@ public partial class Polyp : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void Behave()
+    protected override void Behave() => _doing.Step();
+
+    /// <summary>Idle until Samus is near, which sets it to lob on its next update, wherever she is then.</summary>
+    private sealed class WaitingForSamus : State<Polyp>
     {
-        switch (_doing)
+        /// <inheritdoc/>
+        public override State<Polyp> Step(Polyp polyp) =>
+            polyp.PlayerWithin(polyp.Values.Reach, polyp.Values.Reach) ? new AboutToLob() : this;
+    }
+
+    /// <summary>Lobbing a rock, with three fresh numbers: the drift, the height, and the wait before the next rock.</summary>
+    private sealed class AboutToLob : State<Polyp>
+    {
+        /// <inheritdoc/>
+        public override State<Polyp> Step(Polyp polyp)
         {
-            case Doing.WaitingForSamus:
-                // Samus near sets it to lob on its next update, wherever she is then.
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) < Values.Reach && Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.Reach)
-                    _doing = Doing.AboutToLob;
-                return;
+            Pixels drift = polyp._drifts[polyp.Random.Draw().Part(1, 4)];
+            int launchMark = polyp.Values.FirstLaunchMark + polyp.Random.Draw().Part(1, 4);
+            var rock = (PolypRock)polyp.Fire("rock", polyp.Position, new PixelVelocity(drift, Pixels.Zero));
+            rock.StartAt(launchMark);
+            return new Cooling(Countdown.Of(polyp._cooldowns[polyp.Random.Draw().Part(1, 3)]));
+        }
+    }
 
-            case Doing.AboutToLob:
-                // Three fresh numbers: the drift, the height, and the wait before the next rock.
-                Pixels drift = _drifts[Random.Draw().Part(1, 4)];
-                int launchMark = Values.FirstLaunchMark + Random.Draw().Part(1, 4);
-                var rock = (PolypRock)Fire("rock", Position, new PixelVelocity(drift, Pixels.Zero));
-                rock.StartAt(launchMark);
-                _cooldown = Countdown.Of(_cooldowns[Random.Draw().Part(1, 3)]);
-                _doing = Doing.Cooling;
-                return;
+    /// <summary>Waiting out the time before the next rock. One given no time to wait stays as it is.</summary>
+    private sealed class Cooling(Countdown left) : State<Polyp>
+    {
+        private Countdown _left = left;
 
-            case Doing.Cooling:
-                if (_cooldown.IsOver)
-                    return;
-                _cooldown = _cooldown.Stepped();
-                if (_cooldown.IsOver)
-                    _doing = Doing.WaitingForSamus;
-                return;
-
-            default:
-                throw new InvalidOperationException($"Undefined Polyp stage {_doing}.");
+        /// <inheritdoc/>
+        public override State<Polyp> Step(Polyp polyp)
+        {
+            if (_left.IsOver)
+                return this;
+            _left = _left.Stepped();
+            return _left.IsOver ? new WaitingForSamus() : this;
         }
     }
 }

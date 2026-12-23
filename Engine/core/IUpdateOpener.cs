@@ -8,5 +8,6 @@ namespace Engine.Core;
 public interface IUpdateOpener : ISessionService
 {
     /// <summary>Plays its part of the opening of one update of a room.</summary>
+    /// <param name="session">The session the room is played in.</param>
     void OpenUpdate(GameSession session);
 }

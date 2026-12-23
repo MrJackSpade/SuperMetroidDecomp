@@ -34,6 +34,9 @@ internal static partial class RoomObjectFrameExtractor
     }
 
     /// <summary>The pictures of every frame of <paramref name="family"/>, from the pictures of its frames by name.</summary>
+    /// <typeparam name="TFrame">What names a frame of the object.</typeparam>
+    /// <param name="pictures">Each frame's picture, by its published name; one no frame of the family has is left out.</param>
+    /// <param name="family">The room object's frames.</param>
     /// <exception cref="InvalidDataException">A frame is not pictured.</exception>
     internal static RoomObjectFrameImages<TFrame> Images<TFrame>(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures,
         RoomObjectFrameFamily<TFrame> family) where TFrame : notnull
@@ -48,6 +51,9 @@ internal static partial class RoomObjectFrameExtractor
     }
 
     /// <summary>Pictures every frame of <paramref name="family"/> from the cartridge, each under its published name.</summary>
+    /// <typeparam name="TFrame">What names a frame of the object.</typeparam>
+    /// <param name="bus">The cartridge the frames' draw lists are read from and compared with.</param>
+    /// <param name="family">The room object's frames.</param>
     /// <exception cref="InvalidDataException">A frame's draw list differs from the geometry or collision the game draws by.</exception>
     internal static IReadOnlyDictionary<string, RoomObjectFrameImage> Pictures<TFrame>(ISnesAddressSpace bus, RoomObjectFrameFamily<TFrame> family)
         where TFrame : notnull
@@ -65,6 +71,12 @@ internal static partial class RoomObjectFrameExtractor
     /// continuation against the layout, and pictures what each cell shows. A cell the list writes twice shows what it
     /// writes last, as the room does.
     /// </summary>
+    /// <param name="bus">
+    /// The cartridge, which holds each run as a header word, a level word a cell, and a word that is zero after the last run or
+    /// says where the next starts.
+    /// </param>
+    /// <param name="family">The room object's name, for the errors.</param>
+    /// <param name="layout">The frame's draw, which tells the list's address, and the runs expected of it.</param>
     /// <exception cref="InvalidDataException">The draw list differs from the layout.</exception>
     internal static RoomObjectFrameImage Picture(ISnesAddressSpace bus, string family, RoomObjectFrameLayout layout)
     {
@@ -93,6 +105,8 @@ internal static partial class RoomObjectFrameExtractor
     }
 
     /// <summary>Reads a draw-list word from the room objects' bank, rejecting a word that straddles the bank's end.</summary>
+    /// <param name="bus">The cartridge, of which only bank $84 is read.</param>
+    /// <param name="pointer">The word's address within bank $84.</param>
     private static ushort ReadWord(ISnesAddressSpace bus, int pointer) =>
         pointer >= ushort.MaxValue
             ? throw new InvalidDataException("A room-object draw-list word cannot start at the bank's last byte.")

@@ -18,6 +18,7 @@ internal static partial class KraidBackdropShades
     private const int FirstInk = 96;
 
     /// <summary>The backdrop's shades of a room, to Kraid's <paramref name="kraid"/> colours and to black.</summary>
+    /// <param name="kraid">His extracted colours, whose room-backdrop band is read.</param>
     internal static IReadOnlyList<SheetShade> Of(KraidColorCatalog kraid)
     {
         Ensure.NotNull(kraid);

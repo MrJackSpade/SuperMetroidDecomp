@@ -24,6 +24,8 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class RoomBlockWriters
 {
     /// <summary>The writers the extracted <paramref name="catalogs"/> and <paramref name="xray"/> reveal hold the blocks of.</summary>
+    /// <param name="catalogs">Every room object's extracted frames.</param>
+    /// <param name="xray">The blocks the X-ray scope shows in place of the room's.</param>
     /// <exception cref="InvalidDataException">An extracted frame or X-ray reveal has no rule that draws it.</exception>
     internal static IReadOnlyList<RoomBlockWriter> Of(RoomObjectVisualCatalogSet catalogs, XrayRevealBlocks xray)
     {
@@ -87,6 +89,8 @@ internal static partial class RoomBlockWriters
     /// sets off where it reads halfway through a block (#1650): Crocomire's arena breaks and restores respawning shot
     /// blocks that way at blocks (99, 1) and (100, 1), whose extracted terrain is solid.
     /// </summary>
+    /// <param name="draw">The frame's draw.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is not a shot block's breakup or restoration.</exception>
     private static Func<InventoriedRoomState, bool> ShotBlockFrameWrittenIn(RoomObjectDraw draw) => draw switch
     {
@@ -98,6 +102,8 @@ internal static partial class RoomBlockWriters
     };
 
     /// <summary>Whether a linked restoration <paramref name="draw"/> is written in a room state: a bomb block's where bomb blocks lie, a crumble block's where crumble blocks lie.</summary>
+    /// <param name="draw">The frame's draw.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is neither family's restoration.</exception>
     private static Func<InventoriedRoomState, bool> LinkedRestoreWrittenIn(RoomObjectDraw draw) => draw switch
     {
@@ -107,6 +113,8 @@ internal static partial class RoomBlockWriters
     };
 
     /// <summary>Whether the setup block <paramref name="block"/> is written in a room state: where what sets it up lies or arrives.</summary>
+    /// <param name="block">The setup block.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The setup block has no writer.</exception>
     private static Func<InventoriedRoomState, bool> SetupBlockWrittenIn(RoomObjectSetupBlock block) => block switch
     {
@@ -126,6 +134,8 @@ internal static partial class RoomBlockWriters
     /// Whether a blue door cap's frame <paramref name="draw"/> is written in a room state: where its terrain holds a blue cap
     /// of the frame's facing, or a door into its room closes a blue cap of that facing behind Samus.
     /// </summary>
+    /// <param name="draw">The frame's draw, of which only the cap's facing counts.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is not a blue door cap's frame.</exception>
     private static Func<InventoriedRoomState, bool> BlueDoorFrameWrittenIn(RoomObjectDraw draw)
     {
@@ -142,6 +152,8 @@ internal static partial class RoomBlockWriters
     /// once it opens: it is written wherever a blue, coloured or grey cap of that facing can open, or a door into the room
     /// closes a cap of that facing behind Samus (#1636).
     /// </summary>
+    /// <param name="draw">The frame's draw: the cap's facing, and whether it shows the cleared opening.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is not a grey door cap's frame.</exception>
     private static Func<InventoriedRoomState, bool> GreyDoorFrameWrittenIn(RoomObjectDraw draw)
     {
@@ -156,6 +168,8 @@ internal static partial class RoomBlockWriters
     /// Whether a door cap of any colour facing <paramref name="facing"/> stands in a room state: one its population places,
     /// one its terrain holds, or one a door into the room closes behind Samus.
     /// </summary>
+    /// <param name="facing">The way the cap faces.</param>
+    /// <returns>What tells it of a room state.</returns>
     private static Func<InventoriedRoomState, bool> AnyCapStands(ColoredDoorOrientation facing) => state =>
         state.Places(setup => setup is GreyDoorSetup { Door.Orientation: var grey } && grey == facing ||
             setup is ColoredDoorSetup { Door.Orientation: var coloured } && coloured == facing) ||
@@ -163,6 +177,8 @@ internal static partial class RoomBlockWriters
         state.Entrances.Any(door => DoorClosingObjects.GetDefinition(door.Orientation) is DoorClosingObjectDefinition.BlueCap { Facing: var closing } && closing == facing);
 
     /// <summary>Whether a station's frame <paramref name="draw"/> is written in a room state: where a station of the kind that draws it is placed.</summary>
+    /// <param name="draw">The frame's draw.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is not a station's frame.</exception>
     private static Func<InventoriedRoomState, bool> StationFrameWrittenIn(RoomObjectDraw draw)
     {
@@ -175,6 +191,8 @@ internal static partial class RoomBlockWriters
     /// Whether a coloured door cap's frame <paramref name="draw"/> is written in a room state: where a door of its colour is
     /// placed, and where a cap of any colour faces its way, as a randomizer's world may deal that door any colour (#5049).
     /// </summary>
+    /// <param name="draw">The frame's draw: the cap's colour and facing.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is not a coloured door cap's frame.</exception>
     private static Func<InventoriedRoomState, bool> ColoredDoorFrameWrittenIn(RoomObjectDraw draw)
     {
@@ -190,6 +208,8 @@ internal static partial class RoomBlockWriters
     /// draws it, by its presentation; a tank's frames and the blocks under an item's own picture, where any item can lie,
     /// in any state of its room, as a randomizer game may put any item at any place an item lies (#4923, #4935).
     /// </summary>
+    /// <param name="draw">The frame's draw.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is not a collectible's frame.</exception>
     private static Func<InventoriedRoomState, bool> CollectibleFrameWrittenIn(RoomObjectDraw draw)
     {
@@ -217,6 +237,8 @@ internal static partial class RoomBlockWriters
     /// a bomb reveals lies, the escape passage and the escape shaft's wall where the state's setup spawns them, and the
     /// rescue wall where the state builds it.
     /// </summary>
+    /// <param name="draw">The frame's draw.</param>
+    /// <returns>What tells it of a room state.</returns>
     /// <exception cref="InvalidDataException">The draw is not a reveal or wall's frame.</exception>
     private static Func<InventoriedRoomState, bool> RevealOrWallWrittenIn(RoomObjectDraw draw) => draw switch
     {
@@ -232,6 +254,7 @@ internal static partial class RoomBlockWriters
     };
 
     /// <summary>Whether a room state builds the escape animals' rescue wall: its setup turns the wall into shot blocks, or its terrain holds it.</summary>
+    /// <param name="state">The room state.</param>
     private static bool BuildsEscapeAnimalWall(InventoriedRoomState state) =>
         state.SetupBehavior == RoomSetupBehavior.TurnWallIntoShotBlocksDuringEscape || state.HoldsEscapeAnimalWall;
 
@@ -239,6 +262,7 @@ internal static partial class RoomBlockWriters
     /// One writer for each X-ray reveal: the blocks it copies over the room's, as many as its shape copies, written where the
     /// state's terrain holds a block of its collision kind and reaction; Brinstar's own reveals only in Brinstar.
     /// </summary>
+    /// <param name="xray">The blocks each reveal shows, by the collision kind and reaction it reveals.</param>
     /// <exception cref="InvalidDataException">An extracted reveal has no rule that draws it.</exception>
     private static IEnumerable<RoomBlockWriter> XrayRevealWriters(XrayRevealBlocks xray)
     {
@@ -253,18 +277,26 @@ internal static partial class RoomBlockWriters
     }
 
     /// <summary>One writer for each of a room object's extracted frames, written where <paramref name="writtenIn"/> says of the frame.</summary>
+    /// <typeparam name="TFrame">What names a frame of the object.</typeparam>
+    /// <param name="images">The object's frames, each the blocks it shows.</param>
+    /// <param name="writtenIn">Given a frame, what tells whether a room state's room writes it.</param>
     private static IEnumerable<RoomBlockWriter> PerFrame<TFrame>(RoomObjectFrameImages<TFrame> images,
         Func<TFrame, Func<InventoriedRoomState, bool>> writtenIn) where TFrame : notnull =>
         images.All.Select(frame => new RoomBlockWriter(BlocksOf(frame.Value), writtenIn(frame.Key)));
 
     /// <summary>The blocks <paramref name="shown"/> show, each once; an appearance that shows nothing shows none (#2100).</summary>
+    /// <param name="shown">What a run of cells shows.</param>
+    /// <returns>The blocks' numbers in their tileset.</returns>
     private static HashSet<int> BlocksOf(IEnumerable<RoomBlockAppearance> shown) =>
         [.. shown.Where(block => block.Shows == RoomBlockShown.Block).Select(block => block.Block)];
 
     /// <summary>Every block one extracted frame shows.</summary>
+    /// <param name="image">The frame's cells and what each shows.</param>
     private static HashSet<int> BlocksOf(RoomObjectFrameImage image) => BlocksOf(image.Cells.Values);
 
     /// <summary>Written in a room state whose population places one of <paramref name="headers"/>.</summary>
+    /// <param name="headers">The room objects, any one of which is enough; copied.</param>
+    /// <returns>What tells it of a room state.</returns>
     private static Func<InventoriedRoomState, bool> Placing(IEnumerable<RoomObjectKind> headers)
     {
         HashSet<RoomObjectKind> placed = [.. headers];
@@ -272,6 +304,8 @@ internal static partial class RoomBlockWriters
     }
 
     /// <summary>Written in a room state whose population holds one of <paramref name="enemies"/>.</summary>
+    /// <param name="enemies">The enemies, any one of which is enough; copied.</param>
+    /// <returns>What tells it of a room state.</returns>
     private static Func<InventoriedRoomState, bool> Holding(IEnumerable<EnemyDefinitionId> enemies)
     {
         HashSet<EnemyDefinitionId> held = [.. enemies];
@@ -279,6 +313,9 @@ internal static partial class RoomBlockWriters
     }
 
     /// <summary>Every block any of a room object's extracted frames shows.</summary>
+    /// <typeparam name="TFrame">What names a frame of the object.</typeparam>
+    /// <param name="images">The object's frames, each the blocks it shows.</param>
+    /// <returns>The blocks' numbers in their tileset.</returns>
     private static HashSet<int> FrameBlocks<TFrame>(RoomObjectFrameImages<TFrame> images) where TFrame : notnull =>
         [.. images.All.Values.SelectMany(image => image.Cells.Values).Where(block => block.Shows == RoomBlockShown.Block).Select(block => block.Block)];
 }

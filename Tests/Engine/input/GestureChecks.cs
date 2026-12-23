@@ -10,6 +10,7 @@ namespace Engine.Tests.Input;
 /// </summary>
 public sealed class GestureChecks
 {
+    /// <summary>A finger let go an update after it touched, three pixels away, is a press and a tap at where it let go, and no swipe.</summary>
     [Check]
     public void AShortTouchHardlyMovedIsATapWhereItLetGo()
     {
@@ -32,6 +33,7 @@ public sealed class GestureChecks
         }
     }
 
+    /// <summary>A finger moved a step swipes the way it moved most, before it lets go and with no press then; one moved three steps at once swipes on the next three updates.</summary>
     [Check]
     public void AFingerSwipesAsItMovesAStepAnUpdateTheWayItMovedMost()
     {
@@ -63,6 +65,7 @@ public sealed class GestureChecks
         }
     }
 
+    /// <summary>A finger let go where it touched after sixty updates neither presses nor swipes.</summary>
     [Check]
     public void AFingerHeldLongIsNeitherATapNorASwipe()
     {
@@ -83,6 +86,7 @@ public sealed class GestureChecks
         }
     }
 
+    /// <summary>A swipe up asks the menus for up and for no other way, as a press of the direction does.</summary>
     [Check]
     public void ASwipeAsksForTheMenusDirectionThatWay()
     {
@@ -92,9 +96,18 @@ public sealed class GestureChecks
         Expect.True(new GameInput([GameAction.MenuLeft], [GameAction.MenuLeft]).WasAsked(GameAction.MenuLeft), "a press asks as ever");
     }
 
+    /// <summary>Has a finger touch the screen or let go of it.</summary>
+    /// <param name="devices">What is told of it, as Godot would.</param>
+    /// <param name="finger">Which finger, from 0.</param>
+    /// <param name="at">Where, in the screen's pixels.</param>
+    /// <param name="down">Whether it touches; false lets go.</param>
     private static void Touch(DeviceInputSource devices, int finger, Vector2 at, bool down) =>
         devices._Input(new InputEventScreenTouch { Index = finger, Position = at, Pressed = down });
 
+    /// <summary>Has a finger on the screen move.</summary>
+    /// <param name="devices">What is told of it, as Godot would.</param>
+    /// <param name="finger">Which finger, from 0.</param>
+    /// <param name="at">Where it is now, in the screen's pixels.</param>
     private static void Drag(DeviceInputSource devices, int finger, Vector2 at) =>
         devices._Input(new InputEventScreenDrag { Index = finger, Position = at });
 }

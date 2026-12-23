@@ -14,6 +14,13 @@ public sealed partial class AreaMapPresentation : IAreaMapSource
     private readonly IReadOnlyDictionary<AreaId, IAreaMapView> areas;
 
     /// <summary>Takes each area's extracted map and the map screens' extracted content.</summary>
+    /// <param name="areas">Each area's map, with the rules of what exploring it records.</param>
+    /// <param name="highlightCycle">How long each step of the highlighted sprites' colours holds.</param>
+    /// <param name="labels">Where the area names stand on the world map.</param>
+    /// <param name="stations">Where each area's station icons are drawn, apart from the cells that reveal them.</param>
+    /// <param name="landmarks">Where the boss, elevator and gunship icons are drawn.</param>
+    /// <param name="saveMarkers">Where the marker of each station a save can be at is drawn.</param>
+    /// <param name="arrows">The arrows that show which ways a map scrolls.</param>
     internal AreaMapPresentation(IReadOnlyDictionary<AreaId, IAreaMapView> areas, MapHighlightCycle highlightCycle,
         WorldMapLabelPositions labels, MapStationPositions stations, MapLandmarkPositions landmarks,
         MapSaveMarkerPositions saveMarkers, MapArrowPresentation arrows)

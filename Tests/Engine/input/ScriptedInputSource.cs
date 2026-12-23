@@ -9,6 +9,7 @@ public sealed class ScriptedInputSource : IInputSource
     private readonly Queue<GameAction[]> _updates;
 
     /// <summary>A source giving <paramref name="updates"/>, one set of actions per update, in order.</summary>
+    /// <param name="updates">The actions down on each update; none for one with nothing down.</param>
     public ScriptedInputSource(params GameAction[][] updates) => _updates = new Queue<GameAction[]>(updates);
 
     /// <inheritdoc/>

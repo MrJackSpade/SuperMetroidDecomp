@@ -15,6 +15,9 @@ internal sealed partial class SpcDefinitionUploads
     private readonly SpcVoices _voices;
 
     /// <summary>Builds the component from the collaborators it uses.</summary>
+    /// <param name="ram">Audio RAM, which the uploads are written to.</param>
+    /// <param name="music">The sequencer, whose port and track are reset by an upload.</param>
+    /// <param name="voices">The shared voices, released by an upload and used to read words back.</param>
     internal SpcDefinitionUploads(SpcRam ram, SpcMusicSequencer music, SpcVoices voices)
     {
         this.ram = ram;
@@ -23,6 +26,8 @@ internal sealed partial class SpcDefinitionUploads
     }
 
     /// <summary>Stores an instrument record at <paramref name="address"/> in the native byte order.</summary>
+    /// <param name="address">The audio-RAM address of the record's first of six bytes.</param>
+    /// <param name="record">The source or noise rate, the envelope, the gain and the pitch base, which goes high byte first.</param>
     internal void WriteInstrument(int address, SpcInstrumentRecord record)
     {
         int pitchBase = checked((ushort)record.PitchBase);
@@ -35,6 +40,8 @@ internal sealed partial class SpcDefinitionUploads
     }
 
     /// <summary>Copies <paramref name="bytes"/> to APU RAM at <paramref name="address"/>, wrapping at 16 bits.</summary>
+    /// <param name="address">The audio-RAM address of the first byte.</param>
+    /// <param name="bytes">The bytes, in order.</param>
     private void WriteBytes(int address, ReadOnlySpan<byte> bytes)
     {
         for (int index = 0; index < bytes.Length; index++)
@@ -42,6 +49,8 @@ internal sealed partial class SpcDefinitionUploads
     }
 
     /// <summary>Stores one compiled-definition byte at <paramref name="address"/>; a value outside a byte is a codec defect.</summary>
+    /// <param name="address">The audio-RAM address.</param>
+    /// <param name="value">The byte, 0 through 255; any other throws.</param>
     private void WriteByte(int address, int value) => ram[address] = checked((byte)value);
 
     /// <summary>
@@ -50,6 +59,8 @@ internal sealed partial class SpcDefinitionUploads
     /// applying this complete table afterward makes instrument edits deterministic and keeps
     /// their six-byte SPC layout visible to diagnostics.
     /// </summary>
+    /// <param name="instruments">The bank's whole table, every record at its own index.</param>
+    /// <exception cref="InvalidDataException">The table is short, out of order, or a record contradicts itself on noise.</exception>
     public void ApplyInstrumentDefinitions(
         IReadOnlyList<AudioInstrumentMetadata> instruments)
     {
@@ -139,6 +150,8 @@ internal sealed partial class SpcDefinitionUploads
     /// Applies a complete cartridge upload stream to APU RAM. Each record contains a little-
     /// endian length and destination followed by payload; a zero length terminates the stream.
     /// </summary>
+    /// <param name="stream">The stream; what follows its closing zero length is not read.</param>
+    /// <exception cref="InvalidDataException">The stream ends inside a record or before its closing zero length.</exception>
     public void Upload(ReadOnlySpan<byte> stream)
     {
         _voices.Dsp.Global.WriteEchoVolume(DspStereoSide.Left, 0);

@@ -40,10 +40,11 @@ public partial class WorkRobot : Enemy
     [Export]
     public string Pose { get; set; } = "no_power_neutral";
 
+    /// <summary>How many more of its steps, "cool" cues and held-off lasers must count down before it may fire again.</summary>
     private int _cooldown;
-    private Pixels _fallSpeed;
 
-    /// <summary>The steps of its glow, as its data gives them.</summary>
+    /// <summary>How far down it tries to move each update, which grows while it is in the air and is kept when it lands.</summary>
+    private Pixels _fallSpeed;
 
     /// <summary>The glow a powered robot shows on itself; none for one without power.</summary>
     private ColourSteps? _glow;
@@ -73,7 +74,7 @@ public partial class WorkRobot : Enemy
         _glow?.Step();
 
         // In the air its timeline waits, and it falls faster; landed, it keeps the speed it landed with.
-        bool landed = Room.Mover.MoveDown(MovingBody(), _fallSpeed, Moves).Blocked;
+        bool landed = MoveDownBy(_fallSpeed).Blocked;
         HoldsTimeline = !landed;
         if (!landed)
             _fallSpeed += Pixels.FromNumber(Values.Gravity);
@@ -83,6 +84,7 @@ public partial class WorkRobot : Enemy
     /// Its touch does no harm. It is a solid that moves: on a turn it finds Samus inside its body, as its own step
     /// may leave her, it pushes her away from its middle, to the right when she stands level with it.
     /// </summary>
+    /// <param name="part">Its collider that meets her, which makes no difference.</param>
     protected override void Touch(Collider part) =>
         ShiftPlayer(PixelOffset.FromWhole(Position.X.Whole < Room.Player.Position.X.Whole ? Values.TouchPush : -Values.TouchPush, 0));
 
@@ -97,7 +99,7 @@ public partial class WorkRobot : Enemy
     {
         if (!Powered)
             return;
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "footstep":
@@ -129,6 +131,9 @@ public partial class WorkRobot : Enemy
                     Sound(Values.LaserSound);
                 Play(parts[2], restart: true);
                 break;
+            default:
+                base.OnCue(cue);
+                break;
         }
     }
 
@@ -141,8 +146,8 @@ public partial class WorkRobot : Enemy
     {
         PixelRect body = (Body ?? throw new InvalidOperationException($"The Work Robot \"{Name}\" has no body.")).RoomRect;
         Camera camera = Room.Session.Camera;
-        // The view's columns and top edge, the display's too without TAS SYNC (Compatibility.EnemyView.AboutPlay).
-        PixelRect view = Compatibility.EnemyView.AboutPlay(Room, new PixelRect(camera.Left, camera.Top, camera.Width + 1, camera.Height));
+        // The view's columns and top edge, the display's too without TAS SYNC (GameSession.AboutPlay).
+        PixelRect view = Room.Session.AboutPlay(new PixelRect(camera.Left, camera.Top, camera.Width + 1, camera.Height));
         return body.Right >= view.Left &&
             body.Left < view.Right &&
             body.Bottom >= view.Top &&
@@ -155,8 +160,8 @@ public partial class WorkRobot : Enemy
     /// </summary>
     private bool FootstepIsHeard()
     {
-        // The display's too without TAS SYNC (Compatibility.EnemyView.AboutPlay).
-        PixelRect view = Compatibility.EnemyView.AboutPlay(Room, Room.Session.Camera.View);
+        // The display's too without TAS SYNC (GameSession.AboutPlay).
+        PixelRect view = Room.Session.AboutPlay(Room.Session.Camera.View);
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x > view.Left && x <= view.Right && y > view.Top && y <= view.Bottom;
     }
@@ -169,12 +174,12 @@ public partial class WorkRobot : Enemy
     }
 
     /// <summary>Takes the step a cue describes: a wall or a ledge turns it round.</summary>
-    private void Step(string[] parts)
+    private void Step(Cue parts)
     {
         Cool();
-        int pixels = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        int pixels = parts.Whole(1);
         Facing = parts[2] == "left" ? Facing.Left : Facing.Right;
-        if (Room.Mover.MoveAcross(MovingBody(), Pixels.FromWhole(pixels), MovesAcross).Blocked)
+        if (MoveAcrossBy(Pixels.FromWhole(pixels)).Blocked)
         {
             _cooldown += Values.TurnDelay;
             Play(parts[3], restart: true);
@@ -198,7 +203,7 @@ public partial class WorkRobot : Enemy
         if (!Powered)
             return;
         bool ahead = Facing == Facing.Left ? Target.X.Whole < Position.X.Whole : Target.X.Whole >= Position.X.Whole;
-        Play($"shot_{(Facing == Facing.Left ? "left" : "right")}_{(ahead ? "ahead" : "behind")}", restart: true);
+        Play($"shot_{Facing.Word()}_{(ahead ? "ahead" : "behind")}", restart: true);
         _cooldown += Values.RecoilDelay;
     }
 
@@ -206,6 +211,7 @@ public partial class WorkRobot : Enemy
     /// Whether there is floor a body's width to one side of it, felt as the cartridge feels it: by moving a pixel down
     /// from there. It is left at its own whole pixels, with the part of a pixel that move left it at.
     /// </summary>
+    /// <param name="side">The side it feels on, whichever way it faces.</param>
     private bool FeelsFloor(Facing side)
     {
         Collider body = MovingBody();
@@ -215,17 +221,4 @@ public partial class WorkRobot : Enemy
         Position = new PixelPosition(standing.X, Position.Y.WithWhole(standing.Y.Whole));
         return floor;
     }
-
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a step across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Work Robot \"{Name}\" has no body collider.");
 }

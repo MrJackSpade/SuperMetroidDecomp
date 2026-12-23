@@ -35,6 +35,7 @@ internal static partial class SamusAnimationProgramLayout
     }
 
     /// <summary>Every program, in the order the cartridge lays them out.</summary>
+    /// <param name="cartridge">The cartridge, whose table at $91:B010 names each pose record's program by a bank-$91 word.</param>
     /// <exception cref="InvalidDataException">
     /// Two records of one program start apart, two programs start together, or an animation of Samus's is not laid out.
     /// </exception>

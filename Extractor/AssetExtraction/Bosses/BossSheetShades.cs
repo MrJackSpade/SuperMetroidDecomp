@@ -81,6 +81,9 @@ internal static partial class BossSheetShades
     /// How one boss's body sheet is shaded from his extracted colours and the places in its colour list of the colours its
     /// picture uses.
     /// </summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="used">The places in the sheet's list of colours that some pixel is painted at.</param>
+    /// <param name="standard">The sheet's list of colours, as the room loads them.</param>
     private delegate IReadOnlyList<SheetShade> BodyShading(BossSourceArtwork bosses, HashSet<int> used, ReadOnlySpan<RgbColor> standard);
 
     /// <summary>Each boss whose body sheet gameplay shades, with how it is shaded; every other body sheet has no shades.</summary>
@@ -144,6 +147,10 @@ internal static partial class BossSheetShades
     /// <summary>
     /// The shades of <paramref name="owner"/>'s body sheet <paramref name="sheet"/>, painted from <paramref name="standard"/>.
     /// </summary>
+    /// <param name="owner">The boss; one whose body gameplay never recolours has no shades.</param>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="sheet">The composed sheet, read for the colours its pictures use.</param>
+    /// <param name="standard">The sheet's list of colours, as the boss's room loads them.</param>
     /// <exception cref="InvalidDataException">
     /// The boss's colours are not extracted, or a colour gameplay substitutes is not unique on the body's picture.
     /// </exception>
@@ -157,6 +164,7 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The places in <paramref name="sheet"/>'s list of colours that its pictures are painted at.</summary>
+    /// <param name="sheet">The composed sheet.</param>
     private static HashSet<int> InksOf(ComposedSpriteSheet sheet)
     {
         var painted = new HashSet<ComposedInk>();
@@ -169,6 +177,7 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The shades of Crocomire's body sheet: his fight colours and their white hurt flash.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
     /// <exception cref="InvalidDataException">His colours are not extracted.</exception>
     private static IReadOnlyList<SheetShade> CrocomireBody(BossSourceArtwork bosses)
     {
@@ -182,6 +191,9 @@ internal static partial class BossSheetShades
     /// The shades of Kraid's body sheet: each health band, with his eyes in the colours gameplay's eye glow replaces, and
     /// his death arm.
     /// </summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="used">The places in the sheet's list of colours that some pixel is painted at.</param>
+    /// <param name="standard">The sheet's list of colours, as his room loads them.</param>
     /// <exception cref="InvalidDataException">His colours are not extracted, or an eye colour is not unique on his picture.</exception>
     private static List<SheetShade> KraidBody(BossSourceArtwork bosses, HashSet<int> used, ReadOnlySpan<RgbColor> standard)
     {
@@ -202,6 +214,9 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The shades of <paramref name="enemy"/>'s sprite sheet over the row from <paramref name="firstInk"/> it draws in.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="enemy">The enemy; one that is no such part of a boss has no shades.</param>
+    /// <param name="firstInk">The ink of colour zero of the sprite row the enemy draws in.</param>
     internal static IReadOnlyList<SheetShade> OwnRow(BossSourceArtwork bosses, EnemyDefinitionId enemy, int firstInk)
     {
         Ensure.NotNull(bosses);
@@ -213,6 +228,7 @@ internal static partial class BossSheetShades
     /// shows only on his skeleton, which he draws with palette index zero ($A4:999B, as its instruction list starts), so
     /// each of its parts in its own row: the arm's in the arm's row (#2643).
     /// </summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
     /// <exception cref="InvalidDataException">His colours are not extracted.</exception>
     private static IReadOnlyList<SheetShade> CrocomireSprites(BossSourceArtwork bosses)
     {
@@ -223,6 +239,8 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The shades of one of Kraid's sprite parts over the row from <paramref name="firstInk"/>: each health band.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="firstInk">The ink of colour zero of the sprite row the part draws in.</param>
     /// <exception cref="InvalidDataException">His colours are not extracted.</exception>
     private static IReadOnlyList<SheetShade> KraidSprites(BossSourceArtwork bosses, int firstInk)
     {
@@ -235,6 +253,8 @@ internal static partial class BossSheetShades
     /// The shades the objects <paramref name="enemy"/> spawns show, wherever they are drawn (#1513): Kraid's rocks,
     /// Botwoon's, Draygon's and Spore Spawn's sprite colours, and Crocomire's wall; none for any other enemy.
     /// </summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="enemy">The enemy that spawns them.</param>
     internal static IReadOnlyList<SheetShade> SpawnedObjects(BossSourceArtwork bosses, EnemyDefinitionId enemy)
     {
         Ensure.NotNull(bosses);
@@ -242,6 +262,7 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The shades of Kraid's rocks, in the row his initialization loads.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
     private static IReadOnlyList<SheetShade> KraidRocks(BossSourceArtwork bosses)
     {
         KraidColorCatalog kraid = bosses.KraidColors;
@@ -250,6 +271,7 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The shade of Crocomire's wall and the bridge's fragments, in their row.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
     private static IReadOnlyList<SheetShade> CrocomireWall(BossSourceArtwork bosses) =>
         [SheetShade.Run(CrocomireShades.Wall, CrocomireWallRow * LoadedSetColours.RowColours,
             Crocomire(bosses.CrocomireColors, CrocomireBand.InitialWall)[..LoadedSetColours.RowColours])];
@@ -258,6 +280,9 @@ internal static partial class BossSheetShades
     /// The row shades the objects <paramref name="enemy"/> spawns in a row its fight loads show (#1513): Crocomire's
     /// projectiles, in the projectiles' row with his colours in it over <paramref name="colours"/>; none for any other enemy.
     /// </summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="colours">The sprite rows as the enemy's room loads them, which are not changed.</param>
+    /// <param name="enemy">The enemy that spawns the objects.</param>
     internal static IReadOnlyList<SheetRowShade> SpawnedRows(BossSourceArtwork bosses, LoadedSetColours colours, EnemyDefinitionId enemy)
     {
         Ensure.NotNull(bosses);
@@ -267,6 +292,8 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>Crocomire's projectiles' row shade: the projectiles' row with his colours in it over <paramref name="colours"/>.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="colours">The sprite rows as his room loads them, which are not changed.</param>
     /// <exception cref="InvalidDataException">His colours are not extracted.</exception>
     private static IReadOnlyList<SheetRowShade> CrocomireProjectiles(BossSourceArtwork bosses, LoadedSetColours colours)
     {
@@ -279,6 +306,7 @@ internal static partial class BossSheetShades
     /// The shades of Draygon's body layer: his material
     /// colours, their white flash and his eight health bands.
     /// </summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
     internal static List<SheetShade> DraygonBackground(BossSourceArtwork bosses)
     {
         DraygonColorCatalog draygon = bosses.DraygonColors;
@@ -298,6 +326,7 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The shades of Draygon's sprites: his opening's colours and his sprite row's material colours and white flash.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
     private static IEnumerable<SheetShade> DraygonSprites(BossSourceArtwork bosses)
     {
         DraygonColorCatalog draygon = bosses.DraygonColors;
@@ -310,11 +339,15 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>Every colour of Crocomire's <paramref name="band"/>.</summary>
+    /// <param name="crocomire">His extracted colours.</param>
+    /// <param name="band">The run of colours one of his loads writes.</param>
     private static RgbColor[] Crocomire(CrocomireColorCatalog crocomire, CrocomireBand band) =>
         [.. Enumerable.Range(0, CrocomireColorCatalog.Counts[band]).Select(colour => crocomire.Get(band, colour))];
 
 
     /// <summary>Botwoon's health bands over the row from <paramref name="firstInk"/>.</summary>
+    /// <param name="bosses">The bosses' extracted artwork and colours.</param>
+    /// <param name="firstInk">The ink of colour zero of the sprite row Botwoon draws in.</param>
     private static IEnumerable<SheetShade> Botwoon(BossSourceArtwork bosses, int firstInk)
     {
         BotwoonColorCatalog botwoon = bosses.BotwoonColors;
@@ -326,6 +359,9 @@ internal static partial class BossSheetShades
     }
 
     /// <summary>The sixteen colours of <paramref name="source"/>'s health sequence band <paramref name="band"/>: the hurt flash's or a health band's.</summary>
+    /// <param name="kraid">His extracted colours.</param>
+    /// <param name="source">The sequence: his body's, or his sprites'.</param>
+    /// <param name="band">The band, which says where in the sequence its colours start.</param>
     private static RgbColor[] Band(KraidColorCatalog kraid, KraidPaletteSource source, KraidHealthSequenceBand band) =>
         [.. Enumerable.Range(band.FirstColour, KraidPalettes.BandColors).Select(colour => kraid.Resolve(source, colour))];
 
@@ -333,6 +369,10 @@ internal static partial class BossSheetShades
     /// Requires the eye colours shade <paramref name="band"/>'s <paramref name="colours"/> show to differ from each other and
     /// from every other colour his body's picture shows under it, so gameplay's substitution of his eyes recolours only them.
     /// </summary>
+    /// <param name="standard">The sheet's list of colours, as his room loads them.</param>
+    /// <param name="used">The places in that list that some pixel is painted at.</param>
+    /// <param name="colours">The band's sixteen colours, his eyes' among them.</param>
+    /// <param name="band">The shade, for the error.</param>
     /// <exception cref="InvalidDataException">An eye colour repeats on the picture.</exception>
     private static void RequireUniqueEyes(ReadOnlySpan<RgbColor> standard, HashSet<int> used, RgbColor[] colours, PictureShade band)
     {

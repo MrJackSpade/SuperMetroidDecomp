@@ -9,6 +9,7 @@ internal static class Patterns
     /// <paramref name="text"/> with every character a pattern could read as more than itself escaped by a backslash,
     /// braces among them, so that a part filled in by code, "{...}", is found in it as "\{...\}".
     /// </summary>
+    /// <param name="text">The text to be matched as it stands, such as a path written in a writer's source.</param>
     public static string Escape(string text)
     {
         const string special = "()[]{}?*+-|^$\\.&~# \t\n\r\v\f";

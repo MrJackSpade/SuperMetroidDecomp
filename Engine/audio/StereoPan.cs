@@ -13,6 +13,8 @@ public static class StereoPan
     /// left is turned down by the pan and what is taken from it is added to the right, and toward the left the same the
     /// other way; at 0 it is as it was.
     /// </summary>
+    /// <param name="frame">The left sample as X and the right as Y.</param>
+    /// <param name="pan">From -1, all the way left, to 1, all the way right.</param>
     public static Vector2 Apply(Vector2 frame, float pan)
     {
         float left = Math.Clamp(1 - pan, 0, 1), right = Math.Clamp(1 + pan, 0, 1);

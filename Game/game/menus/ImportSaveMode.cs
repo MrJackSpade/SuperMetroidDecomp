@@ -18,11 +18,12 @@ namespace Game.Menus;
 /// the cartridge's controls and special settings it keeps with each file are not taken, the player's settings being one
 /// set (#4647). IMPORT done, or BACK, goes back to the save screen.
 /// </summary>
-public partial class ImportSaveMode : GameMode
+public partial class ImportSaveMode : RowsScreen
 {
     /// <summary>The rows, top to bottom, each by the name of its words.</summary>
     private static readonly string[] Choices = ["import_file", "import_from", "import_to", "import_take", "menu_back"];
 
+    /// <summary>Which of <see cref="Choices"/> each row is: FILE, FROM, TO, IMPORT and BACK.</summary>
     private const int FileRow = 0, FromRow = 1, ToRow = 2, TakeRow = 3, BackRow = 4;
 
     /// <summary>Where the description's first line stands, and how far apart its lines are.</summary>
@@ -34,16 +35,17 @@ public partial class ImportSaveMode : GameMode
     /// <summary>How many of the cartridge's saved games its kept memory holds, as many as the game's.</summary>
     private const int CartridgeSlots = 3;
 
+    /// <summary>The lines now written beneath the rows, taken away as others are written.</summary>
     private readonly List<Label> _description = [];
-    private readonly TapTake _tapTake = new();
+
+    /// <summary>What the page is laid on; null until it is shown.</summary>
     private ScreenLayer? _layer;
+
+    /// <summary>The look and the sounds of the options' menus, which the page shares; null until it is shown.</summary>
     private OptionsMenuData? _data;
+
+    /// <summary>The save screen's data, for the letters it names the saved games by; null until the page is shown.</summary>
     private FileSelectData? _screen;
-    private CinematicSprite? _cursor;
-    private MenuRows? _rows;
-    private ScreenFade? _fade;
-    private Func<GameMode>? _afterFade;
-    private int _row;
 
     /// <summary>The cartridge's saved games the chosen file holds, by its slot from nought; none before one is chosen.</summary>
     private SortedDictionary<int, CartridgeSave> _offered = [];
@@ -61,38 +63,32 @@ public partial class ImportSaveMode : GameMode
     private string[]? _chosen;
 
     /// <inheritdoc/>
-    protected override void Enter()
+    protected override Laid Lay()
     {
         OptionsMenuData data = _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
-        FileSelectData screen = _screen = Session.Content.Data<FileSelectData>("menus/file_select.json");
+        _screen = Session.Content.Data<FileSelectData>("menus/file_select.json");
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
-        (_cursor, _layer) = (cursor, layer);
+        _layer = layer;
         layer.AddChild(OptionsMenuLook.Heading(Session, data, Session.Text.Get("import_heading"), 0, OptionsMenuLook.ScreenWidth));
-        _rows = new MenuRows([.. Choices.Select((choice, row) => new MenuRows.Row(Session.Text.Get(choice), AtFoot: row == BackRow))],
+        MenuRows rows = OptionsMenuLook.Rows([.. Choices.Select((choice, row) => new MenuRows.Row(Session.Text.Get(choice), AtFoot: row == BackRow))],
             OptionsMenuLook.NameX, new MenuRows.Column(ValueX));
-        layer.AddChild(_rows);
+        layer.AddChild(rows);
+        var fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.FadeLevels };
+        AddChild(fade);
+        return new Laid(rows, cursor, fade, data.MoveSound);
+    }
+
+    /// <summary>The page opens on the choice of a file.</summary>
+    protected override void OnShown()
+    {
         ShowValues();
-        PlaceCursor();
-        _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.FadeLevels };
-        AddChild(_fade);
-        _fade.FadeIn(_fade.Levels);
         Choose();
     }
 
-    /// <inheritdoc/>
-    public override GameMode Step(GameInput input)
+    /// <summary>The file chosen is read as the chooser gives it.</summary>
+    /// <param name="input">The update's input.</param>
+    protected override GameMode? BeforeRows(GameInput input)
     {
-        (_cursor ?? throw NotShown()).Step();
-        ScreenFade fade = _fade ?? throw NotShown();
-        if (!fade.IsDone)
-        {
-            fade.Step();
-            if (!fade.IsDone || _afterFade is not { } then)
-                return this;
-            _afterFade = null;
-            return then();
-        }
-
         if (_chosen is { } chosen)
         {
             _chosen = null;
@@ -100,38 +96,31 @@ public partial class ImportSaveMode : GameMode
                 Read(chosen[0]);
         }
 
-        if (input.AsksBack)
-            return GoBack();
+        return null;
+    }
 
-        (int? pointed, bool taken) = input.Pointer.Asks((_rows ?? throw NotShown()).RowAt(input.Pointer));
-        if (pointed is { } row && row != _row)
-        {
-            MoveTo(row);
-            if (!taken)
-                return this;
-        }
+    /// <summary>What was said beneath is taken away as the cursor moves, and IMPORT is to be pressed twice again.</summary>
+    protected override void OnMoved()
+    {
+        _said = null;
+        _replacing = false;
+    }
 
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => (_rows ?? throw NotShown()).Flash(_row));
-        int move = input.WasAsked(GameAction.MenuUp) ? Choices.Length - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0 && !taken)
-        {
-            MoveTo((_row + move) % Choices.Length);
-            return this;
-        }
+    /// <inheritdoc/>
+    protected override void OnRowChosen(int row) => Describe();
 
-        // Left and right step FROM and TO back and on.
-        int step = input.WasAsked(GameAction.MenuRight) ? 1 : input.WasAsked(GameAction.MenuLeft) ? -1 : 0;
-        if (step != 0 && !taken && _row is FromRow or ToRow)
-        {
-            Sound(menu => menu.MoveSound);
-            StepChoice(step);
-            return this;
-        }
+    /// <summary>Left and right step FROM and TO back and on.</summary>
+    /// <param name="row">The row the cursor is on.</param>
+    protected override bool TakesSides(int row) => row is FromRow or ToRow;
 
-        if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
-            return this;
-        Sound(menu => menu.SelectSound);
-        switch (_row)
+    /// <inheritdoc/>
+    protected override void TakeSide(int row, int by) => StepChoice(by);
+
+    /// <inheritdoc/>
+    protected override GameMode Take(int row)
+    {
+        Sound(Data.SelectSound);
+        switch (row)
         {
             case FileRow:
                 Choose();
@@ -140,9 +129,10 @@ public partial class ImportSaveMode : GameMode
                 StepChoice(1);
                 return this;
             case TakeRow:
-                return Take();
+                return Import();
             default:
-                return GoBack();
+                FadeOutTo(static () => new FileSelectMode());
+                return this;
         }
     }
 
@@ -155,6 +145,7 @@ public partial class ImportSaveMode : GameMode
     /// Reads the file <paramref name="path"/> names as a cartridge's kept memory: the saved games it holds, by the
     /// cartridge's own rule of its checksums, are offered as FROM. A file that cannot be read, or holds none, is said so.
     /// </summary>
+    /// <param name="path">What the chooser gave: a path, or on some systems an address only the engine's file access opens.</param>
     private void Read(string path)
     {
         // The chooser may name the file by an address only the engine's own file access can open.
@@ -209,11 +200,12 @@ public partial class ImportSaveMode : GameMode
     }
 
     /// <summary>Steps FROM among the file's saved games, or TO among the game's, <paramref name="by"/> on, round past either end.</summary>
+    /// <param name="by">1 to step on, -1 to step back.</param>
     private void StepChoice(int by)
     {
         _replacing = false;
         _said = null;
-        if (_row == FromRow)
+        if (Row == FromRow)
         {
             if (_offered.Count == 0)
                 return;
@@ -234,7 +226,7 @@ public partial class ImportSaveMode : GameMode
     /// Takes FROM up into TO: where TO holds a game, only once IMPORT has been pressed again for it. Then back to the save
     /// screen, which shows the game taken up.
     /// </summary>
-    private GameMode Take()
+    private GameMode Import()
     {
         if (!_offered.TryGetValue(_from, out CartridgeSave? save))
         {
@@ -258,48 +250,27 @@ public partial class ImportSaveMode : GameMode
     }
 
     /// <summary>Goes back to the save screen.</summary>
-    private ImportSaveMode GoBack()
+    protected override GameMode Back()
     {
-        Sound(menu => menu.SelectSound);
+        Sound(Data.SelectSound);
         FadeOutTo(static () => new FileSelectMode());
         return this;
     }
 
-    private void FadeOutTo(Func<GameMode> then)
-    {
-        ScreenFade fade = _fade ?? throw NotShown();
-        fade.FadeOut(fade.Levels);
-        _afterFade = then;
-    }
-
     /// <summary>The letter the save screen names the saved game <paramref name="slot"/> (from nought) by.</summary>
+    /// <param name="slot">A saved game of the game's, or of the file's, which go by the same letters.</param>
     private string SlotName(int slot) => Session.Text.Get((_screen ?? throw NotShown()).SlotNames[slot]);
 
+    /// <summary>Writes beside FROM and TO the letters of the saved games they are on; a dash for FROM while the file holds none.</summary>
     private void ShowValues()
     {
-        MenuRows rows = _rows ?? throw NotShown();
+        MenuRows rows = Rows;
         rows.Show(FromRow, _offered.Count > 0 ? SlotName(_from) : "-");
         rows.Show(ToRow, SlotName(_to));
     }
 
-    private void MoveTo(int row)
-    {
-        _row = row;
-        _said = null;
-        _replacing = false;
-        Sound(menu => menu.MoveSound);
-        PlaceCursor();
-    }
-
-    private void PlaceCursor()
-    {
-        CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = (_rows ?? throw NotShown()).Choose(_row);
-        cursor.ShowPlace();
-        Describe();
-    }
-
     /// <summary>Has the lines beneath the rows say <paramref name="words"/>, its blanks filled, in place of the row's description.</summary>
+    /// <param name="words">In the player's language, a line apiece, until the cursor moves or a choice is stepped.</param>
     private void Say(string words)
     {
         _said = words;
@@ -307,7 +278,7 @@ public partial class ImportSaveMode : GameMode
     }
 
     /// <summary>The row's description: what FILE is for, the file's saved game FROM names, or what TO holds; on IMPORT and BACK, none.</summary>
-    private string? Description() => _row switch
+    private string? Description() => Row switch
     {
         FileRow => Session.Text.Get("import_file_description"),
         FromRow when _offered.TryGetValue(_from, out CartridgeSave? save) => Session.Text.Get("import_from_description",
@@ -318,6 +289,7 @@ public partial class ImportSaveMode : GameMode
     };
 
     /// <summary>The time played, as hours and minutes, the cartridge's sixty updates a second.</summary>
+    /// <param name="updates">How long the saved game has been played, in updates.</param>
     private static string Played(long updates)
     {
         long minutes = updates / (60 * 60);
@@ -343,7 +315,9 @@ public partial class ImportSaveMode : GameMode
         }
     }
 
-    private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_data ?? throw NotShown()), channel: "menu");
+    /// <summary>The look and the sounds of the options' menus, as read when the page was laid out.</summary>
+    private OptionsMenuData Data => _data ?? throw NotShown();
 
+    /// <summary>The error of using the page before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The page of IMPORT has not been shown.");
 }

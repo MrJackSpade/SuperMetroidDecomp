@@ -5,6 +5,7 @@ namespace Engine.Tests.Input;
 /// <summary>Checks that a pad Windows offers several times is read once, by its layout (#4750).</summary>
 public sealed class ControllersChecks
 {
+    /// <summary>Of a pad given with its layout and twice more without, the first alone is read, and beside it a pad of another model that has no layout.</summary>
     [Check]
     public void APlainCopyOfAPadWithALayoutIsNotRead()
     {
@@ -18,6 +19,7 @@ public sealed class ControllersChecks
         Expect.True(read.SequenceEqual([0, 1]), $"read the 8BitDo by its layout and the other pad, got {string.Join(",", read)}");
     }
 
+    /// <summary>A pad with no layout is read where it is the only one of its model, and where its model is not known, whatever else there is.</summary>
     [Check]
     public void APadWithNoLayoutIsReadWhenNoneOfItsModelHasOne()
     {

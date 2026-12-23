@@ -30,10 +30,12 @@ public static partial class RoomObjectKraidFrames
         RoomObjectFrameExtractor.DrawFamily("Kraid room", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
     /// <summary>Gets the stable artwork identifier of a Kraid room draw: a crumble stage's, or a picture or clear's.</summary>
+    /// <param name="request">A stage of a crumbling block, or a draw of the room's ceiling or spikes.</param>
     /// <exception cref="InvalidDataException">The draw is neither a Kraid room crumble nor a Kraid room draw.</exception>
     internal static string VisualId(RoomObjectDraw request) =>
         RoomObjectDrawIdentity.TryFrame(request, out KraidRoomObjectDraws.CrumbleDraw crumble)
@@ -41,6 +43,7 @@ public static partial class RoomObjectKraidFrames
             : VisualId(RoomObjectDrawIdentity.FrameOf<KraidRoomDraw>(request, "Kraid room draw with a visual ID"));
 
     /// <summary>Maps a crumbling block's breakup stage to its stable artwork identifier.</summary>
+    /// <param name="stage">The stage; the last, which leaves the block's background, throws.</param>
     private static string CrumbleVisualId(BlockBreakupStage stage) => stage switch
     {
         BlockBreakupStage.Rock => "crumble-rock",
@@ -51,6 +54,7 @@ public static partial class RoomObjectKraidFrames
     };
 
     /// <summary>Maps a named ceiling or spike draw to its stable artwork identifier.</summary>
+    /// <param name="draw">The background shown behind the ceiling or spikes, or either's clearing.</param>
     internal static string VisualId(KraidRoomDraw draw) => draw switch
     {
         KraidRoomDraw.CeilingBackgroundLeftEdge => "ceiling-background-left-edge",
@@ -73,6 +77,9 @@ public static partial class RoomObjectKraidFrames
             .Concat(RoomFrames.Select(frame => SingleRow(KraidRoomObjectDraws.Family.Of(frame), KraidRoomObjectDraws.Family)));
 
     /// <summary>The draw list of a frame of <paramref name="family"/>: one run along the row its shape covers.</summary>
+    /// <typeparam name="TFrame">What names a frame of the family.</typeparam>
+    /// <param name="draw">The frame's draw.</param>
+    /// <param name="family">The family, which describes the frame's shape.</param>
     /// <exception cref="InvalidOperationException">The frame has no shape.</exception>
     private static RoomObjectDrawLists.DrawList SingleRow<TFrame>(RoomObjectDraw draw, RoomObjectDrawFamily<TFrame> family) where TFrame : struct
     {

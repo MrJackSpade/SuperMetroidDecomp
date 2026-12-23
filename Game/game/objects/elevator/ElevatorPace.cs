@@ -20,6 +20,10 @@ public static class ElevatorPace
     /// How far it moves on an update of leaving, downward as a positive number: at <paramref name="speed"/>, the
     /// cartridge's, or fast; <paramref name="intoDoor"/> says the door it leads to has been reached and waits.
     /// </summary>
+    /// <param name="speed">In pixels an update, whichever way it goes; unread where it is fast.</param>
+    /// <param name="fast">Whether the player has fast elevators on and play is not held to the cartridge's.</param>
+    /// <param name="goesDown">Whether the ride goes down.</param>
+    /// <param name="intoDoor">It slows only a fast ride downward.</param>
     public static double Leaving(double speed, bool fast, bool goesDown, bool intoDoor)
     {
         if (!fast)
@@ -30,5 +34,7 @@ public static class ElevatorPace
     }
 
     /// <summary>How far it moves on an update of coming to rest in the room reached, either way.</summary>
+    /// <param name="speed">The cartridge's, in pixels an update.</param>
+    /// <param name="fast">Whether it goes at <see cref="FastSpeed"/> in its place.</param>
     public static double Arriving(double speed, bool fast) => fast ? FastSpeed : speed;
 }

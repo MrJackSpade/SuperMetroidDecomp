@@ -25,6 +25,8 @@ internal static partial class FileSelectCursorPositions
     internal static Offset16<ScreenPixels> ConfirmationNoAnchor { get; } = new(94, 208);
 
     /// <summary>Calculates the main-page cursor Y beside <paramref name="row"/>.</summary>
+    /// <param name="row">A row of the main page.</param>
+    /// <returns>The cursor's Y in screen pixels.</returns>
     /// <remarks>
     /// The save rows lie five tiles apart from the first slot's row down; Copy, Clear and Exit lie three tiles apart
     /// below them, following the menu's text layout (<see cref="FileSelectItemRows.MainWithData"/>). A row not on the page
@@ -39,6 +41,8 @@ internal static partial class FileSelectCursorPositions
     }
 
     /// <summary>Calculates the copy/clear cursor Y for the save slots and Exit.</summary>
+    /// <param name="row">A row of the copy or clear page.</param>
+    /// <returns>The cursor's Y in screen pixels.</returns>
     /// <remarks>
     /// The save choices lie four tiles apart from the first slot's row down; Exit shares the main page's Exit row.
     /// A choice outside the page throws <see cref="ArgumentOutOfRangeException"/>.
@@ -51,6 +55,8 @@ internal static partial class FileSelectCursorPositions
     }
 
     /// <summary>Save-slot helmet Y.</summary>
+    /// <param name="slot">The save slot.</param>
+    /// <returns>The helmet's Y in screen pixels.</returns>
     /// <remarks>
     /// Each slot's helmet lies one pixel above the main page's cursor row for that slot, so the helmets share the rows'
     /// five-tile spacing. A slot outside the page throws <see cref="ArgumentOutOfRangeException"/>.

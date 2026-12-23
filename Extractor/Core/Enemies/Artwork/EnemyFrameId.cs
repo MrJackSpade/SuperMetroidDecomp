@@ -350,6 +350,188 @@ public enum EnemyFrameId
     OwtchCrawlingFeetShuffling,
     /// <summary>Owtch: crawling, its feet stretched.</summary>
     OwtchCrawlingFeetStretched,
+    /// <summary>Stoke: walking left, its legs spread.</summary>
+    StokeWalkingLeftLegsSpread,
+    /// <summary>Stoke: walking left, risen on straight legs.</summary>
+    StokeWalkingLeftLegsStraight,
+    /// <summary>Stoke: walking left, one leg passing the other.</summary>
+    StokeWalkingLeftLegsPassing,
+    /// <summary>Stoke: walking left, a leg reaching forward.</summary>
+    StokeWalkingLeftLegReaching,
+    /// <summary>Stoke: facing left, reared up with its jaws wide.</summary>
+    StokeSpittingLeft,
+    /// <summary>Stoke: walking right, its legs spread.</summary>
+    StokeWalkingRightLegsSpread,
+    /// <summary>Stoke: walking right, risen on straight legs.</summary>
+    StokeWalkingRightLegsStraight,
+    /// <summary>Stoke: walking right, one leg passing the other.</summary>
+    StokeWalkingRightLegsPassing,
+    /// <summary>Stoke: walking right, a leg reaching forward.</summary>
+    StokeWalkingRightLegReaching,
+    /// <summary>Stoke: facing right, reared up with its jaws wide.</summary>
+    StokeSpittingRight,
+    /// <summary>Bang: its red core of the first and smallest size, bright.</summary>
+    BangCoreSize0Bright,
+    /// <summary>Bang: its red core of the first and smallest size, dimmer.</summary>
+    BangCoreSize0Dim,
+    /// <summary>Bang: its red core of the first and smallest size, dark.</summary>
+    BangCoreSize0Dark,
+    /// <summary>Bang: its red core of the second size, bright.</summary>
+    BangCoreSize1Bright,
+    /// <summary>Bang: its red core of the second size, dimmer.</summary>
+    BangCoreSize1Dim,
+    /// <summary>Bang: its red core of the second size, dark.</summary>
+    BangCoreSize1Dark,
+    /// <summary>Bang: its red core of the third size, bright.</summary>
+    BangCoreSize2Bright,
+    /// <summary>Bang: its red core of the third size, dimmer.</summary>
+    BangCoreSize2Dim,
+    /// <summary>Bang: its red core of the third size, dark.</summary>
+    BangCoreSize2Dark,
+    /// <summary>Bang: its red core of the fourth size, bright.</summary>
+    BangCoreSize3Bright,
+    /// <summary>Bang: its red core of the fourth size, dimmer.</summary>
+    BangCoreSize3Dim,
+    /// <summary>Bang: its red core of the fourth size, dark.</summary>
+    BangCoreSize3Dark,
+    /// <summary>Bang: its red core of the fifth and largest size, bright.</summary>
+    BangCoreSize4Bright,
+    /// <summary>Bang: its red core of the fifth and largest size, dimmer.</summary>
+    BangCoreSize4Dim,
+    /// <summary>Bang: its red core of the fifth and largest size, dark.</summary>
+    BangCoreSize4Dark,
+    /// <summary>Bang: flashing as it grows from the first and smallest size, its rim lit.</summary>
+    BangFlashSize0RimLit,
+    /// <summary>Bang: flashing as it grows from the first and smallest size, lit all through.</summary>
+    BangFlashSize0AllLit,
+    /// <summary>Bang: flashing as it grows from the second size, its rim lit.</summary>
+    BangFlashSize1RimLit,
+    /// <summary>Bang: flashing as it grows from the second size, lit all through.</summary>
+    BangFlashSize1AllLit,
+    /// <summary>Bang: flashing as it grows from the third size, its rim lit.</summary>
+    BangFlashSize2RimLit,
+    /// <summary>Bang: flashing as it grows from the third size, lit all through.</summary>
+    BangFlashSize2AllLit,
+    /// <summary>Bang: its core glowing as it grows, a yellow spot in it.</summary>
+    BangCoreGlowingSpot,
+    /// <summary>Bang: its core glowing as it grows, yellow to near its edge.</summary>
+    BangCoreGlowingYellow,
+    /// <summary>Bang: its core glowing as it grows, pale all through.</summary>
+    BangCoreGlowingPale,
+    /// <summary>Bang: its core glowing as it grows, white all through but its edge.</summary>
+    BangCoreGlowingWhite,
+    /// <summary>Bang: its blue shell of the first and smallest size, bright.</summary>
+    BangShellSize0Bright,
+    /// <summary>Bang: its blue shell of the first and smallest size, dimmer.</summary>
+    BangShellSize0Dim,
+    /// <summary>Bang: its blue shell of the first and smallest size, dark.</summary>
+    BangShellSize0Dark,
+    /// <summary>Bang: its blue shell of the second size, bright.</summary>
+    BangShellSize1Bright,
+    /// <summary>Bang: its blue shell of the second size, dimmer.</summary>
+    BangShellSize1Dim,
+    /// <summary>Bang: its blue shell of the second size, dark.</summary>
+    BangShellSize1Dark,
+    /// <summary>Bang: its blue shell of the third size, bright.</summary>
+    BangShellSize2Bright,
+    /// <summary>Bang: its blue shell of the third size, dimmer.</summary>
+    BangShellSize2Dim,
+    /// <summary>Bang: its blue shell of the third size, dark.</summary>
+    BangShellSize2Dark,
+    /// <summary>Bang: its blue shell of the fourth size, bright.</summary>
+    BangShellSize3Bright,
+    /// <summary>Bang: its blue shell of the fourth size, dimmer.</summary>
+    BangShellSize3Dim,
+    /// <summary>Bang: its blue shell of the fourth size, dark.</summary>
+    BangShellSize3Dark,
+    /// <summary>Bang: its blue shell of the fifth and largest size, bright.</summary>
+    BangShellSize4Bright,
+    /// <summary>Bang: its blue shell of the fifth and largest size, dimmer.</summary>
+    BangShellSize4Dim,
+    /// <summary>Bang: its blue shell of the fifth and largest size, dark.</summary>
+    BangShellSize4Dark,
+    /// <summary>Bang: its shell coming to the second size, drawn in on every side.</summary>
+    BangShellSize1DrawnIn,
+    /// <summary>Bang: its shell coming to the second size, drawn in above and below.</summary>
+    BangShellSize1Flattened,
+    /// <summary>Bang: its shell coming to the third size, drawn in on every side.</summary>
+    BangShellSize2DrawnIn,
+    /// <summary>Bang: its shell coming to the third size, drawn in at the sides.</summary>
+    BangShellSize2Narrowed,
+    /// <summary>Bang: its shell coming to the fourth size, drawn in on every side.</summary>
+    BangShellSize3DrawnIn,
+    /// <summary>Bang: its shell coming to the fourth size, all but there.</summary>
+    BangShellSize3NearlyFull,
+    /// <summary>Bang: its shell coming to the fifth size, drawn in on every side.</summary>
+    BangShellSize4DrawnIn,
+    /// <summary>Bang: its shell coming to the fifth size, all but there.</summary>
+    BangShellSize4NearlyFull,
+    /// <summary>Bang: its shell of the fourth size, drawn in above and below, bright.</summary>
+    BangShellSize3FlattenedBright,
+    /// <summary>Bang: its shell of the fourth size, drawn in above and below, dimmer.</summary>
+    BangShellSize3FlattenedDim,
+    /// <summary>Bang: its shell of the fourth size, drawn in above and below, dark.</summary>
+    BangShellSize3FlattenedDark,
+    /// <summary>Bang: its shell of the fourth size, drawn in at the sides, bright.</summary>
+    BangShellSize3NarrowedBright,
+    /// <summary>Bang: its shell of the fourth size, drawn in at the sides, dimmer.</summary>
+    BangShellSize3NarrowedDim,
+    /// <summary>Bang: its shell of the fourth size, drawn in at the sides, dark.</summary>
+    BangShellSize3NarrowedDark,
+    /// <summary>Bang: its shell of the fifth and largest size, drawn in above and below, bright.</summary>
+    BangShellSize4FlattenedBright,
+    /// <summary>Bang: its shell of the fifth and largest size, drawn in at the sides, bright.</summary>
+    BangShellSize4NarrowedBright,
+    /// <summary>Bang: its shell of the fifth and largest size, drawn in at the sides, dimmer.</summary>
+    BangShellSize4NarrowedDim,
+    /// <summary>Bang: its shell of the fifth and largest size, drawn in at the sides, dark.</summary>
+    BangShellSize4NarrowedDark,
+    /// <summary>Bang: its shell burst into quarters, a little way apart, bright.</summary>
+    BangShellQuartersApartBright,
+    /// <summary>Bang: its shell burst into quarters, further apart, dimmer.</summary>
+    BangShellQuartersApartDim,
+    /// <summary>Bang: its shell burst into quarters, furthest apart, dark.</summary>
+    BangShellQuartersApartDark,
+    /// <summary>Bang: electricity above it to the left and beside it to the right, the first of its three flickers.</summary>
+    BangElectricityUpperLeftFirst,
+    /// <summary>Bang: electricity above it to the left and beside it to the right, the second of its three flickers.</summary>
+    BangElectricityUpperLeftSecond,
+    /// <summary>Bang: electricity above it to the left and beside it to the right, the third of its three flickers.</summary>
+    BangElectricityUpperLeftThird,
+    /// <summary>Bang: electricity above it to the right and beside it to the left, the first of its three flickers.</summary>
+    BangElectricityUpperRightFirst,
+    /// <summary>Bang: electricity above it to the right and beside it to the left, the second of its three flickers.</summary>
+    BangElectricityUpperRightSecond,
+    /// <summary>Bang: electricity above it to the right and beside it to the left, the third of its three flickers.</summary>
+    BangElectricityUpperRightThird,
+    /// <summary>Bang: electricity above and below it, the first of its three flickers.</summary>
+    BangElectricityAboveAndBelowFirst,
+    /// <summary>Bang: electricity above and below it, the second of its three flickers.</summary>
+    BangElectricityAboveAndBelowSecond,
+    /// <summary>Bang: electricity above and below it, the third of its three flickers.</summary>
+    BangElectricityAboveAndBelowThird,
+    /// <summary>Bang: electricity below it on both sides, the first of its three flickers.</summary>
+    BangElectricityLowerFirst,
+    /// <summary>Bang: electricity below it on both sides, the second of its three flickers.</summary>
+    BangElectricityLowerSecond,
+    /// <summary>Bang: electricity below it on both sides, the third of its three flickers.</summary>
+    BangElectricityLowerThird,
+    /// <summary>Reflec: facing left.</summary>
+    ReflecFacingLeft,
+    /// <summary>Reflec: facing up and left.</summary>
+    ReflecFacingUpLeft,
+    /// <summary>Reflec: facing up.</summary>
+    ReflecFacingUp,
+    /// <summary>Reflec: facing up and right.</summary>
+    ReflecFacingUpRight,
+    /// <summary>Reflec: facing right.</summary>
+    ReflecFacingRight,
+    /// <summary>Reflec: facing down and right.</summary>
+    ReflecFacingDownRight,
+    /// <summary>Reflec: facing down.</summary>
+    ReflecFacingDown,
+    /// <summary>Reflec: facing down and left.</summary>
+    ReflecFacingDownLeft,
     /// <summary>Gripper: flying left, its jet flame medium.</summary>
     GrappleRipperFlyingLeftFlameMedium,
     /// <summary>Gripper: flying left, its jet flame short.</summary>
@@ -788,18 +970,6 @@ public enum EnemyFrameId
     SpinyCrawlerOnFloorSpinesTurned36,
     /// <summary>A spiny crawler (a Zoomer, Zeela, Sova or orange Zoomer): crawling with its top up, its spines turned 48 degrees.</summary>
     SpinyCrawlerOnFloorSpinesTurned48,
-    /// <summary>Sbug: facing right, wings up.</summary>
-    SbugFacingRightWingsUp,
-    /// <summary>Sbug: facing right, wings level.</summary>
-    SbugFacingRightWingsLevel,
-    /// <summary>Sbug: facing right, wings down.</summary>
-    SbugFacingRightWingsDown,
-    /// <summary>Sbug: facing up and right, wings up.</summary>
-    SbugFacingUpRightWingsUp,
-    /// <summary>Sbug: facing up and right, wings level.</summary>
-    SbugFacingUpRightWingsLevel,
-    /// <summary>Sbug: facing up and right, wings down.</summary>
-    SbugFacingUpRightWingsDown,
     /// <summary>Sbug: facing up, wings up.</summary>
     SbugFacingUpWingsUp,
     /// <summary>Sbug: facing up, wings level.</summary>
@@ -836,6 +1006,18 @@ public enum EnemyFrameId
     SbugFacingDownRightWingsLevel,
     /// <summary>Sbug: facing down and right, wings down.</summary>
     SbugFacingDownRightWingsDown,
+    /// <summary>Sbug: facing right, wings up.</summary>
+    SbugFacingRightWingsUp,
+    /// <summary>Sbug: facing right, wings level.</summary>
+    SbugFacingRightWingsLevel,
+    /// <summary>Sbug: facing right, wings down.</summary>
+    SbugFacingRightWingsDown,
+    /// <summary>Sbug: facing up and right, wings up.</summary>
+    SbugFacingUpRightWingsUp,
+    /// <summary>Sbug: facing up and right, wings level.</summary>
+    SbugFacingUpRightWingsLevel,
+    /// <summary>Sbug: facing up and right, wings down.</summary>
+    SbugFacingUpRightWingsDown,
     /// <summary>Fune: facing left, mouth closed.</summary>
     FuneFacingLeftMouthClosed,
     /// <summary>Fune: facing left, mouth opening.</summary>

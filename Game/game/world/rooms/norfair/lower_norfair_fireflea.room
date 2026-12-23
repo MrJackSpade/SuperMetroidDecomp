@@ -21,6 +21,21 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/lower_norfair_fireflea_in_unheated_norfair.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToLowerNorfairEscapePowerBombs"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToLowerNorfairSpringBallMaze"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [288, 864],
+   "doorway_of": "ToRedKihunterShaft"
+  },
   "HiddenStatueMouth": {
    "kind": "hidden_area",
    "hides": [[512, 800, 256, 224]],
@@ -28,32 +43,6 @@
    "cover": "backdrops/{graphics}/level_lower_norfair_fireflea.png",
    "cover_part": [240, 80, 16, 16],
    "remembered_as": "lower_norfair_fireflea_hidden_statue_mouth"
-  },
-  "ToLowerNorfairEscapePowerBombs": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/lower_norfair_escape_power_bombs.room",
-   "leads_to_exit": "ToLowerNorfairFireflea",
-   "arrival_offset": [-24, 40]
-  },
-  "ToLowerNorfairSpringBallMaze": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/lower_norfair_spring_ball_maze.room",
-   "leads_to_exit": "ToLowerNorfairFireflea",
-   "arrival_offset": [40, 40]
-  },
-  "ToRedKihunterShaft": {
-   "kind": "door",
-   "at": [256, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/red_kihunter_shaft.room",
-   "leads_to_exit": "ToLowerNorfairFireflea",
-   "arrival_offset": [40, 40]
   },
   "Fune": {
    "definition": "enemies/fune.json",
@@ -148,20 +137,42 @@
    "at": [680, 1304],
    "remembered_as": "lower_norfair_fireflea_exposed_energy_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToLowerNorfairSpringBallMaze"
+  "DoorToLowerNorfairSpringBallMaze": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToLowerNorfairSpringBallMaze",
+   "leads_to_room": "rooms/norfair/lower_norfair_spring_ball_maze.room",
+   "leads_to_exit": "ToLowerNorfairFireflea",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToLowerNorfairEscapePowerBombs"
+  "DoorToLowerNorfairEscapePowerBombs": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToLowerNorfairEscapePowerBombs",
+   "leads_to_room": "rooms/norfair/lower_norfair_escape_power_bombs.room",
+   "leads_to_exit": "ToLowerNorfairFireflea",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [272, 864],
-   "closes_behind_entry": "ToRedKihunterShaft"
+  "DoorToRedKihunterShaft": {
+   "kind": "standard_door",
+   "at": [256, 864],
+   "way_out": "ToRedKihunterShaft",
+   "leads_to_room": "rooms/norfair/red_kihunter_shaft.room",
+   "leads_to_exit": "ToLowerNorfairFireflea",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",

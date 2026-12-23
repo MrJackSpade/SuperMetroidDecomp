@@ -24,20 +24,36 @@ internal sealed class MusicQueue
         SetLoaded,
     }
 
+    /// <summary>What is asked of the queue.</summary>
     private enum Kind
     {
+        /// <summary>A piece is to be played.</summary>
         Play,
+
+        /// <summary>The music is to be stopped.</summary>
         Stop,
+
+        /// <summary>A set of music is to be loaded.</summary>
         LoadSet,
     }
 
+    /// <summary>One thing asked of the queue.</summary>
+    /// <param name="Kind">What is asked.</param>
+    /// <param name="Name">The name of the piece or the set; empty for a stop.</param>
+    /// <param name="Wait">How many turns it waits once it is at the front.</param>
     private readonly record struct Asked(Kind Kind, string Name, int Wait);
 
+    /// <summary>What is waiting, the next to be carried out first.</summary>
     private readonly Queue<Asked> _waiting = new();
+
+    /// <summary>Whether what is at the front has begun its wait.</summary>
     private bool _fetched;
+
+    /// <summary>How many more turns it waits, counted only once it has begun.</summary>
     private int _wait;
 
     /// <summary>A queue with <paramref name="loadedSet"/> loaded, as at power-on.</summary>
+    /// <param name="loadedSet">The set's name.</param>
     public MusicQueue(string loadedSet) => LoadedSet = loadedSet;
 
     /// <summary>The music playing, by name; empty for silence.</summary>
@@ -58,6 +74,7 @@ internal sealed class MusicQueue
     public void AskMusic(string music, int wait) => Ask(music.Length == 0 ? Kind.Stop : Kind.Play, music, wait);
 
     /// <summary>Asks for the set <paramref name="set"/> to be loaded, behind what waits, with the shortest wait.</summary>
+    /// <param name="set">The set's name.</param>
     public void AskSet(string set) => Ask(Kind.LoadSet, set, 0);
 
     /// <summary>Forgets everything waiting.</summary>
@@ -71,6 +88,8 @@ internal sealed class MusicQueue
     /// Puts the queue as it stands with nothing waiting: <paramref name="loadedSet"/> loaded and <paramref name="playing"/>
     /// playing, which is nothing at power-on.
     /// </summary>
+    /// <param name="loadedSet">The name of the set to stand as loaded.</param>
+    /// <param name="playing">The name of the piece to stand as playing; empty for silence.</param>
     public void Reset(string loadedSet, string playing = "")
     {
         Clear();
@@ -112,6 +131,10 @@ internal sealed class MusicQueue
         return did;
     }
 
+    /// <summary>Puts one thing behind what waits.</summary>
+    /// <param name="kind">What is asked.</param>
+    /// <param name="name">The name of the piece or the set; empty for a stop.</param>
+    /// <param name="wait">How many turns it waits once at the front; none for the shortest, which it may not otherwise be below.</param>
     private void Ask(Kind kind, string name, int wait)
     {
         if (wait == 0)

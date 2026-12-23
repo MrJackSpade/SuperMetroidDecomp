@@ -52,9 +52,16 @@ public partial class CeresShaft : RoomSequence
         9, 10, 11, 12, 13, 15, 17, 19, 21, 23, 25, 27, 61,
     ];
 
+    /// <summary>How many more updates the tilt shown is held before the next is turned to.</summary>
     private int _hold;
+
+    /// <summary>The tilt turned to next, in 256ths of a radian: below nothing the anticlockwise way.</summary>
     private int _tilt;
+
+    /// <summary>Whether it swings back, its tilt falling a step at a time, and not forward.</summary>
     private bool _backward;
+
+    /// <summary>Whether the elevator has taken Samus, which it does once.</summary>
     private bool _taken;
 
     /// <summary>
@@ -63,6 +70,7 @@ public partial class CeresShaft : RoomSequence
     /// shaft turns only once the station is coming apart, so the hall's first pieces of all count from the step left
     /// as she arrived.
     /// </summary>
+    /// <param name="session">The game, whose count the hall's pieces go by.</param>
     internal static void LeaveLevelStep(Engine.Core.GameSession session) => session.Service<CeresDebrisCount>().LeftByShaft(FullTilt, swingingBack: false);
 
     /// <inheritdoc/>
@@ -138,6 +146,7 @@ public partial class CeresShaft : RoomSequence
     }
 
     /// <summary>Whether Samus is standing still on the elevator.</summary>
+    /// <param name="samus">Samus, by where her middle is in the room and whether she moves up or down.</param>
     private static bool IsOnElevator(Player samus)
     {
         int x = samus.Position.X.Whole, y = samus.Position.Y.Whole;

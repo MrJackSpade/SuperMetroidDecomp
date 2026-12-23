@@ -18,10 +18,13 @@ public static partial class SamusSuitColorExtractor
         Palette(bus, SamusSuit.Gravity));
 
     /// <summary>One suit's palette.</summary>
+    /// <param name="bus">The cartridge, whose bank $9B holds the sixteen colour words.</param>
+    /// <param name="suit">The suit whose palette is read.</param>
     private static RgbColor[] Palette(ISnesAddressSpace bus, SamusSuit suit) =>
         CartridgeColours.RowAsShown(bus, Address(suit), SamusSuitColorFormat.ColorsPerSuit);
 
     /// <summary>Where the cartridge holds <paramref name="suit"/>'s ordinary palette: its colour zero's word.</summary>
+    /// <param name="suit">Power at $9B:9400, Varia at $9B:9520 or Gravity at $9B:9800.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="suit"/> is no suit Samus wears.</exception>
     internal static int Address(SamusSuit suit) => suit switch
     {

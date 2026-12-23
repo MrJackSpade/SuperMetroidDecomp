@@ -111,6 +111,11 @@ internal sealed partial record SamusShadeSources(GameplayStartingColours Startin
             shades.Add(Suit(SamusShades.FullBodyCycle(palette), Colours(colour => FullBodyCycles.Resolve(palette, colour)),
                 SamusFullBodyCycleColorExtractor.Address(palette)));
         }
+        foreach (SamusSuit suit in SuitShadeOrder)
+        {
+            for (int step = 0; step < SamusShadeDefinitions.FullBodyCycles.SpeedBoosterPastEndShades; step++)
+                shades.Add(SpeedBoosterPastEnd(suit, step));
+        }
         foreach (SamusHurtColorVariant variant in HurtShadeOrder)
             shades.Add(Suit(SamusShades.Hurt(variant), Colours(colour => Hurt.Resolve(variant, colour)), SamusHurtColorExtractor.Address(variant)));
         foreach (PictureShade shade in SamusShades.XrayWideningVisor)
@@ -178,29 +183,68 @@ internal sealed partial record SamusShadeSources(GameplayStartingColours Startin
         return shades;
     }
 
+    /// <summary>
+    /// The colours the Speed Booster's glow reads <paramref name="step"/> places past the end of its table in
+    /// <paramref name="suit"/>: the word there, past the table's four, names where in bank $9B its colours lie, as the
+    /// cartridge reads it ($91:DA89). In the Power and Varia Suits that is the next suit's table, so the colours are a
+    /// Speed Booster palette of the next suit; after the Gravity Suit's come the words of the code that follows. A place
+    /// no part of the cartridge answers reads as the bus's last value.
+    /// </summary>
+    /// <param name="suit">The suit whose table, named at $91:DAA9, is read past.</param>
+    /// <param name="step">Words past the table's four, from 0 for the one just after them.</param>
+    /// <exception cref="InvalidDataException">The word names a place in the bank's low window that is not the open bus.</exception>
+    private SamusShadeReading SpeedBoosterPastEnd(SamusSuit suit, int step)
+    {
+        PictureShade shade = SamusShades.SpeedBoosterPastEnd(suit, step);
+        SnesAddress tables = SamusSourceDefinitions.SpeedBoosterPaletteTables;
+        int place = SamusSuitListLayout.Order.IndexOf(suit);
+        ushort table = RomDataReader.ReadWordFixedBank(Cartridge, tables.AddWithinBank(place * sizeof(ushort)));
+        ushort palette = RomDataReader.ReadWordFixedBank(Cartridge,
+            new SnesAddress(tables.Bank, table).AddWithinBank((SamusShadeDefinitions.FullBodyCycles.FamilyShades + step) * sizeof(ushort)));
+        var address = new SnesAddress(SamusSourceDefinitions.PaletteBank.Bank, palette);
+        if (address.IsUpperLoRomWindow)
+            return Suit(shade, CartridgeColours.RowAsShown(Cartridge, (int)address, SamusColourSets.ColoursPerSet), (int)address);
+        if (palette is < SamusSourceDefinitions.OpenBusFirst or > SamusSourceDefinitions.OpenBusLast)
+            throw new InvalidDataException($"The Speed Booster's glow reads past its table in {suit} from ${(int)address:X6}, which is no palette and not the open bus.");
+        return Unplaced(Suit(shade, Colours(_ => RgbColor.FromWordIgnoringTopBit(SamusSourceDefinitions.OpenBusColourWord))));
+    }
+
     /// <summary>Where the cartridge's starting colours hold colour <paramref name="first"/> of gameplay's 256, and those after it.</summary>
+    /// <param name="first">The colour's number among the 256, sprite colours from 128.</param>
     private static int StartingAddress(int first) => GameplayBasePaletteSourceDefinitions.InitialPalette + first * sizeof(ushort);
 
     /// <summary>Where the opening's colours hold its sprite colour <paramref name="ink"/>, and those after it.</summary>
+    /// <param name="ink">The colour's number among the 128 sprite colours, which follow the backgrounds' 128.</param>
     private static int IntroSpriteAddress(int ink) =>
         IntroCinematicSourceDefinitions.Palette + (CgramPalettes.ColorCount / 2 + ink) * sizeof(ushort);
 
     /// <summary>A shade none of whose colours is read as it is from one of Samus's palettes.</summary>
+    /// <param name="shade">The shade, which is given no address for any of its inks.</param>
     private static SamusShadeReading Unplaced(SheetShade shade) => new(shade, ImmutableSortedDictionary<int, int>.Empty);
 
     /// <summary>A shade whose colours are read from the places <paramref name="addresses"/> gives by ink.</summary>
+    /// <param name="shade">The shade and the colour it gives each ink.</param>
+    /// <param name="addresses">The full address of each ink's colour word; several inks may share one.</param>
     private static SamusShadeReading Placed(SheetShade shade, IReadOnlyDictionary<int, int> addresses) =>
         new(shade, ImmutableSortedDictionary.CreateRange(addresses));
 
     /// <summary>A shade whose colours from ink <paramref name="first"/> on are read in order from <paramref name="address"/> on.</summary>
+    /// <param name="shade">The shade, each of whose inks is given its address.</param>
+    /// <param name="first">The ink whose colour word lies at the address itself.</param>
+    /// <param name="address">The full address of that word; each later ink's lies two bytes on.</param>
     private static SamusShadeReading Run(SheetShade shade, int first, int address) =>
         Placed(shade, shade.Inks.ToDictionary(ink => ink, ink => address + (ink - first) * sizeof(ushort)));
 
     /// <summary>The shade recolouring her suit's colours with <paramref name="colours"/>, read in order from <paramref name="address"/>.</summary>
+    /// <param name="shade">The name her draws ask for the shade by.</param>
+    /// <param name="colours">Her suit's sixteen colours under it.</param>
+    /// <param name="address">The full address of colour zero's word in the palette they were read from.</param>
     private static SamusShadeReading Suit(PictureShade shade, ReadOnlySpan<RgbColor> colours, int address) =>
         Run(Suit(shade, colours), SamusSheetInks.Suit, address);
 
     /// <summary>The shade recolouring her suit's colours with <paramref name="colours"/>.</summary>
+    /// <param name="shade">The name her draws ask for the shade by.</param>
+    /// <param name="colours">Her suit's colours under it; any number but sixteen throws.</param>
     private static SheetShade Suit(PictureShade shade, ReadOnlySpan<RgbColor> colours)
     {
         Ensure.LengthEqual(colours, SamusColourSets.ColoursPerSet);
@@ -208,6 +252,8 @@ internal sealed partial record SamusShadeSources(GameplayStartingColours Startin
     }
 
     /// <summary>The shade recolouring her beams' colours with <paramref name="colours"/>.</summary>
+    /// <param name="shade">The name her draws ask for the shade by.</param>
+    /// <param name="colours">Her beams' colours under it; any number but sixteen throws.</param>
     private static SheetShade Beams(PictureShade shade, ReadOnlySpan<RgbColor> colours)
     {
         Ensure.LengthEqual(colours, SamusColourSets.ColoursPerSet);
@@ -215,6 +261,7 @@ internal sealed partial record SamusShadeSources(GameplayStartingColours Startin
     }
 
     /// <summary>One colouring's sixteen colours, each from <paramref name="colour"/>.</summary>
+    /// <param name="colour">Looks up the colour at a place of the palette, asked for 0 through 15 in turn.</param>
     private static RgbColor[] Colours(Func<int, RgbColor> colour) =>
         [.. Enumerable.Range(0, SamusColourSets.ColoursPerSet).Select(colour)];
 }

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace SuperMetroid.ReplayTraceCompactor;
 
 /// <summary>
-/// Compacts a movie's full native capture into the committed replay trace (<c>csharp/test-fixtures/replay-traces</c>)
+/// Compacts a movie's full native capture into the committed replay trace (<c>Tests/TestFixtures/replay-traces</c>)
 /// the Godot movie tests read, in the layout <c>layouts.json</c> keeps that movie in; and checks the committed traces
 /// against <c>layouts.json</c>.
 /// </summary>
@@ -21,10 +21,12 @@ internal static partial class Program
         "Usage: ReplayTraceCompactor --compact SOURCE_DIR DEST_DIR | ReplayTraceCompactor --check-layouts TRACES_DIR";
 
     /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="errorMode">Bits for the failures Windows is to say nothing of: 1 critical errors, 2 crashes, 0x8000 files not found.</param>
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
     /// <summary>Runs one command behind the no-dialog process boundary and returns a failing exit code on error.</summary>
+    /// <param name="args">The command and its folders, as <see cref="Usage"/> gives them; anything else ends with 2.</param>
     private static int Main(string[] args)
     {
         if (OperatingSystem.IsWindows())

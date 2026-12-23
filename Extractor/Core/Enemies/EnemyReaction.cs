@@ -11,6 +11,8 @@ namespace SuperMetroid.Core.Enemies;
 public sealed partial class EnemyReaction
 {
     /// <summary>Creates the reaction named <paramref name="name"/>, ordinary or a dud as <paramref name="kind"/> says.</summary>
+    /// <param name="name">What diagnostics call it; it does not tell two reactions apart.</param>
+    /// <param name="kind">Ordinary, a dud, or answered in the reaction's own way.</param>
     private EnemyReaction(string name, EnemyReactionKind kind = EnemyReactionKind.Own)
     {
         Name = name;

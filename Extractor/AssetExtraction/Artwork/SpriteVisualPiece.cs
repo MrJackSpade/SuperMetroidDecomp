@@ -34,6 +34,7 @@ public sealed partial record SpriteVisualPiece
     /// The piece this document part describes on a sheet <paramref name="tileColumns"/> characters wide, in the palette row
     /// it names.
     /// </summary>
+    /// <param name="tileColumns">Characters across the sheet, which its row and column are turned into a number by.</param>
     /// <exception cref="InvalidDataException">The size is not eight or sixteen, or a field is outside its range.</exception>
     public SpritePart ToSpritePart(int tileColumns)
     {

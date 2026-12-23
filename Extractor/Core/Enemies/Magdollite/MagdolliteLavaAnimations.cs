@@ -39,8 +39,10 @@ internal static partial class MagdolliteLavaAnimations
     };
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The thrown gob; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyProjectileFrameId, MagdolliteLavaCue>.Unpaused Hold(EnemyProjectileFrameId frame) => new AnimationBeat<EnemyProjectileFrameId, MagdolliteLavaCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What a shot gob does as the beat passes: drop its pickup, then go.</param>
     private static AnimationBeat<EnemyProjectileFrameId, MagdolliteLavaCue>.Unpaused Cue(MagdolliteLavaCue cue) => new AnimationBeat<EnemyProjectileFrameId, MagdolliteLavaCue>.Event(cue);
 }

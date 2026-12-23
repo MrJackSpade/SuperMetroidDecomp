@@ -7,10 +7,12 @@ namespace SuperMetroid.Core.Rooms.RoomObjects;
 internal static partial class BlockReactionChanges
 {
     /// <summary>The crumble reveal a normal bomb sets off for a crumble block, by the crumble's size.</summary>
+    /// <param name="reaction">The special block's reaction, or null when it has none.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="reaction"/> is not a crumble block.</exception>
     internal static LastingBlockReactionChange CrumbleReveal(SpecialBlockReaction? reaction) => From(BlockReactionChangeDefinitions.CrumbleReveal, reaction);
 
     /// <summary>How <paramref name="crumble"/> breaks up once Samus lands on it.</summary>
+    /// <param name="crumble">Its size and whether it grows back.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="crumble"/> names no crumble block.</exception>
     internal static BlockReactionChange ContactCrumble(ContactCrumbleBlock crumble) => crumble switch
     {
@@ -26,14 +28,20 @@ internal static partial class BlockReactionChanges
     };
 
     /// <summary>The respawning shot block a respawning break sets off, by its size.</summary>
+    /// <param name="reaction">The shot block's reaction, or null when it has none.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="reaction"/> is not a respawning break.</exception>
     internal static BlockReactionChange RespawningShot(ShootableReaction? reaction) => From(BlockReactionChangeDefinitions.RespawningShot, reaction);
 
     /// <summary>The permanent shot block a permanent break sets off, by its size.</summary>
+    /// <param name="reaction">The shot block's reaction, or null when it has none.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="reaction"/> is not a permanent break.</exception>
     internal static LastingBlockReactionChange PermanentShot(ShootableReaction? reaction) => From(BlockReactionChangeDefinitions.PermanentShot, reaction);
 
     /// <summary>The change <paramref name="changes"/> gives <paramref name="reaction"/>.</summary>
+    /// <param name="changes">The changes of one kind of break, by the reaction that sets each off.</param>
+    /// <param name="reaction">The block's reaction, or null when it has none.</param>
+    /// <typeparam name="TReaction">The reactions of the block's kind.</typeparam>
+    /// <typeparam name="TChange">A change that restores the terrain, or one that lasts.</typeparam>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="reaction"/> is none, or not among the selection.</exception>
     internal static TChange From<TReaction, TChange>(IReadOnlyDictionary<TReaction, TChange> changes, TReaction? reaction)
         where TReaction : struct, Enum

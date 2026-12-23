@@ -16,38 +16,57 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/brinstar/green_hill_zone_in_green_blue_brinstar.json"
+   "layout_file": "rooms/brinstar/green_hill_zone_in_green_blue_brinstar.json",
+   "lit_through": ["tiles/clear.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToMorphBall"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [2016, 864],
+   "doorway_of": "ToNoobBridge"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToBigPink"
+  },
+  "PipeOpeningFacingLeft": {
+   "definition": "objects/pipe_opening_facing_left.json",
+   "at": [352, 304]
+  },
+  "PipeOpeningFacingLeft2": {
+   "definition": "objects/pipe_opening_facing_left.json",
+   "at": [752, 400]
+  },
+  "PipeOpeningFacingLeft3": {
+   "definition": "objects/pipe_opening_facing_left.json",
+   "at": [880, 560]
+  },
+  "PipeOpeningFacingLeft4": {
+   "definition": "objects/pipe_opening_facing_left.json",
+   "at": [1360, 752]
+  },
+  "PipeOpeningFacingRight": {
+   "definition": "objects/pipe_opening_facing_right.json",
+   "at": [576, 464]
+  },
+  "PipeOpeningFacingRight2": {
+   "definition": "objects/pipe_opening_facing_right.json",
+   "at": [960, 368]
+  },
+  "PipeOpeningFacingRight3": {
+   "definition": "objects/pipe_opening_facing_right.json",
+   "at": [1296, 816]
   },
   "HiddenBehindPipe": {
    "kind": "hidden_area",
    "hides": [[864, 320, 160, 112]],
    "reveals": [[752, 368, 112, 32], [864, 320, 160, 112]],
    "remembered_as": "green_hill_zone_hidden_behind_pipe"
-  },
-  "ToBigPink": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink.room",
-   "leads_to_exit": "ToGreenHillZone",
-   "arrival_offset": [40, 40]
-  },
-  "ToMorphBall": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/morph_ball.room",
-   "leads_to_exit": "ToGreenHillZone",
-   "arrival_offset": [-24, 40]
-  },
-  "ToNoobBridge": {
-   "kind": "door",
-   "at": [2032, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/noob_bridge.room",
-   "leads_to_exit": "ToGreenHillZone",
-   "arrival_offset": [-24, 40]
   },
   "Sidehopper": {
    "definition": "enemies/sidehopper.json",
@@ -102,34 +121,50 @@
    "definition": "objects/gate.json",
    "at": [1600, 880]
   },
-  "GateSwitch": {
-   "definition": "objects/gate_switch_blue_left.json",
-   "at": [1600, 880],
-   "comes_back": "at_once",
-   "tells_when_opened": ["Gate"],
-   "tells_what": "toggle"
-  },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_left.json",
-   "at": [480, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToMorphBall",
-   "remembered_as": "green_hill_zone_yellow_door_facing_left"
+  "DoorToMorphBall": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToMorphBall",
+   "leads_to_room": "rooms/brinstar/morph_ball.room",
+   "leads_to_exit": "ToGreenHillZone",
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "remembered_as": "green_hill_zone_yellow_door_facing_left"
+    }
+   }
   },
   "MissileTank": {
    "definition": "items/missile_tank.json",
    "at": [984, 392],
    "remembered_as": "green_hill_zone_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToBigPink"
+  "DoorToBigPink": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToBigPink",
+   "leads_to_room": "rooms/brinstar/big_pink.room",
+   "leads_to_exit": "ToGreenHillZone",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [2016, 864],
-   "closes_behind_entry": "ToNoobBridge"
+  "DoorToNoobBridge": {
+   "kind": "standard_door",
+   "at": [2032, 864],
+   "facing": "left",
+   "way_out": "ToNoobBridge",
+   "leads_to_room": "rooms/brinstar/noob_bridge.room",
+   "leads_to_exit": "ToGreenHillZone",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen2x0": {
    "kind": "camera_zone",

@@ -29,6 +29,9 @@ public sealed partial class EngineAssetWriter
     /// The colours a shade of Kraid's shows changed on the pictures of the places given, each with the sheets its
     /// pictures were cut from, as one change.
     /// </summary>
+    /// <param name="shade">The shade, or several with a plus sign between them.</param>
+    /// <param name="family">The family of the sheets.</param>
+    /// <param name="places">Each place's path in the tree, with its sheets' names.</param>
     /// <exception cref="InvalidDataException">The change holds in one region of the pictures only, and the pictures cut from the sheets have no map of regions.</exception>
     private ColourChangeData KraidShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places)
     {
@@ -46,6 +49,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The extracted frame, and the kinds of block it makes, of something the old Kraid draws into its room.</summary>
+    /// <param name="draw">One of his room's own draws, or a stage of one of its blocks crumbling.</param>
     private static (string Frame, RoomBlockShape Shape) KraidDrawn(RoomObjectDraw draw) => draw switch
     {
         RoomObjectFrameDraw<KraidRoomDraw> framed => (RoomObjectKraidFrames.VisualId(framed.Frame), KraidRoomObjectDraws.Family.Shape(framed.Frame)),
@@ -77,6 +81,9 @@ public sealed partial class EngineAssetWriter
     /// and the first nine go with the nine rocks, the rest with the first rocks again. A room where Kraid has been beaten
     /// takes them away with its own ceiling (<see cref="KraidCeilingFillClearPatch"/>).
     /// </summary>
+    /// <param name="states">Every state of the rooms he is in, whose layouts are given the patches.</param>
+    /// <param name="ceilingRocks">The nine rocks' data, each given the filled pieces that break with it.</param>
+    /// <param name="directory">The family of the pictures the pieces crumble through.</param>
     private void FillKraidCeiling(List<(RoomDefinition Room, RoomStateSettings State)> states, List<KraidRockData> ceilingRocks, string directory)
     {
         List<Position16<RoomBlocks>> gap = [.. Enumerable.Range(KraidCeilingGapLeft, KraidCeilingGapRight - KraidCeilingGapLeft + 1)
@@ -491,9 +498,13 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A step's cues with one more put ahead of them.</summary>
+    /// <param name="cue">The cue the game is told first.</param>
+    /// <param name="cues">The step's own, left as they are, or null for none.</param>
     private static List<string> Prepended(string cue, List<string>? cues) => [cue, .. cues ?? []];
 
     /// <summary>The picture of a pose of Kraid's arm, which no step of its timelines moves about.</summary>
+    /// <param name="kraid">Kraid's file, whose pictures the arm is among.</param>
+    /// <param name="pose">The pose; one drawn away from the arm's place throws.</param>
     private static string ArmPicture(EngineEnemy<KraidValues> kraid, KraidPartPose pose) => pose.Placement == Offset16<RoomPixels>.Zero
         ? kraid.Picture(pose.Picture)
         : throw new InvalidDataException("A pose of Kraid's arm is drawn away from its place, which its timelines do not say.");
@@ -502,6 +513,8 @@ public sealed partial class EngineAssetWriter
     /// The ledges of Kraid's body: the left edge it has, from its place, from each height down to the next, found by
     /// asking the old game's outline at every height as far above and below its place as it is tall. Top first.
     /// </summary>
+    /// <param name="reach">How many pixels above and below his place are asked about.</param>
+    /// <returns>Each ledge's first row, the row past its last and its left edge, in pixels from his place.</returns>
     private static List<(int Top, int Bottom, int Left)> KraidBodyLedges(int reach)
     {
         var ledges = new List<(int Top, int Bottom, int Left)>();
@@ -524,6 +537,8 @@ public sealed partial class EngineAssetWriter
     /// its ledges, from the row past that bottom, as the old body test reads the ledges only for a shot whose top lies
     /// below it.
     /// </summary>
+    /// <param name="mouths">Each way his mouth is open, by the pose's name, with the head's frame that shows it.</param>
+    /// <param name="radius">Half his width and height, which say where his right side is and how far down his ledges go.</param>
     private static Dictionary<string, ColliderPoseData> KraidHeadPoses((string Name, KraidHeadFrame Frame)[] mouths, Extent16<RoomPixels> radius)
     {
         List<(int Top, int Bottom, int Left)> ledges = KraidBodyLedges(radius.Y);
@@ -618,6 +633,10 @@ public sealed partial class EngineAssetWriter
     /// A collider's rectangle from its edges. One the old game gives no width or no height is a line a shot or Samus
     /// still crosses: it is a pixel across.
     /// </summary>
+    /// <param name="left">Its left edge, in pixels from Kraid's place.</param>
+    /// <param name="top">Its top edge, in pixels from Kraid's place.</param>
+    /// <param name="right">Its right edge, no further left than its left.</param>
+    /// <param name="bottom">Its bottom edge, no higher than its top.</param>
     private static Box Rect(int left, int top, int right, int bottom) => new()
     {
         Left = left, Top = top, Width = Math.Max(1, right - left), Height = Math.Max(1, bottom - top),
@@ -630,12 +649,17 @@ public sealed partial class EngineAssetWriter
     /// a pixel more at the left and at the top, and at the bottom too, where the old passes meet a shot on the
     /// shape's own bottom row. Its right side is where it is given.
     /// </summary>
+    /// <param name="left">The old shape's left edge, in pixels from Kraid's place.</param>
+    /// <param name="top">The old shape's top row.</param>
+    /// <param name="right">Where the hurtbox ends at the right, the old shape having no right edge.</param>
+    /// <param name="bottom">The old shape's bottom row, itself within the shape.</param>
     private static Box MouthPassRect(int left, int top, int right, int bottom) => new()
     {
         Left = left - 1, Top = top - 1, Width = right - (left - 1), Height = bottom + 1 - (top - 1),
     };
 
     /// <summary>The colours of Kraid's eyes, one for each eye, each written as six hexadecimal digits.</summary>
+    /// <param name="colours">The eyes' colours in order.</param>
     private static List<string> KraidEyes(ReadOnlySpan<SuperMetroid.Core.Assets.RgbColor> colours)
     {
         var written = new List<string>();

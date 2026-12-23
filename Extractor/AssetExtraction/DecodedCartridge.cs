@@ -36,32 +36,45 @@ internal sealed partial class DecodedCartridge
     /// <summary>The scrolling-sky pages.</summary>
     private readonly Lazy<Rooms.RoomSkyTilemaps> _roomSkies;
 
+    /// <summary>The opening cinematic's characters, layouts, Mode 7 maps, sprite compositions and colours.</summary>
     private readonly Lazy<Frontend.Intro.Artwork.DecodedIntroCinematicArtwork> _intro;
 
+    /// <summary>The ending's maps and sprite compositions, with the object characters they draw.</summary>
     private readonly Lazy<Frontend.Ending.Artwork.DecodedEndingObjectArtwork> _endingObjects;
 
+    /// <summary>The maps and characters of the ending's turning (Mode 7) floors, and the reward icon's.</summary>
     private readonly Lazy<Frontend.Ending.EndingFloorCharacters> _endingFloors;
 
+    /// <summary>The map and menu presentation.</summary>
     private readonly Lazy<Frontend.Map.DecodedAreaMapPresentation> _maps;
 
+    /// <summary>The projectile presentation: beams, trails, the grapple beam, and their colours and compositions.</summary>
     private readonly Lazy<Samus.DecodedProjectileArtwork> _projectiles;
 
+    /// <summary>Samus's body, with everything linked to it.</summary>
     private readonly Lazy<Samus.SamusBodyDecode> _samusBody;
 
+    /// <summary>What each retail level's blocks initially show.</summary>
     private readonly Lazy<SuperMetroid.Core.Rooms.RoomLevelArtworks> _roomLayouts;
 
+    /// <summary>Each retail level's typed terrain and where its rooms' door blocks lead.</summary>
     private readonly Lazy<SuperMetroid.Core.Rooms.LevelData.RoomLevelStreams> _roomTerrain;
 
+    /// <summary>The documents of the room objects' pictured frames, which <see cref="_roomObjectPictures"/> is decoded with.</summary>
     private readonly Lazy<Rooms.RoomObjectFramePictures> _roomObjectFrames;
 
+    /// <summary>The room objects' pictured frames, and so the blocks they write.</summary>
     private readonly Lazy<Rooms.RoomObjectVisualCatalogSet> _roomObjectPictures;
 
 
+    /// <summary>What the X-ray Scope reveals, and the special rooms' overlays.</summary>
     private readonly Lazy<SuperMetroid.Core.Samus.Abilities.Artwork.XrayRevealBlocks> _xrayReveals;
 
+    /// <summary>Every block each tileset's rooms show, gathered from the other parts rather than read from the cartridge.</summary>
     private readonly Lazy<Rooms.RoomBlockInventory> _roomBlockInventory;
 
     /// <summary>Decodes the parts of <paramref name="cartridge"/>, each as it is first asked for.</summary>
+    /// <param name="cartridge">The cartridge's address space, kept for as long as parts may still be asked for.</param>
     internal DecodedCartridge(CartridgeAddressSpace cartridge)
     {
         Cartridge = Ensure.NotNull(cartridge);
@@ -114,10 +127,15 @@ internal sealed partial class DecodedCartridge
     /// <summary>The scrolling-sky pages, which the sky's pictures are composed from.</summary>
     internal Rooms.RoomSkyTilemaps RoomSkies => _roomSkies.Value;
 
+    /// <summary>
+    /// The opening cinematic, which its own sheets are composed from; Samus's sheets are pre-coloured from its colours too.
+    /// </summary>
     internal Frontend.Intro.Artwork.DecodedIntroCinematicArtwork Intro => _intro.Value;
 
+    /// <summary>The ending's object characters, maps and sprite compositions, which its pictures and sheets are composed from.</summary>
     internal Frontend.Ending.Artwork.DecodedEndingObjectArtwork EndingObjects => _endingObjects.Value;
 
+    /// <summary>The ending's escape, planet-explosion and reward-icon artwork, which its turning floors' sheets are pictured from.</summary>
     internal Frontend.Ending.EndingFloorCharacters EndingFloors => _endingFloors.Value;
 
     /// <summary>The map and menu presentation, which the screens', menus' and HUD's sheets are composed from.</summary>

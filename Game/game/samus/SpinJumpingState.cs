@@ -21,7 +21,7 @@ namespace Game;
 /// down; the jump and the way she faces held keep the spin; up, the angle-up action, the angle-down action or down
 /// straightens her out aiming so; the way she faces keeps the spin; the other way turns it.
 /// </remarks>
-public sealed class SpinJumpingState : PlayerState, ISamusLook
+public sealed class SpinJumpingState : PlayerState, IPlayerLook
 {
     /// <inheritdoc/>
     public override bool MayLandStill(Player owner) => true;
@@ -63,6 +63,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         Adrift,
     }
 
+    /// <summary>How the spin begins, which its entering goes by.</summary>
     private readonly Start _start;
 
     /// <summary>Whether the spin has settled enough to look for a wall to jump from: see <see cref="Unasked"/>.</summary>
@@ -81,6 +82,11 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     private int _picture;
 
     /// <summary>The updates left of that picture; nothing while the spin's pictures are not counted.</summary>
+    /// <remarks>
+    /// Counted here and not by a <see cref="PictureCount"/>, which ends after its last picture and does not say which it
+    /// is at: a turn's pictures come round again for as long as she spins, play reads which one is shown
+    /// (<see cref="CountedPicture"/>), and the picture the spin starts on is no part of the turn.
+    /// </remarks>
     private int _pictureLeft;
 
     /// <summary>
@@ -95,6 +101,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>A spin that begins as <paramref name="start"/> says.</summary>
+    /// <param name="start">What she comes into the spin out of.</param>
     public SpinJumpingState(Start start) => _start = start;
 
     /// <summary>The kind of spin she is in, by its look: the screw attack's, the space jump's or the plain one.</summary>
@@ -124,6 +131,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// The spin's smaller body, about her middle. A spin a moonwalk's turn runs out into is hers with that body at
     /// once, as the cartridge sets the spin pose's size as the turn's end takes it up.
     /// </summary>
+    /// <param name="owner">Samus, whose spinning form is asked for.</param>
     public override FormAsked? EntersIn(Player owner) =>
         new FormAsked(owner.FormOr(Samus.Spinning), AroundMiddle: true, AtOnce: _start == Start.Adrift);
 
@@ -131,6 +139,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// The spin she takes up now: the plain one wholly under a liquid that hinders her, else the screw attack's, else
     /// the space jump's, by what is switched on.
     /// </summary>
+    /// <param name="owner">Samus, by what is switched on and whether her head is under a liquid.</param>
+    /// <returns>"screw_attacking", "space_jumping" or "spin_jumping".</returns>
     internal static string LookFor(Player owner)
     {
         bool swamped = owner.IsWhollyInLiquid;
@@ -187,6 +197,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// other she spins on as she was, as the cartridge leaves a spin that cannot grow into the pose asked for; and
     /// with no room above or below she is put in the crouch, as the cartridge puts her.
     /// </summary>
+    /// <param name="stance">How she is to aim and hold her arm in the jump.</param>
     private static PlayerState Straightened(AirStance stance) => new JumpingState(stance);
 
     /// <inheritdoc/>
@@ -195,8 +206,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         GameInput input = owner.Input;
         bool attack = input.IsHeld(GameAction.Attack), up = input.IsHeld(GameAction.Up), down = input.IsHeld(GameAction.Down);
         bool angleUp = input.IsHeld(Actions.AngleUp), angleDown = input.IsHeld(Actions.AngleDown);
-        bool forward = input.IsHeld(owner.Facing == Facing.Right ? GameAction.Right : GameAction.Left);
-        bool backward = input.IsHeld(owner.Facing == Facing.Right ? GameAction.Left : GameAction.Right);
+        bool forward = input.IsHeld(owner.ActionAhead);
+        bool backward = input.IsHeld(owner.ActionBehind);
         _turnAsked = false;
 
         // Straightened out, she is in a jump once this update is done.
@@ -238,6 +249,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>She spins on, her arm at rest.</summary>
+    /// <param name="owner">Samus, whose aim is made level.</param>
     private SpinJumpingState Spinning(Player owner)
     {
         owner.Aim = Aim.Forward;
@@ -245,6 +257,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>The spin turns once she has moved.</summary>
+    /// <param name="owner">Samus, turned about where this update's input asked it.</param>
+    /// <returns>Null: she is in the spin still.</returns>
     public override PlayerState? CarriedOn(Player owner)
     {
         if (_turnAsked)
@@ -256,6 +270,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// With nothing asked, the spin goes on as it is. A spin looks for a wall to jump from only once it has done so,
     /// or turned, or come out of a wall jump, or met a ceiling as it rose: one held steadily from the ground does not.
     /// </summary>
+    /// <param name="owner">Samus, whose aim is made level.</param>
+    /// <returns>Null: she is in the spin still.</returns>
     public override PlayerState? Unasked(Player owner)
     {
         owner.Aim = Aim.Forward;
@@ -268,6 +284,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// come round from the first of its turn again, as the cartridge's do with the change of pose ($91:F634), so a spin
     /// that was ready to jump off a wall no longer is until it finds one again.
     /// </summary>
+    /// <param name="owner">Samus, faced the other way and reversing the speed she has.</param>
     private void Turn(Player owner)
     {
         owner.TurnAround();
@@ -307,7 +324,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         // The spin keeps her own speed across only while its top speed capped it, while she reverses, or while the way
         // she faces is held; kept, it no longer needs steering.
         bool capped = owner.SteerInAir(owner.Moves(Moves));
-        bool forward = owner.Input.IsHeld(owner.Facing == Facing.Right ? GameAction.Right : GameAction.Left);
+        bool forward = owner.Input.IsHeld(owner.ActionAhead);
         if (!capped && owner.Steering != Steering.Reversing && !forward)
             owner.ComeToRest();
         else if (owner.Steering == Steering.Steered)
@@ -342,6 +359,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// (#4853): too hard on a touch screen. The way away is then held for her a while (#4854). Not while play is held
     /// to the cartridge's.
     /// </summary>
+    /// <param name="owner">Samus, once this update has moved her across.</param>
     private OffWall JumpsOffWall(Player owner)
     {
         var samus = (Samus)owner;
@@ -388,6 +406,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// the crouch, and blocked otherwise she spins on. An enemy she launches from, solid or frozen, is shaken for a while
     /// where it is shown.
     /// </summary>
+    /// <param name="owner">Samus, whose body is only tried here, not changed.</param>
+    /// <param name="from">The enemy that is the wall; null for terrain or anything else.</param>
     private static OffWall Launch(Player owner, Enemy? from)
     {
         string body = owner.FormOr(Player.Jumping);
@@ -401,6 +421,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>Whether a jump spinning toward a wall jumps off it, as the scheme commands for the touch controls' jump (#4853, #5254).</summary>
+    /// <param name="samus">Samus, by what the scheme has commanded on this update.</param>
     private static bool WallJumpsByTouch(Samus samus) => samus.WallJumpsEasily;
 
     /// <summary>
@@ -408,6 +429,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// would find, tried and not made: what a scheme commands the touch controls' wall jump by (#5254). Nothing of her is
     /// changed by it, as her own feel for the wall changes her (<see cref="FeelForWall"/>), which finds the wall she jumps off.
     /// </summary>
+    /// <param name="samus">Samus in a spin; whether she is in one is the asker's to have seen.</param>
     internal static bool SpinsTowardWall(Samus samus)
     {
         MoveResult tried = samus.Room.Mover.TryAcross(samus.Body, samus.Facing.Toward(Pixels.FromWhole(samus.Values.WallJumpReach)), samus.BodyMoves, out _);
@@ -415,6 +437,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>Shows the spin's first picture, held as long as her pictures are held as it begins.</summary>
+    /// <param name="samus">Samus, by how long her pictures are held where she is.</param>
+    /// <param name="asChangeBegins">Whether the spin begins with it, and does not come back to it from being ready for a wall.</param>
     private void BeginPictures(Samus samus, bool asChangeBegins) =>
         (_picture, _pictureLeft) = (0, samus.Values.SpinStartUpdates + samus.PictureHold(asChangeBegins));
 
@@ -422,10 +446,12 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// Shows the first picture of the spin's turn, as a spin taken up out of a wall jump or turned does: the cartridge
     /// takes a spin's pose up out of either at its second picture ($91:F634).
     /// </summary>
+    /// <param name="samus">Samus, by how long her pictures are held where she is.</param>
     private void BeginTurnPictures(Samus samus) =>
         (_picture, _pictureLeft) = (1, TurnPictures(samus)[0] + samus.PictureHold(asChangeBegins: true));
 
     /// <summary>How many updates each picture of a turn of the spin she is in is held, in order.</summary>
+    /// <param name="samus">Samus, whose values give them for each kind of spin.</param>
     private int[] TurnPictures(Samus samus) => _spin switch
     {
         "screw_attacking" => samus.Values.ScrewAttackTurnPictures,
@@ -439,6 +465,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// spin's sound. A picture whose time is up gives way to the next of its turn, and the last of a turn to the
     /// turn's first again, held as long as her pictures are held on this update.
     /// </summary>
+    /// <param name="samus">Samus, whose values name the pictures that sound under water.</param>
+    /// <param name="swamped">Whether she is wholly under a liquid that hinders her.</param>
     private void CountPicture(Samus samus, bool swamped)
     {
         if (_pictureLeft <= 0)
@@ -469,6 +497,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     private const int LaunchShakeUpdates = 64;
 
     /// <summary>The side away from the direction held, which the cartridge feels for a wall on: right when left is held, and otherwise left when right is; none with neither.</summary>
+    /// <param name="owner">Samus, by the directions she holds, whichever way she faces.</param>
     private static Facing? AwayFromHeld(Player owner) =>
         owner.Input.IsHeld(GameAction.Left) ? Facing.Right : owner.Input.IsHeld(GameAction.Right) ? Facing.Left : null;
 
@@ -480,6 +509,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// is made, as the cartridge's is: a block her body power breaks, as the screw attack does a bomb block, is broken
     /// by it and stops nothing.
     /// </summary>
+    /// <param name="owner">Samus, whose part of a pixel the trying may change.</param>
+    /// <param name="side">The side felt on.</param>
+    /// <param name="enemy">The enemy that is the wall; null for terrain, anything else, or none.</param>
     private static int? FeelForWall(Player owner, Facing side, out Enemy? enemy)
     {
         enemy = null;
@@ -502,6 +534,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// Attack's looping sound, and a plain spin's, go on from where they are, as the cartridge's setting up of a spin
     /// from a spin asks for no other ($91:F624).
     /// </summary>
+    /// <param name="owner">Samus, sent up afresh at a jump's launch speed where she jumps.</param>
     private void TrySpaceJump(Player owner)
     {
         if (!owner.Inventory.Can(Abilities.SpaceJump) || !owner.JumpPressed || owner.IsRising || owner.IsAdrift)
@@ -521,6 +554,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// jumps again in silence: the cartridge's choice of spin leaves there before it asks for any sound. The plain
     /// spin's is not asked for while a scene is showing her, as the cartridge's cinematics leave it out.
     /// </summary>
+    /// <param name="owner">Samus, by the liquid she is in and what is switched on.</param>
     private static void AskForSpinSound(Player owner)
     {
         if (owner.IsWhollyInLiquid)
@@ -532,11 +566,14 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>The sound of the spin she is in, out of a liquid.</summary>
+    /// <param name="owner">Samus, by whether the screw attack or the space jump is switched on.</param>
     private static string SpinSound(Player owner) =>
         owner.Inventory.Can(Abilities.ScrewAttack) ? Sounds.ScrewAttack
         : owner.Inventory.Can(Abilities.SpaceJump) ? Sounds.SpaceJump
         : Sounds.SpinJump;
 
     /// <summary>Left and right held together are read as the way ahead: the spin keeps its way.</summary>
+    /// <param name="owner">Samus, by the way she faces.</param>
+    /// <returns>-1 for left, 1 for right.</returns>
     public override int ReadsBothAcross(Player owner) => Forward(owner);
 }

@@ -12,6 +12,7 @@ namespace SuperMetroid.Core.Frontend.CeresCinematics;
 public static partial class CeresCinematicPictures
 {
     /// <summary>The name of the picture of the caption's letter <paramref name="index"/>.</summary>
+    /// <param name="index">The letter's place from the left, from 0, the space not counted.</param>
     public static string CaptionLetter(int index) => $"caption-{index}";
 
     /// <summary>The name of the katakana caption's picture.</summary>

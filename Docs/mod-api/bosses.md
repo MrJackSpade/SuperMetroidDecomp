@@ -93,14 +93,12 @@ The look of a row of Crocomire melting.
 
 ## CrocomirePoseData
 
-One pose of Crocomire's colliders, how its parts answer shots and touches, and its mouth.
+One pose of Crocomire's colliders, with its mouth.
 
 It has all a [ColliderPoseData](shared.md#colliderposedata) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `shots` | an object, each name with text | How each part answers a shot, by the part's name. |
-| `touches` | an object, each name with text | How each part answers a touch, by the part's name. |
 | `mouth` | text | The state of its mouth in the pose. |
 
 ## CrocomireRumbleData
@@ -113,19 +111,6 @@ One rumble of Crocomire's.
 | `extreme` | a whole number | Its extreme. |
 | `repeats` | a whole number | How many times it repeats. |
 | `speed` | a whole number | Its speed. |
-
-## CrocomireScreensData
-
-The screens of Crocomire's rooms.
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `behind_wall` | a list, each a [Point](shared.md#point) | The screens behind the wall. |
-| `arena` | a list, each a [Point](shared.md#point) | The screens of the arena. |
-| `hidden_wall` | a [Point](shared.md#point) | The screen of the hidden wall. |
-| `bridge_left` | a [Point](shared.md#point) | The screen left of the bridge. |
-| `bridge` | a [Point](shared.md#point) | The screen of the bridge. |
-| `bridge_left_shut_from_x` | a whole number | Where across the screen left of the bridge is shut from. |
 
 ## CrocomireSpikePieceData
 
@@ -213,10 +198,6 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `explosion_sound` | text | The sound of a big explosion. |
 | `crumble_sound` | text | The sound of the wall crumbling as its skeleton breaks through. |
 | `wall_break_sound` | text | The sound of the spike wall breaking apart. |
-| `bridge_wall_patch` | text | The terrain patch that walls Samus in behind the fallen bridge until its skeleton is carried off. |
-| `skeleton_wall_patch` | text | The terrain patch that walls Samus in before the hidden wall until its skeleton lies dead. |
-| `spike_wall_breaking_patch` | text | The terrain patch of the spike wall as the skeleton breaks through it: the way it came by opened, the way on still shut. |
-| `break_through_patch` | text | The terrain patch of the blocks beyond the bridge that the skeleton's breaking through clears. |
 | `poses` | an object, each name with a [CrocomirePoseData](#crocomireposedata) | The poses of its colliders, each by its name. |
 | `volley` | a [CrocomireVolleyData](#crocomirevolleydata) | Its volley of spit. |
 | `spit` | a [CrocomireSpitData](#crocomirespitdata) | Where its spit leaves it. |
@@ -225,7 +206,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `melt_looks` | an object, each name with a list, each a [CrocomireMeltLookData](#crocomiremeltlookdata) | The looks of its rows melting, by its body. |
 | `bridge_fragments` | a [CrocomireFragmentsData](#crocomirefragmentsdata) | The fragments of the bridge it breaks. |
 | `spike_pieces` | a [CrocomireSpikePiecesData](#crocomirespikepiecesdata) | The pieces of the spike wall it breaks. |
-| `screens` | a [CrocomireScreensData](#crocomirescreensdata) | The screens of its rooms. |
+| `bridge_left_shut_from_x` | a whole number | How far across its room Samus is when the screen left of the bridge is shut to the view. |
 
 ## CrocomireVolleyData
 
@@ -288,8 +269,8 @@ The turn of a cannon a draw of Draygon's choice of cannon stands for.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `cannon` | text | The cannon, by name. |
-| `x` | a whole number | How far across it aims. |
-| `y` | a whole number | How far down it aims. |
+| `x` | a whole number | How far across the room the cannon's shot appears, in pixels. |
+| `y` | a whole number | How far down the room the cannon's shot appears, in pixels. |
 
 ## DraygonCannonValues
 
@@ -824,7 +805,6 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `samus_stands_energy` | a whole number | With at least this much energy Samus can get up after the beam. |
 | `finish_off_energy` | a whole number | With less than this much energy after the beam, she is finished off rather than fired on again. |
 | `drained_grey_step_updates` | a whole number | How many updates each step of her colours takes as she is drained grey and as she comes back. |
-| `footstep_sound` | text | The sound of her footfall, by name. |
 | `hand_beam_sound` | text | The sound of the beam from her hand. |
 | `laser_sound` | text | The sound of the laser from her eye. |
 | `charge_sound` | text | The sound of her gathering her great beam. |
@@ -999,7 +979,8 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `hits_to_drive_off` | a whole number | How many hits drive it off, or kill it where play is not held to the cartridge's. |
+| `hits_to_drive_off` | a whole number | How many hits drive it off; where play is not held to the cartridge's, own play hits times as many kill it. |
+| `own_play_hits_times` | a whole number | How many times the hits given here it takes where play is not held to the cartridge's: those that kill it, and those its bands' looks come at. |
 | `samus_low_energy` | a whole number | Below this energy of Samus's it stops fighting and goes. |
 | `roar_hold_updates` | a whole number | How many updates its opening roar holds it on the ground. |
 | `hit_flash_updates` | a whole number | How many updates each hit makes it flash. |

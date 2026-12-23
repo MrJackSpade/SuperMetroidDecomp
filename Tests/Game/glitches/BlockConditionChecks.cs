@@ -24,7 +24,7 @@ public sealed class BlockConditionChecks
         {
             Tiles = new Dictionary<char, Dictionary<string, object>>
             {
-                ['r'] = new() { ["kind"] = "solid", ["picture"] = "tiles/lower_crateria/100_h.png" },
+                ['r'] = new() { ["kind"] = "solid", ["picture"] = "tiles/shared/black_behind.png" },
                 ['S'] = new() { ["kind"] = "block", ["block"] = "blocks/shot_block_permanent_break1x1.json" },
             },
         };

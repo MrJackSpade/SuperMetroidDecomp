@@ -19,6 +19,8 @@ internal sealed partial class LoadedSetColours
     private readonly GraphicsSetRows rows;
 
     /// <summary>Keeps the loaded colours and the set's rows.</summary>
+    /// <param name="spriteColours">The eight sprite rows' colours, sixteen each; kept, not copied.</param>
+    /// <param name="rows">The row each enemy draws in.</param>
     private LoadedSetColours(RgbColor[] spriteColours, GraphicsSetRows rows)
     {
         SpriteColours = spriteColours;
@@ -29,6 +31,8 @@ internal sealed partial class LoadedSetColours
     internal RgbColor[] SpriteColours { get; }
 
     /// <summary>The colours set <paramref name="set"/>'s load leaves, from the extracted palettes in <paramref name="inputs"/>.</summary>
+    /// <param name="inputs">The extracted artwork, which holds the room load's base colours and the enemies' palettes.</param>
+    /// <param name="set">The set's records.</param>
     /// <exception cref="InvalidDataException">A member has no palette.</exception>
     internal static LoadedSetColours Of(EnemySheetInputs inputs, RoomEnemyGraphicsSetMembers set)
     {
@@ -41,12 +45,18 @@ internal sealed partial class LoadedSetColours
     }
 
     /// <summary>The row <paramref name="enemy"/> draws in under the set (<see cref="GraphicsSetRows.RowOf"/>).</summary>
+    /// <param name="enemy">The enemy, loaded by the set or not.</param>
     internal int RowOf(EnemyDefinitionId enemy) => rows.RowOf(enemy);
 
     /// <summary>Whether the set loads <paramref name="enemy"/> (<see cref="GraphicsSetRows.Loads"/>).</summary>
+    /// <param name="enemy">The enemy looked for among the set's records.</param>
     internal bool Loads(EnemyDefinitionId enemy) => rows.Loads(enemy);
 
     /// <summary>The set's colours with row <paramref name="row"/> holding <paramref name="replaced"/> from its colour <paramref name="first"/> on.</summary>
+    /// <param name="row">The sprite palette row, 0 through 7; any other throws.</param>
+    /// <param name="first">The first colour of the row replaced.</param>
+    /// <param name="replaced">The colours put there.</param>
+    /// <returns>A new array; the set's own colours are left as they are.</returns>
     internal RgbColor[] With(int row, int first, ReadOnlySpan<RgbColor> replaced)
     {
         RgbColor[] colours = [.. SpriteColours];

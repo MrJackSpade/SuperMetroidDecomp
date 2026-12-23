@@ -13,6 +13,9 @@ namespace SuperMetroid.AssetExtraction.Frontend.Ending;
 internal static partial class EndingScreenImage
 {
     /// <summary>The image <paramref name="transfers"/> leave over <paramref name="artwork"/>, in order.</summary>
+    /// <param name="transfers">The transfers; a later one writes over an earlier one's words.</param>
+    /// <param name="artwork">The characters, maps and font they copy.</param>
+    /// <returns>The whole of video memory, 64 KiB, zero where nothing was written.</returns>
     internal static byte[] Compose(IReadOnlyList<EndingTransfer> transfers, EndingTransferArtwork artwork)
     {
         var vram = new SnesVram();
@@ -22,6 +25,9 @@ internal static partial class EndingScreenImage
     }
 
     /// <summary>Writes one transfer into <paramref name="vram"/>.</summary>
+    /// <param name="vram">The memory written.</param>
+    /// <param name="transfer">The transfer; one of no known kind throws.</param>
+    /// <param name="artwork">The characters, maps and font it copies.</param>
     internal static void Execute(SnesVram vram, EndingTransfer transfer, EndingTransferArtwork artwork)
     {
         var ending = new EndingVram(vram);
@@ -51,6 +57,9 @@ internal static partial class EndingScreenImage
     }
 
     /// <summary>Writes one fixed sheet transfer into <paramref name="ending"/>.</summary>
+    /// <param name="ending">The memory, by the ending's regions of it.</param>
+    /// <param name="kind">Which transfer.</param>
+    /// <param name="artwork">The characters, maps and font it copies.</param>
     private static void ExecuteSheet(EndingVram ending, EndingTransferKind kind, EndingTransferArtwork artwork)
     {
         switch (kind)
@@ -73,6 +82,8 @@ internal static partial class EndingScreenImage
     }
 
     /// <summary>The waiting and shooting characters with the post-credits map fragments; a reward page loads its reward's after.</summary>
+    /// <param name="ending">The memory, by the ending's regions of it.</param>
+    /// <param name="artwork">The characters and maps copied.</param>
     private static void ExecuteCreditsCharacterArt(EndingVram ending, EndingTransferArtwork artwork)
     {
         DecodedEndingObjectArtwork objects = artwork.Objects;
@@ -85,6 +96,9 @@ internal static partial class EndingScreenImage
     }
 
     /// <summary>One post-shot subtitle, logo-tile or logo-map part at its native word.</summary>
+    /// <param name="vram">The memory written.</param>
+    /// <param name="transfer">The part: what it copies, from which byte and how many.</param>
+    /// <param name="artwork">The font and the logo's characters and map.</param>
     private static void ExecutePostShotPart(SnesVram vram, EndingPostShotUploadDefinition transfer, EndingTransferArtwork artwork)
     {
         int length = transfer.Length;
@@ -100,5 +114,6 @@ internal static partial class EndingScreenImage
     }
 
     /// <summary>An extracted map's tiles as the little-endian tilemap words a transfer writes.</summary>
+    /// <param name="map">The extracted map.</param>
     internal static byte[] MapBytes(RoomBackgroundTilemapAtlas map) => BackgroundTileWords.ToBytes(map.Tiles.Span);
 }

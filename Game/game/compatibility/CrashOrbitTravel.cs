@@ -23,6 +23,7 @@ public sealed class CrashOrbitTravel
     /// <summary>The count at which the echoes stop circling, and what one circling update adds.</summary>
     private const int End = 128, Step = 4;
 
+    /// <summary>The count, 0 to <see cref="Most"/>.</summary>
     private int _travel;
 
     /// <summary>Adds one circling update to the count. Returns whether the echoes stop circling.</summary>
@@ -34,6 +35,7 @@ public sealed class CrashOrbitTravel
     }
 
     /// <summary>The first echo leaves a height: hers as it is let go, then its own on each update it flies. A height off the room's top is counted round from its most.</summary>
+    /// <param name="height">How far down the room it is, in whole pixels; less than nothing above the room's top.</param>
     public void LeaveHeight(int height) => _travel = ((height % (Most + 1)) + Most + 1) % (Most + 1);
 
     /// <summary>The first echo has left the screen, or a room has been entered: the count is nothing.</summary>

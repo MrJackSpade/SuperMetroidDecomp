@@ -13,7 +13,7 @@ namespace Game.Tests.Glitches;
 /// The Super Metroid Redux mod's Coloured Samus (#4805): the equipment page shows her drawn in colour, in the colours of
 /// the suit she is seen in, as Redux loads its suit's palette over the page's ($82:F70F, with the Gravity Suit's before
 /// the Varia Suit's); nothing of it but her colours file and the names of the pictures, which show her as the extractor
-/// draws her from the ending's Samus waiting in her suit, in the ending's colours.
+/// draws her from the ending's Samus standing in her armour, in the ending's colours.
 /// </summary>
 public sealed class ReduxColouredSamusChecks
 {
@@ -32,8 +32,11 @@ public sealed class ReduxColouredSamusChecks
     /// <summary>The Gravity Suit's colours 2 and 12 ($9B:9800).</summary>
     private static readonly (Color Light, Color OwnInk) GravitySuit = (Color.Color8(0xff, 0x84, 0x84), Color.Color8(0xa5, 0x9c, 0x00));
 
+    /// <summary>The extractor's one picture of her in colour (#5560), which the option shows in place of every wireframe.</summary>
+    private const string InColourPicture = "pause/pause_equipment_samus.png";
+
     /// <summary>
-    /// With Coloured Samus on, the wireframe's place shows her in colour, as the extractor draws her for that wireframe,
+    /// With Coloured Samus on, the wireframe's place shows her in colour, as the extractor draws her,
     /// and her suit's inks in the colours of the suit she wears: the power suit's, the Varia Suit's, the Gravity Suit's,
     /// with or without the Varia Suit under it. Without it, the wireframe is shown as the cartridge draws it, and nothing
     /// changes its colours whatever she wears. Every case plays under TAS SYNC, which lays only what changes no play: the
@@ -58,10 +61,9 @@ public sealed class ReduxColouredSamusChecks
         {
             using var play = Paused(room, assets, mods, suits);
             ActorVisual wireframe = Wireframe(play);
-            string inColourPicture = wireframe.Picture.Replace("_wireframe_", "_samus_", StringComparison.Ordinal);
-            Expect.True(play.Session.Content.Has(inColourPicture), $"{label}: the extractor draws her in colour for {wireframe.Picture}");
+            Expect.True(play.Session.Content.Has(InColourPicture), $"{label}: the extractor draws her in colour");
             Expect.Equal(
-                inColour, play.Session.Content.FileOf(wireframe.Picture) == play.Session.Content.FileOf(inColourPicture),
+                inColour, play.Session.Content.FileOf(wireframe.Picture) == play.Session.Content.FileOf(InColourPicture),
                 $"{label}: whether the wireframe's place shows her in colour");
             Expect.Equal((light, ownInk), InksShown(wireframe), $"{label}: her suit's lightest ink and the ending's own");
         }
@@ -90,6 +92,10 @@ public sealed class ReduxColouredSamusChecks
     }
 
     /// <summary>Pauses wearing <paramref name="suits"/>, with <paramref name="mods"/> laid and TAS SYNC on, and turns to the equipment page.</summary>
+    /// <param name="room">The room she pauses in.</param>
+    /// <param name="assets">The folder the room's layout is written into, shared by the check's plays.</param>
+    /// <param name="mods">The project's mods, with COLOURED SAMUS on or off.</param>
+    /// <param name="suits">The suits she has, all switched on; none for the Power Suit.</param>
     private static GlitchPlay Paused(GlitchRoom room, GlitchAssets assets, ProjectMod[] mods, string[] suits)
     {
         var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right, assets: assets, projectMods: mods);
@@ -110,10 +116,12 @@ public sealed class ReduxColouredSamusChecks
     }
 
     /// <summary>The equipment page's wireframe, in whose place Coloured Samus shows her in colour.</summary>
+    /// <param name="play">The play, paused on the equipment page.</param>
     private static ActorVisual Wireframe(GlitchPlay play) =>
         ((PauseScreen)play.Session.Mode).FindChild("Wireframe", recursive: true, owned: false) as ActorVisual
             ?? throw new CheckFailedException("The equipment page shows no wireframe.");
 
     /// <summary>What <paramref name="wireframe"/> shows the ending's lightest suit ink and its ink of its own as.</summary>
+    /// <param name="wireframe">The page's picture of her, asked what it recolours the two inks to.</param>
     private static (Color Light, Color OwnInk) InksShown(ActorVisual wireframe) => (wireframe.ShownAs(SuitLight, 0), wireframe.ShownAs(EndingOwnInk, 0));
 }

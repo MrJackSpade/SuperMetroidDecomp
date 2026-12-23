@@ -6,7 +6,7 @@ using Game.Data;
 namespace Game;
 
 /// <summary>
-/// What the rules a physics profile may switch on do (#4859, <see cref="Rebirth.Values.SamusRulesData"/>), each the
+/// What the rules a physics profile may switch on do (#4859, <see cref="Data.Decisions"/>), each the
 /// game's own and the same whichever profile switches it on: the numbers each rule is made of, with the address Super
 /// Metroid Redux's patch (ShadowOne333/Super-Metroid-Redux, its <c>code/main.asm</c>) writes it at, which every rule here
 /// comes from (#4291). A value the cartridge has too is not one of these: it is the profile's, in its data.
@@ -23,6 +23,8 @@ public static class SwitchedRules
     /// How far she is lifted on an update of a damage boost after its first, by the count of its updates, which the
     /// patch keeps at $05D5 ($A0:FF00): five pixels on the first four, three on each up to the 36th, and none after.
     /// </summary>
+    /// <param name="count">The count of updates, 1 on the first after the one she went into it on.</param>
+    /// <returns>The lift, in whole pixels.</returns>
     public static int BackflipLift(int count) => count switch
     {
         <= 0 => 0,
@@ -56,6 +58,9 @@ public static class SwitchedRules
     /// How long a picture of the spring ball's roll on the ground is held at <paramref name="runWhole"/> whole pixels of
     /// the run's speed: three updates less that speed, or seven under water without the gravity suit, at least one.
     /// </summary>
+    /// <param name="runWhole">The whole pixels an update of her dash.</param>
+    /// <param name="submerged">Whether she is wholly under water without the gravity suit.</param>
+    /// <returns>How many updates it is held.</returns>
     public static int RollPictureLength(int runWhole, bool submerged) =>
         Math.Max(1, (submerged ? SubmergedRollPictureUpdates : RollPictureUpdates) - runWhole);
 
@@ -65,6 +70,8 @@ public static class SwitchedRules
     /// booster's boost, the shinespark or the screw attack. Its freeze runs out as she passes. A platform, and a frozen
     /// enemy landed on from above, stop her as on the cartridge.
     /// </summary>
+    /// <param name="solid">What stands in the way of her move.</param>
+    /// <param name="downward">Whether the move goes down, when nothing is passed.</param>
     public static bool PassesFrozenEnemy(Collider solid, bool downward)
     {
         if (downward || solid.CollisionOwner is not Enemy enemy || !enemy.IsFrozen || enemy.IsSolidWhenNotFrozen

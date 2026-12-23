@@ -201,6 +201,7 @@ internal static partial class GoldenTorizoAnimations
     ];
 
     /// <summary>Golden Torizo standing in <paramref name="stance"/> starts spewing Chozo orbs: it lowers its head, opens its mouth, thrusts and draws back its arm.</summary>
+    /// <param name="stance">The pictures facing one way with one foot forward, of which the six of its spewing are used.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] Spewing(TorizoStance stance) =>
     [
         Cue(new TorizoCue.Signal(K.StartStanding)),
@@ -213,6 +214,8 @@ internal static partial class GoldenTorizoAnimations
     ];
 
     /// <summary>Golden Torizo standing in <paramref name="stance"/> lowers its arm after spewing and walks on in <paramref name="walk"/>.</summary>
+    /// <param name="stance">The stance it spewed in, four of whose pictures show again in reverse.</param>
+    /// <param name="walk">The walk that starts with the leg this stance leaves behind.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] SpewingEnd(TorizoStance stance, TorizoAnimation walk) =>
     [
         Show(stance.ArmRaised, 3),
@@ -223,6 +226,7 @@ internal static partial class GoldenTorizoAnimations
     ];
 
     /// <summary>Golden Torizo standing in <paramref name="stance"/> throws a sonic boom with each arm, the near arm's first.</summary>
+    /// <param name="stance">The pictures facing one way with one foot forward, of which its two arms' are used.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] SonicBooms(TorizoStance stance) =>
     [
         .. SonicBoomThrow(stance.HeadLowered, stance.NearArm, poseUpdates: 3, snapUpdates: 1, loweredUpdates: 4, K.SpawnGoldenTorizoSonicBoom),
@@ -230,6 +234,8 @@ internal static partial class GoldenTorizoAnimations
     ];
 
     /// <summary>Golden Torizo, landed from a backward jump, attacks: spewing in <paramref name="spewing"/> or throwing in <paramref name="sonicBooms"/>.</summary>
+    /// <param name="spewing">The orb attack of the stance it landed in.</param>
+    /// <param name="sonicBooms">The sonic boom attack of the same stance.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] Attacking(TorizoAnimation spewing, TorizoAnimation sonicBooms) =>
     [
         Cue(new TorizoCue.Choice(TorizoChoiceKind.GoldenAttack, Target: spewing, Alternate: sonicBooms)),
@@ -240,6 +246,8 @@ internal static partial class GoldenTorizoAnimations
     /// back down, lifts again as <paramref name="armBeforeThrow"/> says, holds the missile overhead and throws it, and the
     /// caught missile is cleared.
     /// </summary>
+    /// <param name="stance">The stance it catches in, whose near arm's pictures show the catch and the throw.</param>
+    /// <param name="armBeforeThrow">The beats of the arm between the catch and the throw.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] CatchingSuperMissile(TorizoStance stance, AnimationBeat<EnemyFrameId, TorizoCue>[] armBeforeThrow) =>
     [
         Cue(new TorizoCue.Signal(K.PlaySonicBoomSound)),
@@ -267,6 +275,7 @@ internal static partial class GoldenTorizoAnimations
     ];
 
     /// <summary>A catching arm lifts, dips to its lowered pose, and lifts again.</summary>
+    /// <param name="arm">The catching arm's pictures, of which lifting and down are used.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] ArmDippingBeforeThrow(TorizoArmPoses arm) =>
     [
         Show(arm.Lifting, 1),
@@ -275,6 +284,7 @@ internal static partial class GoldenTorizoAnimations
     ];
 
     /// <summary>A catching arm lifts straight on.</summary>
+    /// <param name="arm">The catching arm's pictures, of which only lifting is used, for three updates.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] ArmLiftingBeforeThrow(TorizoArmPoses arm) =>
     [
         Show(arm.Lifting, 3),
@@ -284,6 +294,7 @@ internal static partial class GoldenTorizoAnimations
     /// Golden Torizo facing <paramref name="side"/>'s way sits down on Samus morphed behind it, through each pose from its
     /// wide stance to its seat, and stands up again through them, then starts walking.
     /// </summary>
+    /// <param name="side">The facing whose seated and rising pictures show, and which its moves are mirrored for.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] SittingDownAttack(TorizoSide side) =>
     [
         Cue(new TorizoCue.Signal(K.StartStanding)),
@@ -298,6 +309,11 @@ internal static partial class GoldenTorizoAnimations
     /// or fire its eye beam; after its leg reaches it may lay eggs, deciding as <paramref name="beforeReachingPace"/> says;
     /// after its leg plants it decides as <paramref name="beforePlantingPace"/> says; and it moves forward after each pose.
     /// </summary>
+    /// <param name="side">The way it walks.</param>
+    /// <param name="stride">The moving leg's pictures, the foot stood on and the pixels moved after each picture.</param>
+    /// <param name="liftingDecisions">Beats raised once the leg has lifted.</param>
+    /// <param name="beforeReachingPace">Beats raised after the leg reaches out, before the body follows; may be none.</param>
+    /// <param name="beforePlantingPace">Beats raised after the leg comes down, before the body follows; may be none.</param>
     private static AnimationBeat<EnemyFrameId, TorizoCue>[] Step(TorizoSide side, TorizoStride stride,
         AnimationBeat<EnemyFrameId, TorizoCue>[] liftingDecisions, AnimationBeat<EnemyFrameId, TorizoCue>[] beforeReachingPace,
         AnimationBeat<EnemyFrameId, TorizoCue>[] beforePlantingPace) =>

@@ -16,10 +16,14 @@ internal static partial class EyeDoorDraws
         .ToDictionary(pair => pair.Key, pair => RoomBlockShapes.Line(pair.Key.LineAxis, pair.Value));
 
     /// <summary>The draw <paramref name="pose"/> shows for the eye door's body or bottom, <paramref name="part"/>.</summary>
+    /// <param name="part">The body or the bottom, and the way its door faces.</param>
+    /// <param name="pose">How swollen the part is.</param>
     internal static RoomObjectDraw Of(EyeDoorPart part, EyeDoorPartPose pose) =>
         Family.Of(new Draw(EyeDoorPartLookDefinitions.Looks[part.BodyPart][pose], part.Orientation));
 
     /// <summary>The draw <paramref name="frame"/> shows for the eye of the door facing <paramref name="orientation"/>.</summary>
+    /// <param name="orientation">The way the door faces; the two are drawn mirrored.</param>
+    /// <param name="frame">What the eye's animation shows now, the clear among them.</param>
     internal static RoomObjectDraw Of(EyeDoorOrientation orientation, EyeDoorObjectFrame frame)
     {
         RoomObjectDraw Shown(EyeDoorLook look) => Family.Of(new Draw(look, orientation));
@@ -38,6 +42,7 @@ internal static partial class EyeDoorDraws
     }
 
     /// <summary>The blue cap the eye of the door facing <paramref name="orientation"/> flashes to and turns into: the one facing its own side.</summary>
+    /// <param name="orientation">The way the eye door faces, left or right.</param>
     /// <exception cref="InvalidOperationException">The orientation is undefined.</exception>
     internal static ColoredDoorOrientation BlueCapFacing(EyeDoorOrientation orientation) => orientation switch
     {
@@ -50,6 +55,7 @@ internal static partial class EyeDoorDraws
     /// What <paramref name="look"/> draws: a component of the door, or the clear, which clears the whole door's four blocks
     /// once the eye opens.
     /// </summary>
+    /// <param name="look">A picture of the eye, the middle or the bottom, or the clear.</param>
     /// <exception cref="InvalidOperationException">The look is undefined.</exception>
     internal static EyeDoorDrawnPart PartOf(EyeDoorLook look) => look switch
     {

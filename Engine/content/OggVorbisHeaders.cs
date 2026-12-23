@@ -17,6 +17,9 @@ public sealed class OggVorbisHeaders
     /// <summary>The comments, each a name and its value; names are matched without regard to case, as Vorbis has them.</summary>
     private readonly Dictionary<string, string> _comments;
 
+    /// <summary>What a file's headers were read as (<see cref="Read"/>).</summary>
+    /// <param name="sampleRate">How many frames of the sound are played a second.</param>
+    /// <param name="comments">Its comments, by their names.</param>
     private OggVorbisHeaders(int sampleRate, Dictionary<string, string> comments)
     {
         SampleRate = sampleRate;
@@ -43,6 +46,7 @@ public sealed class OggVorbisHeaders
     }
 
     /// <summary>Reads the headers at the start of the Ogg Vorbis file <paramref name="file"/>.</summary>
+    /// <param name="file">The file's bytes, from its beginning; what follows its first two packets is not read.</param>
     /// <exception cref="InvalidDataException">The file does not begin with an Ogg Vorbis identification and comment header.</exception>
     public static OggVorbisHeaders Read(ReadOnlySpan<byte> file)
     {
@@ -89,6 +93,8 @@ public sealed class OggVorbisHeaders
     }
 
     /// <summary>The first <paramref name="count"/> packets of the file's stream, joined across the pages they lie on.</summary>
+    /// <param name="file">The file's bytes, from its beginning.</param>
+    /// <param name="count">How many packets are wanted; a file that ends before them is an error.</param>
     private static List<byte[]> FirstPackets(ReadOnlySpan<byte> file, int count)
     {
         var packets = new List<byte[]>(count);

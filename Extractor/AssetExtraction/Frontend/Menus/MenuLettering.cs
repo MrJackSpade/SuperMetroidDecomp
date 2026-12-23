@@ -42,6 +42,7 @@ internal static class MenuLettering
         [(0x04F, 0x05F)] = 'パ', [(Blank, 0x056)] = 'ー',
     };
 
+    /// <summary>Builds <see cref="Small"/>: the letter each of the small letters' characters is, by the character's number.</summary>
     private static Dictionary<int, char> SmallLetters()
     {
         var letters = new Dictionary<int, char>();
@@ -78,12 +79,18 @@ internal static class MenuLettering
     }
 
     /// <summary>Words a page spells: their letters, the cell their first letter's top lies on, and their lettering and colours.</summary>
+    /// <param name="Text">The letters, with a space for each blank cell between them.</param>
+    /// <param name="Column">The first letter's column on the page.</param>
+    /// <param name="Row">The row its top lies on.</param>
+    /// <param name="Letters">The lettering they are in: small, large or tiny.</param>
+    /// <param name="ColourVariant">The background palette the letters are in, 0 through 7.</param>
     internal sealed record Words(string Text, int Column, int Row, Letters Letters, int ColourVariant);
 
     /// <summary>
     /// The words <paramref name="page"/> spells, row by row and left to right, and the cells its letters lie on: letters of
     /// one lettering and colours with at most a blank cell between them are one run of words.
     /// </summary>
+    /// <param name="page">The page; a tile turned over is never a letter.</param>
     internal static (IReadOnlyList<Words> Words, IReadOnlySet<int> Cells) Read(ScreenPictureSubject page)
     {
         int width = page.Size.X, height = page.Size.Y;
@@ -153,6 +160,9 @@ internal static class MenuLettering
     }
 
     /// <summary>The tiny word whose characters begin at <paramref name="cell"/> on its row, or null.</summary>
+    /// <param name="page">The page the word is looked for on; a tile turned over spells none.</param>
+    /// <param name="cell">The cell, counted row by row from 0.</param>
+    /// <param name="width">The page's width in cells.</param>
     private static string? TinyAt(ScreenPictureSubject page, int cell, int width)
     {
         foreach ((string word, int[] tiles) in Tiny)
@@ -170,6 +180,8 @@ internal static class MenuLettering
     }
 
     /// <summary>The picture of the tiny word <paramref name="word"/> in <paramref name="variant"/>'s colours, its characters side by side.</summary>
+    /// <param name="word">One of <see cref="Tiny"/>'s words.</param>
+    /// <param name="variant">The background palette, 0 through 7.</param>
     internal static ScreenPictureSubject TinyPicture(string word, int variant)
     {
         int[] tiles = Tiny[word];
@@ -178,6 +190,10 @@ internal static class MenuLettering
     }
 
     /// <summary>Whether the cell between two letters shows nothing of its own: a blank, or no tile, down the letters' height.</summary>
+    /// <param name="page">The page the letters lie on.</param>
+    /// <param name="cell">The cell, counted row by row from 0.</param>
+    /// <param name="kind">The letters' lettering; for the large, the cell below is looked at too.</param>
+    /// <param name="width">The page's width in cells.</param>
     private static bool IsBlank(ScreenPictureSubject page, int cell, Letters kind, int width)
     {
         bool Empty(int at) => page.Tiles[at] is not { } tile || tile.Tile == Blank;
@@ -185,6 +201,7 @@ internal static class MenuLettering
     }
 
     /// <summary><paramref name="page"/> without the letters of its words: their cells paint nothing.</summary>
+    /// <param name="page">The page; left as it is.</param>
     internal static ScreenPictureSubject WithoutWords(ScreenPictureSubject page)
     {
         IReadOnlySet<int> cells = Read(page).Cells;
@@ -195,6 +212,7 @@ internal static class MenuLettering
     }
 
     /// <summary>The characters a lettering of a cell's letters has, in the order its picture holds them: each character once.</summary>
+    /// <param name="letters">The small or the large lettering; the tiny throws.</param>
     internal static string Characters(Letters letters) => letters switch
     {
         Letters.Small => new string([.. Small.Values.Distinct()]),
@@ -207,6 +225,8 @@ internal static class MenuLettering
     /// of <see cref="Characters"/> in a column of its own, its halves one over the other for the large letters. Each
     /// character is drawn by the first of its tiles the table lists.
     /// </summary>
+    /// <param name="letters">The small or the large lettering; the tiny throws.</param>
+    /// <param name="variant">The background palette, 0 through 7.</param>
     internal static ScreenPictureSubject Picture(Letters letters, int variant)
     {
         string characters = Characters(letters);
@@ -229,5 +249,7 @@ internal static class MenuLettering
     }
 
     /// <summary>The frame name of a lettering's picture in the menus' sheet.</summary>
+    /// <param name="letters">The lettering pictured, the name's second part.</param>
+    /// <param name="variant">The background palette, 0 through 7.</param>
     internal static string PictureName(Letters letters, int variant) => $"Lettering.{letters}.{variant}";
 }

@@ -57,8 +57,13 @@ public static partial class ProjectileSpriteDefinitions
     private static readonly ProjectileSpriteId SpazerUpSeed = new(ProjectileSpriteGroup.Spazer, "Up.Seed");
     /// <summary>Charged Spazer's leftward lanes splitting, which its rightward lanes show too.</summary>
     private static readonly ProjectileSpriteId ChargedSpazerLeftSplitting = new(ProjectileSpriteGroup.ChargedSpazer, "Left.Splitting");
-    /// <summary>Charged Power's shot fired up left, which it shows in every direction but left.</summary>
-    private static readonly ProjectileSpriteId ChargedPowerUpLeft = new(ProjectileSpriteGroup.ChargedPower, "UpLeft");
+    /// <summary>Charged Power's starburst, which it shows in every direction but left.</summary>
+    internal static readonly ProjectileSpriteId ChargedPowerStarburst = new(ProjectileSpriteGroup.ChargedPower, "Starburst");
+    /// <summary>
+    /// Charged Power's starburst as it shows it fired left: a record of the same four parts as <see cref="ChargedPowerStarburst"/>,
+    /// listed in another order, and so the same picture.
+    /// </summary>
+    internal static readonly ProjectileSpriteId ChargedPowerLeft = new(ProjectileSpriteGroup.ChargedPower, "Left");
     /// <summary>Charged Power's orb, which its flicker trades with the starburst in every direction.</summary>
     private static readonly ProjectileSpriteId ChargedPowerOrb = new(ProjectileSpriteGroup.ChargedPower, "Orb");
     /// <summary>Charged Spazer's upward startup strip, which charged Plasma's upward core also shows.</summary>
@@ -233,8 +238,8 @@ public static partial class ProjectileSpriteDefinitions
     /// <summary>Charged Power's shots and orb, in their records' storage order (#2565).</summary>
     internal static IReadOnlyList<ProjectileSpriteId> ChargedPowerShots { get; } =
     [
-        new(ProjectileSpriteGroup.ChargedPower, "Left"),
-        .. Repeated(ChargedPowerUpLeft, 7),
+        ChargedPowerLeft,
+        .. Repeated(ChargedPowerStarburst, 7),
         .. Repeated(ChargedPowerOrb, 8),
     ];
 
@@ -326,6 +331,8 @@ public static partial class ProjectileSpriteDefinitions
     public static IReadOnlyList<ProjectileSpriteId> All { get; } = [.. Stored.Distinct()];
 
     /// <summary>The compositions of <paramref name="group"/> showing <paramref name="poses"/>, in that order.</summary>
+    /// <param name="group">The kind of shot, explosion or bomb.</param>
+    /// <param name="poses">The poses' names within the group.</param>
     private static ProjectileSpriteId[] Poses(ProjectileSpriteGroup group, params string[] poses) =>
         [.. poses.Select(pose => new ProjectileSpriteId(group, pose))];
 }

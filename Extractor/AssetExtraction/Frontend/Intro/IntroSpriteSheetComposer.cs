@@ -34,6 +34,7 @@ internal static partial class IntroSpriteSheetComposer
     private static readonly CinematicSpriteFamily[] CeresDestructionFamilies = [CinematicSpriteFamily.CeresFlight, CinematicSpriteFamily.CeresDestruction];
 
     /// <summary>The intro's cinematic families' compositions.</summary>
+    /// <param name="intro">The opening's artwork.</param>
     private static IEnumerable<ICinematicSpriteFrames> Families(DecodedIntroCinematicArtwork intro) => IntroFamilies.Select(intro.SpritesOf);
 
     /// <summary>
@@ -63,6 +64,9 @@ internal static partial class IntroSpriteSheetComposer
     /// destruction family and any other from the flight's. A pose the scene never draws is not pictured: its characters
     /// are another scene's.
     /// </summary>
+    /// <param name="scene">The scene, in words, for the error.</param>
+    /// <param name="families">The sprite families it draws from.</param>
+    /// <param name="poses">Each pose its actors show, with the colouring, which is not read here.</param>
     /// <exception cref="InvalidDataException">The scene shows a pose none of its families composes.</exception>
     private static List<ScenePoses> ScenePosesOf(string scene, IEnumerable<CinematicSpriteFamily> families,
         Dictionary<CinematicSpritePose, CeresSpriteColouring> poses)
@@ -86,6 +90,8 @@ internal static partial class IntroSpriteSheetComposer
     }
 
     /// <summary>Each family's compositions of the poses <paramref name="scenePoses"/> keeps for the scene, from <paramref name="intro"/>.</summary>
+    /// <param name="intro">The opening's and the Ceres scenes' artwork.</param>
+    /// <param name="scenePoses">The poses of each family the scene shows.</param>
     private static ICinematicSpriteFrames[] SceneFamilies(DecodedIntroCinematicArtwork intro, List<ScenePoses> scenePoses) =>
         [.. scenePoses.Select(entry => CinematicShownFrames.Of(intro.SpritesOf(entry.Family), entry.Poses, _ => true))];
 
@@ -95,6 +101,7 @@ internal static partial class IntroSpriteSheetComposer
     internal sealed partial record ScenePoses(CinematicSpriteFamily Family, HashSet<CinematicSpritePose> Poses);
 
     /// <summary>What the intro sheet composes.</summary>
+    /// <param name="intro">The opening's artwork.</param>
     internal static SpriteSheetSources Sources(DecodedIntroCinematicArtwork intro)
     {
         Ensure.NotNull(intro);
@@ -106,6 +113,8 @@ internal static partial class IntroSpriteSheetComposer
     /// composes: each family's poses in the sprite set of the colouring the opening draws that family in (#1513), so the
     /// sheet pictures every frame in its own colours.
     /// </summary>
+    /// <param name="families">The families' compositions.</param>
+    /// <param name="intro">The opening's artwork, which holds the page and the colours.</param>
     /// <exception cref="ArgumentOutOfRangeException">A family is not one the opening draws.</exception>
     internal static SpriteSheetSources Sources(IEnumerable<ICinematicSpriteFrames> families, DecodedIntroCinematicArtwork intro)
     {
@@ -121,6 +130,9 @@ internal static partial class IntroSpriteSheetComposer
     /// (#1513), in the flight's colours <paramref name="colours"/>, with a shade for each record the station's navigation
     /// lights show, coloured from <paramref name="paletteFx"/> (#1733).
     /// </summary>
+    /// <param name="flight">The flight's compositions and the page they draw from.</param>
+    /// <param name="colours">The flight's colours.</param>
+    /// <param name="paletteFx">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A navigation lights record has no extracted colour.</exception>
     internal static SpriteSheetSources CeresFlightSources(CeresFlightCharacters flight, CeresFlightPalette colours, IPaletteFxColorSource paletteFx)
     {
@@ -135,6 +147,7 @@ internal static partial class IntroSpriteSheetComposer
     /// scene's destruction and shared Ceres flight families, over the OBJ characters the station's scene loads, coloured
     /// as the scene loads the flight's palette (#1513).
     /// </summary>
+    /// <param name="intro">The opening's and the Ceres scenes' artwork.</param>
     internal static SpriteSheetSources CeresDestructionSources(DecodedIntroCinematicArtwork intro) =>
         DestructionSources(intro, SceneFamilies(Ensure.NotNull(intro), DestructionScenePoses()), CeresSceneActors.Destruction(),
             CeresDestructionObjectPage.Characters(intro, zebesRevealed: false), []);
@@ -144,6 +157,8 @@ internal static partial class IntroSpriteSheetComposer
     /// loads its own (#1513), with a shade for each record the PLANET ZEBES caption's fades show, coloured from
     /// <paramref name="paletteFx"/> (#1733).
     /// </summary>
+    /// <param name="intro">The opening's and the Ceres scenes' artwork.</param>
+    /// <param name="paletteFx">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A caption fade record has no extracted colour.</exception>
     internal static SpriteSheetSources ZebesRevealSources(DecodedIntroCinematicArtwork intro, IPaletteFxColorSource paletteFx) =>
         DestructionSources(intro, SceneFamilies(Ensure.NotNull(intro), ZebesRevealPoses()), CeresSceneActors.ZebesReveal(),
@@ -154,6 +169,11 @@ internal static partial class IntroSpriteSheetComposer
     /// colouring <paramref name="colourings"/> names for it, with <paramref name="effects"/>, the shades of the colour effects
     /// the scene's actors show.
     /// </summary>
+    /// <param name="intro">The opening's and the Ceres scenes' artwork, of which the flight's colours are read.</param>
+    /// <param name="families">The compositions the scene shows.</param>
+    /// <param name="colourings">The colouring of each pose.</param>
+    /// <param name="characters">The sprite page's four-bit characters.</param>
+    /// <param name="effects">Shades beside the colourings' own; empty for none.</param>
     private static SpriteSheetSources DestructionSources(DecodedIntroCinematicArtwork intro, IEnumerable<ICinematicSpriteFrames> families,
         Dictionary<CinematicSpritePose, CeresSpriteColouring> colourings, byte[] characters, IReadOnlyList<SheetShade> effects)
     {
@@ -168,6 +188,11 @@ internal static partial class IntroSpriteSheetComposer
     /// scene's actors show (#1733). The engine flicker and the floor's navigation lights recolour background colours, which
     /// no sprite shows.
     /// </summary>
+    /// <param name="families">The compositions the scene shows.</param>
+    /// <param name="colourings">The colouring of each pose.</param>
+    /// <param name="page">The sprite page they draw from.</param>
+    /// <param name="palette">The flight's colours.</param>
+    /// <param name="effects">Shades beside the colourings' own; empty for none.</param>
     private static SpriteSheetSources CeresSources(IEnumerable<ICinematicSpriteFrames> families,
         Dictionary<CinematicSpritePose, CeresSpriteColouring> colourings, SpriteArtwork page, CeresFlightPalette palette,
         IReadOnlyList<SheetShade> effects)
@@ -182,6 +207,11 @@ internal static partial class IntroSpriteSheetComposer
     /// <paramref name="set"/> gives the family's pose, coloured in <paramref name="sprites"/> with <paramref name="shades"/>,
     /// at the menus' object sizes the intro and Ceres scenes draw at.
     /// </summary>
+    /// <param name="families">The families the sheet holds, each with its composition of each pose.</param>
+    /// <param name="page">The sprite page they draw from.</param>
+    /// <param name="set">The sprite set, 0 through 7, of a family's pose.</param>
+    /// <param name="sprites">The scene's sprite colours, sixteen a set.</param>
+    /// <param name="shades">The sheet's shades.</param>
     private static SpriteSheetSources Compose(IEnumerable<ICinematicSpriteFrames> families, SpriteArtwork page,
         Func<CinematicSpriteFamily, CinematicSpritePose, int> set, RgbColor[] sprites, IReadOnlyList<SheetShade> shades)
     {
@@ -193,6 +223,11 @@ internal static partial class IntroSpriteSheetComposer
     /// Each family's composition of every pose over <paramref name="page"/>, its objects at <paramref name="sizes"/> and its
     /// palette-inheriting parts in the sprite set <paramref name="set"/> gives the family's pose.
     /// </summary>
+    /// <param name="families">The families framed, in the order their frames are to stand; each names its frames after itself.</param>
+    /// <param name="page">The sprite page they draw from.</param>
+    /// <param name="sizes">The pixel sizes a small and a large part take.</param>
+    /// <param name="set">The sprite set, 0 through 7, of a family's pose.</param>
+    /// <returns>The frames, family after family, each family's in the cartridge's order of the poses.</returns>
     internal static IEnumerable<SheetFrameSource> Frames(IEnumerable<ICinematicSpriteFrames> families, SpriteArtwork page,
         ScreenObjectSizes sizes, Func<CinematicSpriteFamily, CinematicSpritePose, int> set) =>
         Ensure.NotNull(families).SelectMany(family => family.Frames.OrderBy(pair => CinematicSpritemapSources.CartridgeOrder(pair.Key)).Select(pair =>

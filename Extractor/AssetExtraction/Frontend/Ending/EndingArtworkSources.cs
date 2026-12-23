@@ -11,6 +11,7 @@ internal static partial class EndingArtworkSources
     /// A floor scene's sources: escape A is decompressed by $8B:D4B4/D4D6, escape B by $8B:D775/D604 and the explosion
     /// by $8B:D87B/D615, each the high-byte character lane followed by the packed low-byte map source.
     /// </summary>
+    /// <param name="id">One of the two cloud escapes, or the planet's explosion.</param>
     public static EndingFloorSources Floor(EndingFloorSceneId id) => id switch
     {
         EndingFloorSceneId.SideCloudEscape => new(EndingSourceDefinitions.Artwork.SideCloudEscapeCharacters, EndingSourceDefinitions.Artwork.SideCloudEscapePackedMap),
@@ -20,6 +21,8 @@ internal static partial class EndingArtworkSources
     };
 
     /// <summary>An explosion fragment's compressed source, decompressed by $8B:D5AF..D5F2.</summary>
+    /// <param name="id">The explosion's picture whose tilemap it is.</param>
+    /// <returns>The 24-bit SNES address of the compressed tilemap.</returns>
     public static int ObjectFragment(EndingExplosionPicture id) => id switch
     {
         EndingExplosionPicture.WideExplosion => EndingSourceDefinitions.Artwork.WideExplosionTilemap,

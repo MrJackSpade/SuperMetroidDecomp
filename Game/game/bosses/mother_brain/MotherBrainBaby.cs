@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
@@ -30,6 +31,8 @@ public partial class MotherBrainBaby : Enemy
     protected override MotherBrainBabyValues NewValues() => new();
 
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
+    /// <param name="hit">The shot's hit; one that is a beam is stopped.</param>
+    /// <param name="part">The part of it the shot met, which makes no difference.</param>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
     /// <summary>The music that plays once it is dead, by name.</summary>
@@ -40,41 +43,101 @@ public partial class MotherBrainBaby : Enemy
     [Export]
     public Vector2I ArrivalPlace { get; set; } = new(320, 96);
 
+    /// <summary>What it is doing, in the order it does it.</summary>
     private enum Phase
     {
+        /// <summary>It waits out of view while Mother Brain's last beam gathers.</summary>
         DashOntoScreen,
+
+        /// <summary>It swoops in, curving slowly.</summary>
         CurveTowardHead,
+
+        /// <summary>It curves hard up toward Mother Brain's head, faster.</summary>
         GetInHerFace,
+
+        /// <summary>It is drawn onto the top of her head.</summary>
         LatchOntoMotherBrain,
+
+        /// <summary>It has her stumble back a step.</summary>
         SetMotherBrainStumbling,
+
+        /// <summary>It closes the last of the way to her head, and begins to drain her there.</summary>
         BeginDraining,
+
+        /// <summary>It drains her until she is lifeless.</summary>
         WaitForCorpse,
+
+        /// <summary>It holds on to her a while longer.</summary>
         StopDraining,
+
+        /// <summary>It lets go of her with a puff of dust, and begins to rise.</summary>
         LetGo,
+
+        /// <summary>It rises to the ceiling.</summary>
         MoveToCeiling,
+
+        /// <summary>It flies its way to Samus, crying now and then.</summary>
         MoveToSamus,
+
+        /// <summary>It is drawn to Samus until it settles on her.</summary>
         LatchOntoSamus,
+
+        /// <summary>It gives her energy, one each update, until she is full, and fills her reserve.</summary>
         HealSamus,
+
+        /// <summary>It stays on her and takes Mother Brain's rings, until it can take no more.</summary>
         ShieldSamus,
+
+        /// <summary>It lets go of her, and tells Mother Brain so.</summary>
         ReleaseSamus,
+
+        /// <summary>It rises over Samus.</summary>
         StareDown,
+
+        /// <summary>It flies to the room's right edge.</summary>
         FlyToRightEdge,
+
+        /// <summary>It drops to where its charge starts, and has Mother Brain fire her last volley.</summary>
         MoveToChargeStart,
+
+        /// <summary>It sets off toward her.</summary>
         BeginCharge,
+
+        /// <summary>It charges her, until her rings have killed it.</summary>
         Charge,
+
+        /// <summary>It shakes where it was struck, the room dark and silent.</summary>
         TakeFinalBlow,
+
+        /// <summary>It begins to sink, and the music that plays for Samus is asked for at the end of it.</summary>
         PlaySamusTheme,
+
+        /// <summary>Samus is held still to take in what it leaves her.</summary>
         PrepareSamus,
+
+        /// <summary>It sinks, flickering and bursting, and fades to black.</summary>
         DeathSequence,
+
+        /// <summary>It is gone from sight, and Samus's glow slows on.</summary>
         PauseAfterFade,
+
+        /// <summary>Samus glows on as she is.</summary>
         LetSamusGlow,
+
+        /// <summary>The room's lights come back, after which Samus has the hyper beam and Mother Brain fights on.</summary>
         LightsReturn,
     }
 
+    /// <summary>How the glow it gives Samus as it dies stands.</summary>
     private enum SamusGlow
     {
+        /// <summary>It gives her none yet.</summary>
         None,
+
+        /// <summary>She is to glow once it has sunk nearly to her.</summary>
         WhenItHasFallenToHer,
+
+        /// <summary>She glows, each colour held longer as time goes on.</summary>
         Slowing,
     }
 
@@ -87,43 +150,84 @@ public partial class MotherBrainBaby : Enemy
         (PixelPosition.FromWhole(204, 160), Pixels.FromNumber(1 / 32.0)), (PixelPosition.FromWhole(203, 176), Pixels.FromNumber(1 / 32.0)),
     ];
 
+    /// <summary>The places it shakes between, each for two updates.</summary>
     private static readonly PixelOffset[] ShakeOffsets = [PixelOffset.FromWhole(0, 0), PixelOffset.FromWhole(-1, 1), PixelOffset.FromWhole(0, -1), PixelOffset.FromWhole(1, 1)];
+
+    /// <summary>Where the dust of its letting go is left, from Mother Brain's head.</summary>
     private static readonly PixelOffset[] ReleaseDust = [PixelOffset.FromWhole(-16, -8), PixelOffset.FromWhole(0, -16), PixelOffset.FromWhole(16, -8)];
 
+    /// <summary>Where it bursts as it dies, from its own place, taken in turn.</summary>
     private static readonly PixelOffset[] DeathScatter =
     [
         PixelOffset.FromWhole(-20, 20), PixelOffset.FromWhole(16, -30), PixelOffset.FromWhole(30, -3), PixelOffset.FromWhole(14, -13), PixelOffset.FromWhole(-2, 18),
         PixelOffset.FromWhole(-2, -32), PixelOffset.FromWhole(-31, 8), PixelOffset.FromWhole(-4, -10), PixelOffset.FromWhole(19, 19), PixelOffset.FromWhole(-24, -24),
     ];
 
+    /// <summary>Where it sits on Mother Brain's head, from the head's place.</summary>
     private static readonly PixelOffset OnHerHead = PixelOffset.FromWhole(0, -24);
+
+    /// <summary>Where it sits on Samus, from her place.</summary>
     private static readonly PixelOffset OnSamus = PixelOffset.FromWhole(0, -20);
+
+    /// <summary>What turns it about a little when it strays out of view, and the speed it gains each update as it settles on Samus.</summary>
     private static readonly Pixels Gentle = Pixels.FromNumber(1 / 16.0);
+
+    /// <summary>What turns it about at once when it strays out of view.</summary>
     private static readonly Pixels Hard = Pixels.FromWhole(4);
 
     /// <summary>How far it reaches from its middle, across and down.</summary>
     private const int Reach = 36;
 
+    /// <summary>The Mother Brain whose fight it has come to; null until it is told.</summary>
     private MotherBrain? _mother;
+
+    /// <summary>What it is doing.</summary>
     private Phase _phase;
+
+    /// <summary>How many more updates it goes on with what it is doing, where that has a length.</summary>
     private int _timer;
+
+    /// <summary>How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.</summary>
     private int _health;
+
+    /// <summary>The number in <see cref="Route"/> of the place it is making for on its way to Samus.</summary>
     private int _leg;
+
+    /// <summary>How fast it swoops as it comes in, along its heading.</summary>
     private Pixels _speed;
+
+    /// <summary>The way it swoops as it comes in, in 256ths of a 256th of a turn from straight down toward the right.</summary>
     private int _heading;
+
+    /// <summary>How many more updates a ring that struck it shakes it.</summary>
     private int _ringShake;
+
+    /// <summary>How many rings have struck it since it last cried out.</summary>
     private int _pendingCries;
+
+    /// <summary>Where it was as the last ring killed it, which it shakes about.</summary>
     private PixelPosition _struckAt;
+
+    /// <summary>The step of its fade to black that comes next.</summary>
     private int _fadeStep;
+
+    /// <summary>How many more updates until that step.</summary>
     private int _fadeWait;
-    private int _blastWait;
-    private int _nextBlast;
+    private readonly Emitter<PixelOffset> _blasts = new(5, DeathScatter);
+
+    /// <summary>How many steps of the room's lights' coming back have been shown.</summary>
     private int _lightsShown;
+
+    /// <summary>How the glow it gives Samus stands.</summary>
     private SamusGlow _samusGlow;
+
+    /// <summary>How far on the glow is toward holding each colour an update longer, in 256ths.</summary>
     private int _glowPart;
 
     /// <summary>Its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade").</summary>
     private Engine.Ui.ColourChange _arrived = Engine.Ui.ColourChange.None;
+
+    /// <summary>The changes of its colours that fade it to black, a step each, laid over those it arrived in.</summary>
     private readonly List<Engine.Ui.ColourChange> _fade = [];
 
     /// <summary>The step of its fade it shows, or none before its fade.</summary>
@@ -148,14 +252,17 @@ public partial class MotherBrainBaby : Enemy
     }
 
     /// <summary>Says whose fight it has come to.</summary>
+    /// <param name="mother">The Mother Brain it drains, told as she makes it.</param>
     public void ComeFor(MotherBrain mother) => _mother = mother;
 
     /// <summary>Whether it is in the way of something filling <paramref name="area"/>.</summary>
+    /// <param name="area">What the thing takes up of the room, in pixels.</param>
     public bool Covers(PixelRect area) =>
         Math.Abs(area.Left + area.Width / 2 - Position.X.Whole) < area.Width / 2 + Reach
         && Math.Abs(area.Top + area.Height / 2 - Position.Y.Whole) < area.Height / 2 + Reach;
 
     /// <summary>Takes one of Mother Brain's rings.</summary>
+    /// <param name="damage">What the ring would take from Samus, taken from what it can still bear.</param>
     public void TakeRing(int damage)
     {
         if (_health == 0)
@@ -179,6 +286,7 @@ public partial class MotherBrainBaby : Enemy
     /// Puts it at the whole pixels of <paramref name="at"/>, keeping the parts of a pixel it had, as the cartridge places
     /// it where it holds on: on her head, on Samus, and where it was struck. The parts it kept tell once it flies again.
     /// </summary>
+    /// <param name="at">The place in the room.</param>
     private void PlaceAt(PixelPosition at) => Position = new PixelPosition(Position.X.WithWhole(at.X.Whole), Position.Y.WithWhole(at.Y.Whole));
 
     /// <inheritdoc/>
@@ -192,7 +300,8 @@ public partial class MotherBrainBaby : Enemy
         Velocity = PixelVelocity.Zero;
         _health = Values.ShieldingHealth;
         (_phase, _timer) = (Phase.DashOntoScreen, 249);
-        (_fadeStep, _fadeWait, _blastWait, _nextBlast) = (0, 1, 1, 0);
+        (_fadeStep, _fadeWait) = (0, 1);
+        _blasts.Begin();
         (_fadeShown, _coloursChanged) = (null, true);
         Play("idle_pulse");
     }
@@ -232,6 +341,9 @@ public partial class MotherBrainBaby : Enemy
     }
 
     /// <summary>Plays one step of what it is doing. Returns whether the next step is to be played at once.</summary>
+    /// <param name="mother">The Mother Brain it has come for, told what it does to her.</param>
+    /// <param name="samus">The player it heals and shields.</param>
+    /// <param name="head">Where Mother Brain's head is as this update begins.</param>
     private bool StepPhase(MotherBrain mother, Player samus, PixelPosition head)
     {
         PixelOffset shake = ShakeOffsets[Updates / 2 % 4];
@@ -442,11 +554,9 @@ public partial class MotherBrainBaby : Enemy
                     return false;
                 }
 
-                if (--_blastWait <= 0)
+                if (_blasts.Step() is { } from)
                 {
-                    _blastWait = 5;
-                    Leave(Values.ExplosionEffect, Position + DeathScatter[_nextBlast]);
-                    _nextBlast = (_nextBlast + 1) % DeathScatter.Length;
+                    Leave(Values.ExplosionEffect, Position + from);
                     Sound(Values.ExplosionSound);
                 }
 
@@ -493,6 +603,8 @@ public partial class MotherBrainBaby : Enemy
     }
 
     /// <summary>It rises from her head to the ceiling, and from there sets off for Samus, who sinks to her knees.</summary>
+    /// <param name="samus">The player, put on her knees once it is there.</param>
+    /// <param name="head">Where Mother Brain's head is, straight above which it rises.</param>
     private void RiseToCeiling(Player samus, PixelPosition head)
     {
         var target = new PixelPosition(head.X, Pixels.Zero);
@@ -504,6 +616,7 @@ public partial class MotherBrainBaby : Enemy
     }
 
     /// <summary>Samus begins to glow once it has fallen nearly to her, and the glow slows as it goes on.</summary>
+    /// <param name="samus">The player; one no longer drained has no glow from it.</param>
     private void StepSamusGlow(Player samus)
     {
         if (samus.State is not DrainedState drained)
@@ -562,6 +675,8 @@ public partial class MotherBrainBaby : Enemy
     /// Puts a drained Samus in a pose; one who had got up is drained again, the cartridge setting only her pose: what
     /// she was doing goes on moving her beneath it.
     /// </summary>
+    /// <param name="samus">Samus, drained already or up again, who is left drained.</param>
+    /// <param name="pose">The pose of a drained Samus they are put in.</param>
     private static void PutSamus(Player samus, DrainedState.Pose pose)
     {
         if (samus.State is DrainedState drained)
@@ -571,14 +686,20 @@ public partial class MotherBrainBaby : Enemy
     }
 
     /// <summary>Draws it toward a place.</summary>
+    /// <param name="target">The place in the room.</param>
+    /// <param name="divisor">How gently it is drawn, from 1, the hardest, to 16: its pull is its distance from the place over this.</param>
+    /// <param name="wrongWayKick">What more turns it about each update it flies away from the place across, out of view.</param>
     private void FlyToward(PixelPosition target, int divisor, Pixels wrongWayKick) =>
         Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, wrongWayKick, Room.Session.Camera.View);
 
     /// <summary>Whether it is over a place, give or take <paramref name="reach"/> pixels beyond its own.</summary>
+    /// <param name="place">The place in the room.</param>
+    /// <param name="reach">How far past its own size the place may lie, across and down, in pixels.</param>
     private bool IsAt(PixelPosition place, int reach) =>
         Math.Abs(place.X.Whole - Position.X.Whole) <= reach + Reach && Math.Abs(place.Y.Whole - Position.Y.Whole) <= reach + Reach;
 
     /// <summary>Whether it touches Samus. One who has just been hurt it cannot touch.</summary>
+    /// <param name="samus">Samus, whose body's rectangle is measured from her middle against its reach.</param>
     private bool Touches(Player samus)
     {
         if (samus.IsInvincible)
@@ -597,6 +718,8 @@ public partial class MotherBrainBaby : Enemy
     /// Closes the last of the way to a place, gaining speed toward it and stopping dead as it gets there. Returns
     /// whether it is there, across and down.
     /// </summary>
+    /// <param name="target">The place in the room, whose whole pixels are asked.</param>
+    /// <param name="gain">How much speed it gains toward the place each update, across and down apart, up to five pixels.</param>
     private bool CloseOn(PixelPosition target, Pixels gain)
     {
         (bool thereAcross, Pixels across) = Close(Position.X.Whole, target.X.Whole, Velocity.X, gain, stopsOnIt: false);
@@ -631,6 +754,9 @@ public partial class MotherBrainBaby : Enemy
     /// Flies it along a heading that turns toward a heading and stops there, at a speed that moves toward a speed.
     /// Headings are in 256ths of a 256th of a turn, from straight down toward the right.
     /// </summary>
+    /// <param name="turn">How much is taken off its heading this update, which turns it back toward straight down.</param>
+    /// <param name="target">The heading it turns no further than.</param>
+    /// <param name="speed">The speed it moves toward, by an eighth of a pixel an update.</param>
     private void Swoop(int turn, int target, Pixels speed)
     {
         Pixels step = Pixels.FromNumber(0.125);
@@ -644,18 +770,17 @@ public partial class MotherBrainBaby : Enemy
         int angle = Turns.Wrap(_heading >> 8);
         int speedIn256ths = _speed.Whole * 256 + _speed.Fraction / 256;
         Velocity = new PixelVelocity(
-            From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, angle)),
-            From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, angle + Turns.PerTurn / 4)));
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, angle)),
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, angle + Turns.PerTurn / 4)));
     }
-
-    /// <summary>A distance from a count of 256ths of a pixel.</summary>
-    private static Pixels From256ths(int count) => Pixels.FromParts(count >> 8, (count & 255) * 256);
 
     /// <summary>
     /// Leaves an effect, if it is named: its dust and its blasts, each one of the enemies' shots on the cartridge, which
     /// holds one of the room's places while it plays and is not made with none free. It is gone on an update of its own
     /// that finds it outside the view, as the cartridge's dust and blasts are.
     /// </summary>
+    /// <param name="effect">The data file of the effect's timeline; empty for nothing to be left.</param>
+    /// <param name="at">Where in the room it is left.</param>
     private void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)

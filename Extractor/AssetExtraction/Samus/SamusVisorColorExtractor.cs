@@ -20,6 +20,7 @@ public static partial class SamusVisorColorExtractor
     /// Where the cartridge holds visor colour <paramref name="colour"/> of the six, the X-ray widening's three first and the
     /// visor's cycle's three after them.
     /// </summary>
+    /// <param name="colour">0 through 5, each one word of the run from $9B:A3C0.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="colour"/> is past the six.</exception>
     internal static int Address(int colour) => (uint)colour < SamusVisorColorFormat.ColorCount
         ? SamusSourceDefinitions.VisorColors.Value + colour * sizeof(ushort)

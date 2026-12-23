@@ -28,6 +28,7 @@ public static partial class SceneColourExtractor
     /// The stock tint the Ceres haze of <paramref name="color"/> fades in to: its channel at the last amplitude the fade
     /// writes before it stops. The extractor records it in the scene colours; the game reads only the extracted tint (#1596).
     /// </summary>
+    /// <param name="color">Which of the two hazes.</param>
     internal static RgbColor StockCeresHaze(CeresHazeColor color)
     {
         const int finalAmplitude = CeresHazeDefinitions.FadeSteps - 1;

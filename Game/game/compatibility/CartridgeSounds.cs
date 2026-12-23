@@ -82,6 +82,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// <summary>The libraries, in the order their turns are taken and the program serves them.</summary>
     internal static readonly string[] Libraries = ["samus", "enemy", "room"];
 
+    /// <summary>Each library's queue of sounds waiting, by the library's name.</summary>
     private readonly Dictionary<string, SoundLibraryQueue> _queues =
         Libraries.ToDictionary(library => library, _ => new SoundLibraryQueue(), StringComparer.Ordinal);
 
@@ -90,23 +91,44 @@ public sealed class CartridgeSounds : ISoundFlow
 
     /// <summary>How long a set of music takes to load.</summary>
     private readonly IMusicLoadTime _loads;
+
+    /// <summary>The theme of each set of music, by the set's name.</summary>
     private Dictionary<string, string> _themes = [];
+
+    /// <summary>The name of the set of music loaded as the game is switched on.</summary>
     private readonly string _setAtPowerOn;
+
+    /// <summary>The music waiting, the piece playing and the set loaded.</summary>
     private readonly MusicQueue _music;
+
+    /// <summary>What this update's turns ask of the sound program, in order: a library and its sound, or null to withdraw what it asked.</summary>
     private readonly List<(string Library, string? Sound)> _askedOfProgram = [];
+
+    /// <summary>The sounds to be heard since they were last taken to be started.</summary>
     private readonly List<AcceptedSound> _started = [];
+
+    /// <summary>What each library lets be heard over what it is playing.</summary>
     private HeardLibraries _heard;
+
+    /// <summary>The room last asked about for its music: its scene's path, "#" and the number of its version; empty for none.</summary>
     private string _lastRoomAsked = "";
+
+    /// <summary>Whether the sound program drops all it was asked for as this update closes, a set of music having been loaded or the game started over.</summary>
     private bool _programDropsAsked;
 
     /// <summary>The sounds of no library that have been heard, each on the channel of its own name, and those of them to fall silent.</summary>
     private readonly HashSet<string> _ownChannels = new(StringComparer.Ordinal), _silenced = new(StringComparer.Ordinal);
+
+    /// <summary>How many more turns of the sounds withdraw what every library asks, after a change of music.</summary>
     private int _downtime;
 
     /// <summary>
     /// The cartridge's flow at power-on, with the sets of music read from the game's data, its libraries' exchanges
     /// made with <paramref name="program"/> and its sets of music loaded in the time <paramref name="loads"/> gives.
     /// </summary>
+    /// <param name="content">The library the game's data is read from.</param>
+    /// <param name="program">The sound program: the game's own clock of it, or one that answers as a real console's did.</param>
+    /// <param name="loads">How long a set of music takes to load: no time in the game's own.</param>
     public CartridgeSounds(ContentLibrary content, ISoundProgram program, IMusicLoadTime loads)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -125,6 +147,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// them, how each piece loops and what each library lets be heard. Again as other mods are laid over it (#4974); what
     /// is playing goes on.
     /// </summary>
+    /// <param name="content">The library the game's data is read from, with the mods on laid over it.</param>
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_heard))]
     public void TakeUp(ContentLibrary content)
     {
@@ -156,6 +179,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// music, kept in a folder named for the set, and the version heard is that of the set the room or the scene has
     /// named.
     /// </summary>
+    /// <param name="sound">The sound's name, as it is asked for.</param>
     private string AsHeardHere(string sound) =>
         _versions.TryGetValue(sound, out HashSet<string>? sets) && sets.Contains(_setNamed) ? $"{_setNamed}/{sound}" : sound;
 
@@ -182,6 +206,7 @@ public sealed class CartridgeSounds : ISoundFlow
     }
 
     /// <summary>The flow of <paramref name="session"/>, which is this game's.</summary>
+    /// <param name="session">The session, whose sounds go by this flow; with any other flow this throws.</param>
     public static CartridgeSounds Of(GameSession session) => (CartridgeSounds)session.Sounds.Flow;
 
     /// <summary>
@@ -241,6 +266,10 @@ public sealed class CartridgeSounds : ISoundFlow
     /// one let in dropped all the same while sounds are turned away. What the count answers is what is returned. The
     /// channel its asker named is not used: its library is its channel. What it is heard from goes with it as it starts.
     /// </summary>
+    /// <param name="sound">The sound's name, whose first part says its library.</param>
+    /// <param name="channel">The channel its asker named, which is not used.</param>
+    /// <param name="priority">How many may already wait before it is not let in.</param>
+    /// <param name="from">What it is heard from; null for nowhere in particular.</param>
     public SoundAdmission Ask(string sound, string channel, SoundPriority priority, ISoundSource? from)
     {
         bool turnedAway = DoorTurnsSoundsAway || DemoPlaying || PowerBombExploding;
@@ -257,6 +286,10 @@ public sealed class CartridgeSounds : ISoundFlow
     /// A sound of none of the cartridge's libraries, which only a mod has (#5072): it is heard at once on a channel of
     /// its own, over whatever else is, unless the game is turning sounds away, and waits in no queue.
     /// </summary>
+    /// <param name="sound">The sound's name, which is its channel's too.</param>
+    /// <param name="turnedAway">Whether the game is turning sounds away.</param>
+    /// <param name="from">What it is heard from; null for nowhere in particular.</param>
+    /// <returns>That it was let in with none waiting, heard or not.</returns>
     private SoundAdmission AskOnItsOwn(string sound, bool turnedAway, ISoundSource? from)
     {
         if (!turnedAway)
@@ -277,6 +310,7 @@ public sealed class CartridgeSounds : ISoundFlow
     }
 
     /// <summary>Asks each library, in order, for the sound that stops everything it is sounding.</summary>
+    /// <param name="priority">The priority each library's stop is asked for with.</param>
     public void AskSilence(SoundPriority priority)
     {
         foreach (string library in Libraries)
@@ -288,6 +322,8 @@ public sealed class CartridgeSounds : ISoundFlow
     /// through it, and a boss rising in one (the Kraid demo's) does not bring his fight's music, which outlived the
     /// demo over the title it came back to (#4544).
     /// </summary>
+    /// <param name="music">The piece's name; empty for silence.</param>
+    /// <param name="wait">How many turns of the music's queue it waits once it is at the front; none for the shortest wait.</param>
     public void AskMusic(string music, int wait)
     {
         if (!DemoPlaying)
@@ -300,6 +336,9 @@ public sealed class CartridgeSounds : ISoundFlow
     /// as the last asked about. For play begun in a room already under way, whose music was asked for long before: the
     /// saved game it is begun from asked for its own.
     /// </summary>
+    /// <param name="set">The set of music's name.</param>
+    /// <param name="playing">The piece's name; null for the set's theme.</param>
+    /// <param name="room">The room play begins in, its version already chosen.</param>
     /// <exception cref="InvalidOperationException">The room has no version, or the set is none of the game's.</exception>
     internal void TakeAsPlaying(string set, string? playing, Room room)
     {
@@ -320,6 +359,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// music comes back by that count, whatever becomes of the message the fanfare came with. Dropped while a
     /// demonstration plays, as all music asked for is.
     /// </summary>
+    /// <param name="fanfare">The fanfare's name, as a piece of music.</param>
     public void AskFanfare(string fanfare)
     {
         if (DemoPlaying)
@@ -340,6 +380,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// Asks for the set of music <paramref name="set"/> to be loaded, behind the music waiting. Loading it stops
     /// the music.
     /// </summary>
+    /// <param name="set">The set's name; one the game's data gives no theme for throws.</param>
     public void AskMusicSet(string set)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(set);
@@ -365,6 +406,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// about, and never during a demonstration, whose music is the title's. Through a door only its set is asked for
     /// here; otherwise its set and then its music.
     /// </summary>
+    /// <param name="room">The room being set up, its version already chosen; one with no version changes nothing of the music.</param>
     public void EnterRoom(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -401,6 +443,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// unless the room keeps what is playing, or its music is playing already in the set it names. A room that
     /// names no set is taken to differ from the one loaded, as the cartridge takes it.
     /// </summary>
+    /// <param name="room">The room the door has led to.</param>
     public void AskRoomMusic(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -434,6 +477,7 @@ public sealed class CartridgeSounds : ISoundFlow
     }
 
     /// <summary>Passes the time a set's load took on the clock of the session whose room is being played.</summary>
+    /// <param name="updates">How many updates the load took; none passes nothing.</param>
     private void CountLoad(int updates)
     {
         if (updates == 0)
@@ -506,6 +550,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// Asks for a room's set where it names one that is not loaded: the music is stopped and the set loaded, each
     /// in its turn. True when it was asked for.
     /// </summary>
+    /// <param name="version">The version the room is entered in.</param>
     private bool AskRoomSet(RoomVersion version)
     {
         if (version.MusicSet.Length == 0 || version.MusicSet == _music.LoadedSet)
@@ -520,6 +565,8 @@ public sealed class CartridgeSounds : ISoundFlow
     /// otherwise when its set differs or its music, or the loaded set's theme where it asks for the theme, is not
     /// what is playing.
     /// </summary>
+    /// <param name="version">The version the room is entered in.</param>
+    /// <param name="setDiffers">Whether the room's set is taken to be another than the one loaded.</param>
     private bool RoomMusicIsAsked(RoomVersion version, bool setDiffers)
     {
         if (version.KeepsMusic)
@@ -533,15 +580,18 @@ public sealed class CartridgeSounds : ISoundFlow
     /// Asks for a room's music with the shortest wait: its piece, or silence, or where it asks for the theme, the
     /// theme of the set that will be loaded when its turn comes.
     /// </summary>
+    /// <param name="version">The version the room is entered in.</param>
     private void AskRoomMusic(RoomVersion version) =>
         _music.AskMusic(version.MusicIsTheme ? ThemeOf(_music.SetLoadedAfterWaiting) : version.Music, 0);
 
     /// <summary>The theme of a set of music, by the set's name.</summary>
+    /// <param name="set">The set's name; one the data gives no theme for throws.</param>
     private string ThemeOf(string set) => _themes.TryGetValue(set, out string? theme)
         ? theme
         : throw new ContentException(SetsFile, $"gives no theme for the set of music \"{set}\".");
 
     /// <summary>The library a sound belongs to, the part of its name before the first underscore; null for one of none of the three.</summary>
+    /// <param name="sound">The sound's name.</param>
     private static string? LibraryOf(string sound)
     {
         int end = sound.IndexOf('_');

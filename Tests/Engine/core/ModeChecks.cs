@@ -7,6 +7,7 @@ namespace Engine.Tests.Core;
 /// <summary>Checks of the engine's own modes: play, the change of rooms, pausing, messages, death, loading and cinematics.</summary>
 public sealed class ModeChecks
 {
+    /// <summary>Play begun at an entry point has the player there, and counts each of its updates.</summary>
     [Check]
     public void PlayStartsInItsRoomAtItsEntryPoint()
     {
@@ -15,6 +16,26 @@ public sealed class ModeChecks
         Expect.Equal(PixelPosition.FromWhole(40, 80), game.Session.Player.Position);
         game.Step(3);
         Expect.Equal(3L, game.Session.Progress.PlayUpdates);
+    }
+
+    /// <summary>Pause pressed lays the pause over play, which counts no updates under it; pressed again, the same play goes on, the pause gone from the screen.</summary>
+    [Check]
+    public void AWayOutEnteredCutsToTheRoomItLeadsTo()
+    {
+        using var game = new StandInGame();
+        GameMode playing = game.Mode;
+
+        // The stand-in rooms' way in stands in their floor: the player is put on it to walk.
+        game.Session.Player.Position = PixelPosition.FromWhole(40, 60);
+        game.StepUntil(() => ((PlayingMode)playing).Room.Scene == "b", GameAction.Right);
+
+        // Play goes on in the room arrived in, at the place the way in there gives, facing as the player was.
+        Expect.True(ReferenceEquals(playing, game.Mode));
+        Expect.Equal(40, game.Session.Player.Position.X.Whole);
+        Expect.Equal(Rebirth.Shared.Facing.Right, game.Session.Player.Facing);
+        long played = game.Session.Progress.PlayUpdates;
+        game.Step(2);
+        Expect.Equal(played + 2, game.Session.Progress.PlayUpdates);
     }
 
     [Check]
@@ -36,6 +57,7 @@ public sealed class ModeChecks
         Expect.Equal(played + 2, game.Session.Progress.PlayUpdates);
     }
 
+    /// <summary>Five updates of the pause are five of the game's and none of play's.</summary>
     [Check]
     public void TheGameIsCountedUnderWayThroughThePauseThoughPlayIsNot()
     {
@@ -50,6 +72,7 @@ public sealed class ModeChecks
         Expect.Equal(underWay + 5, game.Session.Progress.GameUpdates);
     }
 
+    /// <summary>A save asked for is not written at once but in the next update, with the room in play for one that names none.</summary>
     [Check]
     public void ASaveAskedForDuringPlayIsWrittenToTheSessionsSlot()
     {
@@ -65,6 +88,7 @@ public sealed class ModeChecks
         Expect.True(save.Facts.Contains("before the save"));
     }
 
+    /// <summary>After a death play begins anew with a new player, the old one freed, and what was recorded before the save and not after it.</summary>
     [Check]
     public void DyingReloadsTheSaveAndForgetsWhatCameAfterIt()
     {
@@ -86,6 +110,7 @@ public sealed class ModeChecks
         Expect.Equal(1, game.Loop.Picture.GetChildren().OfType<GameMode>().Count());
     }
 
+    /// <summary>A death with nothing in the slot begins the game from its start, with nothing recorded.</summary>
     [Check]
     public void DyingWithNoSaveStartsTheGameAgain()
     {
@@ -99,6 +124,7 @@ public sealed class ModeChecks
         Expect.Equal(PixelPosition.FromWhole(40, 80), game.Session.Player.Position);
     }
 
+    /// <summary>A pause that hands over to a mode of another kind leaves that mode alone on screen, the play it was laid over gone with it.</summary>
     [Check]
     public void LeavingAModeLaidOverPlayForAnotherEndsPlayToo()
     {
@@ -114,6 +140,7 @@ public sealed class ModeChecks
         Expect.Equal(1, game.Loop.Picture.GetChildren().OfType<GameMode>().Count());
     }
 
+    /// <summary>A cinematic four updates long plays each of them once, in order, and has handed over as the fourth ends.</summary>
     [Check]
     public void ACinematicPlaysToItsEndThenHandsOver()
     {

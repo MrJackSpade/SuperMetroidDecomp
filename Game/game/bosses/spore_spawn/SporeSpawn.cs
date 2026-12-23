@@ -49,7 +49,7 @@ namespace Game.Enemies;
 /// Spawn hangs and the way its spores first drift. Its stalk and emitters go on while it flashes hurt. Its shot is
 /// "spore".
 /// </remarks>
-public partial class SporeSpawn : Enemy
+public partial class SporeSpawn : Boss
 {
     /// <inheritdoc/>
     public override SporeSpawnValues Values => (SporeSpawnValues)base.Values;
@@ -74,44 +74,86 @@ public partial class SporeSpawn : Enemy
     [Export]
     public NodePath ArenaView { get; set; } = new();
 
+    /// <summary>How many places in the ceiling its spores come from.</summary>
     private const int Emitters = 4;
+
+    /// <summary>How many links its stalk has.</summary>
     private const int StalkLinks = 4;
 
     /// <summary>Its hurtboxes, in the order a shot meets them.</summary>
     private static readonly string[] Parts = ["UpperShell", "LowerShell", "Core", "Crown"];
 
+    /// <summary>How it moves, as its timelines' "movement:" cues say.</summary>
     private enum Moving
     {
+        /// <summary>It stays where it is.</summary>
         Idle,
+
+        /// <summary>It lowers itself to the middle of its chamber, where the fight starts.</summary>
         Descending,
+
+        /// <summary>It swings in its figure of eight.</summary>
         Swinging,
+
+        /// <summary>Killed, it takes its way back to the middle.</summary>
         SetupDeath,
+
+        /// <summary>It drifts back to the middle, dust falling from the ceiling.</summary>
         Dying,
     }
 
+    /// <summary>How many updates each emitter waits before it lets out another spore; at none it opens.</summary>
     private readonly int[] _emitterWait = new int[Emitters];
+
+    /// <summary>What each emitter plays; null for one that is not there.</summary>
     private readonly TimelinePlayer?[] _emitterPlayers = new TimelinePlayer?[Emitters];
+
+    /// <summary>Where each emitter is from the middle it swings about, and whether its spores first drift left.</summary>
     private readonly List<(PixelOffset Place, bool DriftsLeft)> _emitters = [];
+
+    /// <summary>Whether its core can be hurt in each of its poses, by the pose's name.</summary>
     private readonly Dictionary<string, bool> _coreTakesShotsIn = new(StringComparer.Ordinal);
-    private ColliderPoses? _poses;
+
+    /// <summary>The change to the terrain that brings the ceiling above it down as it dies; null until its values are read.</summary>
     private PatchSequence? _ceilingCrumble;
 
     /// <summary>The colours of its body and its stalk as hurt as it may be, most health first, by the least health each is shown at.</summary>
-    private readonly List<(int Health, ColourChange Body, ColourChange Stalk)> _healthShades = [];
+    private readonly HealthBands<(ColourChange Body, ColourChange Stalk)> _healthShades = new();
 
     /// <summary>Each step of its hardening, in turn: the step's name, and its body, its stalk and the room's own pictures in its colours.</summary>
     private readonly List<(string Shade, ColourChange Body, ColourChange Stalk, ColourChange Room)> _hardening = [];
 
+    /// <summary>How it moves.</summary>
     private Moving _moving;
+
+    /// <summary>Where the room placed it, in the middle of its chamber: what it swings about and dies at.</summary>
     private PixelPosition _centre;
+
+    /// <summary>How far round its swing it is, as an angle.</summary>
     private int _angle;
+
+    /// <summary>How wide it swings, in pixels from the middle.</summary>
     private int _radius;
+
+    /// <summary>How far round its swing goes each update, in steps of an angle; the other way, where less than nothing.</summary>
     private int _turn;
+
+    /// <summary>Whether no more spores are let out, as its timeline has it.</summary>
     private bool _sporesHeldBack;
+
+    /// <summary>Whether its core has been hurt since it last opened, after which another hurt does not shut it again.</summary>
     private bool _hurtThisOpening;
+
+    /// <summary>Whether it has been killed; it stays in the room as a husk.</summary>
     private bool _dying;
+
+    /// <summary>Whether, killed, it has hardened into the husk, solid and met by shots again.</summary>
     private bool _hardened;
+
+    /// <summary>Whether its core can be hurt in the pose it is in.</summary>
     private bool _coreTakesShots;
+
+    /// <summary>What every link of its stalk plays; null until it is in its room.</summary>
     private TimelinePlayer? _stalk;
 
     /// <summary>
@@ -145,15 +187,15 @@ public partial class SporeSpawn : Enemy
         if (_emitters.Count != Emitters)
             throw new InvalidDataException($"Spore Spawn must be given {Emitters} emitters.");
 
-        _poses = ColliderPoses.From(Values.Poses, this);
+        PoseColliders = ColliderPoses.From(Values.Poses, this);
         _coreTakesShotsIn.Clear();
         foreach ((string name, SporeSpawnPoseData pose) in Values.Poses)
             _coreTakesShotsIn[name] = pose.CoreTakesShots;
         _ceilingCrumble = PatchSequence.From(Values.CeilingCrumble);
 
         _healthShades.Clear();
-        _healthShades.AddRange(Values.HealthShades.Select(shade =>
-            (shade.Health, ColourChange.From(shade.Body), ColourChange.From(shade.Stalk))));
+        foreach (var shade in Values.HealthShades)
+            _healthShades.Add(shade.Health, (ColourChange.From(shade.Body), ColourChange.From(shade.Stalk)));
         _hardening.Clear();
         _hardening.AddRange(Values.HardeningColours.Select(step => (step.Shade,
             ColourChange.From(step.Body), ColourChange.From(step.Stalk), ColourChange.From(step.Room))));
@@ -192,7 +234,7 @@ public partial class SporeSpawn : Enemy
             Play("husk");
             if (Solid is { } shell)
                 shell.Enabled = true;
-            ShowParts();
+            ShowShellParts();
             // A room where it has been beaten, and the husk in it, are in the colours of its last step of hardening
             // from the moment it is set up, so through the door's passage too.
             ShowHardening(_hardening[^1].Shade);
@@ -211,7 +253,7 @@ public partial class SporeSpawn : Enemy
                 _emitterPlayers[emitter] = new TimelinePlayer(Timelines.Get("emitter_closed"));
         }
 
-        ShowParts();
+        ShowShellParts();
     }
 
     /// <summary>Takes one of the room's places for what enemies launch, for a part of it; null when none is free.</summary>
@@ -226,12 +268,12 @@ public partial class SporeSpawn : Enemy
     {
         Reaction reaction = base.ReactionTo(hit, part);
         if (part.Name != "Core" || !_coreTakesShots)
-            return reaction with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never };
+            return reaction.TakingNothing();
 
         // Its open core turns a beam that is not charged away unharmed, as the cartridge's core marks it without an
         // impact: no dud is shown, and a plasma beam flies on.
         return hit.Carries(new HitKind(HitKinds.Beam)) && !hit.Carries(new HitKind(HitKinds.Charged))
-            ? reaction with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never, Touches = true }
+            ? reaction.TakingNothing() with { Touches = true }
             : reaction;
     }
 
@@ -258,14 +300,8 @@ public partial class SporeSpawn : Enemy
         _turn = -_turn;
         _hurtThisOpening = true;
         Play("close_and_move", restart: true);
-        foreach ((int health, ColourChange body, ColourChange stalk) in _healthShades)
-        {
-            if (Health.Current >= health)
-            {
-                ShowColours(body, stalk);
-                break;
-            }
-        }
+        (ColourChange body, ColourChange stalk) = _healthShades.At(Health.Current);
+        ShowColours(body, stalk);
     }
 
     /// <inheritdoc/>
@@ -297,7 +333,7 @@ public partial class SporeSpawn : Enemy
 
         Play("death", restart: true);
         // The fight is won from this moment, though what is left of it stays where it is.
-        Room.MarkGone(Name);
+        RecordWon();
         if (!ArenaView.IsEmpty && GetNodeOrNull<ViewFloor>(ArenaView) is { } floor)
             floor.Triggered("release");
         if (_ceilingCrumble is { } crumble)
@@ -315,7 +351,7 @@ public partial class SporeSpawn : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "movement":
@@ -330,14 +366,11 @@ public partial class SporeSpawn : Enemy
                 };
                 break;
             case "sway":
-                _radius = int.Parse(parts[1], CultureInfo.InvariantCulture);
-                _turn = int.Parse(parts[2], CultureInfo.InvariantCulture);
+                _radius = parts.Whole(1);
+                _turn = parts.Whole(2);
                 break;
             case "spores":
                 _sporesHeldBack = parts[1] == "off";
-                break;
-            case "pose":
-                TakePose(parts[1]);
                 break;
             case "shade":
                 ShowHardening(parts[1]);
@@ -356,11 +389,7 @@ public partial class SporeSpawn : Enemy
                     shell.Enabled = true;
                 break;
             case "drops":
-                for (int drop = 0; drop < Values.DeathDrops; drop++)
-                {
-                    RandomDraw draw = Random.Draw();
-                    Drop(Drops, _centre + PixelOffset.FromWhole(draw.Part(0, 7) - 64, draw.Part(8, 6) - 96));
-                }
+                DropScattered(Drops, Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(-64, -96), 0, 7, 8, 6), _centre);
 
                 break;
             case "hardening_dust":
@@ -382,6 +411,7 @@ public partial class SporeSpawn : Enemy
     /// Shows it, its stalk and the room's own pictures, its level and its background, in the colours of a step of its
     /// hardening, at once.
     /// </summary>
+    /// <param name="shade">The step's name in its data; one its data does not have throws.</param>
     private void ShowHardening(string shade)
     {
         foreach ((string name, ColourChange body, ColourChange stalk, ColourChange room) in _hardening)
@@ -398,6 +428,8 @@ public partial class SporeSpawn : Enemy
     }
 
     /// <summary>Shows its body and its stalk in other colours at once, in place of those it showed them in before.</summary>
+    /// <param name="body">The change of its body's colours.</param>
+    /// <param name="stalk">The change of its stalk's colours, shown on each link.</param>
     private void ShowColours(ColourChange body, ColourChange stalk)
     {
         if (Visual is { } shown)
@@ -409,12 +441,8 @@ public partial class SporeSpawn : Enemy
         }
     }
 
-    /// <summary>Puts its parts where a pose has them, and switches off those the pose does not name.</summary>
-    private void TakePose(string name)
-    {
-        (_poses ?? throw new InvalidOperationException("Spore Spawn's data has not been read.")).Take(name);
-        _coreTakesShots = _coreTakesShotsIn[name];
-    }
+    /// <summary>Its core takes shots or not as the pose it has taken says.</summary>
+    protected override void OnPoseTaken(string pose) => _coreTakesShots = _coreTakesShotsIn[pose];
 
     /// <inheritdoc/>
     protected override void Behave()
@@ -457,7 +485,7 @@ public partial class SporeSpawn : Enemy
 
         if (!Husk && !_dying)
             ReleaseSpores();
-        ShowParts();
+        ShowShellParts();
     }
 
     /// <summary>
@@ -469,7 +497,7 @@ public partial class SporeSpawn : Enemy
     {
         if (!Husk && !_dying)
             ReleaseSpores();
-        ShowParts();
+        ShowShellParts();
     }
 
     /// <summary>Held off from outside, as by the grapple's line, its emitters and stalk go on as through a hurt.</summary>
@@ -480,6 +508,12 @@ public partial class SporeSpawn : Enemy
     /// bit widths, less the centring. One that holds a place is not made when the room has none free, and is the
     /// cartridge's dust, gone on an update of its own that finds it outside the view its enemies count.
     /// </summary>
+    /// <param name="effect">The data file of the effect's timeline; empty for none, a number being drawn all the same.</param>
+    /// <param name="acrossBits">How many binary digits of the number, from its lowest, are how far across it lies, in pixels.</param>
+    /// <param name="downBits">How many of its digits, from its ninth, are how far down.</param>
+    /// <param name="centreAcross">What is taken off how far across.</param>
+    /// <param name="centreDown">What is taken off how far down.</param>
+    /// <param name="holdsPlace">Whether it holds one of the room's places for what enemies launch while it plays.</param>
     private void Scatter(string effect, int acrossBits, int downBits, int centreAcross, int centreDown, bool holdsPlace = false)
     {
         RandomDraw draw = Random.Draw();
@@ -515,7 +549,7 @@ public partial class SporeSpawn : Enemy
     /// of its stalk run from the ceiling to where it is now: the first at the ceiling, the others a quarter, a half and
     /// three quarters of the way from the stalk's bend.
     /// </summary>
-    private void ShowParts()
+    private void ShowShellParts()
     {
         _stalk?.Step();
         (int X, int Y) anchor = (_centre.X.Whole, _centre.Y.Whole - Values.StalkAnchorAbove);

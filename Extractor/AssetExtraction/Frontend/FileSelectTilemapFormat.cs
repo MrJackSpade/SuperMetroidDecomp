@@ -14,6 +14,8 @@ internal static partial class FileSelectTilemapFormat
     public const ushort NextRow = ushort.MaxValue - 1;
 
     /// <summary>The stream labelling save slot <paramref name="slot"/>; the main and copy/clear screens draw the same three.</summary>
+    /// <param name="slot">The save slot, 0 through 2.</param>
+    /// <returns>The stream's address within bank $81.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="slot"/> is not a save slot.</exception>
     public static ushort SlotLabel(int slot) => (uint)slot < SuperMetroid.Core.Saves.SaveSlots.All.Count
         ? FileSelectTilemapSourceDefinitions.SlotLabels[slot]

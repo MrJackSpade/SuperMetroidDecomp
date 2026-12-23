@@ -15,20 +15,8 @@ namespace Game.Enemies;
 /// goes on through it, sounding the dud all the same; a bomb and what she strikes with her body never meet it. An enemy
 /// whose shot meets Samus and her shots only some of the time says when (<see cref="Meets"/>).
 /// </summary>
-public partial class DudShot : Projectile
+public partial class DudShot : ValuedProjectile<DudShotValues>
 {
-    private DudShotValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public DudShotValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
-    /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => LoadValues(room.Content);
-
     /// <summary>Whether it meets Samus and her shots on this update.</summary>
     protected virtual bool Meets => true;
 
@@ -47,12 +35,5 @@ public partial class DudShot : Projectile
         if (Values.DudSound.Length > 0)
             Room.Session.Sounds.Request(Values.DudSound, channel: "enemies", from: this);
         return hit.Carries(new HitKind(HitKinds.Plasma)) ? HitResult.Ignored : base.TakeHit(hit, part);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        DudShotValues values = content.Data<DudShotValues>(DataFile);
-        _values = values;
     }
 }

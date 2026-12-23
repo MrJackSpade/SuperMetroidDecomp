@@ -33,6 +33,8 @@ public sealed partial class KraidColorCatalog
     /// Selects one of five named editable sources directly. Each source keeps its
     /// own loaded color bounds; unknown sources and out-of-range indices are rejected.
     /// </summary>
+    /// <param name="source">Which of his colour sources is read, for the backdrop, the rocks, the health bands or his death.</param>
+    /// <param name="index">The colour's place in it, from 0; a health sequence's bands follow one another, sixteen colours each.</param>
     public RgbColor Resolve(KraidPaletteSource source, int index) => KraidColors.Resolve(this, source, index);
 
     /// <summary>The eyes' colours under the hurt flash and each health band, which gameplay's eye glow reads back (#1512).</summary>

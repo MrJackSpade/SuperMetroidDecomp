@@ -1,3 +1,4 @@
+using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Mods;
@@ -28,6 +29,7 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
+    /// <summary>Its values, read as it enters its room; null before.</summary>
     private RoomObjectValues? _values;
 
     /// <summary>The values its data file gives it, of the class its own kind reads (<see cref="NewValues"/>).</summary>
@@ -47,6 +49,7 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     [Export]
     public string RememberedAs { get; set; } = "";
 
+    /// <summary>The room it has entered; null before.</summary>
     private Room? _room;
 
     /// <summary>Where it is, exactly.</summary>
@@ -62,6 +65,7 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     protected bool IsRemembered => RememberedAs.Length > 0 && Room.Session.Progress.Has(RememberedAs);
 
     /// <summary>Reads its values from its data file, as <paramref name="content"/> gives it.</summary>
+    /// <param name="content">The files as its room reads them, with any mods laid over them.</param>
     private void ReadDefinition(ContentLibrary content)
     {
         RoomObjectValues values = content.Data(DataFile, NewValues);
@@ -83,7 +87,7 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
         {
             visual.Bind(room.Content);
             if (GlowsFaintly)
-                SurfaceEmission.AddFaintTo(visual, SurfaceEmission.CreatureGlow);
+                SurfaceEmission.AddFaintTo(visual, room.Session.Definition.CreatureGlow);
         }
 
         OnEnterRoom();
@@ -99,6 +103,7 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     /// Takes from its values, once they are read, what it keeps of them in forms of its own. A kind that keeps more of
     /// its own values takes them here too, after its base.
     /// </summary>
+    /// <param name="content">The files as its room reads them, for what its values name by a path.</param>
     /// <exception cref="InvalidDataException">The values cannot be used.</exception>
     protected virtual void ReadValues(ContentLibrary content)
     {
@@ -159,11 +164,64 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     {
     }
 
+    /// <summary>Asks for a sound from where it stands; nothing for no name.</summary>
+    /// <param name="sound">The sound, by its name: its file is <c>sounds/</c>, the name, and <c>.ogg</c>.</param>
+    /// <param name="channel">The channel it is heard on; the room objects' own when not given.</param>
+    [ForMods]
+    protected void Sound(string sound, string channel = "objects")
+    {
+        ArgumentNullException.ThrowIfNull(sound);
+        if (sound.Length > 0)
+            Room.Session.Sounds.Request(sound, channel: channel, from: this);
+    }
+
     /// <summary>Records this thing's fact in progress, if it is remembered.</summary>
     protected void Remember()
     {
         if (RememberedAs.Length > 0)
             Room.Session.Progress.Record(RememberedAs);
+    }
+
+    /// <summary>What plays the look it shows on its visuals (<see cref="ShowLook"/>); null while it plays none.</summary>
+    protected TimelinePlayer? ShownLook { get; private set; }
+
+    /// <summary>Starts <paramref name="timeline"/> as the look it shows, from its first picture, and shows that on each of its visuals.</summary>
+    protected void ShowLook(FrameTimeline timeline)
+    {
+        ShownLook = new TimelinePlayer(timeline);
+        ShowLookNow();
+    }
+
+    /// <summary>Plays no look from here on. Its visuals stay as they are.</summary>
+    protected void ShowNoLook() => ShownLook = null;
+
+    /// <summary>
+    /// Moves the look it shows on by one update and shows where it has come to. Returns the cues reached, for the
+    /// kind to act on; none where it plays no look.
+    /// </summary>
+    protected IReadOnlyList<string> StepShownLook()
+    {
+        if (ShownLook is not { } look)
+            return [];
+        IReadOnlyList<string> cues = look.Step();
+        ShowLookNow();
+        return cues;
+    }
+
+    /// <summary>Moves the look it shows on by one update, as <see cref="StepShownLook"/> does, for a kind that knows no cue: one reached is an error.</summary>
+    protected void StepLookWithNoCues()
+    {
+        foreach (string cue in StepShownLook())
+            throw Cue.Unknown(cue, $"The object \"{Name}\"");
+    }
+
+    /// <summary>Shows on each of its visuals the picture its look has come to.</summary>
+    protected void ShowLookNow()
+    {
+        if (ShownLook is not { } look)
+            return;
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
+            visual.Show(look.Shown);
     }
 
     /// <inheritdoc/>

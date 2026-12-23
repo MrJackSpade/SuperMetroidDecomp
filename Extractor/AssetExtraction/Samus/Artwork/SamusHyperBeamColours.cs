@@ -37,6 +37,7 @@ public sealed partial class SamusHyperBeamColours
     }
 
     /// <summary>The suit colours of cycle frame <paramref name="frame"/>.</summary>
+    /// <param name="frame">The frame's place in the cycle, from 0; one outside it throws.</param>
     private ImmutableArray<RgbColor> Frame(int frame) =>
         (uint)frame < (uint)frames.Length ? frames[frame] : throw new ArgumentOutOfRangeException(nameof(frame));
 }

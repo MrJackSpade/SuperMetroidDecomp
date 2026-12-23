@@ -100,6 +100,8 @@ internal sealed partial class SoundEffectObserver(SpcAudioClipRenderer renderer,
     }
 
     /// <summary>Records each allocated channel's state and notes its first repeat.</summary>
+    /// <param name="player">The driver, just after a tick that polled the libraries.</param>
+    /// <param name="relative">That tick's place, in native stereo frames from the poll that accepted the request.</param>
     private void RecordChannelStates(ManagedSpcPlayer player, long relative)
     {
         ManagedSpcSoundChannel[] channels = player.soundLibraries[soundLibrary].Channels;

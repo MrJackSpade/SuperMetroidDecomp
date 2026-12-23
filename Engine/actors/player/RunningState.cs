@@ -7,7 +7,7 @@ namespace Engine.Actors;
 /// Running along the ground. Holding the dash action builds a dash on top of the run. A runner whose input asks for
 /// nothing goes on running unsteered, slowing, and stands once at rest; one who only aims stands at once.
 /// </summary>
-public sealed class RunningState : PlayerState
+public class RunningState : PlayerState
 {
     /// <summary>A throw that goes on carrying the player once they run carries them by the move values they run by.</summary>
     public override string? MovesWhenThrown => RunningMoves;
@@ -60,6 +60,7 @@ public sealed class RunningState : PlayerState
     /// dash's speed is added into their own and lost, their momentum ends, and they slow, unsteered, until at rest.
     /// One who had none stands.
     /// </summary>
+    /// <param name="owner">The runner, already moved on this update.</param>
     public override PlayerState? Unasked(Player owner)
     {
         if (!_hadSpeed)
@@ -85,5 +86,6 @@ public sealed class RunningState : PlayerState
     }
 
     /// <summary>Left and right held together are read as the way ahead: the run goes on.</summary>
+    /// <param name="owner">The runner, whose facing says which way is ahead.</param>
     public override int ReadsBothAcross(Player owner) => Forward(owner);
 }

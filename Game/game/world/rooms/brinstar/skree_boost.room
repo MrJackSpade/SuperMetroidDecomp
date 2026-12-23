@@ -16,22 +16,15 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/skree_boost_in_red_brinstar_kraid.json"
   },
-  "ToBelowSpazer": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/below_spazer.room",
-   "leads_to_exit": "ToSkreeBoost",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToBelowSpazer"
   },
-  "ToRedTower": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_tower.room",
-   "leads_to_exit": "ToSkreeBoost",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToRedTower"
   },
   "Skree": {
    "definition": "enemies/skree.json",
@@ -41,30 +34,39 @@
    "definition": "enemies/skree.json",
    "at": [368, 60]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToRedTower"
+  "DoorToRedTower": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToRedTower",
+   "leads_to_room": "rooms/brinstar/red_tower.room",
+   "leads_to_exit": "ToSkreeBoost",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToBelowSpazer"
+  "DoorToBelowSpazer": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToBelowSpazer",
+   "leads_to_room": "rooms/brinstar/below_spazer.room",
+   "leads_to_exit": "ToSkreeBoost",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 190,
    "high_surface": 190,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

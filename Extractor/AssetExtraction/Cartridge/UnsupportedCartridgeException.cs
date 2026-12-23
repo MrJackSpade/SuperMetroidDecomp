@@ -5,6 +5,8 @@ namespace SuperMetroid.AssetExtraction.Cartridge;
 /// another revision, a PAL image or a modified ROM. Its message is written for whoever chose the file, in English; why it was refused is told apart (<see cref="Why"/>). Rebirth's
 /// asset program tells it apart from other failures (#4672), so the game can ask for another file.
 /// </summary>
+/// <param name="why">What is wrong with the file.</param>
+/// <param name="message">What whoever chose the file is told, in English.</param>
 public sealed partial class UnsupportedCartridgeException(UnsupportedCartridgeException.Reason why, string message) : Exception(message)
 {
     /// <summary>Why a file is not the supported cartridge.</summary>

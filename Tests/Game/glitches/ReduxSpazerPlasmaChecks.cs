@@ -157,6 +157,8 @@ public sealed class ReduxSpazerPlasmaChecks
     }
 
     /// <summary>The colour her body's fifth beam colour shows with the Power Beam, as the laid colours give.</summary>
+    /// <param name="play">The play whose mods are laid over the game's colours.</param>
+    /// <returns>The colour as the file writes it, six figures in hexadecimal.</returns>
     private static string PowerBeamColourFour(GlitchPlay play)
     {
         string laid = play.Session.Content.Read("samus/colours.json", static text => text);
@@ -166,6 +168,9 @@ public sealed class ReduxSpazerPlasmaChecks
     }
 
     /// <summary>How fast her beam flies straight and diagonally with what she has on.</summary>
+    /// <param name="beam">The beam's data as the mods give it.</param>
+    /// <param name="inventory">What she has switched on, which chooses among its speeds.</param>
+    /// <returns>The two in pixels an update, with a stroke between.</returns>
     private static string Speeds(WeaponStats beam, Inventory inventory) =>
         $"{beam.SpeedFor(inventory, diagonal: false).ToNumber()}/{beam.SpeedFor(inventory, diagonal: true).ToNumber()}";
 
@@ -173,6 +178,8 @@ public sealed class ReduxSpazerPlasmaChecks
     /// Whether her charge flare's glow, the Charge Beam given her and her beam held until it is charged, shows pictures
     /// from <paramref name="folder"/>.
     /// </summary>
+    /// <param name="play">The play, stepped 110 updates.</param>
+    /// <param name="folder">The folder of pictures asked after, among the assets.</param>
     private static bool FlareShows(GlitchPlay play, string folder)
     {
         play.Samus.Inventory.Grant(Equipment.ChargeBeam);
@@ -185,6 +192,8 @@ public sealed class ReduxSpazerPlasmaChecks
     }
 
     /// <summary>Every node under <paramref name="node"/>.</summary>
+    /// <param name="node">The node looked under, which is not itself among them.</param>
+    /// <returns>Each before what is under it.</returns>
     private static IEnumerable<Node> Descendants(Node node) =>
         node.GetChildren().SelectMany(child => (IEnumerable<Node>)[child, .. Descendants(child)]);
 
@@ -192,6 +201,7 @@ public sealed class ReduxSpazerPlasmaChecks
     /// Whether the Spazer is on after she, with it had and on, walks to the Plasma Beam laid where the Morph Ball lies
     /// and picks it up, with <paramref name="mod"/> laid, the message it brings handed back.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the two beams together on or off.</param>
     private static bool SpazerOnAfterPickingUpPlasma(ProjectMod mod)
     {
         using var play = new GlitchPlay(
@@ -227,10 +237,13 @@ public sealed class ReduxSpazerPlasmaChecks
     }
 
     /// <summary>The kinds of <paramref name="shot"/>'s hit, by name.</summary>
+    /// <param name="shot">A shot in flight.</param>
+    /// <returns>The names in order, with commas between.</returns>
     private static string Kinds(Projectile shot) =>
         string.Join(",", shot.Hit.Kinds.Select(kind => kind.Name).Order(StringComparer.Ordinal));
 
     /// <summary>The newest shot of hers that leaves as she presses attack, standing.</summary>
+    /// <param name="play">The play, stepped twenty updates for her to come to rest and two for the shot.</param>
     private static Projectile Fired(GlitchPlay play)
     {
         Samus samus = play.Samus;
@@ -248,6 +261,7 @@ public sealed class ReduxSpazerPlasmaChecks
     /// cref="EquipmentPageChecks.SpazerAndPlasmaSelectionMatchesTheCartridge"/> drives it, with <paramref name="mod"/>
     /// laid: right into the suits, down into the boots, left onto the Plasma Beam, then confirm.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the two beams together on or off.</param>
     private static string BeamsSwitched(ProjectMod mod)
     {
         string[] beams =

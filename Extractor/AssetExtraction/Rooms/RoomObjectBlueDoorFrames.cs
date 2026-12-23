@@ -22,6 +22,7 @@ public static partial class RoomObjectBlueDoorFrames
         RoomObjectFrameExtractor.DrawFamily("Blue-door", Editable, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(WithClosedSolidCaps(RoomObjectFrameExtractor.Images(pictures, Family)));
 
@@ -29,6 +30,7 @@ public static partial class RoomObjectBlueDoorFrames
     /// The extracted caps' pictures and, under each facing's closed cap drawn solid, the picture of that facing's closed
     /// cap, which it shows (#1627).
     /// </summary>
+    /// <param name="caps">The sixteen extracted frames; copied.</param>
     internal static RoomObjectFrameImages<RoomObjectDraw> WithClosedSolidCaps(RoomObjectFrameImages<RoomObjectDraw> caps)
     {
         var pictures = new Dictionary<RoomObjectDraw, RoomObjectFrameImage>(caps.All);
@@ -54,11 +56,15 @@ public static partial class RoomObjectBlueDoorFrames
     }
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the blue door cap draws.</summary>
+    /// <param name="draw">A blue cap facing one of four ways: closed, closed and drawn solid, or sliding aside.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a blue door cap draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a blue door cap draw.");
 
     /// <summary>Builds the draw list of a recognized blue cap from how its cells collide.</summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is a blue cap's.</returns>
     internal static bool TryGet(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         bool found = RoomObjectDrawIdentity.TryFrame<BlueDoorCaps.Draw>(request, out BlueDoorCaps.Draw cap);
@@ -67,6 +73,7 @@ public static partial class RoomObjectBlueDoorFrames
     }
 
     /// <summary>Names an editable cap frame by direction and what it shows (#1994).</summary>
+    /// <param name="request">The draw; another object's, or a cleared cap, throws.</param>
     internal static string VisualId(RoomObjectDraw request)
     {
         if (!RoomObjectDrawIdentity.TryFrame<BlueDoorCaps.Draw>(request, out var draw))

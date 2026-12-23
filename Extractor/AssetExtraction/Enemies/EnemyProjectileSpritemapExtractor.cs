@@ -15,6 +15,7 @@ internal static partial class EnemyProjectileSpritemapExtractor
     /// The named enemy-projectile compositions, the Ceres elevator arrival's (#2425), and the program frames read through the
     /// bank-$86 operands they are stored at.
     /// </summary>
+    /// <param name="bus">The cartridge: bank $8D for the spritemaps, bank $86 for the operands naming the program frames'.</param>
     /// <exception cref="InvalidDataException">A spritemap has too many parts.</exception>
     internal static EnemyProjectileSpritemapCatalog Decode(ISnesAddressSpace bus)
     {

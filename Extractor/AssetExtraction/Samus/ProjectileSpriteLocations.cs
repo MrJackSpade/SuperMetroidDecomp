@@ -63,6 +63,7 @@ internal static partial class ProjectileSpriteLocations
     /// The composition each frame draws, by frame: every timed record that shows a frame stores the same composition (#2274),
     /// a record holding a byte-for-byte copy of a composition standing for that composition (#2295).
     /// </summary>
+    /// <param name="bus">The cartridge the lists and each timed record's composition pointer are read from.</param>
     /// <exception cref="InvalidDataException">
     /// A record selects a bank-$93 address that holds no projectile composition, or two records that show one frame store
     /// different compositions.
@@ -124,18 +125,26 @@ internal static partial class ProjectileSpriteLocations
         HitBurstGroup.Records().ToDictionary(record => record.Value, record => record.Key);
 
     /// <summary>Native bank93 compositions serialize a two-byte part count then five bytes per OAM part.</summary>
+    /// <param name="parts">How many parts the composition has.</param>
+    /// <returns>The record's length in bytes.</returns>
     private static int RecordBytes(int parts) => sizeof(ushort) + 5 * parts;
     /// <summary>Finds the selected beam-explosion composition within its variable-size native group.</summary>
+    /// <param name="phase">The explosion's stage, from 0; the first two have one part, the rest four.</param>
     private static ushort BeamExplosionPointer(int phase) => (ushort)(BeamExplosionStart +
         Math.Min(phase, 2) * RecordBytes(1) + Math.Max(0, phase - 2) * RecordBytes(4));
     /// <summary>Finds the selected missile-explosion composition after its initial center tile.</summary>
+    /// <param name="phase">The explosion's stage, from 0; the first has one part, the rest four.</param>
     private static ushort MissileExplosionPointer(int phase) => (ushort)(MissileExplosionStart +
         (phase == 0 ? 0 : RecordBytes(1) + (phase - 1) * RecordBytes(4)));
     /// <summary>Maps a compass pose to its missile-group composition after preceding variable-size records.</summary>
+    /// <param name="start">The group's first record, in bank $93.</param>
+    /// <param name="pose">The pose's place in the group, from 0; the even ones have two parts, the odd ones three.</param>
     private static ushort MissilePointer(int start, int pose) => (ushort)(start +
         pose / 2 * (RecordBytes(2) + RecordBytes(3)) + pose % 2 * RecordBytes(2));
 
     /// <summary>Skips unselected four-part layouts while indexing charged Wave's paired-lobe records.</summary>
+    /// <param name="start">The group's first record, in bank $93.</param>
+    /// <param name="index">The composition's place among those selected, from 0.</param>
     private static ushort ChargedWavePointer(int start, int index)
     {
         // B368/B37E and BA8E/BAA4 each contain two unselected four-part
@@ -144,11 +153,16 @@ internal static partial class ProjectileSpriteLocations
             Math.Max(0, index - 2) * RecordBytes(8) + (index >= 26 ? 2 * RecordBytes(4) : 0));
     }
     /// <summary>Measures one Spazer seed plus its five three-lane spread compositions.</summary>
+    /// <param name="seedParts">The seed's parts; each spread composition has three times as many.</param>
     private static int SpreadGroupBytes(int seedParts) => RecordBytes(seedParts) + 5 * RecordBytes(3 * seedParts);
     /// <summary>Locates a selected Spazer spread phase after its seed record.</summary>
+    /// <param name="seedParts">The seed's parts; each spread composition has three times as many.</param>
+    /// <param name="phase">0 for the seed, 1 through 5 for the spread.</param>
+    /// <returns>Bytes from the group's start.</returns>
     private static int SpreadPhaseOffset(int seedParts, int phase) =>
         phase == 0 ? 0 : RecordBytes(seedParts) + (phase - 1) * RecordBytes(3 * seedParts);
     /// <summary>Calculates an ordinary Spazer composition pointer across its direction groups and unreferenced gap.</summary>
+    /// <param name="index">The composition's place among those selected, from 0.</param>
     private static ushort SpazerPointer(int index)
     {
         // D4B4 is an unreferenced twelve-part spread pose at the end of the
@@ -160,6 +174,7 @@ internal static partial class ProjectileSpriteLocations
             Math.Max(0, group - 4) * SpreadGroupBytes(2) + SpreadPhaseOffset(seedParts, phase));
     }
     /// <summary>Calculates one charged-Spazer pointer through axial and diagonal native group sizes.</summary>
+    /// <param name="index">The composition's place in the group, from 0, six to an orientation.</param>
     private static ushort ChargedSpazerPointer(int index)
     {
         int group = index / 6, phase = index % 6;
@@ -169,6 +184,7 @@ internal static partial class ProjectileSpriteLocations
             SpreadPhaseOffset(seedParts, phase));
     }
     /// <summary>Finds a selected startup pose while accounting for unselected records in earlier orientations.</summary>
+    /// <param name="index">The pose's place among those selected, from 0.</param>
     private static ushort SpazerStartupPointer(int index)
     {
         // The fourth orientation selects only its first two poses. Its other
@@ -182,10 +198,12 @@ internal static partial class ProjectileSpriteLocations
         return (ushort)(SpazerStartupStart + group * groupBytes + prefix);
     }
     /// <summary>Steps over the explosion's mixed four-, eight- and twelve-part records to the requested stage.</summary>
+    /// <param name="phase">The explosion's stage, from 0.</param>
     private static ushort SuperMissileExplosionPointer(int phase) => (ushort)(SuperMissileExplosionStart +
         Math.Min(phase, 3) * RecordBytes(4) + (phase >= 4 ? RecordBytes(4 + 4 * 2) : 0) +
         (phase >= 5 ? RecordBytes(4 * 2) : 0));
     /// <summary>Maps PlasmaWave composition-group order to its named core orientation and thickness.</summary>
+    /// <param name="group">The group, 0 through 11; any other throws.</param>
     private static PlasmaWaveShape PlasmaWaveShapeAt(int group) => group switch
     {
         0 => PlasmaWaveShape.HorizontalShort,
@@ -203,8 +221,11 @@ internal static partial class ProjectileSpriteLocations
         _ => throw new ArgumentOutOfRangeException(nameof(group)),
     };
     /// <summary>Resolves a flattened PlasmaWave frame index to a shape and spread phase.</summary>
+    /// <param name="index">The composition's place, from 0, five to a shape.</param>
     private static ushort PlasmaWavePointer(int index) => PlasmaWavePointer(PlasmaWaveShapeAt(index / 5), index % 5);
     /// <summary>Locates one selected PlasmaWave core or lobe composition within its variable-size shape group.</summary>
+    /// <param name="shape">The core's orientation and thickness, which tells its parts.</param>
+    /// <param name="phase">0 for the core, 1 through 4 for the lobes, of twice its parts.</param>
     private static ushort PlasmaWavePointer(PlasmaWaveShape shape, int phase)
     {
         // Core part counts describe the native chosen footprints. Their full
@@ -228,6 +249,7 @@ internal static partial class ProjectileSpriteLocations
         return (ushort)(start + (phase == 0 ? 0 : RecordBytes(coreParts) + (phase - 1) * RecordBytes(2 * coreParts)));
     }
     /// <summary>Locates one charged Plasma startup composition despite intervening unselected physical growth records.</summary>
+    /// <param name="index">The composition's place among those selected, from 0, four to an orientation.</param>
     private static ushort PlasmaStartupPointer(int index)
     {
         int group = index / 4, localGroup = group % 4;

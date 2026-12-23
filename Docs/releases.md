@@ -27,7 +27,7 @@ suffix become prereleases. Ordinary branch pushes and pull requests do not publi
 
 A release tag is pushed from the release's own branch (`release/vX.Y.Z`), never on a commit of main; only an unstable build's
 tag (`vX.Y.Z-unstable.N`, the test tag) is tagged on main. A tag is a full version or an unstable build's and nothing else
-(the owner's rule, 2026-12-14): `.githooks/pre-push` refuses pushing any other, and `Agents/Tools/require-tag-name.cs` making one. `.githooks/pre-push` refuses a release tag on a commit of main (one made on main, on its first-parent line; a release branch's commits merged back into main stay the branch's), and
+(the owner's rule, 2026-12-14), but for a branch that is neither main nor a release's, which may have a tag that is no version (2026-12-21); of those, `public-sync.yml` publishes `lb-unstable` alone, as version `0.0.0-lb-unstable`: `.githooks/pre-push` refuses pushing any other, and `Agents/Tools/require-tag-name.cs` making one. `.githooks/pre-push` refuses a release tag on a commit of main (one made on main, on its first-parent line; a release branch's commits merged back into main stay the branch's), and
 `Agents/Tools/require-release-tag-push.cs` refuses making a tag on GitHub by any route but a push (`gh release create`,
 `gh api` on tags). The owner's rule, 2026-12-10: "I want to start blocking pushing version tags to main because in
 every instance I said to push from the branch", and "-test tags on main should still be allowed".
@@ -36,9 +36,15 @@ refuses one whose commit main on the remote does not reach (main as last fetched
 owner's rule, 2026-12-10: "Can you make the hook refuse to accept a tag push until the branch has been merged back
 into main cleanly?" and "I'm trying to enforce a workflow here".
 
+Every tag carries its release notes as its message: a summary, for players, of the changes on its branch since the last tag
+there (`git tag -a --cleanup=whitespace -F FILE TAG`; git otherwise drops the lines that begin with `#`).
+`.githooks/pre-push` refuses a tag without them, a full version's or an unstable build's. The sync gives the public tag the
+same message, and the public release's text begins with it, which RecompLauncher shows as the version's notes.
+
 Downloads are Rebirth for Windows (`SuperMetroid-Rebirth-windows-x64.zip`), for Linux
 (`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its two programs keep their leave to run, #4708, and
-`SuperMetroid-Rebirth-linux-x86_64.AppImage`, #4966, each for ARM64 too, `-linux-arm64`, #4810) and
+`SuperMetroid-Rebirth-linux-x86_64.AppImage`, #4966, each for ARM64 too, `-linux-arm64`, #4810),
+for macOS on Apple Silicon (`SuperMetroid-Rebirth-macos-arm64.zip`, #5359) and
 for Android (`SuperMetroid-Rebirth-android-arm64.apk`, and beside it the frame-time diagnostic, an app of its own,
 `SuperMetroid-Rebirth-android-diagnostic.apk`, #4942), and `SHA256SUMS.txt`. None contains a ROM or extracted
 game resources. Players supply their ROM at first launch.
@@ -86,16 +92,16 @@ every release fetched everything afresh. Their builds are kept for a day. It is 
 issue, to Discord (`discord-sync.yml`), open a ticket for a pull request (`pull-request-ticket.yml`) and ask for a report's
 files (`missing-files-reply.yml`). Tag builds require the persistent signing secrets.
 
-Every build's game is compiled ahead of time (NativeAOT), Windows, Linux and Android alike (#4778, #4865): Godot loads
+Every build's game is compiled ahead of time (NativeAOT), Windows, Linux, macOS and Android alike (#4778, #4865): Godot loads
 the game's own native library in place of a .NET runtime, and `Tools/Release` refuses a desktop build that carries one.
-The Windows game is compiled on a Windows runner and the Linux game on a Linux one, as NativeAOT compiles only for the
+The Windows game is compiled on a Windows runner, the Linux game on a Linux one and the macOS game on a macOS one, as NativeAOT compiles only for the
 system it runs on. The desktop asset maker is compiled ahead of time too.
 
-The Windows and Linux builds run on our own export templates, below.
+The Windows, Linux and macOS builds run on our own export templates, below.
 Our fork's branches are named for what each builds: `rebirth-4.7.2-windows-template`, `rebirth-4.7.2-linux-template`,
-`rebirth-4.7.2-android-engine` and `rebirth-4.7.2-editor` (`rebirth-4.7.2-godotsharp` built the C# packages before the
+`rebirth-4.7.2-macos-template`, `rebirth-4.7.2-android-engine` and `rebirth-4.7.2-editor` (`rebirth-4.7.2-godotsharp` built the C# packages before the
 editor's branch did), and its release tags `rebirth-<Godot version>-windows-template-<n>`, `-linux-template-<n>`,
-`-android-engine-<n>`, `-android-gradle-<n>` and `-editor-<n>`. Releases made before the names were (`rebirth-desktop-4.7.2-<n>`,
+`-macos-template-<n>`, `-android-engine-<n>`, `-android-gradle-<n>`, `-editor-<n>` and `-macos-editor-<n>`. Releases made before the names were (`rebirth-desktop-4.7.2-<n>`,
 `rebirth-4.7.2-profile-<n>`, `rebirth-gradle-4.7.2-<n>`) keep their old names.
 (For a while #4796 also ran the Android game on a patched engine, for a crash on the Retroid Pocket Classic that
 turned out to be the device's GPU hanging on one of our shaders, not Godot.)
@@ -141,6 +147,13 @@ there: the game itself knows nothing of AppImages. Where the AppImage lies in a 
 is in the player's home instead, `~/.local/share/SuperMetroidRebirth` (`$XDG_DATA_HOME`, #5076). A newer AppImage lays its
 programs over the old ones and leaves the player's files.
 
+**Under RecompLauncher.** The launcher unpacks the AppImage into the game's folder and starts its `AppRun` from there, with
+`APPIMAGE` not set. So the game's files lie at the top of the AppImage, `recomplauncher.json` among them, and an `AppRun`
+with no `APPIMAGE` runs the game where it lies: its assets are then in the folder the launcher has for the game, as on
+Windows. The release tools lay the files out so for a branch whose `recomplauncher.json` names the AppImage, and in a
+folder `game` for the branches cut before. The archive carries `recomplauncher.json` too, for where the AppImage cannot be
+unpacked.
+
 **What checks it.** The Linux job runs each AppImage once (`--appimage-extract-and-run`, as a runner has no FUSE), and the
 game laid out of it says its version.
 
@@ -165,6 +178,33 @@ which builds it in that image and publishes it with its SHA-256, and the glibc i
 (x86_64) and `fetch-template linux-arm64` fetch it into `godot/.rebirth-engine` and check it against
 `tools/linux-template/template.sha256` and `tools/linux-arm64-template/template.sha256`, and each Linux preset names its
 file as its release template; its debug template names a file the fork does not publish.
+
+### The macOS build (#5359)
+
+**What it is.** One build, for Apple Silicon (arm64), published untested: nobody here runs macOS. The zip holds
+`Super Metroid Rebirth.app`, with the asset extractor beside the game's program in it (`Contents/MacOS`) and the setup
+notes and credits beside the application. It is signed ad hoc, which arm64 code must be to run, with no Apple developer
+account, no notarization and no key: players let it past Gatekeeper themselves (`Game/REBIRTH-SETUP.md`). The workflow
+signs it, after the extractor is put in, so the preset signs nothing.
+
+**Where it keeps its files.** In Godot's user folder, `~/Library/Application Support/Godot/app_userdata/Super Metroid
+Rebirth`: the assets, saves, mods, options, and the renderer chosen. An update replaces the application whole, and macOS
+may run a downloaded one from a copy that cannot be written to, so nothing is kept in it or beside it.
+
+**Which branches release it.** Those that have it: one with `Tools/MacTemplate`. The release tools are run for every
+branch, and one cut before the macOS build releases as it did.
+
+**Its export template.** Godot's C# macOS release template, arm64, built from the branch `rebirth-4.7.2-macos-template` of
+our fork: the Linux template's branch, so it carries the same SDL fix (#4754) and stretch fix (#5341), with a workflow of
+its own, `rebirth_macos_template.yml`, which a pushed `rebirth-<Godot version>-macos-template-<n>` tag runs, on an
+Intel runner, as GitHub often has no arm64 one free. It has the renderers Godot's official one has, MoltenVK among them,
+which the branch's `install_vulkan_sdk_macos.sh` names to the Vulkan SDK's installer, as Godot's own now does. `Tools/MacTemplate` names its release and keeps its sum, and `fetch-template macos`
+fetches it, as the others.
+
+**Its editor.** The export runs on a macOS runner, so it needs our editor there, which the editor's branch builds with a
+workflow of its own, `rebirth_macos_editor.yml`, on a pushed `rebirth-<Godot version>-macos-editor-<n>` tag. Its `<n>` is
+that of the editor release the projects' packages are of, below, and the release workflow takes the one of that number: a
+new editor needs both tags.
 
 ### The Android build's Gradle dependencies
 
@@ -354,18 +394,20 @@ the last released code before shipping another update.
 ## Discord delivery and retries
 
 The announcement runs in the publishing job after release publication. It disables
-mentions/link embeds, and waits for Discord's message receipt. It names the version and links the release.
+mentions/link embeds, and waits for Discord's message receipt. It names the version, gives the release notes (the tag's
+message) and ends with the link to the release. Text over Discord's 2000 characters is split between lines and sent as
+several messages.
 Missing configuration or a failed send makes the job fail visibly while keeping the
 already-published GitHub release available.
 
 The release body keeps a hidden `discord-release` JSON comment recording the send intent
-and then the confirmed message ID. Rerunning a completed release updates that message
-instead of posting another one. Published binaries are not overwritten on a rerun.
+and then the confirmed message IDs. Rerunning a completed release updates those messages
+instead of posting others. Published binaries are not overwritten on a rerun.
 If the receipt remains `pending`, delivery is uncertain and automatic retries stop:
 
 1. Inspect the release's channel for the exact tagged release link.
-2. If it arrived, edit the hidden receipt to `status: "sent"` and add its
-   `message_id`, retaining the `webhook_id` and `run_id` fields.
+2. If it arrived, edit the hidden receipt to `status: "sent"` and list its
+   messages' IDs in `message_ids`, in order, retaining the `webhook_id` and `run_id` fields.
 3. Only after confirming no message arrived, remove that pending comment and rerun.
 
 Do not delete a sent receipt or replace the webhook to bypass reconciliation. A webhook

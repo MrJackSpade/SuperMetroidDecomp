@@ -16,6 +16,9 @@ namespace SuperMetroid.Core.Compatibility;
 public readonly partial record struct RandomChance
 {
     /// <summary>Retains a chance taken by <paramref name="takingValues"/> values of the field, the lowest from <paramref name="first"/>.</summary>
+    /// <param name="field">The bits of the random sample the chance reads.</param>
+    /// <param name="first">The lowest value that takes it: 0 for a run at the bottom of the field's range.</param>
+    /// <param name="takingValues">How many values in a row take it.</param>
     private RandomChance(RandomSampleField field, int first, int takingValues)
     {
         Field = field;

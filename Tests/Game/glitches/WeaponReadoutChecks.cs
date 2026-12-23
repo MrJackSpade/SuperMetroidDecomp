@@ -16,13 +16,22 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class WeaponReadoutChecks
 {
+    /// <summary>What Select steps through, in its order, the beam first as an empty name.</summary>
     private static readonly string[] Ring = ["", Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs, Equipment.GrappleBeam, Equipment.XrayScope];
 
+    /// <summary>What the readout is told on an update, with five of ten Super Missiles besides.</summary>
+    /// <param name="selected">What is in her hand; empty for the beam.</param>
+    /// <param name="missiles">How many Missiles she has.</param>
+    /// <param name="capacity">How many she can hold.</param>
+    /// <param name="firings">How many times she has fired so far, a Missile each time; one more than the update before is a shot.</param>
+    /// <param name="powerBombs">How many Power Bombs she has, of five.</param>
     private static ReadoutInput Input(string selected, int missiles, int capacity = 50, int firings = 0, int powerBombs = 0) => new(
         selected, Ring, new Dictionary<string, (int, int)> { [Amounts.Missiles] = (missiles, capacity), [Amounts.SuperMissiles] = (5, 10), [Amounts.PowerBombs] = (powerBombs, 5) },
         new Dictionary<string, string> { [Amounts.Missiles] = Arsenal.Missile }, (firings, Arsenal.Missile), -1, false);
 
     /// <summary>What <paramref name="draw"/> draws, with the look the game's assets give the readouts.</summary>
+    /// <param name="draw">Draws a readout, given what to draw on and the look.</param>
+    /// <returns>Everything drawn, in order, each with its picture or none, its place and its colour.</returns>
     private static List<HudDrawing.Drawn> DrawnBy(Action<HudDrawing, ReadoutLook> draw)
     {
         var drawing = new HudDrawing { Edge = Colors.Black };
@@ -30,8 +39,14 @@ public sealed class WeaponReadoutChecks
         return drawing.All;
     }
 
+    /// <summary>The readouts' look, read afresh from the game's own assets.</summary>
     private static ReadoutLook Look() => ReadoutLook.Read(Engine.Content.ContentLibrary.ForProject());
 
+    /// <summary>Whether the last rectangle drawn over a pixel, pictures left out, is of a colour.</summary>
+    /// <param name="drawn">Everything drawn, in order.</param>
+    /// <param name="x">The pixel's place across the readout.</param>
+    /// <param name="y">Its place down it.</param>
+    /// <param name="colour">The colour, before it is brought to five bits a channel as the readout's are.</param>
     private static bool Fills(List<HudDrawing.Drawn> drawn, int x, int y, Color colour) =>
         drawn.FindLast(each => each.Picture is null && each.Area.HasPoint(new Vector2I(x, y))).Colour == WeaponReadoutRules.Snap(colour);
 
@@ -77,6 +92,7 @@ public sealed class WeaponReadoutChecks
         }
     }
 
+    /// <summary>A count of one, two or three figures leaves as much of the column on either side, and has as many figures as the most she can hold, but never more than three.</summary>
     [Check]
     public void EveryCountCentresInTheColumn()
     {
@@ -87,6 +103,7 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(3, WeaponReadoutRules.Slots(1500, 5000));
     }
 
+    /// <summary>For capacities from 5 to 5000 the meter's sections run from one edge of the column to the other a pixel apart, and stand for 5, 10 or 50 shots each at 40, 45 and 230.</summary>
     [Check]
     public void TheMeterHasAtMostEightSectionsAndFillsTheColumn()
     {
@@ -105,6 +122,7 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(50, WeaponReadoutRules.PerSection(230));
     }
 
+    /// <summary>Of fifty, 13 counts as full, 12 as low and 0 as empty.</summary>
     [Check]
     public void ACountIsLowAtAQuarterAndEmptyAtNought()
     {
@@ -113,6 +131,7 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(WeaponReadoutRules.Level.Empty, WeaponReadoutRules.LevelOf(0, 50));
     }
 
+    /// <summary>A colour of eight bits a channel is brought to the nearest the SNES could show, FF5C6C to FF5A6B.</summary>
     [Check]
     public void ColoursKeepToFiveBitsAChannel()
     {
@@ -120,6 +139,7 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(Color.Color8(0xff, 0x5a, 0x6b), snapped);
     }
 
+    /// <summary>After a pickup of five the count shown is still short of the new one at first, never goes down, and has reached it within twenty updates.</summary>
     [Check]
     public void APickupClimbsToTheNewCount()
     {
@@ -137,14 +157,14 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(15, shown[^1]);
     }
 
+    /// <summary>When the last Missile's firing puts the beam back in her hand, the readout goes on showing the Missiles for its set number of updates, and only then the beam.</summary>
     [Check]
     public void TheLastShotsNoughtShowsBeforeTheBeam()
     {
         var readout = new WeaponReadout();
         readout.Step(Input(Amounts.Missiles, 1));
         // The last missile fires and the game puts missiles away at once.
-        ReadoutCues cues = readout.Step(Input("", 0, firings: 1));
-        Expect.True(cues.HasFlag(ReadoutCues.Emptied));
+        readout.Step(Input("", 0, firings: 1));
         Expect.Equal(Amounts.Missiles, readout.Shown);
         for (int update = 1; update < WeaponReadout.PutAwayUpdates; update++)
             readout.Step(Input("", 0, firings: 1));
@@ -153,6 +173,7 @@ public sealed class WeaponReadoutChecks
         Expect.Equal("", readout.Shown);
     }
 
+    /// <summary>Super Missiles chosen in that time are shown on the same update.</summary>
     [Check]
     public void ASelectWhileTheNoughtShowsIsShownAtOnce()
     {
@@ -165,6 +186,7 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(Amounts.SuperMissiles, readout.Shown);
     }
 
+    /// <summary>Of the row of dots, the one of the Missiles shown is filled in their colour, and the Power Bombs', of which she has none, is an empty one's outline with a pixel left open.</summary>
     [Check]
     public void AnEmptyItemsDotIsHollowAndTheShownOneLit()
     {
@@ -179,6 +201,7 @@ public sealed class WeaponReadoutChecks
         Expect.False(drawn.Exists(each => each.Area.HasPoint(new Vector2I(left + 10, bottom - 1))), "and hollow");
     }
 
+    /// <summary>At LARGE the same things are drawn as at SMALL, each twice as large and twice as far from the readout's corner.</summary>
     [Check]
     public void LargeIsDrawnTwiceTheSizeOfSmall()
     {
@@ -201,9 +224,9 @@ public sealed class WeaponReadoutChecks
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
             ?? throw new CheckFailedException("Play shows no HUD.");
-        (bool Readout, Vector2 Size, bool Items) Shown(HudStyle style, ReadoutSize weapon)
+        (bool Readout, Vector2 Size, bool Items) Shown(string style, ReadoutSize weapon, WeaponSelectStyle select = WeaponSelectStyle.Modern)
         {
-            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = style, WeaponReadout = weapon });
+            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = style, WeaponReadout = weapon, WeaponSelect = select });
             play.Steps(2);
             var readout = hud.GetNode<Control>("ReadoutControl");
             if (readout.Visible)
@@ -212,18 +235,19 @@ public sealed class WeaponReadoutChecks
             return (readout.Visible, readout.Size, hud.GetNode<Control>($"{Amounts.Missiles}Control").Visible);
         }
 
-        (bool Readout, Vector2 Size, bool Items) small = Shown(HudStyle.Floating, ReadoutSize.Small);
+        (bool Readout, Vector2 Size, bool Items) small = Shown(HudStyles.Floating, ReadoutSize.Small);
         Expect.True(small.Readout && !small.Items, "SMALL shows the readout and not the strip's items");
         Expect.Equal(new Vector2(WeaponReadoutRules.Column, WeaponReadoutRules.Height), small.Size);
-        (bool Readout, Vector2 Size, bool Items) large = Shown(HudStyle.Floating, ReadoutSize.Large);
+        (bool Readout, Vector2 Size, bool Items) large = Shown(HudStyles.Floating, ReadoutSize.Large);
         Expect.True(large.Readout && !large.Items, "LARGE shows the readout and not the strip's items");
         Expect.Equal(small.Size * 2, large.Size);
-        (bool Readout, Vector2 _, bool Items) off = Shown(HudStyle.Floating, ReadoutSize.Off);
-        Expect.True(!off.Readout && off.Items, "OFF shows the strip's items and no readout");
-        (bool Readout, Vector2 _, bool Items) classic = Shown(HudStyle.Classic, ReadoutSize.Large);
+        (bool Readout, Vector2 _, bool Items) off = Shown(HudStyles.Floating, ReadoutSize.Small, WeaponSelectStyle.Classic);
+        Expect.True(!off.Readout && off.Items, "WEAPON SELECT CLASSIC shows the strip's items and no readout");
+        (bool Readout, Vector2 _, bool Items) classic = Shown(HudStyles.Classic, ReadoutSize.Large);
         Expect.True(!classic.Readout && classic.Items, "CLASSIC shows the strip's items and no readout");
     }
 
+    /// <summary>The energy's figures are white with no hit, another colour on the update of one, and white again within thirty updates.</summary>
     [Check]
     public void TheEnergyFiguresFlashAtAHitAlone()
     {
@@ -238,6 +262,22 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(Colors.White, readout.FiguresColour(look));
     }
 
+    /// <summary>Her energy's leading nought is dimmed, as a count's is; at nought (200 of 299) both noughts are lit.</summary>
+    [Check]
+    public void OnlyALeadingNoughtOfTheEnergyIsDimmed()
+    {
+        ReadoutLook look = Look();
+        var readout = new EnergyReadout();
+        readout.Step(hit: false);
+        Color Tens(int energy) => DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, energy, 2, 0, 0, false))
+            // Tanks are filled squares; the first picture is the tens figure.
+            .Find(each => each.Picture is not null).Colour;
+        Color white = WeaponReadoutRules.Snap(Colors.White);
+        Expect.True(Tens(205) != white, "205 dims its leading nought");
+        Expect.Equal(white, Tens(200));
+        Expect.Equal(white, Tens(250));
+    }
+
     /// <summary>The readout steps through what Select does, in the game's own order, and draws every one of them.</summary>
     [Check]
     public void EverythingSelectStepsThroughHasALook()
@@ -250,20 +290,20 @@ public sealed class WeaponReadoutChecks
 
     /// <summary>
     /// In VISOR the escape's countdown is in place from its first frame: at the top of the display's middle with the
-    /// readout shown, at either size, and with WEAPON OFF, whose items lie there, clear of them and under the map.
+    /// readout shown, at either size, and with WEAPON SELECT CLASSIC, whose items lie there, clear of them and under the map.
     /// </summary>
     [Check]
     public void TheCountdownIsClearOfTheStripsItemsWhateverWeaponIsSet()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("countdown", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        using var play = new GlitchPlay(GlitchRoom.Open("countdown", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right, projectMods: [new ProjectMod("visor")]);
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
             ?? throw new CheckFailedException("Play shows no HUD.");
         play.Session.Service<Escape>().Begin(18000);
 
-        Vector2 Placed(ReadoutSize weapon)
+        Vector2 Placed(ReadoutSize weapon, WeaponSelectStyle select = WeaponSelectStyle.Modern)
         {
-            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = HudStyle.Visor, WeaponReadout = weapon });
+            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = Looks.VisorModChecks.Visor, WeaponReadout = weapon, WeaponSelect = select });
             play.Steps(2);
             Node2D timer = hud.FindChild("Timer", true, false) as Node2D ?? throw new CheckFailedException("The HUD shows no countdown.");
             Expect.True(timer.IsVisibleInTree(), $"the countdown shows with WEAPON {weapon}");
@@ -274,11 +314,11 @@ public sealed class WeaponReadoutChecks
         Vector2 small = Placed(ReadoutSize.Small);
         Expect.Equal(middle, small.X);
         Expect.Equal(small, Placed(ReadoutSize.Large));
-        // With WEAPON OFF its area, from 20 pixels above its place, lies under the strip's items and the map, its light
-        // (6 pixels larger) clear of theirs.
-        Vector2 off = Placed(ReadoutSize.Off);
+        // With WEAPON SELECT CLASSIC its area, from 20 pixels above its place, lies under the strip's items and the map, its
+        // light (6 pixels larger) clear of theirs.
+        Vector2 off = Placed(ReadoutSize.Small, WeaponSelectStyle.Classic);
         Control missiles = hud.GetNode<Control>($"{Amounts.Missiles}Control");
-        Expect.True(missiles.Visible, "WEAPON OFF shows the strip's items");
+        Expect.True(missiles.Visible, "WEAPON SELECT CLASSIC shows the strip's items");
         Expect.True(off.Y - 20 - 6 >= 32 + 6, $"the countdown at {off} lies under the strip");
         Expect.True(off.X > middle, $"the countdown at {off} lies toward the map");
     }
@@ -297,16 +337,20 @@ public sealed class WeaponReadoutChecks
         Expect.Equal(WeaponSelectStyle.Modern, play.Session.Configuration.Get<DisplaySettings>().WeaponSelect);
         bool ItemsShown(bool modern)
         {
-            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = HudStyle.Floating, WeaponReadout = ReadoutSize.Large, WeaponSelect = modern ? WeaponSelectStyle.Modern : WeaponSelectStyle.Classic });
+            play.Session.Configuration.Update<DisplaySettings>(display => display with { HudStyle = HudStyles.Floating, WeaponReadout = ReadoutSize.Large, WeaponSelect = modern ? WeaponSelectStyle.Modern : WeaponSelectStyle.Classic });
             play.Steps(2);
             return hud.GetNode<Control>($"{Amounts.Missiles}Control").Visible;
         }
 
         Expect.False(ItemsShown(modern: true), "with WEAPON SELECT MODERN the readout shows the items, not the strip");
         Expect.True(ItemsShown(modern: false), "with CLASSIC the strip's items show");
-        Expect.Equal(ReadoutSize.Off, play.Session.Configuration.Get<DisplaySettings>().ReadoutShown);
+        Expect.False(play.Session.Configuration.Get<DisplaySettings>().ShowsReadout, "with CLASSIC no readout is shown");
     }
 
+    /// <summary>
+    /// With 250 in three reserve tanks, two squares are full and the third half full from its foot; AUTO is beside them while
+    /// they refill by themselves, dimmed when they are empty and gone when they do not; with no tanks nothing is drawn there.
+    /// </summary>
     [Check]
     public void TheReservesStandBesideTheEnergyFillingFromTheBottomWithAutoWhileTheyRefill()
     {

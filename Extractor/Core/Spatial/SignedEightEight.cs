@@ -17,6 +17,7 @@ public readonly partial record struct SignedEightEight : IComparable<SignedEight
     /// A speed of <paramref name="twoHundredFiftySixths"/> 256ths of a pixel an update, -32768 through 32767: the precision
     /// the game's speeds and accelerations are authored in.
     /// </summary>
+    /// <param name="twoHundredFiftySixths">The signed speed, 256 for one pixel an update.</param>
     /// <exception cref="ArgumentOutOfRangeException">The speed lies outside the type's range.</exception>
     public static SignedEightEight FromTwoHundredFiftySixthsOfPixel(int twoHundredFiftySixths) =>
         new(unchecked((ushort)Ensure.BetweenInclusive(short.MinValue, short.MaxValue, twoHundredFiftySixths)));
@@ -25,6 +26,8 @@ public readonly partial record struct SignedEightEight : IComparable<SignedEight
     /// A speed of <paramref name="numerator"/> <paramref name="denominator"/>ths of a pixel an update (#2555), the denominator
     /// a power of two from 1 through 256 so the fraction is kept exactly: three eighths of a pixel, a pixel and a half.
     /// </summary>
+    /// <param name="numerator">How many of the pixel's parts, negative for a move left or up.</param>
+    /// <param name="denominator">How many equal parts the pixel is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The denominator is no power of two from 1 through 256, or the speed lies outside the type's range.
     /// </exception>
@@ -38,6 +41,7 @@ public readonly partial record struct SignedEightEight : IComparable<SignedEight
     public decimal Pixels => InTwoHundredFiftySixthsOfPixel / (decimal)FractionsPerPixel;
 
     /// <summary>A speed of <paramref name="pixels"/> whole pixels an update, -128 through 127, with no fraction.</summary>
+    /// <param name="pixels">The signed speed in pixels.</param>
     /// <exception cref="ArgumentOutOfRangeException">The speed lies outside the type's range.</exception>
     public static SignedEightEight FromPixels(int pixels) => FromParts(pixels, 0);
 
@@ -62,10 +66,13 @@ public readonly partial record struct SignedEightEight : IComparable<SignedEight
     /// A velocity changed by an acceleration, as the game's velocity arithmetic adds them: a sum past the largest
     /// positive value continues from the most negative one and the reverse (<see cref="Wrapped"/>).
     /// </summary>
+    /// <param name="velocity">The velocity before the update.</param>
+    /// <param name="acceleration">What the update adds to it.</param>
     public static SignedEightEight operator +(SignedEightEight velocity, SignedEightEight acceleration) =>
         Wrapped(velocity.RawValue + acceleration.RawValue);
 
     /// <summary>The velocity reversed; the most negative value has no reversal within the type's range and fails.</summary>
+    /// <param name="value">The velocity to reverse.</param>
     /// <exception cref="ArgumentOutOfRangeException">The value is the most negative one.</exception>
     public static SignedEightEight operator -(SignedEightEight value) =>
         FromTwoHundredFiftySixthsOfPixel(-value.InTwoHundredFiftySixthsOfPixel);
@@ -74,9 +81,12 @@ public readonly partial record struct SignedEightEight : IComparable<SignedEight
     public bool IsZero => RawValue == 0;
 
     /// <summary>The velocity of <paramref name="wholePixels"/> pixels, -128 through 127, and <paramref name="fraction"/> 256ths, 0 through 255, an update.</summary>
+    /// <param name="wholePixels">The signed whole pixels, rounded down.</param>
+    /// <param name="fraction">The 256ths added to them, always toward positive: -1 and 128 make minus half a pixel.</param>
     public static SignedEightEight FromParts(int wholePixels, int fraction) =>
         FromTwoHundredFiftySixthsOfPixel(Ensure.BetweenInclusive(sbyte.MinValue, sbyte.MaxValue, wholePixels) * 256 + Ensure.BetweenInclusive(0, byte.MaxValue, fraction));
 
     /// <summary>Orders velocities by their signed value.</summary>
+    /// <param name="other">The velocity compared with; any leftward or upward one comes before zero.</param>
     public int CompareTo(SignedEightEight other) => InTwoHundredFiftySixthsOfPixel.CompareTo(other.InTwoHundredFiftySixthsOfPixel);
 }

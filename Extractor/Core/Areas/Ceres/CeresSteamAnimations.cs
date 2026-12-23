@@ -24,6 +24,7 @@ internal static partial class CeresSteamAnimations
     /// The segments of a vent whose puff shows <paramref name="puff"/>: its dormant wait hides the vent, its rest hides it
     /// for <see cref="RestUpdates"/> and shows it again, and its puff shows the pictures.
     /// </summary>
+    /// <param name="puff">The pictures of one puff in order, each shown for <see cref="PuffPictureUpdates"/>.</param>
     internal static AnimationSegments<CeresSteamSegment, EnemyFrameId, CeresSteamCueKind> Blowing(IReadOnlyList<EnemyFrameId> puff) => new(
         new Dictionary<CeresSteamSegment, AnimationBeat<EnemyFrameId, CeresSteamCueKind>[]>
         {
@@ -37,6 +38,7 @@ internal static partial class CeresSteamAnimations
     /// and holds until its owner's wait runs out; a puffing vent goes on puffing and resting in turn for good. A vent only
     /// rests on the way from a puff, so no animation starts at a rest.
     /// </summary>
+    /// <param name="segments">What <see cref="Blowing"/> made for the way the vent blows, whose lengths the phases take.</param>
     internal static IReadOnlyDictionary<CeresSteamSegment, Animation<CeresSteamSegment>> StartingAt(
         AnimationSegments<CeresSteamSegment, EnemyFrameId, CeresSteamCueKind> segments) =>
         new Dictionary<CeresSteamSegment, Animation<CeresSteamSegment>>
@@ -50,6 +52,7 @@ internal static partial class CeresSteamAnimations
     /// at the last beat of their rest, where the vent appears. It appears and shows its puff's first picture on the update
     /// its wait runs out, as the game's vent appears and puffs on the update its wait runs out.
     /// </summary>
+    /// <param name="startingAt">What <see cref="StartingAt"/> made for the way the vent blows.</param>
     internal static AnimationPlayback<CeresSteamSegment> ActivationOf(IReadOnlyDictionary<CeresSteamSegment, Animation<CeresSteamSegment>> startingAt)
     {
         Animation<CeresSteamSegment> puffs = startingAt[P.Puffing];
@@ -58,6 +61,7 @@ internal static partial class CeresSteamAnimations
     }
 
     /// <summary>Shows <paramref name="frame"/> for one picture of a puff.</summary>
+    /// <param name="frame">The jet or plume at this point of the puff, shown for <see cref="PuffPictureUpdates"/>.</param>
     private static AnimationBeat<EnemyFrameId, CeresSteamCueKind> Show(EnemyFrameId frame) =>
         new AnimationBeat<EnemyFrameId, CeresSteamCueKind>.Frame(frame, PuffPictureUpdates);
 
@@ -65,10 +69,12 @@ internal static partial class CeresSteamAnimations
     /// Waits <paramref name="updates"/> updates with the vent hidden, naming no picture: a hidden vent is neither drawn nor
     /// touched, so what it would show there is never seen.
     /// </summary>
+    /// <param name="updates">How long the vent stays hidden before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, CeresSteamCueKind> Wait(int updates) =>
         new AnimationBeat<EnemyFrameId, CeresSteamCueKind>.Pause(updates);
 
     /// <summary>Raises <paramref name="cue"/>.</summary>
+    /// <param name="cue">Whether the vent vanishes or appears as the beat passes.</param>
     private static AnimationBeat<EnemyFrameId, CeresSteamCueKind> Cue(CeresSteamCueKind cue) =>
         new AnimationBeat<EnemyFrameId, CeresSteamCueKind>.Event(cue);
 }

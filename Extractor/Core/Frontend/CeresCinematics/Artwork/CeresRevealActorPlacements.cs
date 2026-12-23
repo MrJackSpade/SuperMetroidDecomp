@@ -18,6 +18,7 @@ public sealed partial class CeresRevealActorPlacements
         this.placements = CeresPlacementsByRole.Index(placements, placement => placement.Role, "The Zebes reveal");
 
     /// <summary>The extracted initial placement of the reveal actor that shows <paramref name="role"/>.</summary>
+    /// <param name="role">The planet, a quarter of the stars, the title or its Japanese subtitle.</param>
     /// <returns>Named screen-pixel placement used when creating the actor, without changing its animation or motion policy.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="role"/> is not a reveal role.</exception>
     public CeresRevealActorPlacement this[ZebesRevealActorRole role] => CeresPlacementsByRole.Of(placements, role);

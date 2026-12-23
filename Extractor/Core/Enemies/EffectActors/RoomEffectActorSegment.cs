@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Enemies.EffectActors;
 internal readonly partial record struct RoomEffectActorSegment
 {
     /// <summary>The run <paramref name="actor"/> starts with.</summary>
+    /// <param name="actor">The actor the run is named by; <see cref="IsCycle"/> tells its cycle from its start.</param>
     private RoomEffectActorSegment(RoomEffectActorKind actor) => Actor = actor;
 
     /// <summary>The actor whose animation the run belongs to.</summary>
@@ -54,5 +55,6 @@ internal readonly partial record struct RoomEffectActorSegment
         [.. Kinds.Select(Of), MetroidElectricityCycle, MetroidShellCycle];
 
     /// <summary>The run <paramref name="actor"/> starts with: its whole animation, or a Metroid's electricity's or shell's first pass.</summary>
+    /// <param name="actor">Any effect actor; each has a starting run.</param>
     internal static RoomEffectActorSegment Of(RoomEffectActorKind actor) => new(actor);
 }

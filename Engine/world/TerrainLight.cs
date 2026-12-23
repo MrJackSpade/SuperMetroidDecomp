@@ -30,17 +30,38 @@ public partial class TerrainLight : Node2D
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName DepthUniform = "depth";
+
+    /// <summary>The display's size, in its own pixels.</summary>
     private static readonly StringName DisplaySizeUniform = "display_size";
+
+    /// <summary>The field of how much light stands over each pixel (<see cref="LightFields.Kind.Over"/>).</summary>
     private static readonly StringName LightOverUniform = "light_over";
+
+    /// <summary>The field of which way the light comes from (<see cref="LightFields.Kind.Way"/>).</summary>
     private static readonly StringName LightWayUniform = "light_way";
+
+    /// <summary>Which of what it is drawn over it lights, as the number of a <see cref="Part"/>.</summary>
     private static readonly StringName PartUniform = "part";
+
+    /// <summary>The room's size, in its own pixels, which the picture of its depths covers.</summary>
     private static readonly StringName RoomSizeUniform = "room_size";
+
+    /// <summary>Where the room's first pixel lies on the display, in the display's pixels.</summary>
     private static readonly StringName ShownAtUniform = "shown_at";
+
+    /// <summary>How many of the display's pixels one of the room's spans, each way.</summary>
     private static readonly StringName ShownScaleUniform = "shown_scale";
+
+    /// <summary>Where the room's first pixel as shown lies with the room level: the origin of <see cref="Unturn"/>.</summary>
     private static readonly StringName UnturnOUniform = "unturn_o";
+
+    /// <summary>Which way a step across the room as shown goes with the room level: the first axis of <see cref="Unturn"/>.</summary>
     private static readonly StringName UnturnXUniform = "unturn_x";
+
+    /// <summary>Which way a step down the room as shown goes with the room level: the second axis of <see cref="Unturn"/>.</summary>
     private static readonly StringName UnturnYUniform = "unturn_y";
 
+    /// <summary>The shader: adds to what is drawn the light the fields hold there, less the deeper in rock the pixel lies.</summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add, unshaded;
@@ -95,9 +116,13 @@ public partial class TerrainLight : Node2D
         }
         """;
 
+    /// <summary>The one shader every such light is drawn with.</summary>
     private static readonly Shader Look = KeptShaders.Of(Code);
 
+    /// <summary>This one's own material, with the uniforms of its room and its part.</summary>
     private readonly ShaderMaterial _look = new() { Shader = Look };
+
+    /// <summary>What hands the material the world's fields each frame.</summary>
     private readonly LightFields.Reader _light;
 
     /// <summary>What it lights, drawn on it, for one that lights no terrain's tiles; a terrain draws its tiles in pieces beneath it (<see cref="TileChunks"/>).</summary>
@@ -131,6 +156,7 @@ public partial class TerrainLight : Node2D
         init => _look.SetShaderParameter(PartUniform, (int)value);
     }
 
+    /// <summary>A light on rock that lights nothing until it is told how deep the room's pixels lie (<see cref="Follow"/>).</summary>
     public TerrainLight()
     {
         Material = _look;
@@ -144,6 +170,8 @@ public partial class TerrainLight : Node2D
     public override void _ExitTree() => _light.Forget();
 
     /// <summary>Takes how deep each of the room's pixels lies in rock, over a room <paramref name="size"/> pixels across.</summary>
+    /// <param name="depth">How far into rock each of the room's pixels lies (<see cref="TerrainShadows.Depth"/>): none in the open.</param>
+    /// <param name="size">The room's width and height, in its own pixels.</param>
     internal void Follow(Texture2D depth, Vector2 size)
     {
         _look.SetShaderParameter(DepthUniform, depth);
@@ -161,6 +189,8 @@ public partial class TerrainLight : Node2D
     }
 
     /// <summary>Hands a look that reads the room's rock where a pixel of the room as shown lies with the room level.</summary>
+    /// <param name="look">The look, whose shader declares <c>unturn_x</c>, <c>unturn_y</c> and <c>unturn_o</c>.</param>
+    /// <param name="unturn">From the room's pixels as shown to its pixels with it level.</param>
     internal static void ShowUnturn(ShaderMaterial look, Transform2D unturn)
     {
         look.SetShaderParameter(UnturnXUniform, unturn.X);
@@ -173,6 +203,8 @@ public partial class TerrainLight : Node2D
     /// now: where
     /// <paramref name="item"/>'s first pixel lies on it, how many of its pixels one of the room's spans, and its size.
     /// </summary>
+    /// <param name="item">What lies at the room's first pixel, at the room's scale.</param>
+    /// <param name="look">The look, whose shader declares <c>shown_at</c>, <c>shown_scale</c> and <c>display_size</c>.</param>
     internal static void ShowRoomPlace(CanvasItem item, ShaderMaterial look)
     {
         Transform2D shown = item.GetViewport().GetFinalTransform() * item.GetCanvasTransform() * item.GetGlobalTransform();

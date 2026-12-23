@@ -36,13 +36,16 @@ internal static partial class NoobTubeObjectDraws
             frame => RoomObjectDrawFamily<NoobTubeDraw>.Defined(Shapes, frame));
 
     /// <summary>The tube's <paramref name="rows"/>, each <see cref="RowWidth"/> wide from the object's column.</summary>
+    /// <param name="rows">The rows drawn, in blocks down from the object's own, which is row 0.</param>
     private static RoomBlockShape Rows(params int[] rows) => new([.. RowCells(rows)]);
 
     /// <summary>The object's own block opened, and the tube's <paramref name="rows"/> below it.</summary>
+    /// <param name="rows">The rows drawn whole, in blocks down from the object's own; never row 0, whose first cell is already drawn.</param>
     private static RoomBlockShape BrokenRows(params int[] rows) =>
         new([new(Offset16<RoomBlocks>.Zero, RoomCollisionType.Air), .. RowCells(rows)]);
 
     /// <summary>The cells of the tube's <paramref name="rows"/>, each <see cref="RowWidth"/> wide from the object's column.</summary>
+    /// <param name="rows">The rows, in blocks down from the object's own: row 0 has solid ends, the floor row two solid blocks at each.</param>
     private static List<RoomBlockShapeCell> RowCells(int[] rows)
     {
         var cells = new List<RoomBlockShapeCell>();

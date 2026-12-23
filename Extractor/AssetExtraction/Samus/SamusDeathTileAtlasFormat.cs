@@ -11,6 +11,7 @@ public static partial class SamusDeathTileAtlasFormat
     /// The byte of the explosion's characters, in the order its spritemaps name them, that atlas byte
     /// <paramref name="atlasIndex"/> holds.
     /// </summary>
+    /// <param name="atlasIndex">A byte offset into the atlas; one outside its five pages throws.</param>
     public static int ExplosionByte(int atlasIndex)
     {
         if ((uint)atlasIndex >= TotalByteCount) throw new ArgumentOutOfRangeException(nameof(atlasIndex));
@@ -18,6 +19,7 @@ public static partial class SamusDeathTileAtlasFormat
     }
 
     /// <summary>The explosion page that atlas page <paramref name="atlasPage"/> holds: the atlas begins at the explosion's second page.</summary>
+    /// <param name="atlasPage">A page of the atlas from its top, 0 through 4; any other throws.</param>
     internal static int ExplosionPageOfAtlasPage(int atlasPage)
     {
         if ((uint)atlasPage >= SegmentCount) throw new ArgumentOutOfRangeException(nameof(atlasPage));

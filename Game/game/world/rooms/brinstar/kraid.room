@@ -25,55 +25,54 @@
    "has_boss": true
   }
  },
- "player_in_view": [96, 160],
- "hides_below_view_rest": true,
- "view_above_while_rising": 160,
  "rules": {
   "kraid_grown": {
    "on": "kraid_grows",
    "records": ["kraid_grown"]
   }
  },
+ "player_in_view": [96, 160],
+ "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/brinstar/kraid_in_kraid.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 352],
+   "doorway_of": "ToVariaSuit"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToKraidEyeDoor"
+  },
   "HiddenAboveRoof": {
    "kind": "hidden_area",
    "hides": [[0, 0, 512, 288]],
-   "revealed_when": {"any": [{"fact_recorded": "kraid_grown"}, {"fact_recorded": "kraid_defeated"}]},
+   "revealed_when": {
+    "any": [
+     {
+      "fact_recorded": "kraid_grown"
+     },
+     {
+      "fact_recorded": "kraid_defeated"
+     }
+    ]
+   },
    "remembered_as": "kraid_hidden_above_roof"
   },
   "ShownToDisplay1x1": {
    "kind": "screen_shown_to_display",
    "at": [256, 256]
   },
-  "ToKraidEyeDoor": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "shows_tiles_through": false,
-   "leads_to_room": "rooms/brinstar/kraid_eye_door.room",
-   "leads_to_exit": "ToKraid",
-   "arrival_offset": [40, 40]
-  },
-  "ToVariaSuit": {
-   "kind": "door",
-   "at": [496, 352],
-   "samus_step": 0.78125,
-   "shows_tiles_through": false,
-   "leads_to_room": "rooms/brinstar/varia_suit.room",
-   "leads_to_exit": "ToKraid",
-   "arrival_offset": [-24, 40]
-  },
   "Kraid": {
    "definition": "bosses/kraid.json",
    "at": [256, 536],
+   "told_when_grown": ["KraidScreen0x0", "KraidScreen1x0", "KraidScreen0x1", "KraidScreen1x1"],
    "fight_music": "kraid_and_phantoon_battle",
    "victory_music": "elevator",
-   "told_when_grown": ["KraidScreen0x0", "KraidScreen1x0", "KraidScreen0x1", "KraidScreen1x1"],
    "present_when": {
     "none": [
      {
@@ -92,8 +91,8 @@
   "KraidSunk": {
    "definition": "bosses/kraid.json",
    "at": [256, 536],
-   "victory_music": "elevator",
    "sunk": true,
+   "victory_music": "elevator",
    "present_when": {
     "fact_recorded": "kraid_defeated"
    }
@@ -244,67 +243,84 @@
    },
    "always_active": true
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [480, 352],
-   "held_shut_by": {
-    "fact_recorded": "kraid_defeated"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToVariaSuit": {
+   "kind": "standard_door",
+   "at": [496, 352],
+   "facing": "left",
+   "way_out": "ToVariaSuit",
+   "leads_to_room": "rooms/brinstar/varia_suit.room",
+   "leads_to_exit": "ToKraid",
+   "shows_tiles_through": false,
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "kraid_defeated"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "fact_recorded": "kraid_defeated"
-       },
-       {
-        "enemy_hurt": "Kraid"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "fact_recorded": "kraid_defeated"
+         },
+         {
+          "enemy_hurt": "Kraid"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToVariaSuit",
-   "remembered_as": "kraid_grey_door_facing_left"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "kraid_grey_door_facing_left"
+    }
+   }
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 352],
-   "held_shut_by": {
-    "fact_recorded": "kraid_defeated"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToKraidEyeDoor": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToKraidEyeDoor",
+   "leads_to_room": "rooms/brinstar/kraid_eye_door.room",
+   "leads_to_exit": "ToKraid",
+   "shows_tiles_through": false,
+   "parts": {
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "kraid_defeated"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "fact_recorded": "kraid_defeated"
-       },
-       {
-        "enemy_hurt": "Kraid"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "fact_recorded": "kraid_defeated"
+         },
+         {
+          "enemy_hurt": "Kraid"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToKraidEyeDoor",
-   "remembered_as": "kraid_grey_door_facing_right"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "kraid_grey_door_facing_right"
+    }
+   }
   },
   "Plants": {
    "kind": "samus_eaters",
@@ -322,6 +338,10 @@
    "present_when": {
     "fact_recorded": "kraid_defeated"
    }
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "hides_below_view_rest": true
   }
  }
 }

@@ -31,6 +31,10 @@ public sealed class Throw
     private Countdown _left;
 
     /// <summary>A throw <paramref name="toward"/> one side for <paramref name="updates"/> updates, by the move values named.</summary>
+    /// <param name="toward">The way the player is thrown.</param>
+    /// <param name="updates">How long it lasts, 0 or more.</param>
+    /// <param name="low">Whether it is kept low: pressed down to the ground instead of rising.</param>
+    /// <param name="moves">The name of the move values it goes by, as <see cref="PlayerState.KnockedBackMoves"/>.</param>
     internal Throw(Facing toward, int updates, bool low, string moves)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);
@@ -45,6 +49,8 @@ public sealed class Throw
     /// Renews the throw for a knockback that arrives while it is under way: it takes the new one's way and its time
     /// from the start, and goes on as it was otherwise, low or rising as it began, with no new rise.
     /// </summary>
+    /// <param name="toward">The way the player is thrown from now on.</param>
+    /// <param name="updates">How long it lasts from now, 0 or more.</param>
     internal void Renew(Facing toward, int updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);
@@ -52,6 +58,7 @@ public sealed class Throw
     }
 
     /// <summary>Leaves the throw no more than <paramref name="updates"/> updates still to come.</summary>
+    /// <param name="updates">The most it may still last, at least 1; a throw with less left keeps what it has.</param>
     internal void EndWithin(int updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
@@ -77,6 +84,8 @@ public sealed class Throw
     /// null while the throw goes on; on its last update the state itself, which the player stays in, their input for
     /// that update dropped.
     /// </summary>
+    /// <param name="owner">The thrown player.</param>
+    /// <param name="state">The state they are in, whose own time goes on (<see cref="PlayerState.WhileMovedInItsPlace"/>).</param>
     internal PlayerState? Carry(Player owner, PlayerState state)
     {
         // The speed across changes by the usual rule, and whatever it is carries the player the way they are thrown,

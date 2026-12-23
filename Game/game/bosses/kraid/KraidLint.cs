@@ -40,23 +40,50 @@ public partial class KraidLint : Enemy
     [Export]
     public bool FiresWhenArmTouched { get; set; }
 
+    /// <summary>What it is doing.</summary>
     private enum Phase
     {
+        /// <summary>It buds in his belly until Kraid has grown, and does nothing.</summary>
         Inactive,
+
+        /// <summary>It is inside his belly, moving with him, until its turn to come out.</summary>
         Align,
+
+        /// <summary>It pushes out of his belly, a pixel an update.</summary>
         Produce,
+
+        /// <summary>It stands out of his belly, flashing as it gathers.</summary>
         Charge,
+
+        /// <summary>It flies across the room to the left.</summary>
         Fire,
     }
 
+    /// <summary>The Kraid it belongs to; null until its first turn finds him.</summary>
     private Kraid? _kraid;
+
+    /// <summary>What it is doing.</summary>
     private Phase _phase;
+
+    /// <summary>How many more updates it waits inside his belly, or gathers.</summary>
     private int _wait;
+
+    /// <summary>How far it has come out of his belly, in pixels.</summary>
     private int _travel;
+
+    /// <summary>Kraid's count of his spikes' settings back (<see cref="Kraid.LintsPlaced"/>) as it last took its height from him; -1 before the first.</summary>
     private int _placedAt = -1;
+
+    /// <summary>Whether it hurts no one and is met by no shot, from its striking Samus or flying too far left until it next comes out.</summary>
     private bool _harmless;
+
+    /// <summary>Whether it is in sight.</summary>
     private bool _shown = true;
+
+    /// <summary>Whether it has taken note that Kraid has grown.</summary>
     private bool _begun;
+
+    /// <summary>Whether it has gone out of sight for Kraid's growing, which it does once.</summary>
     private bool _hiddenForGrowth;
 
     /// <summary>The colours of Kraid's parts, as Kraid last gave them.</summary>
@@ -76,6 +103,7 @@ public partial class KraidLint : Enemy
     /// by none, and stands between her shots and Kraid. Out of sight as Kraid grows it is still met, as the
     /// cartridge's hidden spike still heeds Samus; harmless, it is met by nothing until it comes out again.
     /// </summary>
+    /// <param name="side">The side the hit comes from.</param>
     public override bool IsHitBy(HitSide side) => !_harmless && base.IsHitBy(side);
 
     /// <inheritdoc/>
@@ -103,6 +131,7 @@ public partial class KraidLint : Enemy
     /// flash's this update. A change is worked out for it by the picture it shows, so while it shows none it is shown
     /// none.
     /// </summary>
+    /// <param name="colours">The change of colours Kraid's parts are in, kept until he gives another.</param>
     public void ShowColours(ColourChange colours)
     {
         ArgumentNullException.ThrowIfNull(colours);
@@ -121,6 +150,7 @@ public partial class KraidLint : Enemy
     }
 
     /// <summary>Has it show its flash's colours, or Kraid's again.</summary>
+    /// <param name="flashing">Whether its flash's colours are shown, from now until it is told otherwise.</param>
     private void SetFlashing(bool flashing)
     {
         _flashing = flashing;
@@ -241,6 +271,7 @@ public partial class KraidLint : Enemy
     }
 
     /// <summary>Shows or hides it; hidden, it is no platform either.</summary>
+    /// <param name="shown">Whether it is in sight and can be stood on.</param>
     private void SetShown(bool shown)
     {
         _shown = shown;
@@ -249,5 +280,7 @@ public partial class KraidLint : Enemy
             solid.Enabled = shown;
     }
 
+    /// <summary>Puts it at a place across the room, at the height it is at.</summary>
+    /// <param name="x">How far across, in whole pixels; no part of a pixel is kept.</param>
     private void SetX(int x) => Position = new PixelPosition(Pixels.FromWhole(x), Position.Y);
 }

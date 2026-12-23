@@ -19,9 +19,14 @@ public partial class FrontAirLight : Node2D
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName DepthUniform = "depth";
+
+    /// <summary>The uniform that holds how much of a light the air gives back.</summary>
     private static readonly StringName GlowUniform = "glow";
+
+    /// <summary>The uniform that holds the room's size, in its pixels.</summary>
     private static readonly StringName RoomSizeUniform = "room_size";
 
+    /// <summary>The shader that gives back a share of each light where a tile in front is drawn over the open room.</summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add;
@@ -58,10 +63,13 @@ public partial class FrontAirLight : Node2D
         }
         """;
 
+    /// <summary>The shader of <see cref="Code"/>, one for every room's.</summary>
     private static readonly Shader Look = KeptShaders.Of(Code);
 
+    /// <summary>The way this room's is drawn.</summary>
     private readonly ShaderMaterial _look = new() { Shader = Look };
 
+    /// <summary>The air over the tiles in front, with nothing drawn on it until its terrain draws it.</summary>
     public FrontAirLight()
     {
         _look.SetShaderParameter(GlowUniform, AirLight.Glow);
@@ -72,6 +80,8 @@ public partial class FrontAirLight : Node2D
     }
 
     /// <summary>Takes how deep each of the room's pixels lies in rock, over a room <paramref name="size"/> pixels across: none of it is air.</summary>
+    /// <param name="depth">The picture of it, stretched over the room: none in the open, more the deeper in.</param>
+    /// <param name="size">The room's size.</param>
     internal void Follow(Texture2D depth, Vector2 size)
     {
         _look.SetShaderParameter(DepthUniform, depth);
@@ -79,6 +89,7 @@ public partial class FrontAirLight : Node2D
     }
 
     /// <summary>Has it read the rock where a pixel of the room, shown turned by <paramref name="turn"/>, lies with the room level.</summary>
+    /// <param name="turn">Where the turn puts each place of the level room, in the room's pixels.</param>
     internal void Turn(Transform2D turn) => TerrainLight.ShowUnturn(_look, turn.AffineInverse());
 
     /// <inheritdoc/>

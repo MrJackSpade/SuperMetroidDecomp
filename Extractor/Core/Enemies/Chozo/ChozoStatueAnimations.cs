@@ -72,6 +72,7 @@ internal static partial class ChozoStatueAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">One statue waiting or taking Samus; all it does with her follows from the taking.</param>
     internal static Animation<ChozoStatueSegment> StartingWith(ChozoStatueSegment segment) => StartingAt[segment];
 
     /// <summary>
@@ -80,6 +81,10 @@ internal static partial class ChozoStatueAnimations
     /// <paramref name="outstretchedUpdates"/> updates, open for <paramref name="openUpdates"/> and clenched for
     /// <paramref name="clenchedUpdates"/>.
     /// </summary>
+    /// <param name="hand">One statue's hand pictures and the way it carries her.</param>
+    /// <param name="outstretchedUpdates">The wait on the outstretched hand, before the grab sound.</param>
+    /// <param name="openUpdates">The wait with her on the open hand.</param>
+    /// <param name="clenchedUpdates">The wait on the clenched fingers, which ends the grab.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] Grab(ChozoStatueHand hand, int outstretchedUpdates, int openUpdates, int clenchedUpdates) =>
     [
         Carry(hand, ChozoCarryPose.Reaching),
@@ -98,10 +103,12 @@ internal static partial class ChozoStatueAnimations
     ];
 
     /// <summary>A statue waiting for Samus to sit in <paramref name="hand"/>, its hands cupped.</summary>
+    /// <param name="hand">One statue's hand pictures, of which only the cupped hands show.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] Idle(ChozoStatueHand hand) =>
         [Cue(new ChozoStatueCue.Signal(K.AwaitHand)), Hold(hand.HandsCupped)];
 
     /// <summary>One flex of <paramref name="hand"/>'s fingers (#2477), its eye glowing: curling, curled, clenched and back.</summary>
+    /// <param name="hand">One statue's hand pictures; Samus is not moved.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] Flex(ChozoStatueHand hand) =>
     [
         Show(hand.HandOpenEyeGlowing, 11),
@@ -116,6 +123,7 @@ internal static partial class ChozoStatueAnimations
     /// <paramref name="hand"/> letting Samus go (#2477): the grab played back from open to cupped, moving her its way at each
     /// pose.
     /// </summary>
+    /// <param name="hand">One statue's hand pictures and the way it carries her.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] Release(ChozoStatueHand hand) =>
     [
         Carry(hand, ChozoCarryPose.Holding),
@@ -132,6 +140,8 @@ internal static partial class ChozoStatueAnimations
     /// One step of <paramref name="leg"/> walking toward <paramref name="walking"/> (#2477): the leg lifting, the footstep's
     /// sound, and the leg striding and planting.
     /// </summary>
+    /// <param name="walking">The way each of the step's poses carries the statue and Samus.</param>
+    /// <param name="leg">The pictures of the leg that takes the step.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] Step(HorizontalDirection walking, ChozoStatueLeg leg) =>
         [.. Lifting(walking, leg), Cue(new ChozoStatueCue.Signal(K.PlayFootstepSound)), .. Planting(walking, leg)];
 
@@ -139,10 +149,14 @@ internal static partial class ChozoStatueAnimations
     /// One step of <paramref name="leg"/> walking toward <paramref name="walking"/> with no footstep's sound (#2477), as the
     /// statue's last stride lowers Samus.
     /// </summary>
+    /// <param name="walking">The way each of the step's poses carries the statue and Samus.</param>
+    /// <param name="leg">The pictures of the leg that takes the step.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] QuietStep(HorizontalDirection walking, ChozoStatueLeg leg) =>
         [.. Lifting(walking, leg), .. Planting(walking, leg)];
 
     /// <summary><paramref name="leg"/> lifting as the statue plants its weight, Samus and her footing moving with it.</summary>
+    /// <param name="walking">The way the statue moves as it plants its weight.</param>
+    /// <param name="leg">The leg's pictures, of which only its lifting shows.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] Lifting(HorizontalDirection walking, ChozoStatueLeg leg) =>
     [
         Cue(new ChozoStatueCue.Move(new(walking, ChozoCarryPose.StridePlant))),
@@ -151,6 +165,8 @@ internal static partial class ChozoStatueAnimations
     ];
 
     /// <summary><paramref name="leg"/> striding, planting and planted, Samus and her footing moving with each pose.</summary>
+    /// <param name="walking">The way the statue moves at each of the three poses.</param>
+    /// <param name="leg">The leg's pictures, of which all but its lifting show.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue>[] Planting(HorizontalDirection walking, ChozoStatueLeg leg) =>
     [
         Cue(new ChozoStatueCue.Move(new(walking, ChozoCarryPose.StrideWeightShift))),
@@ -165,15 +181,21 @@ internal static partial class ChozoStatueAnimations
     ];
 
     /// <summary>Moves Samus in <paramref name="hand"/> to <paramref name="pose"/>, the way the hand carries her.</summary>
+    /// <param name="hand">The hand, of which only the way it carries her is read.</param>
+    /// <param name="pose">The pose that says where the hand now holds her.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue> Carry(ChozoStatueHand hand, ChozoCarryPose pose) =>
         Cue(new ChozoStatueCue.Move(new(hand.Carries, pose)));
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The statue's pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, ChozoStatueCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2369): a waiting statue rests on its cupped hands until Samus is in them.</summary>
+    /// <param name="frame">The pose; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, ChozoStatueCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: move the statue and Samus, clear spikes underfoot, or signal.</param>
     private static AnimationBeat<EnemyFrameId, ChozoStatueCue> Cue(ChozoStatueCue cue) => new AnimationBeat<EnemyFrameId, ChozoStatueCue>.Event(cue);
 }

@@ -25,6 +25,7 @@ internal sealed partial class IdleProcessorScheduler : TaskScheduler, IDisposabl
     public override int MaximumConcurrencyLevel => Environment.ProcessorCount;
 
     /// <summary>Runs <paramref name="work"/> here.</summary>
+    /// <param name="work">What one of the scheduler's threads does, once one is free.</param>
     internal Task Run(Action work) => Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.DenyChildAttach, this);
 
     /// <summary>Ends the threads once every task given has run.</summary>
@@ -51,6 +52,7 @@ internal sealed partial class IdleProcessorScheduler : TaskScheduler, IDisposabl
     protected override IEnumerable<Task> GetScheduledTasks() => _waiting.Waiting;
 
     /// <summary>Starts threads until there are <paramref name="count"/>.</summary>
+    /// <param name="count">How many there are to be, those started already among them.</param>
     private void StartThreads(int count)
     {
         lock (_threads)

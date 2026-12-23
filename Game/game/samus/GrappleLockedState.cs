@@ -13,19 +13,29 @@ namespace Game;
 /// attack is held and the line holds. Then, on the update after, the line ends and she stands or crouches again with
 /// her speeds cleared; she does not move meanwhile.
 /// </summary>
-public sealed class GrappleLockedState : PlayerState, ISamusLook
+public sealed class GrappleLockedState : PlayerState, IPlayerLook
 {
+    /// <summary>Whether she is held crouched, and not standing.</summary>
     private readonly bool _crouched;
+
+    /// <summary>The place a swing that stopped leaves her at; null where she is put by the line's end.</summary>
     private readonly PixelPosition? _at;
+
+    /// <summary>The aim that stop leaves her with; null where she keeps the aim the line was fired with.</summary>
     private readonly Aim? _aim;
 
     /// <summary>Where she was as the line took hold: the line's angle is reckoned from there.</summary>
     private readonly PixelPosition _hungFrom;
 
     /// <summary>Held by the line as it takes hold with her at <paramref name="hungFrom"/>, crouched or standing.</summary>
+    /// <param name="crouched">Whether she was crouched, and is held so, or stood.</param>
+    /// <param name="hungFrom">Where her middle was in the room.</param>
     public GrappleLockedState(bool crouched, PixelPosition hungFrom) => (_crouched, _hungFrom) = (crouched, hungFrom);
 
     /// <summary>Held by the line at a place and with an aim of the holder's own: a swing stopped by her hand at one of its exact angles.</summary>
+    /// <param name="crouched">Whether she is held crouched, and not standing.</param>
+    /// <param name="at">Where in the room her middle is put.</param>
+    /// <param name="aim">The way she aims while she is held.</param>
     public GrappleLockedState(bool crouched, PixelPosition at, Aim aim) => (_crouched, _at, _aim) = (crouched, at, aim);
 
     /// <inheritdoc/>
@@ -41,6 +51,7 @@ public sealed class GrappleLockedState : PlayerState, ISamusLook
     /// The body of standing or of the crouch, taken with no feeling for room and hers at once, as the cartridge sets
     /// the held pose and its size outright: as the line takes hold, and as a swing stops at one of its angles.
     /// </summary>
+    /// <param name="owner">Samus, whose standing or crouched form is asked for.</param>
     public override FormAsked? EntersIn(Player owner) =>
         new FormAsked(owner.FormOr(_crouched ? Player.Crouching : Player.Standing), Unfitted: true, AtOnce: true);
 

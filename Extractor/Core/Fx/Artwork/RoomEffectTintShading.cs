@@ -6,6 +6,7 @@ namespace SuperMetroid.Core.Fx.Artwork;
 public static partial class RoomEffectTintShading
 {
     /// <summary>The shade the effect overlay's and the HUD's pictures show under <paramref name="tint"/>.</summary>
+    /// <param name="tint">The tint the room's effect selects; none has a shade too, their own colours.</param>
     /// <exception cref="ArgumentOutOfRangeException">The tint is undefined.</exception>
     public static PictureShade Of(RoomEffectTint tint) => tint switch
     {

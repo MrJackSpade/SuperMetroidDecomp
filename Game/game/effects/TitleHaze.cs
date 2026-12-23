@@ -1,3 +1,4 @@
+using Engine.World.Effects;
 using Engine.Content;
 using Godot;
 
@@ -30,6 +31,9 @@ public partial class TitleHaze : Node2D
     /// The haze over the floors in <paramref name="haze"/>, the title's haze data, drifting as the look it names in
     /// <paramref name="content"/> does.
     /// </summary>
+    /// <param name="content">The library the look's data is read from.</param>
+    /// <param name="haze">The title's haze data, naming one floor at least.</param>
+    /// <returns>The haze, placed for its parent to be the title's floor.</returns>
     public static TitleHaze Over(ContentLibrary content, TitleHazeData haze)
     {
         ArgumentNullException.ThrowIfNull(content);

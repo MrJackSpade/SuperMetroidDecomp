@@ -26,6 +26,8 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class RoomBlockSheetComposer
 {
     /// <summary>Composes every tileset's sheet, picturing the blocks <paramref name="inventory"/> finds its rooms show and no other (#1636).</summary>
+    /// <param name="inputs">The extracted artwork the pictures are composed from.</param>
+    /// <param name="inventory">The blocks each tileset's rooms can show.</param>
     internal static RoomSheetComposition Compose(RoomBlockSheetInputs inputs, RoomBlockInventory inventory)
     {
         Ensure.NotNull(inputs);
@@ -87,6 +89,10 @@ internal static partial class RoomBlockSheetComposer
     /// one tilemap (#1651) and otherwise its two pages, the first above the second, or the sky's rows, each tile over what
     /// its character shows as the room has loaded; with the cells whose pictures change with the room's appearance inputs.
     /// </summary>
+    /// <param name="inputs">The extracted characters and palettes.</param>
+    /// <param name="tileset">The tileset of the room that shows the background.</param>
+    /// <param name="background">The background's tilemap words, and what its room's load binds under them.</param>
+    /// <param name="cells">Its changing cells, given back with the image.</param>
     /// <exception cref="InvalidDataException">A tile reads a character nothing the room loads is bound over.</exception>
     private static ComposedRoomBackground ComposeBackground(RoomBlockSheetInputs inputs, TilesetDefinition tileset,
         RoomBlockUploads.RoomBackgroundMap background, IReadOnlyList<RoomBackgroundCell> cells)
@@ -108,13 +114,18 @@ internal static partial class RoomBlockSheetComposer
         }
         var pictures = new PaintedPictures(SpriteImageColours.Background);
         pictures.AddParts(RoomBackgroundImage.FrameName, canvas);
-        return new ComposedRoomBackground(pictures.ToSheet(colours), cells);
+        return new ComposedRoomBackground(pictures.ToSheet(colours), cells, [.. background.Words.Select(word => new SnesBgTilemapWord(word).PaletteIndex)]);
     }
 
     /// <summary>
     /// Composes one tileset's sheet, picturing only the blocks <paramref name="shownBlocks"/> names (#1636), the inputs each of
     /// those blocks depends on, and the changing cells of each background its rooms load.
     /// </summary>
+    /// <param name="inputs">The extracted characters and palettes.</param>
+    /// <param name="tileset">The tileset the sheet is of, whose characters and palette its blocks are painted in.</param>
+    /// <param name="uploads">What its rooms show over their characters after loading.</param>
+    /// <param name="blocks">The blocks its block set loads: their tiles and the characters they read.</param>
+    /// <param name="shownBlocks">The blocks its rooms can show, by index.</param>
     /// <exception cref="InvalidDataException">
     /// An upload covers only part of a run of characters a block reads, or a block shown is not among those the tileset's
     /// rooms load.
@@ -266,6 +277,7 @@ internal static partial class RoomBlockSheetComposer
     }
 
     /// <summary>The inputs of <paramref name="count"/> blocks none of which depends on any.</summary>
+    /// <param name="count">How many blocks.</param>
     private static ImmutableArray<AppearanceInput>[] NoInputs(int count)
     {
         var inputs = new ImmutableArray<AppearanceInput>[count];
@@ -274,9 +286,11 @@ internal static partial class RoomBlockSheetComposer
     }
 
     /// <summary>
-    /// The 16x16 cells of 32-tile-wide <paramref name="tiles"/>, row by row, each its four tiles: top left, top right,
+    /// The 16x16 cells of <paramref name="tiles"/>, row by row, each its four tiles: top left, top right,
     /// bottom left, bottom right.
     /// </summary>
+    /// <param name="tiles">The background's tiles, row by row.</param>
+    /// <param name="widthTiles">How many of them make a row; even.</param>
     private static IEnumerable<BackgroundTile[]> CellsOf(BackgroundTile[] tiles, int widthTiles)
     {
         for (int cell = 0; cell < tiles.Length / RoomBackgroundImageGeometry.CellTiles; cell++)
@@ -291,6 +305,10 @@ internal static partial class RoomBlockSheetComposer
     /// What shows at each of <paramref name="tiles"/>' characters when <paramref name="shown"/> shows over the runs
     /// <paramref name="runs"/> they lie in: the run's artwork, from that character's place in it.
     /// </summary>
+    /// <param name="tiles">A block's tiles.</param>
+    /// <param name="runs">The runs of characters the block reads.</param>
+    /// <param name="shown">What shows over each run, in the runs' order.</param>
+    /// <returns>What shows at each tile's character, in the tiles' order.</returns>
     /// <exception cref="InvalidDataException">A tile reads a character outside every run.</exception>
     private static BgArtworkShown[] PerTile(BackgroundTile[] tiles, ImmutableArray<RoomBlockCharacterRun> runs, BgArtworkShown[] shown)
     {

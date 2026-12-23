@@ -17,9 +17,11 @@ public sealed partial class GrappleTileAtlas
     private readonly byte[] tiles;
 
     /// <summary>Keeps every grapple character.</summary>
+    /// <param name="tiles">The sixteen characters' bytes; kept, not copied.</param>
     private GrappleTileAtlas(byte[] tiles) => this.tiles = tiles;
 
     /// <summary>The atlas of <paramref name="tiles"/>: the sixteen grapple characters, four-bit planar, in transfer order.</summary>
+    /// <param name="tiles">The characters' bytes, 32 each; kept, not copied.</param>
     /// <exception cref="InvalidDataException">The characters are not the atlas's sixteen.</exception>
     internal static GrappleTileAtlas Of(byte[] tiles) =>
         tiles.Length == GrappleTileDefinitions.Transfers.Sum(transfer => transfer.ByteCount)
@@ -33,6 +35,9 @@ public sealed partial class GrappleTileAtlas
     /// The endpoint character of <paramref name="pointFrame"/> followed by the four rope characters the rope
     /// <paramref name="orientation"/> selects: OBJ characters $20-$24 as the beam's sprites name them.
     /// </summary>
+    /// <param name="pointFrame">The look of the grapple's end.</param>
+    /// <param name="orientation">The way the rope runs.</param>
+    /// <returns>The five characters, the same artwork each time the two are asked for.</returns>
     internal SpriteArtwork Tiles(GrappleEndpointFrame pointFrame, GrappleRopeOrientation orientation)
     {
         GrappleTileTransfer point = GrappleTileSelection.PointTransferFor(pointFrame);
@@ -46,6 +51,9 @@ public sealed partial class GrappleTileAtlas
     /// The standard OBJ page with <see cref="Tiles"/> over characters $20-$24: the beam's sprites name OBJ characters
     /// directly, and one stock rope frame names tile $1FF outside the grapple's own characters.
     /// </summary>
+    /// <param name="standardObjects">The standard sprite characters; asked with another page, the pages composed so far are dropped.</param>
+    /// <param name="pointFrame">The look of the grapple's end.</param>
+    /// <param name="orientation">The way the rope runs.</param>
     public SpriteArtwork OnStandardObjects(SpriteArtwork standardObjects, GrappleEndpointFrame pointFrame, GrappleRopeOrientation orientation)
     {
         Ensure.NotNull(standardObjects);

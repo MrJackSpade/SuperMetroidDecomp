@@ -38,8 +38,13 @@ public partial class YappingMaw : Enemy
     [Export]
     public bool StrikesDown { get; set; }
 
+    /// <summary>The steps of curl at which its neck is stretched as far as it goes.</summary>
     private const int FullStretch = 128;
+
+    /// <summary>How many links its neck has.</summary>
     private const int Links = 4;
+
+    /// <summary>A quarter and a half of a turn, in 256ths of a turn.</summary>
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>The steps of curl for each step a link bends by.</summary>
@@ -48,17 +53,25 @@ public partial class YappingMaw : Enemy
     /// <summary>The distance on one axis, in pixels, from which it measures by that axis alone.</summary>
     private const int ShortProductReach = 255;
 
-    private static readonly string[] Ways = ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"];
-
     private enum Doing
     {
+        /// <summary>It waits for Samus to come within reach.</summary>
         Watching,
+
+        /// <summary>It picks its way to strike and starts out on its next turn.</summary>
         BeginStrike,
+
+        /// <summary>It darts out to full stretch and back.</summary>
         Striking,
+
+        /// <summary>It is back, and chews for a while on whom it caught.</summary>
         DrawnBack,
     }
 
+    /// <summary>Where it holds Samus from its mouth, by the way's name, read from its data.</summary>
     private readonly Dictionary<string, PixelOffset> _heldOffsets = new(StringComparer.Ordinal);
+
+    /// <summary>Where the far end of each of its links is from its root, as last bent, the last being its mouth.</summary>
     private readonly PixelOffset[] _linkAt = new PixelOffset[Links];
 
     /// <summary>
@@ -66,19 +79,47 @@ public partial class YappingMaw : Enemy
     /// its neck is a shot of its own. Null for a link the room had no place for, which shows nothing.
     /// </summary>
     private readonly Effect?[] _linkPlaces = new Effect?[Links];
+
+    /// <summary>The curve it darts out and back by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Where it was placed, on whole pixels: the root of its neck, and what it measures to Samus from.</summary>
     private PixelPosition _origin;
+
+    /// <summary>How far its strike reaches, in pixels: as far as Samus was, or as far as it can.</summary>
     private int _reach;
 
     // As the cartridge counts it: none right, a quarter turn up.
+    /// <summary>The bearing it strikes along, in 256ths of a turn, settled as it sees Samus.</summary>
     private int _bearing;
+
+    /// <summary>Which of the eight ways it strikes, by name: the nearest to its bearing.</summary>
     private string _way = "up";
+
+    /// <summary>Where it holds Samus from its mouth now.</summary>
     private PixelOffset _heldAt;
+
+    /// <summary>How far its neck has curled out, in steps of curl, up to its full stretch.</summary>
     private Pixels _stretch;
+
+    /// <summary>Where on its curve its strike is, in 256ths of a mark: the speed there is how far it curls out or back.</summary>
     private int _place;
+
+    /// <summary>Whether its strike has reached full stretch and comes back.</summary>
     private bool _drawingBack;
-    private bool _holds;
+    /// <summary>Its hold on Samus, which the engine lets go as it dies or is frozen.</summary>
+    private readonly Hold _hold;
+
+    /// <summary>A Yapping Maw, with its hold on Samus.</summary>
+    public YappingMaw() => _hold = NewHold(new Hold());
+
+    /// <summary>
+    /// What it can catch Samus by: only while it reads below nothing. It counts down on every update, round within sixteen
+    /// bits, and starts again when she is caught, is too near, or its strike is over.
+    /// </summary>
     private int _cooldown;
 
     /// <summary>
@@ -86,8 +127,14 @@ public partial class YappingMaw : Enemy
     /// then, as the cartridge reads it.
     /// </summary>
     private bool _inViewAsTurnBegan = true;
+
+    /// <summary>The updates left of its chewing before it lets Samus go and watches again.</summary>
     private Countdown _drawnBack;
+
+    /// <summary>What steps the timeline its links all show; null until it has entered its room.</summary>
     private TimelinePlayer? _link;
+
+    /// <summary>What steps the timeline of its root; null until it has entered its room.</summary>
     private TimelinePlayer? _root;
 
     /// <inheritdoc/>
@@ -131,6 +178,8 @@ public partial class YappingMaw : Enemy
         {
             _heldAt = HeldOffset(cue["hold:".Length..]);
         }
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>
@@ -138,18 +187,14 @@ public partial class YappingMaw : Enemy
     {
         // As every enemy's touch on the cartridge, it meets a Samus still safe from her last hurt only while her body is
         // a weapon, and that meeting ends her safety.
-        Engine.Actors.Player samus = Room.Player;
-        bool bodyIsWeapon = samus.BodyPowers.Any(power => power.IsActive);
-        if (samus.IsInvincible && !bodyIsWeapon)
+        if (PlayerIsSafeFromBeingTaken())
             return;
-        if (bodyIsWeapon)
-            samus.BeInvincibleFor(0);
+        Engine.Actors.Player samus = Room.Player;
 
         // It can catch her only while its cooldown reads below nothing; having caught her, not again until the strike is over.
-        if (_cooldown >= 0 || _holds || IsDead)
+        if (_cooldown >= 0 || _hold.Holds || IsDead)
             return;
         _cooldown = 0;
-        _holds = true;
 
         // The cartridge's Maw only stops her taking part: what she was doing, and the speed she had, are hers again
         // as it lets her go. Out of a spin or a wall jump it stands her up first, body and all.
@@ -159,25 +204,17 @@ public partial class YappingMaw : Enemy
             // hers at once, as the cartridge's Maw sets the standing pose's size as it stands her up.
             samus.ChangeState(new HeldState(new StandingState()));
             samus.TrySetForm(Engine.Actors.Player.Standing, atOnce: true);
+            _hold.TakeHeldAlready(samus);
         }
         else
         {
-            samus.HoldAsTheyAre(shownStill: false);
+            _hold.TakeAsTheyAre(samus, shownStill: false);
         }
-    }
-
-    /// <inheritdoc/>
-    protected override void OnStatusBegan(string status)
-    {
-        if (status == Frozen)
-            LetGo();
     }
 
     /// <inheritdoc/>
     protected override void OnDied()
     {
-        LetGo();
-
         // Its links go with it, and their places are free again.
         for (int link = 0; link < Links; link++)
         {
@@ -193,7 +230,7 @@ public partial class YappingMaw : Enemy
         // The cooldown counts down every update with no floor, within 65536: past nothing it lets it catch Samus for
         // 32768 updates, then reads as above nothing again and refuses for 32768, and so on until it starts again.
         _cooldown = unchecked((short)(_cooldown - 1));
-        _inViewAsTurnBegan = EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole);
+        _inViewAsTurnBegan = Room.IsInView(Position.X.Whole, Position.Y.Whole);
         switch (_doing)
         {
             case Doing.Watching:
@@ -216,7 +253,7 @@ public partial class YappingMaw : Enemy
                 _place = 0;
                 _drawingBack = false;
                 // The way it strikes is the nearest of eight to its bearing, counted round clockwise from straight up.
-                _way = Ways[Turns.Wrap(QuarterTurn - _bearing + Turns.PerTurn / 16) * Ways.Length / Turns.PerTurn];
+                _way = CartridgeAngles.EightWays[Turns.Wrap(QuarterTurn - _bearing + Turns.PerTurn / 16) * CartridgeAngles.EightWays.Count / Turns.PerTurn];
                 Play($"attack_{_way}", restart: true);
                 _heldAt = HeldOffset(_way);
                 _doing = Doing.Striking;
@@ -227,7 +264,7 @@ public partial class YappingMaw : Enemy
                 break;
 
             case Doing.DrawnBack:
-                if (_holds)
+                if (_hold.Holds)
                     HoldSamus();
                 _drawnBack = _drawnBack.Stepped();
                 if (_drawnBack.IsRunning || Room.Player.IsDying)
@@ -264,7 +301,7 @@ public partial class YappingMaw : Enemy
                 _drawingBack = !_drawingBack;
             }
 
-            if (_holds)
+            if (_hold.Holds)
                 HoldSamus();
             return;
         }
@@ -275,7 +312,7 @@ public partial class YappingMaw : Enemy
         Play(Oriented($"cooldown_{side}"), restart: true);
         // Only one that strikes downward and bit straight across brings Samus along on the update it draws back; any
         // other leaves her where it last held her until its next update.
-        if (_holds && StrikesDown && side != "straight")
+        if (_hold.Holds && StrikesDown && side != "straight")
             HoldSamus();
     }
 
@@ -332,9 +369,13 @@ public partial class YappingMaw : Enemy
     }
 
     /// <summary>An offset as the cartridge holds it, within 65536: one backward as its complement.</summary>
+    /// <param name="offset">The offset, in pixels, less than nothing for left or up.</param>
     private static int Held(int offset) => unchecked((ushort)offset);
 
     /// <summary>An offset held within 65536 moved by a correction, and a pixel more if the one before passed the end; notes whether this one does.</summary>
+    /// <param name="offset">Where a link's end was reckoned along one axis, held within 65536.</param>
+    /// <param name="correction">What it is moved by, held within 65536 too.</param>
+    /// <param name="passedEnd">Whether the move before this one in the chain passed the end; whether this one did, after.</param>
     private static int Chained(int offset, int correction, ref bool passedEnd)
     {
         int moved = offset + correction + (passedEnd ? 1 : 0);
@@ -343,12 +384,16 @@ public partial class YappingMaw : Enemy
     }
 
     /// <summary>A link's offset across for a turn and a length: its offset down a quarter turn behind.</summary>
+    /// <param name="angle">How far the link has turned, in 256ths of a whole turn.</param>
+    /// <param name="length">How far from the middle of the turn its end lies, in pixels.</param>
     private static int AcrossOf(int angle, int length) => DownOf(angle - QuarterTurn, length);
 
     /// <summary>
     /// A link's offset down for a turn and a length, as the cartridge reckons it: the fine sine read coarsely, reversed,
     /// along the length counted within 256, in whole pairs of pixels rounded down.
     /// </summary>
+    /// <param name="angle">The turn, in 256ths of a whole one, counted round past either end.</param>
+    /// <param name="length">How far from the middle of the turn the link's end lies, in pixels, of which only the part within 256 counts.</param>
     private static int DownOf(int angle, int length)
     {
         int wrapped = Turns.Wrap(angle);
@@ -358,6 +403,7 @@ public partial class YappingMaw : Enemy
     }
 
     /// <summary>Where the <paramref name="link"/>th of its links is, the last being its mouth: the root, then each link's far end as last bent.</summary>
+    /// <param name="link">Which place along its neck, 0 for the root through 4 for its mouth.</param>
     private PixelPosition Along(int link) => link == 0 ? _origin : _origin + _linkAt[link - 1];
 
     /// <summary>Keeps Samus in its mouth: at the whole pixel its hold puts her, with the part of a pixel she had.</summary>
@@ -376,16 +422,10 @@ public partial class YappingMaw : Enemy
     }
 
     /// <summary>Lets Samus go, if it holds her.</summary>
-    private void LetGo()
-    {
-        if (!_holds)
-            return;
-        _holds = false;
-        if (!Room.Player.IsDying)
-            Room.Player.Release();
-    }
+    private void LetGo() => _hold.LetGo();
 
     /// <summary>Where it holds Samus when it has struck the given way.</summary>
+    /// <param name="way">The way's name, as "up_right"; one its data gives no place for is an error.</param>
     private PixelOffset HeldOffset(string way) =>
         _heldOffsets.TryGetValue(way, out PixelOffset offset) ? offset : throw new InvalidOperationException($"The Yapping Maw \"{Name}\" has no held offset for \"{way}\".");
 
@@ -393,6 +433,7 @@ public partial class YappingMaw : Enemy
     /// The name of a timeline that differs by which way it strikes: one that strikes downward has its own, named
     /// with "_down" after.
     /// </summary>
+    /// <param name="timeline">The name without it, as "root" or "cooldown_left".</param>
     private string Oriented(string timeline) => StrikesDown ? timeline + "_down" : timeline;
 
     /// <summary>Puts its root and the links of its neck where they are.</summary>

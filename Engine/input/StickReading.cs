@@ -24,9 +24,14 @@ public readonly record struct StickReading(float Deadzone, float Diagonal)
         [(JoyAxis.LeftX, JoyAxis.LeftY), (JoyAxis.RightX, JoyAxis.RightY)];
 
     /// <summary>Whether <paramref name="axis"/> is one of a stick's, read by its stick and not by itself.</summary>
+    /// <param name="axis">Godot's number for the axis.</param>
     public static bool IsStickAxis(int axis) => Sticks.Any(stick => (int)stick.Across == axis || (int)stick.Down == axis);
 
     /// <summary>The ways a stick pushed to (<paramref name="across"/>, <paramref name="down"/>) reads as, each an axis's binding (<see cref="Core.Options.AxisButton"/>).</summary>
+    /// <param name="acrossAxis">The stick's axis across.</param>
+    /// <param name="downAxis">The stick's axis down.</param>
+    /// <param name="across">How far it is pushed across, from -1, all the way left, to 1.</param>
+    /// <param name="down">How far it is pushed down, from -1, all the way up, to 1.</param>
     public IEnumerable<string> Ways(JoyAxis acrossAxis, JoyAxis downAxis, float across, float down)
     {
         if (MathF.Sqrt(across * across + down * down) < Deadzone || (across == 0 && down == 0))

@@ -1,0 +1,13 @@
+// A fleck of Crocomire's flesh dropping as it melts in the acid: falling, gone as it falls back under the acid's
+// surface, or resting where it falls onto the ground.
+{
+  "palette": [[0.98, 0.65, 0.15, 1.0], [0.97, 0.53, 0.0, 1.0], [0.68, 0.37, 0.0, 1.0]],
+  "cooling": 50,
+  "step": 60,
+  "size": 1,
+  "depth": "in_front_of_things",
+  "gravity": 0.12,
+  "drag": 0.98,
+  "strike": "rest",
+  "below": "liquid"
+}

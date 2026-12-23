@@ -72,6 +72,8 @@ public partial class DemoExportPlugin : EditorExportPlugin
     }
 
     /// <summary>The folder of the thing <paramref name="path"/> is of, none for a file of no thing's.</summary>
+    /// <param name="path">A file's <c>res://</c> path.</param>
+    /// <returns>The folder's own <c>res://</c> path, its last slash with it.</returns>
     private static string? ThingOf(string path)
     {
         string? folder = ThingFolders.FirstOrDefault(each => path.StartsWith(each, StringComparison.Ordinal));
@@ -82,6 +84,7 @@ public partial class DemoExportPlugin : EditorExportPlugin
     }
 
     /// <summary>Every string a data file holds, in its objects' values and its arrays, at any depth.</summary>
+    /// <param name="element">The file's whole content, or anything within it.</param>
     private static IEnumerable<string> Named(JsonElement element) => element.ValueKind switch
     {
         JsonValueKind.String => [element.GetString()!],
@@ -91,6 +94,9 @@ public partial class DemoExportPlugin : EditorExportPlugin
     };
 
     /// <summary>A resource a demo uses, the folder of the thing it is of, and every resource it depends on, at any depth.</summary>
+    /// <param name="resource">The resource's <c>res://</c> path.</param>
+    /// <param name="resources">Those gone through already, which it joins and which are not gone through again.</param>
+    /// <exception cref="InvalidOperationException">The project has no such resource.</exception>
     private void UseWithDependencies(string resource, HashSet<string> resources)
     {
         if (!resources.Add(resource))

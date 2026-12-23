@@ -37,6 +37,7 @@ public sealed partial class WrittenOrder<T> : IReadOnlyList<T> where T : notnull
     public T this[int index] => members[index];
 
     /// <summary>The place of <paramref name="member"/> in the order, counted from zero.</summary>
+    /// <param name="member">An identity the order lists.</param>
     /// <exception cref="ArgumentOutOfRangeException">The order does not list <paramref name="member"/>.</exception>
     public int PlaceOf(T member) => Ensure.Listed(places, member);
 

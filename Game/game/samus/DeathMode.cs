@@ -39,8 +39,8 @@ namespace Game;
 /// ("whiteout"), the one it rests on ("whiteout_resting") and the last ("whiteout_last"); and the updates the last
 /// black-out waits before each level ("final_fade_wait"). Her timelines give the pose ("dying_right",
 /// "dying_left": a ball's picture and then the upright one, which a death not begun in a ball starts on) and the
-/// suit's breaking up ("death_explosion_right", "death_explosion_left"), each step of which names the step of her
-/// death's colours it is shown in with the cue "shade:" and its number.
+/// suit's breaking up ("death_explosion"), drawn facing right and mirrored where she died facing left, each step of
+/// which names the step of her death's colours it is shown in with the cue "shade:" and its number.
 /// </remarks>
 public partial class DeathMode : GameMode
 {
@@ -48,6 +48,7 @@ public partial class DeathMode : GameMode
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "samus/death.json";
 
+    /// <summary>What a step's cue begins with that names the step of her death's colours it is shown in, its number following.</summary>
     private const string ShadeCue = "shade:";
 
     /// <summary>The layer of the cover over everything but her: above the HUD, beneath the screen's darkness.</summary>
@@ -62,21 +63,52 @@ public partial class DeathMode : GameMode
         PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, ServicesMayTakeOver = false, CountsPlayTime = false,
     };
 
+    /// <summary>How far her death has got, in order.</summary>
     private enum Stage
     {
+        /// <summary>One last update of play with time standing still, at whose end she is made ready.</summary>
         LastPass,
+
+        /// <summary>Everything but her goes black, play going on beneath.</summary>
         BlackingOut,
+
+        /// <summary>She is shown as she was, alone, until no music asked for is still waiting.</summary>
         WaitingForMusic,
+
+        /// <summary>She is in her death's pose, its pictures moving on, before her colours flash.</summary>
         BeforeFlash,
+
+        /// <summary>Her colours flash between the colourings of her death's flash.</summary>
         Flashing,
+
+        /// <summary>Her suit breaks up, and everything else whitens.</summary>
         BreakingUp,
+
+        /// <summary>Nothing of her is left, and the white screen goes black before the game over screen.</summary>
         FinalBlackOut,
     }
 
+    /// <summary>The updates her suit has been breaking up for after the one it began on, all of them once it has; none until it begins. A look of the HUD is told it (#5311).</summary>
+    internal int? SuitBreaksFor => _stage switch
+    {
+        Stage.BreakingUp when _breaking is { } breaking => breaking.Steps.Take(_breakStep + 1).Sum(step => step.Updates) - _breakLeft - 1,
+        Stage.FinalBlackOut when _breaking is { } broken => broken.Steps.Sum(step => step.Updates) - 1,
+        _ => null,
+    };
+
+    /// <summary>The play she died in, which is kept beneath her death and goes on through the first two stages.</summary>
     private readonly PlayingMode _playing;
+
+    /// <summary>How her death is played, read as it takes control; null before.</summary>
     private DeathData? _data;
+
+    /// <summary>The colour laid over everything but her: black and then the whiteout's. Null before her death takes control.</summary>
     private ScreenFade? _cover;
+
+    /// <summary>What she is shown by over the cover, copying her own picture; null before her death takes control.</summary>
     private ActorVisual? _figure;
+
+    /// <summary>How far her death has got.</summary>
     private Stage _stage = Stage.LastPass;
 
     /// <summary>How many steps the black-out of everything but her has taken.</summary>
@@ -84,7 +116,11 @@ public partial class DeathMode : GameMode
 
     /// <summary>Her death's pose: its pictures, the one shown and the updates it has left.</summary>
     private FrameTimeline? _pose;
+
+    /// <summary>Which of the pose's pictures shows, by its place among them.</summary>
     private int _poseStep;
+
+    /// <summary>How many more updates that picture shows; the last shows for as long as the pose does.</summary>
     private int _poseLeft;
 
     /// <summary>The updates left of the wait before the flash, and then of the flash.</summary>
@@ -92,18 +128,30 @@ public partial class DeathMode : GameMode
 
     /// <summary>Where the flash stands in its colourings, none shown yet at minus one, and the updates the one shown has left.</summary>
     private int _flashStep = -1;
+
+    /// <summary>How many more updates the flash's colouring lasts, or, before the first, until it shows.</summary>
     private int _flashLeft;
 
     /// <summary>Her suit breaking up: its pictures, the one shown and the updates it has left.</summary>
     private FrameTimeline? _breaking;
+
+    /// <summary>Whether its pictures are mirrored: she died facing left.</summary>
+    private bool _breaksMirrored;
+
+    /// <summary>Which of the breaking up's pictures shows, by its place among them.</summary>
     private int _breakStep;
+
+    /// <summary>How many more updates that picture shows.</summary>
     private int _breakLeft;
 
     /// <summary>Whether everything but her whitens, and the colour it shows next.</summary>
     private bool _whitens;
+
+    /// <summary>Which of the whiteout's colours everything but her shows next, by its place among them.</summary>
     private int _whiteout;
 
     /// <summary>Samus's death over <paramref name="playing"/>, on the update after her energy ran out.</summary>
+    /// <param name="playing">The play she died in, which is not gone back to.</param>
     public DeathMode(PlayingMode playing)
     {
         ArgumentNullException.ThrowIfNull(playing);
@@ -132,6 +180,9 @@ public partial class DeathMode : GameMode
         var samus = (Samus)Session.Player;
         DeathData data = _data ?? throw NotEntered();
         ScreenFade cover = _cover ?? throw NotEntered();
+        // Play stops part way through her death, and her energy on the HUD rolls on to nought by the death's own updates.
+        if (_stage is not (Stage.LastPass or Stage.BlackingOut))
+            (_playing.Hud as Hud)?.RollOn(Session, _playing.Room);
         switch (_stage)
         {
             case Stage.LastPass:
@@ -190,7 +241,7 @@ public partial class DeathMode : GameMode
                 FrameTimeline pose = _pose ?? throw NotEntered();
                 if (--_poseLeft <= 0 && _poseStep < pose.Steps.Count - 1)
                     _poseLeft = pose.Steps[++_poseStep].Updates;
-                Show(samus, pose.Steps[_poseStep], shows: true);
+                Show(samus, pose.Steps[_poseStep], mirrored: false);
                 if (--_left == 0)
                     (_stage, _left) = (Stage.Flashing, data.FlashUpdates);
                 return this;
@@ -217,7 +268,7 @@ public partial class DeathMode : GameMode
                     samus.ShowDeathColours(flash[_flashStep].Shade);
                 }
 
-                Show(samus, null, shows: true);
+                ShowAsLastShown(samus, shows: true);
                 return this;
             }
 
@@ -249,12 +300,15 @@ public partial class DeathMode : GameMode
     /// Her death begins: she takes up its pose, on the picture a ball begins it on or else its upright one, and the
     /// wait before the flash and the flash's own first wait begin.
     /// </summary>
+    /// <param name="samus">Samus, whose facing chooses her timelines and whose form the picture begun on.</param>
+    /// <param name="data">How long the pose's first picture, the wait and the flash's first wait last.</param>
     private void BeginDying(Samus samus, DeathData data)
     {
         samus.BeginDeathPose();
-        string side = samus.Facing == Facing.Right ? "right" : "left";
+        string side = samus.Facing.Word();
         _pose = samus.Timelines.Get($"dying_{side}");
-        _breaking = samus.Timelines.Get($"death_explosion_{side}");
+        _breaking = samus.Timelines.Get("death_explosion");
+        _breaksMirrored = samus.Facing == Facing.Left;
         _poseStep = samus.Form == Player.Crawling ? 0 : _pose.Steps.Count - 1;
         _poseLeft = data.PoseFirstUpdates;
         _left = data.BeforeFlashUpdates;
@@ -267,6 +321,9 @@ public partial class DeathMode : GameMode
     /// step names, and the whitening begins from the update after the second picture first shows. The update after
     /// the last picture shows the whiteout's last colour and nothing of her, and the last black-out begins.
     /// </summary>
+    /// <param name="samus">Samus, whose picture and colouring it changes.</param>
+    /// <param name="data">The whiteout's last colour, and the pace of the last black-out.</param>
+    /// <returns>This, which takes the next update too.</returns>
     private GameMode StepBreakingUp(Samus samus, DeathData data)
     {
         FrameTimeline breaking = _breaking ?? throw NotEntered();
@@ -275,7 +332,7 @@ public partial class DeathMode : GameMode
             if (++_breakStep == breaking.Steps.Count)
             {
                 ShowWhiteout(samus, data, data.WhiteoutLast);
-                Show(samus, null, shows: false);
+                ShowAsLastShown(samus, shows: false);
                 Session.Darkness.Restart(0, data.FinalFadeWait);
                 _stage = Stage.FinalBlackOut;
                 return this;
@@ -287,11 +344,12 @@ public partial class DeathMode : GameMode
             samus.ShowDeathColours(ShadeOf(next));
         }
 
-        Show(samus, breaking.Steps[_breakStep], shows: true);
+        Show(samus, breaking.Steps[_breakStep], _breaksMirrored);
         return this;
     }
 
     /// <summary>The step of her death's colours a picture of the breaking up names.</summary>
+    /// <param name="step">The picture's step of the timeline; one with no cue "shade:" throws.</param>
     private static int ShadeOf(TimelineStep step)
     {
         string cue = step.Cues.FirstOrDefault(cue => cue.StartsWith(ShadeCue, StringComparison.Ordinal))
@@ -300,6 +358,9 @@ public partial class DeathMode : GameMode
     }
 
     /// <summary>Everything but her shows a colour of the whiteout, and her beams' colours whiten with it.</summary>
+    /// <param name="samus">Samus, whose beams' colours are changed.</param>
+    /// <param name="data">The whiteout's colours.</param>
+    /// <param name="step">Which of them, by its place among them.</param>
     private void ShowWhiteout(Samus samus, DeathData data, int step)
     {
         ScreenFade cover = _cover ?? throw NotEntered();
@@ -308,14 +369,28 @@ public partial class DeathMode : GameMode
         samus.ShowDeathWhiteout(step);
     }
 
-    /// <summary>Shows her as her death has her: a step of one of her timelines, or as she was last shown with none given; or nothing.</summary>
-    private void Show(Samus samus, TimelineStep? step, bool shows)
+    /// <summary>Shows her in a step of one of her death's timelines.</summary>
+    /// <param name="samus">Samus, whose own picture is changed and then copied over the cover.</param>
+    /// <param name="step">The step whose picture she takes.</param>
+    /// <param name="mirrored">Whether that picture is shown mirrored left to right.</param>
+    private void Show(Samus samus, TimelineStep step, bool mirrored)
     {
-        samus.GetNode<SamusVisual>("Visual").ShowDying(samus, step, shows);
+        samus.GetNode<SamusVisual>("Visual").TakeDyingStep(step, mirrored);
+        ShowAsLastShown(samus, shows: true);
+    }
+
+    /// <summary>Shows her in the picture she last had, in her colours as they are now; or nothing of her.</summary>
+    /// <param name="samus">Samus, whose own picture is copied over the cover.</param>
+    /// <param name="shows">Whether anything of her is seen.</param>
+    private void ShowAsLastShown(Samus samus, bool shows)
+    {
+        samus.GetNode<SamusVisual>("Visual").ShowDying(samus, shows);
         ShowFigure(samus, shows);
     }
 
     /// <summary>Shows over the cover what her own picture shows, where she is on the screen.</summary>
+    /// <param name="samus">Samus, whose picture and place in the room are copied.</param>
+    /// <param name="shows">Whether she is seen over the cover.</param>
     private void ShowFigure(Samus samus, bool shows)
     {
         ActorVisual figure = _figure ?? throw NotEntered();
@@ -324,5 +399,6 @@ public partial class DeathMode : GameMode
         figure.Position = new Vector2(samus.Position.X.Whole - corner.X, samus.Position.Y.Whole - corner.Y);
     }
 
+    /// <summary>The error thrown where her death is asked for what it has only once it has taken control.</summary>
     private static InvalidOperationException NotEntered() => new("Samus's death is stepped before it is entered.");
 }

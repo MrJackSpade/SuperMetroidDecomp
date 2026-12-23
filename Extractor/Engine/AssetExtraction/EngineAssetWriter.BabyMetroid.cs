@@ -68,5 +68,6 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The name of the set of the giant Metroid's pictures that shows one beat of its membrane.</summary>
+    /// <param name="pulse">The beat, whose step alone names the set.</param>
     private static string MembraneSet(BabyMetroidMembranePulse pulse) => $"_{pulse.Step}";
 }

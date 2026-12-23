@@ -14,13 +14,19 @@ public sealed class FaceButtonsChecks
     /// <summary>A controller as Godot gives it.</summary>
     private sealed class Pad : IPadState
     {
+        /// <summary>The buttons down, by Godot's numbers, which a check sets.</summary>
         public HashSet<int> Pressed { get; } = [];
 
+        /// <summary>Whether a button is among those down.</summary>
+        /// <param name="button">The button's number.</param>
         public bool IsPressed(int button) => Pressed.Contains(button);
 
+        /// <summary>Half pushed for the right stick's axis across, and at rest for every other.</summary>
+        /// <param name="axis">The axis's number, 2 the one pushed.</param>
         public float Axis(int axis) => axis == 2 ? 0.5f : 0;
     }
 
+    /// <summary>Of a pad whose bottom button comes as the right one's number and its top one as the left's, both read as where they lie, and neither as its number.</summary>
     [Check]
     public void AMirroredPadsFaceButtonsAreReadWhereTheyLie()
     {
@@ -34,6 +40,7 @@ public sealed class FaceButtonsChecks
         Expect.False(faced.IsPressed(2));
     }
 
+    /// <summary>Start and a stick read through such a pad are as Godot gives them.</summary>
     [Check]
     public void AMirroredPadsOtherControlsAreUnchanged()
     {
@@ -44,6 +51,7 @@ public sealed class FaceButtonsChecks
         Expect.Equal(0.5f, faced.Axis(2));
     }
 
+    /// <summary>A pad is taken to be mirrored where the platform reads buttons by letter, but for one whose name is Xbox's or PlayStation's.</summary>
     [Check]
     public void APadReadByLetterIsMirroredUnlessNamedAsXboxsOrPlayStations()
     {
@@ -53,6 +61,7 @@ public sealed class FaceButtonsChecks
         Expect.False(FaceButtons.Mirrored(byLetter: true, "DualSense Wireless Controller"));
     }
 
+    /// <summary>The labels of no choice are those of the family a pad is named for; of no family, Nintendo's where buttons are read by letter and Xbox's where not.</summary>
     [Check]
     public void TheDefaultGoesByTheControllersNameThenByHowButtonsAreRead()
     {
@@ -67,6 +76,7 @@ public sealed class FaceButtonsChecks
             "another maker's wireless controller is not taken for Sony's");
     }
 
+    /// <summary>A family chosen is the pad's, whatever it is named and however its buttons are read.</summary>
     [Check]
     public void AChosenFamilyOverridesTheDefault()
     {
@@ -75,6 +85,7 @@ public sealed class FaceButtonsChecks
         Expect.Equal(FaceLabels.XboxColoured, FaceButtons.Resolve(FaceLabels.XboxColoured, byLetter: false, ""));
     }
 
+    /// <summary>The four glyphs of each family come in the order it says them, A first for Nintendo's too, though it lies elsewhere.</summary>
     [Check]
     public void EachFamilysGlyphsAreShownInTheOrderItNamesThem()
     {
@@ -84,6 +95,7 @@ public sealed class FaceButtonsChecks
         Expect.Equal("cross circle square triangle", string.Join(' ', FaceButtons.GlyphsOf(FaceLabels.PlayStation)));
     }
 
+    /// <summary>The menus confirm with the right button and cancel with the bottom one by Nintendo's labels, the other way about by the rest, and pause with no face button.</summary>
     [Check]
     public void OnlyNintendosLabelsConfirmOnTheRight()
     {
@@ -98,6 +110,7 @@ public sealed class FaceButtonsChecks
         Expect.Equal(null, FaceButtons.MenuButton(GameAction.Pause, FaceLabels.Xbox));
     }
 
+    /// <summary>Xbox's labels in colour confirm at the bottom as its plain ones do, with a glyph of their own there.</summary>
     [Check]
     public void ColouredXboxIsReadAsXbox()
     {
@@ -105,6 +118,7 @@ public sealed class FaceButtonsChecks
         Expect.Equal("xbox_a", FaceButtons.GlyphOf(FaceLabels.XboxColoured, 0));
     }
 
+    /// <summary>Stepped either way the choice goes round all five and back to the default; and a word kept that names none is the default.</summary>
     [Check]
     public void LabelsStepRoundFromTheDefault()
     {
@@ -119,6 +133,7 @@ public sealed class FaceButtonsChecks
         Expect.Equal(FaceLabels.Nintendo, FaceButtons.Parse("Nintendo"));
     }
 
+    /// <summary>Labels chosen for one kind of controller are not another's, and the default chosen again leaves nothing kept.</summary>
     [Check]
     public void LabelsAreKeptByKindOfControllerAndTheDefaultIsKeptAsNothing()
     {
@@ -131,6 +146,7 @@ public sealed class FaceButtonsChecks
         Expect.False(options.LabelsByKind.ContainsKey("thor"));
     }
 
+    /// <summary>A binding of a face button names its place and gives it back; those of old, pad buttons 0 to 3, are told from every other binding and name none.</summary>
     [Check]
     public void AFaceButtonIsBoundWhereItLiesAndOneBoundBeforeIsKnownByItsNumber()
     {
@@ -143,6 +159,7 @@ public sealed class FaceButtonsChecks
             Expect.False(Options.IsOldFaceButton(other), $"{other} is not a face button bound before");
     }
 
+    /// <summary>Face buttons bound by number come back from the options' file as they were bound, and again once it is read and saved.</summary>
     [Check]
     public void AnOlderFilesBindingsAreReadAndKeptAsTheyAre()
     {

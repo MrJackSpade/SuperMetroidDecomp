@@ -19,6 +19,8 @@ internal static partial class EngineTimelines
     /// <typeparam name="TSegment">The animation's segments.</typeparam>
     /// <typeparam name="TFrame">Its frames.</typeparam>
     /// <typeparam name="TEvent">Its events.</typeparam>
+    /// <typeparam name="TBeat">The kind of beat its segments are made of.</typeparam>
+    /// <typeparam name="TShown">The kind of beat that shows a frame.</typeparam>
     /// <param name="segments">The beats of every segment.</param>
     /// <param name="animation">The animation.</param>
     /// <param name="picture">The picture of a frame, as its path in the asset tree.</param>
@@ -43,6 +45,14 @@ internal static partial class EngineTimelines
     /// The beats one of the old game's animations plays: those it plays once, and then those it plays over and over,
     /// where it does.
     /// </summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TFrame">What names a frame of them.</typeparam>
+    /// <typeparam name="TEvent">What they raise beside their frames.</typeparam>
+    /// <typeparam name="TBeat">The kind of beat the segments are made of.</typeparam>
+    /// <typeparam name="TShown">The kind of beat that shows a frame.</typeparam>
+    /// <param name="segments">The beats of every segment.</param>
+    /// <param name="animation">The animation: the parts of segments it plays, how many times each, and where it goes back to.</param>
+    /// <returns>The two runs of beats; the second is null for an animation that ends.</returns>
     internal static (List<IAnimationBeat<TFrame, TEvent>> Lead, List<IAnimationBeat<TFrame, TEvent>>? Cycle) Played<TSegment, TFrame, TEvent, TBeat, TShown>(
         AnimationSegmentPlay<TSegment, TFrame, TEvent, TBeat, TShown> segments, Animation<TSegment> animation)
         where TSegment : struct
@@ -66,6 +76,16 @@ internal static partial class EngineTimelines
     }
 
     /// <summary>The timeline of one whole segment, played once or over and over.</summary>
+    /// <typeparam name="TSegment">What names a segment of the animations.</typeparam>
+    /// <typeparam name="TFrame">What names a frame of them.</typeparam>
+    /// <typeparam name="TEvent">What they raise beside their frames.</typeparam>
+    /// <typeparam name="TBeat">The kind of beat the segments are made of.</typeparam>
+    /// <typeparam name="TShown">The kind of beat that shows a frame.</typeparam>
+    /// <param name="segments">The beats of every segment.</param>
+    /// <param name="segment">The one played.</param>
+    /// <param name="loops">Whether it is played over and over.</param>
+    /// <param name="picture">The picture of a frame, as its path in the asset tree.</param>
+    /// <param name="cue">The cue an event becomes, several with <see cref="And"/> between them, or null for one the Godot game does not hear.</param>
     internal static TimelineData Of<TSegment, TFrame, TEvent, TBeat, TShown>(
         AnimationSegmentPlay<TSegment, TFrame, TEvent, TBeat, TShown> segments, TSegment segment, bool loops, Func<TFrame, string> picture,
         Func<TEvent, string?> cue)
@@ -79,6 +99,13 @@ internal static partial class EngineTimelines
     /// <summary>
     /// The timeline of beats played once and then, where there is a cycle, of the cycle's beats played over and over.
     /// </summary>
+    /// <typeparam name="TFrame">What names a frame of the animation.</typeparam>
+    /// <typeparam name="TEvent">What it raises beside its frames.</typeparam>
+    /// <param name="lead">The beats played once; a frame held for good among them ends the timeline there.</param>
+    /// <param name="cycle">The beats played over and over after them, or null where it ends.</param>
+    /// <param name="picture">The picture of a frame, as its path in the asset tree.</param>
+    /// <param name="cue">The cue an event becomes, several with <see cref="And"/> between them, or null for one the Godot game does not hear.</param>
+    /// <exception cref="InvalidDataException">No frame is shown, or one is shown for no updates, or a beat is of a kind not known.</exception>
     internal static TimelineData Of<TFrame, TEvent>(
         IEnumerable<IAnimationBeat<TFrame, TEvent>> lead, IEnumerable<IAnimationBeat<TFrame, TEvent>>? cycle, Func<TFrame, string> picture,
         Func<TEvent, string?> cue)

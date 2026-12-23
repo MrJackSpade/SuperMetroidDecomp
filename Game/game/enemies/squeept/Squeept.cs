@@ -23,17 +23,32 @@ public partial class Squeept : Enemy
     /// <inheritdoc/>
     protected override SqueeptValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It is down in the lava, and leaps on its next turn.</summary>
         BeginLeap,
+
+        /// <summary>It goes up, slowing.</summary>
         Rising,
+
+        /// <summary>Slow enough near the top, it flips over, until its timeline's cue "flipped".</summary>
         Flipping,
+
+        /// <summary>It has flipped over, and falls back from its next turn.</summary>
         Flipped,
+
+        /// <summary>It falls until it is back in the lava.</summary>
         FallingBack,
     }
 
+    /// <summary>The four speeds up its leaps may start with, in pixels an update, of which chance picks one.</summary>
     private readonly List<Pixels> _launchSpeeds = [];
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Where it was placed, on whole pixels, which each leap ends by putting it back to.</summary>
     private PixelPosition _placed;
 
     /// <summary>Whether it is on its way up, as it is while its flame shows.</summary>
@@ -63,7 +78,11 @@ public partial class Squeept : Enemy
     protected override void OnCue(string cue)
     {
         if (cue != "flipped")
+        {
+            base.OnCue(cue);
             return;
+        }
+
         if (_doing != Doing.Flipping)
             throw new InvalidOperationException($"The Squeept \"{Name}\" finished its flip while it was {_doing}.");
         _doing = Doing.Flipped;
@@ -126,6 +145,7 @@ public partial class Squeept : Enemy
     }
 
     /// <summary>Moves it by its speed and lets gravity slow or quicken that.</summary>
+    /// <param name="gravity">The speed down it gains each update, in pixels an update.</param>
     private void Rise(Pixels gravity)
     {
         Position += new PixelOffset(Pixels.Zero, Velocity.Y);

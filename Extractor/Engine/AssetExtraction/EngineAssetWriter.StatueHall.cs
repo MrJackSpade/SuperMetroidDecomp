@@ -1,3 +1,4 @@
+using SuperMetroid.AssetExtraction.Areas.Tourian.Artwork;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
@@ -26,7 +27,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// The hall of the statue at the way into Tourian. The old game makes the statue of three things: the room's
 /// background picture, which holds Kraid's and Draygon's figures and whose blocks at their eyes change; sprites for
 /// Phantoon's and Ridley's figures and the statue's base; and colours that change as a guardian is let go. The Godot
-/// hall shows a picture for each guardian's eyes and one for it turned grey, over the room's backdrop.
+/// hall shows each guardian as one figure, whole in each look it has, whichever way the old game drew it (#5570).
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -34,18 +35,37 @@ public sealed partial class EngineAssetWriter
     private const string StatueHallFile = "rooms/tourian_statue_hall.json", StatueHallFolder = "rooms/tourian_statue_hall";
 
     /// <summary>Whether <paramref name="path"/> is a picture of the statue hall, whose guardians' eyes are read from their looks.</summary>
+    /// <param name="path">A picture's path in the asset tree.</param>
     private static bool IsStatueHallPicture(string path) => path.StartsWith(StatueHallFolder + "/", StringComparison.Ordinal);
 
+    /// <summary>Whether a state of a room is of the hall of the statue at the way into Tourian.</summary>
+    /// <param name="state">The state, of which only the setup is read.</param>
+    private static bool HoldsTourianStatue(RoomStateSettings state) => state.SetupBehavior == RoomSetupBehavior.RunStatueUnlockingAnimations;
+
     /// <summary>A picture being put together a pixel at a time, with where its corner lies.</summary>
+    /// <param name="left">Where its left edge lies in the background picture, in pixels.</param>
+    /// <param name="top">Where its top edge lies there.</param>
+    /// <param name="width">Its width in pixels.</param>
+    /// <param name="height">Its height in pixels.</param>
     private sealed partial class Canvas(int left, int top, int width, int height)
     {
+        /// <summary>Where its left edge lies in the background picture, in pixels.</summary>
         internal int Left { get; } = left;
+        /// <summary>Where its top edge lies in the background picture, in pixels.</summary>
         internal int Top { get; } = top;
+        /// <summary>Its width in pixels.</summary>
         internal int Width { get; } = width;
+        /// <summary>Its height in pixels.</summary>
         internal int Height { get; } = height;
+        /// <summary>Its pixels row by row from its top, clear until something is laid on them.</summary>
         internal RgbaPixel[] Pixels { get; } = new RgbaPixel[width * height];
 
         /// <summary>Lays a picture whose corner lies at a place over this one, where it falls inside it.</summary>
+        /// <param name="pixels">The picture's pixels, row by row; its clear ones are laid too.</param>
+        /// <param name="pictureWidth">The picture's width in pixels.</param>
+        /// <param name="pictureHeight">The picture's height in pixels.</param>
+        /// <param name="atX">Where the picture's left edge lies, counted as <see cref="Left"/> is.</param>
+        /// <param name="atY">Where its top edge lies, counted as <see cref="Top"/> is.</param>
         internal void Lay(RgbaPixel[] pixels, int pictureWidth, int pictureHeight, int atX, int atY)
         {
             for (int y = 0; y < pictureHeight; y++)
@@ -63,8 +83,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the statue hall's data, its pictures and effects, and the patches of its floor.</summary>
     private void WriteStatueHall()
     {
-        List<(RoomDefinition Room, RoomStateSettings State)> states = StatesOfRoomsWith(
-            state => state.SetupBehavior == RoomSetupBehavior.RunStatueUnlockingAnimations, "holds the statue at the way into Tourian");
+        List<(RoomDefinition Room, RoomStateSettings State)> states = StatesOfRoomsWith(HoldsTourianStatue, "holds the statue at the way into Tourian");
         RoomStateSettings hall = states[0].State;
         if (states.Any(placed => placed.State.GraphicsSet != hall.GraphicsSet || placed.State.Background != hall.Background))
             throw new InvalidDataException("The statue hall is drawn more than one way, and its pictures are written for one.");
@@ -93,9 +112,17 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<RoomBackgroundCell> cells = _families.RoomBlocks.Backgrounds.TryGetValue(imageSheet, out IReadOnlyList<RoomBackgroundCell>? changing)
             ? changing
             : throw new InvalidDataException($"The installation lists no changing blocks for the background {imageSheet}.");
-        const int cellSize = RoomGridConversions.BlockPixels;
+        const int cellSize = RoomGridConversions.BlockPixels, tileSize = cellSize / 2;
         int columns = imageWidth / cellSize;
 
+        // The picture holds the figures of the guardians that are no sprites and nothing else, each drawn in tiles of a
+        // palette of its own: that is what tells one's outline from the other's where the two meet.
+        IReadOnlyList<int> tilePalettes = _families.RoomBlocks.BackgroundPalettes[imageSheet];
+        int PaletteAt(int pixel) => tilePalettes[pixel / imageWidth / tileSize * (imageWidth / tileSize) + pixel % imageWidth / tileSize];
+        if (Enumerable.Range(0, plain.Length).Any(pixel => plain[pixel].A != 0 && !TourianStatueColorDefinitions.BackgroundPalettes.Values.Contains(PaletteAt(pixel))))
+            throw new InvalidDataException($"The background {imageSheet} draws something in a palette that is no guardian's, which nothing would show.");
+
+        string soul = WriteStatueSoul(spawner, entrance);
         var statues = new Dictionary<string, StatueData>(StringComparer.Ordinal);
         foreach (TourianStatue statue in new[] { TourianStatue.Kraid, TourianStatue.Phantoon, TourianStatue.Draygon, TourianStatue.Ridley })
         {
@@ -131,20 +158,21 @@ public sealed partial class EngineAssetWriter
                 EnemyProjectileFrameId figure = sprite == TourianSpriteStatue.Phantoon ? EnemyProjectileFrameId.TourianStatuePhantoon : EnemyProjectileFrameId.TourianStatueRidley;
                 string artwork = EncounterArtworkKeys.Written.Of(TourianSpriteStatueEyeLookDefinitions.Encounters[sprite]);
                 string Frame(Look look) => $"{EnemySheetDefinitions.ProjectileFrameName(figure)}|{artwork}={TourianSpriteStatueEyeLookDefinitions.LookNames[look]}";
-                string[] looks = [.. Enum.GetValues<Look>().Select(Frame)];
+                string released = Frame(Look.Released);
+                string[] standing = [Frame(Look.EyesBright), Frame(Look.EyesDim), Frame(Look.EyesDark)], looks = [.. standing, released];
 
-                // Every look is cut in each of the figure's colourings, so that all lie alike: as it stands, with its
-                // eyes put out, and grey.
-                EngineSheetPictures standing = _sheets.CutSpawnedShades(_tree, folder, spawner, looks, entrance);
-                EngineSheetPictures cleared = _sheets.CutSpawnedShades(_tree, $"{folder}/cleared", spawner, looks, entrance, definition.ClearedShade.Key);
-                EngineSheetPictures grey = _sheets.CutSpawnedShades(_tree, $"{folder}/grey", spawner, looks, entrance, definition.ClearedShade.Key, definition.GreyShade.Key);
+                // The looks it has: as it stands, its eyes glowing and dimming; with them put out, once it is let go; and that
+                // turned grey. Each is cut with room for all of them, so that all lie alike.
+                EngineSheetPictures glowing = _sheets.CutSpawnedShadesWithRoom(_tree, folder, spawner, standing, looks, entrance);
+                EngineSheetPictures cleared = _sheets.CutSpawnedShadesWithRoom(_tree, $"{folder}/cleared", spawner, [released], looks, entrance, definition.ClearedShade.Key);
+                EngineSheetPictures grey = _sheets.CutSpawnedShadesWithRoom(_tree, $"{folder}/grey", spawner, [released], looks, entrance, definition.ClearedShade.Key, definition.GreyShade.Key);
                 data.InRoom = true;
-                data.Bright = standing.Of(Frame(Look.EyesBright));
-                data.Dim = standing.Of(Frame(Look.EyesDim));
-                data.Dark = standing.Of(Frame(Look.EyesDark));
-                data.Released = cleared.Of(Frame(Look.Released));
-                data.Grey = grey.Of(Frame(Look.Released));
-                data.Offset = At(placed.Place.X + standing.OffsetX, placed.Place.Y + standing.OffsetY);
+                data.Bright = glowing.Of(Frame(Look.EyesBright));
+                data.Dim = glowing.Of(Frame(Look.EyesDim));
+                data.Dark = glowing.Of(Frame(Look.EyesDark));
+                data.Released = cleared.Of(released);
+                data.Grey = grey.Of(released);
+                data.Offset = At(placed.Place.X + glowing.OffsetX, placed.Place.Y + glowing.OffsetY);
                 data.GreyOffset = At(placed.Place.X + grey.OffsetX, placed.Place.Y + grey.OffsetY);
             }
             else
@@ -164,104 +192,77 @@ public sealed partial class EngineAssetWriter
                 if (eyes.Count == 0)
                     throw new InvalidDataException($"The background {imageSheet} has no blocks that change with {definition.Animation.Name}.");
 
-                // The picture with the figure's blocks showing one look, in the colourings named.
-                Canvas Shown(Look look, params string[] shades)
+                // The figure alone in one look, in the colourings named, on a picture the size of the background: the
+                // background's own tiles of it, with the blocks at its eyes as the look has them. Where one of those blocks
+                // is clear, the background's own shows.
+                int palette = TourianStatueColorDefinitions.BackgroundPalettes[statue];
+                RgbaPixel[] Figure(Look look, params string[] shades)
                 {
-                    var whole = new Canvas(0, 0, imageWidth, imageHeight);
                     (RgbaPixel[] image, int _, int _) = _sheets.FrameShown(RoomBlockFamily, imageSheet, RoomBackgroundImage.FrameName, shades);
-                    whole.Lay(image, imageWidth, imageHeight, 0, 0);
+                    var figure = new RgbaPixel[image.Length];
+                    for (int pixel = 0; pixel < image.Length; pixel++)
+                    {
+                        if (image[pixel].A != 0 && PaletteAt(pixel) == palette)
+                            figure[pixel] = image[pixel];
+                    }
+
                     foreach ((int x, int y, string picture) in eyes)
                     {
                         (RgbaPixel[] block, int width, int height) = _sheets.FrameShown(RoomBlockFamily, blockSheet, $"{picture}|{animation}={definition.Picture(look).Name}", shades);
-                        whole.Lay(block, width, height, x, y);
-                    }
-
-                    return whole;
-                }
-
-                // What of a picture differs from the plain background, with the figure's eye blocks, cut down to the
-                // rectangle given or, with none given, to what it covers.
-                (string Path, int Left, int Top) Written(string file, Canvas shown, (int Left, int Top, int Right, int Bottom)? within)
-                {
-                    bool Kept(int x, int y) =>
-                        shown.Pixels[y * imageWidth + x] != plain[y * imageWidth + x] ||
-                        eyes.Any(eye => x >= eye.X && x < eye.X + cellSize && y >= eye.Y && y < eye.Y + cellSize);
-                    (int left, int top, int right, int bottom) = within ?? Bounds(Kept);
-                    var cut = new Canvas(left, top, right - left, bottom - top);
-                    for (int y = top; y < bottom; y++)
-                    {
-                        for (int x = left; x < right; x++)
+                        for (int pixel = 0; pixel < width * height; pixel++)
                         {
-                            if (Kept(x, y))
-                                cut.Pixels[(y - top) * cut.Width + x - left] = shown.Pixels[y * imageWidth + x];
-                        }
-                    }
-
-                    string path = $"{folder}/{file}.png";
-                    _tree.WritePicture(path, cut.Width, cut.Height, cut.Pixels, PictureSource.Made("a part cut from a picture of the statue hall"));
-                    return (path, left, top);
-                }
-
-                (int Left, int Top, int Right, int Bottom) Bounds(Func<int, int, bool> kept)
-                {
-                    int left = imageWidth, top = imageHeight, right = 0, bottom = 0;
-                    for (int y = 0; y < imageHeight; y++)
-                    {
-                        for (int x = 0; x < imageWidth; x++)
-                        {
-                            if (!kept(x, y))
+                            if (block[pixel].A == 0)
                                 continue;
-                            (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x + 1), Math.Max(bottom, y + 1));
+                            int at = (y + pixel / width) * imageWidth + x + pixel % width;
+                            figure[at] = PaletteAt(at) == palette
+                                ? block[pixel]
+                                : throw new InvalidDataException($"The block {picture} at the eyes of the statue of {statue} is not all in the statue's own palette.");
                         }
                     }
 
-                    return (left, top, right, bottom);
+                    return figure;
                 }
 
-                // The looks of its eyes share one rectangle: that of its eyes put out, which changes the most.
-                Canvas released = Shown(Look.Released, definition.ClearedShade.Key);
-                (string releasedPath, int left, int top) = Written("released", released, null);
-                (int, int, int, int) eyeBounds = Bounds((x, y) =>
-                    released.Pixels[y * imageWidth + x] != plain[y * imageWidth + x] ||
-                    eyes.Any(eye => x >= eye.X && x < eye.X + cellSize && y >= eye.Y && y < eye.Y + cellSize));
-                (string greyPath, int greyLeft, int greyTop) = Written("grey", Shown(Look.Released, definition.ClearedShade.Key, definition.GreyShade.Key), null);
+                // Its looks, all on one canvas: its eyes glowing and dimming, put out once it is let go, and that turned grey.
+                (string Name, RgbaPixel[] Shown)[] looks =
+                [
+                    ("bright", Figure(Look.EyesBright)), ("dim", Figure(Look.EyesDim)), ("dark", Figure(Look.EyesDark)),
+                    ("released", Figure(Look.Released, definition.ClearedShade.Key)),
+                    ("grey", Figure(Look.Released, definition.ClearedShade.Key, definition.GreyShade.Key)),
+                ];
+                int[] drawn = [.. Enumerable.Range(0, plain.Length).Where(pixel => looks.Any(look => look.Shown[pixel].A != 0))];
+                int left = drawn.Min(pixel => pixel % imageWidth) - SpriteMargin, top = drawn.Min(pixel => pixel / imageWidth) - SpriteMargin;
+                int right = drawn.Max(pixel => pixel % imageWidth) + 1 + SpriteMargin, bottom = drawn.Max(pixel => pixel / imageWidth) + 1 + SpriteMargin;
+                foreach ((string look, RgbaPixel[] shown) in looks)
+                {
+                    var cut = new Canvas(left, top, right - left, bottom - top);
+                    cut.Lay(shown, imageWidth, imageHeight, 0, 0);
+                    _tree.WritePicture($"{folder}/{look}.png", cut.Width, cut.Height, cut.Pixels, PictureSource.Made("a statue cut from the picture behind the statue hall"));
+                }
+
                 data.InRoom = false;
-                data.Bright = Written("bright", Shown(Look.EyesBright), eyeBounds).Path;
-                data.Dim = Written("dim", Shown(Look.EyesDim), eyeBounds).Path;
-                data.Dark = Written("dark", Shown(Look.EyesDark), eyeBounds).Path;
-                data.Released = releasedPath;
-                data.Grey = greyPath;
-                data.Offset = At(left, top);
-                data.GreyOffset = At(greyLeft, greyTop);
+                data.Bright = $"{folder}/bright.png";
+                data.Dim = $"{folder}/dim.png";
+                data.Dark = $"{folder}/dark.png";
+                data.Released = $"{folder}/released.png";
+                data.Grey = $"{folder}/grey.png";
+                data.Offset = data.GreyOffset = At(left, top);
             }
 
             WriteStatueEyeGlows(data.Bright, data.Dim, data.Dark);
 
-            // What rises and falls as it is let go is coloured by the light of its eyes.
-            string[] glowing = [entrance, definition.Eye.Glow.Key];
+            // What bursts from its eyes and falls as it is let go is coloured by their light; its soul is the one all four have.
+            data.Soul = soul;
+            string[] lit = [entrance, definition.Eye.Glow.Key];
             (string Name, TourianStatueProjectileSegment Segment, bool Loops, Action<string> Named)[] effects =
             [
                 ("eye_glow", TourianStatueProjectileSegment.EyeGlow, false, file => data.EyeGlow = file),
                 ("particle", TourianStatueProjectileSegment.Particle, true, file => data.Particle = file),
                 ("tail", TourianStatueProjectileSegment.Tail, false, file => data.Tail = file),
                 ("splash", TourianStatueProjectileSegment.Splash, false, file => data.Splash = file),
-                ("soul", TourianStatueProjectileSegment.Soul, true, file => data.Soul = file),
             ];
             foreach ((string effect, TourianStatueProjectileSegment segment, bool loops, Action<string> named) in effects)
-            {
-                string[] frames = [.. TourianStatueProjectileAnimations.Segments.Beats(segment)
-                    .Select(beat => beat.ShownFrame).Where(frame => frame.HasValue).Select(frame => EnemySheetDefinitions.ProjectileFrameName(frame!.Value))
-                    .Distinct(StringComparer.Ordinal)];
-                EngineSheetPictures pictures = _sheets.CutSpawnedShades(_tree, $"{folder}/{effect}", spawner, frames, glowing);
-
-                // The hall itself does what these raise: the burst, the sparks, their tails.
-                TimelineData timeline = EngineTimelines.Of(TourianStatueProjectileAnimations.Segments, segment, loops,
-                    frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), static (TourianStatueProjectileCue _) => null);
-                timeline.Offset = At(pictures.OffsetX, pictures.OffsetY);
-                string file = $"{folder}/{effect}.json";
-                _tree.WriteData(file, timeline.Serialize());
-                named(file);
-            }
+                named(WriteStatueEffect($"{folder}/{effect}", spawner, segment, loops, lit));
 
             statues[name] = data;
         }
@@ -308,6 +309,102 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
+    /// Writes the soul that rises from a guardian as it is let go: one timeline and one picture of each of its steps for
+    /// all four, as it is drawn alike in the light of each guardian's eyes (#5570).
+    /// </summary>
+    /// <param name="spawner">The statue, as the assets name what it spawns.</param>
+    /// <param name="entrance">The shade the hall is entered in, by name.</param>
+    /// <returns>The path of its timeline's file.</returns>
+    /// <exception cref="InvalidDataException">The light of one guardian's eyes shows it otherwise than another's.</exception>
+    private string WriteStatueSoul(string spawner, string entrance)
+    {
+        string[][] lights = [.. TourianStatueAnimationDefinitions.Statues.Select(statue => new[] { entrance, statue.Value.Eye.Glow.Key })];
+        foreach (string frame in StatueEffectFrames(TourianStatueProjectileSegment.Soul))
+        {
+            RgbaPixel[] Shown(string[] lit) =>
+                _sheets.FrameShown(AssetFamilyNames.EnemySheetDirectoryName, _sheets.SheetHolding(spawner, frame), frame, lit).Pixels;
+            RgbaPixel[] first = Shown(lights[0]);
+            foreach (string[] lit in lights)
+            {
+                if (!Shown(lit).AsSpan().SequenceEqual(first))
+                    throw new InvalidDataException($"The soul's {frame} is not the same in the light {lit[1]} as in {lights[0][1]}, where one picture of it is written for all four guardians.");
+            }
+        }
+
+        return WriteStatueEffect($"{StatueHallFolder}/soul", spawner, TourianStatueProjectileSegment.Soul, loops: true, lights[0]);
+    }
+
+    /// <summary>The names of the frames one of the statue's effects shows, each once, in the order they are first shown.</summary>
+    /// <param name="segment">The effect's part of the statue's animations.</param>
+    private static string[] StatueEffectFrames(TourianStatueProjectileSegment segment) =>
+        [.. TourianStatueProjectileAnimations.Segments.Beats(segment)
+            .Select(beat => beat.ShownFrame).Where(frame => frame.HasValue).Select(frame => EnemySheetDefinitions.ProjectileFrameName(frame!.Value))
+            .Distinct(StringComparer.Ordinal)];
+
+    /// <summary>Writes one effect of a guardian's being let go: its pictures, and the timeline that shows them.</summary>
+    /// <param name="folder">The folder of its pictures, which the timeline's file is named for.</param>
+    /// <param name="spawner">The statue, as the assets name what it spawns.</param>
+    /// <param name="segment">The effect's part of the statue's animations.</param>
+    /// <param name="loops">Whether it plays over and over.</param>
+    /// <param name="lit">The shades' names it is shown in, the first laid down first.</param>
+    /// <returns>The path of its timeline's file.</returns>
+    private string WriteStatueEffect(string folder, string spawner, TourianStatueProjectileSegment segment, bool loops, string[] lit)
+    {
+        Dictionary<string, (string Of, PictureTurn Turn)> drawnAs = DrawnTurned(spawner, StatueEffectFrames(segment), lit);
+        EngineSheetPictures pictures = _sheets.CutSpawnedShades(_tree, folder, spawner, drawnAs.Values.Select(way => way.Of), lit);
+
+        // The hall itself does what these raise: the burst, the sparks, their tails. A step whose frame is another's
+        // drawing turned, as a spark's three others are, shows that one's picture turned.
+        TimelineData timeline = EngineTimelines.Of(TourianStatueProjectileAnimations.Segments, segment, loops,
+            frame => EnemySheetDefinitions.ProjectileFrameName(frame), static (TourianStatueProjectileCue _) => null);
+        foreach (TimelineStepData step in timeline.Steps)
+        {
+            if (step.Picture is not { Length: > 0 } frame)
+                continue;
+            (string of, PictureTurn turn) = drawnAs[frame];
+            (step.Picture, step.Turn) = (pictures.Of(of), turn == PictureTurn.None ? null : (int)turn);
+        }
+
+        timeline.Offset = At(pictures.OffsetX, pictures.OffsetY);
+        string file = $"{folder}.json";
+        _tree.WriteData(file, timeline.Serialize());
+        return file;
+    }
+
+    /// <summary>
+    /// For each frame of what an enemy spawns, the first of them that draws the same turned about the place of what it
+    /// shows, and the turn that makes the frame of it: the frame itself, as it is, where none before it does.
+    /// </summary>
+    /// <param name="spawner">The enemy, as the assets name what it spawns.</param>
+    /// <param name="frames">The frames' names, in the order they are to be found in.</param>
+    /// <param name="shades">The shades' names they are compared in, the first laid down first.</param>
+    private Dictionary<string, (string Of, PictureTurn Turn)> DrawnTurned(string spawner, IReadOnlyList<string> frames, string[] shades)
+    {
+        var drawings = new List<(string Frame, Drawing Shows)>();
+        var drawnAs = new Dictionary<string, (string Of, PictureTurn Turn)>(StringComparer.Ordinal);
+        foreach (string frame in frames)
+        {
+            (RgbaPixel[] pixels, int width, int height) = _sheets.FrameShown(AssetFamilyNames.EnemySheetDirectoryName, _sheets.SheetHolding(spawner, frame), frame, shades);
+            (int originX, int originY) = _sheets.SpawnedOrigin(spawner, frame);
+            Drawing shows = Drawing.Of(pixels, width, height, originX, originY);
+            foreach ((string before, Drawing its) in drawings)
+            {
+                foreach (PictureTurn turn in PictureTurns.All)
+                {
+                    Drawing turned = its.TurnedAboutPlace(turn);
+                    if ((turned.X, turned.Y) == (shows.X, shows.Y) && turned.IsDrawnAs(shows))
+                        drawnAs.TryAdd(frame, (before, turn));
+                }
+            }
+
+            if (drawnAs.TryAdd(frame, (frame, PictureTurn.None)))
+                drawings.Add((frame, shows));
+        }
+
+        return drawnAs;
+    }
+
+    /// <summary>
     /// Writes the emission map beside each look of a guardian's glowing eyes (the experiment of #3999). Its eyes are
     /// what of its brightest look is not as its darkest, with the glints in them, which are the same in every look:
     /// a pixel with eye on two of its sides at least. Each look's own pixels glow there, each as bright as its
@@ -316,6 +413,9 @@ public sealed partial class EngineAssetWriter
     /// dimmer than the bright; a glint as bright as its look's eye is against the brightest look's, squared, so it
     /// dims with the eye.
     /// </summary>
+    /// <param name="bright">The path of the written picture of its eyes at their brightest.</param>
+    /// <param name="dim">The path of the one of its eyes dimmer.</param>
+    /// <param name="dark">The path of the one of its eyes at their darkest.</param>
     /// <exception cref="InvalidDataException">The looks are not the same size, or its brightest and darkest are alike.</exception>
     private void WriteStatueEyeGlows(string bright, string dim, string dark)
     {

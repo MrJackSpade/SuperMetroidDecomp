@@ -16,8 +16,10 @@ internal abstract partial record RoomEnemyGraphicsSetSource
     internal abstract int? FixedBlock { get; }
 
     /// <summary>The extracted tiles the source uploads, from <paramref name="artwork"/>.</summary>
+    /// <param name="artwork">The extracted enemy artwork.</param>
     internal abstract ReadOnlyMemory<byte> TilesIn(EnemyTileSourceArtwork artwork);
 
     /// <summary>The extracted colours the source loads, from <paramref name="artwork"/>.</summary>
+    /// <param name="artwork">The extracted enemy artwork.</param>
     internal abstract EnemyPaletteSheet PaletteIn(EnemyTileSourceArtwork artwork);
 }

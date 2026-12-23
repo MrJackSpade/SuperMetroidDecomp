@@ -17,6 +17,8 @@ internal static partial class EnemyLinearSpeedTable
     public const int RowCount = 65;
 
     /// <summary>The speed toward increasing coordinates that row <paramref name="row"/> stores.</summary>
+    /// <param name="row">The row a population entry selects, 0 through 64.</param>
+    /// <returns>The speed in pixels a frame.</returns>
     /// <exception cref="InvalidDataException"><paramref name="row"/> is not one of the authored rows.</exception>
     public static SignedSixteenSixteen Speed(int row) => row is >= 0 and < RowCount
         ? SignedSixteenSixteen.FromSixteenthsOfPixel(row)

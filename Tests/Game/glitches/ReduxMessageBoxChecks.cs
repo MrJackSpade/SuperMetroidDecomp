@@ -65,6 +65,7 @@ public sealed class ReduxMessageBoxChecks
     /// Takes the Morph Ball with <paramref name="mod"/> laid, holding jump from the update its message shows: how many
     /// updates the message is shown for.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the message boxes' option on or off.</param>
     private static int UpdatesShown(ProjectMod mod)
     {
         using var play = new GlitchPlay("rooms/brinstar/morph_ball.room", PixelPosition.FromWhole(1360, 680), Facing.Right,

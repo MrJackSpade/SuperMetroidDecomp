@@ -13,10 +13,12 @@ internal static partial class EnemyExtendedFrameFamilies
     private static readonly Lazy<FrozenDictionary<EnemyFrameId, EnemyExtendedFrameRun>> Runs = new(Build);
 
     /// <summary>The family <paramref name="frame"/> belongs to.</summary>
+    /// <param name="frame">A frame one of the document's family runs lists.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is not an extended frame.</exception>
     internal static EnemyExtendedFrameFamily Of(EnemyFrameId frame) => RunOf(frame).Family;
 
     /// <summary>The run of its family's frames <paramref name="frame"/> lies in, which states how its components are laid out.</summary>
+    /// <param name="frame">A frame one of the document's family runs lists.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is not an extended frame.</exception>
     internal static EnemyExtendedFrameRun RunOf(EnemyFrameId frame) =>
         Runs.Value.TryGetValue(frame, out EnemyExtendedFrameRun run)

@@ -13,11 +13,19 @@ namespace Engine.Audio;
 /// <param name="parent">The node the players are added beneath; they sound only while it is in the scene tree.</param>
 public sealed class SoundPlayers(Node parent) : ISoundOutput, IDisposable
 {
+    /// <summary>The channels used so far, by their names.</summary>
     private readonly Dictionary<string, Channel> _channels = new(StringComparer.Ordinal);
+
+    /// <summary>The players of the music and of the sound effects heard in it, made the first time music is asked for.</summary>
     private AudioStreamPlayer? _music, _musicSoundEffects;
+
+    /// <summary>How loud the music and the sounds play, each a share of full.</summary>
     private float _musicVolume = 1, _soundVolume = 1;
 
     /// <summary>A channel's player, its bus by name, and the panner on the bus.</summary>
+    /// <param name="Player">What plays the channel's sound.</param>
+    /// <param name="Bus">The bus it plays on, which this output removes as it is disposed of.</param>
+    /// <param name="Panner">What places the channel between the left and the right.</param>
     private sealed record Channel(AudioStreamPlayer Player, string Bus, AudioEffectPanner Panner);
 
     /// <summary>The channels playing music the game made itself, heard at the music's volume.</summary>
@@ -27,7 +35,7 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput, IDisposable
     private readonly Dictionary<string, float> _gains = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
-    public void Play(string channel, AudioStream sound, bool music = false, float gain = 1, double from = 0)
+    public void Play(string channel, AudioStream sound, bool music = false, float gain = 1, double from = 0, float pitch = 1)
     {
         _gains[channel] = gain;
         AudioStreamPlayer player = ChannelOf(channel).Player;
@@ -37,6 +45,7 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput, IDisposable
             _musical.Remove(channel);
         player.VolumeLinear = (music ? _musicVolume : _soundVolume) * gain;
         player.Stream = sound;
+        player.PitchScale = pitch;
         player.Play((float)from);
     }
 
@@ -68,6 +77,8 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput, IDisposable
     }
 
     /// <summary>Plays <paramref name="stream"/> on <paramref name="player"/> from its start, or stops it for null.</summary>
+    /// <param name="player">The player, stopped first whatever it is playing.</param>
+    /// <param name="stream">What it is to play; null for nothing.</param>
     private static void Start(AudioStreamPlayer player, AudioStream? stream)
     {
         player.Stop();
@@ -107,6 +118,7 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput, IDisposable
     }
 
     /// <summary>The channel of the name given, made with its bus and player the first time it is used.</summary>
+    /// <param name="name">The name gameplay asks for the channel by.</param>
     private Channel ChannelOf(string name)
     {
         if (_channels.TryGetValue(name, out Channel? channel))
@@ -129,6 +141,8 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput, IDisposable
     }
 
     /// <summary>Adds a player beneath the parent, as loud as <paramref name="volume"/>.</summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="volume">A share of full.</param>
     private AudioStreamPlayer Add(string name, float volume)
     {
         var player = new AudioStreamPlayer { Name = name, VolumeLinear = volume };

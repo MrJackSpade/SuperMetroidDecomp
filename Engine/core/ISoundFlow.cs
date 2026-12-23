@@ -5,7 +5,8 @@ namespace Engine.Core;
 /// <summary>
 /// How the sounds and music that gameplay asks for come to be heard: whether each is let in, how long it waits, and
 /// on which update it starts. <see cref="SoundRequests"/> asks it; the audio director plays what it starts. The
-/// engine has none of its own: a game supplies its flow through <see cref="GameDefinition.CreateSoundFlow"/>. Whatever it keeps is the game's state,
+/// engine's own is the plain one (<see cref="ImmediateSoundFlow"/>); a game with another way supplies its flow through
+/// <see cref="GameDefinition.CreateSoundFlow"/>. Whatever it keeps is the game's state,
 /// moved on once an update and never by a sound device.
 /// </summary>
 public interface ISoundFlow
@@ -40,6 +41,7 @@ public interface ISoundFlow
     SoundAdmission Ask(string sound, string channel, SoundPriority priority, ISoundSource? from);
 
     /// <summary>Asks for every sound to stop, with the priority of a sound asked for.</summary>
+    /// <param name="priority">How readily the asking gives way to what is already waiting.</param>
     void AskSilence(SoundPriority priority);
 
     /// <summary>
@@ -65,6 +67,7 @@ public interface ISoundFlow
     /// A room is being set up to be played: its version is chosen and nothing of the room has entered yet. Its
     /// version's music is asked for, in whatever way the flow asks for a room's music.
     /// </summary>
+    /// <param name="room">The room, whose version says what music it has.</param>
     void EnterRoom(Room room);
 
     /// <summary>Opens an update, before the mode in control plays it.</summary>

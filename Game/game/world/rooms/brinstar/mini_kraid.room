@@ -26,22 +26,15 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/mini_kraid_in_red_brinstar_kraid.json"
   },
-  "ToKraidEyeDoor": {
-   "kind": "door",
-   "at": [1520, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/kraid_eye_door.room",
-   "leads_to_exit": "ToMiniKraid",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1504, 96],
+   "doorway_of": "ToKraidEyeDoor"
   },
-  "ToWarehouseKihunter": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/warehouse_kihunter.room",
-   "leads_to_exit": "ToMiniKraid",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToWarehouseKihunter"
   },
   "PirateGreenWalking": {
    "definition": "enemies/walking_pirate_green.json",
@@ -69,33 +62,41 @@
    "at": [1328, 160],
    "always_active": true
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [1504, 96],
-   "held_shut_by": {
-    "enemies_killed": "4"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToKraidEyeDoor": {
+   "kind": "standard_door",
+   "at": [1520, 96],
+   "facing": "left",
+   "way_out": "ToKraidEyeDoor",
+   "leads_to_room": "rooms/brinstar/kraid_eye_door.room",
+   "leads_to_exit": "ToMiniKraid",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "4"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "enemies_killed": "4"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "enemies_killed": "4"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToKraidEyeDoor",
-   "remembered_as": "mini_kraid_grey_door_facing_left"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "mini_kraid_grey_door_facing_left"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",
@@ -107,33 +108,40 @@
     "all": []
    }
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "enemies_killed": "4"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToWarehouseKihunter": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToWarehouseKihunter",
+   "leads_to_room": "rooms/brinstar/warehouse_kihunter.room",
+   "leads_to_exit": "ToMiniKraid",
+   "parts": {
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "4"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "enemies_killed": "4"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "enemies_killed": "4"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToWarehouseKihunter",
-   "remembered_as": "mini_kraid_grey_door_facing_right"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "mini_kraid_grey_door_facing_right"
+    }
+   }
   },
   "ZebesWakes2": {
    "kind": "room_watch",

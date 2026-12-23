@@ -37,14 +37,31 @@ public partial class OverlayEffect : RoomEffect
     [Export(PropertyHint.File)]
     public string LookFile { get; set; } = "";
 
+    /// <summary>Where its pictures are loaded from; null for an effect that shows nothing.</summary>
     private ContentLibrary? _content;
+
+    /// <summary>What plays its pictures in turn; null for an effect that shows nothing.</summary>
     private TimelinePlayer? _player;
+
+    /// <summary>The room it was set up in, whose session's light says whether its own look is shown.</summary>
     private Room? _shownIn;
+
+    /// <summary>The material its pictures are drawn with, which blends them as its file says.</summary>
     private CanvasItemMaterial? _tiled;
+
+    /// <summary>The depth its pictures are drawn at: over the room, or behind its terrain.</summary>
     private int _tiledDepth;
+
+    /// <summary>How far its pictures move each update, across and down, in pixels, with the room's wind in it.</summary>
     private Vector2 _drift;
+
+    /// <summary>How much of the camera's movement moves its pictures on the screen: none at 0, all of it at 1.</summary>
     private float _followsRoom;
+
+    /// <summary>How far its pictures have drifted since the room was set up, in pixels.</summary>
     private Vector2 _drifted;
+
+    /// <summary>The standard screen's place in the room, which its pictures are placed by (<see cref="Follow"/>).</summary>
     private PixelRect _view;
 
     /// <inheritdoc/>
@@ -107,6 +124,7 @@ public partial class OverlayEffect : RoomEffect
     }
 
     /// <summary>Takes up the way of drawing of its own look, or of its pictures.</summary>
+    /// <param name="own">Whether it is its own look that is drawn, not its pictures.</param>
     private void ShowAs(bool own)
     {
         Material = own ? OwnMaterial : _tiled;
@@ -117,6 +135,8 @@ public partial class OverlayEffect : RoomEffect
     }
 
     /// <summary>The look the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The library the file is read through, with any mods laid over it.</param>
+    /// <param name="path">The file's path in the assets.</param>
     /// <exception cref="ContentException">The file cannot be read.</exception>
     public static OverlayLookData ReadLook(ContentLibrary content, string path)
     {
@@ -126,6 +146,7 @@ public partial class OverlayEffect : RoomEffect
     }
 
     /// <summary>The way of drawing that <paramref name="blend"/> names.</summary>
+    /// <param name="blend">How a data file says pictures are laid over what is under them.</param>
     internal static CanvasItemMaterial.BlendModeEnum BlendOf(OverlayBlend blend) => blend switch
     {
         OverlayBlend.Add => CanvasItemMaterial.BlendModeEnum.Add,
@@ -149,6 +170,9 @@ public partial class OverlayEffect : RoomEffect
     /// screen lies on <paramref name="display"/>, the whole display, instead. The room does this whenever it shows itself,
     /// so the overlay is there from the moment the room is, whether or not it has yet been stepped.
     /// </summary>
+    /// <param name="view">The standard screen's place in the room, in the room's pixels as the others are.</param>
+    /// <param name="onDisplay">What it covers, past which nothing of it is drawn.</param>
+    /// <param name="display">The whole display, which may reach past the room.</param>
     internal void Follow(PixelRect view, PixelRect onDisplay, PixelRect display)
     {
         ShowAs(ShowsOwn);

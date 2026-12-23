@@ -15,9 +15,15 @@ namespace MovieTrace;
 /// </remarks>
 internal static class TraceLayouts
 {
+    /// <summary>The C# name of a layout's field: its words, each begun with a capital, run together.</summary>
+    /// <param name="name">The layout's name, its words joined by hyphens, such as <c>movie-desync</c>.</param>
     private static string PropertyName(string name) =>
         string.Concat(name.Split('-').Select(part => part.Length == 0 ? "" : char.ToUpperInvariant(part[0]) + part[1..].ToLowerInvariant()));
 
+    /// <summary>
+    /// Writes the file, once each layout's runs are found not to overlap and to come to the size every trace kept in it says; a
+    /// layout no trace is kept in is an error. Gives 0.
+    /// </summary>
     public static int Run()
     {
         string layoutsFile = Path.Combine(Paths.Tests, "Tools", "ReplayTraceCompactor", "layouts.json");
@@ -41,6 +47,7 @@ internal static class TraceLayouts
             "public static class TraceLayouts",
             "{",
             "    /// <summary>The runs of the layout named <paramref name=\"layout\"/>: where each starts and how long it is.</summary>",
+            "    /// <param name=\"layout\">The name a trace's manifest gives its layout; one not here is an error.</param>",
             "    public static (int Start, int Length)[] Of(string layout) => layout switch",
             "    {",
         };

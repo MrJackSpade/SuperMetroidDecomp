@@ -4,20 +4,31 @@
 # SuperMetroidRebirth beside the AppImage, and run from there. Where the AppImage lies in a folder that cannot be written,
 # the folder is in the player's home, where Linux programs keep their data. A new AppImage put in the old one's place lays
 # its programs over the old ones and leaves what the player has there as it is.
+# Unpacked into a folder, as RecompLauncher unpacks it, there is no AppImage (APPIMAGE is not set) and the folder can be
+# written, so the game is run where it lies.
 set -e
-: "${APPIMAGE:?is not set: this is run by the AppImage it lies in}"
 here="$(dirname "$(readlink -f "$0")")"
-home="$(dirname "$(readlink -f "$APPIMAGE")")/SuperMetroidRebirth"
-# Told by writing there: not every shell's test -w knows a disk that is read only.
-if ! { mkdir -p "$home" && touch "$home/.appimage"; } 2> /dev/null; then
-    home="${XDG_DATA_HOME:-$HOME/.local/share}/SuperMetroidRebirth"
-fi
-build="$(cat "$here/build")"
-if [ ! -f "$home/.appimage" ] || [ "$(cat "$home/.appimage")" != "$build" ]; then
-    mkdir -p "$home"
-    cp -Rf "$here/game/." "$home/"
-    # Written last, so that a laying out cut short is begun again.
-    printf '%s\n' "$build" > "$home/.appimage"
+if [ -z "${APPIMAGE:-}" ]; then
+    home="$here"
+else
+    home="$(dirname "$(readlink -f "$APPIMAGE")")/SuperMetroidRebirth"
+    # Told by writing there: not every shell's test -w knows a disk that is read only.
+    if ! { mkdir -p "$home" && touch "$home/.appimage"; } 2> /dev/null; then
+        home="${XDG_DATA_HOME:-$HOME/.local/share}/SuperMetroidRebirth"
+    fi
+    build="$(cat "$here/build")"
+    if [ ! -f "$home/.appimage" ] || [ "$(cat "$home/.appimage")" != "$build" ]; then
+        mkdir -p "$home"
+        for file in "$here"/*; do
+            case "${file##*/}" in
+                # The AppImage's own, which the game has no use for.
+                AppRun | build | SuperMetroidRebirth.desktop | SuperMetroidRebirth.png) ;;
+                *) cp -Rf "$file" "$home/" ;;
+            esac
+        done
+        # Written last, so that a laying out cut short is begun again.
+        printf '%s\n' "$build" > "$home/.appimage"
+    fi
 fi
 for game in "$home"/SuperMetroidRebirth.x86_64 "$home"/SuperMetroidRebirth.arm64; do
     if [ -x "$game" ]; then

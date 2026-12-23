@@ -13,6 +13,7 @@ public sealed class CollisionWorld
     private readonly List<Collider> _colliders = [];
 
     /// <summary>A collision world over <paramref name="terrain"/>.</summary>
+    /// <param name="terrain">What says which of the room's pixels are solid.</param>
     public CollisionWorld(ITerrainShape terrain)
     {
         ArgumentNullException.ThrowIfNull(terrain);
@@ -35,9 +36,11 @@ public sealed class CollisionWorld
     private readonly List<PixelRect> _heldBlocks = [];
 
     /// <summary>Holds <paramref name="block"/> for something that lies in it (<see cref="OpenToPlayerAloneOver"/>).</summary>
+    /// <param name="block">The block, in room pixels; held by two things, it is held until both let it go.</param>
     public void HoldBlock(PixelRect block) => _heldBlocks.Add(block);
 
     /// <summary>Gives up a block held, as what lay in it goes.</summary>
+    /// <param name="block">The very rectangle it was held as.</param>
     /// <exception cref="InvalidOperationException">The block is not held.</exception>
     public void LetBlockGo(PixelRect block)
     {
@@ -49,6 +52,7 @@ public sealed class CollisionWorld
     /// The first of the room's ways out, or failing one of the blocks held by what lies in them, that lies over any
     /// of <paramref name="area"/>: what is open to the player alone there. Null when nothing of the kind is.
     /// </summary>
+    /// <param name="area">Where it is looked for, in room pixels.</param>
     public PixelRect? OpenToPlayerAloneOver(PixelRect area)
     {
         foreach (PixelRect wayOut in WaysOut)
@@ -67,6 +71,7 @@ public sealed class CollisionWorld
     }
 
     /// <summary>Adds a collider. Registering one already registered changes nothing.</summary>
+    /// <param name="collider">The collider, enabled or not: that is asked as each overlap is looked for.</param>
     public void Register(Collider collider)
     {
         ArgumentNullException.ThrowIfNull(collider);
@@ -75,6 +80,7 @@ public sealed class CollisionWorld
     }
 
     /// <summary>Removes a collider.</summary>
+    /// <param name="collider">The collider; one not registered changes nothing.</param>
     public void Unregister(Collider collider) => _colliders.Remove(collider);
 
     /// <summary>

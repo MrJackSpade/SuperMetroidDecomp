@@ -2,11 +2,17 @@
 
 namespace OggVorbisEncoder;
 
+/// <summary>The arithmetic of Vorbis's packed numbers and codewords.</summary>
 public static class Encoding
 {
+    /// <summary>How many bits of a packed float its mantissa has, the lowest ones, below the exponent's.</summary>
     private const int Man = 21;
+
+    /// <summary>What is taken off a packed float's exponent.</summary>
     private const int ExpBias = 768; // bias toward values smaller than 1.
 
+    /// <summary>How many bits a number needs: the place of its highest bit set, counted from 1, and 0 for 0.</summary>
+    /// <param name="value">The number, not less than 0.</param>
     public static int Log(int value)
     {
         int ret;
@@ -17,6 +23,8 @@ public static class Encoding
         return ret;
     }
 
+    /// <summary>The number a codebook's packed 32 bits stand for, as its least value and its step are kept.</summary>
+    /// <param name="value">The bits: the sign the highest, then ten of exponent, then the mantissa.</param>
     public static float UnpackFloat(int value)
     {
         double mant = value & 0x1fffff;
@@ -32,6 +40,12 @@ public static class Encoding
     //given a list of word lengths, generate a list of codewords.  Works
     //  for length ordered or unordered, always assigns the lowest valued
     //  codewords first.  Extended to handle unused entries (length 0) 
+    /// <summary>
+    ///     The codeword of each entry of a codebook, by the lengths alone, its bits turned about to be written lowest first.
+    /// </summary>
+    /// <param name="l">The length of each entry's codeword, in bits; 0 for an entry not used.</param>
+    /// <param name="sparsecount">How many entries are used, to be given the words of those alone; 0 for a word an entry, used or not.</param>
+    /// <returns>The words; null where the lengths make no whole tree of codewords.</returns>
     public static uint[] MakeWords(byte[] l, int sparsecount)
     {
         var count = 0;

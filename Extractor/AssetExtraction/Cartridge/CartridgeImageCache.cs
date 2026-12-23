@@ -13,6 +13,9 @@ internal static partial class CartridgeImageCache
     private static readonly ConcurrentDictionary<string, WeakReference<byte[]>> images = new(StringComparer.Ordinal);
 
     /// <summary>The shared image equal to <paramref name="content"/>, creating it on first use.</summary>
+    /// <param name="content">The whole cartridge image; it is copied where no image equal to it is held.</param>
+    /// <param name="sha256">The image's SHA-256 digest, 32 bytes.</param>
+    /// <returns>The image every holder shares, which must not be written to.</returns>
     internal static byte[] Share(ReadOnlySpan<byte> content, out byte[] sha256)
     {
         sha256 = Sha256Hash.HashData(content);

@@ -7,7 +7,7 @@ namespace SuperMetroid.AssetExtraction.Samus;
 /// and pre-coloured from, and what the game binds of her body.
 /// </summary>
 /// <param name="Characters">The half pictures' characters, bound to the decoded body.</param>
-/// <param name="Extracted">What the game binds of the body: each pose's art origin, the frames the body sheet pictures, the frames each pose shows, her death steps and the arm cannon's layout.</param>
+/// <param name="Binding">What the game itself reads of her body, written to the assets: each pose's art origin, the frames the body sheet pictures, the frames each pose shows, her death steps and the arm cannon's placements.</param>
 /// <param name="DeathPalettes">Her suited and suitless death colours, which pre-colour her death shades.</param>
 /// <param name="DeathTiles">The characters of her suit explosion.</param>
 /// <param name="ArmCannonCover">The arm cannon's cover characters, bound to its decoded tables.</param>

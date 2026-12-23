@@ -17,9 +17,6 @@ public partial class Samus
     /// <summary>Which of the Missiles and the Super Missiles a button that readies ammunition has out when she is not in the ball.</summary>
     private string _missiles = Amounts.Missiles;
 
-    /// <summary>What was in her hand before an item used at once, or ammunition readied, took its place, given back as that is let go.</summary>
-    private string? _beforeUsed;
-
     /// <summary>The way she was launched away from a wall by the jump off it the scheme asked for, on this update; none otherwise.</summary>
     private Facing? _launchedAway;
 
@@ -54,7 +51,7 @@ public partial class Samus
     /// What the control schemes are given of her as she stands now (#5254), with play held to the cartridge's where
     /// <paramref name="heldToCartridge"/>: asked as each update's input is read, and as her update begins.
     /// </summary>
-    internal SchemeSituation SituationOf(bool heldToCartridge) => new()
+    internal Schemes.SamusSituation SituationOf(bool heldToCartridge) => new()
     {
         State = State,
         Form = Form,
@@ -76,19 +73,6 @@ public partial class Samus
 
     /// <summary>What the HUD shows as selected: what is in her hand, or with nothing there, the missiles a button of the scheme's would ready.</summary>
     public string ShownSelected => Selected.Length == 0 && CanReady && CanSelect(_missiles) ? _missiles : Selected;
-
-    /// <summary>The next thing she can select after <paramref name="from"/>, round the ring of them.</summary>
-    private string NextOnRing(string from)
-    {
-        string[] ring = ["", .. HandItems.Keys];
-        int at = Array.IndexOf(ring, from);
-        do
-        {
-            at = (at + 1) % ring.Length;
-        }
-        while (!CanSelect(ring[at]));
-        return ring[at];
-    }
 
     /// <summary>The other of the two kinds of missiles.</summary>
     private string OtherMissiles => _missiles == Amounts.Missiles ? Amounts.SuperMissiles : Amounts.Missiles;
@@ -122,8 +106,7 @@ public partial class Samus
         if (!Input.WasPressed(Actions.ItemSelect) || !Input.IsHeld(GameAction.Attack) || Form == Crawling || WeaponInHand() != Arsenal.Beam
             || Weapons.ChargedFor < Values.SpecialAttackUpdates || !CanSelect(Amounts.PowerBombs) || SpecialAttackBeam() is null)
             return false;
-        _beforeUsed ??= Selected;
-        Selected = Amounts.PowerBombs;
+        Hand.TakeForNow(Amounts.PowerBombs);
         return true;
     }
 
@@ -135,21 +118,6 @@ public partial class Samus
     {
         if (CartridgePlay.Holds(Room.Session))
             return false;
-        string before = Selected;
-        if ((Actions.ItemUses.Where(use => Input.IsHeld(use.Action) && CanSelect(use.Item)).Select(use => use.Item).FirstOrDefault() ?? ReadiedAmmunition()) is { } held)
-        {
-            _beforeUsed ??= Selected;
-            Selected = held;
-        }
-        else if (_beforeUsed is { } back)
-        {
-            Selected = CanSelect(back) ? back : "";
-            _beforeUsed = null;
-        }
-
-        if (Selected == before)
-            return false;
-        _autoCancel = false;
-        return true;
+        return Hand.HoldToUse(Actions.ItemUses.Where(use => Input.IsHeld(use.Action) && CanSelect(use.Item)).Select(use => use.Item).FirstOrDefault() ?? ReadiedAmmunition());
     }
 }

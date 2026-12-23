@@ -56,6 +56,10 @@ public sealed class WallStoppedState : PlayerState
         return forward ? Aiming(owner, Aim.Forward, new RunningState()) : this;
     }
 
+    /// <summary>What she goes into, taken up aiming a given way.</summary>
+    /// <param name="owner">Samus, whose aim is set.</param>
+    /// <param name="aim">The way she is to aim.</param>
+    /// <param name="state">What she goes into, given back.</param>
     private static PlayerState Aiming(Player owner, Aim aim, PlayerState state)
     {
         owner.Aim = aim;
@@ -73,5 +77,7 @@ public sealed class WallStoppedState : PlayerState
     }
 
     /// <summary>Left and right held together are read as the way behind: she turns from the wall.</summary>
+    /// <param name="owner">Samus, facing the wall.</param>
+    /// <returns>-1 for left, 1 for right.</returns>
     public override int ReadsBothAcross(Player owner) => -Forward(owner);
 }

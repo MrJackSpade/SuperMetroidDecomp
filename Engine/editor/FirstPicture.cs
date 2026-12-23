@@ -14,6 +14,9 @@ namespace Engine.Editor;
 internal static class FirstPicture
 {
     /// <summary>The first picture of what <paramref name="visual"/> is the first visual of, where it lies, and the library its name is read by; null where its definition gives none.</summary>
+    /// <param name="visual">A visual of a thing placed in the room; one that is not its thing's first has no picture here.</param>
+    /// <param name="content">The library the thing's definition is read from.</param>
+    /// <returns>The picture's name, where it is drawn from the thing's place, in pixels, and the library, drawn with the room's own graphics where the thing lies in a room.</returns>
     public static (string Picture, Vector2I At, ContentLibrary Content)? Of(ActorVisual visual, ContentLibrary content)
     {
         if (visual.GetParent() is not { } thing || thing.GetChildren().OfType<ActorVisual>().First() != visual)

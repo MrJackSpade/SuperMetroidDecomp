@@ -177,12 +177,15 @@ internal static partial class KraidAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">What a foot, the arm, a belly lint or a fingernail starts doing.</param>
     internal static Animation<KraidPartSegment> StartingWith(KraidPartSegment segment) => StartingAt[segment];
 
     /// <summary>
     /// The arm's swing from raised to its lowered hook and back (#2557), its pictures listed once: the normal, slow and sunk
     /// swings each show them at their own duration and depth.
     /// </summary>
+    /// <param name="duration">The updates each of the sixteen pictures shows for.</param>
+    /// <param name="depth">The depth the arm is drawn at, or null for its own.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue>[] ArmSwing(int duration, ActorDepth? depth) =>
     [
         Pose(F.KraidArmRaisedClawClosed, duration, depth),
@@ -204,6 +207,9 @@ internal static partial class KraidAnimations
     ];
 
     /// <summary>Shows <paramref name="picture"/> at <paramref name="depth"/>, where none is the part's own, for <paramref name="duration"/> updates.</summary>
+    /// <param name="picture">The arm's picture at this point of its swing.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
+    /// <param name="depth">The depth it is drawn at, or null for the arm's own.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> Pose(EnemyFrameId picture, int duration, ActorDepth? depth) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.Frame(new KraidPartPose(picture) { Depth = depth }, duration);
 
@@ -217,6 +223,7 @@ internal static partial class KraidAnimations
     /// The foot's forward step (#2557): its poses, placements and cues in order, each beat lasting the duration
     /// <paramref name="durations"/> gives it, the walk's or the lunge's.
     /// </summary>
+    /// <param name="durations">The updates of the step's 31 pictures, in the order they show.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue>[] ForwardStep(int[] durations) =>
     [
         Show(F.KraidFootPlanted, durations[0]),
@@ -275,6 +282,8 @@ internal static partial class KraidAnimations
     ];
 
     /// <summary>Shows <paramref name="picture"/> where the part stands for <paramref name="duration"/> updates.</summary>
+    /// <param name="picture">The part's picture, drawn unmoved and at the part's own depth.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> Show(EnemyFrameId picture, int duration) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.Frame(new KraidPartPose(picture), duration);
 
@@ -282,6 +291,9 @@ internal static partial class KraidAnimations
     /// Shows the foot's <paramref name="picture"/> moved by <paramref name="step"/> from where its walk first shows it, its
     /// collision moved with it, for <paramref name="duration"/> updates.
     /// </summary>
+    /// <param name="picture">The foot planted, lifting, raised, swinging or reaching.</param>
+    /// <param name="step">Pixels right and down from the walk's first place, not from the beat before.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> Step(EnemyFrameId picture, Offset16<RoomPixels> step, int duration) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.Frame(new KraidPartPose(picture) { Placement = step }, duration);
 
@@ -289,6 +301,8 @@ internal static partial class KraidAnimations
     /// Shows <paramref name="picture"/> behind the room's front tiles, as Kraid shows his arm while he rises or sinks, for
     /// <paramref name="duration"/> updates.
     /// </summary>
+    /// <param name="picture">The arm's picture, part of it hidden by the floor he stands in.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> Sunk(EnemyFrameId picture, int duration) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.Frame(new KraidPartPose(picture) { Depth = ActorDepth.BehindFrontParts }, duration);
 
@@ -298,18 +312,22 @@ internal static partial class KraidAnimations
     /// part's frame running out or showing anew, and every lunge and the death start the arm's next animation long before
     /// any frame duration could run out.
     /// </summary>
+    /// <param name="picture">The picture the part rests on; it must be the segment's last beat.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> Hold(EnemyFrameId picture) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.HeldFrame(new KraidPartPose(picture));
 
     /// <summary>Holds <paramref name="picture"/> behind the room's front tiles, as Kraid shows his foot before his rise ends.</summary>
+    /// <param name="picture">The picture the foot rests on; it must be the segment's last beat.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> HoldSunk(EnemyFrameId picture) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.HeldFrame(new KraidPartPose(picture) { Depth = ActorDepth.BehindFrontParts });
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What Kraid does as the beat passes, such as stepping, raising his body or shaking the room.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> Cue(KraidPartCue cue) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.Event(cue);
 
     /// <summary>Marks the moment <paramref name="moment"/> names (#2301), which the part's state notes and which plays nothing.</summary>
+    /// <param name="moment">The point of the walk marked: that it plays on, or that it reaches its end.</param>
     private static AnimationBeat<KraidPartPose, KraidPartCue> Mark(KraidPartCue moment) =>
         new AnimationBeat<KraidPartPose, KraidPartCue>.Marker(moment);
 }

@@ -13,9 +13,12 @@ namespace SuperMetroid.AssetExtraction.Samus;
 internal static partial class SamusOverlaySheetComposer
 {
     /// <summary>What the overlay sheet composes with the body's arm cannon.</summary>
+    /// <param name="inputs">Samus's decoded artwork, whose own cover characters are used.</param>
     internal static SpriteSheetSources Sources(SamusSheetInputs inputs) => Sources(inputs, Ensure.NotNull(inputs).ArmCannonCover);
 
     /// <summary>What the overlay sheet composes with the cover characters <paramref name="cover"/> (#1636).</summary>
+    /// <param name="inputs">Gives the suit colours and the shades the sheet is coloured in.</param>
+    /// <param name="cover">The cover's characters and, through its arm cannon, each aim's appearance.</param>
     internal static SpriteSheetSources Sources(SamusSheetInputs inputs, SamusArmCannonCoverCharacters cover)
     {
         Ensure.NotNull(inputs);

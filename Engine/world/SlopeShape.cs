@@ -67,12 +67,17 @@ public sealed class SlopeShape
     /// How many pixels of a column are solid, the columns counted from the tile's left; fewer than none for a column
     /// whose surface lies that far beyond the tile.
     /// </summary>
+    /// <param name="column">The column, from 0 to one short of <see cref="Columns"/>.</param>
     public int SolidAt(int column) => _solid[column];
 
     /// <summary>
     /// Whether any solid pixel lies in the given columns and rows of the tile, both counted from the tile's top-left and
     /// each range ending just past its last column or row.
     /// </summary>
+    /// <param name="firstColumn">The leftmost column asked about.</param>
+    /// <param name="endColumn">The column just right of the last asked about.</param>
+    /// <param name="firstRow">The topmost row asked about.</param>
+    /// <param name="endRow">The row just below the last asked about.</param>
     public bool IsSolidIn(int firstColumn, int endColumn, int firstRow, int endRow)
     {
         for (int column = firstColumn; column < endColumn; column++)

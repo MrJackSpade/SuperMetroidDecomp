@@ -39,16 +39,20 @@ public sealed partial class CeresDoorVisuals
     }
 
     /// <summary>The door's normal colour <paramref name="color"/>, of its fifteen nontransparent colours.</summary>
+    /// <param name="color">The colour, 0 through 14, the palette's transparent first colour not counted.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colour is not one of the fifteen.</exception>
     public RgbColor NormalColor(int color) =>
         normal[Ensure.BetweenInclusive(0, CeresDoorVisualDefinitions.SetupColorCount - 1, color)];
 
     /// <summary>The door's escaping colour <paramref name="color"/>, of its fifteen nontransparent colours.</summary>
+    /// <param name="color">The colour, 0 through 14, the palette's transparent first colour not counted.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colour is not one of the fifteen.</exception>
     public RgbColor EscapeColor(int color) =>
         escape[Ensure.BetweenInclusive(0, CeresDoorVisualDefinitions.SetupColorCount - 1, color)];
 
     /// <summary>Colour <paramref name="color"/> of the elevator room's glow at step <paramref name="step"/>, 0–7.</summary>
+    /// <param name="step">The glow's step, 0 through 7.</param>
+    /// <param name="color">The colour among the six that glow, 0 through 5.</param>
     /// <exception cref="ArgumentOutOfRangeException">The step or colour is outside the glow.</exception>
     public RgbColor AnimationColor(int step, int color) => animation
         [Ensure.BetweenInclusive(0, CeresDoorVisualDefinitions.AnimationStepCount - 1, step)]

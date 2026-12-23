@@ -25,6 +25,18 @@ public static partial class TourianStatueColorDefinitions
         SuperMetroid.Core.Areas.Tourian.TourianStatue.Kraid,
     ];
 
+    /// <summary>
+    /// The background palette, 0 to 7, that colours each statue drawn in the room's background picture, and nothing else of
+    /// it: Kraid's the last, the sixth of the room's tile groups, and Draygon's the one before it. The cartridge greys each by
+    /// changing its palette alone, so a tile of the picture is of the statue whose palette it names.
+    /// </summary>
+    public static IReadOnlyDictionary<SuperMetroid.Core.Areas.Tourian.TourianStatue, int> BackgroundPalettes { get; } =
+        new Dictionary<SuperMetroid.Core.Areas.Tourian.TourianStatue, int>
+        {
+            [SuperMetroid.Core.Areas.Tourian.TourianStatue.Kraid] = 7,
+            [SuperMetroid.Core.Areas.Tourian.TourianStatue.Draygon] = 6,
+        };
+
     /// <summary>The colours of one eye glow.</summary>
     public const int EyeColorCount = 4;
 

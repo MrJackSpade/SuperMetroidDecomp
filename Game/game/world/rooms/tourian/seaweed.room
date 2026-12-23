@@ -16,44 +16,62 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/tourian/seaweed_in_tourian.json"
+   "layout_file": "rooms/tourian/seaweed_in_tourian.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBigBoy": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToTourianEyeDoor"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToTourianRecharge"
+  },
+  "DomedPost": {
+   "definition": "objects/tourian_post.json",
+   "at": [144, 416]
+  },
+  "DomedPost2": {
+   "definition": "objects/tourian_post.json",
+   "at": [32, 448]
+  },
+  "DoorToBigBoy": {
+   "kind": "standard_door",
    "at": [240, 96],
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "facing": "left",
+   "way_out": "ToBigBoy",
    "leads_to_room": "rooms/tourian/big_boy.room",
-   "leads_to_exit": "ToSeaweed",
-   "arrival_offset": [-24, 40]
+   "leads_to_exit": "ToSeaweed"
   },
-  "ToTourianEyeDoor": {
-   "kind": "door",
+  "DoorToTourianEyeDoor": {
+   "kind": "standard_door",
    "at": [240, 352],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToTourianEyeDoor",
    "leads_to_room": "rooms/tourian/tourian_eye_door.room",
    "leads_to_exit": "ToSeaweed",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "seaweed_red_door_facing_left"
+    }
+   }
   },
-  "ToTourianRecharge": {
-   "kind": "door",
+  "DoorToTourianRecharge": {
+   "kind": "standard_door",
    "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToTourianRecharge",
    "leads_to_room": "rooms/tourian/tourian_recharge.room",
    "leads_to_exit": "ToSeaweed",
-   "arrival_offset": [40, 40]
-  },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [224, 352],
-   "remembered": "plain",
-   "closes_behind_entry": "ToTourianEyeDoor",
-   "remembered_as": "seaweed_red_door_facing_left"
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToTourianRecharge"
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "TourianGlowingArkanoidBlocksAndRedOrbs": {
    "kind": "colour_effect",

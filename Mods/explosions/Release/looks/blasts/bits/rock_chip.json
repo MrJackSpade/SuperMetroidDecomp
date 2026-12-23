@@ -1,0 +1,3 @@
+// A chip of the ground about a fiery blast, in a colour of the ground there, which its throw gives, darkening a step after
+// thirty updates: flung up, falling, and coming to rest where it falls onto the ground. The room's light falls on it.
+{ "palette": [[0.501961, 0.501961, 0.501961, 1.0], [0.352941, 0.352941, 0.352941, 1.0]], "cooling": 64, "step": 30, "size": 1, "depth": "in_front_of_things", "gravity": 0.18, "drag": 0.98, "strike": "rest" }

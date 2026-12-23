@@ -15,6 +15,7 @@ public readonly partial record struct ImageColourGroups
     private readonly int members;
 
     /// <summary>The set whose members are <paramref name="members"/>, one bit per group at the group's place.</summary>
+    /// <param name="members">The bits, 0 (no group) through 255 (every group).</param>
     /// <exception cref="ArgumentOutOfRangeException">The number names a group past the half's.</exception>
     internal ImageColourGroups(int members) => this.members = Ensure.BetweenInclusive(0, EveryMember, members);
 

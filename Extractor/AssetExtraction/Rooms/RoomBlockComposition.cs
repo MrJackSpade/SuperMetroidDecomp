@@ -15,6 +15,8 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal sealed partial class RoomBlockComposition
 {
     /// <summary>Keeps the tiles of every block and the characters each reads.</summary>
+    /// <param name="tiles">Every block's four tiles, block after block.</param>
+    /// <param name="characters">The runs of characters each block reads.</param>
     private RoomBlockComposition(BackgroundTile[] tiles, RoomBlockCharacters characters)
     {
         this.tiles = tiles;
@@ -28,10 +30,13 @@ internal sealed partial class RoomBlockComposition
     internal RoomBlockCharacters Characters { get; }
 
     /// <summary>The four tiles of block <paramref name="block"/> as the room loads them.</summary>
+    /// <param name="block">The block's index in what a room of the set loads.</param>
     internal ReadOnlySpan<BackgroundTile> TilesOf(int block) =>
         tiles.AsSpan(block * RoomMetatileFormat.TilesPerBlock, RoomMetatileFormat.TilesPerBlock);
 
     /// <summary>The blocks of each block set some tileset of <paramref name="tilesets"/> loads.</summary>
+    /// <param name="inputs">The extracted block definitions and characters.</param>
+    /// <param name="tilesets">What each tileset's rooms show over their characters, whose bounds split the runs.</param>
     /// <exception cref="InvalidDataException">One block set is loaded both inside and outside Ceres.</exception>
     internal static IReadOnlyDictionary<RoomBlockSet, RoomBlockComposition> Of(RoomBlockSheetInputs inputs,
         IReadOnlyDictionary<TilesetDefinition, RoomBlockUploads.TilesetUploads> tilesets)
@@ -57,6 +62,8 @@ internal sealed partial class RoomBlockComposition
     /// The upload region holding the character from <paramref name="first"/>: the run between two consecutive upload
     /// bounds it lies in, named by its first bound, or null before every bound, where no upload reaches.
     /// </summary>
+    /// <param name="bounds">The characters uploads begin or end at, each once, ascending.</param>
+    /// <param name="first">The number of a tile character a block reads.</param>
     internal static int? Region(int[] bounds, int first)
     {
         int index = Array.BinarySearch(bounds, first);
@@ -67,6 +74,9 @@ internal sealed partial class RoomBlockComposition
     /// The stock tiles of every block a room of <paramref name="set"/> loads, four per block, as the cartridge's block
     /// tables compose them.
     /// </summary>
+    /// <param name="metatiles">The extracted block definitions.</param>
+    /// <param name="set">The block set.</param>
+    /// <param name="ceres">Whether its rooms are Ceres's, which load no common room elements before it.</param>
     /// <exception cref="InvalidDataException">The compositions are not whole blocks.</exception>
     internal static BackgroundTile[] StockTiles(RoomMetatileCatalog metatiles, RoomBlockSet set, bool ceres)
     {
@@ -81,11 +91,18 @@ internal sealed partial class RoomBlockComposition
     }
 
     /// <summary>Every binding a room of <paramref name="tileset"/> makes over its characters: its load and everything after.</summary>
+    /// <param name="inputs">The extracted characters.</param>
+    /// <param name="tileset">The tileset the rooms load, which names their characters.</param>
+    /// <param name="uploads">What its rooms show over their characters after loading.</param>
     private static IEnumerable<BgCharacterUpload> Bindings(RoomBlockSheetInputs inputs, TilesetDefinition tileset, RoomBlockUploads.TilesetUploads uploads) =>
         RoomBlockUploads.LoadUploads(inputs, tileset).Concat(uploads.Uploads)
             .Concat(uploads.ArenaLoad ?? []).Concat(uploads.RidleyLooks.Select(option => option.Upload));
 
     /// <summary>The blocks of <paramref name="set"/>, their runs split at <paramref name="bounds"/>.</summary>
+    /// <param name="metatiles">The extracted block definitions.</param>
+    /// <param name="set">The block set.</param>
+    /// <param name="ceres">Whether its rooms are Ceres's, which load no common room elements before it.</param>
+    /// <param name="bounds">The characters uploads begin or end at, each once, ascending.</param>
     /// <exception cref="InvalidDataException">The compositions are not whole blocks.</exception>
     private static RoomBlockComposition Of(RoomMetatileCatalog metatiles, RoomBlockSet set, bool ceres, int[] bounds)
     {

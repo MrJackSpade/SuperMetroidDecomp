@@ -49,6 +49,12 @@ public sealed record PlaySettings
     /// <summary>VARIA's infinite Space Jump (#3030): no window of falling speed for the Space Jump. Off by default.</summary>
     public bool InfiniteSpaceJump { get; init; }
 
+    /// <summary>
+    /// Turning in the air with down held (#5401): falling aiming straight down, or with the arm out, down held with the way
+    /// behind turns Samus, where the cartridge's falls on the way she faces. On by default.
+    /// </summary>
+    public bool TurnAimingDown { get; init; } = true;
+
     /// <summary>The charge as a saw (#4687): while the charge's glow is shown at the end of the arm cannon, it strikes what it touches as the charged spin does. Off by default.</summary>
     public bool ChargeSaw { get; init; }
 

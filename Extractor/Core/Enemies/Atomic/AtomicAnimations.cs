@@ -44,5 +44,6 @@ internal static partial class AtomicAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Which way it faces and which way it turns, for good.</param>
     internal static Animation<AtomicSegment> StartingWith(AtomicSegment segment) => StartingAt[segment];
 }

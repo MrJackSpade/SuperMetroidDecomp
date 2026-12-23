@@ -9,6 +9,8 @@ public enum EnemyDefinitionId
 {
     /// <summary>A Boyon, the jelly that bounces in place.</summary>
     Boyon,
+    /// <summary>A Stoke, the miniature Crocomire that walks and spits; no room of the cartridge places one (#5472).</summary>
+    Stoke,
     /// <summary>The Mama Turtle, the giant Maridia turtle whose shell Samus can ride.</summary>
     MamaTurtle,
     /// <summary>A Baby Turtle, one of the Mama Turtle's four young.</summary>
@@ -102,11 +104,17 @@ public enum EnemyDefinitionId
     Zoa,
     /// <summary>A Viola, the fiery crawler of Norfair.</summary>
     Viola,
+    /// <summary>A Bang, the orb that grows with each shot until it bursts; no room of the cartridge places one (#5472).</summary>
+    Bang,
 
     /// <summary>A Skree, which hangs from the ceiling, dives at Samus and bursts on the floor.</summary>
     Skree,
     /// <summary>A Yard, the Maridia crawler that curls up into a ball.</summary>
     Yard,
+    /// <summary>A Reflec, the mirror that turns shots another way; no room of the cartridge places one (#5472).</summary>
+    Reflec,
+    /// <summary>The mouth creature, of which the cartridge has the pictures alone, no definition of its own; what it does is made up (#5472).</summary>
+    MouthCreature,
     /// <summary>The orange Zoomer, a crawler that turns along its surface to follow Samus.</summary>
     OrangeZoomer,
     /// <summary>A Zeela, a crawler that creeps around surfaces.</summary>

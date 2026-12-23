@@ -15,6 +15,11 @@ public readonly partial record struct SmCompressionHeader
     ];
 
     /// <summary>Decodes the short, long, or terminator header.</summary>
+    /// <param name="firstByte">
+    /// The header byte: the command in bits 5-7 and the length less one in bits 0-4; in a long header, whose bits 5-7 are
+    /// all set, the command in bits 2-4 and the length's bits 8-9 in bits 0-1.
+    /// </param>
+    /// <param name="lengthByte">Bits 0-7 of a long header's length less one; unused for any other.</param>
     private SmCompressionHeader(int firstByte, int lengthByte)
     {
         firstByte = Ensure.BetweenInclusive(0, byte.MaxValue, firstByte);
@@ -86,6 +91,8 @@ public readonly partial record struct SmCompressionHeader
     };
 
     /// <summary>Reports an encoded command value outside the eight supported compression operations.</summary>
+    /// <param name="command">The value that is none of the eight.</param>
+    /// <returns>The exception, for the caller to throw.</returns>
     private static ArgumentOutOfRangeException UndefinedCommand(SmCompressionCommand command) =>
         new(nameof(command), command, $"Undefined compression command {command}.");
 

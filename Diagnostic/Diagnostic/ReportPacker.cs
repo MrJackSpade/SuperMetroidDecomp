@@ -23,6 +23,10 @@ internal static class ReportPacker
     /// Packs the run in <paramref name="run"/> and the recording <paramref name="trace"/> into parts in
     /// <paramref name="send"/>, telling <paramref name="done"/> how much of it is packed, from none to all, as it goes.
     /// </summary>
+    /// <param name="run">The run's own folder, whose name the parts are named for.</param>
+    /// <param name="trace">The recording's path, wherever it is.</param>
+    /// <param name="send">The folder the parts are written into, there already.</param>
+    /// <param name="done">Told a share from 0 to 1, from whichever thread is compressing, one at a time.</param>
     public static void Pack(string run, string trace, string send, Action<double> done)
     {
         string name = $"diagnostic-{Path.GetFileName(run.TrimEnd(Path.DirectorySeparatorChar))}";
@@ -77,6 +81,9 @@ internal static class ReportPacker
     }
 
     /// <summary>The <paramref name="count"/> bytes of <paramref name="file"/> from <paramref name="at"/>.</summary>
+    /// <param name="file">The file's path; each block opens it for itself.</param>
+    /// <param name="at">Where in it the bytes begin.</param>
+    /// <param name="count">How many are read; fewer there is an error.</param>
     private static byte[] Read(string file, long at, int count)
     {
         byte[] bytes = new byte[count];

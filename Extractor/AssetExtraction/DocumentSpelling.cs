@@ -16,10 +16,17 @@ namespace SuperMetroid.AssetExtraction;
 /// </summary>
 internal sealed class DocumentSpelling
 {
+    /// <summary>The JSON written so far.</summary>
     private readonly StringBuilder _text = new();
+
+    /// <summary>
+    /// Whether a value stands before what is written next in the same object or list, so that a comma goes between them;
+    /// false just after an opening bracket or a name's colon.
+    /// </summary>
     private bool _follows;
 
     /// <summary>The spelling of a sheet, its values named in camel case, each frame's picture by its digest (<see cref="ConvertedPicture.Digest"/>).</summary>
+    /// <param name="sheet">The sheet as it will be written; its backdrop, shades and blank frames are left out where it has none.</param>
     internal static string Of(ConvertedSheetDocument sheet)
     {
         var spelling = new DocumentSpelling();
@@ -80,6 +87,7 @@ internal sealed class DocumentSpelling
     }
 
     /// <summary>The spelling of an enemy's variant, its values named as the document names them.</summary>
+    /// <param name="variant">The variant: the enemy, the sheet it is drawn from, and how its looks and corpse differ.</param>
     internal static string Of(EnemyVariantDocument variant)
     {
         var spelling = new DocumentSpelling();
@@ -92,6 +100,7 @@ internal sealed class DocumentSpelling
     }
 
     /// <summary>The spelling of a sheet of spawned objects' pictures, its values named as the document names them.</summary>
+    /// <param name="sheet">The sheet, with the pictures its spawners' objects show and who spawns them.</param>
     internal static string Of(SpawnedObjectSheetDocument sheet)
     {
         var spelling = new DocumentSpelling();
@@ -112,6 +121,10 @@ internal sealed class DocumentSpelling
     }
 
     /// <summary>The changes of colours a variant shows its looks in, and where its corpse's pictures lie, where it has them.</summary>
+    /// <param name="lookChanges">
+    /// By frame name, then by encounter name, the looks of that encounter the frame is drawn in; null writes nothing.
+    /// </param>
+    /// <param name="corpsePictures">By picture name, how far down the picture a rotting corpse begins; null writes nothing.</param>
     private void Looks(Dictionary<string, Dictionary<string, string[]>>? lookChanges, Dictionary<string, CorpsePictureDocument>? corpsePictures)
     {
         if (lookChanges is not null)
@@ -142,6 +155,9 @@ internal sealed class DocumentSpelling
         }
     }
 
+    /// <summary>Writes a place as an object of its <c>x</c> and <c>y</c>.</summary>
+    /// <param name="x">How far right the place is, in pixels.</param>
+    /// <param name="y">How far down the place is, in pixels.</param>
     private void Place(int x, int y)
     {
         Begin();
@@ -150,6 +166,8 @@ internal sealed class DocumentSpelling
         End();
     }
 
+    /// <summary>Writes a list of texts, an empty one as <c>[]</c>.</summary>
+    /// <param name="texts">The texts, written in this order.</param>
     private void Texts(IEnumerable<string> texts)
     {
         BeginList();
@@ -158,6 +176,7 @@ internal sealed class DocumentSpelling
         EndList();
     }
 
+    /// <summary>Opens an object, as a value of what is being written; <see cref="End"/> closes it.</summary>
     private void Begin()
     {
         Next();
@@ -165,12 +184,14 @@ internal sealed class DocumentSpelling
         _follows = false;
     }
 
+    /// <summary>Closes the innermost open object, which then stands as a value of what holds it.</summary>
     private void End()
     {
         _text.Append('}');
         _follows = true;
     }
 
+    /// <summary>Opens a list, as a value of what is being written; <see cref="EndList"/> closes it.</summary>
     private void BeginList()
     {
         Next();
@@ -178,12 +199,16 @@ internal sealed class DocumentSpelling
         _follows = false;
     }
 
+    /// <summary>Closes the innermost open list, which then stands as a value of what holds it.</summary>
     private void EndList()
     {
         _text.Append(']');
         _follows = true;
     }
 
+    /// <summary>Writes the name of the value written next in the open object.</summary>
+    /// <param name="name">The name, spelled as the document is to have it.</param>
+    /// <returns>This spelling, so that the value is written in the same statement.</returns>
     private DocumentSpelling Name(string name)
     {
         Next();
@@ -193,6 +218,8 @@ internal sealed class DocumentSpelling
         return this;
     }
 
+    /// <summary>Writes a whole number, in the same digits whatever the machine's language.</summary>
+    /// <param name="number">The value, written in decimal with a minus sign below zero.</param>
     private void Number(int number)
     {
         Next();
@@ -200,6 +227,8 @@ internal sealed class DocumentSpelling
         _follows = true;
     }
 
+    /// <summary>Writes a truth value, <c>true</c> or <c>false</c>.</summary>
+    /// <param name="truth">Whether the word written is <c>true</c>.</param>
     private void Truth(bool truth)
     {
         Next();
@@ -207,6 +236,8 @@ internal sealed class DocumentSpelling
         _follows = true;
     }
 
+    /// <summary>Writes a text value, quoted and escaped.</summary>
+    /// <param name="text">The text; null is written as the word <c>null</c>, without quotes.</param>
     private void Text(string? text)
     {
         Next();
@@ -224,6 +255,11 @@ internal sealed class DocumentSpelling
             _text.Append(',');
     }
 
+    /// <summary>
+    /// Writes a name or text between quotes, each character the class names escaped: by its short escape where JSON has
+    /// one in use here, otherwise as <c>\u</c> and four hexadecimal digits.
+    /// </summary>
+    /// <param name="text">The characters to write, unescaped.</param>
     private void Quoted(string text)
     {
         _text.Append('"');

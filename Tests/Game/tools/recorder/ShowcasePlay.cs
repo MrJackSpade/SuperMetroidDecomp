@@ -8,7 +8,7 @@ namespace Game.Tools;
 /// <summary>
 /// The showcase of the look's settings, as the recorder plays it: the game begins as it does when switched on for the
 /// first time, playing as the game does, not held to the cartridge's (TAS SYNC off), its title's opening plays to the title at rest, and a script then goes into the options and shows the
-/// graphics page's lighting: the 3D effects switched off and on again, the darkness taken down from where it starts to
+/// graphics' lighting page: the 3D effects switched off and on again, the darkness taken down from where it starts to
 /// none, up to its most and back to where it started; it leaves the options for the title, chooses to play, takes the first saved game, which is empty, shows
 /// the difficulty HARD and takes NORMAL, and then presses A (jump and confirm) every half second through the new
 /// game's opening. Its last update to record is the first the game is played on, the new game begun.
@@ -16,11 +16,19 @@ namespace Game.Tools;
 public sealed class ShowcasePlay : UnattendedPlay
 {
     /// <summary>Begins the game under <paramref name="host"/>, its sound played into <paramref name="sound"/>, drawn in <paramref name="look"/>.</summary>
+    /// <param name="host">The node the game is put under, in the window that is recorded.</param>
+    /// <param name="sound">What the game's sounds are played into.</param>
+    /// <param name="look">The settings of the display it begins with, which its script then changes.</param>
     public ShowcasePlay(Node host, ISoundOutput sound, RecordedLook look)
         : this(host, sound, look, new ShowcaseScript())
     {
     }
 
+    /// <summary>Begins the game with its script, and then gives the script the game, which it needs to know when to press.</summary>
+    /// <param name="host">The node the game is put under, in the window that is recorded.</param>
+    /// <param name="sound">What the game's sounds are played into.</param>
+    /// <param name="look">The settings of the display it begins with.</param>
+    /// <param name="script">What presses the game's buttons.</param>
     private ShowcasePlay(Node host, ISoundOutput sound, RecordedLook look, ShowcaseScript script)
         : base(host, sound, Tests.GameHosting.Of<ShowcaseGame>(ProjectGame()), "showcase-movie", look, script) =>
         script.Session = Session;
@@ -38,11 +46,16 @@ public sealed class ShowcasePlay : UnattendedPlay
         /// One press: the action, or the first button bound to the game's own <see cref="Control"/>, once
         /// <see cref="Ready"/> holds, after <see cref="After"/> updates more.
         /// </summary>
+        /// <param name="Action">The action done for one update; null where a button of the game's own is pressed instead.</param>
+        /// <param name="After">On which update from the one the game is ready on it is made.</param>
+        /// <param name="Ready">Whether the game is where the press is for; asked until it holds, and not again.</param>
+        /// <param name="Control">The game's own control whose first button is pressed; null where <paramref name="Action"/> is done.</param>
         private sealed record Press(GameAction? Action, int After, Func<GameSession, bool> Ready, string? Control = null);
 
         /// <summary>The button the press just made presses, taken with the update's actions.</summary>
         private string? _button;
 
+        /// <summary>The presses still to be made, the next first.</summary>
         private readonly Queue<Press> _presses;
 
         /// <summary>Updates waited since the press next to make became ready.</summary>
@@ -54,6 +67,10 @@ public sealed class ShowcasePlay : UnattendedPlay
         /// <summary>The game it presses in, given once the game has begun.</summary>
         public GameSession? Session { get; set; }
 
+        /// <summary>
+        /// Lays out every press, from the title at rest to the difficulty taken, the darkness's as many as its notches come to by
+        /// the settings' own numbers.
+        /// </summary>
         public ShowcaseScript()
         {
             static bool Any(GameSession _) => true;
@@ -70,8 +87,10 @@ public sealed class ShowcasePlay : UnattendedPlay
             {
                 // The title at rest: SETTINGS, taken by the game's own X.
                 new(null, Enter, TitleAtRest, Data.Controls.X),
-                // The options at home: GRAPHICS opened, its rows ENABLE LIGHTS, DARKNESS, VISOR LIGHT and 3D EFFECTS.
+                // The options at home: GRAPHICS opened, and its first row, LIGHTING, whose own rows are ENABLE LIGHTS,
+                // DARKNESS, VISOR LIGHT and 3D EFFECTS.
                 new(GameAction.Confirm, Enter, InOptions),
+                new(GameAction.Confirm, Enter, Any),
                 new(GameAction.MenuDown, Enter, Any),
                 new(GameAction.MenuDown, Pause, Any),
                 new(GameAction.MenuDown, Pause, Any),
@@ -88,8 +107,10 @@ public sealed class ShowcasePlay : UnattendedPlay
             presses.AddRange(Notches(GameAction.MenuLeft, Most - Started, Look));
             presses.AddRange(
             [
-                // Back to the list of pages, out of the settings to the title, Start pressed, and the first saved game.
+                // Back to GRAPHICS, to the list of pages, out of the settings to the title, Start pressed, and the first
+                // saved game.
                 new(GameAction.Cancel, Look, Any),
+                new(GameAction.Cancel, Pause, Any),
                 new(GameAction.Cancel, Pause, Any),
                 new(GameAction.Confirm, Pause, TitleAtRest),
                 new(GameAction.Confirm, Enter, InSavedGames),
@@ -101,6 +122,11 @@ public sealed class ShowcasePlay : UnattendedPlay
             _presses = new Queue<Press>(presses);
         }
 
+        /// <summary>
+        /// The action of the press due on this update, or none while it waits; once the script is done, jump and confirm together
+        /// every <see cref="ThroughOpening"/> updates. Each call is taken for an update.
+        /// </summary>
+        /// <param name="schemes">The game's control schemes, not read: the script gives actions by their names.</param>
         /// <exception cref="InvalidOperationException">The title has begun a demo: the showcase lost its way.</exception>
         public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
         {
@@ -121,6 +147,7 @@ public sealed class ShowcasePlay : UnattendedPlay
             return press.Action is { } action ? new HashSet<string> { action.Name } : new HashSet<string>();
         }
 
+        /// <summary>The button of the press just made, once, where it was of one of the game's own controls; empty otherwise.</summary>
         public IReadOnlyList<string> TakeButtonsPressed()
         {
             string? button = _button;

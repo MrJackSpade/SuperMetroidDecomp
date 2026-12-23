@@ -22,10 +22,13 @@ internal static partial class FileSelectSheetComposer
     private const int SpriteColours = ImageColourGroup.HalfColours;
 
     /// <summary>What the file-select sheet composes.</summary>
+    /// <param name="maps">The extracted menus and map, which hold the file select's own presentation.</param>
     internal static SpriteSheetSources Sources(DecodedAreaMapPresentation maps) =>
         Sources(Ensure.NotNull(maps).FileSelect, maps);
 
     /// <summary>What the file-select sheet composes from <paramref name="fileSelect"/>, over the menus of <paramref name="maps"/>.</summary>
+    /// <param name="fileSelect">The borders', cursor's and helmet's compositions and their palette.</param>
+    /// <param name="maps">The extracted menus, whose sprite page and menu palette the sheet is drawn with.</param>
     internal static SpriteSheetSources Sources(FileSelectSourcePresentation fileSelect, DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(fileSelect);
@@ -74,6 +77,7 @@ internal static partial class FileSelectSheetComposer
     /// The copy arrows' rotation shades (#1512): after each step, every rotated colour shows the next one's colour and the
     /// last shows the first's.
     /// </summary>
+    /// <param name="sprites">The screen's sprite colours, sixteen a row.</param>
     private static List<SheetShade> CopyArrowShades(RgbColor[] sprites)
     {
         int first = CopyArrowGroup * GroupColours + CopyArrowFirstColour;

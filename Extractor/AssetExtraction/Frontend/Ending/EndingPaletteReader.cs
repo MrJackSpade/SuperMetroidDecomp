@@ -34,6 +34,8 @@ internal static partial class EndingPaletteReader
     /// <see cref="EndingPaletteSources.PostCreditsFirstLoadedColour"/> on, so the colours before it, the backdrop's and the
     /// credits' white letters', stay the credits' (#4307), where the post-credits resource holds white for them all.
     /// </summary>
+    /// <param name="credits">The credits' colours, a whole screen's.</param>
+    /// <param name="postCredits">The post-credits resource as stored, a whole screen's.</param>
     private static EndingPalette PostCreditsOver(EndingPalette credits, EndingPalette postCredits)
     {
         ImmutableArray<RgbColor> kept = credits.RequireScreen(), loaded = postCredits.RequireScreen();
@@ -42,6 +44,8 @@ internal static partial class EndingPaletteReader
     }
 
     /// <summary>Decodes resource <paramref name="id"/>: a whole screen's, a run's or the logo crossfade's colours.</summary>
+    /// <param name="bus">The cartridge the resource's colour words are read from.</param>
+    /// <param name="id">The resource, whose definition says how many colours it has and of what kind it is.</param>
     /// <exception cref="InvalidDataException">A colour has an unrepresentable high bit.</exception>
     private static EndingPalette ReadOne(ISnesAddressSpace bus, EndingPaletteId id)
     {
@@ -66,6 +70,9 @@ internal static partial class EndingPaletteReader
     }
 
     /// <summary>The native colour words of resource <paramref name="id"/>, <paramref name="count"/> colours: the crossfade's in its destination order, any other resource's as stored.</summary>
+    /// <param name="bus">The cartridge the words are copied from.</param>
+    /// <param name="id">Which of the seven ending colour resources; only the crossfade is gathered from several places.</param>
+    /// <param name="count">How many colours, two bytes each.</param>
     internal static byte[] ReadNativePalette(ISnesAddressSpace bus, EndingPaletteId id, int count) =>
         Ensure.Listed(EndingPaletteDefinitions.Palettes, id).Kind == EndingPaletteKind.LogoCrossfade
             ? ReadNativeCrossfade(bus, count)
@@ -76,6 +83,9 @@ internal static partial class EndingPaletteReader
     /// Flatten the native destination order as [step][BG or OBJ palette][color], keeping the
     /// pointer table and copy direction in code.
     /// </summary>
+    /// <param name="bus">The cartridge, whose bank $8C holds the fade's palettes.</param>
+    /// <param name="count">The colours of the whole crossfade, which sizes the result.</param>
+    /// <returns>The BGR555 colour words, the low byte of each first.</returns>
     private static byte[] ReadNativeCrossfade(ISnesAddressSpace bus, int count)
     {
         var native = new byte[count * sizeof(ushort)];

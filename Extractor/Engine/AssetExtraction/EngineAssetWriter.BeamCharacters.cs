@@ -12,16 +12,21 @@ public sealed partial class EngineAssetWriter
     /// <summary>How many of the plasma beam's characters, its first, are its own: the others are the spazer's too.</summary>
     private const int PlasmaOwnCharacters = 4;
 
+    /// <summary>The one of the plasma beam's own characters that is another of them, its first, a quarter round clockwise (#5523).</summary>
+    private const int PlasmaTurnedCharacter = 3;
+
     /// <summary>How many pixels a side of a character is.</summary>
     private const int CharacterSide = 8;
 
     /// <summary>
     /// Writes the plasma beam's own characters, as the cartridge uploads them for its shots ($90:AC8D, from the pointers at
     /// $90:C3B1), in the spazer's and the wave beam's colours ($90:C3C9), each a picture of its own, clear where its colour
-    /// is the first: <c>samus/shots/characters/plasma/{colours' beam}/{0 to 3}.png</c>. No shot of the cartridge's shows them
-    /// so; a mod that fires the spazer and the plasma beam together draws its shots from them, and from pieces of the shots
-    /// there are.
+    /// is the first: <c>samus/shots/characters/plasma/{colours' beam}/{0 to 2}.png</c>. The fourth is the first turned
+    /// (<see cref="PlasmaTurnedCharacter"/>), and is held to it and not written again: whatever is drawn from it turns the
+    /// first. No shot of the cartridge's shows them so; a mod that fires the spazer and the plasma beam together draws its
+    /// shots from them, and from pieces of the shots there are.
     /// </summary>
+    /// <exception cref="InvalidDataException">The fourth character is not the first turned.</exception>
     private void WriteBeamCharacters()
     {
         ReadOnlySpan<byte> characters = _cartridge.Projectiles.BeamTiles.Resolve(SamusBeamCombination.Plasma).Span;
@@ -30,14 +35,25 @@ public sealed partial class EngineAssetWriter
             RgbColor[] palette = _cartridge.Projectiles.BeamPalettes.Colours(colours);
             for (int character = 0; character < PlasmaOwnCharacters; character++)
             {
-                _tree.WritePicture(
-                    $"samus/shots/characters/{BeamsName(SamusBeamCombination.Plasma)}/{BeamsName(colours)}/{character}.png", CharacterSide, CharacterSide,
-                    CharacterPixels(characters.Slice(character * 32, 32), palette), PictureSource.Made("one of the plasma beam's characters, in another beam's colours"));
+                RgbaPixel[] pixels = CharacterPixels(characters.Slice(character * 32, 32), palette);
+                int shown = character;
+                if (character == PlasmaTurnedCharacter)
+                {
+                    var turnedBack = new RgbaPixel[pixels.Length];
+                    PictureTurns.Turn<RgbaPixel>(pixels, CharacterSide, CharacterSide, PictureTurns.Undoing(PictureTurn.SwapAxes | PictureTurn.FlipX), turnedBack);
+                    (pixels, shown) = (turnedBack, 0);
+                }
+
+                SharedPicture(
+                    $"samus/shots/characters/{BeamsName(SamusBeamCombination.Plasma)}/{BeamsName(colours)}/{shown}.png", pixels, CharacterSide, CharacterSide,
+                    PictureSource.Made("one of the plasma beam's characters, in another beam's colours"));
             }
         }
     }
 
     /// <summary>A character of four planes, two bytes a row for each pair, in <paramref name="palette"/>.</summary>
+    /// <param name="character">The character's 32 bytes as the SNES keeps them: the low two planes' rows, then the high two planes'.</param>
+    /// <param name="palette">The colour of each of the sixteen values a pixel can hold.</param>
     private static RgbaPixel[] CharacterPixels(ReadOnlySpan<byte> character, RgbColor[] palette)
     {
         var pixels = new RgbaPixel[CharacterSide * CharacterSide];

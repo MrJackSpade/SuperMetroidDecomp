@@ -33,22 +33,47 @@ public partial class BombTorizoHand : RoomObject
     [Export]
     public Condition? CrumblesWhen { get; set; }
 
+    /// <summary>How far it has come toward crumbling away.</summary>
     private enum Stage
     {
+        /// <summary>Its first update in the room, on which it does nothing.</summary>
         Starting,
+
+        /// <summary>Its second, after which it looks for what has it crumble.</summary>
         Arming,
+
+        /// <summary>It holds out its item until what has it crumble is so.</summary>
         Resting,
+
+        /// <summary>It crumbles, a step at a time.</summary>
         Crumbling,
     }
 
+    /// <summary>One step of its crumbling.</summary>
+    /// <param name="Picture">The picture it shows; empty once the hand is cleared away.</param>
+    /// <param name="Updates">How many updates the step lasts.</param>
+    /// <param name="Fragment">The name of the piece thrown as it begins; empty for none.</param>
     private sealed record CrumbleStep(string Picture, int Updates, string Fragment);
 
+    /// <summary>A piece that breaks off it.</summary>
+    /// <param name="X">How far right of the hand's place it starts, in pixels.</param>
+    /// <param name="Y">How far below the hand's place it starts, in pixels.</param>
+    /// <param name="Shot">The data file of the shot it falls as.</param>
     private sealed record Fragment(int X, int Y, string Shot);
 
+    /// <summary>The steps of its crumbling, in order.</summary>
     private readonly List<CrumbleStep> _crumble = [];
+
+    /// <summary>The pieces that break off it, by name.</summary>
     private readonly Dictionary<string, Fragment> _fragments = new(StringComparer.Ordinal);
+
+    /// <summary>How far it has come toward crumbling away.</summary>
     private Stage _stage;
+
+    /// <summary>The number in <see cref="_crumble"/> of the step it is at; -1 before the first.</summary>
     private int _step;
+
+    /// <summary>How many more updates that lasts.</summary>
     private int _hold;
 
     /// <inheritdoc/>
@@ -133,6 +158,7 @@ public partial class BombTorizoHand : RoomObject
     }
 
     /// <summary>Breaks a piece off and lets it fall.</summary>
+    /// <param name="name">The piece's name in its data; one its data does not have throws.</param>
     private void Throw(string name)
     {
         if (!_fragments.TryGetValue(name, out Fragment? fragment))
@@ -143,6 +169,7 @@ public partial class BombTorizoHand : RoomObject
     }
 
     /// <summary>Shows a picture on every visual it has.</summary>
+    /// <param name="picture">The picture's path in the assets tree; empty for nothing to be shown.</param>
     private void ShowPicture(string picture)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())

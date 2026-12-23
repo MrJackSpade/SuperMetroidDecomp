@@ -20,6 +20,8 @@ public sealed partial class FrameTimes
 
     /// <summary>What a launcher's run shows before and after its play, over everything; none for a run of its own.</summary>
     private CanvasLayer? _status;
+
+    /// <summary>The words shown there, and how far a step has come; none for a run of its own.</summary>
     private StatusScreen? _screen;
 
     partial void Begun()
@@ -43,6 +45,7 @@ public sealed partial class FrameTimes
     }
 
     /// <summary>Takes in turn everything the host has said, and does as it says.</summary>
+    /// <param name="host">The launcher of the run.</param>
     private void Listen(DiagnosticHost host)
     {
         StatusScreen screen = _screen ?? throw new InvalidOperationException("A host's run has no screen.");
@@ -106,6 +109,7 @@ public sealed partial class FrameTimes
     }
 
     /// <summary>Shows the summary in <paramref name="folder"/> to the player who watched it; a run where nothing is drawn has no one watching.</summary>
+    /// <param name="folder">The run's own folder.</param>
     private static void ShowWritten(string folder)
     {
         if (DisplayServer.GetName() != "headless")

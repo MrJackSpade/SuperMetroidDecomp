@@ -12,6 +12,7 @@ namespace Game.Tests;
 /// </summary>
 public sealed class GameModsChecks
 {
+    /// <summary>The decisions of a mod that changes play: its <c>decisions.json</c>, turning the quick morph on.</summary>
     private const string Physics = "{\"quick_morph\": true}";
 
     /// <summary>A mod that needs another, or cannot be beside one, or whose code is for another version of what the game offers, is told of and left out until that is put right.</summary>
@@ -144,6 +145,8 @@ public sealed class GameModsChecks
     }
 
     /// <summary>The failure of a mod that reading the decisions the mods of <paramref name="session"/> answer comes to.</summary>
+    /// <param name="session">The session whose mods, read afresh, hold something wrong.</param>
+    /// <exception cref="CheckFailedException">Nothing was wrong.</exception>
     private static ModFailure FailureOfDecisions(GameSession session)
     {
         try
@@ -232,12 +235,14 @@ public sealed class GameModsChecks
     /// <summary>The game started from its title with the mods a check makes, in a folder of its own.</summary>
     internal sealed class ModPlay : IDisposable
     {
+        /// <summary>The game's loop, in the check runner's stage but not stepped by itself; null until <see cref="Start"/>.</summary>
         private GameLoop? _loop;
 
         /// <summary>The folder the play keeps its files in.</summary>
         public string Folder { get; } = Path.Combine(Path.GetTempPath(), "game-mods-" + Guid.NewGuid().ToString("N"));
 
         /// <summary>A play with the project's own mods <paramref name="mods"/> installed, and none where none is given.</summary>
+        /// <param name="mods">The mods of the project's own, each with the options it is played with.</param>
         public ModPlay(params Glitches.ProjectMod[] mods)
         {
             Saves = new SaveFile(Path.Combine(Folder, "saves"), ProjectDefinition.Loaded.SaveSlots);
@@ -258,6 +263,9 @@ public sealed class GameModsChecks
         /// Installs a mod whose files <paramref name="fill"/> puts in the folder it is given, its manifest saying
         /// <paramref name="says"/> besides.
         /// </summary>
+        /// <param name="id">The mod's id, which is its name too.</param>
+        /// <param name="fill">Writes the mod's files, all but the manifest, given the folder they go in.</param>
+        /// <param name="says">More of the manifest, as JSON's keys and values; no tags, for nothing more.</param>
         public void Install(string id, Action<string> fill, string says = "\"tags\": []") => Mods.Install(folder =>
         {
             fill(folder);
@@ -269,7 +277,6 @@ public sealed class GameModsChecks
         {
             GameDefinition definition = ProjectDefinition.Loaded;
             Options options = Options.Load(Path.Combine(Folder, "options.json"), definition.StandardBindings);
-            options.AddMissingControls(definition.StandardControls);
             _loop = new GameLoop { Name = "ModLoop" };
             _loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), Mods, Saves, options);
             TestRunner.Stage.AddChild(_loop);
@@ -277,12 +284,14 @@ public sealed class GameModsChecks
         }
 
         /// <summary>Plays one update with <paramref name="action"/> pressed, and one with nothing held.</summary>
+        /// <param name="action">What is newly pressed, held for that one update.</param>
         public void Press(GameAction action)
         {
             Session.Step(new GameInput([action], [action]));
             Session.Step(new GameInput([], []));
         }
 
+        /// <summary>Takes the game out of the stage, if it was started, and deletes the play's folder.</summary>
         public void Dispose()
         {
             if (_loop is not null)

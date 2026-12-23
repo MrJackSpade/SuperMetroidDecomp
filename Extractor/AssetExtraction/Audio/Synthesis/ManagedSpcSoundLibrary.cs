@@ -45,6 +45,7 @@ internal sealed partial class ManagedSpcSoundLibrary
     internal int VoiceIndex;
 
     /// <summary>Appends every field of this sound-effect library, in declaration order, to a driver-state snapshot (#1305).</summary>
+    /// <param name="state">The snapshot so far; the library's bytes are added, then its words. Its channels write their own.</param>
     internal void WriteState(List<byte> state)
     {
         SpcDriverSnapshot.AddBytes(state, [Priority, ChannelIndexTimesTwo, CurrentSound, SpcDriverSnapshot.Byte(Mode), EnabledVoices, VoicesToSetup, ChannelIndex, VoicesRemaining, CurrentSoundIndex, VoiceId, SpcDriverSnapshot.Mark(Initialized), VoiceIndex]);

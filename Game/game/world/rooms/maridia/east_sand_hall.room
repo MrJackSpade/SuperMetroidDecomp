@@ -16,22 +16,44 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/east_sand_hall_in_sandy_maridia.json"
   },
-  "ToOasis": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToPants"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToOasis"
+  },
+  "DoorToOasis": {
+   "kind": "standard_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToOasis",
+   "way_out_beside": true,
    "leads_to_room": "rooms/maridia/oasis.room",
    "leads_to_exit": "ToEastSandHall",
-   "arrival_offset": [40, 40]
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "after": "Evir3"
+    }
+   }
   },
-  "ToPants": {
-   "kind": "door",
+  "DoorToPants": {
+   "kind": "standard_door",
    "at": [752, 96],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToPants",
+   "way_out_beside": true,
    "leads_to_room": "rooms/maridia/pants.room",
    "leads_to_exit": "ToEastSandHall",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap",
+     "after": "Evir3"
+    }
+   }
   },
   "Evir": {
    "definition": "enemies/evir.json",
@@ -53,30 +75,14 @@
    "bob_updates": 208,
    "first_bob_updates": 1
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToOasis"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToPants"
-  },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_green.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "MaridiaSandPits": {
    "kind": "colour_effect",

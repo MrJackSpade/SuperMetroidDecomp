@@ -78,6 +78,7 @@ public sealed partial class TourianStatueAnimationDefinition
     public required PictureShade GreyShade { get; init; }
 
     /// <summary>The frame of the statue's animation that shows <paramref name="picture"/>.</summary>
+    /// <param name="picture">The eyes bright, dim or dark, or the statue released.</param>
     /// <exception cref="ArgumentOutOfRangeException">The picture has no written name.</exception>
     public ArtworkFrame Picture(TourianStatueBlockPicture picture) => new(Animation, PictureKeys[picture]);
 }

@@ -11,6 +11,7 @@ namespace Game.Tests;
 /// <summary>The pace of an elevator's ride, the cartridge's and the fast elevators', which are Super Metroid Redux's (#3027).</summary>
 public sealed class ElevatorPaceChecks
 {
+    /// <summary>Without fast elevators, leaving down or up, going on behind the door and arriving are all at the speed given, up being less than nothing.</summary>
     [Check]
     public void TheCartridgesPaceIsItsOwnSpeedEveryWay()
     {
@@ -20,6 +21,7 @@ public sealed class ElevatorPaceChecks
         Expect.Equal(1.5, ElevatorPace.Arriving(1.5, fast: false));
     }
 
+    /// <summary>With fast elevators, one leaves upward and arrives at 2.5 pixels an update, leaves downward at 2, and goes on down behind its door at 1.</summary>
     [Check]
     public void FastElevatorsMoveAsReduxs()
     {
@@ -45,12 +47,17 @@ public sealed class ElevatorPaceChecks
     }
 
     /// <summary>How far the elevator moved on each update of a ride's stages, in pixels.</summary>
+    /// <param name="Leaving">From the ride's beginning until Samus reaches the door, in the room she leaves.</param>
+    /// <param name="IntoDoor">While the door waits, until the passage to the next room begins.</param>
+    /// <param name="Arriving">In the room reached, until the ride is over; however it moves, a distance is never less than nothing.</param>
     private sealed record Ride(List<double> Leaving, List<double> IntoDoor, List<double> Arriving);
 
     /// <summary>
     /// The average pace of <paramref name="steps"/> over each pair of updates, the cartridge's 1.5 being a step of 1 and
     /// one of 2, each pair's written once where all agree.
     /// </summary>
+    /// <param name="steps">How far it moved on each update of one stage, in pixels; fewer than two fail the check, and an odd last one is left out.</param>
+    /// <returns>The paces, from the least, with a stroke between them where they differ.</returns>
     private static string Paces(List<double> steps)
     {
         Expect.True(steps.Count >= 2, "the stage lasts two updates");
@@ -61,15 +68,17 @@ public sealed class ElevatorPaceChecks
     }
 
     /// <summary>
-    /// Rides the Green Brinstar elevator down with <paramref name="settingsOn"/> on: how
+    /// Rides the Green Brinstar elevator down, fast or not as <paramref name="fast"/> says: how
     /// far it moved on each update of leaving before the door, behind it, and of coming to rest in the room reached.
     /// </summary>
+    /// <param name="fast">Whether the setting of fast elevators is on for the ride.</param>
+    /// <exception cref="CheckFailedException">The ride was not over after 1000 updates.</exception>
     private static Ride RideDown(bool fast)
     {
         using var play = new GlitchPlay("rooms/crateria/green_brinstar_elevator.room", PixelPosition.FromWhole(128, 136), Facing.Right,
             tasSync: false, configured: configuration => configuration.Update<Game.Settings.PlaySettings>(play => play with { FastElevators = fast }));
         Samus samus = play.Samus;
-        var journey = ElevatorJourney.Of(play.Session);
+        var journey = play.Session.Service<ElevatorJourney>();
         Elevator elevator = play.Room.Objects.OfType<Elevator>().Single();
         samus.ChangeState(new RidingElevatorState());
         journey.Begin(goesDown: true);

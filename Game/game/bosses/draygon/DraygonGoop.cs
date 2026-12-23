@@ -14,19 +14,14 @@ namespace Game.Enemies;
 /// with. A power bomb's blast clears every one it reaches and frees her of them all. Its settings say what a shot
 /// does to it in flight and what it may leave.
 /// </summary>
-public partial class DraygonGoop : Projectile
+public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
 {
-    private DraygonGoopValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public DraygonGoopValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private bool _stuck;
+
+    /// <summary>Which it is of those stuck to her, counted from one as it stuck, by which it sits lower down her.</summary>
     private int _place;
+
+    /// <summary>How many more updates it stays stuck.</summary>
     private int _left;
 
     /// <inheritdoc/>
@@ -36,9 +31,6 @@ public partial class DraygonGoop : Projectile
     public override HitResult TakeHit(Hit hit, Collider part) =>
         // Shots pass through one that is stuck to her.
         _stuck ? HitResult.Ignored : base.TakeHit(hit, part);
-
-    /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => LoadValues(room.Content);
 
     /// <summary>
     /// It moves itself, each update before it looks about it: the cartridge's gob flies and is then tried against
@@ -62,6 +54,7 @@ public partial class DraygonGoop : Projectile
     }
 
     /// <summary>Its own turn: following her while stuck, or flying on and sticking where it comes near her.</summary>
+    /// <param name="room">The room it is in, whose player it sticks to.</param>
     private void PlayTurn(Room room)
     {
         Player samus = room.Player;
@@ -99,12 +92,5 @@ public partial class DraygonGoop : Projectile
 
         if (Position.X.Whole < 0 || Position.X.Whole >= Values.ChamberSize || Position.Y.Whole < 0 || Position.Y.Whole >= Values.ChamberSize)
             Leave(room);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        DraygonGoopValues values = content.Data<DraygonGoopValues>(DataFile);
-        _values = values;
     }
 }

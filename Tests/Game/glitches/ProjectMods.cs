@@ -16,6 +16,9 @@ public static class ProjectMods
     private static readonly string[] Repositories = [ModRepository.Folder, Path.Combine("Tests", "TestFixtures", "example-mod")];
 
     /// <summary>Installs the project's mods <paramref name="wanted"/> into <paramref name="folder"/>, the first laid over the rest.</summary>
+    /// <param name="folder">The folder the mods are kept in, as a player's are.</param>
+    /// <param name="wanted">Each mod with the options switched on of it.</param>
+    /// <returns>The mods installed, to play with.</returns>
     /// <exception cref="InvalidDataException">Not one of the lists holds a mod of one of the ids, or more than one does.</exception>
     /// <exception cref="KeyNotFoundException">A mod has no option named.</exception>
     public static InstalledMods InstallInto(string folder, IReadOnlyList<ProjectMod> wanted)
@@ -36,7 +39,7 @@ public static class ProjectMods
                 throw new InvalidDataException($"{holding.Length} of the checks' mod repositories hold a mod \"{id}\", not one.");
             (string top, Rebirth.Values.ModRepositoryData manifest) = holding[0];
             Rebirth.Values.RepositoryModData mod = manifest.Mods[id];
-            Rebirth.Values.ModManifestData described = ModRepository.Described(id, mod, GitHub.Project);
+            Rebirth.Values.ModManifestData described = ModRepository.Described(id, mod, ProjectDefinition.Loaded.Repository);
             string files = Path.Combine(top, id, ModRepository.Released);
             mods.Install(staging => ModRepository.Fill(staging, described, Directory.EnumerateFiles(files, "*", SearchOption.AllDirectories)
                 .Select(file => (Path.GetRelativePath(files, file).Replace('\\', '/'), File.ReadAllBytes(file)))));

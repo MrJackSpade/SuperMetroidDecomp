@@ -54,6 +54,7 @@ internal sealed partial class SpcAudioClipRenderer
     /// <summary>
     /// Makes room at once for a render that runs to native sample <paramref name="end"/> (<see cref="RateVoiceRender.Reserve"/>).
     /// </summary>
+    /// <param name="end">The native stereo frame after the last wanted. At the DSP's own rate nothing is kept, and nothing is done.</param>
     internal void Reserve(long end) => atRate?.Reserve(end);
 
     /// <summary>
@@ -61,6 +62,9 @@ internal sealed partial class SpcAudioClipRenderer
     /// <paramref name="native"/>, the DSP's own output of the span, at the native rate, or the render at the rate,
     /// which keeps its own frames and reads nothing of <paramref name="native"/>.
     /// </summary>
+    /// <param name="native">The span's interleaved stereo samples as the DSP put them out, given back as they are at its own rate.</param>
+    /// <param name="start">The first native stereo frame of the span, counted from the renderer's frame 0.</param>
+    /// <param name="end">The native stereo frame after its last.</param>
     /// <exception cref="ArgumentException">At the native rate, <paramref name="native"/> is not the span's length.</exception>
     internal short[] Cut(short[] native, long start, long end)
     {
@@ -75,9 +79,11 @@ internal sealed partial class SpcAudioClipRenderer
     /// Sends the driver's tick, phrase and key events to <paramref name="observer"/>, which is built over this renderer
     /// and is attached before the first frame.
     /// </summary>
+    /// <param name="observer">The one observer; it takes the place of any before it.</param>
     internal void Observe(ISpcDriverObserver observer) => backend.Player.Music.observer = Ensure.NotNull(observer);
 
     /// <summary>Keeps in <paramref name="footprint"/> what the render reads once the first frame's loads are done.</summary>
+    /// <param name="footprint">An empty footprint, given before the first frame.</param>
     internal void KeepFootprint(RenderFootprint footprint) => backend.KeepFootprint(footprint);
 
     /// <summary>Frames advanced so far; the next frame's first native sample is <c>Frame * 534</c>.</summary>
@@ -90,18 +96,22 @@ internal sealed partial class SpcAudioClipRenderer
     /// Queues an upload of <paramref name="bank"/> for the next frame: the change to the music data set it holds, or to
     /// only the shared sounds for the resident driver's upload.
     /// </summary>
+    /// <param name="bank">The upload to load; the banks queued for one frame are loaded in the order they were queued.</param>
     internal void LoadBank(AudioBank bank) =>
         pending.Add(AudioAssetCatalogDefinitions.Get(bank).DataSet is MusicDataSet set
             ? new AudioRequest.ChangeMusicDataSet(set)
             : new AudioRequest.InstallSharedSounds());
 
     /// <summary>Queues playing track <paramref name="track"/> of the loaded data set for the next frame.</summary>
+    /// <param name="track">The song, one the loaded data set or the shared songs hold.</param>
     internal void PlayTrack(MusicTrack track) => pending.Add(new AudioRequest.PlayMusicTrack(track));
 
     /// <summary>Queues a request for <paramref name="sound"/> for the next frame; the library keeps it until changed.</summary>
+    /// <param name="sound">The sound effect or stop, which names the library it is sent to.</param>
     internal void RequestSound(SoundEffectId sound) => pending.Add(new AudioRequest.RequestSound(sound));
 
     /// <summary>Advances one frame and writes its native interleaved stereo PCM to <paramref name="native"/>.</summary>
+    /// <param name="native">Takes the frame's 534 stereo frames, left before right.</param>
     /// <exception cref="ArgumentException"><paramref name="native"/> is shorter than <see cref="NativeSamplesPerFrame"/>.</exception>
     internal void RenderFrame(Span<short> native) => backend.RenderNative(NextFrame(), native);
 

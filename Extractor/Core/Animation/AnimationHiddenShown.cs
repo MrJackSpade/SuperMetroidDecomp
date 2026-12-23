@@ -1,7 +1,7 @@
 namespace SuperMetroid.Core.Animation;
 
 /// <summary>
-/// The play reached a beat of <paramref name="Segment"/> that shows nothing for <paramref name="Duration"/> updates (#2558):
+/// The play reached a beat of a segment that shows nothing for <paramref name="Duration"/> updates (#2558):
 /// an outcome only a family whose animations hide comes to (#2553).
 /// </summary>
 /// <typeparam name="TSegment">The segment identity.</typeparam>

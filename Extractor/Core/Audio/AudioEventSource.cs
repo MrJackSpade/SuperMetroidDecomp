@@ -23,6 +23,7 @@ internal sealed partial class AudioEventSource
     /// Applies <paramref name="requests"/> in order, runs the clock for one update and publishes the next update's
     /// acknowledgements.
     /// </summary>
+    /// <param name="requests">What the update asked of the music and the sounds, in the order it was asked.</param>
     /// <returns>The update's ordered semantic events (see <see cref="AudioFrameEvents"/>).</returns>
     internal AudioEvent[] Advance(IReadOnlyList<AudioRequest> requests)
     {
@@ -72,6 +73,9 @@ internal sealed partial class AudioEventSource
     private readonly partial record struct RequestApplying(SoundAcceptanceClock<SoundEffectLibrary, SoundEffectId> Clock, List<AudioEvent> Events);
 
     /// <summary>A library starts a sound only for a changed request, other than none, taken at the previous check.</summary>
+    /// <param name="events">The update's events so far, which the start is added to.</param>
+    /// <param name="step">The clock step that checked, whose place in the update's samples the sound starts at.</param>
+    /// <param name="check">What the step found of one library's request.</param>
     private static void AddStart(List<AudioEvent> events, SoundClockStep<SoundEffectLibrary, SoundEffectId> step, SoundRequestCheck<SoundEffectId> check)
     {
         if (check.Changed && check.Request?.Sound is SoundEffectId sound)

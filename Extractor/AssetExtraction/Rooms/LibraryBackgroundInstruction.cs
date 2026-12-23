@@ -26,12 +26,16 @@ public abstract partial record LibraryBackgroundInstruction
         : LibraryBackgroundInstruction;
 
     /// <summary>A copy every room loading the program makes.</summary>
-    /// <inheritdoc cref="Copy" path="/param"/>
+    /// <param name="Source">What the copy reads.</param>
+    /// <param name="Destination">Where it puts it.</param>
+    /// <param name="ByteCount">The payload length in bytes, never zero as it is replayed.</param>
     public sealed partial record Transfer(LibraryBackgroundSource Source, LibraryBackgroundDestination Destination, int ByteCount)
         : Copy(Source, Destination, ByteCount);
 
     /// <summary>A copy of Kraid's list, the only one that may move the HUD's characters.</summary>
-    /// <inheritdoc cref="Copy" path="/param"/>
+    /// <param name="Source">What the copy reads; the HUD's characters are read by this kind alone.</param>
+    /// <param name="Destination">Where it puts it.</param>
+    /// <param name="ByteCount">The payload length in bytes, never zero as it is replayed.</param>
     public sealed partial record TransferForKraid(LibraryBackgroundSource Source, LibraryBackgroundDestination Destination, int ByteCount)
         : Copy(Source, Destination, ByteCount);
 

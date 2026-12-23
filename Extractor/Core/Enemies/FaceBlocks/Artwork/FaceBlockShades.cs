@@ -26,6 +26,7 @@ internal static partial class FaceBlockShades
     /// The shade of glow level <paramref name="level"/> (#2477), named by the level, as the Work Robots' glow shades are named
     /// by place (#2451).
     /// </summary>
+    /// <param name="level">How bright the eyes are; the cycle shows some levels twice, and both times in this one shade.</param>
     /// <exception cref="ArgumentOutOfRangeException">The level has no written name.</exception>
     internal static PictureShade Glow(FaceBlockGlowLevel level) => new(GlowKeys[level], 0);
 }

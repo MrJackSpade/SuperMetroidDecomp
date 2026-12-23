@@ -27,7 +27,11 @@ internal sealed partial class SheetPictureColouring
     /// <summary>Each shade the sheet is pre-coloured in, by its key, over the covered groups.</summary>
     private readonly SortedDictionary<string, SheetPictureShade> shades;
 
-    /// <summary>Keeps a colouring and derives its key.</summary>
+    /// <summary>Keeps a colouring of the parts it is given.</summary>
+    /// <param name="paletteBits">The palette bits the sheet's draws OR into each ink's own row.</param>
+    /// <param name="groups">The colour groups covered.</param>
+    /// <param name="colours">Each of the 128 inks' standard colour, black where its group is not covered; kept, not copied.</param>
+    /// <param name="shades">By shade key, what each shade shows of the covered groups' inks; kept, not copied.</param>
     private SheetPictureColouring(int paletteBits, ImageColourGroups groups, RgbColor[] colours, SortedDictionary<string, SheetPictureShade> shades)
     {
         PaletteBits = paletteBits;
@@ -46,6 +50,8 @@ internal sealed partial class SheetPictureColouring
     internal ImageColourGroups Groups { get; }
 
     /// <summary>The colouring sheet manifest <paramref name="document"/> gives the colour groups <paramref name="groups"/>.</summary>
+    /// <param name="document">The composed sprite sheet's manifest, with all 128 colours and every shade.</param>
+    /// <param name="groups">The groups to cover: those the pictures to be taken from the sheet show.</param>
     /// <exception cref="InvalidDataException">The sheet is not a sprite sheet, or its colours or a shade are malformed.</exception>
     internal static SheetPictureColouring Of(SpriteSheetDocument document, ImageColourGroups groups)
     {
@@ -83,6 +89,8 @@ internal sealed partial class SheetPictureColouring
     /// both name shows of a group both cover, or a shade only one names recolours a group the other covers. A shade only one
     /// names and that recolours nothing the other covers is kept as it is: a picture of the other was never drawn in it.
     /// </summary>
+    /// <param name="other">The colouring of pictures that would be held on one sheet with this one's.</param>
+    /// <returns>A new colouring of both's groups; null where they disagree.</returns>
     internal SheetPictureColouring? MergedWith(SheetPictureColouring other)
     {
         Ensure.NotNull(other);
@@ -117,7 +125,7 @@ internal sealed partial class SheetPictureColouring
         return new SheetPictureColouring(PaletteBits, Groups.Union(other.Groups), merged, mergedShades);
     }
 
-    /// <summary>The 128 standard colours a sheet of this colouring installs, as packed colour words.</summary>
+    /// <summary>The 128 standard colours a sheet of this colouring installs, in a copy.</summary>
     internal RgbColor[] Colours() => [.. colours];
 
     /// <summary>The shades a sheet of this colouring installs, by key, or none when it names no shade.</summary>
@@ -133,6 +141,9 @@ internal sealed partial class SheetPictureColouring
     /// Whether every ink <paramref name="shade"/> recolours in a group <paramref name="groups"/> covers is recoloured alike
     /// by <paramref name="other"/>.
     /// </summary>
+    /// <param name="shade">The shade whose recoloured inks are gone through.</param>
+    /// <param name="other">The other colouring's shade of the same key. What it alone recolours is not looked at.</param>
+    /// <param name="groups">The groups the other colouring covers; an ink of any other group is passed over.</param>
     private static bool SameOverBoth(SheetPictureShade shade, SheetPictureShade other, ImageColourGroups groups) =>
         shade.Colours.Where(entry => Covers(groups, entry.Key))
             .All(entry => other.Colours.TryGetValue(entry.Key, out RgbColor colour) && colour == entry.Value);
@@ -141,11 +152,16 @@ internal sealed partial class SheetPictureColouring
     /// Whether a shade of <paramref name="named"/> that <paramref name="others"/> does not name recolours an ink of a group
     /// <paramref name="groups"/> covers.
     /// </summary>
+    /// <param name="named">One colouring's shades, by key.</param>
+    /// <param name="others">The other colouring's shades, by key.</param>
+    /// <param name="groups">The groups the other colouring covers.</param>
     private static bool RecoloursUnnamed(SortedDictionary<string, SheetPictureShade> named, SortedDictionary<string, SheetPictureShade> others,
         ImageColourGroups groups) =>
         named.Any(shade => !others.ContainsKey(shade.Key) && shade.Value.Colours.Keys.Any(ink => Covers(groups, ink)));
 
     /// <summary>Whether <paramref name="groups"/> covers <paramref name="ink"/>'s colour group.</summary>
+    /// <param name="groups">The groups covered.</param>
+    /// <param name="ink">The ink, 0 through 127: its group's place times sixteen plus its colour.</param>
     private static bool Covers(ImageColourGroups groups, int ink) => groups.Contains(ImageColourGroup.Numbered(ink / GroupColours));
 
     /// <summary>
@@ -154,6 +170,8 @@ internal sealed partial class SheetPictureColouring
     /// blends, and the colour it shows each one it recolours in, named by its place in <paramref name="shown"/>. The inks'
     /// own indices and the palette bits are left out: they say where a colour came from, not what it is.
     /// </summary>
+    /// <param name="writer">What the look is spelled into, to be hashed into its key.</param>
+    /// <param name="shown">The inks, each once.</param>
     /// <exception cref="InvalidOperationException">An ink lies in a group the colouring does not cover.</exception>
     internal void WriteShown(BinaryWriter writer, IReadOnlyList<int> shown)
     {
@@ -188,6 +206,9 @@ internal sealed partial class SheetPictureColouring
     /// picture's inks, recolouring each of its shown inks as it recolours the other picture's ink of the same place, so every
     /// shade either picture can be drawn in stays extracted beside it.
     /// </summary>
+    /// <param name="other">The colouring of the picture that looks the same.</param>
+    /// <param name="otherShown">That picture's shown inks, in the order it first shows them.</param>
+    /// <param name="shown">This picture's shown inks, in the order it first shows them.</param>
     /// <exception cref="InvalidOperationException">
     /// The pictures' shown inks do not correspond place for place, or a shade both name shows them differently, which their
     /// one look rules out.
@@ -223,6 +244,8 @@ internal sealed partial class SheetPictureColouring
     }
 
     /// <summary>Writes a colour's three channels.</summary>
+    /// <param name="writer">What the look is spelled into.</param>
+    /// <param name="colour">The colour, written red, green, then blue.</param>
     private static void WriteColour(BinaryWriter writer, RgbColor colour)
     {
         writer.Write(colour.Red);

@@ -18,36 +18,35 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/norfair/hi_jump_boots_in_unheated_norfair.json",
-   "lit_through": ["tiles/unheated_norfair/100_h.png", "tiles/unheated_norfair/101_h.png", "tiles/unheated_norfair/102_h.png", "tiles/unheated_norfair/69_h.png", "tiles/unheated_norfair/70_h.png", "tiles/unheated_norfair/71_h.png", "tiles/unheated_norfair/72_h.png", "tiles/unheated_norfair/73_h.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToHiJumpEnergyTank": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/hi_jump_energy_tank.room",
-   "leads_to_exit": "ToHiJumpBoots",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToHiJumpEnergyTank"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo_mirrored.json",
+   "at": [64, 160]
   },
   "HiJumpBoots": {
    "definition": "items/hi_jump_boots.json",
    "at": [56, 168],
+   "in_ball": true,
    "remembered_as": "hi_jump_boots_chozo_hi_jump_boots"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [48, 160],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "hi_jump_boots_chozo_hi_jump_boots"
-     }
-    ]
+  "DoorToHiJumpEnergyTank": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToHiJumpEnergyTank",
+   "leads_to_room": "rooms/norfair/hi_jump_energy_tank.room",
+   "leads_to_exit": "ToHiJumpBoots",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
    }
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToHiJumpEnergyTank"
   },
   "Liquid": {
    "kind": "liquid",

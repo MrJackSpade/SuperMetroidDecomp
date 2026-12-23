@@ -1,10 +1,10 @@
 namespace Engine.World.Objects;
 
-/// <summary>How a game eases the saves its stations make, apart from the cartridge's way.</summary>
+/// <summary>How a game has its stations' saves made, apart from the plain way.</summary>
 [Flags]
 public enum SaveEase
 {
-    /// <summary>As the cartridge saves.</summary>
+    /// <summary>Plainly: the station works for its usual span, asks first where it has a question, and tells that it is done in a message.</summary>
     None = 0,
 
     /// <summary>
@@ -25,8 +25,8 @@ public enum SaveEase
     NoPause = 4,
 
     /// <summary>
-    /// A no to the station's question holds only while the player stays in it: one who steps out and back in is asked
-    /// again. The cartridge's station asks nothing more until its room is entered again.
+    /// A no to the station's question holds until its room is entered again. Without it the no holds only while the
+    /// player stays in the station: one who steps out and back in is asked again.
     /// </summary>
-    AsksAgain = 8,
+    NoHoldsForVisit = 8,
 }

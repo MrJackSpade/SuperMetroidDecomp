@@ -26,11 +26,12 @@ namespace Game.Enemies;
 /// reaches are in blocks, across and down, counted between Samus's block and its own. Smoke is left at "smoke" plus,
 /// across and down, so many binary digits of the number last drawn, starting so many digits up.
 /// Its timelines are "closed", "opening", "watching", whose cue "shoot" spits, "blinking", "flinching", whose cues
-/// "smoke" and "sweat" leave those, and "destroyed"; each ends with the cue "done". The cues "open" and "shut" say
-/// whether its lid is up, which is when a shot can land on it. "part_still", "part_pulse_left" and
-/// "part_pulse_right" are for its visuals "Middle" and "Bottom", the rest of the growth around its door, in whose
-/// pictures' paths "{part}" is "middle" or "bottom". In every picture's path "{side}" is "left" or "right", the way
-/// it faces: the way its door opens from. Its shots are "spit" and "sweat".
+/// "smoke" and "sweat" leave those, and "destroyed_left" and "destroyed_right"; each ends with the cue "done". The cues
+/// "open" and "shut" say whether its lid is up, which is when a shot can land on it. "part_still", "part_pulse_left"
+/// and "part_pulse_right" are for its visual "Growth", the rest of the growth around its door. A timeline named for a
+/// side is played by an eye that faces that way: the way its door opens from. Its pictures are drawn as it faces left,
+/// and are shown mirrored for one that faces right: both its visuals stand on the middle of its door, which they are
+/// mirrored about. Its shots are "spit" and "sweat".
 /// </remarks>
 public partial class EyeDoorEye : Enemy
 {
@@ -44,34 +45,62 @@ public partial class EyeDoorEye : Enemy
     [Export]
     public string DestroyedFact { get; set; } = "";
 
+    /// <summary>What it is doing, each played as a timeline of its own whose end decides what comes next.</summary>
     private enum Doing
     {
+        /// <summary>It is shut, and looks for Samus each time its timeline has played out.</summary>
         Closed,
+
+        /// <summary>Samus has come near, and it opens.</summary>
         Opening,
+
+        /// <summary>It is open and watches Samus, spitting at her.</summary>
         Watching,
+
+        /// <summary>Its lid is down, because Samus is right in front of it.</summary>
         Blinking,
+
+        /// <summary>A missile has hurt it without destroying it, and it smokes and sweats.</summary>
         Flinching,
+
+        /// <summary>It has taken its last hit; its end is drawn over its door, and then it is gone.</summary>
         Destroyed,
     }
 
     /// <summary>Whether it has been destroyed.</summary>
     public bool IsDestroyed => IsDead || _doing == Doing.Destroyed;
 
+    /// <summary>What it is doing, whose timeline is the one playing.</summary>
     private Doing _doing;
 
     /// <summary>The shot that has reached it and that it has yet to take, in its own turn; a later one takes the place of an earlier.</summary>
     private Hit? _strike;
-    private bool _takesShots;
-    private bool _lidUp;
-    private int _hits;
-    private TimelinePlayer? _parts;
-    private Vector2I _wakeReach, _inFrontReach, _pulseReach;
-    private PixelOffset _spitFromLeft, _spitFromRight, _sweatFrom, _smokeAt, _puffAt;
-    private PixelVelocity _sweatLeft, _sweatRight;
-    private (int From, int Digits) _smokeAcross, _smokeDown;
 
-    /// <summary>The way it faces, as its pictures' paths name it.</summary>
-    private string Side => Facing == Facing.Left ? "left" : "right";
+    /// <summary>Whether shots can count against it at all: from when it first wakes to Samus until it is destroyed.</summary>
+    private bool _takesShots;
+
+    /// <summary>Whether its lid is up, as its timelines' cues "open" and "shut" last said; a shot counts only while it is.</summary>
+    private bool _lidUp;
+
+    /// <summary>How many hits it has taken, a super missile counting as all it needs.</summary>
+    private int _hits;
+
+    /// <summary>The growth around its door, a part of it that moves by itself: the name of its visual.</summary>
+    private const string Growth = "Growth";
+
+    /// <summary>
+    /// How near Samus must be, in blocks across and down, for it to wake and go on watching, for it to keep its lid
+    /// down, and for the growth around its door to pulse.
+    /// </summary>
+    private Vector2I _wakeReach, _inFrontReach, _pulseReach;
+    private PixelOffset _spitFromLeft, _spitFromRight, _sweatFrom, _puffAt;
+
+    /// <summary>The speed its sweat is thrown with, as it faces left and as it faces right.</summary>
+    private PixelVelocity _sweatLeft, _sweatRight;
+    private Scatter _smoke;
+
+    /// <summary>The way it faces, as its timelines that differ by it name it.</summary>
+    private string Side => Facing.Word();
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -80,7 +109,6 @@ public partial class EyeDoorEye : Enemy
         static Vector2I Blocks(Point at) => new(at.X, at.Y);
         static PixelOffset Offset(Point at) => PixelOffset.FromWhole(at.X, at.Y);
         static PixelVelocity Speed(FinePoint at) => new(at.X, at.Y);
-        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
         _wakeReach = Blocks(Values.WakeReach);
         _inFrontReach = Blocks(Values.InFrontReach);
         _pulseReach = Blocks(Values.PulseReach);
@@ -89,10 +117,7 @@ public partial class EyeDoorEye : Enemy
         _sweatFrom = Offset(Values.SweatFrom);
         _sweatLeft = Speed(Values.SweatLaunch.Left);
         _sweatRight = Speed(Values.SweatLaunch.Right);
-        ScatterData smoke = Values.Smoke;
-        _smokeAt = PixelOffset.FromWhole(smoke.X, smoke.Y);
-        _smokeAcross = Field(smoke.Across);
-        _smokeDown = Field(smoke.Down);
+        _smoke = Scatter.From(Values.Smoke);
         _puffAt = Offset(Values.PuffAt);
     }
 
@@ -110,6 +135,8 @@ public partial class EyeDoorEye : Enemy
     /// only the last is kept. What the shot makes of the meeting is settled here: a missile has struck, anything else
     /// has stopped on it.
     /// </summary>
+    /// <param name="hit">The shot's hit, whose kinds tell a missile and a super missile from the rest.</param>
+    /// <param name="part">The collider it met; the eye answers alike on any.</param>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         // Destroyed, it is no longer there to be shot: its door's blocks are a blue cap's from that moment, and a
@@ -161,11 +188,8 @@ public partial class EyeDoorEye : Enemy
         LeaveSmoke();
         // Its flashes, to the doorway cleared and to a shut blue cap, are drawn over its cap, blue from now on: a cap
         // opened meanwhile shows only once they are done, as on the cartridge.
-        Begin(Doing.Destroyed, "destroyed");
+        Begin(Doing.Destroyed, $"destroyed_{Side}");
     }
-
-    /// <inheritdoc/>
-    protected override string PictureOf(TimelineStep step) => step.Picture.Replace("{side}", Side, StringComparison.Ordinal);
 
     /// <inheritdoc/>
     protected override void Touch(Collider part)
@@ -178,9 +202,11 @@ public partial class EyeDoorEye : Enemy
     protected override void OnEnterRoom()
     {
         (_takesShots, _lidUp, _hits, _strike) = (false, false, 0, null);
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
+            visual.Mirror(Facing == Facing.Right);
         Begin(Doing.Closed, "closed");
         // The growth looks for Samus on its first update.
-        _parts = null;
+        StopPart(Growth);
     }
 
     /// <inheritdoc/>
@@ -220,7 +246,7 @@ public partial class EyeDoorEye : Enemy
         // counts this turn as its first, as the cartridge shows it on the update the shot is taken; what it was doing
         // counts on no further.
         TakeStrike();
-        StepParts();
+        StepGrowth();
     }
 
     /// <summary>Decides what it does next, each time what it was doing has played out.</summary>
@@ -275,6 +301,9 @@ public partial class EyeDoorEye : Enemy
             Begin(Doing.Watching, "watching");
     }
 
+    /// <summary>Starts it on something, with the timeline of that from its start even where that is the one playing.</summary>
+    /// <param name="doing">What it does from now on.</param>
+    /// <param name="timeline">The timeline that plays it, whose cue "done" ends it.</param>
     private void Begin(Doing doing, string timeline)
     {
         _doing = doing;
@@ -288,7 +317,7 @@ public partial class EyeDoorEye : Enemy
     private void LeaveSmoke()
     {
         RandomDraw roll = Random.Last;
-        if (Leave(Values.SmokeEffect, Position + _smokeAt + PixelOffset.FromWhole(roll.Part(_smokeAcross.From, _smokeAcross.Digits), roll.Part(_smokeDown.From, _smokeDown.Digits))))
+        if (Leave(Values.SmokeEffect, Position + _smoke.Place(roll)))
             Random.Draw();
     }
 
@@ -304,10 +333,13 @@ public partial class EyeDoorEye : Enemy
     /// The smoke holds one of the room's places for what its enemies launch, as the cartridge's is one of its enemies'
     /// shots, and with none free it is not made. Returns whether it was.
     /// </summary>
+    /// <param name="effect">The data file of the timeline the smoke plays; empty for none, which is not made.</param>
+    /// <param name="at">Where in the room it is left.</param>
     private bool Leave(string effect, PixelPosition at) =>
         effect.Length > 0 && Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: Standing.Hindmost));
 
     /// <summary>Whether Samus is within so many blocks of it, across and down.</summary>
+    /// <param name="blocks">The most blocks there may be between her block and its own, across (X) and down (Y), either way.</param>
     private bool IsSamusWithin(Vector2I blocks)
     {
         PixelPosition samus = Room.Player.Position;
@@ -319,20 +351,11 @@ public partial class EyeDoorEye : Enemy
     /// The growth around its door pulses while Samus is anywhere near, a beat at a time. It goes the moment the eye
     /// is destroyed. Each beat, and its first, is chosen on the update after the last ended, and shows from then.
     /// </summary>
-    private void StepParts()
+    private void StepGrowth()
     {
-        if (_parts is null || _parts.IsOver)
-            _parts = new TimelinePlayer(Timelines.Get(IsSamusWithin(_pulseReach) ? $"part_pulse_{Side}" : "part_still"));
-        _parts.Step();
-
-        foreach (string name in new[] { "Middle", "Bottom" })
-        {
-            if (GetNodeOrNull<ActorVisual>(name) is not { } visual)
-                continue;
-            visual.SetShown(_doing != Doing.Destroyed);
-            visual.Show(_parts.Shown.Picture
-                .Replace("{part}", name.ToLowerInvariant(), StringComparison.Ordinal)
-                .Replace("{side}", Side, StringComparison.Ordinal));
-        }
+        if (PartIsOver(Growth))
+            PlayPart(Growth, IsSamusWithin(_pulseReach) ? $"part_pulse_{Side}" : "part_still", restart: true);
+        GetNode<ActorVisual>(Growth).SetShown(_doing != Doing.Destroyed);
+        StepPart(Growth);
     }
 }

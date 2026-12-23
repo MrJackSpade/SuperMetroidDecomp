@@ -16,6 +16,12 @@ internal static partial class RoomEnemyGraphicsSetDefinitions
     /// </summary>
     internal static RoomEnemyGraphicsSetDefinition SessionStart { get; } = new("SessionStart");
 
+    /// <summary>
+    /// The set of the enemies the cartridge holds and loads in no room, which a mod may place (#5472). No room state names it:
+    /// it is the extractor's own, for their pictures to be composed as those of an enemy a set loads are.
+    /// </summary>
+    internal static RoomEnemyGraphicsSetDefinition UnplacedEnemies { get; } = new("UnplacedEnemies");
+
     /// <summary>The enemy graphics set shared by the Draygon room once the area's boss is dead and the Mother Brain room once the main area boss is dead.</summary>
     internal static RoomEnemyGraphicsSetDefinition Draygon1MotherBrain2 { get; } = new("Draygon1MotherBrain2");
     /// <summary>The enemy graphics set of the East Ocean room.</summary>

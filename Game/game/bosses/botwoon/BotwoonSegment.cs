@@ -14,6 +14,8 @@ public partial class BotwoonSegment : DudShot
     private bool _outOfWall;
 
     /// <summary>Puts it at <paramref name="at"/>, in his wall or out of it.</summary>
+    /// <param name="at">Where it is in the room, by its middle.</param>
+    /// <param name="outOfWall">Whether it is out of his wall, and so meets Samus and her shots.</param>
     public void Place(PixelPosition at, bool outOfWall) => (Position, _outOfWall) = (at, outOfWall);
 
     /// <inheritdoc/>

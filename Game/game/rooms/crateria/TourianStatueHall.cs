@@ -18,17 +18,18 @@ namespace Game.Rooms.Crateria;
 /// with the room's sequences.
 /// </summary>
 /// <remarks>
-/// The statue it is given is what sinks, with the backdrop it is given, which is the picture the statue is part
-/// of. Under the statue are a visual for each guardian, named "Kraid", "Phantoon", "Draygon" and "Ridley", one over
+/// The statue it is given is what sinks. It lies in the layer behind the room, as the cartridge has it: the backdrop it
+/// is given, which shows no picture of its own, says how that layer follows the view and is thrown as the room shakes.
+/// Under the statue are a visual for each guardian, named "Kraid", "Phantoon", "Draygon" and "Ridley", one over
 /// each for it turned grey, named with "Grey" after, and one named "Base". Its data names, under "statues", each
-/// guardian's pictures ("bright", "dim", "dark", "released", "grey"), where they lie from the statue ("offset",
-/// "grey_offset"), the steps it greys by as it is let go ("greying_updates": how many updates each is held, the
-/// first showing none of its grey, the last all of it, and each between as much more as the one before), whether the guardian stands in the room or is part of the backdrop ("in_room": the backdrop
-/// stays with the view as it moves up and down, and what is part of it stays with it and lies behind the room's
-/// tiles), and its effects, each cut in the colours of the light of its eyes: "eye_glow",
-/// "particle", "tail", "splash" and "soul" by the data files of their timelines (those of the particle and the
-/// soul loop). It names "base" (a "picture" and its "offset"); the "dust" the sinking statue raises, by the data
-/// file of its timeline, with "dust_puffs", "dust_rounds", "dust_updates" and the "dust_scatter" it is thrown by;
+/// guardian's pictures ("bright", "dim", "dark", "released", "grey"), each the whole of its figure, where they lie from
+/// the statue ("offset", "grey_offset"), the steps it greys by as it is let go ("greying_updates": how many updates each
+/// is held, the first showing none of its grey, the last all of it, and each between as much more as the one before),
+/// whether the guardian stands in front of the room's tiles or lies behind them ("in_room"), and its effects by the data
+/// files of their timelines: "eye_glow", "particle", "tail" and "splash", each cut in the colours of the light of its eyes,
+/// and "soul", which is the same for all four (those of the particle and the soul loop). It names "base" (a "picture" and
+/// its "offset"); the "dust" the sinking statue raises, by the data file of its timeline, with "dust_puffs", "dust_rounds",
+/// "dust_updates" and the "dust_scatter" it is thrown by;
 /// "floor_crumble", the change to the terrain that opens the way down; and "quake_sound" and "release_sound".
 /// Once the hall
 /// has settled as the room is entered, the sequence is gone from the room, which is what the hall's door waits for.
@@ -51,7 +52,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     [Export]
     public NodePath LowerView { get; set; } = new();
 
-    /// <summary>The backdrop the statue is part of, which sinks with it.</summary>
+    /// <summary>The backdrop whose layer the statue lies in: it scrolls and is thrown by a shake as that backdrop is.</summary>
     [Export]
     public NodePath Backdrop { get; set; } = new();
 
@@ -59,44 +60,91 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     [Export]
     public string ClearPatch { get; set; } = "";
 
+    /// <summary>What a guardian's eyes are doing.</summary>
     private enum Stage
     {
+        /// <summary>The room has just been set up: its eyes are bright until its own first wait is over.</summary>
         Entering,
+
+        /// <summary>Its eyes glow and dim, round and round, until its boss is found beaten at the end of a round.</summary>
         Glowing,
+
+        /// <summary>It is being let go: its eyes go out, its light bursts, its spirit rises and it greys.</summary>
         Releasing,
+
+        /// <summary>It is grey for good.</summary>
         Done,
     }
 
+    /// <summary>How the letting go of the guardians stands, of whom one at a time is let go.</summary>
     private enum Releases
     {
+        /// <summary>None is being let go, and some are still to be.</summary>
         None,
+
+        /// <summary>One is being let go, and the others wait for it.</summary>
         One,
+
+        /// <summary>All four are recorded as grey, and one has yet to finish being let go.</summary>
         AllButTheOneUnderWay,
+
+        /// <summary>All four have been let go, and none is part-way through it.</summary>
         All,
     }
 
+    /// <summary>How far the statue's sinking has got.</summary>
     private enum Descent
     {
+        /// <summary>It stands until all four guardians are grey.</summary>
         AwaitingReleases,
+
+        /// <summary>All four are grey: the room shakes for a while before it moves.</summary>
         Holding,
+
+        /// <summary>It sinks, shaking the room and raising dust.</summary>
         Lowering,
 
         /// <summary>Sunk, and the way down unlocked: its screens open on the next update.</summary>
         Unlocked,
+
+        /// <summary>The way down is open, now or since the room was entered, and there is nothing more to play.</summary>
         Open,
     }
 
     /// <summary>One guardian of the statue.</summary>
+    /// <param name="name">What it is called: its visual's name, and in small letters its place in the data's "statues".</param>
+    /// <param name="boss">The boss who must be beaten for it to be let go.</param>
+    /// <param name="greyFact">What the game's progress records once it has turned grey.</param>
+    /// <param name="eyeX">How far right of the statue's own place its eyes are, in pixels.</param>
+    /// <param name="eyeY">How far below the statue's own place its eyes are, in pixels.</param>
+    /// <param name="firstUpdates">How many updates its eyes stay bright first, so that the four do not glow in step.</param>
     private sealed class Guardian(string name, string boss, string greyFact, int eyeX, int eyeY, int firstUpdates)
     {
+        /// <summary>What it is called, its visual and its entry in the data being found by it.</summary>
         public string Name => name;
+
+        /// <summary>The boss who must be beaten for it to be let go.</summary>
         public string Boss => boss;
+
+        /// <summary>What the game's progress records once it is grey, by which it is grey when the hall is next entered.</summary>
         public string GreyFact => greyFact;
+
+        /// <summary>Where its eyes are from the statue's own place: its light, its sparks and its spirit come from there.</summary>
         public PixelOffset Eye => PixelOffset.FromWhole(eyeX, eyeY);
+
+        /// <summary>How many updates its eyes stay bright once the room is entered, before their first round of glowing.</summary>
         public int FirstUpdates => firstUpdates;
+
+        /// <summary>What its eyes are doing.</summary>
         public Stage Stage { get; set; }
+
+        /// <summary>Which picture of its glow or of its letting go its eyes are at, from 0; -1 before its first turn.</summary>
         public int Frame { get; set; } = -1;
+
+        /// <summary>How many more updates that picture shows.</summary>
         public int Left { get; set; }
+
+        /// <summary>How many updates it has been turning grey; -1 while it has not begun to.</summary>
         public int GreyingFor { get; set; } = -1;
 
         /// <summary>How many updates each step of its greying is held.</summary>
@@ -117,7 +165,10 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
     /// <summary>How long the statue waits once all four are grey, how far it sinks, and how far each update.</summary>
     private const int DescentDelay = 301, DescentDistance = 240;
+
+    /// <summary>How far the statue sinks each update: a quarter of a pixel.</summary>
     private static readonly Pixels DescentStep = Pixels.FromNumber(0.25);
+
 
     /// <summary>How long a shake is kept going each time it is asked for.</summary>
     private const int ShakeUpdates = 32;
@@ -136,6 +187,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private static readonly (Func<StatueData, string> Picture, int Updates)[] Release =
         [(statue => statue.Dim, 16), (statue => statue.Dark, 16), (statue => statue.Released, 192), (statue => statue.Released, 128)];
 
+    /// <summary>The four guardians, in the order they take their turns on each update.</summary>
     private readonly Guardian[] _guardians =
     [
         new("Kraid", Bosses.Kraid, StoryEvents.KraidStatueGrey, 104, 114, 4),
@@ -144,12 +196,28 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         new("Ridley", Bosses.Ridley, StoryEvents.RidleyStatueGrey, 122, 81, 10),
     ];
 
+    /// <summary>
+    /// The guardians not yet done with what they began as the room was entered: a first round of glowing, or being let
+    /// go straight after it. The hall does not settle while there is one.
+    /// </summary>
     private readonly HashSet<Guardian> _firstGlow = [];
+
+    /// <summary>The lights gathering at guardians' eyes: where each is, how many updates until it bursts, and whose it is.</summary>
     private readonly List<(PixelPosition At, int Left, Guardian Of)> _glows = [];
+
+    /// <summary>The sparks in flight: each one's speed, how many updates it has flown, and whose light it burst from.</summary>
     private readonly List<(Effect Spark, PixelVelocity Speed, int Age, Guardian Of)> _sparks = [];
+
+    /// <summary>The change to the terrain that opens the floor once the statue has sunk; null before the hall begins.</summary>
     private PatchSequence? _floorCrumble;
+
+    /// <summary>How many more rounds of dust the sinking statue raises.</summary>
     private int _dustRoundsLeft;
+
+    /// <summary>How many updates until the next round of dust.</summary>
     private int _dustWait;
+
+    /// <summary>The tails sparks have left behind them, and how many updates each has been there, by which it drops.</summary>
     private readonly List<(Effect Tail, int Age)> _tails = [];
 
     /// <summary>
@@ -167,11 +235,23 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// place for are here, and only they are raised.
     /// </summary>
     private readonly List<Effect> _dustHolds = [];
+
+    /// <summary>The spirits rising out of the room, each with its speed down, less than nothing as it rises faster and faster.</summary>
     private readonly List<(Effect Soul, Pixels Speed)> _souls = [];
+
+    /// <summary>The hall's pictures and effects, read as it begins; null before.</summary>
     private StatueHallData? _data;
+
+    /// <summary>Where the statue's node stood in the scene as the hall began, from which its sinking and shaking move it.</summary>
     private Vector2 _statueHome;
+
+    /// <summary>How the letting go of the guardians stands.</summary>
     private Releases _releases;
+
+    /// <summary>How far the statue's sinking has got.</summary>
     private Descent _descent;
+
+    /// <summary>How far down the statue has sunk, from nothing to the whole of <see cref="DescentDistance"/>.</summary>
     private Pixels _sunk;
 
     /// <summary>
@@ -180,15 +260,24 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// sinking a step past one pixel short of it, and that is when the floor gives way.
     /// </summary>
     private int SunkBy => -(-_sunk).Whole;
+
+    /// <summary>How many more updates the room shakes before the statue starts to sink.</summary>
     private int _wait;
+
+    /// <summary>Whether the hall has settled, and its sequence is marked as gone from the room, which opens its door.</summary>
     private bool _settled;
-    private readonly Rooms.QuakeRumble _rumble = new();
+
+    /// <summary>The rhythm the quake is heard in from when all four are grey until the statue has sunk.</summary>
+    private readonly QuakeRumble _rumble = Rooms.CartridgeRumble.New();
+
+    /// <summary>Whether the hall has begun: its pictures are up and its data is read.</summary>
     private bool _begun;
 
     /// <summary>The hall begins as its room is set up, as the cartridge's does: what it clears, opens and shows is so before the first update.</summary>
     protected override void OnStarted() => Begin(Room);
 
     /// <summary>The statue's sinking, which reads the random number as the update before left it.</summary>
+    /// <param name="room">The hall, which shakes and whose floor gives way.</param>
     public void StepOpening(Room room)
     {
         if (!_begun)
@@ -211,10 +300,14 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         // it is the base's decoration that sees this, so without it the hall never settles.
         if (!_settled && elapsed >= SettleUpdates && _firstGlow.Count == 0 && _releases == Releases.None && _decorationHolds["Base"] is not null)
             Settle(room);
-        SinkBackdrop();
         return false;
     }
 
+    /// <summary>
+    /// Reads the hall's data and puts everything as it is when the room is entered: the statue's pictures up, no
+    /// guardian yet glowing, and, where the way down was opened before, the statue sunk and the floor gone.
+    /// </summary>
+    /// <param name="room">The hall, whose places for effects the statue's decorations take.</param>
     private void Begin(Room room)
     {
         _begun = true;
@@ -249,7 +342,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
             grey.Show(StatueOf(guardian).Grey);
             grey.Tint(new Color(1, 1, 1, 0));
 
-            // A guardian that is part of the backdrop lies behind the room's tiles with it, so the floor hides it as it sinks.
+            // One that lies behind the room's tiles is hidden by the floor as it sinks.
             if (!pictures.InRoom)
             {
                 foreach (ActorVisual visual in new[] { Visual(guardian.Name), grey })
@@ -269,7 +362,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                 Visual(decoration + "Grey").SetShown(there);
         }
 
-        if (room.Session.Progress.Has(StoryEvents.TourianUnlocked) || Assists.TesterAssists.Of(room.Session).Now(room.Session).TourianOpen)
+        if (room.Session.Progress.Has(StoryEvents.TourianUnlocked) || room.Session.Service<Assists.TesterAssists>().Now(room.Session).TourianOpen)
         {
             // The way down was opened before, or the tester's assists hold it open: the statue is already sunk and
             // the floor already gone.
@@ -288,6 +381,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// The guardians' eyes go on with the room's animated blocks through a door's passage, as the cartridge plays them
     /// among those blocks: once as the blocks are first stepped and on each update of the fade in.
     /// </summary>
+    /// <param name="room">The hall being entered.</param>
     public void StepWithBlocks(Room room)
     {
         if (!_begun)
@@ -296,6 +390,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     }
 
     /// <summary>Plays one update of each guardian's eyes.</summary>
+    /// <param name="room">The hall, whose game's progress says which bosses are beaten.</param>
     private void StepGuardians(Room room)
     {
         foreach (Guardian guardian in _guardians)
@@ -314,6 +409,8 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     }
 
     /// <summary>Takes a guardian on to what its eyes show next.</summary>
+    /// <param name="room">The hall, which its light and spirit are left in and whose game records that it is grey.</param>
+    /// <param name="guardian">The guardian, the picture it shows having had its time.</param>
     private void Advance(Room room, Guardian guardian)
     {
         switch (guardian.Stage)
@@ -399,18 +496,26 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         }
     }
 
+    /// <summary>Begins a round of a guardian's glow from its first picture.</summary>
+    /// <param name="guardian">The guardian, fresh from entering or from the round before.</param>
     private void StartGlowing(Guardian guardian)
     {
         (guardian.Stage, guardian.Frame) = (Stage.Glowing, 0);
         Show(guardian, Glow[0].Picture, Glow[0].Updates);
     }
 
+    /// <summary>Notes that a guardian is done being let go, or was found grey, so that another may be, and the hall may settle.</summary>
+    /// <param name="guardian">The guardian, which no longer keeps the hall from settling.</param>
     private void FinishRelease(Guardian guardian)
     {
         _releases = _releases is Releases.AllButTheOneUnderWay or Releases.All ? Releases.All : Releases.None;
         _firstGlow.Remove(guardian);
     }
 
+    /// <summary>Shows a guardian's eyes in one of their pictures for so many updates.</summary>
+    /// <param name="guardian">The guardian whose visual shows it.</param>
+    /// <param name="picture">Picks the picture out of those its data gives.</param>
+    /// <param name="updates">How many updates pass before it goes on to what is next.</param>
     private void Show(Guardian guardian, Func<StatueData, string> picture, int updates)
     {
         Visual(guardian.Name).Show(picture(StatueOf(guardian)));
@@ -418,6 +523,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     }
 
     /// <summary>Plays one update of the lights, sparks, tails and spirits the guardians have let out.</summary>
+    /// <param name="room">The hall they are in, whose water the sparks splash in.</param>
     private void StepEffects(Room room)
     {
         for (int index = _glows.Count - 1; index >= 0; index--)
@@ -440,8 +546,8 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                     continue;
                 // Across a pixel and up four at the peak, each by the cartridge's sine in 256ths with nothing dropped.
                 int angle = room.Session.Random.Draw().Part(0, 6) - 32;
-                var speed = new PixelVelocity(TwoFiftySixths(CartridgeAngles.SignedSine(angle)),
-                    TwoFiftySixths(4 * CartridgeAngles.SignedSine(angle - Turns.PerTurn / 4)));
+                var speed = new PixelVelocity(CartridgeAngles.From256ths(CartridgeAngles.SignedSine(angle)),
+                    CartridgeAngles.From256ths(4 * CartridgeAngles.SignedSine(angle - Turns.PerTurn / 4)));
                 _sparks.Add((made, speed, 0, of));
             }
         }
@@ -497,6 +603,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     }
 
     /// <summary>Plays one update of the statue's sinking.</summary>
+    /// <param name="room">The hall, which shakes as it sinks and whose game records that the way down is unlocked.</param>
     private void StepDescent(Room room)
     {
         switch (_descent)
@@ -552,6 +659,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// The way down is open: both of its screens open fully, so the view may follow Samus down and rest anywhere in
     /// the hall, and the hall is settled for good.
     /// </summary>
+    /// <param name="room">The hall, in which this sequence is marked as gone.</param>
     private void Open(Room room)
     {
         _descent = Descent.Open;
@@ -565,34 +673,29 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         Settle(room);
     }
 
+    /// <summary>Settles the hall: it is marked as gone from the room, which lets the hall's door open, though it plays on.</summary>
+    /// <param name="room">The hall it is marked in.</param>
     private void Settle(Room room)
     {
         _settled = true;
         room.MarkGone(Name);
     }
 
-    /// <summary>Leaves an effect the data names, if it names one, and returns it.</summary>
-    /// <summary>Sinks the backdrop the statue is part of as far as the statue has sunk this update.</summary>
-    private void SinkBackdrop() => BackdropNode().LiesAt = new Vector2I(0, SunkBy);
-
+    /// <summary>The backdrop whose layer the statue lies in, as the room's scene gives it; anything else there throws.</summary>
     private Backdrop BackdropNode() => GetNode(Backdrop) as Backdrop
         ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Backdrop}\" as its backdrop, which is none.");
 
     /// <summary>
-    /// Lays the statue's pictures where it stands now. The backdrop it is part of goes up and down with the room, sunk
-    /// as far as the statue is, and is thrown as the room shakes it; the whole statue, its base and the guardians that
-    /// stand in the room with the greys over the guardians drawn in the backdrop, is thrown with it, one piece, so a
-    /// quake never parts a grey from what it greys (#4423) nor the statue's middle from the rest (#4613). Presentation
-    /// alone.
+    /// Lays the statue's pictures where it stands now: as far down as it has sunk, and where its backdrop's layer lies,
+    /// scrolled with the view and thrown as the room shakes it. The whole statue goes as one piece, so a quake never
+    /// parts a grey from what it greys (#4423) nor the statue's middle from the rest (#4613). Presentation alone.
     /// </summary>
+    /// <param name="delta">How many seconds have gone by since the last frame, which the places do not go by.</param>
     public override void _Process(double delta)
     {
         if (!_begun)
             return;
-        Backdrop backdrop = BackdropNode();
-        // Where the backdrop lies from where the statue stands: what a shake throws it by.
-        Vector2 thrown = backdrop.Position - new Vector2(backdrop.LiesAt.X, backdrop.LiesAt.Y);
-        StatueNode().Position = _statueHome + new Vector2(0, SunkBy) + thrown;
+        StatueNode().Position = _statueHome + new Vector2(0, SunkBy) + BackdropNode().Position;
     }
 
     /// <summary>
@@ -600,6 +703,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// from under the statue, and again as often as its data says, a puff's length apart. Only the puffs that hold a
     /// place are raised, and as the last round ends they give their places back.
     /// </summary>
+    /// <param name="room">The hall the puffs are left in, whose game's random number throws them.</param>
     private void StepDust(Room room)
     {
         if (_dustHolds.Count == 0 || --_dustWait > 0)
@@ -627,10 +731,8 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private static PixelPosition DustAt => PixelPosition.FromWhole(128, 188);
 
     /// <summary>A place from the statue, as its data gives one.</summary>
+    /// <param name="offset">How far right and down of the statue's own place, in pixels.</param>
     private static Vector2I Offset(Point offset) => new(offset.X, offset.Y);
-
-    /// <summary>So many 256ths of a pixel.</summary>
-    private static Pixels TwoFiftySixths(int count) => Pixels.FromParts(count >> 8, (count & 255) * 256);
 
     private Effect? Leave(Room room, Guardian guardian, Func<StatueData, string> leaves, PixelPosition at)
     {
@@ -640,21 +742,27 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         // Each is one of the enemies' shots on the cartridge: it holds one of the room's places, and with none free it is
         // not made.
         Effect effect = Effect.Of(FrameTimeline.Read(room.Content, file), at, holdsPlace: true);
-        // It is cut in its own guardian's light.
         return room.Spawn(effect) ? effect : null;
     }
 
+    /// <summary>What the data gives for a guardian: its pictures, where they lie, its greying and its effects.</summary>
+    /// <param name="guardian">The guardian, found by its name in small letters; one the data does not give throws.</param>
     private StatueData StatueOf(Guardian guardian) => Data().Statues.TryGetValue(guardian.Name.ToLowerInvariant(), out StatueData? statue)
         ? statue
         : throw new ContentException(DataFile, $"gives no statue of {guardian.Name}.");
 
+    /// <summary>The hall's data, which must have been read: it is once the hall has begun.</summary>
     private StatueHallData Data() => _data ?? throw new InvalidOperationException("The statue hall has not begun.");
 
+    /// <summary>The statue's node, which holds its pictures and is moved as it sinks; anything that cannot be moved throws.</summary>
     private Node2D StatueNode() => GetNode(Statue) as Node2D
         ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Statue}\" as its statue, which is nothing that can be moved.");
 
+    /// <summary>The statue's own place in the room, which its guardians' eyes are reckoned from: the room's corner, and as far down as it has sunk.</summary>
     private PixelPosition StatuePlace() => PixelPosition.FromWhole(0, SunkBy);
 
+    /// <summary>One of the visuals under the statue.</summary>
+    /// <param name="name">A guardian's name, the same with "Grey" after, or "Base"; one that is not there throws.</param>
     private ActorVisual Visual(string name) => StatueNode().GetNodeOrNull<ActorVisual>(name)
         ?? throw new InvalidOperationException($"The statue of \"{Name}\" has no visual named \"{name}\".");
 }

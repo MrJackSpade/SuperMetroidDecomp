@@ -1,0 +1,14 @@
+// A blob of lava heaved up: thick, so it rises little, falls heavily and cools as it goes, gone as it falls back under the
+// surface or strikes the ground. It gives its own light.
+{
+  "palette": [[0.973, 0.941, 0.596, 1.0], [0.973, 0.784, 0.188, 1.0], [0.973, 0.533, 0.0, 1.0], [0.816, 0.251, 0.0, 1.0], [0.565, 0.094, 0.031, 1.0]],
+  "cooling": 37,
+  "step": 9,
+  "size": 2,
+  "depth": "blasts",
+  "gravity": 0.1,
+  "drag": 0.96,
+  "lit": false,
+  "strike": "gone",
+  "below": "liquid"
+}

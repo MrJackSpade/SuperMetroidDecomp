@@ -41,5 +41,6 @@ public static partial class PhantoonHealthBandDefinitions
         [Unhurt, BelowSevenEighths, BelowThreeQuarters, BelowFiveEighths, BelowHalf, BelowThreeEighths, BelowQuarter, BelowEighth];
 
     /// <summary>The least health of the band <paramref name="bandsUp"/> bands above his lowest.</summary>
+    /// <param name="bandsUp">1 through 7; the lowest band itself is given 0 health instead.</param>
     private static int LeastHealthOf(int bandsUp) => LastHealth + bandsUp * BandWidth;
 }

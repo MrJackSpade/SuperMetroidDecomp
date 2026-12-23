@@ -9,8 +9,12 @@ internal sealed class ModelFiles
 {
     /// <summary>The model its authors published last, and map-gen at the commit this was written to.</summary>
     private const string Model = "https://f004.backblazeb2.com/file/map-rando-artifacts/map-gen-models/2026-09-06T14:27:50.485558-zebes-testing-round_29746.safetensors";
+
+    /// <summary>Where map-gen's own files are fetched from, before each one's path: always at the same commit.</summary>
     private const string Source = "https://raw.githubusercontent.com/blkerby/map-gen/8babbcc07d66033cc14f4c7c18a53e32401c5a77/";
 
+    /// <summary>Names the files in a folder, whether they are there or not.</summary>
+    /// <param name="folder">The folder they are kept in.</param>
     private ModelFiles(string folder) =>
         (Weights, Rooms, StartWays) = (Path.Combine(folder, "model.safetensors"), Path.Combine(folder, "zebes.json"), Path.Combine(folder, "initial-item-graph.json"));
 
@@ -24,6 +28,7 @@ internal sealed class ModelFiles
     public string StartWays { get; }
 
     /// <summary>The files in <paramref name="folder"/>, those not there yet fetched.</summary>
+    /// <param name="folder">The folder they are kept in, made where there is none.</param>
     public static ModelFiles In(string folder)
     {
         var files = new ModelFiles(folder);

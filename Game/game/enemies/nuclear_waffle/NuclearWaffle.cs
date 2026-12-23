@@ -44,20 +44,36 @@ public partial class NuclearWaffle : Enemy
     [Export]
     public int WaitUpdates { get; set; } = 64;
 
+    /// <summary>How many links of its chain burn and stop shots.</summary>
     private const int BurningLinks = 4;
+
+    /// <summary>How many links lie between the burning ones, only seen.</summary>
     private const int TrailLinks = 3;
 
     // How far through the surface a part of the chain is: under on the way out, in the air, or under again.
+    /// <summary>How far through the lava's surface a part of the chain has come on this sweep.</summary>
     private enum Passage
     {
+        /// <summary>It is still under the lava on its way out.</summary>
         NotYetOut,
+
+        /// <summary>It is over the lava.</summary>
         Out,
+
+        /// <summary>It has gone back under on the far side.</summary>
         BackUnder,
     }
 
+    /// <summary>How far through the surface each burning link has come, the one nearest the head first.</summary>
     private readonly Passage[] _burning = new Passage[BurningLinks];
+
+    /// <summary>How far through the surface each link between them has come, the one nearest the head first.</summary>
     private readonly Passage[] _trail = new Passage[TrailLinks];
+
+    /// <summary>Where each burning link is, from the head.</summary>
     private readonly PixelOffset[] _burningAt = new PixelOffset[BurningLinks];
+
+    /// <summary>Where each link between them is, from the head.</summary>
     private readonly PixelOffset[] _trailAt = new PixelOffset[TrailLinks];
 
     /// <summary>
@@ -66,12 +82,26 @@ public partial class NuclearWaffle : Enemy
     /// always the nearest the head.
     /// </summary>
     private readonly NuclearWaffleLink?[] _links = new NuclearWaffleLink?[BurningLinks];
+
+    /// <summary>How far through the surface its head has come.</summary>
     private Passage _head;
+
+    /// <summary>What steps the timeline its burning links all show; null until it has entered its room.</summary>
     private TimelinePlayer? _linkPlayer;
+
+    /// <summary>What steps the timeline the links between them all show; null until it has entered its room.</summary>
     private TimelinePlayer? _trailPlayer;
+
+    /// <summary>Where it was placed, on whole pixels: the middle of its arc.</summary>
     private PixelPosition _origin;
+
+    /// <summary>The updates left of its wait before its next sweep.</summary>
     private Countdown _wait;
+
+    /// <summary>Whether it is sweeping over, and not waiting in the lava.</summary>
     private bool _sweeping;
+
+    /// <summary>How far round its arc the sweep has turned, in 256ths of an angle step.</summary>
     private int _angle;
 
     /// <summary>The angle its sweep starts from, in 256ths of a step.</summary>
@@ -161,9 +191,12 @@ public partial class NuclearWaffle : Enemy
     }
 
     /// <summary>Whether an angle of the sweep has come as far as <paramref name="mark"/>, the way the sweep turns.</summary>
+    /// <param name="angle">The angle of a part of the chain, in 256ths of an angle step.</param>
+    /// <param name="mark">The angle asked about, in the same.</param>
     private bool HasReached(int angle, int mark) => Backward ? angle < mark : angle >= mark;
 
     /// <summary>An angle held within the sweep, and whether it has reached the sweep's end.</summary>
+    /// <param name="angle">The angle of a part of the chain, in 256ths of an angle step; one trailing before the sweep's start is held at the start.</param>
     private (int Angle, bool Finished) Clamp(int angle)
     {
         if (HasReached(angle, EndAngle))
@@ -172,12 +205,16 @@ public partial class NuclearWaffle : Enemy
     }
 
     /// <summary>The place on its arc at an angle of the sweep, on whole pixels by the cartridge's short product.</summary>
+    /// <param name="angle">The angle, in 256ths of an angle step, of which only whole steps count.</param>
     private PixelPosition PointAt(int angle) => _origin + CartridgeAngles.CircleOffset(Turns.Wrap(angle / 256), OrbitRadius);
 
     /// <summary>
     /// Notes how far through the lava's surface a part of the chain at <paramref name="angle"/> has come, and throws
     /// up a splash at <paramref name="at"/> when it has just broken the surface either way.
     /// </summary>
+    /// <param name="passage">How far that part had come, which is brought up to date.</param>
+    /// <param name="angle">Where on the sweep it is, in 256ths of an angle step.</param>
+    /// <param name="at">Where in the room its splash is left: where it was before this update moves it.</param>
     private void Cross(ref Passage passage, int angle, PixelPosition at)
     {
         int outAt = (Values.SweepMiddle + (Backward ? Values.SurfaceReach : -Values.SurfaceReach)) * 256;

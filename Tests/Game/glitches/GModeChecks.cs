@@ -5,6 +5,7 @@ using Engine.Tests;
 using Engine.World;
 using Engine.World.Objects;
 using Game.Data;
+using Game.Objects;
 using Godot;
 
 namespace Game.Tests.Glitches;
@@ -16,6 +17,7 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class GModeChecks
 {
+    /// <summary>The scene of the Kronic Boost Room in Norfair, where some of the checks stand her.</summary>
     private const string KronicBoost = "rooms/norfair/kronic_boost.room";
 
     /// <summary>What a refill from the reserves gives her: five updates of it.</summary>
@@ -107,6 +109,7 @@ public sealed class GModeChecks
         // Kronic Boost's gate, five blocks from 320 down, and a floor along its foot.
         GlitchRoom room = GlitchRoom.Open("indirect_gate", 16, 32, (_, row) => row >= 25) with
         {
+            Graphics = "heated_norfair",
             Furnishing = () =>
             {
                 var placed = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Barrier>();
@@ -308,14 +311,15 @@ public sealed class GModeChecks
         var room = new GlitchRoom("gmode_gate", [.. Enumerable.Range(0, 32).Select(row =>
             string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
         {
+            Graphics = "heated_norfair",
             Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
             Furnishing = () =>
             {
                 var gate = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Barrier>();
                 (gate.Name, gate.Position) = ("Gate", PixelPosition.FromWhole(112, 320));
-                var gateSwitch = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate_switch.tscn").Instantiate<Barrier>();
+                var gateSwitch = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate_switch.tscn").Instantiate<GateSwitch>();
                 (gateSwitch.Name, gateSwitch.Position) = ("GateSwitch", PixelPosition.FromWhole(112, 320));
-                (gateSwitch.DataFile, gateSwitch.ComesBack, gateSwitch.TellsWhat) = ("objects/gate_switch_blue_left.json", Barrier.ComesBackWhen.AtOnce, "toggle");
+                (gateSwitch.ComesBack, gateSwitch.TellsWhat) = (Barrier.ComesBackWhen.AtOnce, "toggle");
                 gateSwitch.TellsWhenOpened = [new NodePath("../Gate")];
                 return [gate, gateSwitch];
             },
@@ -394,6 +398,10 @@ public sealed class GModeChecks
     /// <see cref="Reserves"/>, and her energy run out on the update she takes the scope up: the refill covers the
     /// scope as that update ends.
     /// </summary>
+    /// <param name="room">The room's scene.</param>
+    /// <param name="x">Her place across it, in pixels.</param>
+    /// <param name="firstRow">The highest row of blocks a floor is looked for in.</param>
+    /// <param name="facing">The way she faces.</param>
     private static GlitchPlay ScopeTakenUpAsEnergyRunsOut(string room, int x, int firstRow, Facing facing)
     {
         var play = new GlitchPlay(room, PixelPosition.FromWhole(x, 0), facing);
@@ -409,6 +417,7 @@ public sealed class GModeChecks
     /// <see cref="Reserves"/>, and her energy run out on the update she takes the scope up: the refill covers the
     /// scope as that update ends.
     /// </summary>
+    /// <param name="play">The play, which is stepped three updates; she must be standing after the second.</param>
     private static void ScopeTakenUpAsEnergyRunsOut(GlitchPlay play)
     {
         Samus samus = play.Samus;
@@ -431,6 +440,10 @@ public sealed class GModeChecks
     /// Plays updates with <paramref name="held"/> held until <paramref name="done"/> holds, failing past a hundred
     /// with what was waited for and where Samus then was.
     /// </summary>
+    /// <param name="play">The play stepped.</param>
+    /// <param name="done">What is waited for, asked before each update.</param>
+    /// <param name="held">The actions held on every one of them.</param>
+    /// <param name="waitedFor">What a failure says was waited for; the code of <paramref name="done"/> unless given.</param>
     private static void StepUntil(GlitchPlay play, Func<bool> done, GameAction[] held,
         [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(done))] string waitedFor = "")
     {

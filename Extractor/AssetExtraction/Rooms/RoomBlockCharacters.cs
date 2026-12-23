@@ -46,6 +46,7 @@ public sealed partial class RoomBlockCharacters
     public int Count => blocks.Length;
 
     /// <summary>The runs of characters block <paramref name="block"/> reads, ascending.</summary>
+    /// <param name="block">The block's index in what a room of the set loads.</param>
     /// <exception cref="InvalidDataException">The set loads no such block.</exception>
     public ImmutableArray<RoomBlockCharacterRun> RunsOf(int block) =>
         (uint)block < (uint)blocks.Length ? blocks[block]

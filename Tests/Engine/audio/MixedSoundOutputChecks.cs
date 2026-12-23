@@ -7,6 +7,7 @@ namespace Engine.Tests.Audio;
 /// <summary>Checks of the sound output a recording mixes itself: what it plays is in its mix, and a sound that ends stops.</summary>
 public sealed class MixedSoundOutputChecks
 {
+    /// <summary>A sound of a hundred frames is heard in the first two hundred mixed, and the next two hundred are silent.</summary>
     [Check]
     public void ASoundPlayedIsInTheMixUntilItEnds()
     {
@@ -24,6 +25,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(after.All(sample => sample == 0));
     }
 
+    /// <summary>What is played on a channel as music is silenced by the music's volume and not by the sounds', and what is not, the other way about.</summary>
     [Check]
     public void MusicTheGameMadeItselfPlaysAtTheMusicsVolumeNotTheSounds()
     {
@@ -43,6 +45,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(Mixed(music: false, musicVolume: 1, soundVolume: 0).All(sample => sample == 0));
     }
 
+    /// <summary>A sound played at a gain of 2 is mixed twice as loud as at 1.</summary>
     [Check]
     public void ASoundGivenAGainIsHeardThatMuchLouder()
     {
@@ -62,6 +65,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(Math.Abs(louder[at] - 2 * plain[at]) <= 2);
     }
 
+    /// <summary>A channel whose gain is halved as it plays is mixed the same up to then and half as loud after, the sound going on.</summary>
     [Check]
     public void AChannelsGainChangedAsItPlaysIsHeardSoFromThenOn()
     {
@@ -85,6 +89,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(Math.Abs(kept[at] - 2 * halved[at]) <= 2);
     }
 
+    /// <summary>A sound played from its middle ends as much sooner as it began further in.</summary>
     [Check]
     public void ASoundPlayedFromPartWayInIsHeardFromThere()
     {
@@ -104,6 +109,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(rest > 0 && Math.Abs(whole - rest - 50) <= 4);
     }
 
+    /// <summary>With a channel's sound stopped the music is mixed alone, and with the music stopped as well nothing is.</summary>
     [Check]
     public void StoppingTheChannelsLeavesTheMusic()
     {
@@ -128,6 +134,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(none.All(sample => sample == 0));
     }
 
+    /// <summary>The sound effects a piece of music comes with are heard with the music's volume at none and silenced with the sounds', and go on when a channel is stopped.</summary>
     [Check]
     public void TheMusicsSoundEffectsPlayAtTheSoundsVolumeAndOutlastStoppedChannels()
     {
@@ -161,6 +168,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(Mixed(stopped).SequenceEqual(soundEffectsAlone));
     }
 
+    /// <summary>Sounds at half their volume are half as loud, whatever the music's, and music at none of its own is silent.</summary>
     [Check]
     public void TheMusicAndTheSoundsPlayAtTheirOwnVolumes()
     {
@@ -190,6 +198,7 @@ public sealed class MixedSoundOutputChecks
         Expect.True(Mixed(0, 1, withMusic: true, withSound: false).All(sample => sample == 0), "music at no volume is silent");
     }
 
+    /// <summary>A channel panned to a side has both halves of its sound added on that side and none on the other, and one panned to the middle is as it is unpanned.</summary>
     [Check]
     public void AChannelPannedIsMixedAsGodotsPannerPansIt()
     {
@@ -222,6 +231,7 @@ public sealed class MixedSoundOutputChecks
         }
     }
 
+    /// <summary>Mixing into room for one sample a frame, and not the two a frame has, throws.</summary>
     [Check]
     public void AMixOfTheWrongLengthIsAnError()
     {

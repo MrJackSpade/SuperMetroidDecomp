@@ -25,11 +25,17 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     /// <summary>How far its pickup has gone.</summary>
     private enum Stage
     {
+        /// <summary>It lies in the room, covered or not, and has not been collected.</summary>
         Lying,
+
+        /// <summary>It has been granted and remembered, and is shown where it lies until its message has been shown.</summary>
         AwaitingMessage,
+
+        /// <summary>Its pickup has ended: it shows nothing, and leaves the room on its next turn.</summary>
         Taken,
     }
 
+    /// <summary>How far its pickup has gone since the room was set up.</summary>
     private Stage _stage;
 
     /// <summary>
@@ -57,8 +63,10 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     [Export]
     public Vector2I Size { get; set; } = new(16, 16);
 
+    /// <summary>What it is, by the world's layout and not by <see cref="TypeFile"/>; null before it enters its room.</summary>
     private ItemType? _type;
-    private TimelinePlayer? _timeline;
+
+    /// <summary>Whether something covered it on its turn before, so that its timeline begins again as it is uncovered.</summary>
     private bool _wasCovered;
 
     /// <summary>The block it holds while it lies in the room; none once it is taken.</summary>
@@ -109,10 +117,13 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             AddChild(new Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true });
             AddChild(new Actors.Components.SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
             // Every item glows faintly all over, but for those, as an enemy does (#4403).
-            Actors.Components.SurfaceEmission.AddFaintTo(visual, Actors.Components.SurfaceEmission.PickupGlow);
+            Actors.Components.SurfaceEmission.AddFaintTo(visual, Room.Session.Definition.ItemGlow);
         }
 
-        _timeline = _type.Timeline.Length > 0 ? new TimelinePlayer(FrameTimeline.Read(Room.Content, _type.Timeline)) : null;
+        if (_type.Timeline.Length > 0)
+            ShowLook(FrameTimeline.Read(Room.Content, _type.Timeline));
+        else
+            ShowNoLook();
         _held = Area;
         Room.Collision.HoldBlock(Area);
     }
@@ -124,6 +135,9 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     /// the room's object places for one turn and does nothing more, as players see a bombed item fill them in G-Mode
     /// (#4108).
     /// </summary>
+    /// <param name="room">The room struck, whose object places the items struck take.</param>
+    /// <param name="hit">What strikes, of which only the kinds count.</param>
+    /// <param name="square">Where it strikes, in the room's pixels; an item it overlaps at all is struck.</param>
     public static void StrikeIn(Room room, Hit hit, PixelRect square)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -152,6 +166,13 @@ public partial class Item : RoomObject, IFinishesAfterMessages
         // The update after its pickup ended it leaves, and gives up its place in the room with that.
         if (_stage == Stage.Taken)
         {
+            if (Room.TellsLooks)
+            {
+                PixelRect area = Area;
+                Room.Signal(Engine.Looks.LookSignals.ItemTaken, PixelPosition.FromWhole(area.Left + area.Width / 2, area.Top + area.Height / 2),
+                    new Engine.Looks.ThingFacts(Engine.Looks.LookRect.Of(area), Engine.Looks.LookColour.OfShown(EntityNode.ChildrenOf<ActorVisual>(this))));
+            }
+
             Room.Remove(this);
             return;
         }
@@ -161,17 +182,13 @@ public partial class Item : RoomObject, IFinishesAfterMessages
         bool covered = IsCovered;
 
         // Uncovered, it starts its looks again from the first, which shows on that update.
-        if (_timeline is not null && _wasCovered && !covered)
-            _timeline.Play(_timeline.Timeline);
+        if (ShownLook is { } look && _wasCovered && !covered)
+            ShowLook(look.Timeline);
         else
-            _timeline?.Step();
+            StepLookWithNoCues();
         _wasCovered = covered;
         foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
-        {
             visual.SetShown(!covered);
-            if (_timeline is not null)
-                visual.Show(_timeline.Shown);
-        }
 
         if (covered || !_touched)
             return;
@@ -207,11 +224,20 @@ public partial class Item : RoomObject, IFinishesAfterMessages
         // The game says how it is heard and how long its message holds, from its type as it lies.
         ItemAnnouncement announced =
             Room.Session.Definition.AnnouncesItem(Room.Session, LiesInShell ? Type.InShell : Type);
-        if (announced.Sound.Length > 0)
-            Room.Session.Sounds.Request(announced.Sound, channel: announced.SoundChannel, from: this);
-        if (Type.Message.Length > 0)
-            Room.Session.RequestMessage(Type.Message, announced.Fanfare, announced.MessageHoldUpdates);
-        Room.Player.OnItemCollected();
+        if (!Room.Player.AnnouncesItemLater(this, announced))
+        {
+            string message = Type.Message;
+            if (Type.FirstMessage.Length > 0 && !Room.Session.Progress.Has(Type.FirstTakenFact))
+            {
+                // The first of its type says more, once.
+                message = Type.FirstMessage;
+                Room.Session.Progress.Record(Type.FirstTakenFact);
+            }
+
+            announced.Announce(Room.Session, message, from: this);
+        }
+
+        Room.Player.OnItemCollected(this);
         if (Room.AnswersMoments)
             Room.Happens(RoomMoments.ItemCollected, RememberedAs, TypeFile);
         _stage = Stage.AwaitingMessage;
@@ -225,11 +251,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             visual.SetShown(false);
         Room.Player.OnItemPickupEnded();
         if (!Tells.IsEmpty)
-        {
-            (GetNode(Tells) as ITriggerTarget
-                ?? throw new InvalidOperationException($"The item \"{Name}\" is to tell \"{Tells}\", which is not something that can be told."))
-                .Triggered(TellsWhat);
-        }
+            this.Tell(Tells, TellsWhat);
 
         _stage = Stage.Taken;
     }

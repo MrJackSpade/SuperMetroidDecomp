@@ -24,6 +24,7 @@ internal static partial class BotwoonWallMutationDefinitions
     /// One row's crumble: the four images of a single block's breakup, shared with the respawning shot block, the first
     /// drawn after <paramref name="moveBefore"/> with the crumble sound.
     /// </summary>
+    /// <param name="moveBefore">The blocks the crumble moves before it draws: none for the first row, one down for each later one.</param>
     private static TerrainChangeFrame[] CrumbleRow(Offset16<RoomBlocks> moveBefore) =>
     [
         new(ShotBlockObjectDraws.Breakup(BlockArrangement.Single, BlockBreakupStage.Rock), CrumbleFrameDuration, moveBefore, CrumbleSound),

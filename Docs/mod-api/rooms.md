@@ -17,20 +17,23 @@ What a room itself is made of, each named by `kind`. A thing of the kind `group`
 | `backdrop` | [Backdrop](#backdrop) | One layer drawn behind or in front of a room: a picture that may scroll more slowly than the room, as distant scenery does. It affects nothing in play. A picture may have beside it the part of it that lies in front of the things standing in the room, as a tile's may: the picture stays whole where it is, and that part is drawn again at its own depth (backdrop in front), over the room's things and the tiles behind them. |
 | `backdrop_wave_effect` | [BackdropWaveEffect](#backdropwaveeffect) | A room effect that waves the rows of what lies behind the room: its backdrops read their pictures a pixel or so further on from one row to the next, by a table gone round a row at a time, as what lies behind water wavers below its surface and what lies behind lava and acid sways with the heat. It plays the steps of its data file (backdrop wave steps): each step shows for its updates and the next draws the table a row further up, or further down. Like every room effect it is stepped before the player and the enemies act, and it affects play in no way. |
 | `banded_backdrop` | [BandedBackdrop](#bandedbackdrop) | A backdrop whose picture slides sideways in bands of rows, each at its own speed, as the layers of a sky do. The picture lies in the room as its scroll share says, and every band of it is shown moved along by how far that band has drifted, in whole pixels, coming round again at the picture's width. Rows no band covers are shown where they lie. |
-| `boiling_liquid` | [BoilingLiquid](#boilingliquid) | The look of a room's lava or acid (the experiment of #3999, in place of the cartridge's tiled pictures), a hot liquid that boils, in the colours of its own pictures (liquid, which it hides and follows: the liquid, its level and its moving stay the room's). Lava is thick molten rock: the original overlay's own colour, plain, added over what lies behind it as the original layer is, so what is under its surface (Samus wading in it) shows through, small bright bubbles rising through its top. Its surface lies nearly still, too thick to wave, stirring only in a small, slow swell: its bubbles break it, swelling into domes all along it and bursting, flinging glowing droplets up that arc and fall back. Acid is a seething liquid: what lies behind it seen through it, darkened and tinted by it, small bubbles fizzing up through it fast and popping in a froth along a bright surface. Both shine of themselves whatever the world's dark, and give off light from the surface: lamps just over it, spread along each stretch of it open to the air (each pool its own, one at the least), each casting the terrain's shadows as every light does, so the rock about it is lit on the faces turned to it, along their edges, and Samus with it, and shown in the room's air. With effects in depth switched off (in depth) the liquid shows its own pictures, as the cartridge's, and only the lights stand over it. Presentation alone: nothing of play reads it. |
-| `boss_encounter` | [BossEncounter](#bossencounter) | What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the boss; when the boss is destroyed it records the defeat. It asks for no music: the music of a fight and of its end is the boss's own to ask for. It does not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself knows nothing of any of this. |
+| `boiling_liquid` | [BoilingLiquid](#boilingliquid) | The look of a room's lava or acid (the experiment of #3999, in place of the cartridge's tiled pictures), a hot liquid that boils, in the colours of its own pictures (liquid, which it draws in place of and follows: the liquid, its level and its moving stay the room's). Lava is thick molten rock: its own colour added over what lies behind it, so what is under its surface (Samus wading in it) shows through, its top glowing in dithered bands of heat. Its surface lies nearly still, too thick to wave, stirring only in a small, slow swell: its bubbles break it, each rising bright through its top, swelling into a dome and bursting, flinging glowing droplets up that arc and fall back. Acid is a thin, restless, caustic liquid: what lies behind it seen through it, clear at its top and thickening to a dithered green murk, small bubbles rising fast through it until they meet the room's rock or the surface, where they pop, hiss and give off wisps of fume, and a fizz pouring off Samus while it hurts her. Both are drawn on the game's own pixels (hot liquid look), and over them stand the splashes Samus and the enemies throw going through them (liquid stir), in place of the cartridge's spray. With REDUCED MOTION their colours hold still, and acid's surface, and the cartridge's spray shows. Both shine of themselves whatever the world's dark, and give off light from the surface: lamps just over it, spread along each stretch of it open to the air (each pool its own, one at the least), each casting the terrain's shadows as every light does, so the rock about it is lit on the faces turned to it, along their edges, and Samus with it, and shown in the room's air: lava's in its brightest colour, and acid's in its own turned halfway toward a sickly green. With effects in depth switched off (in depth) the liquid shows its own pictures, as the cartridge's, and only the lights stand over it. Presentation alone: nothing of play reads it. |
+| `boss_encounter` | [BossEncounter](#bossencounter) | What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the boss; when the boss is gone, or has recorded its fight won while it stays (`Boss.RecordWon`), it records the defeat. It asks for no music: the music of a fight and of its end is the boss's own to ask for. It does not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself knows nothing of any of this. |
 | `camera_zone` | [CameraZone](#camerazone) | One screen of a room, by where this node stands, as something that can be told how to let the view in. The screen's state is the room's (i scroll cells); this is the handle a trigger, a boss or a sequence tells: "close" keeps the view out; "open" opens the screen the way this zone opens it (opens to); "open_fully" and "open_to_top" open it one way or the other whatever the zone's own way. |
 | `ceres_arrival` | [CeresArrival](#ceresarrival) | Samus set down in Ceres: she stands facing forward on a pad that, after a moment, lowers her a pixel at a time to the platform below, and then she is free to move. |
 | `ceres_debris` | [CeresDebris](#ceresdebris) | Pieces of Ceres's ceiling coming down once Ridley has gone: every few updates one drops from the top of the room in a column chosen by chance, and breaks into dust where it lands. |
+| `ceres_door` | [CeresDoor](#ceresdoor) | A door of the Ceres station: a doorway, and the sliding door that shuts it, which opens as Samus comes near, takes its turn among the enemies, and does not close behind whoever comes in as a cap does. |
 | `ceres_door_colours` | [CeresDoorColours](#ceresdoorcolours) | The colours Ceres's doors take once Ridley has gone. A door is given them as its room is set up, or, as a door that opens when the player is near stands open and unseen until it first looks about it, the moment it first shows a picture of its own: either way before it is ever seen. A door that was there while he left keeps the colours it had until the room is entered again. The colours are changed where the doors' pictures are drawn; no picture is kept twice. |
 | `ceres_getaway` | [CeresGetaway](#ceresgetaway) | Ridley's getaway from Ceres and what follows it. Told to start as he leaves with the capsule, it shows him flying off over the turning floor toward the screen, throws Samus aside as he passes, and then begins the station's self-destruct: the warning comes up, the escape music starts, the words are typed out, and the countdown begins. The warning stays up, flashing, for as long as the room is there. In the VISOR HUD style the warning is light on Samus's visor, as the HUD is: the heading powers on as it comes up, and the words power on as they begin to be typed. Where he was killed instead (ceres ridley killed) nobody flies off, and it begins with the self-destruct. |
 | `ceres_shaft` | [CeresShaft](#ceresshaft) | The elevator shaft of Ceres in its last moments. Once the way to the elevator has been blown open the whole shaft tilts, one way and then the other, slowly near each end of its swing; and when Samus stands on the elevator it takes her and her departure begins (ceres departure), the shaft tilting on beneath it. |
 | `ceres_shaking` | [CeresShaking](#ceresshaking) | Ceres shaking itself apart: once its self-destruct has begun, the room is never still. Each time a shake dies away another starts, a light one, or now and then a short strong one, corner to corner. Each is felt in the player's hands, heavy, for as long as it lasts. |
-| `colour_effect` | [ColourEffect](#coloureffect) | A room-wide change of colours over time: rock that glows, lights that flicker, lightning. It plays the steps of its data file, each showing some colours of the pictures it is shown on as other colours for a number of updates, on the room's terrain, its backdrops and whatever placed things it names. The colours are changed by a shader where the pictures are drawn; no picture is kept twice. Like every room effect it is stepped before the player and the enemies act, shows its first step on its first update, and affects play in no way of its own. One active as the room is set up shows its first step's colours from then on, so that the room is never shown in its pictures' own colours while a door brings it in before its first update: East Cactus Alley's waterfalls showed green. |
-| `crocomire_room_shaking` | [CrocomireRoomShaking](#crocomireroomshaking) | The wall of Crocomire's room rattling as his skeleton gathers itself behind it: while he rumbles there, the room's terrain is shown shifted up and down by as much as he says. |
+| `chasing_liquid` | [ChasingLiquid](#chasingliquid) | A liquid that chases the player out, leftward. Entering the room, the liquid will rise once its wait is over; once the player has come far enough left it waits no longer, and at each line they pass it is brought up to a height and made faster. When they have passed them all the liquid has been outrun, and the chase is over. |
+| `colour_effect` | [ColourEffect](#coloureffect) | A room-wide change of colours over time: rock that glows, lights that flicker, lightning. It plays the steps of its data file, each showing some colours of the pictures it is shown on as other colours for a number of updates, on the room's terrain, its backdrops and whatever placed things it names. The colours are changed by a shader where the pictures are drawn; no picture is kept twice. Like every room effect it is stepped before the player and the enemies act, shows its first step on its first update, and affects play in no way of its own. One active as the room is set up shows its first step's colours from then on, so that the room is never shown in its pictures' own colours while a door brings it in before its first update: East Cactus Alley's waterfalls showed green. With SOFT FLASHES on (softens flashes) each step's colours are neared a fifth of a full channel an update (steadies), so a lightning's recolouring rises and falls gently. |
+| `crocomire_room_shaking` | [CrocomireRoomShaking](#crocomireroomshaking) | The wall of Crocomire's room rattling as his skeleton gathers itself behind it: while he rumbles there, the room's terrain is shown shifted up and down by as much as he says, and what is set in it (its doorways, its doors' caps) with it. |
 | `dachora_shaft_camera` | [DachoraShaftCamera](#dachorashaftcamera) | The view in the Dachora's room, drawn toward the shaft that drops from its top corridor: on every update the screen over the top of the shaft stands open, with the view's corner above and left of the shaft's bounds, the view is moved right a few pixels, and the player's next following starts from there. A screen open only with the view resting at its top does not move it. No screen is opened or closed by it. |
 | `door` | [Door](#door) | A door of this game: a way out of a room that knows what the cartridge's door knows of the passage through it, each fact of its own side alone. Samus is carried through by door transition mode, which reads the door she leaves by as it stands and the door she arrives at as the world's index gives it (authored door), so that a door may lead to any other the world's layout joins it to. One with no region and leading nowhere is a way in alone, as the foot of a sand fall is. |
-| `dripping_water` | [DrippingWater](#drippingwater) | Water dripping from a ceiling, in place of the drips the cartridge draws there as blocks. Of the places the drips hung (drips file, written by the asset extractor beside the room's layout: the ceiling's tile edge each hung from) every other one drips, the first, the third and on, each at its own pace: the owner asked for half the drops, fewer and not slower (2026-12-03). There a bead of water swells, lets go and falls, faster as it falls, and splashes where it comes down on solid ground: a few droplets thrown up and out that fall back. A drip that hangs within rock falls clear of it first. The beads are lit by the room's lights, her visor's too, like anything in the room. How long each bead takes to swell is drawn from a generator of the effect's own, never the game's random number. With effects in depth switched off (in depth) no water drips, and the cartridge's drip blocks, which the file lists too, are drawn where they hung. Presentation alone: nothing of play reads it. |
+| `door_cap` | [DoorCap](#doorcap) | A cap of a door as the room's file says it, a part of its standard door, which makes the cap itself of it (a barrier) and puts it at the doorway. The room knows the cap by the name the part has. |
+| `dripping_water` | [DrippingWater](#drippingwater) | Water dripping from a ceiling, drawn on the game's own pixels, in place of the drips the cartridge draws there as blocks. Of the places the drips hung (drips file, written by the asset extractor beside the room's layout: the ceiling's tile edge each hung from) every other one drips, the first, the third and on, each at its own pace. There a bead of water swells from a wet pixel to a teardrop with a glint, lets go and falls, faster as it falls, its glinting head trailing clear water, and splashes where it comes down on solid ground: a thin splat spreading on the ground and gone, a crown of droplets thrown low to either side and one rebounding straight up, each a pixel (pixel bits). A drip that hangs within rock falls clear of it first. The water is lit by the room's lights, her visor's too, like anything in the room. How long each bead takes to swell is drawn from a chance of the effect's own, never the game's random number. With effects in depth switched off (in depth) no water drips, and the cartridge's drip blocks, which the file lists too, are drawn where they hung. Presentation alone: nothing of play reads it. |
 | `entry_point` | [EntryPoint](#entrypoint) | A place in a room where play may begin, as at a save point or a landing: where the player is put, and, when it says so, where the view is put when play begins there. A room's exits and anything else with a place may be entered at too; this is for a place that is nothing else. |
 | `escape_room` | [EscapeRoom](#escaperoom) | The escape as one of its rooms shows it: the room shakes with no length, harder and corner to corner for a moment now and then, and blasts and smoke go off all over what the camera shows. It goes on for as long as the room is there. A harder spell is the escape's own count (harder shake left): one the room before left goes on being counted here, the room shaking its own way meanwhile, and no chance of another is drawn until it is over. The shaking has no length only until something gives it one: indoors a shake started by anything else, a super missile against a wall, runs its length and leaves the room still, the harder spells then changing a shake that does not run; out of doors the length is taken from it again on every update, and the room shakes on with that shake's look. Each blast is felt in the player's hands, heavy, for as long as it goes off. |
 | `escape_shaft_wall` | [EscapeShaftWall](#escapeshaftwall) | The wall of the old Tourian shaft that gives way in the escape. Told to "open", it leaves a small blast at the wall's middle, which its own timeline throws a little way by chance and sounds, and opens the wall's blocks. A trigger tells it as Samus passes the point the cartridge watches for. |
@@ -41,24 +44,29 @@ What a room itself is made of, each named by `kind`. A thing of the kind `group`
 | `heat_shimmer` | [HeatShimmer](#heatshimmer) | The shimmer of the air in a hot room (the experiment of #3999, in place of the cartridge's swaying of what lies behind the room), in two layers. Everything the room has drawn is seen through rising, wavering heat: it reads back what is already on the screen and draws it again a little bent, the bending drifting upward and stronger toward the display's bottom; what is laid over play (the HUD) is not bent. Behind the room, what lies behind it (its backdrop) wavers again, tighter and quicker, as the far air does through more of the heat, before the room's tiles are drawn over it. Each reads the screen as it stands at its own depth, the screen read again for the nearer layer. Presentation alone: nothing of play reads it. |
 | `hidden_area` | [HiddenArea](#hiddenarea) | Parts of a room kept hidden on a display larger than the camera's view until the player has been in one of the places that reveal it, and shown for good from then on: for a secret the cartridge hides only by the edges of its screen, which a larger display would show. It covers what it hides with black, or, where black would stand out against what is about it, with a picture of the room's own repeated (cover, #4532), whatever the camera shows: what it hides is to lie where the cartridge's camera never goes before a place that reveals it is reached. Revealed while the room is played it fades away; found revealed as the room is entered, by progress, by where the player arrives or by what reveals it then (revealed when), it is not there at all. Its revealing is remembered in progress by its name, so it stays shown however the room is left and come back to. With nothing that reveals it, it is never revealed: what lies past the room's edges, which the cartridge's camera never goes near, covered for good, with black over a thing that stands past an edge (Spikey Platforms Tunnel's shutter, #5338) or with the room's own tiles where the room goes on past them (East Ocean's ceiling, #5348). Presentation alone: nothing of play reads it. |
 | `kraid_room_colours` | [KraidRoomColours](#kraidroomcolours) | The colours of Kraid's room once he is beaten: the room shows the colours his death's last fade ends on from the moment it is set up, so through the door's passage too, as the cartridge shows them as the room loads. |
-| `lava_bubbling` | [LavaBubbling](#lavabubbling) | The bubbling of lava: every so many of the liquid's moves, while its surface lies within the room, one of the bubbling sounds is asked for, chosen by the number chance last gave, read and not drawn. It counts with the liquid's moves as each update opens, so it does not count while the room is held still. |
+| `lava_bubbling` | [LavaBubbling](#lavabubbling) | The bubbling of lava (liquid bubbling), its sound chosen as the cartridge chooses it. |
 | `liquid` | [Liquid](#liquid) | A room's body of liquid: its surface level, its rise and fall, and the answer to "is this point under it". It applies no physics and no damage; the player and enemies ask it and act on the answer. It can be told to "rise" and "fall" between its two levels. It draws itself as its type says: a strip along its surface and a picture tiled under it, across the view. |
+| `liquid_bubbling` | [LiquidBubbling](#liquidbubbling) | The bubbling of a liquid: every so many of the liquid's moves, while its surface lies within the room, one of the bubbling sounds is asked for, chosen by the number chance last gave, read and not drawn. It counts with the liquid's moves as each update opens, so it does not count while the room is held still. |
 | `objective_barriers` | [ObjectiveBarriers](#objectivebarriers) | What bars the way to Mother Brain in a randomizer game with objectives: columns of wall in a frame inside her room's right door, one for each objective not done as the room is set up, the first one's nearest the door; with more objectives than columns all of them, until every objective is done. Map Rando's, of its room and its `mb_barrier_clear.asm`. |
 | `opened_doorway` | [OpenedDoorway](#openeddoorway) | A doorway the cartridge has walled up, standing open from the room's setting up on, in a world that leads Samus through it: Mother Brain's way out before her death has opened it, and the first escape room's way back to her. Map Rando opens both (its `mb_left_entrance.asm` and `patch.rs`). |
 | `overlay_effect` | [OverlayEffect](#overlayeffect) | A room-wide condition that may show as pictures laid over the whole view, tiled and drifting: fog, rain, falling spores. Like any room effect it may also do ongoing damage, and one given no look shows nothing: heat. It affects play in no other way. |
-| `particle_rain` | [ParticleRain](#particlerain) | Rain on the surface of Zebes, as falling drops (the experiment of #3999, in place of the cartridge's tiled rain picture): streaks in two sheets, a nearer one fast and bright and a further one slower and fainter, driven a little sideways by the wind, which now and then gusts and swings them for a moment, falling through the room across whatever the display shows; and a third far off, behind the room (distant rain). A drop that comes down onto solid ground stops there and splashes: a few droplets thrown up and out that fall back. The drops are lit by the room's lights like anything else in it. Where they start is chosen by a generator of the effect's own, never the game's random number. It falls always while always when holds (the beginning, #4331), and otherwise as the session's weather has it (weather); the room has it only where it may rain (never in the escape). With rain switched off (in depth) the rain overlay's own pictures show, while cartridge when holds, as on the cartridge. Presentation alone: nothing of play reads it. |
-| `real_fog` | [RealFog](#realfog) | Fog filling a room (the experiment of #3999, in place of the cartridge's tiled fog picture), or a low haze lying over its floors, in the look of haze look, anchored in the room so it stays where it is as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's lights, whose shadows would show in it. With fog switched off (in depth) the overlay's own pictures show, and a low haze, which the cartridge has not, shows nothing. Presentation alone: nothing of play reads it. |
-| `real_water` | [RealWater](#realwater) | The look of a room's water (the experiment of #3999, in place of the cartridge's tiled water pictures): what lies behind the water seen through it, bent by its moving, losing the colours the water has not more the deeper it lies, with a net of light gathered by the surface playing on it near the top, what lies above mirrored faintly just under the surface, and a surface that swells in slow waves, drawn as a fine bright line with glints running along it. It takes no light itself: it draws again all that lies behind it, Samus and what stands in front of her too, and a light on it would fall on all of that alike; a lamp's beam shows in the water as it does in air (air light), at the depth it is thrown at, which the water shows through. It is not darkened twice by the world's dark. It takes its colours from the water's own picture and draws from the water's surface to the bottom of the display. The water itself (the liquid placed beside it with its own number), its level and its rising and falling, stays the room's liquid's, which it hides and follows. Presentation alone: nothing of play reads it. |
-| `relay` | [Relay](#relay) | Something placed in a room that turns one word into what the room does about it. Things that only know that something has happened to them (a door that has been come in by, an escape that has begun) tell a relay a word, and its rules say what follows: which patch of terrain changes. It holds no behaviour of its own, and a word none of its rules is for is a mistake. |
-| `rising_liquid_quake` | [RisingLiquidQuake](#risingliquidquake) | The quake of rising lava and acid: on every update the room's liquid, where it is one of these, waited to move or moved, the room's shake is kept going and, unless the room's quakes are silent, the quake's rumble is heard in its own uneven rhythm. |
-| `room_watch` | [RoomWatch](#roomwatch) | A watch kept on a room: once what it waits for is true, it records the facts it names and is done. The Metroid rooms of Tourian are remembered as cleared this way, and Zebes wakes when a room's guard has been killed. |
+| `particle_rain` | [ParticleRain](#particlerain) | Rain on the surface of Zebes, as falling drops drawn on the game's own pixels, in place of the cartridge's tiled rain picture: streaks a pixel wide (rain sheet) in two sheets, a nearer one fast and bright and a further one slower and fainter, driven a little sideways by the wind, which now and then gusts and swings them for a moment, falling through the room across whatever the display shows; and a third far off, behind the room (distant rain). A drop that comes down onto solid ground stops there and splashes: a small crown of droplets, a pixel each, thrown up and out, that fall back (pixel bits). Every sheet whitens as the room's lightning flashes, step for step with the room's own colours, and as it flashes a jagged bolt strikes far off in the sky (lightning bolt); while the rain falls the storm sky lifts half the world's dark off what lies far behind the room, and all of it as the lightning flashes (sky lift). With SOFT FLASHES on (softens flashes) all of it rises and falls by a fifth an update at most. The drops are lit by the room's lights like anything else in it. Where they start is chosen by a chance of the effect's own, never the game's random number. It falls always while always when holds (the beginning, #4331), and otherwise as the session's weather has it (weather); the room has it only where it may rain (never in the escape). With rain switched off (in depth) the rain overlay's own pictures show, while cartridge when holds, as on the cartridge. Presentation alone: nothing of play reads it. |
+| `real_fog` | [RealFog](#realfog) | Fog filling a room, in place of the cartridge's tiled fog picture, or a low haze lying over its floors, in the look of haze look, on the game's own pixels, anchored in the room so it stays where it is as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's lights, whose shadows would show in it. The world's dark darkens fog; a low haze, which lies over dark floors, shows in its own pale colour whatever the dark, and is drawn thicker. With fog switched off (in depth) the overlay's own pictures show, and a low haze, which the cartridge has not, shows nothing. Presentation alone: nothing of play reads it. |
+| `real_water` | [RealWater](#realwater) | The look of a room's water (the experiment of #3999, in place of the cartridge's tiled water pictures): what lies behind the water seen through it by whole pixels of the game, bent by its moving and by the water Samus stirs as she swims, losing the colours the water has not more the deeper it lies, with two nets of light gathered by the surface playing on it near the top, what lies above mirrored faintly just under the surface, and the bubbles she leaves along her way (water body); and a surface that swells in slow waves, drawn as a fine bright line with glints running along it. Over it stand the splashes Samus and the enemies throw going through it, each a crown, a jet and drops of the game's own pixels, or a little spray, and foam where they broke it (liquid stir), in place of the cartridge's splash, and under it rise the bubbles of her breaths (breath bubbles), in place of the cartridge's; with REDUCED MOTION the cartridge's splash and bubbles show, and the water below its surface holds still. It takes no light itself: it draws again all that lies behind it, Samus and what stands in front of her too, and a light on it would fall on all of that alike; a lamp's beam shows in the water as it does in air (air light), at the depth it is thrown at, which the water shows through. It is not darkened twice by the world's dark. It takes its colours from the water's own picture and draws from the water's surface to the bottom of the display. The water itself (the liquid placed beside it with its own number), its level and its rising and falling, stays the room's liquid's, which it draws in place of (`draw_liquid`) and follows. Presentation alone: nothing of play reads it. |
+| `relay` | [Relay](#relay) | Something placed in a room that turns one word into what the room does about it. Things that only know that something has happened to them (a door that has been come in by, an escape that has begun) tell a relay a word, and its rules say what follows: which patch of terrain is put in place or taken away. It holds no behaviour of its own, and a word none of its rules is for is a mistake. |
+| `rising_liquid_quake` | [RisingLiquidQuake](#risingliquidquake) | The quake of rising lava and acid (liquid quake), its rumble heard in the uneven rhythm every lasting quake of the cartridge's has (cartridge rumble). |
+| `room_heat` | [RoomHeat](#roomheat) | The heat of a hot room, all of it: what burns Samus, the pulse of the rock's colours, the glow of what they colour, and the shimmer of the air. It does nothing of itself, and lays each of those in the room (lays). A room that is hot in two ways, by where Samus came in, has one for each. |
+| `room_liquid` | [RoomLiquid](#roomliquid) | A liquid of this game's rooms with what goes with it: each an option of it, which it lays in the room (lays) under its own condition. A room with several liquids, of which one is there at a time, asks each for its own. One that needs a condition of its own is placed by the room itself. |
+| `room_watch` | [RoomWatch](#roomwatch) | A watch kept on a room: once what it waits for is true, it records the facts it names and is done. A room is remembered as cleared this way, or something elsewhere wakes when a room's guard has been killed. |
 | `samus_eaters` | [SamusEaters](#samuseaters) | The plants of Brinstar that seize Samus: each is a block of the room's terrain, in a floor or a ceiling. When she comes into one, level with it, it holds her where she is and chews, hurting her at each bite, and then lets her go and stays shut a while before it can seize her again. It holds her by the whole pixel: she moves as she would on each update and is put back at the pixel she is held at, keeping whatever part of a pixel her own move left her, as the cartridge's plant writes her position and leaves her subposition alone. |
-| `screen_closed_to_display` | [ScreenClosedToDisplay](#screenclosedtodisplay) | One screen of a room, by where this node stands, closed to the display alone as the room is set up, until it is told to "open" (close to display): for what the cartridge never shows before the player reaches it, which a display wider than the camera's view would. The camera, and play with it, go by the room's own screens as the cartridge's do; only what the display shows beyond the camera's view keeps out of this one. Presentation alone: nothing of play reads it. |
-| `screen_shown_from_top` | [ScreenShownFromTop](#screenshownfromtop) | One screen of a room, by where this node stands, whose top the display keeps at its own top while the camera's view rests in it (show from top), for as long as the room is played: for a screen in which the camera lets its view rest lower than in the screen beside it, where a display taller than the camera's view would follow the view down as it comes in and up again as it leaves, though the display could show the whole of both from one place. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it. |
-| `screen_shown_to_display` | [ScreenShownToDisplay](#screenshowntodisplay) | One screen of a room, by where this node stands, shown to the display alone though closed to the camera (show to display), for as long as the room is played: for a room whose camera keeps to one screen at the room's edge, where a display wider than the camera's view would stand about that screen and show nothing past the room's edge; it shows the screen beside it instead, and keeps the room's edge at its own. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it. |
+| `screen_closed_to_display` | [ScreenClosedToDisplay](#screenclosedtodisplay) | One screen of a room, by where this node stands, closed to the display alone as the room is set up, until it is told to "open" (is closed to display): for what the cartridge never shows before the player reaches it, which a display wider than the camera's view would. The camera, and play with it, go by the room's own screens as the cartridge's do; only what the display shows beyond the camera's view keeps out of this one. Presentation alone: nothing of play reads it. |
+| `screen_shown_from_top` | [ScreenShownFromTop](#screenshownfromtop) | One screen of a room, by where this node stands, whose top the display keeps at its own top while the camera's view rests in it (is shown from top), for as long as the room is played: for a screen in which the camera lets its view rest lower than in the screen beside it, where a display taller than the camera's view would follow the view down as it comes in and up again as it leaves, though the display could show the whole of both from one place. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it. |
+| `screen_shown_to_display` | [ScreenShownToDisplay](#screenshowntodisplay) | One screen of a room, by where this node stands, shown to the display alone though closed to the camera (is shown to display), for as long as the room is played: for a room whose camera keeps to one screen at the room's edge, where a display wider than the camera's view would stand about that screen and show nothing past the room's edge; it shows the screen beside it instead, and keeps the room's edge at its own. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it. |
 | `scripted_sequence` | [ScriptedSequence](#scriptedsequence) | A sequence of a room that is a mod's code, which the room's file places as `scripted_sequence`: it starts as any sequence does, and is played by the code it names. |
+| `setup_patch` | [SetupPatch](#setuppatch) | A patch of the room's terrain applied as the room is set up, where what it starts on holds (starts when): how a room's file says that its rock stands otherwise in a world where something is so. It is done as soon as it has started. |
 | `shaktool_path` | [ShaktoolPath](#shaktoolpath) | The watch kept on Shaktool's room until its path has been cleared. From its second update on, on every update: while a power bomb of Samus's explodes it opens every screen of the room to the view, each held to its top, so that she can follow what the blast has dug out; and once her place is past the far end of the path it is done, which records that the path was cleared, and the room is as cleared from her next visit. In a randomizer game she may come in at the far end, and it is done once she has come as far as the path's beginning, as Map Rando has it (its `shaktool.asm`): the cartridge would have it done where she stands, with nothing dug. |
-| `speed_booster_lavaquake` | [SpeedBoosterLavaquake](#speedboosterlavaquake) | The lava that chases Samus out once she has the Speed Booster. Entering the hall from the Speed Booster's room with it, the lava will rise once its wait is over; once she has run far enough left it waits no longer, and at each of three lines she passes it is brought up to a height and made faster. When she has passed them all the lava has been outrun, and it never comes again. |
+| `speed_booster_lavaquake` | [SpeedBoosterLavaquake](#speedboosterlavaquake) | The lava that chases Samus out once she has the Speed Booster (chasing liquid). Entering the hall from the Speed Booster's room with it, the lava will rise once its wait is over; once she has run far enough left it waits no longer, and at each of three lines she passes it is brought up to a height and made faster. When she has passed them all the lava has been outrun, and it never comes again. |
+| `standard_door` | [StandardDoor](#standarddoor) | A door of Zebes: a doorway, and the cap that shuts it. Its caps are its parts in the room's file, each by its name (door cap): one, or several that are there under different conditions, as a door that is red until the escape and grey in it has. One with none says so (no cap). |
 | `surface_emission` | [SurfaceEmission](#surfaceemission) | A thing whose surface gives off light (the experiment of #3999): its picture, as its visual shows it now, drawn again over itself unlit and added on, at the picture's own depth and with the world's dark undone for it, so its surface shines whatever the dark (only what its emission map shows, where the picture has one beside it: a door's cap, not the band behind it), over the part drawn in front of the room's things too; and a light cast from all of it, shaped as the picture spread out and softened, in the picture's own colour, that shows in the room's air about it too. It follows its visual from picture to picture and goes dark while the visual shows nothing, or while its thing is dark (i darkened). No other light falls on the picture. Presentation alone: nothing of play reads it. |
 | `terrain` | [Terrain](#terrain) | A room's tile grid. It owns every tile's collision, the state of every block, and the drawing of its tiles. The layout is an asset the room names; a room scene never stores its tiles. Terrain does not know the player, enemies or weapons: it is told a rectangle touched it or a hit landed on it, and answers from its tiles' and blocks' rules. |
 | `tiles_beside` | [TilesBeside](#tilesbeside) | What lies beside a room past its edges, shown on a display wider than the camera's view: another room's look, its backdrop and then its tiles, drawn where that room lies beside this one, within the areas it shows. For a room the cartridge draws as running through others, narrower than the display, whose sides would otherwise be black: The Toilet, a tube through the rooms of Maridia, shows the rock of the rooms it passes on either side. It reads the other room's layout and set of graphics, and draws its tiles as they lie in it, still, whatever that room's state in play. Presentation alone: nothing of play reads it. |
@@ -66,8 +74,10 @@ What a room itself is made of, each named by `kind`. A thing of the kind `group`
 | `trigger` | [Trigger](#trigger) | A region that tells one thing to do one thing when the player enters it, optionally only while a condition holds. One can instead fire as the room is entered at a named entry point. It holds no logic of its own. |
 | `tube_ride` | [TubeRide](#tuberide) | The ride through Maridia's tube, update for update as the cartridge's. It starts as Samus comes in by one end's door. While it plays she is held still, as she came in: her own update does not run. At the end of each update the room puts her on the tube's middle line and moves her by the ride's speed through the terrain, and then the speed gains unless that would take it past the fastest. The door at the far end takes her as any door does. |
 | `turning_floor` | [TurningFloor](#turningfloor) | A backdrop that can be turned and brought nearer or farther about a point: a floor seen from above, or a whole room's picture that tilts. Whatever is placed under it as a child turns with it, so a part of the floor that changes its picture is a visual under it. It is level and at its own size until it is told otherwise. Whether it is cut at its room is the floor's own (cut at room): the tilting Ceres shaft is not, and fills the display past its terrain's one screen, the room's area taking in what it covers (covers); Ceres Ridley's floor is, drawn only within the room's terrain however it is turned. A screen that shows one by itself draws all of it. In the lighting experiment a room's floor is the picture of its rock (the Ceres shaft's walls and ledges, Ridley's floor): its rock takes the room's light as the tiles' does (terrain light, read where the pixel lies with the floor level), its open part, behind, none. |
-| `typed_warning` | [TypedWarning](#typedwarning) | A warning typed out across the screen a letter at a time, as when a self-destruct begins. Its typing begins the update after it is started. Once it is all there and the wait after its last letter has passed, what is listed is told so; the words stay written for as long as the room does. A second wording, in the languages that have one, is put up once the typing has gone on a while, and stays as the words do. |
+| `typed_warning` | [TypedWarning](#typedwarning) | A warning typed out across the screen (typed words), whose second wording is shown where the words read are built on one of the cartridge's languages that has it. |
+| `typed_words` | [TypedWords](#typedwords) | Words typed out across the screen a letter at a time, as a warning is when a self-destruct begins. Its typing begins the update after it is started. Once it is all there and the wait after its last letter has passed, what is listed is told so; the words stay written for as long as the room does. A second wording, in the languages that have one (shows in), is put up once the typing has gone on a while, and stays as the words do. |
 | `view_floor` | [ViewFloor](#viewfloor) | A height the view's top is kept at or below for as long as this holds: once the view has followed the player each update, it is brought down to here if it stands higher. Told to "release", it holds no more; told to "hold", it holds again. |
+| `wide_display` | [WideDisplay](#widedisplay) | What one room says of how it is shown on a display larger than the cartridge's screen, which its rooms were drawn for: where the display stands in the room's narrow places. A room places one where it has something to say; the screens the display alone is kept from or shown are marked each by itself (screen closed to display, screen shown to display, screen shown from top). None of it is the cartridge's, whose screen is no larger than its view. Presentation alone: nothing of play reads it. |
 | `widened_doorway` | [WidenedDoorway](#wideneddoorway) | A way out too low to stand in, made as high as a doorway from the room's setting up on, in a world that leads Samus in by it on foot: either end of the ball tunnel between Main Street and Mt. Everest, where she would come to stand in the rock. Map Rando's rooms have both so (sm-json-data's `h_EverestMorphTunnelExpanded`). |
 | `zebes_departure` | [ZebesDeparture](#zebesdeparture) | Samus leaving Zebes: told to start once her gunship has left the planet, it lets the screen go dark over the room, which is still shaking itself apart, and then the ending follows. |
 
@@ -87,11 +97,6 @@ One room of the game: a scene. It owns its terrain, everything placed in it, its
 | `rules` | an object, each name with a [MomentRule](#momentrule) | What follows the moments of this room (moment rule), each by its name, in order; after them come the rules of every room (rules). |
 | `status_updates` | an object, each name with a whole number | How many updates a status lasts in this room, by the status's name, in place of what the hit that gave it says. A status not listed lasts as long as the hit says. |
 | `player_in_view` | `[across, down]` | Where in the view the player is kept: how many pixels from its left edge while they face right, and while they face left. The room's own until something says otherwise for a while (keep player in view at). |
-| `hides_below_view_rest` | true or false | Whether a display taller than the camera's view shows nothing lower than the view itself can reach: for a room that hides something in the rows of a screen the view rests short of. Elsewhere the display shows them. |
-| `priority_screens` | a list, each `[across, down]` | The room's screens, by column and row, whose closing wins over another's on a display wider than the camera's view: where an open stretch is narrower than the display and it must show a closed screen on one side or the other, it shows the side without one of these while they are closed (shown view). Not the cartridge's, whose screen is no wider than its view: Parlor's hidden area at its top left, closed beside its shaft, over the screens its triggers close only to steer the camera. |
-| `shown_against_right` | true or false | Whether a stretch of the room narrower than a wide display, that reaches the room's right edge, is shown against the display's right edge, not in its middle (shown view): for a door on the room's right edge reached by a way too narrow to fill the display, which stays at the display's edge as Samus goes to it and through it (Big Pink's door to the Spore Spawn Farming room, #5191). Not the cartridge's, whose screen is no wider than its view. |
-| `shown_against_bottom` | true or false | Whether a stretch of the room shorter than a tall display, that reaches the room's bottom, is shown against the display's bottom, not about its middle (shown view): for a way along the room's bottom too short to fill the display, which would otherwise show past the room's bottom, where there is nothing (the Landing Site's passage to its lower left door, #5184). Not the cartridge's, whose screen is no taller than its view. |
-| `shown_across_from_middle_row` | true or false | Whether what a wide display shows across is read from the row of screens the middle of the camera's view is in alone, not from every row the view is in (shown view): for a way under a floor whose row of screens opens differently from the row above it, which the view straddles, so that a jump lifting the view's top into the row above does not slide the display sideways (West Ocean's way under the ground, #5349). Not the cartridge's, whose screen is no wider than its view. |
 | `view_above_while_rising` | a whole number | How many pixels above the player the view's top makes for while they move up. |
 | `view_above_otherwise` | a whole number | How many pixels above the player the view's top makes for while they move any other way. |
 | `view_held` | true or false | Whether the view stays where the room holds it and does not follow the player. |
@@ -105,14 +110,25 @@ Shows an actor: the picture gameplay selects, which way it faces, whether it is 
 | --- | --- | --- |
 | `picture` | text | The picture shown before gameplay selects one, as a path within the assets tree; empty for none. |
 | `picture_offset` | `[across, down]` | Where the picture's top-left corner lies from the actor's origin, in whole pixels. |
+| `turned` | `none`: As it is.; `flip_x`: Flipped left for right.; `flip_y`: Flipped top for bottom.; `swap_axes`: Its rows made its columns: flipped over the diagonal from its top left corner. | How everything it shows is turned about its own origin, where its pictures lie with them: one drawing shown each way a thing faces, as a door's cap is. The picture is read turned (laid), so it is lit, glows and is seen by a look as a picture drawn that way is. A thing that turns about as it plays is mirrored instead (mirror), which reads no other picture. |
 | `front_under_caps` | true or false | Whether the part of its picture drawn in front of the room's things lies under the doors' caps there, as a Draygon cannon's sparks do, which the cartridge draws behind the cap beside them. |
-| `lit_as_one_body` | true or false | Whether it is lit as one body with its thing's other pictures wherever it is drawn: drawn in front of the player, it is still lit all over, not about its outline alone. Kraid's head, arm and foot, drawn over Samus as the cartridge draws them, are lit as his body behind her is; lit about their outlines, his head showed a flat shade against his body, flashing grey where his body flashed white. Botwoon's head, drawn in front of the room's things once out of its hole, took none of her visor's light and flashed grey. |
+| `lit_as_one_body` | true or false | Whether it is lit as one body with its thing's other pictures wherever it is drawn: drawn in front of the player, it is still lit all over, not about its outline alone. Kraid's head, arm and foot, drawn over the player as the cartridge draws them, are lit as his body behind her is; lit about their outlines, his head showed a flat shade against his body, flashing grey where his body flashed white. Botwoon's head, drawn in front of the room's things once out of its hole, took none of her visor's light and flashed grey. |
 
 ## Alcoon
 
 An Alcoon: a fire-breather that hides below the floor. When Samus comes near, it leaps up out of its hiding place, lands, and paces back and forth, stopping to breathe three fireballs at her when she is in front of it. Once it has paced far enough from where it hides, it hops back down.
 
 It has all a [Enemy](#enemy) has.
+
+## ArmedStation
+
+A station Samus runs against, with an arm on either side of it: a map station, an energy station or a missile station. The one on the side she uses reaches out to her cannon as the station works, and draws in again.
+
+It has all a [Station](#station) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `arm_timeline` | text | The data file of the timeline of the arm that reaches out, drawn as the left one. |
 
 ## Atomic
 
@@ -143,11 +159,7 @@ It has all a [Enemy](#enemy) has, and:
 
 A Baby Turtle: it crawls back and forth near where it was placed, over its mother's shell while she sleeps. Samus can stand on it; stood on, it hides in its shell, and stood on again while hiding it spins away across the room. Bumped from the side it turns round, and its mother wakes.
 
-It has all a [Enemy](#enemy) has, and:
-
-| Setting | Written as | What it is |
-| --- | --- | --- |
-| `mother` | the name of a thing in the room | Its mother. |
+It has all a [Enemy](#enemy) has.
 
 ## Backdrop
 
@@ -185,6 +197,19 @@ It has all a [Backdrop](#backdrop) has, and:
 | --- | --- | --- |
 | `bands_file` | text | The data file of its bands, as a path within the assets tree. |
 
+## Bang
+
+A Bang: a floating orb, a red core in a blue shell, that waits a moment, takes aim at Samus and drifts toward where she was, gathering speed; once she is well off its line it stops and aims again. Nothing in the room stops it, and no shot or bomb hurts it: each is spent on it, knocks it away and sets it growing, and once it has grown through its five sizes it bursts. The cartridge has it and places it in no room, and neither does this game: it is here for mods to place.
+
+It has all a [Enemy](#enemy) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `chases` | true or false | Whether it goes after Samus, and is knocked away by her shots. One that does not stays where it is placed. |
+| `acceleration_interval` | a whole number | How many updates pass between one gain of speed and the next. |
+| `deceleration_interval` | a whole number | How many updates pass between one loss of speed and the next. |
+| `maximum_speed` | a number | The speed at which it stops gathering more, as a number of pixels, of which it goes nearly half. |
+
 ## Barrier
 
 A solid object with health that only certain damage wears down, or that opens when told to. It stands wherever something must be got through and knows nothing about exits. Door caps, gates, shutters, breakable walls and the shell around a held item are all barriers with different settings. It can be told to "open" and "close", and can tell others when it opens.
@@ -212,7 +237,7 @@ It has all a [Enemy](#enemy) has.
 
 ## BoilingLiquid
 
-The look of a room's lava or acid (the experiment of #3999, in place of the cartridge's tiled pictures), a hot liquid that boils, in the colours of its own pictures (liquid, which it hides and follows: the liquid, its level and its moving stay the room's). Lava is thick molten rock: the original overlay's own colour, plain, added over what lies behind it as the original layer is, so what is under its surface (Samus wading in it) shows through, small bright bubbles rising through its top. Its surface lies nearly still, too thick to wave, stirring only in a small, slow swell: its bubbles break it, swelling into domes all along it and bursting, flinging glowing droplets up that arc and fall back. Acid is a seething liquid: what lies behind it seen through it, darkened and tinted by it, small bubbles fizzing up through it fast and popping in a froth along a bright surface. Both shine of themselves whatever the world's dark, and give off light from the surface: lamps just over it, spread along each stretch of it open to the air (each pool its own, one at the least), each casting the terrain's shadows as every light does, so the rock about it is lit on the faces turned to it, along their edges, and Samus with it, and shown in the room's air. With effects in depth switched off (in depth) the liquid shows its own pictures, as the cartridge's, and only the lights stand over it. Presentation alone: nothing of play reads it.
+The look of a room's lava or acid (the experiment of #3999, in place of the cartridge's tiled pictures), a hot liquid that boils, in the colours of its own pictures (liquid, which it draws in place of and follows: the liquid, its level and its moving stay the room's). Lava is thick molten rock: its own colour added over what lies behind it, so what is under its surface (Samus wading in it) shows through, its top glowing in dithered bands of heat. Its surface lies nearly still, too thick to wave, stirring only in a small, slow swell: its bubbles break it, each rising bright through its top, swelling into a dome and bursting, flinging glowing droplets up that arc and fall back. Acid is a thin, restless, caustic liquid: what lies behind it seen through it, clear at its top and thickening to a dithered green murk, small bubbles rising fast through it until they meet the room's rock or the surface, where they pop, hiss and give off wisps of fume, and a fizz pouring off Samus while it hurts her. Both are drawn on the game's own pixels (hot liquid look), and over them stand the splashes Samus and the enemies throw going through them (liquid stir), in place of the cartridge's spray. With REDUCED MOTION their colours hold still, and acid's surface, and the cartridge's spray shows. Both shine of themselves whatever the world's dark, and give off light from the surface: lamps just over it, spread along each stretch of it open to the air (each pool its own, one at the least), each casting the terrain's shadows as every light does, so the rock about it is lit on the faces turned to it, along their edges, and Samus with it, and shown in the room's air: lava's in its brightest colour, and acid's in its own turned halfway toward a sickly green. With effects in depth switched off (in depth) the liquid shows its own pictures, as the cartridge's, and only the lights stand over it. Presentation alone: nothing of play reads it.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -229,28 +254,38 @@ It has all a [RoomObject](#roomobject) has, and:
 | --- | --- | --- |
 | `crumbles_when` | a [condition](names.md#conditions) | What has it crumble: that Samus has the Bombs, or in a randomizer game that she has taken what it holds. |
 
+## Boss
+
+A boss: an enemy whose fight has music of its own, and music for when it is won. Each is asked for by the boss at the moment of its fight that is its own (ask fight music, ask victory music); one not named is not asked for, and the music playing goes on.
+
+It has all a [Enemy](#enemy) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `fight_music` | text | The music of the fight, by name; none where it is not named. |
+| `victory_music` | text | The music once the fight is won, by name; none where it is not named. |
+
 ## BossEncounter
 
-What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the boss; when the boss is destroyed it records the defeat. It asks for no music: the music of a fight and of its end is the boss's own to ask for. It does not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself knows nothing of any of this.
+What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the boss; when the boss is gone, or has recorded its fight won while it stays (`Boss.RecordWon`), it records the defeat. It asks for no music: the music of a fight and of its end is the boss's own to ask for. It does not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself knows nothing of any of this.
 
 It has all a [RoomObject](#roomobject) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `boss` | the name of a thing in the room | The boss. |
-| `size` | `[across, down]` | The width and height of the region that starts the fight, in pixels; its top-left is where the encounter stands. |
+| `size` | `[across, down]` | The width and height of the region that starts the fight, in pixels; its top-left is where the encounter stands. One that gives none has the size of the camera's view. |
 
 ## Botwoon
 
 Botwoon: a serpent that lives in a wall full of holes. It weaves out of one hole and into another along set paths, its long body following exactly where its head went, and now and then stops with its head out to spit a fan of acid at Samus. Only its head can be hurt. As it weakens it moves and spits faster. Killed, it falls to the floor piece by piece, and the wall it lived in crumbles.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `told_when_wall_falls` | a list, each the name of a thing in the room | The things told as the first row of its wall crumbles, so that the view may go on past it. |
 | `wall_falls_message` | text | What they are told. |
-| `victory_music` | text | The music that plays once it is dead, by name. |
 
 ## Boulder
 
@@ -313,6 +348,23 @@ One screen of a room, by where this node stands, as something that can be told h
 | `told_at_setup` | text | What the zone is told as the room is set up, for a screen something present in the room starts otherwise than its layout has it; empty for nothing. |
 | `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
 
+## Carrier
+
+Something that carries the player: a lift, a platform that takes them across, a vehicle. It takes the player when they stand in its area, at once or when they ask, holds them at a place on itself, moves along a line at a pace, and at the line's end lets them go or hands them to a way out. Left at its far end, it carries them back the next time.
+
+It has all a [RoomObject](#roomobject) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `size` | `[across, down]` | The size of the area the player stands in to be taken, in pixels, about its place. |
+| `takes` | `stood_on`: As soon as they stand in its area.; `asked`: When they stand in its area and press what it is asked by (asked by). | How it comes to take the player. |
+| `asked_by` | text | The action that asks it, by its name, where it takes the player when asked. |
+| `holds_at` | `[across, down]` | Where the player's place is held, from the carrier's own, in pixels. |
+| `travels` | `[across, down]` | Its line: where its far end lies from its home, in pixels. |
+| `speed` | a number | How far it goes each update, in pixels. |
+| `exit` | the name of a thing in the room | The way out it hands the player to at its line's far end; empty for one that lets them go there. |
+| `ride` | text | The name of the ride it shares with the carrier in the room its way out leads to; empty for one that begins and ends no ride. |
+
 ## CeresArrival
 
 Samus set down in Ceres: she stands facing forward on a pad that, after a moment, lowers her a pixel at a time to the platform below, and then she is free to move.
@@ -337,6 +389,19 @@ It has all a [RoomSequence](#roomsequence) has, and:
 | --- | --- | --- |
 | `light_piece` | text | The light piece, by the data file of its shot. |
 | `dark_piece` | text | The dark piece. |
+
+## CeresDoor
+
+A door of the Ceres station: a doorway, and the sliding door that shuts it, which opens as Samus comes near, takes its turn among the enemies, and does not close behind whoever comes in as a cap does.
+
+It has all a [RoomDoor](#roomdoor) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `sliding_door` | text | What the sliding door is called in the room. |
+| `of_ridleys_room` | true or false | Whether it is the door of Ridley's room, which has a sliding door of its own that stands a tile nearer the doorway. |
+| `held_shut_by` | a [condition](names.md#conditions) | A condition that holds the sliding door shut while it is false (held shut by); null when nothing does. |
+| `sliding_door_present_when` | a [condition](names.md#conditions) | The condition under which the sliding door is there; null for always. |
 
 ## CeresDoorColours
 
@@ -406,6 +471,19 @@ It has all a [RoomSequence](#roomsequence) has, and:
 | --- | --- | --- |
 | `reach` | `tiles`: The room's tiles alone.; `tiles_and_backdrops`: The room's tiles and its backdrops.; `everything`: The room's tiles, its backdrops, and what its enemies have launched and left.; `backdrops_and_things`: The room's backdrops, and what its enemies have launched and left; its tiles stay still. | What of the room its shakes throw about. |
 
+## ChasingLiquid
+
+A liquid that chases the player out, leftward. Entering the room, the liquid will rise once its wait is over; once the player has come far enough left it waits no longer, and at each line they pass it is brought up to a height and made faster. When they have passed them all the liquid has been outrun, and the chase is over.
+
+It has all a [RoomSequence](#roomsequence) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `needs` | text | The equipment the player must have collected for there to be a chase, by name; empty for a chase whatever they have. |
+| `starts_moving_at` | a whole number | How far across the room the player must have come, going left, before the liquid moves, in pixels. |
+| `start_speed` | a number | How fast the liquid rises to begin with, as a number of pixels an update. |
+| `rises` | a list, each by Godot's editor alone: a room's file cannot hold it | The lines the player passes, in order: how far across the room each is, the height the liquid is brought up to there if it lies lower, and how fast it rises from then on in 256ths of a pixel an update. |
+
 ## Choot
 
 A Choot: it rests until Samus comes near across, waits a moment, springs straight up, and then floats back down like a leaf, swinging from side to side, to where it started. Nothing in the room stops it.
@@ -437,7 +515,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## ColourEffect
 
-A room-wide change of colours over time: rock that glows, lights that flicker, lightning. It plays the steps of its data file, each showing some colours of the pictures it is shown on as other colours for a number of updates, on the room's terrain, its backdrops and whatever placed things it names. The colours are changed by a shader where the pictures are drawn; no picture is kept twice. Like every room effect it is stepped before the player and the enemies act, shows its first step on its first update, and affects play in no way of its own. One active as the room is set up shows its first step's colours from then on, so that the room is never shown in its pictures' own colours while a door brings it in before its first update: East Cactus Alley's waterfalls showed green.
+A room-wide change of colours over time: rock that glows, lights that flicker, lightning. It plays the steps of its data file, each showing some colours of the pictures it is shown on as other colours for a number of updates, on the room's terrain, its backdrops and whatever placed things it names. The colours are changed by a shader where the pictures are drawn; no picture is kept twice. Like every room effect it is stepped before the player and the enemies act, shows its first step on its first update, and affects play in no way of its own. One active as the room is set up shows its first step's colours from then on, so that the room is never shown in its pictures' own colours while a door brings it in before its first update: East Cactus Alley's waterfalls showed green. With SOFT FLASHES on (softens flashes) each step's colours are neared a fifth of a full channel an update (steadies), so a lightning's recolouring rises and falls gently.
 
 It has all a [RoomEffect](#roomeffect) has, and:
 
@@ -489,20 +567,23 @@ It has all a [RoomObject](#roomobject) has.
 
 Crocomire: a great beast that cannot be hurt, only driven back. It lumbers toward Samus, spitting fire, and she can never get past it. A shot in its open mouth knocks it back a step or more; driven far enough it steps onto a bridge that gives way and drops it into acid, where it thrashes and melts. Its skeleton then comes down the river, bursts through the spike wall behind Samus, and falls apart.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `corpse` | true or false | Whether this is the skeleton a room where it has been beaten shows: dead and still. |
-| `bridge_crumble_patches` | a list, each text | The terrain patches that crumble the first blocks of the bridge as it steps onto it, in order. |
-| `bridge_collapse_patch` | text | The terrain patch that takes the bridge away. |
-| `spike_wall_patch` | text | The terrain patch the room is left with once its skeleton has broken through the spike wall. |
-| `fight_music` | text | The music of the fight, by name, which starts as Samus nears the wall its skeleton breaks through. |
+| `bridge_crumbles` | a whole number | How many times the bridge crumbles under its steps before it falls. |
+| `told_of_arena` | a list, each the name of a thing in the room | The things of its room told what becomes of its arena, which change the room's terrain for it: "bridge_crumbles_1" and so on as it steps onto the bridge, "bridge_fell", "reached_the_wall" as its skeleton comes to the hidden wall, "broke_through", "skeleton_fell", "way_on_opened" and "carried_off". |
+| `behind_wall_screens` | a list, each the name of a thing in the room | The screens behind its wall, shut while it lives. |
+| `arena_screens` | a list, each the name of a thing in the room | The screens from the left of its room to the one before the bridge, opened when it is beaten. |
+| `hidden_wall_screens` | a list, each the name of a thing in the room | The screen of the hidden wall, shut as its skeleton comes to it. |
+| `bridge_left_screens` | a list, each the name of a thing in the room | The screen left of the bridge. |
+| `bridge_screens` | a list, each the name of a thing in the room | The screen of the bridge. |
 | `tension_music` | text | The music while its skeleton comes down the river, and once it is over, by name. |
 
 ## CrocomireRoomShaking
 
-The wall of Crocomire's room rattling as his skeleton gathers itself behind it: while he rumbles there, the room's terrain is shown shifted up and down by as much as he says.
+The wall of Crocomire's room rattling as his skeleton gathers itself behind it: while he rumbles there, the room's terrain is shown shifted up and down by as much as he says, and what is set in it (its doorways, its doors' caps) with it.
 
 It has all a [RoomSequence](#roomsequence) has, and:
 
@@ -581,6 +662,23 @@ It has all a [RoomExit](#roomexit) has, and:
 | `shows_tiles_through` | true or false | Whether its room's tiles are shown through the scroll of a passage through it, in the colours the passage leaves lit: so for every door but those of a room that shows only what stands in it through its doors. A passage shows tiles only when both its doors do. |
 | `exchanges_explored_maps` | true or false | Whether leaving by it into another area exchanges the explored maps the cartridge keeps (kept explored maps): so for every door but the escape's from the Climb down into Tourian, which leaves the live map as it is. |
 
+## DoorCap
+
+A cap of a door as the room's file says it, a part of its standard door, which makes the cap itself of it (a barrier) and puts it at the doorway. The room knows the cap by the name the part has.
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `colour` | `blue`: Opened by any shot.; `red`: Opened by missiles.; `green`: Opened by a Super Missile.; `yellow`: Opened by a Power Bomb.; `grey`: Held shut by a condition.; `eye`: Held shut by an eye, an enemy that stands before it. | Its colour. |
+| `distance` | a whole number | How far before the doorway it stands, in pixels; 0 for what is standard: a tile in a side wall, and two in a floor or a ceiling. A few stand nearer or farther, as the shaft behind them is short or long, and one two screens away. |
+| `after` | text | The thing of the room it comes straight after, by its name (after), where the caps of one door come at different places among the room's things; empty for one that comes straight after its door, as almost every one does. |
+| `held_shut_by` | a [condition](names.md#conditions) | A condition that holds it shut while it is false (held shut by), as a grey one is held; null when nothing does. |
+| `held_open_by` | a [condition](names.md#conditions) | A condition that holds it open while it is true (held open by); null when nothing does. |
+| `shuts_once_clear` | true or false | Whether, held open no longer, it waits to be shut until Samus is clear of it (shuts once clear). |
+| `plain_once` | text | The fact that, once recorded, has it come back as a blue one (plain once); empty for none. |
+| `closes_behind` | true or false | Whether it stands open as Samus comes in by its door, and closes behind her: so for every cap but a few, which are shut as she comes in. |
+| `present_when` | a [condition](names.md#conditions) | The condition under which it is there; null for always. |
+| `remembered_as` | text | The name it is remembered by once opened, coming back as a blue one; empty for one that is not remembered. |
+
 ## Dragon
 
 A Dragon: a seahorse that lives in lava. It waits below the surface, rises facing Samus, spits three fireballs that arc toward her side, waits, and sinks again. Its wings beat all the while, drawn as a second visual.
@@ -595,11 +693,7 @@ It has all a [Enemy](#enemy) has, and:
 
 Draygon: the great crustacean of Maridia. After its brood has danced it swoops down across its chamber from either side, or swims slowly through spitting goop that sticks to Samus and slows her. A slowed Samus it seizes, carries to the middle, and spirals upward with, lashing her with its tail, until she struggles free. Its wall cannons fire all the while. Each hit makes its swoops steeper. If Samus grapples a broken cannon while it holds her, the current runs through them both and it takes far more than she does. Dead, it drifts to the floor, its brood gathers over it, and it sinks away.
 
-It has all a [Enemy](#enemy) has, and:
-
-| Setting | Written as | What it is |
-| --- | --- | --- |
-| `victory_music` | text | The music that plays once it lies still, by name. |
+It has all a [Boss](#boss) has.
 
 ## DraygonCannon
 
@@ -615,7 +709,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## DrippingWater
 
-Water dripping from a ceiling, in place of the drips the cartridge draws there as blocks. Of the places the drips hung (drips file, written by the asset extractor beside the room's layout: the ceiling's tile edge each hung from) every other one drips, the first, the third and on, each at its own pace: the owner asked for half the drops, fewer and not slower (2026-12-03). There a bead of water swells, lets go and falls, faster as it falls, and splashes where it comes down on solid ground: a few droplets thrown up and out that fall back. A drip that hangs within rock falls clear of it first. The beads are lit by the room's lights, her visor's too, like anything in the room. How long each bead takes to swell is drawn from a generator of the effect's own, never the game's random number. With effects in depth switched off (in depth) no water drips, and the cartridge's drip blocks, which the file lists too, are drawn where they hung. Presentation alone: nothing of play reads it.
+Water dripping from a ceiling, drawn on the game's own pixels, in place of the drips the cartridge draws there as blocks. Of the places the drips hung (drips file, written by the asset extractor beside the room's layout: the ceiling's tile edge each hung from) every other one drips, the first, the third and on, each at its own pace. There a bead of water swells from a wet pixel to a teardrop with a glint, lets go and falls, faster as it falls, its glinting head trailing clear water, and splashes where it comes down on solid ground: a thin splat spreading on the ground and gone, a crown of droplets thrown low to either side and one rebounding straight up, each a pixel (pixel bits). A drip that hangs within rock falls clear of it first. The water is lit by the room's lights, her visor's too, like anything in the room. How long each bead takes to swell is drawn from a chance of the effect's own, never the game's random number. With effects in depth switched off (in depth) no water drips, and the cartridge's drip blocks, which the file lists too, are drawn where they hung. Presentation alone: nothing of play reads it.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -623,13 +717,17 @@ Water dripping from a ceiling, in place of the drips the cartridge draws there a
 
 ## Elevator
 
-An elevator, update for update as the cartridge's. Samus arms it by standing on the blocks it rests on; a press of its way on its next turn starts the ride. It then moves each turn with Samus held above it until her own step down meets the door of its shaft. In the room the ride reaches, the elevator there starts from where rides arrive, with Samus on it, and comes back to rest before she is let go, still facing forward. One whose door the world's layout leads nowhere, which the room walls up as it comes in, takes no ride: it would carry her into a shaft no door leaves.
+An elevator, update for update as the cartridge's. Samus arms it by standing on the blocks it rests on; a press of its way on its next turn starts the ride. It then moves each turn with Samus held above it until her own step down meets the door of its shaft. In the room the ride reaches, the elevator there starts from where rides arrive, with Samus on it, and comes back to rest before she is let go, still facing forward. One whose door the world's layout leads nowhere, which the room walls up as it comes in, takes no ride: it would carry her into a shaft no door leaves. It lays the door of its shaft and the place play begins at on it (lays), which a room's file does not place.
 
 It has all a [RoomObject](#roomobject) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `goes_down` | true or false | Whether it takes Samus down; otherwise up. |
+| `way_out` | text | What the door of its shaft is called in the room; empty for an elevator with none. |
+| `leads_to_room` | text | The room that door leads to, by its file. |
+| `leads_to_exit` | text | The door of that room it leads to, by its name there. |
+| `begins_at` | text | What the place on it is called where a game taken up here begins; empty for an elevator with none. |
 | `arrives_at_y` | a whole number | The height in the room at which it stands as a ride arrives, in pixels. |
 | `rests_on` | `[left, top, width, height]` | The blocks it rests on, which Samus stands on to arm it: their rectangle in the room, in pixels. |
 | `speed` | a number | How far it moves each update of a ride, as a number of pixels. |
@@ -649,6 +747,10 @@ What an enemy is. The base owns what every enemy has: health, reacting to a hit,
 | `always_active` | true or false | Whether it goes on behaving however far from the view it is. |
 | `respawns_when_killed` | true or false | Whether another just like it takes its place after it is killed: once what it left behind, its death effect and its drop, has gone, and a pause after that. Such an enemy is never recorded as gone. Turned off while it lives, none takes its place. |
 | `look` | text | The look it is drawn in where it is placed, for an enemy whose pictures come in one look for some rooms and another for others: the word its timelines' pictures are named with in place of look placeholder, as they are read. Empty for an enemy every room draws alike. |
+| `group` | text | The group it belongs to, by its name, which the others of the group in its room share; empty for none. |
+| `when_group_member_dies` | `goes_on`: It goes on.; `vanishes`: It is taken out of the room with no death: no effect and no drop.; `dies`: It is destroyed too, with its own death and drop. | What it does when another member of its group is destroyed. |
+| `takes_group_status` | true or false | Whether it is put in a status, as frozen, when another member of its group is, for as long. |
+| `shares_group_health` | true or false | Whether its health is one pool with the other members' that say so: a hit that takes health from one takes it from each, and when the one struck is destroyed by it they are destroyed too. |
 
 ## EntryPoint
 
@@ -803,6 +905,19 @@ The dark of a Fireflea room. The room's light comes from its Firefleas: it pulse
 
 It has all a [RoomEffect](#roomeffect) has.
 
+## Fixture
+
+A thing that stands in a room and is only seen: a statue, a frame, a column, a shaft's lining. It is one thing with a picture of its own, placed in the room as any thing is, where the cartridge drew it out of the room's tiles. It shows the timeline of its data file named by look, played from its first step as it enters the room and stepped once an update with the room's objects; a still thing's is one step. Nothing of play reads it: what is solid where it stands is the room's layout's to say.
+
+It has all a [RoomObject](#roomobject) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `look` | text | The timeline of its data file that it shows. |
+| `shown_while_changed` | text | The change to the room's layout it is shown only while applied, by the change's name; empty for none. |
+| `hidden_while_changed` | a list, each text | The changes to the room's layout it is hidden while any of is applied, by their names; empty for none. |
+| `doorway_of` | text | The way out of the room, by name, that it is the doorway of; empty for none. Where the world's layout leads that way nowhere the room walls it up (room), and this goes with it, as the door's cap does. |
+
 ## Fly
 
 A fly: it wheels in a figure of eight until Samus comes near across, then dives at where she is, pulls out as it passes her height, climbs away for as long as it dived, and after a short rest may dive again. The Mellow, the Mella and the Maridia fly are all this scene with their own data files. Nothing in the room stops it.
@@ -829,22 +944,32 @@ It has all a [Enemy](#enemy) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `leader` | the name of a thing in the room | The one that leads its five; empty for the leader itself. |
-| `trigger_width` | a whole number | For the leader, how near across Samus must be, in pixels, to bring the five out. |
-| `speed` | a number | How far it flies each update, as a number of pixels. |
-| `spread_down` | a whole number | How far below where it stops rising it spreads out to, in pixels; above when negative, and nowhere when nothing. |
-| `departure_wait` | a whole number | How many updates after it stops rising it flies off. |
+| `trigger_width` | a whole number | How near across Samus must be, in pixels, to bring the five out. |
+| `speed` | a number | How far each of the five flies each update, as a number of pixels. |
 
 ## Gate
 
-The downward gate: a barrier its switches open and shut, which holds one of the room's places for what its enemies launch while its column stands, as the cartridge's column is one of its enemies' shots. Shut as the room is set up, it takes a place, unless the player holds still what enemies launch then, as in indirect G-Mode, when the cartridge drops the column's shot; opening, it gives it back once its column has risen out of sight; shutting, it takes one as its column starts down after the open gate's wait. With no place free it holds none, and goes on as it would. It shows itself on its first turn (shown on first turn).
+The downward gate: a barrier its switches open and shut, which holds one of the room's places for what its enemies launch while its column stands, as the cartridge's column is one of its enemies' shots. Shut as the room is set up, it takes a place, unless the player holds still what enemies launch then, as in indirect G-Mode, when the cartridge drops the column's shot; opening, it gives it back once its column has risen out of sight; shutting, it takes one as its column starts down after the open gate's wait. With no place free it holds none, and goes on as it would. It shows itself on its first turn (shown on first turn). It lays its switch beside itself (lays), which a room's file does not place.
 
 It has all a [Barrier](#barrier) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
+| `switch_colour` | `blue`: Set off by any shot but a Power Bomb.; `red`: Set off by a Missile or a Super Missile.; `green`: Set off by a Super Missile.; `yellow`: Set off by a Power Bomb alone on the gate's left, and by any shot but one on its right. | The colour of its switch. |
+| `switch_side` | `left`: Toward the room's left edge.; `right`: Toward the room's right edge. | The side of it its switch is on, which its housing reaches out to. |
 | `rise_updates` | a whole number | The updates from the one it opens on to the one its column has risen out of sight: four blocks at a pixel an update. |
 | `lower_delay` | a whole number | The updates from the one it starts to shut on to the one its column starts down: the open gate's wait. |
+
+## GateSwitch
+
+The switch of a downward gate, which the gate lays beside itself (lays): a barrier that never opens and tells its gate each time the right shot lands. What sets it off, and the sound of a shot it turns away, are its data's to say for each colour, and for each side where they differ (colours).
+
+It has all a [Barrier](#barrier) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `colour` | `blue`: Set off by any shot but a Power Bomb.; `red`: Set off by a Missile or a Super Missile.; `green`: Set off by a Super Missile.; `yellow`: Set off by a Power Bomb alone on the gate's left, and by any shot but one on its right. | Its colour. |
+| `side` | `left`: Toward the room's left edge.; `right`: Toward the room's right edge. | The side of its gate it is on. |
 
 ## Geega
 
@@ -858,7 +983,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## GlassTube
 
-The glass tube of Maridia. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once: the owner's ruling, as Classic draws them after #2639. A shard is taken away once it is far enough below the view.
+The glass tube of Maridia. It shows its glass, one picture, until it bursts; what is solid of it is the room's layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a bubble rises, and sways as it goes. Each draws a random number for where its sway starts as it begins to sway. A shard is shown on every update, and one the cartridge shows by turns at its own column and mirrored across the tube is shown at both at once: the owner's ruling, as Classic draws them after #2639. A shard is taken away once it is far enough below the view.
 
 It has all a [RoomObject](#roomobject) has.
 
@@ -947,7 +1072,7 @@ It has all a [RoomObject](#roomobject) has, and:
 | --- | --- | --- |
 | `hides` | a list, each `[left, top, width, height]` | What it hides until it is revealed, each a rectangle in the room's own pixels. |
 | `reveals` | a list, each `[left, top, width, height]` | The places that reveal it when the player's middle is within one, each a rectangle in the room's own pixels. |
-| `revealed_when` | a [condition](names.md#conditions) | What reveals it wherever the player is: true as the room is entered, the Climb's escape route, revealed from Mother Brain's defeat on, so that it is there already as Samus comes to it in the escape; or come true as the room is played, what lies above Spore Spawn, revealed as it is beaten. None for one revealed by its places alone. |
+| `revealed_when` | a [condition](names.md#conditions) | What reveals it wherever the player is: true as the room is entered, the Climb's escape route, revealed from Mother Brain's defeat on, so that it is there already as the player comes to it in the escape; or come true as the room is played, what lies above Spore Spawn, revealed as it is beaten. None for one revealed by its places alone. |
 | `cover` | text | The picture it covers with, in the room's set of graphics (`{graphics}` in its path), laid again and again across what it hides from the room's corner, so its pattern keeps to the room's own; empty covers with black. |
 | `cover_part` | `[left, top, width, height]` | The part of cover laid again and again: the whole picture where it has no size. |
 | `cover_from` | `[left, top, width, height]` | Where the room's own tiles it covers with lie, whole tiles in the room's own pixels: those tiles, as they are shown, laid again and again across what it hides from the room's corner, so it is covered with the rock about it, its pattern of tiles kept, under the fog laid over the room as the tiles about it are (the Pit's shaft and chamber under its floor, #4554). None to cover with cover. |
@@ -1012,12 +1137,10 @@ It has all a [Enemy](#enemy) has, and:
 
 Kraid. It rises out of the floor in a hail of rocks, and at first shows only its upper half: it thinks, roars and spits rocks, lunges forward and backs off, and swings its arm. Shots at its body do nothing but make its eye glow and its mouth open; only what goes into the open mouth hurts. With an eighth of its health gone it rises to its full height through the ceiling, and from then on walks to and fro, fires the spikes from its belly, which can be ridden, and flicks its nails across the room. Dead, it sinks back into the floor, the platforms crumbling after it.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `fight_music` | text | The music of the fight, by name. |
-| `victory_music` | text | The music once it has sunk, by name. |
 | `told_when_grown` | a list, each the name of a thing in the room | The things told when it grows to its full height, so that the view may follow it up. |
 | `grown_message` | text | What they are told. |
 | `rise_start` | `[across, down]` | Where it waits under the floor, in the room's pixels. |
@@ -1076,15 +1199,9 @@ It has all a [Enemy](#enemy) has, and:
 
 ## LavaBubbling
 
-The bubbling of lava: every so many of the liquid's moves, while its surface lies within the room, one of the bubbling sounds is asked for, chosen by the number chance last gave, read and not drawn. It counts with the liquid's moves as each update opens, so it does not count while the room is held still.
+The bubbling of lava (liquid bubbling), its sound chosen as the cartridge chooses it.
 
-It has all a [RoomSequence](#roomsequence) has, and:
-
-| Setting | Written as | What it is |
-| --- | --- | --- |
-| `liquids` | a list, each text | The liquids that bubble, by their types' names. |
-| `sounds` | a list, each text | The bubbling sounds, by name, which the number's lowest digits take in turn and round again. |
-| `interval` | a whole number | The liquid's moves from one bubbling to the next. |
+It has all a [LiquidBubbling](#liquidbubbling) has.
 
 ## Liquid
 
@@ -1106,6 +1223,32 @@ A room's body of liquid: its surface level, its rise and fall, and the answer to
 | `tide_turn_above` | a number | How far the tide turns each update while the surface is above where it lies, in 256ths of a turn. |
 | `tide_turn_below` | a number | How far the tide turns each update while the surface is at or below where it lies. |
 | `drifts` | true or false | Whether its pictures move across as its type says they may. |
+
+## LiquidBubbling
+
+The bubbling of a liquid: every so many of the liquid's moves, while its surface lies within the room, one of the bubbling sounds is asked for, chosen by the number chance last gave, read and not drawn. It counts with the liquid's moves as each update opens, so it does not count while the room is held still.
+
+It has all a [RoomSequence](#roomsequence) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `liquids` | a list, each text | The liquids that bubble, by their types' names. |
+| `sounds` | a list, each text | The bubbling sounds, by name, which the number's lowest digits take in turn and round again. |
+| `interval` | a whole number | The liquid's moves from one bubbling to the next. |
+
+## LiquidQuake
+
+The quake of a liquid astir: on every update the room's liquid, where it is one of those named, waited to move or moved, the room's shake is kept going and, unless the room's quakes are silent, the quake's rumble is heard in its own rhythm, which a game gives (new rumble).
+
+It has all a [RoomSequence](#roomsequence) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `liquids` | a list, each text | The liquids that quake, by their types' names. |
+| `sound` | text | The rumble, by name. |
+| `silent` | true or false | Whether the room's quakes are silent: it shakes, and no rumble is heard. |
+| `shake_strength` | a whole number | How hard the room shakes, across. |
+| `shake_at_least` | a whole number | The updates of shaking each such update keeps to come at the least: a power of two. |
 
 ## Magdollite
 
@@ -1180,13 +1323,12 @@ It has all a [RoomObject](#roomobject) has, and:
 
 Mother Brain. At first she is a brain in a glass tank, behind the Zebetites, with her turrets and Rinkas firing; only missiles hurt her, and they must break the tank too. Beaten there, she seems to die: the room goes grey, her tank's pipes fall away, and she drops to the floor, where a body rises under her. Then she walks, and attacks with rings from her mouth, bombs, a beam from her eye and a beam from her hand, until what happens next is told in the rest of her fight.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `push_unhittable_updates` | a whole number | The music of her fight, by name. |
+| `push_unhittable_updates` | a whole number | How many updates a push of hers leaves Samus unhittable, as the cartridge's push does whether or not she already was. |
 | `push_knockback_updates` | a whole number | How many updates a push of hers knocks Samus back for. |
-| `fight_music` | text | The music of the fight, by name. |
 | `standing_place` | `[across, down]` | Where her body stands once it has risen, in the room's pixels, before it rises. |
 | `risen_y` | a whole number | How far down the room her body has risen to. |
 | `told_when_locked` | a list, each the name of a thing in the room | What is told "close" as Samus is held still once the wall has been shut behind her and a pause has passed: the part of the room the view is then kept out of. The cartridge shuts the view in with that hold, not with the wall. |
@@ -1226,6 +1368,12 @@ It has all a [Enemy](#enemy) has, and:
 | --- | --- | --- |
 | `starts_pointing` | a whole number | The way it points to begin with. |
 | `sweep` | `[across, down]` | The first and last of the ways it may point; it turns between them through the ways from the first round to the last. |
+
+## MouthCreature
+
+A mouth creature: a mottled, floating ball that is mostly mouth. It waits a moment, takes aim at Samus and drifts toward where she was, gathering speed, and once she is well off its line it stops and aims again. Its mouth opens as it nears her; wide open, it bites her by touching her, draws back a little way and comes on again. Nothing in the room stops it, and shots hurt it as they do an ordinary enemy. The cartridge has its pictures alone, and no room of this game places it: it is here for mods to place.
+
+It has all a [Enemy](#enemy) has.
 
 ## Multiviola
 
@@ -1277,11 +1425,7 @@ It has all a [RoomSequence](#roomsequence) has, and:
 
 A doorway the cartridge has walled up, standing open from the room's setting up on, in a world that leads Samus through it: Mother Brain's way out before her death has opened it, and the first escape room's way back to her. Map Rando opens both (its `mb_left_entrance.asm` and `patch.rs`).
 
-It has all a [RoomSequence](#roomsequence) has, and:
-
-| Setting | Written as | What it is |
-| --- | --- | --- |
-| `patch` | text | The patch of the room's terrain that opens the doorway. |
+It has all a [SetupPatch](#setuppatch) has.
 
 ## Oum
 
@@ -1314,7 +1458,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## ParticleRain
 
-Rain on the surface of Zebes, as falling drops (the experiment of #3999, in place of the cartridge's tiled rain picture): streaks in two sheets, a nearer one fast and bright and a further one slower and fainter, driven a little sideways by the wind, which now and then gusts and swings them for a moment, falling through the room across whatever the display shows; and a third far off, behind the room (distant rain). A drop that comes down onto solid ground stops there and splashes: a few droplets thrown up and out that fall back. The drops are lit by the room's lights like anything else in it. Where they start is chosen by a generator of the effect's own, never the game's random number. It falls always while always when holds (the beginning, #4331), and otherwise as the session's weather has it (weather); the room has it only where it may rain (never in the escape). With rain switched off (in depth) the rain overlay's own pictures show, while cartridge when holds, as on the cartridge. Presentation alone: nothing of play reads it.
+Rain on the surface of Zebes, as falling drops drawn on the game's own pixels, in place of the cartridge's tiled rain picture: streaks a pixel wide (rain sheet) in two sheets, a nearer one fast and bright and a further one slower and fainter, driven a little sideways by the wind, which now and then gusts and swings them for a moment, falling through the room across whatever the display shows; and a third far off, behind the room (distant rain). A drop that comes down onto solid ground stops there and splashes: a small crown of droplets, a pixel each, thrown up and out, that fall back (pixel bits). Every sheet whitens as the room's lightning flashes, step for step with the room's own colours, and as it flashes a jagged bolt strikes far off in the sky (lightning bolt); while the rain falls the storm sky lifts half the world's dark off what lies far behind the room, and all of it as the lightning flashes (sky lift). With SOFT FLASHES on (softens flashes) all of it rises and falls by a fifth an update at most. The drops are lit by the room's lights like anything else in it. Where they start is chosen by a chance of the effect's own, never the game's random number. It falls always while always when holds (the beginning, #4331), and otherwise as the session's weather has it (weather); the room has it only where it may rain (never in the escape). With rain switched off (in depth) the rain overlay's own pictures show, while cartridge when holds, as on the cartridge. Presentation alone: nothing of play reads it.
 
 It has all a [OverlayEffect](#overlayeffect) has, and:
 
@@ -1327,19 +1471,46 @@ It has all a [OverlayEffect](#overlayeffect) has, and:
 
 Phantoon: the ghost that haunts the Wrecked Ship. It fades in among a ring of flames, then drifts in a figure of eight dropping flames, unseen to shots, until it opens its eye; only then can it be hurt. Hurt, it turns solid and swoops at Samus; left alone, it shuts its eye and comes back with a rain of flames. A Super Missile in the eye enrages it into throwing rings of flame from the top of the room. Dead, it bursts and fades, and the ship's power comes back.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `fight_music` | text | The music of the fight, by name. |
-| `victory_music` | text | The music that plays once it is dead, by name. |
-| `hidden_in_fight` | a list, each the name of a thing in the room | What is put out of sight for as long as the fight lasts: the cap of the room's door, over which the room's patch "fight_door" draws the door shut from the time its first flames are all lit until it is dead. The cap still stands there, sealed, and is what stops Samus and her shots. |
+| `hidden_in_fight` | a list, each the name of a thing in the room | What is put out of sight for as long as the fight lasts: the cap of the room's door, in whose place the door is drawn shut behind what stands in the room, by a thing the room shows while its patch "fight_door" is applied, from the time its first flames are all lit until it is dead. The cap still stands there, sealed, and is what stops Samus and her shots. |
 
 ## PipeBug
 
 A Zeb or a Zebbo: a bug that lives in a pipe. When Samus stands near and above its pipe it rises out, up to her height, and shoots off across the room at her. Once it has flown out of view it is back in its pipe, and after a pause is ready again.
 
 It has all a [Enemy](#enemy) has.
+
+## PlacedItem
+
+An item of this game as a room places it: one that may lie in a Chozo ball. The ball is a barrier around it, which it lays in the room beside itself (lays), and is there until the item has been taken.
+
+It has all a [Item](#item) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `in_ball` | true or false | Whether it lies in a Chozo ball. |
+| `ball_when` | a [condition](names.md#conditions) | When its ball is there, the item not taken: for an item that lies bare where its room has none for it, as the Gravity Suit does in a game whose items are all there before Phantoon is beaten. Null for one in its ball wherever it lies. |
+
+## Platform
+
+A platform: a solid that moves along a line and takes whoever stands on it along. What sets it off is a setting: nothing at all, a time passing, the player coming near, being stood on, or being told. It goes to the far end of its line at one pace, may rest there, and comes home at that pace or another, and may rest there before it goes again. It has no health and nothing hits it: one that is hit, frozen or destroyed is an enemy.
+
+It has all a [RoomObject](#roomobject) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `begins` | `at_once`: Nothing: it moves at once.; `after_updates`: A set number of updates passing.; `player_near`: The player coming within a set distance across.; `stood_on`: The player standing on it.; `told`: Being told "start", and nothing else. | What sets it moving. |
+| `begins_at` | a whole number | For one set off by time, how many updates pass; for one that waits for the player, how near they must come, in pixels across. |
+| `travels` | `[across, down]` | How far, and which way, the far end of its line lies from its home, in pixels. |
+| `speed` | a number | How fast it goes, in pixels an update. |
+| `return_speed` | a number | How fast it comes home, in pixels an update; at the pace it goes, where this is nothing. |
+| `rests_at_far_end` | a whole number | How many updates it rests at the far end before coming home; negative to stay there until told. |
+| `rests_at_home` | a whole number | How many updates it rests at its home before it waits to be set off again; negative to stay there until told. |
+| `returns_when_left` | true or false | Whether, on its way out or at the far end, it comes home as soon as no one stands on it. |
+| `rider_reach` | a whole number | How many pixels over its top a rider's feet may be while they still stand on it (is ridden). |
 
 ## Polyp
 
@@ -1371,7 +1542,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## RealFog
 
-Fog filling a room (the experiment of #3999, in place of the cartridge's tiled fog picture), or a low haze lying over its floors, in the look of haze look, anchored in the room so it stays where it is as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's lights, whose shadows would show in it. With fog switched off (in depth) the overlay's own pictures show, and a low haze, which the cartridge has not, shows nothing. Presentation alone: nothing of play reads it.
+Fog filling a room, in place of the cartridge's tiled fog picture, or a low haze lying over its floors, in the look of haze look, on the game's own pixels, anchored in the room so it stays where it is as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's lights, whose shadows would show in it. The world's dark darkens fog; a low haze, which lies over dark floors, shows in its own pale colour whatever the dark, and is drawn thicker. With fog switched off (in depth) the overlay's own pictures show, and a low haze, which the cartridge has not, shows nothing. Presentation alone: nothing of play reads it.
 
 It has all a [OverlayEffect](#overlayeffect) has, and:
 
@@ -1381,15 +1552,25 @@ It has all a [OverlayEffect](#overlayeffect) has, and:
 
 ## RealWater
 
-The look of a room's water (the experiment of #3999, in place of the cartridge's tiled water pictures): what lies behind the water seen through it, bent by its moving, losing the colours the water has not more the deeper it lies, with a net of light gathered by the surface playing on it near the top, what lies above mirrored faintly just under the surface, and a surface that swells in slow waves, drawn as a fine bright line with glints running along it. It takes no light itself: it draws again all that lies behind it, Samus and what stands in front of her too, and a light on it would fall on all of that alike; a lamp's beam shows in the water as it does in air (air light), at the depth it is thrown at, which the water shows through. It is not darkened twice by the world's dark. It takes its colours from the water's own picture and draws from the water's surface to the bottom of the display. The water itself (the liquid placed beside it with its own number), its level and its rising and falling, stays the room's liquid's, which it hides and follows. Presentation alone: nothing of play reads it.
+The look of a room's water (the experiment of #3999, in place of the cartridge's tiled water pictures): what lies behind the water seen through it by whole pixels of the game, bent by its moving and by the water Samus stirs as she swims, losing the colours the water has not more the deeper it lies, with two nets of light gathered by the surface playing on it near the top, what lies above mirrored faintly just under the surface, and the bubbles she leaves along her way (water body); and a surface that swells in slow waves, drawn as a fine bright line with glints running along it. Over it stand the splashes Samus and the enemies throw going through it, each a crown, a jet and drops of the game's own pixels, or a little spray, and foam where they broke it (liquid stir), in place of the cartridge's splash, and under it rise the bubbles of her breaths (breath bubbles), in place of the cartridge's; with REDUCED MOTION the cartridge's splash and bubbles show, and the water below its surface holds still. It takes no light itself: it draws again all that lies behind it, Samus and what stands in front of her too, and a light on it would fall on all of that alike; a lamp's beam shows in the water as it does in air (air light), at the depth it is thrown at, which the water shows through. It is not darkened twice by the world's dark. It takes its colours from the water's own picture and draws from the water's surface to the bottom of the display. The water itself (the liquid placed beside it with its own number), its level and its rising and falling, stays the room's liquid's, which it draws in place of (`draw_liquid`) and follows. Presentation alone: nothing of play reads it.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
 
+## Reflec
+
+A Reflec: a mirror that hangs where it is placed, facing one of eight ways, and turns Samus's shots another way. A beam, a missile or a super missile goes on as a mirror along its face sends it, launched anew from where it met the Reflec. One that flies along its face is spent on it as a dud. The burst of a bomb is a dud on it too, or is sent flying to the right or straight down. Nothing harms it, and it does not harm her. The cartridge has it and places it in no room, and neither does this game: it is here for mods to place.
+
+It has all a [Enemy](#enemy) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `faces` | `left`: To the left: it sends a shot back across.; `up_left`: Up and to the left: it sends a shot flying right up, and one flying down to the left.; `up`: Upward: it sends a shot back up or down.; `up_right`: Up and to the right: it sends a shot flying left up, and one flying down to the right.; `right`: To the right, which turns shots as facing left does.; `down_right`: Down and to the right, which turns shots as facing up and to the left does.; `down`: Downward, which turns shots as facing upward does.; `down_left`: Down and to the left, which turns shots as facing up and to the right does. | The way it faces, for good. |
+
 ## Relay
 
-Something placed in a room that turns one word into what the room does about it. Things that only know that something has happened to them (a door that has been come in by, an escape that has begun) tell a relay a word, and its rules say what follows: which patch of terrain changes. It holds no behaviour of its own, and a word none of its rules is for is a mistake.
+Something placed in a room that turns one word into what the room does about it. Things that only know that something has happened to them (a door that has been come in by, an escape that has begun) tell a relay a word, and its rules say what follows: which patch of terrain is put in place or taken away. It holds no behaviour of its own, and a word none of its rules is for is a mistake.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -1398,25 +1579,24 @@ Something placed in a room that turns one word into what the room does about it.
 
 ## RelayRule
 
-One thing a relay does on hearing a word: it puts a terrain patch in place.
+One thing a relay does on hearing a word: it puts a terrain patch in place, or takes one away.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `hears` | text | The word that sets this off. |
 | `applies_patch` | text | The terrain patch put in place, by name; empty for none. |
+| `reverts_patch` | text | The terrain patch taken away again, by name; empty for none. |
 
 ## Ridley
 
-Ridley's fight aboard Ceres station, the baby Metroid's capsule in its claws. It hovers, then breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is gone the station's self-destruct begins, which is for others to run: it tells them so. Where play is not held to the cartridge's (cartridge play) those hits kill it instead: it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins.
+Ridley's fight aboard Ceres station, the baby Metroid's capsule in its claws. It hovers, then breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is gone the station's self-destruct begins, which is for others to run: it tells them so. Where play is not held to the cartridge's (cartridge play) hits kill it instead, more of them (hits to end fight): it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `told_when_gone` | a list, each the name of a thing in the room | The things told once it has flown off, so that the station's last moments may begin. |
 | `gone_message` | text | What they are told. |
-| `fight_music` | text | The music of the fight, by name. |
-| `victory_music` | text | The music once it is dead, by name. |
 
 ## Rinka
 
@@ -1432,7 +1612,6 @@ It has all a [Spawner](#spawner) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `places` | a list, each `[across, down]` | The places Rinkas may form at, in the room's pixels, in the order they are looked through. |
 | `own_place` | a whole number | Which of the places is this source's own. |
 
 ## Rio
@@ -1455,21 +1634,29 @@ It has all a [Enemy](#enemy) has, and:
 
 ## RisingLiquidQuake
 
-The quake of rising lava and acid: on every update the room's liquid, where it is one of these, waited to move or moved, the room's shake is kept going and, unless the room's quakes are silent, the quake's rumble is heard in its own uneven rhythm.
+The quake of rising lava and acid (liquid quake), its rumble heard in the uneven rhythm every lasting quake of the cartridge's has (cartridge rumble).
 
-It has all a [RoomSequence](#roomsequence) has, and:
+It has all a [LiquidQuake](#liquidquake) has.
+
+## RoomDoor
+
+A door of a room as its file says it: one entry, by where it leads and the way it faces, which stands at its doorway. It does nothing of itself, and lays in the room what a door is made of (lays): the way out (door), and what shuts it, where anything does, tied to the way out here and nowhere else. What shuts it, and how, is the kind's to say: standard door, ceres door.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `liquids` | a list, each text | The liquids that quake, by their types' names. |
-| `sound` | text | The rumble, by name. |
-| `silent` | true or false | Whether the room's quakes are silent: it shakes, and no rumble is heard. |
-| `shake_strength` | a whole number | How hard the room shakes, across. |
-| `shake_at_least` | a whole number | The updates of shaking each such update keeps to come at the least: a power of two. |
+| `facing` | `right`: To the right.; `left`: To the left.; `down`: Downward.; `up`: Upward. | The way it faces, into its room: Samus leaves by it the other way. |
+| `way_out` | text | What its way out is called in the room, by which other doors lead to it. |
+| `way_out_beside` | true or false | Whether its way out is laid beside it, and not among the room's ways out by its name: so in a room whose ways out come in another order than that of their names. |
+| `leads_to_room` | text | The room it leads to, by its file. |
+| `leads_to_exit` | text | The way out of that room it leads to, by its name there. |
+| `samus_step` | a number | How far Samus is moved on each update of the scroll as she arrives through it, in pixels; -1 for what is standard of a door that faces its way. |
+| `arrival_offset` | `[across, down]` | Where Samus arriving through it is put, in pixels from the doorway's top left corner; [0, 0], the corner itself, for what is standard of a door that faces its way. |
+| `shows_tiles_through` | true or false | Whether its room's tiles are shown through the scroll of a passage through it (shows tiles through). |
+| `exchanges_explored_maps` | true or false | Whether leaving by it into another area exchanges the explored maps the cartridge keeps (exchanges explored maps). |
 
 ## RoomEffect
 
-A room-wide condition: something true of the whole room, such as heat. It owns its look, and reports that it is active and any ongoing damage it does. It never reaches into the player or enemies; they ask the room and apply what it reports to themselves. It can be told to "start" and "stop". The room steps it as an update ends, after everything that may start it or tell it something.
+A room-wide condition: something true of the whole room, such as heat. It owns its look, and reports that it is active and any ongoing damage it does. It never reaches into the player or enemies; they ask the room and apply what it reports to themselves. It can be told to "start" and "stop". The room steps it as an update opens, before anyone acts, unless its kind takes its step as the update ends (steps as update ends).
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -1489,6 +1676,31 @@ A way out of a room: a region at its edge. When the player enters it, the room t
 | `leads_to_room` | text | The scene of the room this exit leads to as authored; empty for a way in alone. |
 | `leads_to_exit` | text | The name of the exit in that room the player arrives at, as authored. |
 | `arrival_offset` | `[across, down]` | Where a player arriving by this exit appears, in pixels from this node. |
+
+## RoomHeat
+
+The heat of a hot room, all of it: what burns Samus, the pulse of the rock's colours, the glow of what they colour, and the shimmer of the air. It does nothing of itself, and lays each of those in the room (lays). A room that is hot in two ways, by where Samus came in, has one for each.
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `phase_on_things` | a list, each text | The things placed in the room, by name, that take the colours of the foreground's pulse with the rock (on things). |
+| `green_on_things` | a list, each text | The things placed in the room, by name, that take the colours of the green rock's pulse. |
+| `purple_on_things` | a list, each text | The things placed in the room, by name, that take the colours of the purple rock's pulse. |
+| `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
+
+## RoomLiquid
+
+A liquid of this game's rooms with what goes with it: each an option of it, which it lays in the room (lays) under its own condition. A room with several liquids, of which one is there at a time, asks each for its own. One that needs a condition of its own is placed by the room itself.
+
+It has all a [Liquid](#liquid) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `water_look` | true or false | Whether it is drawn as water in depth (real water), where the display shows that. |
+| `boiling_look` | true or false | Whether it is drawn as lava or acid that boils (boiling liquid), where the display shows that. |
+| `waves_backdrop` | true or false | Whether what lies behind the room waves under it (backdrop wave effect). |
+| `quakes` | `none`: It does not.; `rumbling`: It shakes, and rumbles.; `silent`: It shakes, and is not heard. | Whether the room shakes as it moves, and whether that is heard. |
+| `bubbles` | true or false | Whether it is heard to bubble, as lava is (lava bubbling). |
 
 ## RoomObject
 
@@ -1524,18 +1736,19 @@ One version of a room's own settings, used when its condition holds. A room that
 | `layout_file` | text | The terrain's layout file in this version. |
 | `music` | text | The music played in this version, by name; empty for silence. |
 | `keeps_music` | true or false | Whether this version asks for no music of its own: whatever is playing as the room is entered goes on. |
-| `music_set` | text | The set of music this version's music is of, by name, for a game whose music comes in sets of which one is loaded at a time; empty when it names none, and the set already loaded stays. The engine's own flow of sound has no sets and does not read it. |
+| `music_set` | text | The set of music this version's music is of, by name, for a game whose music comes in sets of which one is loaded at a time; empty when it names none, and the set already loaded stays. The engine's own flow of sound has no sets and does not read it: it is kept for the game's flow of sound to read. |
 | `music_is_theme` | true or false | Whether this version asks for the theme of whatever set of music is loaded, not for a piece of its own. music then names the theme of the set the rooms about it load, which is what plays where music has no sets. |
 | `screens` | a list, each a whole number | How each screen of the room lets the view in, in this version: a screen scroll for each, row by row and each row from the left. Empty for a room every screen of which is open. |
-| `scroll_layout` | text | The name of this version's scroll layout, for a game that keeps more about one than the room does; empty when it has none. |
+| `scroll_layout` | text | The name of this version's scroll layout, for a game that keeps more about one than the room does; empty when it has none. The room gives it to what keeps the session's screens as it is entered (load). |
 | `patches` | a list, each text | The names of the layout's patches in place in this version. |
 | `hides_blocks_from_sight` | true or false | Whether this version of the room shows none of its blocks to an ability that reveals by sight: nothing hidden is shown for what it is, and no tile shows as it looks seen. |
 | `has_boss` | true or false | Whether one of the things this version of the room places is a boss, beaten or not: the room counts as a boss's for as long as the player is in it. |
-| `lit` | true or false | Whether this version of the room is lit: only a slight dark lies over it, not the world's or the room's (room lit), and Samus's visor gives off no light in it, as inside the Wrecked Ship once its power is back. |
+| `hides_map` | true or false | Whether this version of the room hides the map for as long as the room lasts, as a boss's room may: the map is not shown, and the cell the player is in is not marked explored. |
+| `lit` | true or false | Whether this version of the room is lit: only a slight dark lies over it, not the world's or the room's (room lit), and the player's visor gives off no light in it, as inside the Wrecked Ship once its power is back. |
 
 ## RoomWatch
 
-A watch kept on a room: once what it waits for is true, it records the facts it names and is done. The Metroid rooms of Tourian are remembered as cleared this way, and Zebes wakes when a room's guard has been killed.
+A watch kept on a room: once what it waits for is true, it records the facts it names and is done. A room is remembered as cleared this way, or something elsewhere wakes when a room's guard has been killed.
 
 It has all a [RoomSequence](#roomsequence) has, and:
 
@@ -1556,7 +1769,7 @@ It has all a [RoomSequence](#roomsequence) has, and:
 
 ## SaveStation
 
-A save station: a station that saves the game. Its data may give amounts it fills before it asks to save (fills before asking, save refill); in hard mode, given none, it fills what VARIA's refill does. Otherwise it asks at once, as the cartridge's does. Its data is a station's, but a refill station's keys (`refills`, `works_when_full`) are refused in it: a save station fills only what it fills before it asks. Through the escape of a randomizer game it does not work, as Map Rando has it: a game saved then would be taken up with no countdown.
+A save station: a station that saves the game. Its data may give amounts it fills before it asks to save (fills before asking, save refill); in hard mode, given none, it fills what VARIA's refill does. Otherwise it asks at once, as the cartridge's does. Its data is a station's, but a refill station's keys (`refills`, `works_when_full`) are refused in it: a save station fills only what it fills before it asks. Through the escape of a randomizer game it does not work, as Map Rando has it: a game saved then would be taken up with no countdown. It is set in the room's rock (i set in rock), which it was drawn as a part of, and shakes with it. It lays the place a game saved at it resumes at (lays), which a room's file does not place.
 
 It has all a [Station](#station) has.
 
@@ -1575,7 +1788,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## ScreenClosedToDisplay
 
-One screen of a room, by where this node stands, closed to the display alone as the room is set up, until it is told to "open" (close to display): for what the cartridge never shows before the player reaches it, which a display wider than the camera's view would. The camera, and play with it, go by the room's own screens as the cartridge's do; only what the display shows beyond the camera's view keeps out of this one. Presentation alone: nothing of play reads it.
+One screen of a room, by where this node stands, closed to the display alone as the room is set up, until it is told to "open" (is closed to display): for what the cartridge never shows before the player reaches it, which a display wider than the camera's view would. The camera, and play with it, go by the room's own screens as the cartridge's do; only what the display shows beyond the camera's view keeps out of this one. Presentation alone: nothing of play reads it.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -1583,7 +1796,7 @@ One screen of a room, by where this node stands, closed to the display alone as 
 
 ## ScreenShownFromTop
 
-One screen of a room, by where this node stands, whose top the display keeps at its own top while the camera's view rests in it (show from top), for as long as the room is played: for a screen in which the camera lets its view rest lower than in the screen beside it, where a display taller than the camera's view would follow the view down as it comes in and up again as it leaves, though the display could show the whole of both from one place. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it.
+One screen of a room, by where this node stands, whose top the display keeps at its own top while the camera's view rests in it (is shown from top), for as long as the room is played: for a screen in which the camera lets its view rest lower than in the screen beside it, where a display taller than the camera's view would follow the view down as it comes in and up again as it leaves, though the display could show the whole of both from one place. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -1591,7 +1804,7 @@ One screen of a room, by where this node stands, whose top the display keeps at 
 
 ## ScreenShownToDisplay
 
-One screen of a room, by where this node stands, shown to the display alone though closed to the camera (show to display), for as long as the room is played: for a room whose camera keeps to one screen at the room's edge, where a display wider than the camera's view would stand about that screen and show nothing past the room's edge; it shows the screen beside it instead, and keeps the room's edge at its own. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it.
+One screen of a room, by where this node stands, shown to the display alone though closed to the camera (is shown to display), for as long as the room is played: for a room whose camera keeps to one screen at the room's edge, where a display wider than the camera's view would stand about that screen and show nothing past the room's edge; it shows the screen beside it instead, and keeps the room's edge at its own. The camera, and play with it, go by the room's own screens as the cartridge's do. Presentation alone: nothing of play reads it.
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -1619,15 +1832,26 @@ It has all a [RoomSequence](#roomsequence) has, and:
 | --- | --- | --- |
 | `code_file` | text | The file of code that plays it, by its path in the mod. |
 
+## SetupPatch
+
+A patch of the room's terrain applied as the room is set up, where what it starts on holds (starts when): how a room's file says that its rock stands otherwise in a world where something is so. It is done as soon as it has started.
+
+It has all a [RoomSequence](#roomsequence) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `patch` | text | The patch of the room's terrain, by its name among the terrain's patches. |
+
 ## Shaktool
 
-Shaktool: a digging machine, a chain of seven parts with a saw at each end and its head in the middle. One saw stays put while the rest of the chain curls round it and straightens out ahead; when the far saw meets a wall the chain pauses, each part nodding in its turn, and either turns end for end or curls back the other way. Its far saw cuts through what it is made to cut as it moves, and so it digs its way along. Only its saws can be shot, each with health of its own: its arms and its head take no notice of Samus or her shots, as the cartridge's do. The first saw destroyed takes the whole machine with it.
+Shaktool: a digging machine, a chain of seven parts with a saw at each end and its head in the middle. One saw stays put while the rest of the chain curls round it and straightens out ahead; when the far saw meets a wall the chain pauses, each part nodding in its turn, and either turns end for end or curls back the other way. Its far saw cuts through what it is made to cut as it moves, and so it digs its way along. Only its saws can be shot, each with health of its own: its arms and its head take no notice of Samus or her shots, as the cartridge's do. The first saw destroyed takes the whole machine with it. It has an attack, which the cartridge holds and cut off from ever beginning ($AA:DAE4, $AA:D99F), and which it makes only where attacks says so, for mods: now and then as it curls, the chain stops, its head recoils and fires three orbs the way it points, and its arms recoil after it, before it goes on.
 
 It has all a [Enemy](#enemy) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `starts_clockwise` | true or false | Whether its chain curls clockwise to start with. |
+| `attacks` | true or false | Whether it now and then stops as it curls and fires three orbs from its head. The game's own does not. |
 
 ## ShaktoolPath
 
@@ -1688,7 +1912,7 @@ It has all a [Enemy](#enemy) has, and:
 
 ## Spawner
 
-Something that produces enemies at its place by a rule: one every so often, up to so many alive at once, while its condition holds. Its first is there as the room is set up, among the room's enemies from its first update, as enemies placed in the room are.
+Something that produces enemies by a rule: one every so often, up to so many alive at once. Its first is there as the room is set up, among the room's enemies from its first update, as enemies placed in the room are. It makes them at its own place, or, given several places, at one of them it chooses by its rule and holds while its enemy lives. What it made may come home to it and be made again (take back).
 
 It has all a [RoomObject](#roomobject) has, and:
 
@@ -1697,24 +1921,21 @@ It has all a [RoomObject](#roomobject) has, and:
 | `spawns` | text | The definition of the enemy it produces, a data file of the assets. |
 | `interval_updates` | a whole number | How many updates pass between one enemy and the next. |
 | `max_alive` | a whole number | How many of its enemies may be alive at once. |
+| `places` | a list, each `[across, down]` | The places its enemies may be made at, in the room's pixels, in the order they are looked through; none for its own place alone. |
+| `chooses` | `in_turn`: The next after the one it last took, round and round.; `by_chance`: One by the game's chance.; `in_view_first`: The first that is in view; with none in view, the first.; `nearest_view`: The one nearest the middle of the view.; `out_of_view`: The first that is out of view; with none out of view, none. | How it chooses among its places. |
+| `place_set` | text | The name of the set of places it shares with other spawners of the room, which then never hold the same place at once; empty for places of its own. |
 
 ## SpeedBoosterLavaquake
 
-The lava that chases Samus out once she has the Speed Booster. Entering the hall from the Speed Booster's room with it, the lava will rise once its wait is over; once she has run far enough left it waits no longer, and at each of three lines she passes it is brought up to a height and made faster. When she has passed them all the lava has been outrun, and it never comes again.
+The lava that chases Samus out once she has the Speed Booster (chasing liquid). Entering the hall from the Speed Booster's room with it, the lava will rise once its wait is over; once she has run far enough left it waits no longer, and at each of three lines she passes it is brought up to a height and made faster. When she has passed them all the lava has been outrun, and it never comes again.
 
-It has all a [RoomSequence](#roomsequence) has, and:
-
-| Setting | Written as | What it is |
-| --- | --- | --- |
-| `starts_moving_at` | a whole number | How far across the room Samus must have come, running left, before the lava moves, in pixels. |
-| `start_speed` | a number | How fast the lava rises to begin with, as a number of pixels an update. |
-| `rises` | a list, each by Godot's editor alone: a room's file cannot hold it | The lines Samus passes, in order: how far across the room each is, the height the lava is brought up to there if it lies lower, and how fast it rises from then on in 256ths of a pixel an update. |
+It has all a [ChasingLiquid](#chasingliquid) has.
 
 ## SporeSpawn
 
 Spore Spawn: a great pod hanging on a stalk from the ceiling of its chamber. It lowers itself, then swings in a figure of eight, shut tight, while the ceiling rains spores; every so often it stops and opens, and only then can its core be hurt. Each hurt sends it swinging the other way, faster once it is weak, and shows how hurt it is in its colours. Killed, it drifts back to the middle, hardens into a husk Samus can climb, and the ceiling above it crumbles.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
@@ -1735,7 +1956,17 @@ It has all a [RoomObject](#roomobject) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
-| `leader` | the name of a thing in the room | The Squeept it is the flame of. |
+| `group` | text | The group of the Squeept it is the flame of (group), which is placed before it. |
+
+## StandardDoor
+
+A door of Zebes: a doorway, and the cap that shuts it. Its caps are its parts in the room's file, each by its name (door cap): one, or several that are there under different conditions, as a door that is red until the escape and grey in it has. One with none says so (no cap).
+
+It has all a [RoomDoor](#roomdoor) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `no_cap` | true or false | Whether no cap ever shuts it, as at the ends of a passage that stands open. |
 
 ## Station
 
@@ -1746,7 +1977,8 @@ It has all a [RoomObject](#roomobject) has, and:
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `kind` | `saves`: It asks for the game to be saved, resuming at this station.; `reveals_map`: It reveals the map of the room's area.; `refills`: It fills the listed inventory amounts. | What the station does. |
-| `how_used` | `standing_in`: Standing still with their middle inside it. The station puts the player at the middle of its width and turns them to face out while it works. Used or refused, it cannot be used again until the room is entered anew, nor when the room was entered at the place its saved games resume at. Two exceptions: where the game has a refused save asked again (asks again), and after a save made without asking is left, stepping out of the station and back in is enough.; `running_against`: Running against its left or right side, facing it and aiming straight ahead. | How the player comes to use it. |
+| `how_used` | `standing_in`: Standing still with their middle inside it. The station puts the player at the middle of its width and turns them to face out while it works. Used, it cannot be used again until the room is entered anew, nor when the room was entered at the place its saved games resume at. Refused, or after a save made without asking is left, stepping out of the station and back in is enough, unless the game has a no hold for the visit (no holds for visit).; `running_against`: Running against its left or right side, facing it and aiming straight ahead. | How the player comes to use it. |
+| `takes_on_update_after` | true or false | Whether one who stands in it is taken on the update after the one they first stood plainly in it on, not on that update: for a station that is a floor their movement touches, and that answers the touch on its next turn. Read only by a station used by standing in it. |
 | `size` | `[across, down]` | The station's width and height, in pixels; its top-left is where it stands. |
 | `work_updates` | a whole number | How many updates the station works for. |
 | `fast_save_updates` | a whole number | For a station that saves, how many updates it works for in place of work updates where the game has its saves made fast. |
@@ -1769,6 +2001,26 @@ It has all a [RoomObject](#roomobject) has, and:
 | `done_sound_after` | a whole number | How many updates after it has finished that sound is asked for; none for the update it finishes on. |
 | `rest_updates` | a whole number | How many updates after it has finished it takes no one: until it has come back to rest. |
 
+## SteamVent
+
+A steam vent: a hazard whose timeline puffs a jet of steam one way and rests. It is the one owner of whether it jets now and which way (jetting, way), which its steam in depth draws by (steam jet) and a look that draws in its place is handed (seen steam vent, #5311). Whether it jets is read from the name of the picture its timeline shows now, here alone: a picture whose name says "jet" (bursting, lengthening, full) is its jet. The way it points is its scene's to say (points), one for each way.
+
+It has all a [Hazard](#hazard) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `points` | `[across, down]` | The way its jet points: a step of one left, right, up or down. |
+
+## Stoke
+
+A Stoke: a miniature Crocomire that walks back and forth, turning at walls and where the floor ends, and now and then, by chance, stops to spit a fireball the way it faces. The cartridge has it and places it in no room, and neither does this game: it is here for mods to place.
+
+It has all a [Enemy](#enemy) has, and:
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `speed` | a number | How far it walks each update, as a number of pixels. |
+
 ## SurfaceEmission
 
 A thing whose surface gives off light (the experiment of #3999): its picture, as its visual shows it now, drawn again over itself unlit and added on, at the picture's own depth and with the world's dark undone for it, so its surface shines whatever the dark (only what its emission map shows, where the picture has one beside it: a door's cap, not the band behind it), over the part drawn in front of the room's things too; and a light cast from all of it, shaped as the picture spread out and softened, in the picture's own colour, that shows in the room's air about it too. It follows its visual from picture to picture and goes dark while the visual shows nothing, or while its thing is dark (i darkened). No other light falls on the picture. Presentation alone: nothing of play reads it.
@@ -1781,8 +2033,9 @@ A thing whose surface gives off light (the experiment of #3999): its picture, as
 | `glows_by_map` | true or false | Whether only what its pictures' emission maps show glows, so that a picture without one gives off nothing: a door's cap, whose open look is its metal band alone. Otherwise a picture without one glows all over. |
 | `map` | text | The map of its pictures it glows by (load map of): their emission maps unless it names another, as a jet ripper's eye, which shines by a map of its own beside its flame's and lights nothing. |
 | `blocked_by` | a list, each the name of a thing in the room | The colliders of its thing that its light does not pass, each stopping it as a closed door stops light (blocks light, on own glow mask) while it is enabled, and no other light: Spore Spawn's shells, above and below the lights in his mouth, which throw theirs out between them. |
-| `follows_colours` | true or false | Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual shows it as now, its changes of colours applied (read by the picture's map of regions where it has one): a gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Each shade is shown as it is pictured, the world's dark undone for it, so a surface of several shades (the gunship's visor) keeps the lines drawn across it and one pictured dimmer in one look (a power bomb's pulse) stays dimmer; a shade shown see-through shines as much as it is seen (Ridley's eyes, unseen in the dark until they fade in). Its light takes the brightest of them, and is as strong as that is bright. |
+| `follows_colours` | true or false | Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual shows it as now, its changes of colours applied (read by the picture's map of regions where it has one): a gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Each shade is shown as it is pictured, the world's dark undone for it, so a surface of several shades (the gunship's visor) keeps the lines drawn across it and one pictured dimmer in one look (a power bomb's pulse) stays dimmer; a shade shown see-through shines as much as it is seen (Ridley's eyes, unseen in the dark until they fade in). Its light takes the brightest of them, and is as strong as that is bright; with SOFT FLASHES it moves a fifth of its strength, and its colour a fifth of a full channel, an update at most (steady light). |
 | `shines_past` | true or false | Whether, glowing over all of its picture, it shines past the picture's own colours, as a glow over part of one does: a fireball, a blast of fire, which blaze. Otherwise a picture glowing all over shows its own colours, its shading kept (a blue viola's face). |
+| `stops_at_full` | true or false | Whether, glowing over part of its picture, it shines past its own colours only until the brightest of them is full, so that none is cut off and each keeps its hue and its shade against the rest: a door's cap, told by its colour, which turned white as the dark was raised. Its light is as it is without. |
 | `lights_own_picture` | true or false | Whether, glowing over part of its picture, its light falls on the rest of the picture too, as on the room about it: a power-up's orb, whose shell would otherwise show darker than the wall its core lights. Otherwise the rest of the picture takes no glow's light, as its own, thrown from its middle, fell hardest on it. |
 | `ramps_with_hue` | a number | The hue, in degrees, its glow ramps up with, where it follows its visual's colours; none (below 0) for a glow always as strong as it is. With one, it glows as much as its colours are shown in that hue, colourfully: the Golden Torizo's whole body, nothing while he is a grey statue and more as he turns gold (the owner's, 2026-12-01). |
 | `glows_with_colours` | text | The name of the colours its visual must be showing for it to glow, as they are shown under it; empty for a glow that needs none. A ninja pirate's whole body glows only while its dive-kick flashes it gold. |
@@ -1798,11 +2051,7 @@ It has all a [Enemy](#enemy) has.
 
 The flames of a swooper's tail (swooper), an enemy of their own as the cartridge has them: placed right after their swooper, they take their turn after it, and only within the window enemies take their turns in, by where the flames themselves last stood, unless the room lists them to act out of it. On a turn they draw a random number nothing uses and then go to their swooper: unseen while it shows no flames, and otherwise put as far below it as it says, playing the flames it says. Out of the window they stay where they were and draw nothing, though their swooper flies on. No shot meets them and they touch nothing; a power bomb's blast reaches them as it reaches any enemy, by where they stand, and hurts them: the hurt holds their turns off as it would their swooper's, and they act out of the window from then on. Emptied of energy so, they die as their swooper would.
 
-It has all a [Enemy](#enemy) has, and:
-
-| Setting | Written as | What it is |
-| --- | --- | --- |
-| `leader` | the name of a thing in the room | The swooper they are the flames of. |
+It has all a [Enemy](#enemy) has.
 
 ## Terrain
 
@@ -1811,9 +2060,11 @@ A room's tile grid. It owns every tile's collision, the state of every block, an
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `layout_file` | text | The layout's data file, as a path within the assets tree. |
-| `lit_through` | a list, each text | The tile pictures light falls on through and through, as on a thing standing in the room rather than on rock (the experiment of #3999): the Chozo statues built of tiles. Each is as the room's layouts name it. They stop light going on past them, as they stop Samus (blocking pixels). |
-| `light_passes` | a list, each text | The tile pictures light passes through as through the open though they stop Samus: Maridia's glass tube, the one thing that does ("There isnt a single object in the game AFAIK that blocks samus that allows light, EXCECT the noob tube glass", the owner's, 2026-12-05, #4558). Each is as the room's layouts name it. |
-| `not_rock_when_open` | a list, each text | The tile pictures that, shown on an open tile, are not the room's rock (drawn as rock): light meets such a tile as an open tile drawn over, not as a false wall, and it does not count as the open where the room's pictures of rock are told. The Warehouse Entrance's statue, whose tunnel Samus walks through behind it, is drawn with bricks of the room's rock among its own blocks and grille: taken for a false wall, the bricks caught her light on their faces against the grille. Its sculpture over the tunnel shows the same pictures on its solid tiles as on two open ones of the tunnel, and as many open as solid, those pictures were the open's, so the solid sculpture took light as the cave wall behind does: the bricks gone from the rock, her light lit it whole. Each is as the room's layouts name it. |
+| `rock` | a list, each text | The tile pictures that are rock wherever a solid or open tile shows them, said outright, whatever is told of them otherwise. Each is as the room's layouts name it. |
+| `not_rock` | a list, each text | The tile pictures that are not rock wherever a solid or open tile shows them, said outright, whatever is told of them otherwise: a solid tile showing one takes light as the wall behind it does. Each is as the room's layouts name it. |
+| `lit_through` | a list, each text | The tile pictures light falls on through and through, as on a thing standing in the room rather than on rock (the experiment of #3999): the Chozo statues built of tiles. Each is as the room's layouts name it. They stop light going on past them, as they stop the player (blocking pixels). |
+| `light_passes` | a list, each text | The tile pictures light passes through as through the open though they stop the player: Maridia's glass tube, the one thing that does ("There isnt a single object in the game AFAIK that blocks samus that allows light, EXCECT the noob tube glass", the owner's, 2026-12-05, #4558). Each is as the room's layouts name it. |
+| `not_rock_when_open` | a list, each text | The tile pictures that, shown on an open tile, are not the room's rock (drawn as rock): light meets such a tile as an open tile drawn over, not as a false wall, and it does not count as the open where the room's pictures of rock are told. The Warehouse Entrance's statue, whose tunnel the player walks through behind it, is drawn with bricks of the room's rock among its own blocks and grille: taken for a false wall, the bricks caught her light on their faces against the grille. Its sculpture over the tunnel shows the same pictures on its solid tiles as on two open ones of the tunnel, and as many open as solid, those pictures were the open's, so the solid sculpture took light as the cave wall behind does: the bricks gone from the rock, her light lit it whole. Each is as the room's layouts name it. Read only where rock is told by the room's pictures (by pictures). |
 
 ## TilesBeside
 
@@ -1832,14 +2083,12 @@ It has all a [RoomObject](#roomobject) has, and:
 
 A Torizo: a Chozo statue that comes to life. Bomb Torizo sits holding the Bombs until its hand crumbles; Golden Torizo drops from above when Samus walks under it. Both walk at her, turning when she gets behind them, and from their timelines spew orbs, throw sonic booms and jump back when she comes close. Bomb Torizo swipes at her when she is behind it, and loses its gut and then its face as its health runs down. Golden Torizo dodges missiles, catches super missiles and throws them back, sits on her when she rolls behind it, leaps at her when she keeps jumping, fires beams from its eyes, staggers when stunned, and near death lets eggs out of its chest.
 
-It has all a [Enemy](#enemy) has, and:
+It has all a [Boss](#boss) has, and:
 
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `golden` | true or false | Whether it is the golden one. |
 | `awakening_music` | text | The music as it wakes, by name. |
-| `fight_music` | text | The music of the fight, by name. |
-| `victory_music` | text | The music once it is dead, by name. |
 | `wake_corner` | `[across, down]` | The golden one wakes when Samus is right of here and below it, in the room's pixels. |
 | `floor_y` | a whole number | How far down the room the golden one comes to rest, in pixels. |
 
@@ -1855,7 +2104,7 @@ It has all a [RoomSequence](#roomsequence) has, and:
 | `statue` | the name of a thing in the room | The statue, which sinks. |
 | `upper_view` | the name of a thing in the room | The camera zone of the hall itself, open aligned to its top until the way down is, and open from then. |
 | `lower_view` | the name of a thing in the room | The camera zone below the hall, closed until the way down is open, and open from then. |
-| `backdrop` | the name of a thing in the room | The backdrop the statue is part of, which sinks with it. |
+| `backdrop` | the name of a thing in the room | The backdrop whose layer the statue lies in: it scrolls and is thrown by a shake as that backdrop is. |
 | `clear_patch` | text | The terrain patch that leaves the floor clear when the room is entered with the way already open. |
 
 ## Trigger
@@ -1913,7 +2162,13 @@ It has all a [Backdrop](#backdrop) has, and:
 
 ## TypedWarning
 
-A warning typed out across the screen a letter at a time, as when a self-destruct begins. Its typing begins the update after it is started. Once it is all there and the wait after its last letter has passed, what is listed is told so; the words stay written for as long as the room does. A second wording, in the languages that have one, is put up once the typing has gone on a while, and stays as the words do.
+A warning typed out across the screen (typed words), whose second wording is shown where the words read are built on one of the cartridge's languages that has it.
+
+It has all a [TypedWords](#typedwords) has.
+
+## TypedWords
+
+Words typed out across the screen a letter at a time, as a warning is when a self-destruct begins. Its typing begins the update after it is started. Once it is all there and the wait after its last letter has passed, what is listed is told so; the words stay written for as long as the room does. A second wording, in the languages that have one (shows in), is put up once the typing has gone on a while, and stays as the words do.
 
 It has all a [RoomSequence](#roomsequence) has, and:
 
@@ -1961,6 +2216,20 @@ It has all a [SpacePirate](#spacepirate) has, and:
 A Waver: it flies across the room rising and falling in a wave, turns round at walls, and rolls over once in every half wave. A floor or ceiling in its way turns the wave back on itself.
 
 It has all a [Enemy](#enemy) has.
+
+## WideDisplay
+
+What one room says of how it is shown on a display larger than the cartridge's screen, which its rooms were drawn for: where the display stands in the room's narrow places. A room places one where it has something to say; the screens the display alone is kept from or shown are marked each by itself (screen closed to display, screen shown to display, screen shown from top). None of it is the cartridge's, whose screen is no larger than its view. Presentation alone: nothing of play reads it.
+
+| Setting | Written as | What it is |
+| --- | --- | --- |
+| `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
+| `hides_below_view_rest` | true or false | Whether a display taller than the camera's view shows nothing lower than the view itself can reach: for a room that hides something in the rows of a screen the view rests short of. Elsewhere the display shows them. |
+| `priority_screens` | a list, each `[across, down]` | The room's screens, by column and row, whose closing wins over another's: where an open stretch is narrower than the display and it must show a closed screen on one side or the other, it shows the side without one of these while they are closed. Parlor's hidden area at its top left, closed beside its shaft, over the screens its triggers close only to steer the camera. |
+| `shown_against_right` | true or false | Whether a stretch of the room narrower than the display, that reaches the room's right edge, is shown against the display's right edge, not in its middle: for a door on the room's right edge reached by a way too narrow to fill the display, which stays at the display's edge as Samus goes to it and through it (Big Pink's door to the Spore Spawn Farming room, #5191). |
+| `shown_against_bottom` | true or false | Whether a stretch of the room shorter than the display, that reaches the room's bottom, is shown against the display's bottom, not about its middle: for a way along the room's bottom too short to fill the display, which would otherwise show past the room's bottom, where there is nothing (the Landing Site's passage to its lower left door, #5184). |
+| `shown_across_from_middle_row` | true or false | Whether what the display shows across is read from the row of screens the middle of the camera's view is in alone, not from every row the view is in: for a way under a floor whose row of screens opens differently from the row above it, which the view straddles, so that a jump lifting the view's top into the row above does not slide the display sideways (West Ocean's way under the ground, #5349). |
+| `shown_against_left` | true or false | Whether a stretch of the room narrower than the display, that reaches the room's left edge, is shown against the display's left edge, not in its middle, as shown against right is at the right: for a door on the room's left edge, which stays at the display's edge as Samus comes in by it (the Pillar Room, #5375). |
 
 ## WidenedDoorway
 

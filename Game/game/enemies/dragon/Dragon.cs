@@ -24,20 +24,41 @@ public partial class Dragon : Enemy
     /// <inheritdoc/>
     protected override DragonValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It waits below the surface.</summary>
         WaitingToRise,
+
+        /// <summary>It rises, facing Samus.</summary>
         Rising,
+
+        /// <summary>It rears to spit, until its timeline lets the fireball go.</summary>
         Attacking,
+
+        /// <summary>The fireball leaves it.</summary>
         Spat,
+
+        /// <summary>It begins to rear again for its next fireball.</summary>
         Reattacking,
+
+        /// <summary>It has spat its last, and waits above the surface.</summary>
         WaitingToSink,
+
+        /// <summary>It sinks again.</summary>
         Sinking,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates it goes on waiting, rising or sinking.</summary>
     private Countdown _wait;
+
+    /// <summary>How many more fireballs it spits before it sinks.</summary>
     private int _shotsLeft;
+
+    /// <summary>What plays its wings' timeline; null until it is in a room.</summary>
     private TimelinePlayer? _wings;
 
     /// <summary>
@@ -62,6 +83,8 @@ public partial class Dragon : Enemy
     /// A power bomb's blast strikes its wing before its body, as the blast sweeps the room's enemies last listed
     /// first; every hit that lands on its body then leaves the wing the body's time of not being hit.
     /// </summary>
+    /// <param name="hit">The hit; a power bomb's alone strikes the wing.</param>
+    /// <param name="part">The part of its body that was struck.</param>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         if (!IsDead && !_wingClosed && hit.Carries(new HitKind(Data.HitKinds.PowerBomb)))
@@ -73,6 +96,7 @@ public partial class Dragon : Enemy
     }
 
     /// <summary>Her touch on its body leaves the wing the body's time of not being hit too, which opens the wing again once that has run out.</summary>
+    /// <param name="part">The part of its body she touched.</param>
     protected override void Touch(Collider part)
     {
         base.Touch(part);
@@ -86,6 +110,8 @@ public partial class Dragon : Enemy
     /// hit destroys takes that enemy out of the room outright. (The wing's own death, its burst and the Dragon going
     /// on without it, is not carried: it needs a second blast on a wing opened again by her touch.)
     /// </summary>
+    /// <param name="hit">The blast's hit.</param>
+    /// <param name="part">The part of its body the hit came on, whose answer to it the wing's is.</param>
     private void StrikeWing(Hit hit, Collider part)
     {
         Reaction reaction = ReactionTo(hit, part);
@@ -118,7 +144,11 @@ public partial class Dragon : Enemy
     protected override void OnCue(string cue)
     {
         if (cue != "spit")
+        {
+            base.OnCue(cue);
             return;
+        }
+
         if (_doing != Doing.Attacking)
             throw new InvalidOperationException($"The Dragon \"{Name}\" finished spitting while it was {_doing}.");
         _doing = Doing.Spat;
@@ -209,7 +239,7 @@ public partial class Dragon : Enemy
     protected override void WhileHurt() => ShowWings();
 
     /// <summary>The name of one of its timelines for the way it faces.</summary>
-    private string Named(string timeline) => Facing == Facing.Left ? $"{timeline}_left" : $"{timeline}_right";
+    private string Named(string timeline) => Facing.Sided(timeline);
 
     /// <summary>Moves its wings on by one update.</summary>
     private void ShowWings()

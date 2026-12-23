@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Progression;
 public sealed partial class LockedDoor
 {
     /// <summary>Creates the door named <paramref name="name"/>.</summary>
+    /// <param name="name">The door's own name, which no other shares.</param>
     internal LockedDoor(string name) => Name = Ensure.NotNull(name);
 
     /// <summary>The door's name, which saves keep it by.</summary>

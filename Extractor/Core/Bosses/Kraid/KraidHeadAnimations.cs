@@ -76,13 +76,17 @@ internal static partial class KraidHeadAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The roar, the eye glow or the death; the roar's later segments start none.</param>
     internal static Animation<KraidHeadSegment> StartingWith(KraidHeadSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The head's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<KraidHeadFrame, KraidHeadCue> Show(KraidHeadFrame frame, int duration) =>
         new AnimationBeat<KraidHeadFrame, KraidHeadCue>.Frame(frame, duration);
 
     /// <summary>Announces <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the fight does as the beat passes.</param>
     private static AnimationBeat<KraidHeadFrame, KraidHeadCue> Cue(KraidHeadCue cue) =>
         new AnimationBeat<KraidHeadFrame, KraidHeadCue>.Event(cue);
 }

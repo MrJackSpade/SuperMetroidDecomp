@@ -1,6 +1,3 @@
-using Engine.Content;
-using Engine.Shared;
-
 namespace Engine.Core;
 
 /// <summary>
@@ -12,31 +9,19 @@ public partial class GameLoop
 {
     private partial void BeforeRun(GameDefinition definition, Action then)
     {
-#if !TOOLS
-        var assets = new InstalledAssets(definition.AssetsMaker, ContentLibrary.InstalledFolder);
-        if (!ContentLibrary.IsFolderAsked && assets.IsNeeded)
-        {
-            GameText words = assets.Maker.Words(definition.ConfigurationOf(OptionsBeforePlay(definition)));
-            AddChild(AssetsSetup.Of(assets, words, () => ChooseFolder(definition, then)));
-            return;
-        }
-#endif
-        ChooseFolder(definition, then);
+        if (!MakesAssets(definition, () => ChooseFolder(definition, then)))
+            ChooseFolder(definition, then);
     }
 
     /// <summary>Asks for the folder of the player's files where it is due, again until it can be reached, then goes on.</summary>
+    /// <param name="definition">The game to be played, whose words the asking is in.</param>
+    /// <param name="then">What goes on with the run, once no folder is due.</param>
     private void ChooseFolder(GameDefinition definition, Action then)
     {
         try
         {
-            if (PlayerFiles.Choice is { } choice && ChosenFolderScreen.IsDue(choice))
-            {
-                GameText words = WordsBeforePlay(definition, OptionsBeforePlay(definition), ContentLibrary.ForProject());
-                AddChild(ChosenFolderScreen.Of(words, choice, () => ChooseFolder(definition, then)));
-                return;
-            }
-
-            then();
+            if (!AsksFolder(definition, () => ChooseFolder(definition, then)))
+                then();
         }
         catch (Exception exception)
         {

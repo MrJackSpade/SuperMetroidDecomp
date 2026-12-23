@@ -13,6 +13,8 @@ namespace Game.Menus;
 public static class ScriptedScreen
 {
     /// <summary>The screen the data file at <paramref name="path"/> gives.</summary>
+    /// <param name="content">The game's content, the mods that give such screens laid over it.</param>
+    /// <param name="path">Where the file lies in the assets tree, within <see cref="ScriptedMode.Folder"/> or <see cref="ScriptedPage.Folder"/>.</param>
     /// <exception cref="ContentException">The file cannot be read as one, or names nothing.</exception>
     public static ScriptedScreenData Read(ContentLibrary content, string path)
     {
@@ -42,21 +44,40 @@ public partial class ScriptedMode(string path, IReadOnlyList<string> newGameFact
     /// <summary>Where what a row is set to stands: the longest, of seven letters in some languages, a letter short of the screen's edge.</summary>
     private const int ValueX = OptionsMenuLook.ScreenWidth - 8 * OptionsMenuLook.CellWidth;
 
+    /// <summary>What the game it begins records as it begins: the facts it was given, and then those its code adds.</summary>
     private readonly List<string> _facts = [.. newGameFacts];
+
+    /// <summary>What the game it begins gives her, in the order the code asked: equipment, its amount empty, or so much more of an amount, its equipment empty.</summary>
     private readonly List<(string Equipment, string Amount, int By)> _given = [];
+
+    /// <summary>What the code has written on the screen, by the names it gave each.</summary>
     private readonly Dictionary<string, Label> _words = new(StringComparer.Ordinal);
+
+    /// <summary>The rows its code has added; null until it first asks anything of them.</summary>
     private ScriptedRows? _rows;
+
+    /// <summary>The black screen the code writes on; null until it has the screen.</summary>
     private ScreenLayer? _layer;
+
+    /// <summary>Its code as it runs, let go of as it is left; null before it is first asked and after.</summary>
     private ModPart? _code;
+
+    /// <summary>The world as the code is given it, read once; null until it is first wanted.</summary>
     private ModeWorld? _world;
 
     /// <summary>The jobs its code has run, stopped as it is left (<see cref="ModeJob.Stop"/>).</summary>
     private readonly List<ModeJob> _jobs = [];
+
+    /// <summary>The input of the update being played, which the code asks of.</summary>
     private GameInput _input = GameInput.None;
+
+    /// <summary>What the code has said follows: its game, the game itself or the title; null until it does.</summary>
     private GameMode? _next;
 
+    /// <summary>Its code, begun as it is first asked anything.</summary>
     private ModPart Code => _code ??= new ModPart(Session.Content, ScriptedScreen.Read(Session.Content, path).Code, this);
 
+    /// <summary>Its rows, made as they are first asked for.</summary>
     private ScriptedRows Rows => _rows ??= new ScriptedRows(ValueX, MovedTo);
 
     /// <summary>It has the screen: what it shows is put there, and its rows added.</summary>
@@ -272,12 +293,19 @@ public partial class ScriptedPage(string path, string mod) : GameMode
     /// <summary>The folder of the assets tree mods' pages are in, which only mods give.</summary>
     public const string Folder = "pages";
 
+    /// <summary>The page's rows; null until they are first asked for.</summary>
     private ScriptedRows? _rows;
+
+    /// <summary>Its code as it runs, let go of as the page is left; null before it is first asked and after.</summary>
     private ModPart? _code;
+
+    /// <summary>Whether the code has closed the page, which then goes back to the mod's.</summary>
     private bool _closed;
 
+    /// <summary>Its code, begun as it is first asked anything.</summary>
     private ModPart Code => _code ??= new ModPart(Session.Content, ScriptedScreen.Read(Session.Content, path).Code, this);
 
+    /// <summary>Its rows, made as they are first asked for.</summary>
     private ScriptedRows Rows => _rows ??= new ScriptedRows(OptionsMenuLook.ScreenWidth - 7 * OptionsMenuLook.CellWidth, MovedTo);
 
     /// <summary>The page is opened: its rows are added here.</summary>

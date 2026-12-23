@@ -16,9 +16,12 @@ namespace Game.Tests.Glitches;
 internal static class Captures
 {
     /// <summary>The path of the capture archive named <paramref name="name"/>.</summary>
+    /// <param name="name">Its file name, ending in ".zip".</param>
     public static string Fixture(string name) => ProjectSettings.GlobalizePath($"res://game_tests/glitches/fixtures/{name}");
 
     /// <summary>The lines of <paramref name="entry"/> in the archive <paramref name="zip"/>, its header first, empty lines left out.</summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
     public static string[] Lines(string zip, string entry)
     {
         using ZipArchive archive = ZipFile.OpenRead(Fixture(zip));
@@ -28,6 +31,9 @@ internal static class Captures
     }
 
     /// <summary>Lays one of her Power Bombs by hand at <paramref name="at"/>, as her own, whatever she is doing.</summary>
+    /// <param name="samus">She whose bomb it is; none of her Power Bombs is spent.</param>
+    /// <param name="at">The bomb's middle, in the room's pixels.</param>
+    /// <returns>The bomb, lying still.</returns>
     internal static PowerBomb LayPowerBomb(Samus samus, PixelPosition at)
     {
         WeaponStats bomb = samus.Weapons.Named(Arsenal.PowerBomb);
@@ -39,6 +45,7 @@ internal static class Captures
     /// How many updates after it is laid a Power Bomb's blast ends, offering a crystal flash as that update opens: the
     /// update it is gone on, laid away from her in <paramref name="room"/>.
     /// </summary>
+    /// <param name="room">A room large enough for her at 200, 491 and the bomb at 600, 491.</param>
     internal static int PowerBombLifetime(GlitchRoom room)
     {
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 491), Facing.Right);
@@ -55,6 +62,8 @@ internal static class Captures
     }
 
     /// <summary>A word as the captures write it.</summary>
+    /// <param name="word">The number, of which the lowest sixteen bits are written, one below nought as the cartridge holds it.</param>
+    /// <returns>Four figures in hexadecimal, in capitals.</returns>
     public static string Hex(int word) => (word & 0xFFFF).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
@@ -62,6 +71,13 @@ internal static class Captures
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases the capture must hold.</param>
+    /// <param name="setUp">
+    /// Given a case's four numbers and the case, its room, her place in it, whether she faces left, what is done to her
+    /// before the first update, and what is held on each update by the number the capture gives it.
+    /// </param>
     internal static void RunPositionMatrix(string zip, string entry, int cases,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<Samus> Settle, Func<int, GameAction[]> Input)> setUp)
         => RunPositionMatrix(zip, entry, cases, 4, (key, recorded) =>
@@ -76,6 +92,11 @@ internal static class Captures
     /// gives, these with the play itself, comparing her place across and down, to its parts of a pixel, with the
     /// capture's x and y columns on every update.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases the capture must hold, those left out among them.</param>
+    /// <param name="keyColumns">How many of its first columns, all of whole numbers, tell one case from another.</param>
+    /// <param name="setUp">Given a case's numbers and the case, how it is played; null to leave it out.</param>
     internal static void RunPositionMatrix(string zip, string entry, int cases, int keyColumns,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
         => RunPositionMatrix(zip, entry, cases, header => [.. Enumerable.Range(0, keyColumns)], CaptureRun.Whole, setUp, []);
@@ -84,6 +105,12 @@ internal static class Captures
     /// Plays each case of a native capture, keyed by the columns <paramref name="keyColumns"/> names (in the order it
     /// names them), as <see cref="RunPositionMatrix(string, string, int, int, Func{int[], CaptureCase, ValueTuple{GlitchRoom, PixelPosition, bool, Action{GlitchPlay, Samus}, Func{GlitchPlay, int, GameAction[]}}?})"/> does.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases the capture must hold, those left out among them.</param>
+    /// <param name="keyColumns">The names of the columns that tell one case from another, all of whole numbers.</param>
+    /// <param name="setUp">Given a case's numbers, in the order of those columns, and the case, how it is played; null to leave it out.</param>
+    /// <param name="also">Further columns compared on every update, each with what of her is written as the capture writes it.</param>
     internal static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp,
         params (string Column, Func<Samus, string> Actual)[] also)
@@ -93,12 +120,32 @@ internal static class Captures
     /// Plays each case of a native capture as <see cref="RunPositionMatrix(string, string, int, string[], Func{int[], CaptureCase, ValueTuple{GlitchRoom, PixelPosition, bool, Action{GlitchPlay, Samus}, Func{GlitchPlay, int, GameAction[]}}?}, ValueTuple{string, Func{Samus, string}}[])"/>
     /// does, each case played as <paramref name="run"/> says.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases the capture must hold, those left out among them.</param>
+    /// <param name="keyColumns">The names of the columns that tell one case from another, all of whole numbers.</param>
+    /// <param name="run">Whether each case has a play of its own, which of its updates are compared, and how closely.</param>
+    /// <param name="setUp">Given a case's numbers, in the order of those columns, and the case, how it is played; null to leave it out.</param>
+    /// <param name="also">Further columns compared on every update, each with what of her is written as the capture writes it.</param>
     internal static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns, CaptureRun run,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp,
         params (string Column, Func<Samus, string> Actual)[] also)
         => RunPositionMatrix(zip, entry, cases, header => [.. keyColumns.Select(name => Array.IndexOf(header, name) is var column and >= 0
             ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], run, setUp, also);
 
+    /// <summary>
+    /// Plays the cases of a native capture, which the others of this name come to: her place, and whatever else is asked
+    /// for, must be the capture's on every update compared, and the first that is not fails the check with the updates
+    /// that led to it. Where the checks are shared out among processes, this one plays its share of the cases.
+    /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases the capture must hold, those left out among them.</param>
+    /// <param name="keyColumnsOf">Given the capture's header, the places in it of the columns that tell one case from another.</param>
+    /// <param name="setUp">
+    /// Given a case's numbers, in the order of those columns, and the case, its room, her place in it, whether she faces
+    /// left, what is done before the first update, and what is held on each; null to leave the case out.
+    /// </param>
     /// <param name="also">
     /// Further columns compared on every update with her place, each with what of her the check reads for it, written
     /// as the capture writes the column.
@@ -171,6 +218,8 @@ internal static class Captures
     }
 
     /// <summary>One case of a native capture: its header and its rows, an update to a row.</summary>
+    /// <param name="Header">The names of the capture's columns, the same for its every case.</param>
+    /// <param name="Rows">The case's rows in the capture's order, each its columns' text.</param>
     internal sealed record CaptureCase(string[] Header, IReadOnlyList<string[]> Rows)
     {
         /// <summary>
@@ -178,6 +227,7 @@ internal static class Captures
         /// button setup every probe gave: B runs, A jumps, X shoots, Y cancels the item, Select selects one, R and L
         /// angle up and down, and Start pauses.
         /// </summary>
+        /// <param name="frame">The update, by the number in the capture's "frame" column, which one row of the case must have.</param>
         public GameAction[] Held(int frame)
         {
             int frameColumn = Array.IndexOf(Header, "frame"), inputColumn = Array.IndexOf(Header, "input");
@@ -191,6 +241,8 @@ internal static class Captures
     /// the button setup every probe gave: B runs, A jumps, X shoots, Y cancels the item, Select selects one, R and L
     /// angle up and down, and Start pauses.
     /// </summary>
+    /// <param name="input">The word, one bit to each of the controller's twelve buttons; any other bit set is an error.</param>
+    /// <returns>The actions of the buttons held; none for a word of nought.</returns>
     public static GameAction[] ActionsHeld(string input)
     {
         int word = Convert.ToInt32(input, 16);
@@ -212,6 +264,11 @@ internal static class Captures
     /// columns <paramref name="also"/> names with the capture's rows, one for each update of play. The probe collapsed
     /// the pause between two of its rows; the pause's darkening and brightening play beneath it, as the cartridge's do.
     /// </summary>
+    /// <param name="play">The play, set up as the case begins.</param>
+    /// <param name="recorded">The case, whose rows give the input and what is compared.</param>
+    /// <param name="label">What a failure calls the case.</param>
+    /// <param name="inThePause">What is held on an update of the pause screen, given the screen as it is.</param>
+    /// <param name="also">Further columns compared with her place, each with what of her is written as the capture writes it.</param>
     internal static void PlayAcrossThePause(GlitchPlay play, CaptureCase recorded, string label, Func<PauseScreen, GameAction[]> inThePause,
         params (string Column, Func<Samus, string> Actual)[] also)
     {
@@ -251,6 +308,8 @@ internal static class Captures
     /// Spring Ball 2, the Morph Ball 4, the Screw Attack 8, the Gravity Suit $20, the Hi-Jump Boots $100, the Space Jump
     /// $200, the Bombs $1000, the Speed Booster $2000, the Grapple Beam $4000 and the X-ray Scope $8000.
     /// </summary>
+    /// <param name="samus">She whose equipment is asked after; what she has and has switched off is not counted.</param>
+    /// <returns>The word, as <see cref="Hex"/> writes it.</returns>
     internal static string EquippedWord(Samus samus)
     {
         (string Equipment, int Bit)[] bits =
@@ -270,6 +329,8 @@ internal static class Captures
     /// its tile, a block solid below the height of her feet and empty above (the shape of a slope as flat as a floor),
     /// and where it goes, written "f", under the columns her body spans, as a room's rows ask of each place.
     /// </summary>
+    /// <param name="stood">Her middle, in the room's pixels.</param>
+    /// <returns>The tile as a layout defines it, and the letter at a column and row of blocks, null where it is not the floor.</returns>
     internal static (Dictionary<string, object> Tile, Func<int, int, char?> Places) StandingFloor(PixelPosition stood)
     {
         int feet = stood.Y.Whole + StandingHalfHeight;
@@ -310,6 +371,9 @@ internal static class Captures
         public IReadOnlyDictionary<string, Func<string, string>> Readings { get; init; } = new Dictionary<string, Func<string, string>>();
 
         /// <summary>The recorded <paramref name="value"/> of <paramref name="column"/>, read as <see cref="Readings"/> says.</summary>
+        /// <param name="column">The column's name in the capture's header.</param>
+        /// <param name="value">What a row has there.</param>
+        /// <returns>What the check's own reading of her is held against.</returns>
         public string Read(string column, string value) => Readings.TryGetValue(column, out Func<string, string>? reading) ? reading(value) : value;
     }
 
@@ -330,12 +394,20 @@ internal static class Captures
     /// One play kept for the cases in one room, restarted for each, and made afresh when the room changes or the case
     /// before left play, as a door's passage begun leaves it.
     /// </summary>
+    /// <param name="assets">The folder every play writes its room's layout into, which whoever gives it takes away.</param>
     private sealed class RestartedPlay(GlitchAssets assets) : IDisposable
     {
+        /// <summary>The play kept; null before the first case.</summary>
         private GlitchPlay? _play;
+
+        /// <summary>The room it is in, told from another by being another object.</summary>
         private GlitchRoom? _room;
 
         /// <summary>The play, in <paramref name="room"/> with Samus arriving at <paramref name="at"/> facing <paramref name="facing"/>.</summary>
+        /// <param name="room">The case's room.</param>
+        /// <param name="at">Her middle as the case begins, in the room's pixels.</param>
+        /// <param name="facing">The way she faces.</param>
+        /// <returns>A play that is this one's to dispose of, not its user's.</returns>
         public GlitchPlay In(GlitchRoom room, PixelPosition at, Facing facing)
         {
             if (_play is not null && ReferenceEquals(room, _room) && _play.Session.Mode is PlayingMode)

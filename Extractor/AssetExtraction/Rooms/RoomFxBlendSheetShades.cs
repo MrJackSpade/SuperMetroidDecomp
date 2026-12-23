@@ -33,6 +33,7 @@ internal static partial class RoomFxBlendSheetShades
     private const int ClearedInk = FirstInk + 2;
 
     /// <summary>Every blend's shade, with the colours <paramref name="blends"/> installs for it.</summary>
+    /// <param name="blends">Each blend's extracted colours.</param>
     internal static IReadOnlyList<SheetShade> Of(RoomFxBlendInks blends)
     {
         Ensure.NotNull(blends);
@@ -43,6 +44,7 @@ internal static partial class RoomFxBlendSheetShades
     /// The first ink <paramref name="blend"/>'s colours write: each blend's colour run starts at the first blend ink, but the
     /// empty blend's, which only clears its cleared ink.
     /// </summary>
+    /// <param name="blend">A room effect's tint, or none, which is the empty blend.</param>
     private static int FirstInkOf(RoomEffectTint blend) => InkRunsApart.TryGetValue(blend, out int first) ? first : FirstInk;
 
     /// <summary>The blends whose colour run starts elsewhere than the first blend ink, with the ink it starts at: the empty blend's.</summary>

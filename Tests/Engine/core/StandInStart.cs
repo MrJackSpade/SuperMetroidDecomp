@@ -8,6 +8,9 @@ namespace Engine.Tests.Core;
 public static class StandInStart
 {
     /// <summary>Starts <paramref name="loop"/> with an assets folder holding nothing and save slots nothing is written to.</summary>
+    /// <param name="loop">The loop, started once.</param>
+    /// <param name="definition">The game it plays, which must ask for no assets.</param>
+    /// <param name="source">What is pressed, update by update.</param>
     public static void StartStandIn(this GameLoop loop, GameDefinition definition, IInputSource source) =>
         loop.Start(
             definition,

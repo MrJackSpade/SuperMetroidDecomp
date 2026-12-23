@@ -8,6 +8,10 @@ namespace Game.Rooms;
 /// right door, one for each objective not done as the room is set up, the first one's nearest the door; with more objectives
 /// than columns all of them, until every objective is done. Map Rando's, of its room and its <c>mb_barrier_clear.asm</c>.
 /// </summary>
+/// <remarks>
+/// A column's patch makes its place solid; the column seen there is a thing placed in the room (<see cref="Engine.World.Objects.Fixture"/>),
+/// shown while the patch is applied. The frame is the room's own wall.
+/// </remarks>
 public partial class ObjectiveBarriers : RoomSequence
 {
     /// <summary>The patch of the room's terrain that is the frame the columns stand in, there whether or not any does.</summary>

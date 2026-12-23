@@ -10,6 +10,7 @@ public sealed partial class CrocomireSkeletonArtwork
     private readonly RoomCharacterAtlas atlas;
 
     /// <summary>Retains validated character bytes while the death sequence owns their upload timing.</summary>
+    /// <param name="atlas">The skeleton's $0C00 bytes of characters.</param>
     private CrocomireSkeletonArtwork(RoomCharacterAtlas atlas) => this.atlas = atlas;
 
     /// <summary>Retains the extracted skeleton's $0C00 bytes of four-bit characters, the six ordered $0200-byte upload chunks represented by $A4:99CB/$99D9.</summary>
@@ -24,12 +25,15 @@ public sealed partial class CrocomireSkeletonArtwork
     /// Requires <paramref name="index"/> to name one of the skeleton's chunks, counted from zero; the sequence ends after
     /// its last chunk, and that end is no chunk.
     /// </summary>
+    /// <param name="index">The upload's place in the sequence, 0 through 5.</param>
+    /// <returns><paramref name="index"/> itself.</returns>
     /// <exception cref="InvalidDataException"><paramref name="index"/> names no chunk of the sequence.</exception>
     internal static int RequireChunk(int index) =>
         (uint)index < CrocomireSkeletonCharacterDefinitions.ChunkCount ? index
             : throw new InvalidDataException($"Crocomire skeleton upload index {index} names no chunk of its sequence.");
 
     /// <summary>Gets one 512-byte upload chunk.</summary>
+    /// <param name="index">The upload's place in the sequence, 0 through 5.</param>
     /// <exception cref="InvalidDataException"><paramref name="index"/> names no chunk of the sequence.</exception>
     internal ReadOnlyMemory<byte> Chunk(int index)
     {

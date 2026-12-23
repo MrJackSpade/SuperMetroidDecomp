@@ -33,6 +33,7 @@ internal static partial class SamusBodySheetComposer
     /// What the body sheet composes: the picture of every body the game can show that shows anything, and as frames that
     /// show nothing the bodies whose compositions ink no pixel (#1513, #1585).
     /// </summary>
+    /// <param name="inputs">Samus's body characters, shown frames, suit colours, shades and the standard OBJ sheet.</param>
     internal static SpriteSheetSources Sources(SamusSheetInputs inputs)
     {
         Ensure.NotNull(inputs);
@@ -45,12 +46,16 @@ internal static partial class SamusBodySheetComposer
     /// The body frames the sheet pictures already coloured, each with the shades whose colours it shows over the rows it
     /// inks (<see cref="SamusBodyColouringDefinitions"/>, #4757); every other frame is pictured in the power suit's.
     /// </summary>
+    /// <param name="inputs">What the sheet is composed from; every frame is composed again to find these.</param>
+    /// <returns>The shades of each such frame, by the frame's name on the sheet.</returns>
     internal static IReadOnlyDictionary<string, PictureShade[]> Colourings(SamusSheetInputs inputs) => Frames(Ensure.NotNull(inputs)).Colourings;
 
     /// <summary>
     /// Every body frame of the sheet, with the cartridge's number of the pose and the animation frame whose entries of its
     /// tables draw it (#4757): a sprite sheet made for the cartridge names its images by those.
     /// </summary>
+    /// <param name="inputs">Gives the decoded body and which of its frames Samus's animation shows.</param>
+    /// <returns>The pose number and animation frame of each, by the frame's name on the sheet.</returns>
     internal static IReadOnlyDictionary<string, (int Pose, int Frame)> CartridgeFrames(SamusSheetInputs inputs)
     {
         SamusBodyCharacterArtwork characters = Ensure.NotNull(inputs).SamusBody;
@@ -62,6 +67,7 @@ internal static partial class SamusBodySheetComposer
     /// The frame of every body the sheet pictures that shows anything, the bodies that show nothing, and the colouring of
     /// each frame drawn in one.
     /// </summary>
+    /// <param name="inputs">Gives the body's characters, the shown frames and the standard OBJ sheet a chest cover is drawn from.</param>
     private static (List<SheetFrameSource> Frames, List<string> Blank, Dictionary<string, PictureShade[]> Colourings) Frames(SamusSheetInputs inputs)
     {
         SamusBodyCharacterArtwork characters = inputs.SamusBody;
@@ -110,6 +116,10 @@ internal static partial class SamusBodySheetComposer
     /// rows the frame's parts ink, so the frame's picture shows the colours the game always draws it in. Her draws lay
     /// those shades over the sheet at runtime as before, so what she shows is unchanged.
     /// </summary>
+    /// <param name="sheetColours">The sheet's sprite colours in the Power Suit, sixteen to a row; copied, not changed.</param>
+    /// <param name="frames">Every frame of the sheet that shows anything, whose parts say which colour rows it inks.</param>
+    /// <param name="colourings">The shades to lay for a frame, in order, by the frame's name; a frame it lacks keeps the sheet's colours.</param>
+    /// <param name="shades">The sheet's shades, in which each named shade's colours are found.</param>
     /// <exception cref="InvalidDataException">
     /// A colouring names a shade the sheet lacks, two frames need one colour in two colourings, or a frame drawn in no
     /// colouring inks a row a colouring recolours: the sheet's colours are one set for all its frames.
@@ -153,6 +163,7 @@ internal static partial class SamusBodySheetComposer
     }
 
     /// <summary>The colour rows <paramref name="frame"/>'s parts ink, each its own or the frame's.</summary>
+    /// <param name="frame">The frame, whose palette serves a part with none of its own, or row 0 when it has none either.</param>
     private static HashSet<int> RowsOf(SheetFrameSource frame) =>
         [.. frame.Frame.Parts.Select(part => part.Palette ?? frame.Palette ?? 0)];
 
@@ -160,6 +171,8 @@ internal static partial class SamusBodySheetComposer
     /// Every body frame the body sheet pictures, in pose and frame order, with the picture it shows, which bodies composed
     /// alike share with the colouring <see cref="SamusBodyColouringDefinitions"/> names for any pose that shows it.
     /// </summary>
+    /// <param name="body">The decoded body, whose compositions and half pictures make each picture.</param>
+    /// <param name="installed">What the game binds of that body, which lists the frames to picture.</param>
     /// <exception cref="InvalidDataException">Poses with two different colourings show one picture.</exception>
     private static List<SheetBody> Bodies(SamusBodySources body, SamusBodyBinding installed)
     {
@@ -197,6 +210,9 @@ internal static partial class SamusBodySheetComposer
     /// <paramref name="drawn"/> as one whole frame: the top half's parts, the chest cover at its place, then the bottom
     /// half's parts, frontmost first as the draw emits them.
     /// </summary>
+    /// <param name="name">The name the whole frame gets.</param>
+    /// <param name="spritemaps">The decoded compositions each half's parts are read from; a half with none adds no part.</param>
+    /// <param name="drawn">The halves to draw and where the chest cover sits, if it has one.</param>
     private static SpriteFrame Compose(string name, SamusSpritemapSources spritemaps, SamusBodyComposition drawn)
     {
         ImmutableArray<SpriteFramePart>.Builder parts = ImmutableArray.CreateBuilder<SpriteFramePart>();

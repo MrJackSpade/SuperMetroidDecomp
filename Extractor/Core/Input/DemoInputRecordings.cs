@@ -925,8 +925,10 @@ public static partial class DemoInputRecordings
     };
 
     /// <summary>The recording <paramref name="id"/> names.</summary>
+    /// <param name="id">A recording that tells its scene nothing as it plays.</param>
     internal static DemoRecording Of(DemoInputRecordingId id) => All[id];
 
     /// <summary>The signalling recording <paramref name="id"/> names.</summary>
+    /// <param name="id">A recording that signals the scene it plays in.</param>
     internal static DemoSignallingRecording Of(DemoSignallingRecordingId id) => Signalling[id];
 }

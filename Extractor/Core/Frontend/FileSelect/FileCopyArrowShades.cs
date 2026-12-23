@@ -9,5 +9,6 @@ namespace SuperMetroid.Core.Frontend.FileSelect;
 public static partial class FileCopyArrowShades
 {
     /// <summary>The arrows at rotation step <paramref name="step"/>.</summary>
+    /// <param name="step">How far the colours have moved; unrotated, they are the arrows' own.</param>
     public static PictureShade Rotation(FileCopyArrowRotationStep step) => new("FileCopyArrowRotation", step.Step);
 }

@@ -286,6 +286,7 @@ internal static partial class TorizoProjectileAnimations
     ];
 
     /// <summary>A sonic boom thrown toward <paramref name="side"/>: its sound and its two growing poses.</summary>
+    /// <param name="side">The pictures of the way it flies, of which the small and medium boom are used.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] SonicBoomFired(TorizoProjectileSide side) =>
     [
         Cue(new TorizoProjectileCue.PlaySound(Sound: EnemySound.TorizoSonicBoom, Priority: SoundRequestPriority.Normal)),
@@ -294,10 +295,12 @@ internal static partial class TorizoProjectileAnimations
     ];
 
     /// <summary>A sonic boom flying toward <paramref name="side"/>, at its full size.</summary>
+    /// <param name="side">The pictures of the way it flies, of which the large boom is held.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] SonicBoomFlying(TorizoProjectileSide side) =>
         [Hold(side.SonicBoomLarge)];
 
     /// <summary>A Chozo orb flying toward <paramref name="side"/>.</summary>
+    /// <param name="side">The pictures of the way it flies, of which the orb is held.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] ChozoOrbMoving(TorizoProjectileSide side) =>
         [Hold(side.ChozoOrb)];
 
@@ -305,6 +308,7 @@ internal static partial class TorizoProjectileAnimations
     /// The dust the Torizo's foot on <paramref name="side"/> raises on landing: its four puffs, each raising the dust a step,
     /// then its deletion.
     /// </summary>
+    /// <param name="side">The pictures of one foot's side, of which the four puffs are used.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] LandingDust(TorizoProjectileSide side) =>
     [
         Show(side.DustPuff, 4),
@@ -318,10 +322,12 @@ internal static partial class TorizoProjectileAnimations
     ];
 
     /// <summary>An egg facing <paramref name="side"/>, whole as it bounces.</summary>
+    /// <param name="side">The pictures facing one way, of which the whole egg is held.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] EggBouncing(TorizoProjectileSide side) =>
         [Hold(side.EggWhole)];
 
     /// <summary>An egg facing <paramref name="side"/> hatching: it stops, cracks, splits and opens.</summary>
+    /// <param name="side">The pictures facing one way, of which the egg's cracked, splitting and hatching are used.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] EggHatching(TorizoProjectileSide side) =>
     [
         Cue(new TorizoProjectileCue.Signal(K.StopMoving)),
@@ -338,6 +344,7 @@ internal static partial class TorizoProjectileAnimations
     ];
 
     /// <summary>A hatchling charging toward <paramref name="side"/>: claws raised, lowered, hunched and lowered again.</summary>
+    /// <param name="side">The pictures of the way it charges, of which the live hatchling's three are used.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] HatchlingCharging(TorizoProjectileSide side) =>
     [
         Show(side.HatchlingClawsRaised, 6),
@@ -350,6 +357,8 @@ internal static partial class TorizoProjectileAnimations
     /// A shot hatchling facing <paramref name="side"/> breaking: it stops, crumbles, collapses, slumps and lies in its
     /// remains, flattened for <paramref name="remainsFlatUpdates"/>, then is deleted.
     /// </summary>
+    /// <param name="side">The pictures facing one way, of which the breaking hatchling's five are used.</param>
+    /// <param name="remainsFlatUpdates">How long the last of them lies on the floor.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] EggBreak(TorizoProjectileSide side, int remainsFlatUpdates) =>
     [
         Cue(new TorizoProjectileCue.Signal(K.StopMoving)),
@@ -362,6 +371,7 @@ internal static partial class TorizoProjectileAnimations
     ];
 
     /// <summary>A caught Super Missile held pointing down, then aimed as <paramref name="aim"/> says and thrown.</summary>
+    /// <param name="aim">The cue that sets its course: toward Samus for one thrown right, away from her for one thrown left.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] SuperMissileHeld(TorizoProjectileCueKind aim) =>
     [
         Show(EnemyProjectileFrameId.GoldenTorizoSuperMissilePointingDown, 48),
@@ -373,6 +383,7 @@ internal static partial class TorizoProjectileAnimations
     /// A thrown Super Missile spinning from pointing down toward <paramref name="side"/>: round through that side, up and the
     /// other side, back to pointing down.
     /// </summary>
+    /// <param name="side">The pictures of the way it was thrown, forward being that way.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] SuperMissileSpinning(TorizoProjectileSide side) =>
     [
         Show(side.SuperMissileDownForward, 2),
@@ -390,6 +401,8 @@ internal static partial class TorizoProjectileAnimations
     /// <paramref name="restUpdates"/>, cracks off with the impact sound and starts its fall, falls for
     /// <see cref="BombTorizoStatueFragmentDefinitions.FallUpdates"/>, and is deleted.
     /// </summary>
+    /// <param name="fragment">The piece's one picture, at rest and falling.</param>
+    /// <param name="restUpdates">How long it stays in place before it cracks off.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] StatueFragment(EnemyProjectileFrameId fragment, int restUpdates) =>
     [
         Show(fragment, restUpdates),
@@ -403,26 +416,33 @@ internal static partial class TorizoProjectileAnimations
     /// <paramref name="pictures"/> burst at the quick pace a scattered explosion's burst plays (#2557): two updates for the spark
     /// and the flare ball, three for each ring with its core and open, and two for the fading ring.
     /// </summary>
+    /// <param name="pictures">The five pictures of a flare burst, from its spark to its fading ring.</param>
     private static IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>[] QuickBurst(FlareBurst pictures) =>
         FlareBurst.Paced<TorizoProjectileCue>(pictures, 2, 2, 3, 3, 2);
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture (#2235).</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.Unpaused Hold(EnemyProjectileFrameId frame) =>
         new AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.HeldFrame(frame);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <param name="frame">The projectile's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) =>
         new AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.Frame(frame, duration);
 
     /// <summary>Shows nothing for <paramref name="duration"/> updates (#2558): the projectile is hidden until its next frame.</summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationHiddenBeat<EnemyProjectileFrameId, TorizoProjectileCue> Hide(int duration) =>
         new AnimationHiddenBeat<EnemyProjectileFrameId, TorizoProjectileCue>(duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the projectile does as the beat passes: a sound, a stop, a throw, its end and the like.</param>
     private static AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.Unpaused Cue(TorizoProjectileCue cue) =>
         new AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.Event(cue);
 
     /// <summary>Marks the moment <paramref name="kind"/> names (#2411), which the projectile's owner reacts to and which plays nothing.</summary>
+    /// <param name="kind">The moment, raised to the owner as a signal is.</param>
     private static AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.Unpaused Mark(TorizoProjectileCueKind kind) =>
         new AnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>.Marker(new TorizoProjectileCue.Signal(kind));
 }

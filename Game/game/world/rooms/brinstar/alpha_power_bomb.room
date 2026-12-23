@@ -16,15 +16,85 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/brinstar/alpha_power_bomb_in_red_brinstar_kraid.json",
-   "lit_through": ["tiles/red_brinstar_kraid/100_h.png", "tiles/red_brinstar_kraid/101_h.png", "tiles/red_brinstar_kraid/102_h.png", "tiles/red_brinstar_kraid/69_h.png", "tiles/red_brinstar_kraid/70_h.png", "tiles/red_brinstar_kraid/71_h.png", "tiles/red_brinstar_kraid/72_h.png", "tiles/red_brinstar_kraid/73_h.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToCaterpillar": {
-   "kind": "door",
-   "at": [752, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/caterpillar.room",
-   "leads_to_exit": "ToAlphaPowerBomb",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToCaterpillar"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo_mirrored.json",
+   "at": [336, 144]
+  },
+  "PlantWaiting": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [432, 192],
+   "hidden_while_changed": ["plant_29_13_floor_teeth_bared", "plant_29_13_floor_teeth_peeking", "plant_29_13_floor_fangs_out"]
+  },
+  "PlantTeethBared": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [432, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_29_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [432, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_29_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [432, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_29_13_floor_fangs_out"
+  },
+  "PlantWaiting2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [528, 192],
+   "hidden_while_changed": ["plant_35_13_floor_teeth_bared", "plant_35_13_floor_teeth_peeking", "plant_35_13_floor_fangs_out"]
+  },
+  "PlantTeethBared2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [528, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_35_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [528, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_35_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [528, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_35_13_floor_fangs_out"
+  },
+  "PlantWaiting3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [624, 192],
+   "hidden_while_changed": ["plant_41_13_floor_teeth_bared", "plant_41_13_floor_teeth_peeking", "plant_41_13_floor_fangs_out"]
+  },
+  "PlantTeethBared3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [624, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_41_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [624, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_41_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [624, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_41_13_floor_fangs_out"
   },
   "Boyon": {
    "definition": "enemies/boyon.json",
@@ -57,28 +127,26 @@
   "PowerBombTank": {
    "definition": "items/power_bomb_tank.json",
    "at": [328, 152],
+   "in_ball": true,
    "remembered_as": "alpha_power_bomb_chozo_power_bomb_tank"
-  },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [320, 144],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "alpha_power_bomb_chozo_power_bomb_tank"
-     }
-    ]
-   }
   },
   "MissileTank": {
    "definition": "items/missile_tank.json",
    "at": [40, 136],
    "remembered_as": "alpha_power_bomb_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToCaterpillar"
+  "DoorToCaterpillar": {
+   "kind": "standard_door",
+   "at": [752, 96],
+   "facing": "left",
+   "way_out": "ToCaterpillar",
+   "leads_to_room": "rooms/brinstar/caterpillar.room",
+   "leads_to_exit": "ToAlphaPowerBomb",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",

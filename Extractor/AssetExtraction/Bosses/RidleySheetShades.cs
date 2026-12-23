@@ -61,6 +61,8 @@ internal static partial class RidleySheetShades
     private static readonly int[] WarningColoursFromHud = [1, 3];
 
     /// <summary>The shades of both encounters' sprite sheets and the objects they spawn.</summary>
+    /// <param name="ceres">The Ceres encounter's colours.</param>
+    /// <param name="bosses">The bosses' artwork, which holds the Norfair encounter's.</param>
     internal static IReadOnlyList<SheetShade> Sprites(CeresRidleyColorCatalog ceres, BossSourceArtwork bosses)
     {
         Ensure.NotNull(ceres);
@@ -69,6 +71,8 @@ internal static partial class RidleySheetShades
     }
 
     /// <summary>The shades of both encounters' rooms' pictures.</summary>
+    /// <param name="maps">The map and menu presentation, which holds the Ceres encounter's colours and its floor's.</param>
+    /// <param name="bosses">The bosses' artwork, which holds the Norfair encounter's.</param>
     internal static IReadOnlyList<SheetShade> Room(DecodedAreaMapPresentation maps, BossSourceArtwork bosses)
     {
         Ensure.NotNull(maps);
@@ -83,6 +87,7 @@ internal static partial class RidleySheetShades
     /// effect colours one and three and its EMERGENCY title the HUD's own colours one and three, as the cartridge copied
     /// them before writing the warning. No other picture shows them.
     /// </summary>
+    /// <param name="standard">The room's background colours, the HUD's first; they are copied.</param>
     /// <exception cref="InvalidDataException">The standard colours are not a whole colour table.</exception>
     internal static RgbColor[] CeresWarningColours(ReadOnlySpan<RgbColor> standard)
     {
@@ -98,6 +103,7 @@ internal static partial class RidleySheetShades
     }
 
     /// <summary>The shades of the self-destruct warning's written pictures: its EMERGENCY title at each alarm step.</summary>
+    /// <param name="ceres">The Ceres encounter's colours, which hold the alarm's.</param>
     internal static IReadOnlyList<SheetShade> CeresWarning(CeresRidleyColorCatalog ceres)
     {
         Ensure.NotNull(ceres);
@@ -114,6 +120,7 @@ internal static partial class RidleySheetShades
     /// The shades of Ceres Ridley's sprites: the door's, container's and Baby's start colours, his cleared own row, his
     /// eye and body fades, his health bands, and the Baby's shades.
     /// </summary>
+    /// <param name="ceres">The Ceres encounter's colours.</param>
     internal static List<SheetShade> CeresSprites(CeresRidleyColorCatalog ceres)
     {
         Ensure.NotNull(ceres);
@@ -148,6 +155,7 @@ internal static partial class RidleySheetShades
     }
 
     /// <summary>The shades of Norfair Ridley's sprites: the colours his initialization loads and his cleared own row.</summary>
+    /// <param name="norfair">The Norfair encounter's colours.</param>
     internal static IReadOnlyList<SheetShade> NorfairSprites(NorfairRidleyColorCatalog norfair)
     {
         Ensure.NotNull(norfair);
@@ -156,6 +164,8 @@ internal static partial class RidleySheetShades
     }
 
     /// <summary>The shades of Ceres Ridley's room: his retreat and the getaway floor's zoom.</summary>
+    /// <param name="ceres">The Ceres encounter's colours, for his retreat.</param>
+    /// <param name="floor">The getaway floor's colours at each step of its zoom.</param>
     internal static List<SheetShade> CeresRoom(CeresRidleyColorCatalog ceres, CeresRidleyFloorColorCatalog floor)
     {
         Ensure.NotNull(ceres);
@@ -174,6 +184,7 @@ internal static partial class RidleySheetShades
     }
 
     /// <summary>The shades of Norfair Ridley's arena: its sixth tile group cleared as he arrives, and each step of its reveal.</summary>
+    /// <param name="norfair">The Norfair encounter's colours, for the reveal.</param>
     internal static List<SheetShade> NorfairRoom(NorfairRidleyColorCatalog norfair)
     {
         Ensure.NotNull(norfair);
@@ -187,6 +198,8 @@ internal static partial class RidleySheetShades
     }
 
     /// <summary><paramref name="count"/> colours, each from <paramref name="colour"/>.</summary>
+    /// <param name="count">How many.</param>
+    /// <param name="colour">Gives a colour by its place, from 0.</param>
     private static RgbColor[] Colours(int count, Func<int, RgbColor> colour) => [.. Enumerable.Range(0, count).Select(colour)];
 
 }

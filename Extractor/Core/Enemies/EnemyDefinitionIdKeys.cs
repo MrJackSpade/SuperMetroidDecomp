@@ -10,6 +10,7 @@ internal static partial class EnemyDefinitionIdKeys
     internal static WrittenKeys<EnemyDefinitionId> Written { get; } = new(new Dictionary<EnemyDefinitionId, string>
     {
         [EnemyDefinitionId.Boyon] = "Boyon",
+        [EnemyDefinitionId.Stoke] = "Stoke",
         [EnemyDefinitionId.MamaTurtle] = "MamaTurtle",
         [EnemyDefinitionId.BabyTurtle] = "BabyTurtle",
         [EnemyDefinitionId.Puyo] = "Puyo",
@@ -55,8 +56,11 @@ internal static partial class EnemyDefinitionIdKeys
         [EnemyDefinitionId.DessgeegaLarge] = "DessgeegaLarge",
         [EnemyDefinitionId.Zoa] = "Zoa",
         [EnemyDefinitionId.Viola] = "Viola",
+        [EnemyDefinitionId.Bang] = "Bang",
         [EnemyDefinitionId.Skree] = "Skree",
         [EnemyDefinitionId.Yard] = "Yard",
+        [EnemyDefinitionId.Reflec] = "Reflec",
+        [EnemyDefinitionId.MouthCreature] = "MouthCreature",
         [EnemyDefinitionId.OrangeZoomer] = "OrangeZoomer",
         [EnemyDefinitionId.Zeela] = "Zeela",
         [EnemyDefinitionId.Sova] = "Sova",
@@ -165,6 +169,7 @@ internal static partial class EnemyDefinitionIdKeys
     internal static IReadOnlyList<EnemyDefinitionId> ListedOrder { get; } =
     [
         EnemyDefinitionId.Boyon,
+        EnemyDefinitionId.Stoke,
         EnemyDefinitionId.MamaTurtle,
         EnemyDefinitionId.BabyTurtle,
         EnemyDefinitionId.Puyo,
@@ -210,8 +215,11 @@ internal static partial class EnemyDefinitionIdKeys
         EnemyDefinitionId.DessgeegaLarge,
         EnemyDefinitionId.Zoa,
         EnemyDefinitionId.Viola,
+        EnemyDefinitionId.Bang,
         EnemyDefinitionId.Skree,
         EnemyDefinitionId.Yard,
+        EnemyDefinitionId.Reflec,
+        EnemyDefinitionId.MouthCreature,
         EnemyDefinitionId.OrangeZoomer,
         EnemyDefinitionId.Zeela,
         EnemyDefinitionId.Sova,

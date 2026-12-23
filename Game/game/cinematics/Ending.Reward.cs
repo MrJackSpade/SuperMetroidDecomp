@@ -15,12 +15,13 @@ namespace Game.Cinematics;
 /// view. Out of the flash her emblem comes together; the share of items found is typed, and then her sign-off.
 /// </summary>
 /// <remarks>
-/// The data names her timelines ("suitless_idle", "suitless_legs_idle", "suited_idle", "helmet_idle", "head_idle";
-/// "hair_release", "hair_release_legs", "gesture_body", "gesture_arm", "gesture_helmet", "gesture_head", of which the
+/// The data names her timelines ("suitless_idle", "suitless_legs_idle", "suited_idle", "head_idle", "armoured_idle";
+/// "hair_release", "gesture_body", "gesture_arm", "gesture_head", "armoured_gesture", of which the
 /// ones that lead give the cue "jump"; "suitless_jump", "suited_jump", "helmet_jump", "head_jump", "falling" and
 /// "landing", with the cues "ready_head", "launch_head", "launch", "fly", "head_fly" and "shoot"), the picture of her
 /// shot ("shot_floor") and its sound ("shot_sound"), the emblem's timelines ("logo_upper_s", "logo_lower_s", "logo_upper_circle", which gives the
-/// cue "grey_out", and "logo_lower_circle") and picture ("logo"), and her "last_words": by the name of each
+/// cue "grey_out", and "logo_lower_circle"; the lower ones show the upper ones' pictures, and are turned half round here)
+/// and picture ("logo"), and her "last_words": by the name of each
 /// ("ending_item_percentage", "ending_final_message") the font it is typed in and how far down the screen its first
 /// line is, each line lying in the middle of the screen; under "percentage" the font and place of the figures
 /// of the share of items found, which end in a per cent sign three cells along; and under "japanese_subtitle" the
@@ -28,10 +29,16 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class Ending
 {
+    /// <summary>How Samus shows herself, by the clear time.</summary>
     private enum RewardKind
     {
+        /// <summary>Out of her suit, for less than three hours.</summary>
         Suitless,
+
+        /// <summary>In her suit with her helmet off, for less than ten.</summary>
         Helmetless,
+
+        /// <summary>In all her armour.</summary>
         Armoured,
     }
 
@@ -40,6 +47,8 @@ public partial class Ending
 
     /// <summary>How fast she leaves the ground, how much faster she falls each update, how high she goes before she falls back, and where she lands.</summary>
     private const double LaunchSpeed = -16, JumpGravity = 7.0 / 32;
+
+    /// <summary>The height on the screen she turns to fall at, above its top, and the one she lands at, in pixels.</summary>
     private const int FallStartY = -80, LandingY = 136;
 
     /// <summary>How long her words wait before they are typed, how long each letter takes, and how long the share of items is held.</summary>
@@ -51,18 +60,46 @@ public partial class Ending
     /// <summary>How many steps, an update each, her shot and the stars take to fade out, and she after them.</summary>
     private const int ShotFadeSteps = 32;
 
+    /// <summary>Her body from her leap on, or the whole of her out of her suit; null before it and once her emblem begins.</summary>
     private CinematicSprite? _jumpBody;
+
+    /// <summary>Her head or her helmet in the leap; null for one out of her suit, and once it has gone above the screen.</summary>
     private CinematicSprite? _jumpHead;
+
+    /// <summary>Whether her body rises, whether it falls back, and whether her head rises.</summary>
     private bool _bodyRising, _bodyFalling, _headRising;
+
+    /// <summary>How fast she goes down in the leap, in pixels an update; up, where less than nothing.</summary>
     private double _jumpSpeed;
+
+    /// <summary>The heights of her body and of her head on the screen, in pixels, as finely as they move.</summary>
     private double _bodyY, _headY;
+
+    /// <summary>How far off her shot is seen, as <see cref="_floorSize"/> counts it.</summary>
     private int _shotSize;
+
+    /// <summary>How far her shot has spun, in 256ths of a turn.</summary>
     private int _shotAngle;
+
+    /// <summary>Whether her shot has come as near as it comes, and is held.</summary>
     private bool _shotHolding;
+
+    /// <summary>How many updates ago she fired, by which her shot, the stars and she fade out.</summary>
     private int _shotAge;
+
+    /// <summary>How many more updates the white after her shot lasts before her emblem begins.</summary>
     private int _whiteLeft;
+
+    /// <summary>
+    /// The two halves of her emblem: where each lands on the screen, which way it flies (1 right and up, -1 left and down),
+    /// how many pixels it goes an update, and whether it has landed.
+    /// </summary>
     private readonly List<(CinematicSprite Half, int LandX, int LandY, int Way, int Speed, bool Settled)> _logoHalves = [];
+
+    /// <summary>The two circles of her emblem.</summary>
     private readonly List<CinematicSprite> _logoCircles = [];
+
+    /// <summary>Her emblem's finished picture; null until the emblem begins.</summary>
     private ActorVisual? _logoPicture;
 
     /// <summary>The colours the emblem's pieces are loaded with, shown on each piece as it plays.</summary>
@@ -73,18 +110,29 @@ public partial class Ending
 
     /// <summary>What the emblem's colours are kept under on its pieces and picture: those they are loaded with, and the crossfade's.</summary>
     private const string LogoColoursSource = "LogoColours", LogoCrossfadeSource = "LogoCrossfade";
+
+    /// <summary>The words she types last: those of the share of items found, and then her sign-off; null before either.</summary>
     private PixelText? _lastWords;
 
     /// <summary>How far the share of items found has been moved down the screen, which her sign-off is laid down by too.</summary>
     private int _wordsDrop;
+
+    /// <summary>The figures of the share of items found; null until its words begin.</summary>
     private PixelText? _percentage;
+
+    /// <summary>The line under those figures that some languages show while they are held; null until the words begin.</summary>
     private Node2D? _subtitle;
+
+    /// <summary>Whether the figures have been put up beside their words.</summary>
     private bool _percentageShown;
 
     /// <summary>Which reward the clear time has earned.</summary>
     private RewardKind Reward => ClearTime.TotalHours < 3 ? RewardKind.Suitless : ClearTime.TotalHours < 10 ? RewardKind.Helmetless : RewardKind.Armoured;
 
-    /// <summary>Puts Samus up as she waits.</summary>
+    /// <summary>
+    /// Puts Samus up as she waits: whole in her armour, and in two parts where she is faded in, which the cartridge fades each
+    /// by itself, so that one shows through the other until she is there (#5566).
+    /// </summary>
     private void SpawnIdleSamus()
     {
         ClearActors();
@@ -99,8 +147,7 @@ public partial class Ending
                 Spawn("samus", "head_idle", HeadAt.X, HeadAt.Y, Motion.Still);
                 break;
             default:
-                Spawn("samus", "suited_idle", SuitedBodyAt.X, SuitedBodyAt.Y, Motion.Still);
-                Spawn("samus", "helmet_idle", HelmetAt.X, HelmetAt.Y, Motion.Still);
+                Spawn("samus", "armoured_idle", SuitedBodyAt.X, SuitedBodyAt.Y, Motion.Still);
                 break;
         }
     }
@@ -115,7 +162,6 @@ public partial class Ending
         {
             case RewardKind.Suitless:
                 Spawn("samus", "hair_release", SuitlessAt.X, SuitlessAt.Y, Motion.Still);
-                Spawn("samus", "hair_release_legs", SuitlessAt.X, SuitlessAt.Y, Motion.Still);
                 break;
             case RewardKind.Helmetless:
                 Spawn("samus", "gesture_head", HeadAt.X, HeadAt.Y, Motion.Still);
@@ -123,8 +169,7 @@ public partial class Ending
                 Spawn("samus", "gesture_arm", SuitedBodyAt.X, SuitedBodyAt.Y, Motion.Still);
                 break;
             default:
-                Spawn("samus", "gesture_helmet", HelmetAt.X, HelmetAt.Y, Motion.Still);
-                Spawn("samus", "gesture_body", SuitedBodyAt.X, SuitedBodyAt.Y, Motion.Still);
+                Spawn("samus", "armoured_gesture", SuitedBodyAt.X, SuitedBodyAt.Y, Motion.Still);
                 Spawn("samus", "gesture_arm", SuitedBodyAt.X, SuitedBodyAt.Y, Motion.Still);
                 break;
         }
@@ -227,6 +272,7 @@ public partial class Ending
         _floorAngle = _shotAngle;
     }
 
+    /// <summary>She readies to leap, her body and, in her suit, her head or helmet each on a timeline of its own.</summary>
     private void BeginJump()
     {
         ClearActors();
@@ -302,6 +348,9 @@ public partial class Ending
         return shoots;
     }
 
+    /// <summary>Acts on a cue of her leap's timelines, her body's or her head's.</summary>
+    /// <param name="cue">The cue: "ready_head", "launch_head", "launch", "fly", "head_fly" or "shoot"; any other throws.</param>
+    /// <returns>Whether it is the one on which she fires.</returns>
     private bool OnJumpCue(string cue)
     {
         CinematicSprite? head = _jumpHead;
@@ -329,6 +378,9 @@ public partial class Ending
         }
     }
 
+    /// <summary>Puts her head or helmet at a place on the screen, shown there at once.</summary>
+    /// <param name="head">Her head or helmet; null, with nothing done, for one out of her suit.</param>
+    /// <param name="at">The place on the standard screen, in pixels.</param>
     private void PlaceHead(CinematicSprite? head, (int X, int Y) at)
     {
         if (head is null)
@@ -380,9 +432,14 @@ public partial class Ending
         _logoHalves.Clear();
         _logoCircles.Clear();
         _logoHalves.Add((LogoPart(sprites, "logo_upper_s", 274, -25), 138, 111, -1, 8, false));
-        _logoHalves.Add((LogoPart(sprites, "logo_lower_s", -10, 263), 126, 127, 1, 8, false));
+        // The lower half is the upper one turned half round about its place, and the lower circle the upper circle (#5569).
+        CinematicSprite lowerHalf = LogoPart(sprites, "logo_lower_s", -10, 263);
+        lowerHalf.Scale = TurnedHalfRound;
+        _logoHalves.Add((lowerHalf, 126, 127, 1, 8, false));
         _logoCircles.Add(LogoPart(sprites, "logo_upper_circle", 129, 110));
-        _logoCircles.Add(LogoPart(sprites, "logo_lower_circle", 135, 128));
+        CinematicSprite lowerCircle = LogoPart(sprites, "logo_lower_circle", 135, 128);
+        lowerCircle.Scale = TurnedHalfRound;
+        _logoCircles.Add(lowerCircle);
         // The finished picture lies in front of the stars and behind the emblem's pieces, unseen until the crossfade.
         _logoPicture = new ActorVisual { Name = "Logo", Visible = false };
         sprites.AddChild(_logoPicture);
@@ -394,6 +451,12 @@ public partial class Ending
         _phase = Phase.Logo;
     }
 
+    /// <summary>Puts up one of the pieces of her emblem.</summary>
+    /// <param name="sprites">What it is drawn among, in front of those there already.</param>
+    /// <param name="timeline">The name of its timeline.</param>
+    /// <param name="x">How far across the standard screen it starts, in pixels.</param>
+    /// <param name="y">How far down the standard screen it starts, in pixels.</param>
+    /// <returns>The sprite put up, kept so that it can be moved or taken away later.</returns>
     private CinematicSprite LogoPart(Node2D sprites, string timeline, int x, int y)
     {
         CinematicSprite part = CinematicSprite.Of(Session.Content, _timelines.Get(timeline), PixelPosition.FromWhole(x, y));
@@ -476,6 +539,9 @@ public partial class Ending
     /// Starts typing one of her last pieces of text. The share of items found, once typed and moved down, stays shown
     /// beneath her sign-off.
     /// </summary>
+    /// <param name="words">The name of the text's words.</param>
+    /// <param name="line">The font it is typed in and how far down the screen it is.</param>
+    /// <param name="phase">The part of the ending that types it: the share of items found, whose figures are made ready too, or her sign-off.</param>
     private void BeginLastWords(string words, LastWordsLineData line, Phase phase)
     {
         CanvasLayer picture = _picture ?? throw NotEntered();
@@ -484,7 +550,7 @@ public partial class Ending
             _wordsDrop = 0;
         _lastWords = new PixelText
         {
-            Name = "LastWords", Font = PixelFont.Read(Session.Content, line.Font), Position = new Vector2(0, line.Y + _wordsDrop), Size = new Vector2(256, 0),
+            Name = "LastWords", Font = LetterFont.Read(Session.Content, line.Font), Position = new Vector2(0, line.Y + _wordsDrop), Size = new Vector2(256, 0),
             HorizontalAlignment = HorizontalAlignment.Center, Text = Session.Text.Get(words), VisibleCharacters = 0,
         };
         picture.AddChild(_lastWords);
@@ -496,7 +562,7 @@ public partial class Ending
         PlacedFontData figures = lastWords.Percentage;
         _percentage = new PixelText
         {
-            Name = "Percentage", Font = PixelFont.Read(Session.Content, figures.Font), Position = new Vector2(figures.X, figures.Y), Visible = false,
+            Name = "Percentage", Font = LetterFont.Read(Session.Content, figures.Font), Position = new Vector2(figures.X, figures.Y), Visible = false,
         };
         picture.AddChild(_percentage);
         EndingSubtitleData subtitle = lastWords.JapaneseSubtitle;

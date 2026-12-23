@@ -39,7 +39,13 @@ internal static partial class KiHunterAcidSpitAnimations
         [P.Right] = new([Segments.Whole(P.Right)], AnimationEnd.Holds),
     };
 
-    /// <summary>Acid spat over a facing's pictures and launch, <paramref name="droplet"/>, <paramref name="streak"/>, <paramref name="blob"/>, <paramref name="blobTrailing"/>, <paramref name="blobSpattering"/>, <c>facing</c>, <paramref name="ball"/>.</summary>
+    /// <summary>Acid spat over a facing's pictures and launch, <paramref name="droplet"/>, <paramref name="streak"/>, <paramref name="blob"/>, <paramref name="blobTrailing"/>, <paramref name="blobSpattering"/>, <paramref name="ball"/>.</summary>
+    /// <param name="droplet">The acid as it appears, for 3 updates.</param>
+    /// <param name="streak">The acid drawn out, for 3.</param>
+    /// <param name="blob">The acid gathered, for 4.</param>
+    /// <param name="blobTrailing">The blob with a tail, for 3.</param>
+    /// <param name="blobSpattering">Shown for an update on each side of the launch.</param>
+    /// <param name="ball">The picture it flies in, held until it hits the floor.</param>
     private static AnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>.Unpaused[] Spat(EnemyProjectileFrameId droplet, EnemyProjectileFrameId streak, EnemyProjectileFrameId blob, EnemyProjectileFrameId blobTrailing, EnemyProjectileFrameId blobSpattering, EnemyProjectileFrameId ball) =>
     [
         Show(droplet, 3),
@@ -53,11 +59,15 @@ internal static partial class KiHunterAcidSpitAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The acid at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) => new AnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The flying ball; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>.Unpaused Hold(EnemyProjectileFrameId frame) => new AnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: launch the acid, stop it or delete it.</param>
     private static AnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>.Unpaused Cue(KiHunterAcidSpitCue cue) => new AnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>.Event(cue);
 }

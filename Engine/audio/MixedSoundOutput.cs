@@ -15,9 +15,16 @@ public sealed class MixedSoundOutput : ISoundOutput
     /// <summary>The frames a second it mixes at: the rate the game's sounds are made at, so each is read frame for frame.</summary>
     public const int SampleRate = 48000;
 
+    /// <summary>What each channel is playing, by the channel; one that has ended or been stopped is not listed.</summary>
     private readonly Dictionary<string, AudioStreamPlayback> _channels = new(StringComparer.Ordinal);
+
+    /// <summary>Where each channel is placed, from -1 at the left to 1 at the right; one not listed is in the middle.</summary>
     private readonly Dictionary<string, float> _pans = new(StringComparer.Ordinal);
+
+    /// <summary>The music and the sound effects heard in it, playing; null for none, and once one has ended.</summary>
     private AudioStreamPlayback? _music, _musicSoundEffects;
+
+    /// <summary>How loud the music and the sounds are mixed, each a share of full.</summary>
     private float _musicVolume = 1, _soundVolume = 1;
 
     /// <summary>
@@ -29,11 +36,12 @@ public sealed class MixedSoundOutput : ISoundOutput
     private readonly float _speed = (float)(AudioServer.GetMixRate() / SampleRate * (1 + 1.0 / (1 << 20)));
 
     /// <inheritdoc/>
-    public void Play(string channel, AudioStream sound, bool music = false, float gain = 1, double from = 0)
+    public void Play(string channel, AudioStream sound, bool music = false, float gain = 1, double from = 0, float pitch = 1)
     {
         ArgumentNullException.ThrowIfNull(sound);
         _channels[channel] = Started(sound, from);
         _gains[channel] = gain;
+        _pitches[channel] = pitch;
         if (music)
             _musical.Add(channel);
         else
@@ -45,6 +53,9 @@ public sealed class MixedSoundOutput : ISoundOutput
 
     /// <summary>How much louder than it is each channel plays what it was last given.</summary>
     private readonly Dictionary<string, float> _gains = new(StringComparer.Ordinal);
+
+    /// <summary>How much faster and higher than it is each channel plays what it was last given.</summary>
+    private readonly Dictionary<string, float> _pitches = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
     public void SetGain(string channel, float gain) => _gains[channel] = gain;
@@ -66,6 +77,8 @@ public sealed class MixedSoundOutput : ISoundOutput
     /// Mixes the next <paramref name="frames"/> frames of everything playing into <paramref name="into"/>, left then
     /// right for each frame, as sixteen-bit samples held within their range. A sound that ends stops playing.
     /// </summary>
+    /// <param name="frames">How many frames, at <see cref="SampleRate"/> a second.</param>
+    /// <param name="into">Where they are written over whatever is there: two samples for each frame.</param>
     /// <exception cref="ArgumentException"><paramref name="into"/> does not hold exactly that many frames.</exception>
     public void Mix(int frames, Span<short> into)
     {
@@ -75,7 +88,7 @@ public sealed class MixedSoundOutput : ISoundOutput
         sum.Clear();
         foreach (string channel in _channels.Keys.ToArray())
         {
-            if (!AddInto(_channels[channel], frames, sum, (_musical.Contains(channel) ? _musicVolume : _soundVolume) * _gains.GetValueOrDefault(channel, 1), _pans.GetValueOrDefault(channel)))
+            if (!AddInto(_channels[channel], frames, sum, (_musical.Contains(channel) ? _musicVolume : _soundVolume) * _gains.GetValueOrDefault(channel, 1), _pans.GetValueOrDefault(channel), _pitches.GetValueOrDefault(channel, 1)))
                 _channels.Remove(channel);
         }
 
@@ -88,6 +101,8 @@ public sealed class MixedSoundOutput : ISoundOutput
     }
 
     /// <summary>A playback of <paramref name="sound"/> from <paramref name="from"/> seconds into it.</summary>
+    /// <param name="sound">The sound, which may be playing elsewhere too.</param>
+    /// <param name="from">How far into it it begins, in seconds.</param>
     private static AudioStreamPlayback Started(AudioStream sound, double from = 0)
     {
         AudioStreamPlayback playback = sound.InstantiatePlayback();
@@ -97,11 +112,17 @@ public sealed class MixedSoundOutput : ISoundOutput
 
     /// <summary>
     /// Adds the next frames of <paramref name="playback"/> to <paramref name="sum"/> at <paramref name="volume"/>, panned
-    /// by <paramref name="pan"/>; false once it has ended.
+    /// by <paramref name="pan"/>, at <paramref name="pitch"/> times its own speed and pitch; false once it has ended.
     /// </summary>
-    private bool AddInto(AudioStreamPlayback playback, int frames, Span<float> sum, float volume, float pan)
+    /// <param name="playback">What is playing, moved on by as many frames.</param>
+    /// <param name="frames">How many frames.</param>
+    /// <param name="sum">The mix so far, left then right for each frame, a full sample being 1.</param>
+    /// <param name="volume">What every sample is multiplied by.</param>
+    /// <param name="pan">From -1 at the left to 1 at the right.</param>
+    /// <param name="pitch">How many times its own speed and pitch it plays at.</param>
+    private bool AddInto(AudioStreamPlayback playback, int frames, Span<float> sum, float volume, float pan, float pitch = 1)
     {
-        Vector2[] mixed = playback.MixAudio(_speed, frames);
+        Vector2[] mixed = playback.MixAudio(_speed * pitch, frames);
         for (int frame = 0; frame < mixed.Length; frame++)
         {
             Vector2 heard = StereoPan.Apply(mixed[frame] * volume, pan);

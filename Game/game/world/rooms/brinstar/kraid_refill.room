@@ -12,18 +12,95 @@
  "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "things": {
+  "WalledPipeJoint": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [0, 208]
+  },
+  "WalledPipeLength": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 224]
+  },
+  "WalledPipeLength2": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 240]
+  },
+  "WalledPipeLength3": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 256]
+  },
+  "WalledPipeJoint2": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [48, 224]
+  },
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/brinstar/kraid_refill_in_yellow_refill.json"
+   "layout_file": "rooms/brinstar/kraid_refill_in_yellow_refill.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToKraidEyeDoor": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/kraid_eye_door.room",
-   "leads_to_exit": "ToKraidRefill",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToKraidEyeDoor"
+  },
+  "PipeLength": {
+   "definition": "objects/pipe_length.json",
+   "at": [64, 0]
+  },
+  "PipeJoint": {
+   "definition": "objects/pipe_joint.json",
+   "at": [64, 16]
+  },
+  "PipeMouth": {
+   "definition": "objects/pipe_mouth.json",
+   "at": [64, 32]
+  },
+  "PipeLength2": {
+   "definition": "objects/pipe_length.json",
+   "at": [32, 0]
+  },
+  "PipeLength3": {
+   "definition": "objects/pipe_length.json",
+   "at": [32, 16]
+  },
+  "PipeJoint2": {
+   "definition": "objects/pipe_joint.json",
+   "at": [32, 32]
+  },
+  "PipeMouth2": {
+   "definition": "objects/pipe_mouth.json",
+   "at": [32, 48]
+  },
+  "PipeLength4": {
+   "definition": "objects/pipe_length.json",
+   "at": [96, 0]
+  },
+  "PipeLength5": {
+   "definition": "objects/pipe_length.json",
+   "at": [96, 16]
+  },
+  "PipeJoint3": {
+   "definition": "objects/pipe_joint.json",
+   "at": [96, 32]
+  },
+  "PipeCap": {
+   "definition": "objects/pipe_cap.json",
+   "at": [96, 48]
+  },
+  "PipeJointUpsideDown": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [64, 240]
+  },
+  "PipeLengthUpsideDown": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [64, 256]
+  },
+  "PipeJointUpsideDown2": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [160, 240]
+  },
+  "PipeLengthUpsideDown2": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [160, 256]
   },
   "MissileStation": {
    "definition": "objects/missile_station.json",
@@ -33,19 +110,25 @@
    "definition": "objects/energy_station.json",
    "at": [96, 160]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToKraidEyeDoor"
+  "DoorToKraidEyeDoor": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToKraidEyeDoor",
+   "leads_to_room": "rooms/brinstar/kraid_eye_door.room",
+   "leads_to_exit": "ToKraidRefill",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "BlueCap2": {
    "definition": "objects/door_cap_blue_down.json",
-   "at": [352, 48],
-   "closes_behind_entry": "FromWaterwayEnergyTankToKraidRefill"
+   "at": [352, 48]
   },
   "Backdrop": {
    "kind": "backdrop",
-   "picture": "backdrops/{graphics}/level_kraid_refill.png"
+   "picture": "backdrops/{graphics}/station_columns.png"
   },
   "Plants": {
    "kind": "samus_eaters",

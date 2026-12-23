@@ -31,6 +31,8 @@ internal static partial class SpcMusicDefinitionCodec
     internal static int EffectCount => effectsByOpcode.Length;
 
     /// <summary>The effect <paramref name="opcode"/> selects; a byte outside the effect opcodes is invalid data.</summary>
+    /// <param name="opcode">The command byte read from a channel program.</param>
+    /// <exception cref="InvalidDataException">The byte is no effect's.</exception>
     internal static SpcMusicEffect DecodeEffect(int opcode)
     {
         int index = opcode - SpcDriverDefinitions.Music.FirstEffect;
@@ -40,6 +42,8 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>The opcode byte of <paramref name="effect"/>.</summary>
+    /// <param name="effect">The effect, whose place in the driver's order of effects gives its opcode.</param>
+    /// <exception cref="ArgumentOutOfRangeException">It is no effect of the driver's.</exception>
     internal static int EffectOpcode(SpcMusicEffect effect)
     {
         int index = Array.IndexOf(effectsByOpcode, effect);
@@ -49,9 +53,13 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>The identity of the phrase at <paramref name="place"/> among bank <paramref name="dataIndex"/>'s phrases, in their slots' order (#2548).</summary>
+    /// <param name="dataIndex">The bank's data index, spelled as two hexadecimal digits.</param>
+    /// <param name="place">The phrase's place, from 0.</param>
     internal static string PhraseId(int dataIndex, int place) => $"music-{dataIndex:x2}-phrase-{place:000}";
 
     /// <summary>The identity of the program at <paramref name="place"/> among bank <paramref name="dataIndex"/>'s programs, in their slots' order (#2548).</summary>
+    /// <param name="dataIndex">The bank's data index, spelled as two hexadecimal digits.</param>
+    /// <param name="place">The program's place, from 0.</param>
     internal static string ProgramId(int dataIndex, int place) => $"music-{dataIndex:x2}-program-{place:000}";
 
     /// <summary>
@@ -60,6 +68,11 @@ internal static partial class SpcMusicDefinitionCodec
     /// track. Phrases and programs are named by their place among the bank's in their slots' order (#2548); a slot's address
     /// is the codec's routing alone, and no identity spells one.
     /// </summary>
+    /// <param name="dataSet">The music data set the bank holds, or null for none.</param>
+    /// <param name="dataIndex">The bank's data index, which its phrases and programs are named by.</param>
+    /// <param name="trackPointers">The bank's track table: each slot's audio-RAM address, zero for no track.</param>
+    /// <param name="ram">The 64 KB of audio RAM with the common upload and the bank's own in it.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it; reading any other is an error.</param>
     /// <exception cref="InvalidDataException">A slot that points somewhere plays no song of the data set.</exception>
     internal static SpcMusicDefinitionBundle DecodeBank(
         MusicDataSet? dataSet,
@@ -103,6 +116,9 @@ internal static partial class SpcMusicDefinitionCodec
     /// Encodes one track control flow and requires it to fit its fixed native byte slot: each phrase it plays at the slot
     /// <paramref name="phrases"/> names for it, and each repeat to the slot of the instruction it repeats from.
     /// </summary>
+    /// <param name="track">The track, whose address its repeats are reckoned from.</param>
+    /// <param name="phrases">The bank's phrases by identity.</param>
+    /// <returns>The track's bytes, as many as its slot holds.</returns>
     /// <exception cref="InvalidDataException">An instruction is malformed or names no phrase of the bank, or the flow does not fit its slot.</exception>
     internal static byte[] EncodeTrack(AudioMusicTrackMetadata track, IReadOnlyDictionary<string, AudioMusicPhraseMetadata> phrases)
     {
@@ -162,6 +178,9 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Encodes one channel instruction program with validated opcodes, timing, and operands.</summary>
+    /// <param name="program">The program, whose last instruction must be its only end.</param>
+    /// <returns>The program's bytes, as many as its slot holds.</returns>
+    /// <exception cref="InvalidDataException">An instruction is malformed, or the program does not fit its slot exactly.</exception>
     internal static byte[] EncodeProgram(AudioMusicProgramMetadata program)
     {
         Ensure.NotNull(program);
@@ -216,6 +235,8 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Combines encoded tracks, phrases, and programs while rejecting conflicting APU RAM writes.</summary>
+    /// <param name="bank">The bank, whose tracks, phrases and programs are encoded into their slots.</param>
+    /// <returns>Each byte by its audio-RAM address.</returns>
     internal static IReadOnlyDictionary<int, byte> CompileBank(AudioBankMetadata bank)
     {
         Dictionary<string, AudioMusicProgramMetadata> programs = bank.MusicPrograms
@@ -257,6 +278,10 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Reads a bounded track control stream: its words, each phrase it plays by the phrase's slot.</summary>
+    /// <param name="song">The song the track is.</param>
+    /// <param name="address">The audio-RAM address of its first word.</param>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it.</param>
     private static DecodedTrack DecodeTrack(
         MusicTrack song,
         ushort address,
@@ -289,6 +314,15 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Reads eight channel-program slots and decodes each unique referenced program.</summary>
+    /// <param name="dataIndex">The bank's data index, for an error.</param>
+    /// <param name="address">The audio-RAM address of the phrase's eight program pointers.</param>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it.</param>
+    /// <param name="phrases">
+    /// The phrases decoded so far, each channel's program address by the phrase's own, zero for a channel left out; one
+    /// already there is not decoded again.
+    /// </param>
+    /// <param name="programs">The programs decoded so far, by address, which this phrase's are added to.</param>
     private static void DecodePhrase(
         int dataIndex,
         ushort address,
@@ -321,6 +355,11 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Decodes a bounded channel bytecode stream through its end command.</summary>
+    /// <param name="dataIndex">The bank's data index, for an error.</param>
+    /// <param name="address">The audio-RAM address of the program's first byte.</param>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it.</param>
+    /// <param name="programs">The programs decoded so far, by address; this one is added, and every one it calls.</param>
     private static void DecodeProgram(
         int dataIndex,
         ushort address,
@@ -382,6 +421,7 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Distinguishes pitched notes, tie, rest, and percussion in the note opcode range.</summary>
+    /// <param name="opcode">A command byte with bit seven set, below the first effect's.</param>
     private static AudioMusicInstructionKind NoteKind(int opcode)
     {
         if (opcode == SpcDriverDefinitions.Music.TieNote)
@@ -408,6 +448,7 @@ internal static partial class SpcMusicDefinitionCodec
     private sealed partial record DecodedTrack(MusicTrack Song, ushort Address, int ByteCapacity, IReadOnlyList<TrackWord> Words)
     {
         /// <summary>The track's metadata: each phrase it plays named by <paramref name="phraseIds"/>, each repeat by the place of the word it repeats from.</summary>
+        /// <param name="phraseIds">The identity of every phrase of the bank, by its slot's address.</param>
         /// <exception cref="InvalidDataException">A repeat's slot begins none of the track's words.</exception>
         internal AudioMusicTrackMetadata Build(IReadOnlyDictionary<ushort, string> phraseIds)
         {
@@ -419,6 +460,9 @@ internal static partial class SpcMusicDefinitionCodec
         }
 
         /// <summary>The instruction <paramref name="word"/> is, its phrase named and its repeat's slot found among <paramref name="places"/>.</summary>
+        /// <param name="word">One of the track's words.</param>
+        /// <param name="phraseIds">The identity of every phrase of the bank, by its slot's address.</param>
+        /// <param name="places">The place among the track's words of each, by its audio-RAM address.</param>
         /// <exception cref="InvalidDataException">A repeat's slot begins none of the track's words.</exception>
         private AudioMusicTrackInstructionMetadata Instruction(TrackWord word, IReadOnlyDictionary<ushort, string> phraseIds,
             Dictionary<int, int> places)
@@ -444,9 +488,9 @@ internal static partial class SpcMusicDefinitionCodec
     /// <param name="Instructions">Its commands, its end last.</param>
     private sealed partial record DecodedProgram(int ByteCapacity, IReadOnlyList<AudioMusicInstructionMetadata> Instructions);
 
-    /// <summary>The two note-range bytes that are not pitches: tie and rest. Pitches and percussion stay numeric.</summary>
-
     /// <summary>Allows at most two nonzero timing bytes below the SPC command marker.</summary>
+    /// <param name="id">The program's identity, for the error.</param>
+    /// <param name="timing">The bytes before a command: the note's length, then its hold and volume; either may be left out.</param>
     private static void ValidateTiming(string id, IReadOnlyList<byte> timing)
     {
         if (timing.Count > 2 || timing.Any(value =>
@@ -455,6 +499,10 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Writes an authored object into APU RAM without overruns or conflicting shared bytes.</summary>
+    /// <param name="writes">The bank's bytes so far, by audio-RAM address, which these are added to.</param>
+    /// <param name="address">The address of the first byte.</param>
+    /// <param name="bytes">The encoded track, phrase or program.</param>
+    /// <param name="owner">What it is, for an error.</param>
     private static void Merge(Dictionary<int, byte> writes, int address, byte[] bytes, string owner)
     {
         if (address < 0 || address > SpcDriverDefinitions.ApuRamSize - bytes.Length)
@@ -472,6 +520,10 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Consumes one byte only when the upload map marks its APU RAM address as written.</summary>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it.</param>
+    /// <param name="cursor">The address read, moved to the next.</param>
+    /// <param name="id">What is being read, for an error.</param>
     private static byte ReadByte(
         ReadOnlySpan<byte> ram,
         ReadOnlySpan<bool> written,
@@ -484,6 +536,10 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Consumes one little-endian word through the checked uploaded-byte reader.</summary>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it.</param>
+    /// <param name="cursor">The low byte's address, moved past both.</param>
+    /// <param name="id">What is being read, for an error.</param>
     private static ushort ReadWord(
         ReadOnlySpan<byte> ram,
         ReadOnlySpan<bool> written,
@@ -496,6 +552,8 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Appends a native little-endian word to an encoded music stream.</summary>
+    /// <param name="bytes">The stream so far.</param>
+    /// <param name="value">The word, 0 through 65535; any other throws.</param>
     private static void WriteWord(List<byte> bytes, int value)
     {
         ushort word = checked((ushort)value);
@@ -504,6 +562,9 @@ internal static partial class SpcMusicDefinitionCodec
     }
 
     /// <summary>Creates a diagnostic for a track operation with invalid operand shape.</summary>
+    /// <param name="track">The track, named in the message by its song.</param>
+    /// <param name="instruction">The instruction at fault.</param>
+    /// <returns>The exception, for the caller to throw.</returns>
     private static InvalidDataException InvalidTrackInstruction(
         AudioMusicTrackMetadata track,
         AudioMusicTrackInstructionMetadata instruction) =>
@@ -511,6 +572,9 @@ internal static partial class SpcMusicDefinitionCodec
             $"Music track '{track.Song}' has invalid {instruction} operands.");
 
     /// <summary>Creates a diagnostic for a channel opcode and operation mismatch.</summary>
+    /// <param name="program">The program, named in the message by its identity.</param>
+    /// <param name="instruction">The instruction at fault.</param>
+    /// <returns>The exception, for the caller to throw.</returns>
     private static InvalidDataException InvalidProgramInstruction(
         AudioMusicProgramMetadata program,
         AudioMusicInstructionMetadata instruction) =>
@@ -519,6 +583,9 @@ internal static partial class SpcMusicDefinitionCodec
             $"opcode ${instruction.Opcode:X2} or its operand shape.");
 
     /// <summary>Requires an encoded object to occupy exactly its original fixed byte slot.</summary>
+    /// <param name="id">What was encoded, for the error.</param>
+    /// <param name="expected">The bytes its slot holds.</param>
+    /// <param name="actual">The bytes it encoded to.</param>
     private static void ValidateCapacity(string id, int expected, int actual)
     {
         if (expected <= 0 || expected != actual)

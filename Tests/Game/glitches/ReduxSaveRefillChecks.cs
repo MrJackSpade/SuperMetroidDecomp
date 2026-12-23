@@ -82,6 +82,10 @@ public sealed class ReduxSaveRefillChecks
 
     /// <summary>What a use of the save station found: whether it asked at once, her energy's rise on each update it
     /// held her, and her amounts as it asked and in the game saved.</summary>
+    /// <param name="AskedAtOnce">Whether it asked to save on the very update it took her, with no refill between.</param>
+    /// <param name="Rises">How much energy she gained on each update she was held, after the first.</param>
+    /// <param name="AtAsking">Her energy, reserves, Missiles, Super Missiles and Power Bombs as it asked, with spaces between.</param>
+    /// <param name="Saved">The same five in the game saved.</param>
     private sealed record Use(bool AskedAtOnce, List<int> Rises, string AtAsking, string Saved);
 
     /// <summary>
@@ -89,6 +93,7 @@ public sealed class ReduxSaveRefillChecks
     /// an empty reserve of 100, no Missiles of 10, no Super Missiles of 5 and no Power Bombs of 4, until it asks to
     /// save; then answers yes, and reads the game saved.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the save stations' refill on or off.</param>
     private static Use UseSaveStation(ProjectMod mod)
     {
         using var play = new GlitchPlay("rooms/maridia/forgotten_highway_save.room",
@@ -127,6 +132,7 @@ public sealed class ReduxSaveRefillChecks
 
     /// <summary>Answers yes to the question asked, its first answer, and gives her five amounts in the game
     /// saved.</summary>
+    /// <param name="play">The play, with the station's question up and nothing yet saved in its slot.</param>
     private static string Answer(GlitchPlay play)
     {
         GameSession session = play.Session;

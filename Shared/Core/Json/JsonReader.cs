@@ -8,13 +8,19 @@ namespace Rebirth.Json;
 /// over as space, and a comma may follow an object's or an array's last value. Every failure names where in the JSON it
 /// is, as a path of names and indexes, and its line.
 /// </summary>
+/// <param name="text">The whole document, begun at its first value.</param>
 public sealed class JsonReader(string text)
 {
+    /// <summary>The whole document.</summary>
     private readonly string _text = text ?? throw new ArgumentNullException(nameof(text));
+
+    /// <summary>The place reached: the next letter to be looked at.</summary>
     private int _at;
 
     /// <summary>The line at <see cref="_counted"/>, the place in the text its lines have been counted up to.</summary>
     private int _line = 1;
+
+    /// <summary>The place in the text its lines have been counted up to, never past the place reached.</summary>
     private int _counted;
 
     /// <summary>
@@ -65,6 +71,7 @@ public sealed class JsonReader(string text)
     /// <summary>
     /// Moves to the open object's next property and gives its name, or closes the object and returns false at its end.
     /// </summary>
+    /// <param name="name">The property's name, its value to be read next; empty at the object's end.</param>
     public bool NextProperty(out string name)
     {
         (bool isObject, _, _, bool started) = _open[^1];
@@ -140,6 +147,8 @@ public sealed class JsonReader(string text)
     }
 
     /// <summary>Reads a whole number from <paramref name="least"/> to <paramref name="most"/>.</summary>
+    /// <param name="least">The least that is no failure: the least the property's type holds.</param>
+    /// <param name="most">The most that is no failure: the most the property's type holds.</param>
     public long ReadInteger(long least, long most)
     {
         string number = NumberText();
@@ -149,6 +158,7 @@ public sealed class JsonReader(string text)
     }
 
     /// <summary>Reads a whole number that is not negative, up to <paramref name="most"/>.</summary>
+    /// <param name="most">The most that is no failure: the most the property's type holds.</param>
     public ulong ReadUnsigned(ulong most)
     {
         string number = NumberText();
@@ -241,12 +251,15 @@ public sealed class JsonReader(string text)
     }
 
     /// <summary>A failure of the value the reader is at: <paramref name="what"/> says what is wrong with it.</summary>
+    /// <param name="what">Words read on after the value's path, as "is not text".</param>
+    /// <returns>The exception to throw, with the path and the line reached.</returns>
     public JsonReadException Fail(string what) => new(Path, Line, what);
 
     /// <summary>The failure of a property its object does not have, which the reader is at.</summary>
     public JsonReadException Unknown() => Fail("is not a value that belongs here");
 
     /// <summary>The failure of the object just read, which lacks a property it must have.</summary>
+    /// <param name="name">What the file should have called the property that is not there.</param>
     public JsonReadException Missing(string name) => Fail($"has no value named \"{name}\"");
 
     /// <summary>The failure of a property given a second time in its object, which the reader is at.</summary>
@@ -256,6 +269,8 @@ public sealed class JsonReader(string text)
     /// Moves past the comma before the open object's or array's next member, if there is one; at its end, closes it and
     /// returns false. A comma may follow the last member.
     /// </summary>
+    /// <param name="close">What ends it: a brace for an object, a bracket for an array.</param>
+    /// <param name="started">Whether a member of it has been read, so that a comma is wanted before another.</param>
     private bool NextMember(char close, bool started)
     {
         SkipSpace();
@@ -279,6 +294,9 @@ public sealed class JsonReader(string text)
         }
     }
 
+    /// <summary>Moves past the letter that must come next, after any space.</summary>
+    /// <param name="letter">The letter: the one that opens an object or an array.</param>
+    /// <param name="otherwise">What is wrong where another comes, as <see cref="Fail"/> takes it.</param>
     private void Expect(char letter, string otherwise)
     {
         SkipSpace();
@@ -290,6 +308,8 @@ public sealed class JsonReader(string text)
     /// <summary>The letter the reader is at, or \0 at the end.</summary>
     private char Peek() => _at < _text.Length ? _text[_at] : '\0';
 
+    /// <summary>Moves past a word if the reader is just at it, whole and not the beginning of a longer one, and says whether it was.</summary>
+    /// <param name="word">One of JSON's: true, false or null.</param>
     private bool Word(string word)
     {
         if (string.CompareOrdinal(_text, _at, word, 0, word.Length) != 0)

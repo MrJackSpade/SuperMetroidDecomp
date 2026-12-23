@@ -19,10 +19,13 @@ internal static partial class ShotBlockObjectDraws
             frame => frame.Blocks);
 
     /// <summary>A shot block of <paramref name="shape"/> showing <paramref name="stage"/> of its breakup.</summary>
+    /// <param name="shape">How many blocks break together, and how they stand.</param>
+    /// <param name="stage">How far they have broken up, from rock to gone.</param>
     internal static RoomObjectFrameDraw<BreakupDraw> Breakup(BlockArrangement shape, BlockBreakupStage stage) =>
         BreakupFamily.Of(new BreakupDraw(shape, stage));
 
     /// <summary>The draw that restores a broken shot block of <paramref name="shape"/>.</summary>
+    /// <param name="shape">How the blocks stand: any arrangement of more than one.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="shape"/> has no blocks linked to its parent to rebuild, as a single block has none.</exception>
     internal static RoomObjectFrameDraw<RestorationDraw> Restoration(BlockArrangement shape) =>
         RestorationFamily.Of(new RestorationDraw(Restored.ContainsKey(shape) ? shape : throw new ArgumentOutOfRangeException(nameof(shape))));

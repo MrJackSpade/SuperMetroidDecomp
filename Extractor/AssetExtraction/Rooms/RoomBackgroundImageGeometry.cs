@@ -33,6 +33,9 @@ internal static partial class RoomBackgroundImageGeometry
     /// side by side (#1617). It is the size the
     /// extracted image records apart from its picture's parts, either of which may show nothing (#1634).
     /// </summary>
+    /// <param name="words">How many tiles the image shows.</param>
+    /// <param name="widthTiles">Tiles to a row: even, and at most two pages'.</param>
+    /// <returns>The size in pixels.</returns>
     /// <exception cref="InvalidDataException">The width is not a whole number of cells, or the tiles do not fill whole rows of it.</exception>
     internal static Extent16<ImagePixels> ImageSize(int words, int widthTiles = PageTiles)
     {
@@ -49,6 +52,8 @@ internal static partial class RoomBackgroundImageGeometry
     /// and then across (#1675), the first page whole where it does not repeat; otherwise both pages, the first above the
     /// second, which <see cref="AsShown"/> lays out as the room shows them (#1617).
     /// </summary>
+    /// <param name="pages">The two pages' tilemap words, the first's 1024 before the second's, each row by row.</param>
+    /// <returns>The period's words, and how many make a row of it.</returns>
     /// <remarks>
     /// The two pages are one layer that repeats beyond its edges: gameplay sets BG2's map to $4800 with two 32x32 pages side
     /// by side (<c>BG2SC</c> <c>$49</c>, written at <c>$82:821F</c>, <c>$82:A337</c> and <c>$88:83D6</c>), and the Tourian
@@ -96,6 +101,8 @@ internal static partial class RoomBackgroundImageGeometry
     /// different pages one above the other where <paramref name="pagesStacked"/>, as the Tourian entrance's layer holds them,
     /// otherwise side by side, each row the first page's row then the second's.
     /// </summary>
+    /// <param name="period">What <see cref="OnePeriod"/> found.</param>
+    /// <param name="pagesStacked">Whether the room's layer sets its second page below its first rather than beside it.</param>
     internal static RoomBackgroundPeriod AsShown(RoomBackgroundPeriod period, bool pagesStacked)
     {
         Ensure.NotNull(period);
@@ -111,6 +118,9 @@ internal static partial class RoomBackgroundImageGeometry
     }
 
     /// <summary>Whether each of the first <paramref name="rows"/> rows of the first page repeats every <paramref name="columns"/> tiles across.</summary>
+    /// <param name="pages">The pages' words, of which only the first page's are read.</param>
+    /// <param name="rows">How many rows are compared, from the top.</param>
+    /// <param name="columns">The period tried, in tiles.</param>
     private static bool RepeatsAcross(ushort[] pages, int rows, int columns)
     {
         for (int row = 0; row < rows; row++)
@@ -129,6 +139,8 @@ internal static partial class RoomBackgroundImageGeometry
     private const int CellSideTiles = 2;
 
     /// <summary>Whether every row of the first page of <paramref name="pages"/> equals the row <paramref name="rows"/> rows above it.</summary>
+    /// <param name="pages">The pages' words, of which only the first page's are read.</param>
+    /// <param name="rows">The period tried, in tiles.</param>
     private static bool RepeatsDown(ushort[] pages, int rows)
     {
         for (int row = rows; row < PageTiles; row++)

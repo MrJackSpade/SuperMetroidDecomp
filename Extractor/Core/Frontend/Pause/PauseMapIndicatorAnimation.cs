@@ -28,6 +28,8 @@ internal static partial class PauseMapIndicatorAnimation
     internal static Animation<MapIndicatorSegment> Pulsing { get; } = Animation<MapIndicatorSegment>.Looping([Segments.Whole(MapIndicatorSegment.Pulse)]);
 
     /// <summary>Shows <paramref name="picture"/> for <paramref name="duration"/> menu updates.</summary>
+    /// <param name="picture">The marker small, middling or large.</param>
+    /// <param name="duration">The menu updates before the next beat plays.</param>
     private static AnimationBeat<MapSpriteId, MapIndicatorCue> Show(MapSpriteId picture, int duration) =>
         new AnimationBeat<MapSpriteId, MapIndicatorCue>.Frame(picture, duration);
 }

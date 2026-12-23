@@ -85,21 +85,27 @@ public static partial class EndingShades
         }.ToFrozenDictionary();
 
     /// <summary>The colours <paramref name="load"/> shows over those it replaces.</summary>
+    /// <param name="load">The colours put in place all at once; a load has one shade, step 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The load has no written name.</exception>
     public static PictureShade Loaded(EndingColourLoad load) => new(LoadKeys[load], 0);
 
     /// <summary>The colours of <paramref name="colours"/> at fade <paramref name="level"/> of <see cref="FadeLevels"/>.</summary>
+    /// <param name="colours">The group of colours that fades as one.</param>
+    /// <param name="level">0, black, through <see cref="FadeLevels"/>, the group's full colours.</param>
     /// <exception cref="ArgumentOutOfRangeException">The group has no written name.</exception>
     public static PictureShade Faded(EndingFade colours, int level) => new(FadeKeys[colours], level);
 
     /// <summary>The colours <paramref name="flash"/> covers, in its solid colour.</summary>
+    /// <param name="flash">Which colours go solid together; a flash has one shade, step 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The flash has no written name.</exception>
     public static PictureShade Flashed(EndingFlash flash) => new(FlashKeys[flash], 0);
 
     /// <summary>The logo's background and sprite colours at crossfade <paramref name="step"/>.</summary>
+    /// <param name="step">The step, one of <see cref="EndingLogoCrossfadeStep.All"/>.</param>
     public static PictureShade LogoCrossfade(EndingLogoCrossfadeStep step) => new("EndingLogoCrossfade", step.Step);
 
     /// <summary>An actor's recolourable parts drawn in <paramref name="colouring"/>, in the sheet's own colours.</summary>
+    /// <param name="colouring">The set of colours the actor is drawn in while no effect changes them.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colouring has no written name.</exception>
     public static PictureShade Drawn(EndingSpriteColouring colouring) => new(DrawnKeys[colouring], 0);
 
@@ -108,5 +114,7 @@ public static partial class EndingShades
     /// pictures (#1544): the colours it shows in that colouring's colours over the inks of their parts that take the colouring, and
     /// over their own-colour parts' inks in those parts' own colours.
     /// </summary>
+    /// <param name="drawn">An actor's own shade, as <see cref="Drawn"/> names it; its effect starts the name.</param>
+    /// <param name="shown">The load, fade, flash or colour effect over the screen, whose step the shade takes.</param>
     public static PictureShade Under(PictureShade drawn, PictureShade shown) => new($"{drawn.Effect}.{shown.Effect}", shown.Step);
 }

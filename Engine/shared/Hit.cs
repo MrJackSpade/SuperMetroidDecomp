@@ -9,6 +9,9 @@ namespace Engine.Shared;
 public sealed record Hit
 {
     /// <summary>A hit of <paramref name="damage"/> carrying <paramref name="kinds"/>.</summary>
+    /// <param name="damage">How much damage it does before its target's reaction; 0 for none.</param>
+    /// <param name="side">Whose hit it is.</param>
+    /// <param name="kinds">Every kind true of it, general and particular, one at least.</param>
     /// <exception cref="ArgumentOutOfRangeException">The damage is negative.</exception>
     /// <exception cref="ArgumentException">The hit carries no kind.</exception>
     public Hit(int damage, HitSide side, params HitKind[] kinds)
@@ -60,6 +63,7 @@ public sealed record Hit
         }
     }
 
+    /// <summary>What <see cref="Source"/> gives.</summary>
     private readonly object? _source;
 
     /// <summary>The name in the game of whoever caused the hit, as it was when the hit was given it; empty for none, or one that is no node.</summary>
@@ -69,8 +73,10 @@ public sealed record Hit
     public PixelPosition? From => At ?? (Source as Collision.ICollisionOwner)?.Position;
 
     /// <summary>Whether the hit carries <paramref name="kind"/>.</summary>
+    /// <param name="kind">One kind of harm, of the several a hit may be at once.</param>
     public bool Carries(HitKind kind) => Kinds.Contains(kind);
 
     /// <summary>Whether the hit carries any of <paramref name="kinds"/>.</summary>
+    /// <param name="kinds">The kinds; of none, it carries none.</param>
     public bool CarriesAny(IEnumerable<HitKind> kinds) => kinds.Any(Kinds.Contains);
 }

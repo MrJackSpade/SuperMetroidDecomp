@@ -30,10 +30,13 @@ internal sealed partial class MenuRowOrder<TRow> : IReadOnlyList<TRow>
     public int Count => rows.Length;
 
     /// <summary>The row <paramref name="place"/> rows from the top.</summary>
+    /// <param name="place">From 0 at the top row.</param>
     /// <exception cref="IndexOutOfRangeException"><paramref name="place"/> is not a place on the page.</exception>
     public TRow this[int place] => rows[place];
 
     /// <summary>How many rows stand above <paramref name="row"/>.</summary>
+    /// <param name="row">A row of the page.</param>
+    /// <returns>0 for the top row: the place that finds the row again.</returns>
     /// <exception cref="InvalidOperationException">The row is not on the page.</exception>
     internal int PlaceOf(TRow row)
     {

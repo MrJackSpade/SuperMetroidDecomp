@@ -11,6 +11,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>Every state of the room that holds one of the old game's enemies.</summary>
+    /// <param name="enemy">The enemy, which need be in only one of the room's states.</param>
     /// <exception cref="InvalidDataException">No room holds it.</exception>
     private static List<(RoomDefinition Room, RoomStateSettings State)> StatesHolding(EnemyDefinitionId enemy)
     {
@@ -46,18 +47,26 @@ public sealed partial class EngineAssetWriter
     /// <param name="directory">The extracted directory that holds its frames.</param>
     /// <param name="drawn">The extracted frame, and the kinds of block it makes, of what one of its frames draws.</param>
     /// <param name="leaves">The name of the patch its last frame is, where the Godot project asks for it by a name of its own.</param>
+    /// <param name="fixture">What the still thing is called that the change draws, placed in the room and shown while the change is applied; null for a change the room's tiles show.</param>
     private PatchSequenceData TerrainChangeAt(
         IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states, string name, Position16<RoomBlocks> block, TerrainChange change,
-        string directory, Func<RoomObjectDraw, (string Frame, RoomBlockShape Shape)> drawn, string? leaves = null) =>
-        TerrainChangeAt(states, name, block, change, draw => (directory, drawn(draw).Frame, drawn(draw).Shape), leaves);
+        string directory, Func<RoomObjectDraw, (string Frame, RoomBlockShape Shape)> drawn, string? leaves = null, string? fixture = null) =>
+        TerrainChangeAt(states, name, block, change, draw => (directory, drawn(draw).Frame, drawn(draw).Shape), leaves, fixture);
 
     /// <summary>
     /// As the other <c>TerrainChangeAt</c>, for a change whose frames are not all kept in one extracted directory:
     /// <paramref name="drawn"/> says, for what a frame draws, the directory as well.
     /// </summary>
+    /// <param name="states">The states of the room, the layout of each of which is given the patches.</param>
+    /// <param name="name">The name the patches are numbered under, from 1.</param>
+    /// <param name="block">The block the change is made at; a frame may move on from there.</param>
+    /// <param name="change">The old game's change; one that draws nothing throws.</param>
+    /// <param name="drawn">The extracted directory, the frame in it and the kinds of block it makes, of what one of its frames draws.</param>
+    /// <param name="leaves">The name of the patch its last frame is, or null for the numbered name.</param>
+    /// <param name="fixture">What the still thing is called that every frame of the change draws alike (<see cref="LeftToAFixture"/>), or null for a change the room's tiles show.</param>
     private PatchSequenceData TerrainChangeAt(
         IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states, string name, Position16<RoomBlocks> block, TerrainChange change,
-        Func<RoomObjectDraw, (string Directory, string Frame, RoomBlockShape Shape)> drawn, string? leaves = null)
+        Func<RoomObjectDraw, (string Directory, string Frame, RoomBlockShape Shape)> drawn, string? leaves = null, string? fixture = null)
     {
         if (change.Frames.Count == 0)
             throw new InvalidDataException($"The change {name} to a room's blocks draws nothing.");
@@ -71,7 +80,11 @@ public sealed partial class EngineAssetWriter
             string patch = last && leaves is not null ? leaves : $"{name}_{index + 1}";
             (string directory, string picture, RoomBlockShape shape) = drawn(frame.Draw);
             foreach ((RoomDefinition room, RoomStateSettings state) in states)
-                Layouts.Patch(room, state, patch, at, Layouts.PatchCells(directory, (picture, shape)));
+            {
+                IReadOnlyList<EngineLayouts.PatchCell> cells = [.. Layouts.PatchCells(directory, (picture, shape))];
+                Layouts.Patch(room, state, patch, at, fixture is null ? cells : LeftToAFixture(fixture, state, cells));
+            }
+
             var step = new PatchStepData { Patch = patch };
             if (!last)
                 step.Updates = frame.Updates;

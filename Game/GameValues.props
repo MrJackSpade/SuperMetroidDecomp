@@ -1,0 +1,8 @@
+<Project>
+  <!-- The classes of this game's own data files (Rebirth.Values.Game), which every project that holds the game builds
+       with. The engine's projects do not: the engine sees none of them. -->
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Shared/Game/Values/Rebirth.Values.Game.csproj" />
+    <Using Include="Rebirth.Values.Game" />
+  </ItemGroup>
+</Project>

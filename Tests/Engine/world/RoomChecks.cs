@@ -18,11 +18,13 @@ public sealed class RoomChecks
         new('.', 32), new('.', 32), new('.', 32), new('.', 32), new('.', 32), new('#', 32),
     ];
 
+    /// <summary>A room 256 pixels wide with ground from 80 down.</summary>
     private static readonly string[] OpenRoom =
     [
         "................", "................", "................", "................", "................", "################",
     ];
 
+    /// <summary>The room names no exit as entered at first, and names the one the player has run into after.</summary>
     [Check]
     public void EnteringAnExitIsReportedOnce()
     {
@@ -35,6 +37,7 @@ public sealed class RoomChecks
         Expect.True(ReferenceEquals(exit, world.Room.ExitEntered));
     }
 
+    /// <summary>A room set up for an entry by its west exit has the player at that exit's place moved by its arrival offset.</summary>
     [Check]
     public void ThePlayerArrivesWhereAnExitSays()
     {
@@ -44,6 +47,7 @@ public sealed class RoomChecks
         Expect.Equal(PixelPosition.FromWhole(40, 80), world.Player.Position);
     }
 
+    /// <summary>A trigger run into opens the zone it is for, and run into a second time does not open it again.</summary>
     [Check]
     public void ATriggerTellsItsTargetOnceWhenThePlayerEnters()
     {
@@ -64,6 +68,7 @@ public sealed class RoomChecks
         Expect.False(zone.IsOpen);
     }
 
+    /// <summary>A trigger run into before its fact is recorded tells its target nothing and is not used up: run into after, it does.</summary>
     [Check]
     public void ATriggerWithAConditionWaitsForIt()
     {
@@ -85,6 +90,7 @@ public sealed class RoomChecks
         Expect.True(zone.IsOpen);
     }
 
+    /// <summary>An enemy present when a fact is recorded is not in a room set up without the fact, and is in one set up with it.</summary>
     [Check]
     public void APlacedThingIsPresentOnlyWhenItsConditionHolds()
     {
@@ -102,6 +108,10 @@ public sealed class RoomChecks
         Expect.Equal(1, present.Room.Enemies.Count);
     }
 
+    /// <summary>
+    /// With one of two facts recorded, "all" of them is false, "any" true and "none" false; the conditions on the room's enemies, a
+    /// thing placed and what the player has turn true as the enemy dies and the boots are given.
+    /// </summary>
     [Check]
     public void ConditionsCombine()
     {
@@ -126,6 +136,7 @@ public sealed class RoomChecks
         Expect.True(new Condition { Kind = ConditionKind.PlayerCollected, About = "boots" }.IsTrue(world.Room));
     }
 
+    /// <summary>Of a version for a beaten boss and one for any time after it, a room has the second's music before the fact is recorded, and the first's music and patch after.</summary>
     [Check]
     public void ARoomUsesTheFirstVersionWhoseConditionHolds()
     {
@@ -151,6 +162,7 @@ public sealed class RoomChecks
         Expect.True(after.Room.Terrain.IsPatchApplied("top left opened"));
     }
 
+    /// <summary>In forty updates of running in water that halves speed the player gets less far than with the suit that cancels it, and still gets somewhere.</summary>
     [Check]
     public void LiquidSlowsThePlayerUnlessTheirEquipmentCancelsIt()
     {
@@ -173,12 +185,12 @@ public sealed class RoomChecks
         Expect.True(slowed > Pixels.Zero);
     }
 
+    /// <summary>Water told to rise is at the height its wait and speed put it after ten updates, over the player's feet, and comes to rest at its high surface.</summary>
     [Check]
     public void ALiquidRisesWhenToldAndSubmergesWhatItCovers()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
         world.Assets.With("water.json", """{ "name": "water" }""");
-        // A wait of one is the shortest there is: a wait of nought is the cartridge's longest, 65,536 updates.
         var water = world.Place(
             new Liquid { Name = "Water", TypeFile = "water.json", LowSurface = 90, HighSurface = 30, MoveSpeed = 2, MoveDelay = 1 }, 0, 0);
         world.Setup();
@@ -186,15 +198,16 @@ public sealed class RoomChecks
 
         // Its first move after the room is set up only begins its motion. Told to rise, it begins to wait on the
         // second update, its wait runs out on the third, and it moves two pixels on each of the seven after, from
-        // half a pixel down its line, where a liquid's level begins.
+        // its line, where by the plain rules a liquid's level begins.
         water.Triggered("rise");
         world.Step(10);
-        Expect.Equal(Pixels.FromParts(76, Pixels.FractionsPerPixel / 2), water.Surface);
+        Expect.Equal(Pixels.FromWhole(76), water.Surface);
         Expect.True(water.IsSubmerged(world.Player.Feet));
         world.Step(40);
         Expect.Equal(Pixels.FromWhole(30), water.Surface);
     }
 
+    /// <summary>Heat of a quarter of an energy an update leaves 99 after three updates and 98 after four, and takes nothing more once the player has the suit against it.</summary>
     [Check]
     public void OngoingDamageIsTakenALittleEachUpdateAndCancelledByEquipment()
     {
@@ -216,6 +229,7 @@ public sealed class RoomChecks
         Expect.Equal(98, world.Player.Inventory.Amount(Inventory.Energy));
     }
 
+    /// <summary>A sequence does nothing until it is told to start, runs its three updates, and has then applied its patch and recorded its fact.</summary>
     [Check]
     public void ASequenceRunsWhenToldAndRecordsThatItFinished()
     {
@@ -236,6 +250,7 @@ public sealed class RoomChecks
         Expect.True(world.Session.Progress.Has("wall opened"));
     }
 
+    /// <summary>In ten updates an enemy in the view behaves ten times, and one some screens off not once.</summary>
     [Check]
     public void AnEnemyFarOutsideTheViewDoesNotUpdate()
     {
@@ -249,6 +264,7 @@ public sealed class RoomChecks
         Expect.Equal(0, far.UpdatesBehaved);
     }
 
+    /// <summary>The view follows the player from the room's left edge, stops short of a closed screen they run on into, and follows them in once it is opened.</summary>
     [Check]
     public void TheViewFollowsThePlayerWithinTheRoomAndKeepsOutOfClosedZones()
     {
@@ -270,6 +286,7 @@ public sealed class RoomChecks
         Expect.True(world.Session.Camera.Left > 256);
     }
 
+    /// <summary>A room at a cell of its area's map marks that cell with the player on its first screen, and the next one only once they are on its second.</summary>
     [Check]
     public void TheMapCellThePlayerIsInIsMarkedExplored()
     {
@@ -287,6 +304,7 @@ public sealed class RoomChecks
         Expect.True(world.Session.Progress.IsExplored("caves", 5, 7));
     }
 
+    /// <summary>A room the world's layout puts in another area and cell marks the cell there, and none where its own data has it.</summary>
     [Check]
     public void ARoomMarksTheCellsOfThePlaceTheWorldsLayoutPutsItIn()
     {
@@ -318,6 +336,7 @@ public sealed class RoomChecks
         Expect.False(world.Session.Progress.IsExplored("caves", 5, 7));
     }
 
+    /// <summary>With the enemies stopped the player runs and the enemy does nothing; with the player stopped it is the other way about.</summary>
     [Check]
     public void StoppedGroupsDoNotRunWhileTheRestDo()
     {

@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Rooms;
 public static partial class RoomDefinitions
 {
     /// <summary><paramref name="room"/> as a wet room whose camera leads a fall by the shallower amount.</summary>
+    /// <param name="room">The room as otherwise defined; a copy is returned.</param>
     private static RoomDefinition WetWithShallowerFall(RoomDefinition room) =>
         room with { CameraLead = RoomCameraLeads.ShallowerFall, Ground = RoomGroundDefinitions.Wet };
 

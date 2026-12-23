@@ -11,14 +11,22 @@ namespace Game.Tools;
 /// </summary>
 public sealed class RoomIndex
 {
+    /// <summary>The stretches that are over, in order.</summary>
     private readonly List<Stretch> _stretches = [];
+    /// <summary>The name of the room of the stretch being noted; null where no room is in play.</summary>
     private string? _room;
+    /// <summary>That room's file, or its node's name where it has none; null where no room is in play.</summary>
     private string? _scene;
+    /// <summary>The name of the mode in control over that stretch; null where a room is in play.</summary>
     private string? _mode;
+    /// <summary>The first frame of that stretch.</summary>
     private long _first;
+    /// <summary>The last frame noted; -1 before the first and once the index is written.</summary>
     private long _last = -1;
 
     /// <summary>Notes where <paramref name="session"/> is on the video's frame <paramref name="frame"/>, the frame after the last noted.</summary>
+    /// <param name="frame">The frame, counted from nought; one that skips or repeats is an error.</param>
+    /// <param name="session">The game, as that frame shows it.</param>
     public void Note(long frame, GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -38,6 +46,7 @@ public sealed class RoomIndex
     }
 
     /// <summary>Writes the index, every stretch to the last frame noted, to <paramref name="path"/>.</summary>
+    /// <param name="path">The JSON file; one already there is written over.</param>
     public void Write(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -53,6 +62,7 @@ public sealed class RoomIndex
         _last = -1;
     }
 
+    /// <summary>Ends the stretch being noted at the last frame noted, and keeps it.</summary>
     private void Close() => _stretches.Add(new Stretch(
         _room, _scene, _mode, _first, _last, _last - _first + 1,
         Math.Round((double)_first / Recording.FramesPerSecond, 3), Math.Round((double)(_last + 1) / Recording.FramesPerSecond, 3)));
@@ -62,5 +72,13 @@ public sealed class RoomIndex
     /// play under <paramref name="mode"/>: its frames from <paramref name="firstFrame"/> to <paramref name="lastFrame"/>,
     /// and the seconds of the video from <paramref name="startSeconds"/> to just before <paramref name="endSeconds"/>.
     /// </summary>
+    /// <param name="room">The room's name, its file's without folder and ending; null with no room in play.</param>
+    /// <param name="scene">The room's file; null with no room in play.</param>
+    /// <param name="mode">The class of the mode in control; null with a room in play.</param>
+    /// <param name="firstFrame">The stretch's first frame, counted from nought at the video's start.</param>
+    /// <param name="lastFrame">Its last frame, itself in the stretch.</param>
+    /// <param name="frames">How many frames it has.</param>
+    /// <param name="startSeconds">When its first frame begins to show, to the thousandth.</param>
+    /// <param name="endSeconds">When its last frame stops showing, to the thousandth.</param>
     private sealed record Stretch(string? room, string? scene, string? mode, long firstFrame, long lastFrame, long frames, double startSeconds, double endSeconds);
 }

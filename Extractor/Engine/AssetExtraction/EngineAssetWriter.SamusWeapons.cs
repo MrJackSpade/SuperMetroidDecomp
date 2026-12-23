@@ -2,6 +2,7 @@ using SuperMetroid.Core;
 using SuperMetroid.Core.Spatial;
 using System.Globalization;
 using SuperMetroid.AssetExtraction.Artwork;
+using SuperMetroid.AssetExtraction.Samus;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Audio;
@@ -53,15 +54,24 @@ public sealed partial class EngineAssetWriter
         ("down", SamusProjectileDirection.DownFacingRight, SamusProjectileDirection.DownFacingLeft), ("down_right", SamusProjectileDirection.DownRight, null),
     ];
 
+    /// <summary>The pictures <see cref="ShotPictures"/> has cut, by the sheet they were cut from.</summary>
     private readonly Dictionary<string, EngineSheetPictures> _shotPictures = new(StringComparer.Ordinal);
 
     /// <summary>Which picture of a sheet each frame of her shots' animations shows.</summary>
     private ProjectileFrameBindings ShotFrames => _cartridge.Projectiles.FrameBindings;
 
     /// <summary>The name of a combination of beams in file names.</summary>
+    /// <param name="beams">The combination, whose written key the name is made from.</param>
     private static string BeamsName(SamusBeamCombination beams) => EngineSheets.FileName(SamusBeamCombinationKeys.Written.Of(beams));
 
-    /// <summary>The pictures of the shots as one combination of beams colours them, cut once into a folder named for it.</summary>
+    /// <summary>
+    /// The pictures of the shots as one combination of beams colours them, cut once into a folder named for it: the sprites
+    /// its shots are drawn from (<see cref="AnimationsPicturedIn"/>, <see cref="LookOf"/>), what they leave behind them, and
+    /// its flare's glow and sparks (<see cref="WriteSparks"/>). What another combination's folder keeps for it
+    /// (<see cref="KeeperOf"/>) is not cut again, nor are the sparks facing right, which every beam shares
+    /// (<see cref="RightSparksOf"/>); <see cref="ShotPictureOf"/> finds a picture wherever it is kept.
+    /// </summary>
+    /// <param name="beams">The combination; of those that share a sheet, the first asked for names the folder.</param>
     private EngineSheetPictures ShotPictures(SamusBeamCombination beams)
     {
         string sheet = SpriteSheetDefinitions.FileNames[ProjectileSheetFrames.For(beams)];
@@ -70,17 +80,224 @@ public sealed partial class EngineAssetWriter
         // The flare at the end of her arm cannon is cut from the same sheet, in the same colours. Each picture has its map
         // of regions beside it: her colourings change her shots' colours region by region, as the hyper beam's cycle
         // does a colour that two of the sheet's inks share. What the shots leave behind them is cut with them.
-        const string shots = "Projectile.";
-        HashSet<string> trails = TrailFramesOn(beams);
-        IEnumerable<string> frames = _sheets.FramesOf(SpriteFamily, sheet)
-            .Where(frame => frame.StartsWith(shots, StringComparison.Ordinal) || frame.StartsWith(FlareFrames, StringComparison.Ordinal) || trails.Contains(frame));
-        return _shotPictures[sheet] = _sheets.CutNamed(_tree, SpriteFamily, $"samus/shots/{BeamsName(beams)}/pictures", sheet, frames, null,
-            frame => EngineSheets.FileName(frame[(frame.IndexOf('.', StringComparison.Ordinal) + 1)..]),
-            regionMaps: true);
+        HashSet<string> shown = [.. SpritesShownBy(AnimationsPicturedIn(beams), beams), .. TrailFramesOn(beams)];
+        string folder = $"samus/shots/{BeamsName(beams)}/pictures";
+        bool Keeps(string frame) => KeeperOf(beams, frame) == (beams, frame);
+        cut = CutShots(folder, sheet, frame => (shown.Contains(frame) || frame.StartsWith(GlowFrames, StringComparison.Ordinal)) && Keeps(frame));
+        if (Keeps(SparksFrame("Slow", "Left", SparkRings[0].Ring)))
+            WriteSparks(folder, sheet, cut, "Left");
+        return _shotPictures[sheet] = cut;
     }
+
+    /// <summary>Whether a frame of a sheet of her shots is of the flare's sparks as she faces right.</summary>
+    /// <param name="frame">The frame's name on the sheet.</param>
+    private static bool IsRightSpark(string frame) =>
+        frame.StartsWith($"{FlareFrames}FlareSlowSparksRight.", StringComparison.Ordinal)
+        || frame.StartsWith($"{FlareFrames}FlareFastSparksRight.", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Where the pictures of the flare's sparks facing right lie for a combination of beams: with those every beam shares, once
+    /// they are held to what the combination's own sheet draws. The game cuts a ring of them to the middle of the combination's
+    /// other pictures of the flare (<c>SamusFlare</c>), wherever on their canvas that lies.
+    /// </summary>
+    /// <param name="beams">The combination.</param>
+    /// <exception cref="InvalidDataException">The shared pictures do not show the combination's sparks where they lie.</exception>
+    private FlareSparksData RightSparksOf(SamusBeamCombination beams)
+    {
+        EngineSheetPictures shared = SharedShotPictures;
+        string sheet = SpriteSheetDefinitions.FileNames[ProjectileSheetFrames.For(beams)];
+        foreach (string frame in _sheets.FramesOf(SpriteFamily, SharedShotSheet).Where(IsRightSpark))
+        {
+            Drawing drawn = SpriteDrawing(sheet, frame), shows = SharedShotDrawing(frame);
+            if ((drawn.X, drawn.Y) != (shows.X, shows.Y) || !drawn.IsDrawnAs(shows))
+                throw new InvalidDataException($"The flare's {frame} of {BeamsName(beams)} is not drawn as the one every beam shares.");
+        }
+
+        return new() { Folder = SharedShotFolder, X = shared.OffsetX, Y = shared.OffsetY };
+    }
+
+    /// <summary>
+    /// The pictures of what she fires and lays whatever beams she has: missiles and super missiles, bombs and their burst, which
+    /// the plasma special attack's lights and the rainbow beam's explosion show too, and the sparks of her charge's flare facing
+    /// right (<see cref="RightSparksOf"/>); and beside them, on a canvas of their own, the power bomb's
+    /// (<see cref="PowerBombPictures"/>). Every sheet of her shots has them alike, and they are cut once, from the Power Beam's
+    /// (#5596). Her colourings change none of their colours. The missiles' bursts and smoke are drawn as other effects are, and
+    /// show those effects' pictures (<see cref="ShowsPicturesOf"/>).
+    /// </summary>
+    private EngineSheetPictures SharedShotPictures
+    {
+        get
+        {
+            if (_sharedShotPictures is { } cut)
+                return cut;
+            HashSet<string> shown = [.. SpritesShownBy(SharedAnimations(), null)];
+            EngineSheetPictures pictures = CutShots(SharedShotFolder, SharedShotSheet, shown.Contains);
+            WriteSparks(SharedShotFolder, SharedShotSheet, pictures, "Right");
+            KeepForOthers(BombBurstTimelineFile, pictures, FramesShownBy([Segment.BombExplosion]).Distinct(StringComparer.Ordinal), SharedShotDrawing);
+            foreach ((string file, bool super) in new[] { (MissileUpFile, false), (SuperMissileUpFile, true) })
+            {
+                Segment up = SamusProjectileKinds.Animation(SamusProjectileSelection.Missile(super), SamusProjectileDirection.UpFacingRight);
+                KeepForOthers(file, pictures, SpritesShownBy([up], null).Distinct(StringComparer.Ordinal), SharedShotDrawing);
+            }
+
+            return _sharedShotPictures = pictures;
+        }
+    }
+
+    /// <summary>What a frame of the sheet the pictures every beam shares are cut from draws.</summary>
+    /// <param name="frame">The frame's name on the sheet; one that shows nothing throws.</param>
+    private Drawing SharedShotDrawing(string frame) => SpriteDrawing(SharedShotSheet, frame);
+
+    /// <summary>The data file of the timeline of a bomb's burst.</summary>
+    private const string BombBurstTimelineFile = "samus/shots/bomb_burst_timeline.json";
+
+    /// <summary>The data files of the timelines of a missile's burst and a super missile's.</summary>
+    private const string MissileBurstFile = "samus/shots/missile_burst.json", SuperMissileBurstFile = "samus/shots/super_missile_burst.json";
+
+    /// <summary>
+    /// The data files of the timelines of a missile and a super missile fired straight up (<see cref="WriteShotTimelines"/>),
+    /// whose picture one to be taken shows (<see cref="ShowsSomePicturesOf"/>).
+    /// </summary>
+    private const string MissileUpFile = "samus/shots/missile_up.json", SuperMissileUpFile = "samus/shots/super_missile_up.json";
+
+    /// <summary>The folder of the pictures every beam shares.</summary>
+    private const string SharedShotFolder = "samus/shots/shared/pictures";
+
+    /// <summary>The sheet the pictures every beam shares are cut from: the Power Beam's.</summary>
+    private static string SharedShotSheet => SpriteSheetDefinitions.FileNames[ProjectileSheetFrames.For(SamusBeamCombination.Power)];
+
+    /// <summary>The data file of the timeline of a power bomb's fuse.</summary>
+    private const string PowerBombFuseFile = "samus/shots/power_bomb.json";
+
+    /// <summary>
+    /// The pictures of a power bomb laid, which one to be taken shows too (<see cref="ShowsSomePicturesOf"/>), cut the first
+    /// time they are asked for beside the others every beam shares. Their canvas is no larger than they are: a mod that draws
+    /// a pickup reads its picture's whole canvas for every pixel it draws, and the canvas of her shots is forty times theirs.
+    /// </summary>
+    private EngineSheetPictures PowerBombPictures
+    {
+        get
+        {
+            if (_powerBombPictures is { } cut)
+                return cut;
+            List<string> frames = [.. FramesShownBy([Segment.PowerBomb, Segment.FastPowerBomb]).Distinct(StringComparer.Ordinal)];
+            EngineSheetPictures pictures = _sheets.CutNamed(_tree, SpriteFamily, SharedShotFolder, SharedShotSheet, frames, null, ShotFileName, regionMaps: true);
+            KeepForOthers(PowerBombFuseFile, pictures, frames, SharedShotDrawing);
+            return _powerBombPictures = pictures;
+        }
+    }
+
+    /// <summary>What <see cref="PowerBombPictures"/> has cut; null until it is first asked for.</summary>
+    private EngineSheetPictures? _powerBombPictures;
+
+    /// <summary>What <see cref="SharedShotPictures"/> has cut; null until it is first asked for.</summary>
+    private EngineSheetPictures? _sharedShotPictures;
+
+    /// <summary>What the names of the frames of shots, bombs and bursts on a sheet of her shots begin with.</summary>
+    private const string ShotFramesBegin = "Projectile.";
 
     /// <summary>What the names of the flare's frames on a sheet of her shots begin with.</summary>
     private const string FlareFrames = "Flare.";
+
+    /// <summary>What the names of the frames of the flare's glow on a sheet of her shots begin with.</summary>
+    private const string GlowFrames = $"{FlareFrames}FlareMain.";
+
+    /// <summary>
+    /// Cuts frames of one sheet of her shots into a folder, on a canvas with room for every shot and flare of the sheet,
+    /// those not cut too. The effects in depth stand a shot's burst and the flare's glow at the middle of its picture,
+    /// and know a blast by its picture, canvas and all (the game's BlastInDepth), so a canvas drawn in about fewer frames
+    /// would move the Spazer's by a pixel and a half.
+    /// </summary>
+    /// <param name="folder">The folder the pictures are written in.</param>
+    /// <param name="sheet">The sheet they are cut from.</param>
+    /// <param name="cut">Whether a frame, by its name on the sheet, is cut.</param>
+    private EngineSheetPictures CutShots(string folder, string sheet, Func<string, bool> cut)
+    {
+        IReadOnlyCollection<string> frames = _sheets.FramesOf(SpriteFamily, sheet);
+        return _sheets.CutNamed(_tree, SpriteFamily, folder, sheet, frames.Where(cut), null, ShotFileName,
+            regionMaps: true,
+            roomFor: frames.Where(frame => frame.StartsWith(ShotFramesBegin, StringComparison.Ordinal) || frame.StartsWith(FlareFrames, StringComparison.Ordinal)),
+            moved: static frame => WaveOrbs.TryGetValue(frame, out (string File, int X, int Y) orb) ? (-orb.X, -orb.Y) : (0, 0));
+    }
+
+    /// <summary>
+    /// The file name of a frame of a sheet of her shots, without its folder or its ending: its name without the kind of frame it
+    /// is, or, for a frame one of the Wave Beam's orbs is cut from, the orb's (<see cref="WaveOrbs"/>).
+    /// </summary>
+    /// <param name="frame">The frame's name on its sheet.</param>
+    private static string ShotFileName(string frame) => WaveOrbs.TryGetValue(frame, out (string File, int X, int Y) orb)
+        ? orb.File
+        : EngineSheets.FileName(frame[(frame.IndexOf('.', StringComparison.Ordinal) + 1)..]);
+
+    /// <summary>
+    /// The animations of her shots written in the pictures of one combination of beams: its own shots, plain and charged,
+    /// and their burst; the hyper beam's, in the colours it is drawn in; and its special attack's lights, but for those
+    /// shown in the pictures every beam shares (<see cref="SharedShotPictures"/>).
+    /// </summary>
+    /// <param name="beams">The combination whose pictures they show.</param>
+    private static List<Segment> AnimationsPicturedIn(SamusBeamCombination beams)
+    {
+        var played = new List<Segment>();
+
+        // The Spazer with the Plasma Beam fires copies of other beams' shots, in those beams' pictures: of its own sheets
+        // only the flare is shown.
+        if (beams.CanBeEquipped)
+        {
+            played.AddRange(AnimationsEachWay(SamusProjectileSelection.BeamShot(beams, charged: false)));
+            played.AddRange(AnimationsEachWay(SamusProjectileSelection.BeamShot(beams, charged: true)));
+
+            // A shot with the wave beam in it passes through walls, and never bursts.
+            if (!beams.HasWave)
+                played.Add(Segment.BeamExplosion);
+        }
+
+        if (beams == HyperPictured)
+            played.AddRange(AnimationsEachWay(SamusProjectileSelection.BeamShot(HyperFired, charged: true)));
+        foreach ((SamusBeamFlags beam, SamusComboKind attack) in SamusComboDefinitions.KindsOfSingleBeams)
+        {
+            if (SamusBeamCombinations.Of(beam) == beams && !ShowsSharedPictures(attack))
+                played.Add(SpecialAttackLights(attack, beams).Animation);
+        }
+
+        return played;
+    }
+
+    /// <summary>The animations written in the pictures every beam shares (<see cref="SharedShotPictures"/>).</summary>
+    private static List<Segment> SharedAnimations() =>
+    [
+        .. AnimationsEachWay(SamusProjectileSelection.Missile(super: false)), .. AnimationsEachWay(SamusProjectileSelection.Missile(super: true)),
+        Segment.Bomb, Segment.FastBomb, Segment.BombExplosion, SpecialAttackLights(SamusComboKind.Plasma, SamusBeamCombination.Plasma).Animation,
+    ];
+
+    /// <summary>The animation of a kind of shot flying each way it can be launched.</summary>
+    /// <param name="kind">A kind that looks different by direction.</param>
+    private static IEnumerable<Segment> AnimationsEachWay(SamusProjectileKind kind) =>
+        ShotDirections.Select(way => SamusProjectileKinds.Animation(kind, way.Direction));
+
+    /// <summary>Whether a special attack's lights are shown in the pictures every beam shares: the plasma attack's, the bomb's explosion over and over.</summary>
+    /// <param name="kind">Which attack.</param>
+    private static bool ShowsSharedPictures(SamusComboKind kind) => kind == SamusComboKind.Plasma;
+
+    /// <summary>The frames of a sheet of her shots that animations of them show, by name.</summary>
+    /// <param name="animations">The segment each animation starts with; those it runs on into are played too.</param>
+    private IEnumerable<string> FramesShownBy(IEnumerable<Segment> animations) => animations
+        .SelectMany(animation => NamedShotTimeline(animation).Steps)
+        .Select(step => FrameOnSheet(ShotFrameNamed(step.Picture ?? "")))
+        .OfType<string>();
+
+    /// <summary>
+    /// The frame of a sheet of her shots that a frame of a shot's animation shows, by name; null for one that shows nothing.
+    /// The charged Power Beam's starburst fired left is the one it shows fired every other way, which the cartridge keeps
+    /// twice: one picture, whichever way it is fired (#5524).
+    /// </summary>
+    /// <param name="frame">The old game's frame.</param>
+    private string? FrameOnSheet(SamusProjectileFrameId frame) => SpriteShown(frame) is { } shown ? ProjectileSheetFrames.ProjectileFrame(shown) : null;
+
+    /// <summary>The composition a frame of a shot's animation shows, as <see cref="FrameOnSheet"/> has it; null for one that shows nothing.</summary>
+    /// <param name="frame">The old game's frame.</param>
+    private ProjectileSpriteId? SpriteShown(SamusProjectileFrameId frame) => ShotFrames.Resolve(frame) is { } sprite
+        ? sprite == ProjectileSpriteDefinitions.ChargedPowerLeft ? ProjectileSpriteDefinitions.ChargedPowerStarburst : sprite
+        : null;
 
     /// <summary>
     /// The flare at the end of her arm cannon while she holds a charge: when it shows, its three parts' timelines,
@@ -89,30 +306,25 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private ChargeFlareData ChargeFlareWritten()
     {
-        const string main = "FlareMain";
-        string[] rings = ["Widest", "Wider", "Wide", "Narrow", "Narrower", "Narrowest"];
         EngineSheetPictures power = ShotPictures(SamusBeamCombination.Power);
 
-        // A step's picture is written by its name alone: the same name in the folder of each combination of beams.
-        TimelineStepData Step(string part, string picture, int updates)
-        {
-            string path = power.Of($"{FlareFrames}{part}.{picture}");
-            return new TimelineStepData { Picture = Path.GetFileNameWithoutExtension(path), Updates = updates };
-        }
+        // A step's picture is written by its name alone: the same name in each folder the flare's pictures are in.
+        TimelineStepData Step(string picture, int updates) =>
+            new() { Picture = Path.GetFileNameWithoutExtension(power.Of(GlowFrames + picture)), Updates = updates };
 
         // The glow: embers that swell to a white ball, then the ball and its starburst in turn for good.
         const int held = 4, embers = SuperMetroid.Core.Samus.Projectiles.ChargeFlareAnimationDefinitions.EmberGlowPlays, swelling = embers;
         var glow = new List<TimelineStepData>();
         for (int turn = 0; turn < embers; turn++)
         {
-            glow.Add(Step(main, "Ember", held));
-            glow.Add(Step(main, "Glow", held));
+            glow.Add(Step("Ember", held));
+            glow.Add(Step("Glow", held));
         }
 
         for (int turn = 0; turn < swelling; turn++)
         {
-            glow.Add(Step(main, "WhiteBall", held));
-            glow.Add(Step(main, "Glow", held));
+            glow.Add(Step("WhiteBall", held));
+            glow.Add(Step("Glow", held));
         }
 
         // The loop is written as one round of it, each of its turns: the hyper beam counts the glow back through them
@@ -120,30 +332,47 @@ public sealed partial class EngineAssetWriter
         int loop = glow.Count;
         for (int turn = 0; turn < SuperMetroid.Core.Samus.Projectiles.ChargeFlareAnimationDefinitions.StarburstPlays; turn++)
         {
-            glow.Add(Step(main, "WhiteBall", held));
-            glow.Add(Step(main, "Starburst", held));
+            glow.Add(Step("WhiteBall", held));
+            glow.Add(Step("Starburst", held));
         }
 
-        // A ring of sparks as she faces right; the game mirrors it as she faces left, the cartridge's own left-facing
-        // ring being the same pictures mirrored.
-        TimelineData Ring(string speed, int[] updates)
+        // A ring of sparks as she faces one way: one spark at three places, further in at each step
+        // (#5519). Facing left they lie where those facing right do, turned about, in other colours: the cartridge draws
+        // the right-hand ones in a palette of their own, the same whatever her beams, and the left-hand ones in the beams' ($93:A6FD and $93:A8DE, #5602).
+        TimelineData Ring(string speed, string side, int[] updates)
         {
             var steps = new List<TimelineStepData>();
-            for (int index = 0; index < rings.Length; index++)
-                steps.Add(Step($"Flare{speed}SparksRight", "Sparks" + rings[index], updates[index]));
+            for (int index = 0; index < SparkRings.Length; index++)
+            {
+                (string ring, string spark) = SparkRings[index];
+                steps.Add(new TimelineStepData
+                {
+                    Pieces = [.. SparksIn(SharedShotSheet, SparksFrame(speed, side, ring)).Places
+                        .Select(place => new TimelinePieceData { Picture = SparkName(side, spark), X = place.X, Y = place.Y })],
+                    Updates = updates[index],
+                });
+            }
+
             return new TimelineData { Steps = steps, LoopsTo = 0 };
         }
 
         int[] slow = [6, 5, 4, 4, 4, 4], fast = [5, 4, 3, 3, 3, 3];
-        // The pictures of each combination of beams: the folder they were cut into, which combinations that share a
-        // sheet share, and where a picture's corner lies from the flare's place.
+        // The pictures of each combination of beams: the folder that keeps them, which may be another combination's
+        // (KeeperOf), and where a picture's corner lies from the flare's place; and the same of the sparks facing right.
         var byBeams = new Dictionary<string, FlarePicturesData>(StringComparer.Ordinal);
         foreach (SamusBeamCombination beams in Enum.GetValues<SamusBeamCombination>())
         {
-            EngineSheetPictures pictures = ShotPictures(beams);
-            string ember = pictures.Of($"{FlareFrames}{main}.Ember");
+            foreach (string glowing in new[] { "Ember", "Glow", "WhiteBall", "Starburst" })
+                HoldToKept(beams, GlowFrames + glowing);
+            foreach ((string ring, string _) in SparkRings)
+            {
+                HoldToKept(beams, SparksFrame("Slow", "Left", ring));
+                HoldToKept(beams, SparksFrame("Fast", "Left", ring));
+            }
+
+            (string ember, EngineSheetPictures pictures) = ShotPictureOf(beams, $"{GlowFrames}Ember");
             string folder = ember[..ember.LastIndexOf('/')];
-            byBeams[BeamsName(beams)] = new() { Folder = folder, X = pictures.OffsetX, Y = pictures.OffsetY };
+            byBeams[BeamsName(beams)] = new() { Folder = folder, X = pictures.OffsetX, Y = pictures.OffsetY, SparksRight = RightSparksOf(beams) };
         }
 
         SuperMetroid.Core.Samus.Artwork.BeamFlarePlacements placed = _cartridge.Projectiles.FlarePlacement;
@@ -184,8 +413,10 @@ public sealed partial class EngineAssetWriter
             HyperFirstPictureUpdates = SuperMetroid.Core.Samus.Projectiles.ChargeFlareAnimationDefinitions.HyperBeamFirstPictureUpdates,
             Pictures = byBeams,
             Main = new() { Steps = glow, LoopsTo = loop },
-            SlowRight = Ring("Slow", slow),
-            FastRight = Ring("Fast", fast),
+            SlowRight = Ring("Slow", "Right", slow),
+            SlowLeft = Ring("Slow", "Left", slow),
+            FastRight = Ring("Fast", "Right", fast),
+            FastLeft = Ring("Fast", "Left", fast),
             Places = new(StringComparer.Ordinal) { ["standing"] = Places(running: false), ["running"] = Places(running: true) },
             GrapplePlaces = new(StringComparer.Ordinal) { ["standing"] = PlacesOf(grapplePlaced, running: false), ["running"] = PlacesOf(grapplePlaced, running: true) },
             TurningPlaces = turning,
@@ -193,14 +424,17 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The picture a frame of a shot's animation shows; empty for a frame that shows nothing.</summary>
+    /// <param name="pictures">The shots' pictures in the colours wanted.</param>
+    /// <param name="frame">The old game's frame.</param>
     private string ShotPicture(EngineSheetPictures pictures, SamusProjectileFrameId frame) =>
-        ShotFrames.Resolve(frame) is { } sprite ? pictures.Of(ProjectileSheetFrames.ProjectileFrame(sprite)) : "";
+        FrameOnSheet(frame) is { } shown ? pictures.Of(shown) : "";
 
     /// <summary>
     /// The steps of one of her shots' animations, from the segment it starts with, each step's picture the name of the old
     /// frame it shows (<see cref="ShotFrameNamed"/>): what the shot's timeline and its trail are both written from, step
     /// for step.
     /// </summary>
+    /// <param name="segment">The segment the animation starts with; those it runs on into are played too.</param>
     private static TimelineData NamedShotTimeline(Segment segment)
     {
         (List<IAnimationBeat<SamusProjectileFrameId, NoAnimationCue>> lead, List<IAnimationBeat<SamusProjectileFrameId, NoAnimationCue>>? cycle) =
@@ -209,14 +443,19 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The old frame a step of <see cref="NamedShotTimeline"/> shows.</summary>
+    /// <param name="named">What the step has for a picture: a mark and then the frame's name.</param>
     private static SamusProjectileFrameId ShotFrameNamed(string named) => Enum.Parse<SamusProjectileFrameId>(named[1..]);
 
     /// <summary>
-    /// The timeline of one of her shots' animations, from the segment it starts with. Where it is the timeline of
-    /// something that hits, each step where the old frame's size changes gives the cue that makes the projectile that
-    /// size.
+    /// The timeline of one of her shots' animations, from the segment it starts with, each step showing what its frame is
+    /// drawn from (<see cref="ShotLookOf"/>). Where it is the timeline of something that hits, each step where the old
+    /// frame's size changes gives the cue that makes the projectile that size.
     /// </summary>
-    private TimelineData ShotTimeline(EngineSheetPictures pictures, Segment segment, bool sized, bool restsAtEnd = false)
+    /// <param name="pictured">The beams in whose colours it is drawn; null for the pictures every beam shares.</param>
+    /// <param name="segment">The segment the animation starts with.</param>
+    /// <param name="sized">Whether it is of something that hits, and so gives its sizes; a frame of no size then throws.</param>
+    /// <param name="restsAtEnd">Whether an animation that ends holds its last picture instead of ending.</param>
+    private TimelineData ShotTimeline(SamusBeamCombination? pictured, Segment segment, bool sized, bool restsAtEnd = false)
     {
         TimelineData timeline = NamedShotTimeline(segment);
         List<TimelineStepData> steps = timeline.Steps;
@@ -224,6 +463,7 @@ public sealed partial class EngineAssetWriter
             timeline.LoopsTo = steps.Count - 1;
         int loopsTo = timeline.LoopsTo ?? -1;
         (int Width, int Height)? size = null;
+        (int X, int Y)? first = null;
         for (int index = 0; index < steps.Count; index++)
         {
             TimelineStepData step = steps[index];
@@ -231,7 +471,19 @@ public sealed partial class EngineAssetWriter
             if (named.Length == 0)
                 continue;
             SamusProjectileFrameId frame = ShotFrameNamed(named);
-            step.Picture = ShotPicture(pictures, frame);
+            if (SpriteShown(frame) is { } shown)
+            {
+                // The pictures of a step that lie in another folder than the first's have another canvas, and lie elsewhere by it.
+                (int X, int Y) at = ShowOn(step, ShotLookOf(pictured, shown), pictured);
+                (int X, int Y) from = first ??= at;
+                if (at != from)
+                    step.Offset = new() { X = (step.Offset?.X ?? 0) + at.X - from.X, Y = (step.Offset?.Y ?? 0) + at.Y - from.Y };
+            }
+            else
+            {
+                step.Picture = "";
+            }
+
             if (!sized)
                 continue;
             Extent16<RoomPixels> radius = SamusProjectileFrameDefinitions.Radius(frame);
@@ -243,7 +495,19 @@ public sealed partial class EngineAssetWriter
             size = now;
         }
 
-        timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
+        // A turn that is every picture's is the timeline's, said once.
+        List<int?> turns = [.. steps.Where(step => step.Pieces is not null || step.Picture is { Length: > 0 }).Select(step => step.Turn).Distinct()];
+        if (turns is [{ } turn])
+        {
+            timeline.Turn = turn;
+            foreach (TimelineStepData step in steps)
+                step.Turn = null;
+        }
+
+        // One that shows nothing (the Chainsaw's, whose picture is given it after) lies as its beams' own pictures do.
+        EngineSheetPictures own = ShotPicturesOf(pictured);
+        (int x, int y) = first ?? (own.OffsetX, own.OffsetY);
+        timeline.Offset = new() { X = x, Y = y };
         return timeline;
     }
 
@@ -251,20 +515,26 @@ public sealed partial class EngineAssetWriter
     /// Writes the timelines of a kind of shot, one for each way it can be launched, under <paramref name="folder"/>,
     /// and gives the path that names them all, with the way's place in it.
     /// </summary>
-    private string WriteShotTimelines(string folder, string name, EngineSheetPictures pictures, Func<SamusProjectileDirection, Segment> animation)
+    /// <param name="folder">The folder the files are written in.</param>
+    /// <param name="name">What each file's name begins with, before the way's.</param>
+    /// <param name="pictured">The beams in whose colours they are drawn; null for the pictures every beam shares.</param>
+    /// <param name="animation">Gives the shot's animation flying each way; straight up or down it must be one for both facings.</param>
+    private string WriteShotTimelines(string folder, string name, SamusBeamCombination? pictured, Func<SamusProjectileDirection, Segment> animation)
     {
         foreach ((string way, SamusProjectileDirection direction, SamusProjectileDirection? twin) in ShotDirections)
         {
             Segment segment = animation(direction);
             if (twin is { } other && animation(other) != segment)
                 throw new InvalidDataException($"Samus's {name} shots look one way fired straight {way} facing right and another facing left, which the Godot game cannot say.");
-            _tree.WriteData($"{folder}/{name}_{way}.json", ShotTimeline(pictures, segment, sized: true).Serialize());
+            _tree.WriteData($"{folder}/{name}_{way}.json", ShotTimeline(pictured, segment, sized: true).Serialize());
         }
 
         return $"{folder}/{name}_{{direction}}.json";
     }
 
     /// <summary>The first size of a shot's animation, as the old game gives a shot its size as it is fired.</summary>
+    /// <param name="segment">The segment the animation starts with.</param>
+    /// <returns>The size in pixels, no less than one either way.</returns>
     private static (int Width, int Height) FirstShotSize(Segment segment)
     {
         Extent16<RoomPixels> radius = SamusProjectilePlayback.InitialRadius(segment);
@@ -272,6 +542,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>What every shot that flies shares: it is gone a way outside the view, as far as the old game lets it fly.</summary>
+    /// <param name="first">The segment its animation starts with, which gives it its size as it is fired.</param>
+    /// <param name="timeline">The path of its timelines.</param>
     private static ProjectileData FlyingShot(Segment first, string timeline)
     {
         (int width, int height) = FirstShotSize(first);
@@ -294,16 +566,23 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>One of the speeds the old game gives along the axis a shot flies on, which it gives signed for the way.</summary>
+    /// <param name="acceleration">What a shot flying right, or right and down, gains each update; none across throws.</param>
+    /// <returns>Its part across, in pixels and 256ths of a pixel.</returns>
     private static SignedEightEight Along(PixelVelocity<RoomPixels> acceleration) =>
         acceleration.X.IsZero ? throw new InvalidDataException("A shot fired across gains no speed across.") : acceleration.X;
 
     /// <summary>The projectile of a beam shot of one combination: how it flies, what it passes through, how it looks and what it leaves.</summary>
+    /// <param name="beams">The beams it is fired with, which say how it flies and what it does to what it hurts.</param>
+    /// <param name="pictured">The beams in whose colours it is drawn, and in whose folder it is written.</param>
+    /// <param name="charged">Whether it is a charged shot.</param>
+    /// <param name="name">What its files are named.</param>
+    /// <param name="passesWalls">Whether it passes through terrain, striking it, rather than ending there in a burst.</param>
+    /// <param name="leavesTrail">Whether it leaves its beams' trail behind it.</param>
     private ProjectileData BeamProjectile(SamusBeamCombination beams, SamusBeamCombination pictured, bool charged, string name, bool passesWalls, bool leavesTrail = true)
     {
         SamusProjectileKind kind = SamusProjectileSelection.BeamShot(beams, charged);
-        EngineSheetPictures pictures = ShotPictures(pictured);
         string folder = $"samus/shots/{BeamsName(pictured)}";
-        string timeline = WriteShotTimelines(folder, name, pictures, direction => SamusProjectileKinds.Animation(kind, direction));
+        string timeline = WriteShotTimelines(folder, name, pictured, direction => SamusProjectileKinds.Animation(kind, direction));
         ProjectileData projectile = FlyingShot(SamusProjectileKinds.Animation(kind, SamusProjectileDirection.Right), timeline);
         if (leavesTrail)
             projectile.Trail = BeamTrail(beams, pictured, charged, name, direction => SamusProjectileKinds.Animation(kind, direction));
@@ -325,7 +604,7 @@ public sealed partial class EngineAssetWriter
         if (!passesWalls)
         {
             string burst = $"{folder}/burst.json";
-            _tree.WriteData(burst, ShotTimeline(pictures, Segment.BeamExplosion, sized: false).Serialize());
+            _tree.WriteData(burst, ShotTimeline(pictured, Segment.BeamExplosion, sized: false).Serialize());
             projectile.EndingEffect = burst;
             // The cartridge draws the explosions of her shots and her bombs before all else, over everything.
             projectile.EndingEffectStanding = Standing.Topmost;
@@ -345,6 +624,7 @@ public sealed partial class EngineAssetWriter
     /// colours, and it is still, gone by no view, and it meets what it
     /// touches on every update, striking a target again each time the target can be struck.
     /// </summary>
+    /// <param name="standard">The shot it stands in for, which is copied and left as it is.</param>
     private ProjectileData ChainsawProjectile(ProjectileData standard)
     {
         ProjectileData chainsaw = Copied(standard);
@@ -359,14 +639,13 @@ public sealed partial class EngineAssetWriter
         // the charge flare, a starburst in the Chainsaw's own colours. Its picture is that starburst, from the Chainsaw's
         // sheet, at every step (#4621).
         SamusProjectileKind kind = SamusProjectileSelection.BeamShot(SamusBeamCombination.SpazerPlasmaWave, charged: false);
-        EngineSheetPictures sizes = ShotPictures(SamusBeamCombination.Wave);
         EngineSheetPictures chainsawSheet = ShotPictures(SamusBeamCombination.SpazerPlasmaWave);
         string starburst = chainsawSheet.Of($"{FlareFrames}FlareMain.Starburst");
         foreach ((string way, SamusProjectileDirection direction, SamusProjectileDirection? _) in ShotDirections)
         {
-            TimelineData timeline = ShotTimeline(sizes, SamusProjectileKinds.Animation(kind, direction), sized: true);
+            TimelineData timeline = ShotTimeline(SamusBeamCombination.Wave, SamusProjectileKinds.Animation(kind, direction), sized: true);
             foreach (TimelineStepData step in timeline.Steps)
-                step.Picture = starburst;
+                (step.Picture, step.Pieces, step.Offset) = (starburst, null, null);
             timeline.Offset = new() { X = chainsawSheet.OffsetX, Y = chainsawSheet.OffsetY };
             _tree.WriteData($"samus/shots/chainsaw/plain_{way}.json", timeline.Serialize());
         }
@@ -389,6 +668,7 @@ public sealed partial class EngineAssetWriter
     /// it is still, unseen, a point, met by no terrain, gone by no view, and it meets what it touches on every update,
     /// striking a target again each time the target can be struck.
     /// </summary>
+    /// <param name="standard">The charged shot it stands in for, which is copied and left as it is.</param>
     private static ProjectileData MurderBeamProjectile(ProjectileData standard)
     {
         ProjectileData murder = Copied(standard);
@@ -411,6 +691,12 @@ public sealed partial class EngineAssetWriter
         murder.HoldsNoPlace = true;
         return murder;
     }
+
+    /// <summary>The beams whose charged shot the hyper beam fires.</summary>
+    private const SamusBeamCombination HyperFired = SamusBeamCombination.Plasma;
+
+    /// <summary>The beams the hyper beam is given with, in whose colours it is drawn.</summary>
+    private const SamusBeamCombination HyperPictured = SamusBeamCombination.PlasmaWave;
 
     /// <summary>Writes the beam: every combination she can carry, plain and charged, and the hyper beam.</summary>
     private void WriteSamusBeam()
@@ -607,23 +893,24 @@ public sealed partial class EngineAssetWriter
         // wave and plasma beams it is given with, passing through walls as a wave beam does. It fires for as long as
         // the attack is held and cannot be charged. Its equipment is named with the beams it switches on, so that it
         // is the shot that names the most of what she carries.
-        const SamusBeamCombination hyper = SamusBeamCombination.Plasma, hyperPictured = SamusBeamCombination.PlasmaWave;
         variants.Add("hyper", new WeaponVariantData
         {
             When = ["hyper_shots", "charge_shots", "wave_shots", "plasma_shots"],
             Damage = SamusProjectileDamageDefinitions.HyperBeamDamage,
-            Kinds = Kinds(hyper, charged: true),
+            Kinds = Kinds(HyperFired, charged: true),
             Cooldown = SamusProjectileCooldownDefinitions.HyperBeamShot,
             HeldCooldown = SamusProjectileCooldownDefinitions.HyperBeamShot,
             Charges = false,
-            Sound = SoundOf(hyper, charged: true),
-            Shots = Shots(BeamProjectile(hyper, hyperPictured, charged: true, "hyper", passesWalls: true, leavesTrail: false)),
+            Sound = SoundOf(HyperFired, charged: true),
+            Shots = Shots(BeamProjectile(HyperFired, HyperPictured, charged: true, "hyper", passesWalls: true, leavesTrail: false)),
         });
         weapon.Variants = variants;
         _tree.WriteData(SamusWeaponFiles[0], weapon.Serialize());
     }
 
     /// <summary>A shake of the room the old game starts, as a projectile's settings say one.</summary>
+    /// <param name="shake">The old shake: how strong it is, which way it goes and what it moves.</param>
+    /// <param name="updates">How long it lasts.</param>
     private static RoomShakeData Shake(EarthquakeShake shake, int updates) => new()
     {
         Strength = ShakeStrength(shake),
@@ -633,15 +920,14 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>Writes the missile or the super missile.</summary>
+    /// <param name="super">Whether the super missile is written rather than the missile.</param>
     private void WriteSamusMissile(bool super)
     {
-        const SamusBeamCombination pictured = SamusBeamCombination.Power;
         SamusProjectileKind kind = SamusProjectileSelection.Missile(super);
-        EngineSheetPictures pictures = ShotPictures(pictured);
         string name = super ? "super_missile" : "missile";
-        string timeline = WriteShotTimelines("samus/shots", name, pictures, direction => SamusProjectileKinds.Animation(kind, direction));
+        string timeline = WriteShotTimelines("samus/shots", name, null, direction => SamusProjectileKinds.Animation(kind, direction));
         ProjectileData projectile = FlyingShot(SamusProjectileKinds.Animation(kind, SamusProjectileDirection.Right), timeline);
-        projectile.Trail = MissileTrail(super, name, pictured, direction => SamusProjectileKinds.Animation(kind, direction));
+        projectile.Trail = MissileTrail(super, name, direction => SamusProjectileKinds.Animation(kind, direction));
         SamusDirectionAccelerations straight = SamusProjectileAccelerations.For(SamusProjectileDirection.Right);
         SamusDirectionAccelerations slanted = SamusProjectileAccelerations.For(SamusProjectileDirection.DownRight);
 
@@ -652,8 +938,14 @@ public sealed partial class EngineAssetWriter
         // A missile tests the terrain at its middle point, not across its width.
         projectile.TerrainBy = ProjectileTerrainBy.Middle;
         projectile.MeetingTarget = ProjectileTarget.Ends;
-        string burst = $"samus/shots/{name}_burst.json";
-        TimelineData burstTimeline = ShotTimeline(pictures, super ? Segment.SuperMissileExplosion : Segment.MissileExplosion, sized: false);
+        string burst = super ? SuperMissileBurstFile : MissileBurstFile;
+
+        // A missile bursts as a small explosion does and a super missile as a big one, each picture for a time of its own.
+        TimelineData burstTimeline = ShowingPicturesOf(
+            ShowsPicturesOf[burst], burst, NamedShotTimeline(super ? Segment.SuperMissileExplosion : Segment.MissileExplosion),
+            frame => FrameOnSheet(ShotFrameNamed(frame)) is { } shown
+                ? SharedShotDrawing(shown)
+                : throw new InvalidDataException($"The burst {burst} shows the frame {frame}, which shows nothing."));
         _tree.WriteData(burst, burstTimeline.Serialize());
         projectile.EndingEffect = burst;
         projectile.EndingEffectStanding = Standing.Topmost;
@@ -709,6 +1001,10 @@ public sealed partial class EngineAssetWriter
     /// The timeline of a bomb's or a power bomb's fuse: its animation, and from so many updates before the end the
     /// quick one, picked up at the frame the slow one had reached.
     /// </summary>
+    /// <param name="pictures">The shots' pictures in the colours wanted.</param>
+    /// <param name="slow">The animation the bomb is laid with, which comes round for as long as it plays.</param>
+    /// <param name="quick">The quick one, which must have a frame for each of the slow one's.</param>
+    /// <param name="restsAtEnd">Whether the last picture is held once the fuse is out, rather than the timeline ending.</param>
     private TimelineData FuseTimeline(EngineSheetPictures pictures, Segment slow, Segment quick, bool restsAtEnd)
     {
         static List<(SamusProjectileFrameId Frame, int Updates)> Frames(Segment segment)
@@ -763,20 +1059,21 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the bomb and the power bomb, and the power bomb's blast.</summary>
     private void WriteSamusBombs()
     {
-        const SamusBeamCombination pictured = SamusBeamCombination.Power;
-        EngineSheetPictures pictures = ShotPictures(pictured);
+        EngineSheetPictures pictures = SharedShotPictures;
         SamusProjectileKind bomb = SamusProjectileSelection.Bomb(SamusBombKind.Bomb), powerBomb = SamusProjectileSelection.Bomb(SamusBombKind.PowerBomb);
 
         // A bomb lies until its fuse is out and leaves its burst, which hurts what it reaches as it swells. The bomb
         // itself strikes the room's blocks as it goes.
-        const string fuse = "samus/shots/bomb.json", burst = "samus/shots/bomb_burst.json", burstTimeline = "samus/shots/bomb_burst_timeline.json";
+        const string fuse = "samus/shots/bomb.json", burst = "samus/shots/bomb_burst.json";
         _tree.WriteData(fuse, FuseTimeline(pictures, Segment.Bomb, Segment.FastBomb, restsAtEnd: false).Serialize());
-        _tree.WriteData(burstTimeline, ShotTimeline(pictures, Segment.BombExplosion, sized: true).Serialize());
+        _tree.WriteData(BombBurstTimelineFile, ShotTimeline(null, Segment.BombExplosion, sized: true).Serialize());
         (int burstWidth, int burstHeight) = FirstShotSize(Segment.BombExplosion);
         _tree.WriteData(burst, new ShotData
         {
             Damage = SamusProjectileDamage.Read(bomb),
             Kinds = ["bomb"],
+            // The burst is a class of its own for what a Reflec makes of it (the game's BombBurst).
+            Scene = "res://game/samus/bomb_burst.tscn",
             Projectile = new()
             {
                 Width = burstWidth,
@@ -791,7 +1088,7 @@ public sealed partial class EngineAssetWriter
                 // on its next update: it reaches every enemy it covers on that one update, and grows no further.
                 MeetingTarget = ProjectileTarget.Ends,
                 ViewMargin = -1,
-                Timeline = burstTimeline,
+                Timeline = BombBurstTimelineFile,
             },
         }.Serialize());
         (int width, int height) = FirstShotSize(Segment.Bomb);
@@ -824,8 +1121,7 @@ public sealed partial class EngineAssetWriter
         }.Serialize());
 
         // A power bomb lies until its fuse is out; its blast is its own class's. One at a time.
-        const string powerFuse = "samus/shots/power_bomb.json";
-        _tree.WriteData(powerFuse, FuseTimeline(pictures, Segment.PowerBomb, Segment.FastPowerBomb, restsAtEnd: true).Serialize());
+        _tree.WriteData(PowerBombFuseFile, FuseTimeline(PowerBombPictures, Segment.PowerBomb, Segment.FastPowerBomb, restsAtEnd: true).Serialize());
         (int powerWidth, int powerHeight) = FirstShotSize(Segment.PowerBomb);
         _tree.WriteData(SamusWeaponFiles[4], new WeaponStatsData
         {
@@ -843,7 +1139,6 @@ public sealed partial class EngineAssetWriter
             MaxLive = MorphBallBombDefinitions.PlaceCount,
             Pool = "bomb",
             MostOut = 1,
-            HoldsPlaceUnpaid = true,
             Costs = "power_bombs",
             Cost = 1,
             Scene = "res://game/samus/power_bomb.tscn",
@@ -856,7 +1151,7 @@ public sealed partial class EngineAssetWriter
                 DeliversHit = false,
                 MeetingTerrain = ProjectileTerrain.PassesThrough,
                 ViewMargin = -1,
-                Timeline = powerFuse,
+                Timeline = PowerBombFuseFile,
             },
         }.Serialize());
 
@@ -914,6 +1209,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The data file of the shot of one of the special attacks' lights.</summary>
+    /// <param name="kind">Which attack: that of the wave, ice, spazer or plasma beam.</param>
     private static string SpecialAttackFile(SamusComboKind kind) => $"samus/shots/special_attack_{EngineSheets.FileName(kind.ToString())}.json";
 
     /// <summary>The data file of the shot of the spazer special attack's trailing pair of lights.</summary>
@@ -923,13 +1219,13 @@ public sealed partial class EngineAssetWriter
     /// Writes the shot of the spazer special attack's trailing pair: from the start they are the spazer echo, an
     /// uncharged spazer shot with its own damage and pictures, the lights' pictures facing down and left.
     /// </summary>
-    private void WriteSpazerAttackTrail(EngineSheetPictures pictures)
+    private void WriteSpazerAttackTrail()
     {
         SamusProjectileKind trail = SamusProjectileSelection.Echo(SamusBeamEcho.SpazerComboTrail);
         SamusBeamCombination beams = SamusProjectileType.EchoOf(SamusBeamEcho.SpazerComboTrail).BeamCombination;
         Segment segment = SamusProjectileKinds.Animation(trail, SamusProjectileDirection.DownFacingLeft);
         string timeline = SpazerAttackTrailFile[..SpazerAttackTrailFile.LastIndexOf('.')] + "_timeline.json";
-        _tree.WriteData(timeline, ShotTimeline(pictures, segment, sized: true).Serialize());
+        _tree.WriteData(timeline, ShotTimeline(SamusBeamCombination.Spazer, segment, sized: true).Serialize());
         (int width, int height) = FirstShotSize(segment);
         List<string> kinds = ["beam"];
         foreach ((SamusBeamFlags one, string _, string named) in SamusBeams)
@@ -961,23 +1257,31 @@ public sealed partial class EngineAssetWriter
         }.Serialize());
     }
 
+    /// <summary>
+    /// What a special attack's lights are, and the animation they play: the ice attack's are charged ice shots; the others
+    /// have a shot of their own.
+    /// </summary>
+    /// <param name="kind">Which attack.</param>
+    /// <param name="beams">The one beam it is made with.</param>
+    private static (SamusProjectileKind Shot, Segment Animation) SpecialAttackLights(SamusComboKind kind, SamusBeamCombination beams)
+    {
+        SamusProjectileKind shot = kind == SamusComboKind.Ice
+            ? SamusProjectileSelection.BeamShot(beams, charged: true)
+            : SamusProjectileSelection.SpecialAttackParticles(beams);
+        return (shot, kind == SamusComboKind.Ice
+            ? SamusProjectileKinds.Animation(shot, SamusProjectileDirection.UpFacingRight)
+            : SamusProjectileKinds.SoleAnimation(shot));
+    }
+
     /// <summary>Writes the shots of the four special attacks and of a shinespark's echoes.</summary>
     private void WriteSamusSpecialShots()
     {
         foreach ((SamusBeamFlags beam, SamusComboKind kind) in SamusComboDefinitions.KindsOfSingleBeams)
         {
             SamusBeamCombination beams = SamusBeamCombinations.Of(beam);
-            EngineSheetPictures pictures = ShotPictures(beams);
-
-            // The ice attack's lights are charged ice shots; the others have a shot of their own.
-            SamusProjectileKind shot = kind == SamusComboKind.Ice
-                ? SamusProjectileSelection.BeamShot(beams, charged: true)
-                : SamusProjectileSelection.SpecialAttackParticles(beams);
-            Segment segment = kind == SamusComboKind.Ice
-                ? SamusProjectileKinds.Animation(shot, SamusProjectileDirection.UpFacingRight)
-                : SamusProjectileKinds.SoleAnimation(shot);
+            (SamusProjectileKind shot, Segment segment) = SpecialAttackLights(kind, beams);
             string file = SpecialAttackFile(kind), timeline = file[..file.LastIndexOf('.')] + "_timeline.json";
-            _tree.WriteData(timeline, ShotTimeline(pictures, segment, sized: true).Serialize());
+            _tree.WriteData(timeline, ShotTimeline(ShowsSharedPictures(kind) ? null : beams, segment, sized: true).Serialize());
             (int width, int height) = FirstShotSize(segment);
             List<string> kinds = ["beam"];
             foreach ((SamusBeamFlags one, string _, string named) in SamusBeams)
@@ -1012,7 +1316,7 @@ public sealed partial class EngineAssetWriter
             }.Serialize());
 
             if (kind == SamusComboKind.Spazer)
-                WriteSpazerAttackTrail(pictures);
+                WriteSpazerAttackTrail();
         }
 
         // A shinespark's echoes hit as a plasma and wave beam's shot of their own great damage. The old game draws
@@ -1050,6 +1354,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A copy of a projectile, made by writing it and reading it back, that can change without changing it.</summary>
+    /// <param name="projectile">The projectile copied, which is left as it is.</param>
     private static ProjectileData Copied(ProjectileData projectile)
     {
         var copy = new ProjectileData();
@@ -1058,6 +1363,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A copy of a variant of a weapon, made by writing it and reading it back, that can change without changing it.</summary>
+    /// <param name="variant">The variant copied, its shots with it, which is left as it is.</param>
     private static WeaponVariantData Copied(WeaponVariantData variant)
     {
         var copy = new WeaponVariantData();

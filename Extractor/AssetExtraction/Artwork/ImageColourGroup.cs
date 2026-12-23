@@ -20,6 +20,7 @@ public readonly partial record struct ImageColourGroup
     public const int HalfColours = Count * Colours;
 
     /// <summary>Names the group at <paramref name="number"/> in its half of the colour table.</summary>
+    /// <param name="number">The group's place, 0 through 7.</param>
     /// <exception cref="ArgumentOutOfRangeException">The place is not one of the half's groups.</exception>
     internal ImageColourGroup(int number) => Number = Ensure.BetweenInclusive(0, Count - 1, number);
 
@@ -27,6 +28,7 @@ public readonly partial record struct ImageColourGroup
     internal int Number { get; }
 
     /// <summary>The colours a sheet composed in <paramref name="colours"/> names: all 256 for a full-palette sheet.</summary>
+    /// <param name="colours">How the sheet is coloured; every colouring but the full palette names one half's 128.</param>
     public static int ColourCountOf(SpriteImageColours colours) =>
         colours == SpriteImageColours.FullPalette ? 2 * HalfColours : HalfColours;
 }

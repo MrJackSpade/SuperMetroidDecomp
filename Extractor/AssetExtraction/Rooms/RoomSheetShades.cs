@@ -24,6 +24,8 @@ internal static partial class RoomSheetShades
     /// The shades of <paramref name="tileset"/>'s room pictures, its blocks, backgrounds and floor: the records its rooms'
     /// palette effects show, a door's dark shades, and the colours of the bosses its rooms hold that recolour the room.
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the effects' and bosses' colours are read.</param>
+    /// <param name="tileset">The tileset, whose rooms' effects and enemies decide the shades.</param>
     internal static IReadOnlyList<SheetShade> Room(RoomBlockSheetInputs inputs, TilesetDefinition tileset)
     {
         Ensure.NotNull(inputs);
@@ -67,6 +69,8 @@ internal static partial class RoomSheetShades
     /// the self-destruct warning's alarm; no colour effect of the room recolours them. A door's dark shades darken them as
     /// they darken every background picture (#3036).
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the Ceres colours are read.</param>
+    /// <param name="writers">The writers, in any order.</param>
     /// <exception cref="InvalidDataException">A writer is undefined, or the Ceres colours are not extracted.</exception>
     internal static IReadOnlyList<SheetShade> Written(RoomBlockSheetInputs inputs, IEnumerable<TileWordWriter> writers)
     {
@@ -76,6 +80,9 @@ internal static partial class RoomSheetShades
     }
 
     /// <summary>The shades of the pictures <paramref name="writer"/> writes.</summary>
+    /// <param name="inputs">The extracted artwork, of which the Ceres colours are read.</param>
+    /// <param name="writer">What writes the pictures.</param>
+    /// <returns>The shades; none for the Zebes warning.</returns>
     /// <exception cref="InvalidDataException">The writer is undefined, or the Ceres colours are not extracted.</exception>
     private static IReadOnlyList<SheetShade> WrittenBy(RoomBlockSheetInputs inputs, TileWordWriter writer) => writer switch
     {
@@ -86,6 +93,8 @@ internal static partial class RoomSheetShades
     };
 
     /// <summary>Whether any of <paramref name="rooms"/> places <paramref name="enemy"/>.</summary>
+    /// <param name="rooms">The room states.</param>
+    /// <param name="enemy">The enemy looked for among each state's placements.</param>
     private static bool Places(IEnumerable<SelectedRoom> rooms, EnemyDefinitionId enemy) =>
         rooms.Any(room => room.State.EnemyPopulation.Placements.Span.Any(record => record.DefinitionId == enemy));
 
@@ -93,6 +102,7 @@ internal static partial class RoomSheetShades
     /// The Ceres elevator room's glow, which its rotating-room door cycles through the first tile group's colours nine to
     /// fourteen, each step from the extracted door colours.
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the Ceres door's colours are read.</param>
     /// <exception cref="InvalidDataException">The door colours are not extracted.</exception>
     private static IEnumerable<SheetShade> ElevatorRoomGlow(RoomBlockSheetInputs inputs)
     {
@@ -111,13 +121,15 @@ internal static partial class RoomSheetShades
     /// The looks of the Tourian statues drawn in the room's tiles: Kraid's in the sixth tile group and Draygon's in the
     /// fifth, each with its three eye colours blacked out as its release starts, then greyed.
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the statues' grey is read.</param>
     /// <exception cref="InvalidDataException">The statue colours are not extracted.</exception>
     private static IEnumerable<SheetShade> TourianStatueLooks(RoomBlockSheetInputs inputs)
     {
         TourianStatuePalettes statue = inputs.Objects.Areas.TourianStatueColors
             ?? throw new InvalidDataException("The Tourian statues' looks are shaded from the installed statue colours.");
         RgbColor[] grey = [.. Enumerable.Range(0, TourianStatueColorDefinitions.GreyColorCount).Select(statue.GreyColor)];
-        const int kraid = 7 * 16, draygon = 6 * 16;
+        int kraid = TourianStatueColorDefinitions.BackgroundPalettes[SuperMetroid.Core.Areas.Tourian.TourianStatue.Kraid] * 16;
+        int draygon = TourianStatueColorDefinitions.BackgroundPalettes[SuperMetroid.Core.Areas.Tourian.TourianStatue.Draygon] * 16;
         yield return SheetShade.Run(TourianStatueShades.KraidCleared, kraid + 12, new RgbColor[3]);
         yield return SheetShade.Run(TourianStatueShades.KraidGrey, kraid, grey);
         yield return SheetShade.Run(TourianStatueShades.DraygonCleared, draygon + 9, new RgbColor[3]);
@@ -128,6 +140,8 @@ internal static partial class RoomSheetShades
     /// The shades of <paramref name="tileset"/>'s room effects' pictures on the effect overlay: the room effects' palette
     /// blends, where its rooms hold Phantoon the Wrecked Ship's power coming on, and a door's dark shades (#3036).
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the blends' and Phantoon's colours are read.</param>
+    /// <param name="tileset">The tileset, of whose rooms only whether one holds Phantoon matters.</param>
     internal static IReadOnlyList<SheetShade> RoomEffects(RoomBlockSheetInputs inputs, TilesetDefinition tileset)
     {
         Ensure.NotNull(inputs);
@@ -137,14 +151,19 @@ internal static partial class RoomSheetShades
     }
 
     /// <summary><paramref name="sheet"/>, also pre-coloured in <paramref name="shades"/>.</summary>
+    /// <param name="sheet">The sheet; it is not changed.</param>
+    /// <param name="shades">The shades added.</param>
     internal static ComposedWrittenPictureSheet With(ComposedWrittenPictureSheet sheet, IReadOnlyList<SheetShade> shades) =>
         Ensure.NotNull(sheet) with { Sheet = ShadedSheets.With(sheet.Sheet, shades) };
 
     /// <summary><paramref name="background"/>, its image also pre-coloured in <paramref name="shades"/>.</summary>
+    /// <param name="background">The background; it is not changed.</param>
+    /// <param name="shades">The shades added.</param>
     internal static ComposedRoomBackground With(ComposedRoomBackground background, IReadOnlyList<SheetShade> shades) =>
         Ensure.NotNull(background) with { Sheet = ShadedSheets.With(background.Sheet, shades) };
 
     /// <summary>Every retail room state that loads <paramref name="tileset"/>, with its room.</summary>
+    /// <param name="tileset">The tileset the states' graphics sets are compared with.</param>
     private static IEnumerable<SelectedRoom> RoomsOf(TilesetDefinition tileset) =>
         RetailRooms.All.SelectMany(room => RoomStateLists.GetStates(room)
             .Where(state => RoomTilesets.Get(state.GraphicsSet) == tileset)

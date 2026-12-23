@@ -6,6 +6,12 @@
    "at": [0, -8],
    "layout_file": "cinematics/intro_discovery_room.json"
   },
+  "Backdrop": {
+   "kind": "backdrop",
+   "picture": "cinematics/intro_discovery_room.png",
+   "repeats": false,
+   "lies_at": [0, -8]
+  },
   "Start": {
    "kind": "entry_point",
    "at": [376, 147]

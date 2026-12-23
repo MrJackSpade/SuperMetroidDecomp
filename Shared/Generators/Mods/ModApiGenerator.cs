@@ -24,27 +24,46 @@ namespace Rebirth.Mods.Generator;
 [Generator]
 public sealed class ModApiGenerator : IIncrementalGenerator
 {
+    /// <summary>The namespace the marks are in, before each one's name.</summary>
     private const string Space = "Engine.Mods.";
+
+    /// <summary>
+    /// The full names of the marks: of a kind of thing code knows, a member code is offered, one code is asked for, a class that
+    /// stands in for a mod's code, what a kind's code gives written out as Luau's types, and a record that crosses as a table.
+    /// </summary>
     private const string KindAttribute = Space + "ModKindAttribute", ForModsAttribute = Space + "ForModsAttribute",
         AsksModsAttribute = Space + "AsksModsAttribute", StandInAttribute = Space + "ModStandInAttribute",
         CodeTypesAttribute = Space + "ModCodeTypesAttribute", RecordAttribute = Space + "ModRecordAttribute";
 
+    /// <summary>What every kind of thing a look sees is (#5311), whose member marked for mods each of them answers, gone or not.</summary>
+    private const string ViewInterface = "Engine.Looks.IViewOf";
+
+    /// <summary>The error of a marked member one of whose types has no way across; given its class, its name and the type.</summary>
     private static readonly DiagnosticDescriptor Unsupported = new(
         "RM0001", "A member marked for mods has a type that does not cross", "{0}.{1} has {2}, which does not cross to a mod's code",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a marked member that would hand a look's code a thing of play, or play's code a thing of a look's (<see cref="KeptApart"/>).</summary>
+    private static readonly DiagnosticDescriptor CrossesApart = new(
+        "RM0010", "A member marked for mods joins a look's kind and one of play", "{0}.{1} has {2}, a {3}, where things of the kind {4} are {5}: a look's code and code that plays know no thing of each other's kinds",
+        "Mods", DiagnosticSeverity.Error, true);
+
+    /// <summary>The error of a marked member with no summary; given its class and its name.</summary>
     private static readonly DiagnosticDescriptor Undocumented = new(
         "RM0002", "A member marked for mods has no summary", "{0}.{1} is marked for mods and has no summary, which is what their makers read",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a marked method that says nothing of one of its parameters; given its class, its name and the parameter.</summary>
     private static readonly DiagnosticDescriptor UndocumentedParameter = new(
         "RM0003", "A member marked for mods has a parameter with no comment", "{0}.{1} is marked for mods and says nothing of what it is given as {2}: give it a <param name=\"{2}\">",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a marked method that says nothing of what it gives back; given its class and its name.</summary>
     private static readonly DiagnosticDescriptor UndocumentedResult = new(
         "RM0004", "A member marked for mods has a result with no comment", "{0}.{1} is marked for mods and says nothing of what it gives back: give it a <returns>",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>How generated code writes a type: from the global namespace, with the question mark of one that may be null.</summary>
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
@@ -80,6 +99,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     /// Each folder res:// names, with the res:// path it is: the project's resource folders, each by its name, given as
     /// project.godot holds the setting (<paramref name="foldersBase64"/>, Base64), then the project's own folder.
     /// </summary>
+    /// <param name="project">The folder of the Godot project the code is compiled for, which is <c>res://</c> itself.</param>
+    /// <param name="foldersBase64">The project's setting of its resource folders, as the Godot SDK hands it on; empty for a project with none.</param>
     private static IReadOnlyList<(string Resource, string Folder)> ResourceRoots(string project, string foldersBase64)
     {
         var roots = new List<(string Resource, string Folder)>();
@@ -95,21 +116,45 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return roots;
     }
 
+    /// <summary>What was made of the whole project: the files generated, and the mistakes of what it marks.</summary>
+    /// <param name="sources">The generated files, each by its name and with its text.</param>
+    /// <param name="diagnostics">The mistakes, reported as errors of the build; the files are given all the same.</param>
     private sealed class Output(List<(string, string)> sources, List<Diagnostic> diagnostics)
     {
+        /// <summary>The generated files: the name each is added under, which no other shares, and its text.</summary>
         public List<(string Hint, string Source)> Sources { get; } = sources;
 
+        /// <summary>The mistakes found, each to be reported where it stands in the source.</summary>
         public List<Diagnostic> Diagnostics { get; } = diagnostics;
     }
 
     /// <summary>A kind of thing code knows.</summary>
+    /// <param name="name">What code calls the kind.</param>
+    /// <param name="type">The class marked as it, or an interface.</param>
     private sealed class Kind(string name, INamedTypeSymbol type)
     {
+        /// <summary>What code calls the kind, as "enemy": the name its mark gives.</summary>
         public string Name { get; } = name;
+
+        /// <summary>The class whose things are of the kind, and those of every class that derives from it with no kind of its own.</summary>
         public INamedTypeSymbol Type { get; } = type;
+
+        /// <summary>What the class's comment says it is, on one line, for the documents.</summary>
         public string Summary { get; set; } = "";
+
+        /// <summary>Whether things of it are a look's, offered to a look's code alone.</summary>
+        public bool ForLooks { get; set; }
+
+        /// <summary>The kind the class it derives from is, all of whose functions this one has too; null for none.</summary>
         public Kind? Base { get; set; }
+
+        /// <summary>For a kind of thing a look sees, the name code asks it by whether the thing is gone; null for any other.</summary>
+        public string? Gone { get; set; }
+
+        /// <summary>What code may call on things of it, its base kind's left out.</summary>
         public List<Function> Offered { get; } = [];
+
+        /// <summary>What code may give for things of it, where a class stands in for code of the kind; empty otherwise.</summary>
         public List<Function> Asked { get; } = [];
 
         /// <summary>What its code gives where it is written out as Luau's own types; null where it is not.</summary>
@@ -117,25 +162,45 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>A function one side has for the other, as it is told of.</summary>
+    /// <param name="name">What code calls it.</param>
+    /// <param name="summary">What its comment says it does, on one line.</param>
+    /// <param name="parameters">What it is given, in order: each one's name, how it crosses, whether it may be left out, and what is said of it.</param>
+    /// <param name="result">How what it gives back crosses; null for nothing.</param>
+    /// <param name="resultSays">What its comment says it gives back.</param>
     private sealed class Function(string name, string summary, List<(string Name, Crossing Type, bool Optional, string Says)> parameters, Crossing? result, string resultSays = "")
     {
         /// <summary>What is said of its result; nothing for a property, whose summary says it.</summary>
         public string ResultSays { get; } = resultSays;
 
+        /// <summary>What code calls it, in lower-case words joined by underscores.</summary>
         public string Name { get; } = name;
+
+        /// <summary>What it does, as its maker's comment says, on one line.</summary>
         public string Summary { get; } = summary;
+
+        /// <summary>What it is given beside the thing it is called on, in order, each with how it crosses, whether it may be left out, and what is said of it.</summary>
         public List<(string Name, Crossing Type, bool Optional, string Says)> Parameters { get; } = parameters;
+
+        /// <summary>How what it gives back crosses; null for one that gives nothing.</summary>
         public Crossing? Result { get; } = result;
     }
 
     /// <summary>How a value of a type crosses: as how many values, each called and typed so, and the code that takes it across each way.</summary>
-    private sealed class Crossing(IReadOnlyList<(string Suffix, string Luau, string Neutral)> parts, Func<string, IReadOnlyList<string>>? to, Func<IReadOnlyList<string>, string>? from, bool nullable = false, bool rest = false)
+    /// <param name="parts">The values it crosses as: what each one's name ends in, its type in Luau, and its type in plain words.</param>
+    /// <param name="to">Gives, for a generated expression of the type, those of the values given to code; null for a type only taken from it.</param>
+    /// <param name="from">Gives, for generated expressions of the values, that of the type; null for a type only given to code.</param>
+    /// <param name="nullable">Whether it may be null, which crosses as nil.</param>
+    /// <param name="rest">Whether it is every value from here on, however many.</param>
+    /// <param name="handle">Whether it is a thing code knows by its handle, or holds one.</param>
+    private sealed class Crossing(IReadOnlyList<(string Suffix, string Luau, string Neutral)> parts, Func<string, IReadOnlyList<string>>? to, Func<IReadOnlyList<string>, string>? from, bool nullable = false, bool rest = false, bool handle = false)
     {
         /// <summary>Every value given from here on, as a last parameter <c>params ModValue[]</c> takes them (#5242).</summary>
         public static Crossing Rest { get; } = new([("", "...any", "any values, as many as are given")], null, null, rest: true);
 
+        /// <summary>Whether it is every value given from here on (<see cref="Rest"/>), which only a last parameter is.</summary>
         public bool IsRest { get; } = rest;
 
+        /// <summary>The values it crosses as, in order: a place is two, across and down, and most types one, whose suffix is empty.</summary>
         public IReadOnlyList<(string Suffix, string Luau, string Neutral)> Parts { get; } = parts;
 
         /// <summary>The values an expression of it is given to code as; null where it is never given.</summary>
@@ -144,9 +209,24 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         /// <summary>The expression of it taken from the values at places, each an expression of one; null where it is never taken.</summary>
         public Func<IReadOnlyList<string>, string>? From { get; } = from;
 
+        /// <summary>Whether it may be null, which code sees as nil and may give by leaving it out.</summary>
         public bool Nullable { get; } = nullable;
+
+        /// <summary>
+        /// Whether it is, or holds, a thing code knows by its handle, which is given to code through what it knows of things
+        /// (<c>ModThings.HandleOf</c>): a record that holds one is only given to code, never taken from it.
+        /// </summary>
+        public bool Handle { get; } = handle;
     }
 
+    /// <summary>
+    /// Makes everything the project's marks ask for: what each class offers, what each stand-in asks, the records that cross
+    /// and the whole of it (<c>ModApi</c>). A project without the marks' own classes is given nothing.
+    /// </summary>
+    /// <param name="compilation">The project as the compiler knows it.</param>
+    /// <param name="files">The files given to the build beside the source, by path and with their text, which the reference is made of.</param>
+    /// <param name="documented">Whether the reference of the data a mod gives is written too.</param>
+    /// <param name="roots">The folders <c>res://</c> names, each with the path it is.</param>
     private static Output Generate(Compilation compilation, ImmutableArray<(string, string)> files, bool documented, IReadOnlyList<(string Resource, string Folder)> roots)
     {
         var sources = new List<(string, string)>();
@@ -178,6 +258,7 @@ public sealed class ModApiGenerator : IIncrementalGenerator
                 kinds.Add(new Kind((string)mark.ConstructorArguments[0].Value!, type)
                 {
                     Summary = Summary(type),
+                    ForLooks = mark.NamedArguments.Any(named => named.Key == "ForLooks" && named.Value.Value is true),
                     Written = Mark(type, CodeTypesAttribute) is { } written ? ((string)written.ConstructorArguments[0].Value!).Replace("\r\n", "\n") : null,
                 });
         }
@@ -202,12 +283,30 @@ public sealed class ModApiGenerator : IIncrementalGenerator
                 kind.Offered.AddRange(offered);
         }
 
+        // Every kind of thing a look sees answers whether its thing is gone, which asks nothing of the thing and so never fails
+        // as everything else asked of a gone thing does.
+        if (compilation.GetTypeByMetadataName(ViewInterface) is { } view
+            && view.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(member => Mark(member, ForModsAttribute) is not null) is { } gone)
+        {
+            string name = NameOf(gone, Mark(gone, ForModsAttribute)!);
+            string summary = Checked(gone, diagnostics);
+            foreach (Kind kind in kinds.Where(kind => kind.ForLooks && kind.Type.AllInterfaces.Contains(view, SymbolEqualityComparer.Default)))
+            {
+                kind.Gone = name;
+                kind.Offered.Add(new Function(name, summary, [], Cross(gone.Type, kinds)));
+            }
+        }
+
         foreach (INamedTypeSymbol type in types.Where(type => Mark(type, StandInAttribute) is not null))
         {
             List<Function> asked = [];
             sources.Add((HintOf(type, "Asks"), Asks(type, kinds, asked, diagnostics)));
             KindOf(type, kinds)?.Asked.AddRange(asked);
         }
+
+        // A look's kinds and those of play know nothing of each other (#5311).
+        foreach (INamedTypeSymbol type in types)
+            KeptApart(type, kinds, diagnostics);
 
         // The records that cross as tables, each with what reads and writes it (#5242).
         List<INamedTypeSymbol> records = [.. types.Where(type => Mark(type, RecordAttribute) is not null)];
@@ -218,6 +317,45 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return new Output(sources, diagnostics);
     }
 
+    /// <summary>
+    /// Fails the build where a member <paramref name="type"/> marks for mods gives or takes a thing of a kind on the other
+    /// side of a look and play from the kinds things of <paramref name="type"/> are (<c>ForLooks</c>).
+    /// </summary>
+    /// <param name="type">A class with marks, each of whose marked members' types are looked at.</param>
+    /// <param name="kinds">Every kind code knows, which say whose side each is on.</param>
+    /// <param name="diagnostics">What each member that joins the two is added to.</param>
+    private static void KeptApart(INamedTypeSymbol type, List<Kind> kinds, List<Diagnostic> diagnostics)
+    {
+        Kind[] serves = [.. kinds.Where(kind => Derives(kind.Type, type))];
+        if (serves.Length == 0)
+            return;
+        foreach (ISymbol member in type.GetMembers())
+        {
+            if (Mark(member, ForModsAttribute) is null && Mark(member, AsksModsAttribute) is null)
+                continue;
+            IEnumerable<ITypeSymbol> crossing = member switch
+            {
+                IMethodSymbol method => method.Parameters.Select(parameter => parameter.Type).Append(method.ReturnType),
+                IPropertySymbol property => [property.Type],
+                _ => [],
+            };
+            foreach (ITypeSymbol each in crossing)
+            {
+                ITypeSymbol inner = each is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapped ? wrapped.TypeArguments[0] : each;
+                inner = ItemsOf(inner) ?? TextKeyedOf(inner) ?? inner;
+                if (inner.TypeKind is not (TypeKind.Class or TypeKind.Interface) || KindOf(inner, kinds) is not { } kind)
+                    continue;
+                foreach (Kind served in serves.Where(served => served.ForLooks != kind.ForLooks))
+                {
+                    diagnostics.Add(Diagnostic.Create(CrossesApart, member.Locations.FirstOrDefault(), type.Name, member.Name, inner.Name, kind.ForLooks ? "look's" : "thing of play",
+                        served.Name, served.ForLooks ? "a look's" : "of play"));
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether an attribute may be one of the marks, by its name as it is written alone: what it is is settled later.</summary>
+    /// <param name="attribute">The attribute in the source, with or without its namespace.</param>
     private static bool IsMark(AttributeSyntax attribute)
     {
         string name = attribute.Name.ToString();
@@ -225,9 +363,15 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return name is "ModKind" or "ForMods" or "AsksMods" or "ModStandIn" or "ModRecord";
     }
 
+    /// <summary>A mark on a class or a member, with what it was given; null where it has none.</summary>
+    /// <param name="symbol">What may be marked; a mark on what it derives from or overrides does not count.</param>
+    /// <param name="attribute">The mark's full name.</param>
     internal static AttributeData? Mark(ISymbol symbol, string attribute) =>
         symbol.GetAttributes().FirstOrDefault(each => each.AttributeClass?.ToDisplayString() == attribute);
 
+    /// <summary>Whether a class is another or derives from it, however far.</summary>
+    /// <param name="type">The class looked up from; null is none.</param>
+    /// <param name="from">The class looked for; an interface is never found.</param>
     private static bool Derives(ITypeSymbol? type, INamedTypeSymbol from)
     {
         for (; type is not null; type = type.BaseType)
@@ -240,6 +384,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>The kind things of <paramref name="type"/> are: its own, or that of the nearest class it derives from.</summary>
+    /// <param name="type">The class or interface looked up from; null is of no kind.</param>
+    /// <param name="kinds">Every kind code knows.</param>
     private static Kind? KindOf(ITypeSymbol? type, List<Kind> kinds)
     {
         for (; type is not null; type = type.BaseType)
@@ -251,13 +397,24 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return null;
     }
 
+    /// <summary>The name of a file generated for one class.</summary>
+    /// <param name="type">The class the file adds to.</param>
+    /// <param name="what">What the file adds, which tells apart two of one class: "Offers" or "Asks".</param>
     private static string HintOf(INamedTypeSymbol type, string what) => $"{type.ToDisplayString()}.{what}.g.cs";
 
     /// <summary>The name a member is known to code by: the one its mark gives, or its own in lower-case words joined by underscores.</summary>
+    /// <param name="member">The marked member.</param>
+    /// <param name="mark">Its mark, whose first argument, where it has one, is the name.</param>
     private static string NameOf(ISymbol member, AttributeData mark) =>
         mark.ConstructorArguments.Length > 0 && mark.ConstructorArguments[0].Value is string given ? given : Snake(member.Name);
 
     /// <summary>Writes <c>OfferToMods</c> for <paramref name="type"/>: its marked members, then its bases'.</summary>
+    /// <param name="type">A class with members marked for mods.</param>
+    /// <param name="offering">Every class with such members, by which it is known which of its bases offers next.</param>
+    /// <param name="kinds">Every kind code knows, which say how a thing crosses.</param>
+    /// <param name="offered">What each function written is added to, for the documents.</param>
+    /// <param name="diagnostics">What each member that cannot be offered, or has no comment, is added to.</param>
+    /// <returns>The generated file's text.</returns>
     private static string Offers(INamedTypeSymbol type, HashSet<INamedTypeSymbol> offering, List<Kind> kinds, List<Function> offered, List<Diagnostic> diagnostics)
     {
         var code = Begin(type);
@@ -347,6 +504,12 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>Writes the offering of one function: its arguments taken from what code gave, what it does, and its result given back.</summary>
+    /// <param name="code">The generated file, within <c>OfferToMods</c>.</param>
+    /// <param name="type">The class the function is of, which the thing it is called on must be.</param>
+    /// <param name="name">What code calls it.</param>
+    /// <param name="parameters">What it is given: each one's name, how it crosses, and the generated expression of its default, null for one that must be given.</param>
+    /// <param name="result">How what it gives back crosses; null for nothing.</param>
+    /// <param name="act">Gives the generated expression that does it, from those of what it is given; the thing is <c>self</c>.</param>
     private static void Offer(StringBuilder code, INamedTypeSymbol type, string name, List<(string Name, Crossing Type, string? Default)> parameters, Crossing? result, Func<List<string>, string> act)
     {
         code.AppendLine($"        mod.Offer(kind, \"{name}\", static (mod, given, results) =>");
@@ -388,6 +551,11 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>Writes the stand-in <paramref name="type"/>'s part: an override of every marked member of its bases, and the body of every marked member of its own.</summary>
+    /// <param name="type">The stand-in, whose own marked members are declared partial and given their bodies here.</param>
+    /// <param name="kinds">Every kind code knows, which say how a thing crosses.</param>
+    /// <param name="asked">What each function asked for is added to, for the documents.</param>
+    /// <param name="diagnostics">What each member that cannot be asked for, or has no comment, is added to.</param>
+    /// <returns>The generated file's text.</returns>
     private static string Asks(INamedTypeSymbol type, List<Kind> kinds, List<Function> asked, List<Diagnostic> diagnostics)
     {
         var code = Begin(type);
@@ -485,6 +653,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return code.ToString();
     }
 
+    /// <summary>The words of a member's access, which an override of it must repeat.</summary>
+    /// <param name="member">The member overridden or given its body.</param>
     private static string Access(ISymbol member) => member.DeclaredAccessibility switch
     {
         Accessibility.Public => "public",
@@ -494,9 +664,16 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         _ => "private",
     };
 
+    /// <summary>A name as code may write it: with an @ before one that is a word of C#'s own.</summary>
+    /// <param name="name">A parameter's name, as the compiler gives it without its @.</param>
     private static string Escaped(string name) => SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
 
     /// <summary>Writes <c>ModApi</c>: every kind offered, which kind a thing is, and, for the editor, what is told of it all.</summary>
+    /// <param name="kinds">Every kind, with all it offers and asks.</param>
+    /// <param name="records">The records that cross as tables, whose types Luau's checker is told of.</param>
+    /// <param name="offering">The classes given an <c>OfferToMods</c>, the nearest of which a kind is offered by.</param>
+    /// <param name="pages">The further documents, by their files' names; none where they are not written.</param>
+    /// <returns>The generated file's text.</returns>
     private static string Api(List<Kind> kinds, List<INamedTypeSymbol> records, HashSet<INamedTypeSymbol> offering, List<(string File, string Text)> pages)
     {
         var code = new StringBuilder();
@@ -507,18 +684,34 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         code.AppendLine("/// <summary>All the game offers mods' code and asks of it, by the kinds of thing code knows.</summary>");
         code.AppendLine("public static class ModApi");
         code.AppendLine("{");
-        code.AppendLine("    /// <summary>Offers <paramref name=\"mod\"/> what every kind of thing does for code.</summary>");
-        code.AppendLine("    internal static void OfferTo(ModThings mod)");
-        code.AppendLine("    {");
-        foreach (Kind kind in kinds)
+        foreach (bool forLooks in new[] { false, true })
         {
-            INamedTypeSymbol? from = kind.Type;
-            while (from is not null && !offering.Contains(from))
-                from = from.BaseType;
-            code.AppendLine(from is null ? $"        mod.Know(\"{kind.Name}\");" : $"        {Name(from)}.OfferToMods(mod, \"{kind.Name}\");");
+            code.AppendLine(forLooks
+                ? "    /// <summary>Offers <paramref name=\"mod\"/>, a look's code, what every kind of thing that is a look's does for code, and nothing else.</summary>"
+                : "    /// <summary>Offers <paramref name=\"mod\"/> what every kind of thing that is not a look's does for code.</summary>");
+            code.AppendLine($"    internal static void {(forLooks ? "OfferToLooks" : "OfferTo")}(ModThings mod)");
+            code.AppendLine("    {");
+            foreach (Kind kind in kinds.Where(kind => kind.ForLooks == forLooks))
+            {
+                INamedTypeSymbol? from = kind.Type;
+                while (from is not null && !offering.Contains(from))
+                    from = from.BaseType;
+                code.AppendLine(from is null ? $"        mod.Know(\"{kind.Name}\");" : $"        {Name(from)}.OfferToMods(mod, \"{kind.Name}\");");
+                if (kind.Gone is { } gone)
+                    code.AppendLine($"        mod.Offer(\"{kind.Name}\", \"{gone}\", static (mod, given, results) => mod.Gone(given, results));");
+            }
+
+            code.AppendLine("    }");
+            code.AppendLine();
         }
 
-        code.AppendLine("    }");
+        code.AppendLine("    /// <summary>Whether things of the kind <paramref name=\"kind\"/> are a look's, which a look's code alone knows.</summary>");
+        code.AppendLine("    internal static bool IsForLooks(string kind) => kind switch");
+        code.AppendLine("    {");
+        foreach (Kind kind in kinds.Where(kind => kind.ForLooks))
+            code.AppendLine($"        \"{kind.Name}\" => true,");
+        code.AppendLine("        _ => false,");
+        code.AppendLine("    };");
         code.AppendLine();
         code.AppendLine("    /// <summary>The kind <paramref name=\"thing\"/> is to code; null for what code knows nothing of.</summary>");
         code.AppendLine("    internal static string? KindOf(object? thing) => thing switch");
@@ -539,7 +732,7 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         code.AppendLine("    /// <summary>The reference of it, for people.</summary>");
         code.AppendLine($"    public const string Reference = {SymbolDisplay.FormatLiteral(Reference(kinds), quote: true)};");
         code.AppendLine();
-        code.AppendLine("    /// <summary>Every document of what mods reach (docs/mod-api), by its file's name.</summary>");
+        code.AppendLine("    /// <summary>Every document of what mods reach (Docs/mod-api), by its file's name.</summary>");
         code.AppendLine("    public static global::System.Collections.Generic.Dictionary<string, string> Documents() => new()");
         code.AppendLine("    {");
         code.AppendLine("        [\"reference.md\"] = Reference, [\"rebirth.d.luau\"] = LuauTypes, [\"api.json\"] = Description,");
@@ -551,6 +744,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return code.ToString();
     }
 
+    /// <summary>How many classes a class is made of, itself and all it derives from: one deeper is looked for before those it derives from.</summary>
+    /// <param name="type">A kind's class.</param>
     private static int Depth(ITypeSymbol type)
     {
         int depth = 0;
@@ -559,10 +754,16 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return depth;
     }
 
+    /// <summary>The values something crosses as, each named: by its name alone where it is one, and otherwise with what each is after it, as <c>at_x</c>.</summary>
+    /// <param name="name">What it is called; empty for a result, whose values are named by what each is.</param>
+    /// <param name="type">How it crosses.</param>
     private static IEnumerable<(string Name, string Luau, string Neutral)> Parts(string name, Crossing type) =>
         type.Parts.Select(part => (type.Parts.Count == 1 ? name : name.Length == 0 ? part.Suffix : $"{name}_{part.Suffix}", part.Luau, part.Neutral));
 
     /// <summary>What is said of one of the values something crosses as: of a hit, which is four, what each is; of a place or a speed, which way it is.</summary>
+    /// <param name="type">How the whole crosses.</param>
+    /// <param name="at">Which of its values it is, counted from 0.</param>
+    /// <param name="says">What is said of the whole, which stands for a value that is all of it.</param>
     private static string OfPart(Crossing type, int at, string says) => type.Parts[at].Suffix switch
     {
         "damage" => "How much damage the hit brings, before the enemy's reaction to it lessens it or adds to it.",
@@ -574,6 +775,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         _ => says,
     };
 
+    /// <summary>All that is offered and asked as one JSON document, in no language's terms, for programs to read (<c>api.json</c>).</summary>
+    /// <param name="kinds">Every kind, in the order they are written.</param>
     private static string Description(List<Kind> kinds)
     {
         var json = new StringBuilder("{\n");
@@ -610,8 +813,13 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         }
     }
 
+    /// <summary>Text as JSON writes it, in quotes.</summary>
+    /// <param name="text">The words themselves, which may run over lines.</param>
     private static string Quoted(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"";
 
+    /// <summary>The types of all that is offered and asked, with what is said of each as comments, for Luau's checker and editors (<c>rebirth.d.luau</c>).</summary>
+    /// <param name="kinds">Every kind: each is a type of its functions, and one more of what its code may give.</param>
+    /// <param name="records">The records that cross as tables: each is a type of its fields.</param>
     private static string LuauTypes(List<Kind> kinds, List<INamedTypeSymbol> records)
     {
         var types = new StringBuilder("--!strict\n-- The things of the game a mod's code knows, and the functions it may give for each. Written by tools/mod-api.ps1\n-- from what the game's classes mark for mods; not to be changed by hand.\n");
@@ -657,6 +865,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         }
     }
 
+    /// <summary>The reference of all that is offered and asked, as a page for people (<c>reference.md</c>).</summary>
+    /// <param name="kinds">Every kind, each a section in the order given.</param>
     private static string Reference(List<Kind> kinds)
     {
         var text = new StringBuilder("# What the game offers mods' code\n\nWritten by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.\n[All of the reference](README.md) · [How mods are made](../making-mods.md)\n\nA place, a speed and a distance are numbers of the game's pixels, held to a 65536th; right and down are more. Times are in updates, sixty to a second.\n\n| Thing | What it is |\n| --- | --- |\n");
@@ -704,11 +914,19 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         static string Cell(string text) => text.Replace("|", "\\|");
     }
 
+    /// <summary>A kind's or a record's name as Luau's types write one, each word begun with a capital.</summary>
+    /// <param name="words">The name in lower-case words joined by underscores.</param>
     private static string Pascal(string words) => string.Concat(words.Split('_').Select(word => char.ToUpperInvariant(word[0]) + word.Substring(1)));
 
+    /// <summary>The error of a member that cannot cross for one of its types (<see cref="Unsupported"/>).</summary>
+    /// <param name="member">The marked member, where the error is shown.</param>
+    /// <param name="type">The type of it, of a parameter or of what it gives back, that does not cross.</param>
     private static Diagnostic Refused(ISymbol member, ITypeSymbol type) =>
         Diagnostic.Create(Unsupported, member.Locations.FirstOrDefault() ?? Location.None, member.ContainingType.Name, member.Name, type.ToDisplayString());
 
+    /// <summary>A marked member's summary, an error where it has none, and then a dash in its stead.</summary>
+    /// <param name="member">The marked member.</param>
+    /// <param name="diagnostics">What the error is added to.</param>
     private static string Checked(ISymbol member, List<Diagnostic> diagnostics)
     {
         string summary = Summary(member);
@@ -719,15 +937,28 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>What a member's comment says: its summary, of each thing it is given by its name, and of what it gives back.</summary>
+    /// <param name="summary">Its summary as plain text; empty for none.</param>
+    /// <param name="parameters">What it says of each parameter, by the parameter's name in the source.</param>
+    /// <param name="returns">What it says is given back; empty for nothing.</param>
     private sealed class Comment(string summary, Dictionary<string, string> parameters, string returns)
     {
+        /// <summary>The comment of what has none: every part of it is empty.</summary>
         public static Comment None { get; } = new("", [], "");
+
+        /// <summary>What the member is or does, on one line; empty where its comment does not say.</summary>
         public string Summary { get; } = summary;
+
+        /// <summary>What it gives back, on one line; empty where its comment does not say.</summary>
         public string Returns { get; } = returns;
+
+        /// <summary>What is said of one of the things it is given; empty for nothing.</summary>
+        /// <param name="parameter">The parameter's name as the source has it.</param>
         public string Of(string parameter) => parameters.TryGetValue(parameter, out string? says) ? says : "";
     }
 
     /// <summary>The comment of <paramref name="method"/>, which leaves out none of what it is given and gives back.</summary>
+    /// <param name="method">A method marked for mods.</param>
+    /// <param name="diagnostics">What an error is added to for each parameter, and for a result, its comment says nothing of.</param>
     private static Comment Told(IMethodSymbol method, List<Diagnostic> diagnostics)
     {
         Comment comment = CommentOf(method);
@@ -739,9 +970,12 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         return comment;
     }
 
+    /// <summary>What a class or a member is, as the summary of its comment says; empty where it has none.</summary>
+    /// <param name="symbol">A class, a record's property or any marked member.</param>
     private static string Summary(ISymbol symbol) => CommentOf(symbol).Summary;
 
     /// <summary>The comment of <paramref name="symbol"/>, read from its source, each part as plain text on one line.</summary>
+    /// <param name="symbol">Something of this project, whose source is at hand; one with no comment gives <see cref="Comment.None"/>.</param>
     private static Comment CommentOf(ISymbol symbol)
     {
         if (SourceOf(symbol) is not { } read)
@@ -753,6 +987,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>The comment of <paramref name="symbol"/> as its source has it; null where no part of it has one with a summary.</summary>
+    /// <param name="symbol">Something of this project; of a class in several parts, the first part with a summary is read.</param>
+    /// <returns>An element that holds the comment's own, its summary among them.</returns>
     internal static XElement? SourceOf(ISymbol symbol)
     {
         foreach (SyntaxReference reference in symbol.DeclaringSyntaxReferences)
@@ -770,6 +1006,8 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>The text of a part of a comment, on one line: code in backticks, and what it names in the source by its last name, as words or as mods call it.</summary>
+    /// <param name="part">One element of a comment, as its summary, with whatever it holds; null for a part the comment has not.</param>
+    /// <returns>The text; empty for no part.</returns>
     internal static string Plain(XElement? part)
     {
         if (part is null)
@@ -800,11 +1038,15 @@ public sealed class ModApiGenerator : IIncrementalGenerator
         }
     }
 
+    /// <summary>A class's own properties and methods in the order its source has them, its parts by their files' paths; a partial method once.</summary>
+    /// <param name="type">The class, whose bases' members are not among them.</param>
     private static IEnumerable<ISymbol> InOrder(INamedTypeSymbol type) => type.GetMembers()
         .Where(member => member is IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary, PartialDefinitionPart: null })
         .OrderBy(member => member.Locations.FirstOrDefault()?.SourceTree?.FilePath ?? "", StringComparer.Ordinal)
         .ThenBy(member => member.Locations.FirstOrDefault()?.SourceSpan.Start ?? 0);
 
+    /// <summary>A parameter's default as generated code writes it, for code that leaves the parameter out.</summary>
+    /// <param name="parameter">A parameter declared with a default.</param>
     private static string Default(IParameterSymbol parameter) => parameter.ExplicitDefaultValue switch
     {
         // Of its own type: a bare default takes the type of the value it stands beside, so an int? left out was 0, not
@@ -817,6 +1059,9 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     };
 
     /// <summary>How a value of <paramref name="type"/> crosses, or null where it does not.</summary>
+    /// <param name="type">The type of a property, a parameter or a result, or of what a list or a record of them holds.</param>
+    /// <param name="kinds">Every kind code knows, one of which a class must be of to cross.</param>
+    /// <param name="things">The generated expression of what the code knows of things, through which a thing's handle is found.</param>
     private static Crossing? Cross(ITypeSymbol type, List<Kind> kinds, string things = "mod")
     {
         if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapped)
@@ -825,7 +1070,7 @@ public sealed class ModApiGenerator : IIncrementalGenerator
                 return null;
             return new Crossing(inner.Parts,
                 inner.To is null ? null : value => [.. inner.To($"{value}.Value").Select(each => $"{value}.HasValue ? {each} : global::Rebirth.Scripting.ModValue.Nil")],
-                inner.From, nullable: true);
+                inner.From, nullable: true, handle: inner.Handle);
         }
 
         const string of = "global::Rebirth.Scripting.ModValue.Of";
@@ -853,14 +1098,16 @@ public sealed class ModApiGenerator : IIncrementalGenerator
             return One(string.Join(" | ", words), $"one of {string.Join(", ", words)}", value => $"global::Engine.Mods.ModValues.Word({value})", from => $"global::Engine.Mods.ModValues.Choice<{Name(type)}>({from})");
         }
 
-        // A record crosses as a table of its fields (#5242).
+        // A record crosses as a table of its fields (#5242); one that holds a thing code knows by its handle is only given to
+        // code, through what that code knows of things.
         if (Mark(type, RecordAttribute) is not null && type is INamedTypeSymbol record)
         {
             string method = RecordMethod(record);
             bool none = type.NullableAnnotation == NullableAnnotation.Annotated;
+            bool onlyTold = Fields(record, kinds).Any(field => field.Cross.Handle);
             return new Crossing([("", RecordName(record), $"table, a {RecordName(record)}")],
-                value => [none ? $"{value} is null ? global::Rebirth.Scripting.ModValue.Nil : global::Engine.Mods.ModRecords.To{method}({value})" : $"global::Engine.Mods.ModRecords.To{method}({value})"],
-                from => $"global::Engine.Mods.ModRecords.From{method}({from[0]})", none);
+                value => [none ? $"{value} is null ? global::Rebirth.Scripting.ModValue.Nil : global::Engine.Mods.ModRecords.To{method}({value}, {things})" : $"global::Engine.Mods.ModRecords.To{method}({value}, {things})"],
+                onlyTold ? null : from => $"global::Engine.Mods.ModRecords.From{method}({from[0]})", none, handle: onlyTold);
         }
 
         // A list crosses as a table of its values by 1 to their count; one keyed by text as a table of them by text.
@@ -870,7 +1117,16 @@ public sealed class ModApiGenerator : IIncrementalGenerator
             string Listed(string value) => $"global::Engine.Mods.ModValues.Listed({value}, item => {item.To("item")[0]})";
             return new Crossing([("", $"{{{item.Parts[0].Luau}}}", $"table, a list of {item.Parts[0].Neutral}")],
                 value => [none ? $"{value} is null ? global::Rebirth.Scripting.ModValue.Nil : {Listed(value)}" : Listed(value)],
-                from => $"global::Engine.Mods.ModValues.ListOf({from[0]}, entry => {item.From(["entry"])})", none);
+                from => $"global::Engine.Mods.ModValues.ListOf({from[0]}, entry => {item.From(["entry"])})", none, handle: item.Handle);
+        }
+
+        // A list of what is only given to code is only given to code.
+        if (ItemsOf(type) is { } toldItems && Cross(toldItems, kinds, things) is { Parts.Count: 1, To: not null, From: null, Handle: true } toldItem)
+        {
+            bool none = type.NullableAnnotation == NullableAnnotation.Annotated;
+            string Listed(string value) => $"global::Engine.Mods.ModValues.Listed({value}, item => {toldItem.To("item")[0]})";
+            return new Crossing([("", $"{{{toldItem.Parts[0].Luau}}}", $"table, a list of {toldItem.Parts[0].Neutral}")],
+                value => [none ? $"{value} is null ? global::Rebirth.Scripting.ModValue.Nil : {Listed(value)}" : Listed(value)], null, none, handle: true);
         }
 
         if (TextKeyedOf(type) is { } keyed && Cross(keyed, kinds, things) is { Parts.Count: 1, To: not null, From: not null } value)
@@ -914,7 +1170,7 @@ public sealed class ModApiGenerator : IIncrementalGenerator
                 return null;
             string named = kind is null ? "any" : Pascal(kind.Name);
             return new Crossing([("", named, kind?.Name ?? "a thing of any kind")], value => [$"{things}.HandleOf({value})"],
-                kind is null ? null : from => $"mod.The<{Name(kind.Type)}>({from[0]})", absent);
+                kind is null ? null : from => $"mod.The<{Name(kind.Type)}>({from[0]})", absent, handle: true);
         }
 
         return null;
@@ -923,15 +1179,20 @@ public sealed class ModApiGenerator : IIncrementalGenerator
             new([("", luau, neutral)], to is null ? null : value => [to(value)], from is null ? null : places => from(places[0]));
     }
 
+    /// <summary>A type as generated code writes it (<see cref="TypeFormat"/>).</summary>
+    /// <param name="type">Any type, that of a method that gives nothing among them.</param>
     private static string Name(ITypeSymbol type) => type.SpecialType == SpecialType.System_Void ? "void" : type.ToDisplayString(TypeFormat);
 
     /// <summary>What code calls a record (<c>[ModRecord]</c>), as its types write it.</summary>
+    /// <param name="record">A record so marked, whose mark gives the name.</param>
     private static string RecordName(INamedTypeSymbol record) => Pascal((string)Mark(record, RecordAttribute)!.ConstructorArguments[0].Value!);
 
     /// <summary>The name of what reads and writes a record (<c>ModRecords.To…</c>, <c>From…</c>): its full name without dots.</summary>
+    /// <param name="record">A record marked to cross, or one that may be null, whose methods are the same.</param>
     private static string RecordMethod(INamedTypeSymbol record) => record.ToDisplayString().Replace(".", "").Replace("?", "");
 
     /// <summary>What a list's values are, for a list, an array or a read-only list of them; null for anything else.</summary>
+    /// <param name="type">Any type; text is no list of its letters.</param>
     private static ITypeSymbol? ItemsOf(ITypeSymbol type)
     {
         if (type is IArrayTypeSymbol array)
@@ -943,23 +1204,30 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>What a table keyed by text holds, for a dictionary or a read-only one keyed by text; null for anything else.</summary>
+    /// <param name="type">Any type; a dictionary with keys of another kind does not cross.</param>
     private static ITypeSymbol? TextKeyedOf(ITypeSymbol type) =>
         type is INamedTypeSymbol { IsGenericType: true } named && named.TypeArguments.Length == 2 && named.TypeArguments[0].SpecialType == SpecialType.System_String
         && named.OriginalDefinition.ToDisplayString() is "System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>" or "System.Collections.Generic.Dictionary<TKey, TValue>"
             ? named.TypeArguments[1] : null;
 
     /// <summary>A record's fields: each public property of it that crosses as one value, in the order it declares them.</summary>
+    /// <param name="record">A record marked to cross; a property of it that does not cross is left out here, and is an error elsewhere.</param>
+    /// <param name="kinds">Every kind code knows, which say how a thing it holds crosses.</param>
     private static IEnumerable<(IPropertySymbol Property, Crossing Cross)> Fields(INamedTypeSymbol record, List<Kind> kinds) =>
         record.GetMembers().OfType<IPropertySymbol>()
             .Where(property => property.DeclaredAccessibility == Accessibility.Public && !property.IsStatic && !property.IsIndexer && property.Name != "EqualityContract")
             .Select(property => (property, Cross(property.Type, kinds)))
-            .Where(field => field.Item2 is { Parts.Count: 1, To: not null, From: not null })
+            .Where(field => field.Item2 is { Parts.Count: 1, To: not null } cross && (cross.From is not null || cross.Handle))
             .Select(field => (field.property, field.Item2!));
 
     /// <summary>
     /// What reads and writes every record (<c>[ModRecord]</c>): each to a table of its fields, and from one, by its
     /// constructor where it has one that takes every field, and otherwise by setting each.
     /// </summary>
+    /// <param name="records">The records marked to cross.</param>
+    /// <param name="kinds">Every kind code knows, which say how a thing one holds crosses.</param>
+    /// <param name="diagnostics">What each public property that does not cross is added to.</param>
+    /// <returns>The generated file's text.</returns>
     private static string Records(List<INamedTypeSymbol> records, List<Kind> kinds, List<Diagnostic> diagnostics)
     {
         var code = new StringBuilder();
@@ -977,7 +1245,7 @@ public sealed class ModApiGenerator : IIncrementalGenerator
             foreach (IPropertySymbol refused in record.GetMembers().OfType<IPropertySymbol>().Where(property => property.DeclaredAccessibility == Accessibility.Public && !property.IsStatic
                 && property.Name != "EqualityContract" && !fields.Any(field => SymbolEqualityComparer.Default.Equals(field.Property, property))))
                 diagnostics.Add(Refused(refused, refused.Type));
-            code.AppendLine($"    public static global::Rebirth.Scripting.ModValue To{method}({type} value)");
+            code.AppendLine($"    public static global::Rebirth.Scripting.ModValue To{method}({type} value, global::Engine.Mods.ModThings mod)");
             code.AppendLine("    {");
             code.AppendLine("        var fields = new global::System.Collections.Generic.List<global::System.Collections.Generic.KeyValuePair<global::Rebirth.Scripting.ModValue, global::Rebirth.Scripting.ModValue>>();");
             foreach ((IPropertySymbol property, Crossing cross) in fields)
@@ -989,6 +1257,10 @@ public sealed class ModApiGenerator : IIncrementalGenerator
             code.AppendLine("        return global::Rebirth.Scripting.ModValue.Of(fields);");
             code.AppendLine("    }");
             code.AppendLine();
+
+            // One that holds a thing code knows by its handle is only given to code.
+            if (fields.Any(field => field.Cross.Handle))
+                continue;
             code.AppendLine($"    public static {type} From{method}(global::Rebirth.Scripting.ModValue table)");
             code.AppendLine("    {");
             code.AppendLine($"        var fields = global::Engine.Mods.ModValues.FieldsOf(table, \"{name}\");");
@@ -1024,6 +1296,7 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>The beginning of another part of <paramref name="type"/>, down to its opening brace.</summary>
+    /// <param name="type">The class added to, which is partial and in no other type.</param>
     private static StringBuilder Begin(INamedTypeSymbol type)
     {
         var code = new StringBuilder();
@@ -1039,6 +1312,7 @@ public sealed class ModApiGenerator : IIncrementalGenerator
     }
 
     /// <summary>A name in lower-case words joined by underscores.</summary>
+    /// <param name="name">A name as the source declares it, as "FiresShot"; a run of capitals is one word, its last beginning the next.</param>
     internal static string Snake(string name)
     {
         var snake = new StringBuilder();

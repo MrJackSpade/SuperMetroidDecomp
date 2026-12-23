@@ -17,12 +17,14 @@ public static partial class RoomFxBlockAnimationLoops
     public const int TourianStatueStripByteCount = RoomFxBlockAnimationAtlasFormat.StatueTileCount * TourianStatueTileStripDefinitions.CharacterByteCount;
 
     /// <summary><paramref name="animation"/>, an animation the atlas holds a loop of.</summary>
+    /// <param name="animation">The animation, returned unchanged.</param>
     /// <exception cref="InvalidOperationException"><paramref name="animation"/> has no loop.</exception>
     internal static BlockAnimation Require(BlockAnimation animation) => BlockAnimationLoops.HasLoop(animation)
         ? animation
         : throw new InvalidOperationException($"{animation} has no block animation loop.");
 
     /// <summary>One loop's frames and the distinct pictures they show, as the extractor's atlas stores them (#1527).</summary>
+    /// <param name="loop">The animation; what it reads throws for one without a loop.</param>
     extension(BlockAnimation loop)
     {
         /// <summary>The frames the loop shows, in order, each with the passes it is shown for (<see cref="BlockAnimationLoops.Frames"/>).</summary>
@@ -60,6 +62,7 @@ public static partial class RoomFxBlockAnimationLoops
         /// The picture the loop's frame <paramref name="frameIndex"/> shows: past the last picture, the loop plays its
         /// pictures back.
         /// </summary>
+        /// <param name="frameIndex">The frame's place in the loop, from 0.</param>
         /// <exception cref="InvalidDataException"><paramref name="frameIndex"/> is not one of this object's frames.</exception>
         internal AnimatedTileImage Image(int frameIndex)
         {
@@ -75,6 +78,7 @@ public static partial class RoomFxBlockAnimationLoops
         /// The picture a Wrecked Ship treadmill loop's frame <paramref name="frameIndex"/> shows (#1527): both directions
         /// show the rightward treadmill's pictures, the leftward loop in reverse order.
         /// </summary>
+        /// <param name="frameIndex">The frame's place in the loop, from 0.</param>
         /// <exception cref="InvalidDataException">The loop is not a treadmill's.</exception>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="frameIndex"/> is not one of the loop's frames.</exception>
         internal AnimatedTileImage TreadmillImage(int frameIndex)

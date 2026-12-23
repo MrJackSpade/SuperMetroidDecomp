@@ -28,6 +28,7 @@ public sealed partial class EnemyTileSourceArtwork
     internal readonly Dictionary<UnplacedEnemyArtwork, EnemyPaletteSheet> unplacedPalettes;
 
     /// <summary>Copies extracted artwork, rejecting a sheet without its palette.</summary>
+    /// <param name="parts">The artwork's parts; the four sheet and palette dictionaries are copied, the rest kept.</param>
     internal EnemyTileSourceArtwork(EnemyTileArtworkParts parts)
     {
         RejectUnpaired(parts);
@@ -48,10 +49,14 @@ public sealed partial class EnemyTileSourceArtwork
     }
 
     /// <summary>Finds the extracted palette of <paramref name="enemy"/>.</summary>
+    /// <param name="enemy">The enemy whose header names the palette; one a graphics set never loads has none.</param>
+    /// <param name="palette">Its palette, or null where it has none.</param>
+    /// <returns>Whether it has one.</returns>
     internal bool TryGetPalette(EnemyDefinitionId enemy, [NotNullWhen(true)] out EnemyPaletteSheet? palette) =>
         palettes.TryGetValue(enemy, out palette);
 
     /// <summary>The extracted palette of <paramref name="enemy"/>.</summary>
+    /// <param name="enemy">An enemy known to have a palette.</param>
     /// <exception cref="InvalidDataException">The enemy has no extracted palette.</exception>
     public EnemyPaletteSheet PaletteOf(EnemyDefinitionId enemy) => TryGetPalette(enemy, out EnemyPaletteSheet? palette) ? palette
         : throw new InvalidDataException($"Enemy {enemy} has no installed palette.");
@@ -72,6 +77,9 @@ public sealed partial class EnemyTileSourceArtwork
     public EnemyAuxiliaryColorCatalog AuxiliaryColors { get; }
 
     /// <summary>Finds the extracted tile sheet of <paramref name="enemy"/>.</summary>
+    /// <param name="enemy">The enemy whose own characters are wanted, not those it borrows from another.</param>
+    /// <param name="sheet">Its characters, or null where it has none.</param>
+    /// <returns>Whether it has any.</returns>
     internal bool TryGetSheet(EnemyDefinitionId enemy, [NotNullWhen(true)] out RoomCharacterAtlas? sheet) =>
         sheets.TryGetValue(enemy, out sheet);
 
@@ -93,24 +101,30 @@ public sealed partial class EnemyTileSourceArtwork
     public EnemyProjectileSpritemapCatalog ProjectileSpritemaps { get; }
 
     /// <summary>The extracted tiles of <paramref name="enemy"/>, as its room's graphics set shows them (#1406).</summary>
+    /// <param name="enemy">An enemy known to have a tile sheet.</param>
+    /// <returns>Its four-bit planar characters, 32 bytes each.</returns>
     /// <exception cref="InvalidDataException">The extracted artwork holds no tile set for the enemy.</exception>
     public ReadOnlyMemory<byte> TilesOf(EnemyDefinitionId enemy) =>
         TryGetSheet(enemy, out RoomCharacterAtlas? atlas) ? atlas.Characters
             : throw new InvalidDataException($"Decoded enemy artwork holds no {enemy} tile set.");
 
     /// <summary>The extracted tiles of <paramref name="artwork"/>, which graphics sets load for no enemy (#1686).</summary>
+    /// <param name="artwork">Which of the characters loaded for no enemy.</param>
+    /// <returns>Its four-bit planar characters, 32 bytes each.</returns>
     /// <exception cref="InvalidDataException">The extracted artwork holds no tile set for it.</exception>
     internal ReadOnlyMemory<byte> UnplacedTilesOf(UnplacedEnemyArtwork artwork) =>
         unplacedSheets.TryGetValue(artwork, out RoomCharacterAtlas? atlas) ? atlas.Characters
             : throw new InvalidDataException($"Decoded enemy artwork holds no {artwork} tile set.");
 
     /// <summary>The extracted colours of <paramref name="artwork"/>, which graphics sets load for no enemy (#1686).</summary>
+    /// <param name="artwork">Which artwork loaded for no enemy; its colours fill a sprite row as an enemy's do.</param>
     /// <exception cref="InvalidDataException">The extracted artwork holds no palette for it.</exception>
     internal EnemyPaletteSheet UnplacedPaletteOf(UnplacedEnemyArtwork artwork) =>
         unplacedPalettes.TryGetValue(artwork, out EnemyPaletteSheet? palette) ? palette
             : throw new InvalidDataException($"Decoded enemy artwork holds no {artwork} palette.");
 
     /// <summary>Publishes complete ordinary enemy sheets and palettes.</summary>
+    /// <param name="parts">The artwork's parts, a sheet and a palette for every retail enemy among them.</param>
     /// <exception cref="InvalidDataException">A retail definition lacks its complete tile sheet or palette.</exception>
     public static EnemyTileSourceArtwork FromParts(EnemyTileArtworkParts parts)
     {
@@ -128,6 +142,7 @@ public sealed partial class EnemyTileSourceArtwork
     }
 
     /// <summary>Rejects a sheet without its palette.</summary>
+    /// <param name="parts">The artwork's parts, of which the enemies' sheets and palettes are checked.</param>
     /// <exception cref="InvalidDataException">A sheet has no colour sheet, or the counts differ.</exception>
     private static void RejectUnpaired(EnemyTileArtworkParts parts)
     {
@@ -139,6 +154,8 @@ public sealed partial class EnemyTileSourceArtwork
     }
 
     /// <summary>Requires a complete, correctly sized tile sheet and palette for every retail definition.</summary>
+    /// <param name="sheets">Each enemy's characters.</param>
+    /// <param name="palettes">Each enemy's palette.</param>
     private static void ValidateSheets(Dictionary<EnemyDefinitionId, RoomCharacterAtlas> sheets,
         Dictionary<EnemyDefinitionId, EnemyPaletteSheet> palettes)
     {

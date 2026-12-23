@@ -4,6 +4,7 @@ namespace SuperMetroid.Core.Rooms.Doors;
 internal static partial class DoorCapAxes
 {
     /// <summary>The axis a cap facing <paramref name="orientation"/> stands along.</summary>
+    /// <param name="orientation">The way the cap faces, which is across the axis answered.</param>
     internal static Axis Of(ColoredDoorOrientation orientation) => orientation switch
     {
         ColoredDoorOrientation.Left or ColoredDoorOrientation.Right => Axis.Vertical,

@@ -14,24 +14,225 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/brinstar/hellway_in_red_brinstar_kraid.json"
+   "layout_file": "rooms/brinstar/hellway_in_red_brinstar_kraid.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToCaterpillar": {
-   "kind": "door",
-   "at": [752, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/caterpillar.room",
-   "leads_to_exit": "ToHellway",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToCaterpillar"
   },
-  "ToRedTower": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_tower.room",
-   "leads_to_exit": "ToHellway",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToRedTower"
+  },
+  "HangingPlantWaiting": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [80, 80],
+   "hidden_while_changed": ["plant_7_3_ceiling_teeth_bared", "plant_7_3_ceiling_teeth_peeking", "plant_7_3_ceiling_fangs_out"]
+  },
+  "HangingPlantTeethBared": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [80, 80],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_7_3_ceiling_teeth_bared"
+  },
+  "HangingPlantTeethPeeking": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [80, 80],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_7_3_ceiling_teeth_peeking"
+  },
+  "HangingPlantFangsOut": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [80, 80],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_7_3_ceiling_fangs_out"
+  },
+  "HangingPlantWaiting2": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [144, 80],
+   "hidden_while_changed": ["plant_11_3_ceiling_teeth_bared", "plant_11_3_ceiling_teeth_peeking", "plant_11_3_ceiling_fangs_out"]
+  },
+  "HangingPlantTeethBared2": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [144, 80],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_11_3_ceiling_teeth_bared"
+  },
+  "HangingPlantTeethPeeking2": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [144, 80],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_11_3_ceiling_teeth_peeking"
+  },
+  "HangingPlantFangsOut2": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [144, 80],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_11_3_ceiling_fangs_out"
+  },
+  "HangingPlantWaiting3": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [336, 80],
+   "hidden_while_changed": ["plant_23_3_ceiling_teeth_bared", "plant_23_3_ceiling_teeth_peeking", "plant_23_3_ceiling_fangs_out"]
+  },
+  "HangingPlantTeethBared3": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [336, 80],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_23_3_ceiling_teeth_bared"
+  },
+  "HangingPlantTeethPeeking3": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [336, 80],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_23_3_ceiling_teeth_peeking"
+  },
+  "HangingPlantFangsOut3": {
+   "definition": "objects/samus_eater_plant_upside_down.json",
+   "at": [336, 80],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_23_3_ceiling_fangs_out"
+  },
+  "PlantWaiting": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [96, 192],
+   "hidden_while_changed": ["plant_8_13_floor_teeth_bared", "plant_8_13_floor_teeth_peeking", "plant_8_13_floor_fangs_out"]
+  },
+  "PlantTeethBared": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [96, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_8_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [96, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_8_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [96, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_8_13_floor_fangs_out"
+  },
+  "PlantWaiting2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [160, 192],
+   "hidden_while_changed": ["plant_12_13_floor_teeth_bared", "plant_12_13_floor_teeth_peeking", "plant_12_13_floor_fangs_out"]
+  },
+  "PlantTeethBared2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [160, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_12_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [160, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_12_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut2": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [160, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_12_13_floor_fangs_out"
+  },
+  "PlantWaiting3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [224, 192],
+   "hidden_while_changed": ["plant_16_13_floor_teeth_bared", "plant_16_13_floor_teeth_peeking", "plant_16_13_floor_fangs_out"]
+  },
+  "PlantTeethBared3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [224, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_16_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [224, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_16_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut3": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [224, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_16_13_floor_fangs_out"
+  },
+  "PlantWaiting4": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [384, 192],
+   "hidden_while_changed": ["plant_26_13_floor_teeth_bared", "plant_26_13_floor_teeth_peeking", "plant_26_13_floor_fangs_out"]
+  },
+  "PlantTeethBared4": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [384, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_26_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking4": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [384, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_26_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut4": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [384, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_26_13_floor_fangs_out"
+  },
+  "PlantWaiting5": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [448, 192],
+   "hidden_while_changed": ["plant_30_13_floor_teeth_bared", "plant_30_13_floor_teeth_peeking", "plant_30_13_floor_fangs_out"]
+  },
+  "PlantTeethBared5": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [448, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_30_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking5": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [448, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_30_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut5": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [448, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_30_13_floor_fangs_out"
+  },
+  "PlantWaiting6": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [512, 192],
+   "hidden_while_changed": ["plant_34_13_floor_teeth_bared", "plant_34_13_floor_teeth_peeking", "plant_34_13_floor_fangs_out"]
+  },
+  "PlantTeethBared6": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [512, 192],
+   "look": "teeth_bared",
+   "shown_while_changed": "plant_34_13_floor_teeth_bared"
+  },
+  "PlantTeethPeeking6": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [512, 192],
+   "look": "teeth_peeking",
+   "shown_while_changed": "plant_34_13_floor_teeth_peeking"
+  },
+  "PlantFangsOut6": {
+   "definition": "objects/samus_eater_plant.json",
+   "at": [512, 192],
+   "look": "fangs_out",
+   "shown_while_changed": "plant_34_13_floor_fangs_out"
   },
   "Zeela": {
    "definition": "enemies/zeela.json",
@@ -75,15 +276,30 @@
    "at": [128, 216],
    "always_active": true
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToRedTower"
+  "DoorToRedTower": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToRedTower",
+   "leads_to_room": "rooms/brinstar/red_tower.room",
+   "leads_to_exit": "ToHellway",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToCaterpillar"
+  "DoorToCaterpillar": {
+   "kind": "standard_door",
+   "at": [752, 96],
+   "facing": "left",
+   "way_out": "ToCaterpillar",
+   "leads_to_room": "rooms/brinstar/caterpillar.room",
+   "leads_to_exit": "ToHellway",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "BrinstarRedBackgroundGlow": {
    "kind": "colour_effect",

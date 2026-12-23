@@ -27,26 +27,58 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/maridia/draygon_in_draygon.json"
+   "layout_file": "rooms/maridia/draygon_in_draygon.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToSpaceJump": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "shows_tiles_through": false,
-   "leads_to_room": "rooms/maridia/space_jump.room",
-   "leads_to_exit": "ToDraygon",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToThePrecious"
   },
-  "ToThePrecious": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "shows_tiles_through": false,
-   "leads_to_room": "rooms/maridia/the_precious.room",
-   "leads_to_exit": "ToDraygon",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToSpaceJump"
+  },
+  "Crate": {
+   "definition": "objects/crate.json",
+   "at": [256, 64]
+  },
+  "Crate2": {
+   "definition": "objects/crate.json",
+   "at": [400, 64]
+  },
+  "Crate3": {
+   "definition": "objects/crate.json",
+   "at": [384, 96]
+  },
+  "Crate4": {
+   "definition": "objects/crate.json",
+   "at": [336, 80]
+  },
+  "Crate5": {
+   "definition": "objects/crate.json",
+   "at": [320, 96]
+  },
+  "Crate6": {
+   "definition": "objects/crate.json",
+   "at": [304, 128]
+  },
+  "Crate7": {
+   "definition": "objects/crate.json",
+   "at": [320, 144]
+  },
+  "Crate8": {
+   "definition": "objects/crate.json",
+   "at": [256, 128]
+  },
+  "Crate9": {
+   "definition": "objects/crate.json",
+   "at": [240, 144]
+  },
+  "Crate10": {
+   "definition": "objects/crate.json",
+   "at": [256, 160]
   },
   "Draygon": {
    "definition": "bosses/draygon.json",
@@ -70,7 +102,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "draygon"
   },
   "Encounter": {
    "kind": "boss_encounter",
@@ -85,67 +118,84 @@
    },
    "remembered_as": "draygon_defeated"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [480, 96],
-   "held_shut_by": {
-    "fact_recorded": "draygon_defeated"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToThePrecious": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToThePrecious",
+   "leads_to_room": "rooms/maridia/the_precious.room",
+   "leads_to_exit": "ToDraygon",
+   "shows_tiles_through": false,
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "draygon_defeated"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "fact_recorded": "draygon_defeated"
-       },
-       {
-        "enemy_hurt": "Draygon"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "fact_recorded": "draygon_defeated"
+         },
+         {
+          "enemy_hurt": "Draygon"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToThePrecious",
-   "remembered_as": "draygon_grey_door_facing_left"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "draygon_grey_door_facing_left"
+    }
+   }
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 352],
-   "held_shut_by": {
-    "fact_recorded": "draygon_defeated"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToSpaceJump": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToSpaceJump",
+   "leads_to_room": "rooms/maridia/space_jump.room",
+   "leads_to_exit": "ToDraygon",
+   "shows_tiles_through": false,
+   "parts": {
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "draygon_defeated"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "fact_recorded": "draygon_defeated"
-       },
-       {
-        "enemy_hurt": "Draygon"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "fact_recorded": "draygon_defeated"
+         },
+         {
+          "enemy_hurt": "Draygon"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToSpaceJump",
-   "remembered_as": "draygon_grey_door_facing_right"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "draygon_grey_door_facing_right"
+    }
+   }
   },
   "UpperLeftCannon": {
    "definition": "bosses/draygon_cannon.json",
@@ -154,7 +204,8 @@
    "starts_broken": true,
    "broken_patch": "draygon_cannon_upper_left_broken",
    "starts_facing": "right",
-   "always_active": true
+   "always_active": true,
+   "group": "draygon"
   },
   "LowerLeftCannon": {
    "definition": "bosses/draygon_cannon.json",
@@ -162,32 +213,33 @@
    "which": "LowerLeft",
    "broken_patch": "draygon_cannon_lower_left_broken",
    "starts_facing": "right",
-   "always_active": true
+   "always_active": true,
+   "group": "draygon"
   },
   "UpperRightCannon": {
    "definition": "bosses/draygon_cannon.json",
    "at": [464, 240],
    "which": "UpperRight",
    "broken_patch": "draygon_cannon_upper_right_broken",
-   "always_active": true
+   "always_active": true,
+   "group": "draygon"
   },
   "LowerRightCannon": {
    "definition": "bosses/draygon_cannon.json",
    "at": [464, 336],
    "which": "LowerRight",
    "broken_patch": "draygon_cannon_lower_right_broken",
-   "always_active": true
+   "always_active": true,
+   "group": "draygon"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_indigo.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
   }
  }
 }

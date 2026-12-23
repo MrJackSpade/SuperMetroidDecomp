@@ -22,8 +22,9 @@ namespace Engine.World;
 /// <param name="ShownAtStart">How many updates its first step counts as shown as the room is set up.</param>
 public sealed record BackdropWaveSteps(IReadOnlyList<int> Offsets, int Updates, bool Down, bool BelowSurface, bool MovesDown, int ShownAtStart)
 {
-    /// <summary>Reads a wave from its data file.</summary>
     /// <summary>The wave the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The library the file is read from.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static BackdropWaveSteps Read(ContentLibrary content, string path)
     {
@@ -33,6 +34,7 @@ public sealed record BackdropWaveSteps(IReadOnlyList<int> Offsets, int Updates, 
     }
 
     /// <summary>The wave <paramref name="data"/> writes.</summary>
+    /// <param name="data">The wave as its data file writes it.</param>
     /// <exception cref="InvalidDataException">Its table is empty or too long, or a step lasts no update.</exception>
     public static BackdropWaveSteps From(BackdropWaveStepsData data)
     {

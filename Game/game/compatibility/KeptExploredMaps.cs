@@ -33,21 +33,21 @@ public sealed class KeptExploredMaps : ISessionService
     private readonly Dictionary<string, HashSet<(int Column, int Row)>> _copies =
         Data.Areas.All.ToDictionary(area => area, _ => new HashSet<(int Column, int Row)>(), StringComparer.Ordinal);
 
-    /// <summary>The session's kept explored maps.</summary>
-    public static KeptExploredMaps Of(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        return session.Service<KeptExploredMaps>();
-    }
-
     /// <summary>Whether the copy kept for <paramref name="area"/> has the cell at <paramref name="column"/>, <paramref name="row"/> explored.</summary>
+    /// <param name="area">The area's name.</param>
+    /// <param name="column">The cell's column on the area's map.</param>
+    /// <param name="row">The cell's row on it.</param>
     /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for the area.</exception>
     public bool IsExploredInCopy(string area, int column, int row) => CopyOf(area).Contains((column, row));
 
     /// <summary>Marks a cell explored on the live map, as whatever explores a cell of the map does.</summary>
+    /// <param name="column">The cell's column on the map of the area being played.</param>
+    /// <param name="row">The cell's row on it.</param>
     public void MarkLive(int column, int row) => _live.Add((column, row));
 
     /// <summary>A door that exchanges maps: the live map is stored as <paramref name="left"/>'s copy, then loaded from <paramref name="entered"/>'s.</summary>
+    /// <param name="left">The name of the area the door leaves.</param>
+    /// <param name="entered">The name of the area it leads to.</param>
     /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for one of the areas.</exception>
     public void PassDoor(string left, string entered)
     {
@@ -56,6 +56,7 @@ public sealed class KeptExploredMaps : ISessionService
     }
 
     /// <summary>The game is saved in <paramref name="area"/>: the live map is stored as its copy.</summary>
+    /// <param name="area">The area's name.</param>
     /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for the area.</exception>
     public void Store(string area)
     {
@@ -65,6 +66,7 @@ public sealed class KeptExploredMaps : ISessionService
     }
 
     /// <summary>The live map becomes what <paramref name="area"/>'s copy holds.</summary>
+    /// <param name="area">The area's name.</param>
     /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for the area.</exception>
     public void LoadLive(string area)
     {
@@ -78,6 +80,8 @@ public sealed class KeptExploredMaps : ISessionService
     /// cartridge's file would give back of what was explored there, and Ceres's is cleared. The live map is not
     /// changed.
     /// </summary>
+    /// <param name="session">The session, whose areas' maps say which runs the cartridge's file keeps.</param>
+    /// <param name="save">The file, chosen or loaded.</param>
     /// <remarks>
     /// The cartridge's save keeps an area's exploration in runs of eight cells of a row, from every eighth column, and
     /// only the runs in which the area's map has a cell that can be discovered: every cell of a run kept, explored or
@@ -136,6 +140,7 @@ public sealed class KeptExploredMaps : ISessionService
     /// Marks the live map where Samus is once the view has followed her, but not while she dies. On an update the
     /// game is saved, the live map is then stored as the area's copy.
     /// </summary>
+    /// <param name="session">The session being played, which says whether the game is saved on this update.</param>
     public void Step(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -145,17 +150,12 @@ public sealed class KeptExploredMaps : ISessionService
             Store(session.Player.Room.Place.Area);
     }
 
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
-
     /// <summary>
     /// Marks the live map where Samus is: the cell of the room's map her screen is, and with it the cell above where
     /// that is the low floor of a sloped hallway. Nothing is marked while the room's map is hidden or while she
     /// stands outside the room.
     /// </summary>
+    /// <param name="session">The session being played, Samus in a room of it.</param>
     public void MarkWhereSamusIs(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -180,6 +180,9 @@ public sealed class KeptExploredMaps : ISessionService
     /// Whether the run of eight cells that the cell at <paramref name="column"/>, <paramref name="row"/> lies in has a
     /// cell that can be discovered: one <paramref name="map"/> charts.
     /// </summary>
+    /// <param name="map">The area's map.</param>
+    /// <param name="column">The cell's column on it.</param>
+    /// <param name="row">The cell's row on it.</param>
     private static bool RunCanBeDiscovered(Area map, int column, int row)
     {
         int first = column / RunCells * RunCells;
@@ -193,8 +196,13 @@ public sealed class KeptExploredMaps : ISessionService
     }
 
     /// <summary>The map of <paramref name="area"/> as the world lies.</summary>
-    private static Area MapOf(GameSession session, string area) => Maps.AreaMaps.Of(session, AreaFolder, area);
+    /// <param name="session">The session being played.</param>
+    /// <param name="area">The area's name.</param>
+    private static Area MapOf(GameSession session, string area) => AreaMaps.Of(session, AreaFolder, area);
 
+    /// <summary>The copy kept for <paramref name="area"/>: the cells explored on it, as they are kept, not another list of them.</summary>
+    /// <param name="area">The area's name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The cartridge keeps no copy for the area.</exception>
     private HashSet<(int Column, int Row)> CopyOf(string area) =>
         _copies.TryGetValue(area, out HashSet<(int Column, int Row)>? copy)
             ? copy

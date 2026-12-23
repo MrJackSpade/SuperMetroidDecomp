@@ -19,6 +19,8 @@ namespace Game.Menus;
 public sealed record ModeWorld(IReadOnlyList<ModeRoom> Rooms, IReadOnlyList<ModeExit> Exits, IReadOnlyList<ModeItemPlace> ItemPlaces, IReadOnlyList<ModeItemType> ItemTypes)
 {
     /// <summary>The world of <paramref name="index"/>, its item types read from <paramref name="content"/>.</summary>
+    /// <param name="index">The authored world, whose rooms, exits and items are listed in the order of their names.</param>
+    /// <param name="content">The game's content, any mods laid over it.</param>
     /// <exception cref="ContentException">An item type cannot be read.</exception>
     public static ModeWorld Of(WorldIndex index, ContentLibrary content)
     {
@@ -66,6 +68,7 @@ public sealed record ModeRoom(string Scene, string Area, int MapX, int MapY, int
 public sealed record ModeCell(int X, int Y)
 {
     /// <summary>The cell <paramref name="cell"/> is.</summary>
+    /// <param name="cell">A column and a row, as the game holds a cell.</param>
     public static ModeCell Of(Vector2I cell) => new(cell.X, cell.Y);
 
     /// <summary>It as the game holds a cell.</summary>
@@ -112,7 +115,7 @@ public sealed record ModeItemType(string File, string GrantsEquipment, string Ex
 /// <param name="Heads">What stands at the exits where it is not what their rooms' scenes put there (<see cref="WorldLayout.Heads"/>); none for nowhere.</param>
 /// <param name="Clamps">Where Samus arriving through an exit is held across her screen (<see cref="WorldLayout.ArrivalClamps"/>); none for nowhere.</param>
 /// <param name="Objectives">What must be done before the way to Mother Brain opens, in order (<see cref="WorldLayout.Objectives"/>); none for nothing.</param>
-/// <param name="Escape">The escape from Zebes, where it is not the game's own (<see cref="WorldLayout.Escape"/>).</param>
+/// <param name="Escape">The escape from Zebes, where it is not the game's own (<see cref="LaidEscape"/>).</param>
 [ModRecord("layout")]
 public sealed record ModeLayout(
     IReadOnlyList<ModeLead> Leads, IReadOnlyList<ModeItemPlace> Items, IReadOnlyList<ModePlace> Places, IReadOnlyList<ModeJoined>? JoinedAt,
@@ -120,6 +123,7 @@ public sealed record ModeLayout(
     ModeEscape? Escape)
 {
     /// <summary>It as play reads it, checked to cover <paramref name="index"/>'s world (<see cref="WorldIndex.Laid"/>).</summary>
+    /// <param name="index">The authored world; the layout must cover every exit, item's place and room it has, and no others.</param>
     /// <exception cref="InvalidOperationException">It does not cover the world, or names twice what it says once of.</exception>
     public WorldLayout LaidIn(WorldIndex index)
     {
@@ -133,9 +137,18 @@ public sealed record ModeLayout(
             Once(Heads ?? [], head => new ExitRef(head.Room, head.Exit), head => new ExitHead(head.DataFile, head.RememberedAs, head.PlainOnce, head.SceneHolds), "heads"),
             Once(Clamps ?? [], clamp => new ExitRef(clamp.Room, clamp.Exit), clamp => new ArrivalClamp(clamp.Least, clamp.Most), "clamps"),
             [.. (Objectives ?? []).Select(objective => new LayoutObjective(objective.Done, objective.Words, objective.Kind, objective.Room, [.. objective.Cells.Select(cell => cell.ToCell())]))],
-            Escape is { } escape ? new LayoutEscape(escape.RecordsAsItBegins, escape.StationsSave, escape.BeamAlsoCarries, escape.Time) : null);
+            added: Escape?.Laid().AsAdded());
     }
 
+    /// <summary>One of the layout's lists by what each entry is of, which none may name twice.</summary>
+    /// <typeparam name="T">An entry as the code gave it.</typeparam>
+    /// <typeparam name="TKey">What an entry is of: an exit, a room, an area or an item's place.</typeparam>
+    /// <typeparam name="TValue">What play reads of it.</typeparam>
+    /// <param name="each">The list's entries.</param>
+    /// <param name="key">Says what an entry is of.</param>
+    /// <param name="value">Makes of an entry what play reads.</param>
+    /// <param name="what">The list's name in the layout, for the error where two entries are of the same thing.</param>
+    /// <param name="comparer">How keys are told apart; null for as they tell themselves apart.</param>
     private static Dictionary<TKey, TValue> Once<T, TKey, TValue>(IEnumerable<T> each, Func<T, TKey> key, Func<T, TValue> value, string what, IEqualityComparer<TKey>? comparer = null)
         where TKey : notnull
     {
@@ -206,10 +219,14 @@ public sealed record ModeClamp(string Room, string Exit, int Least, int Most);
 [ModRecord("objective")]
 public sealed record ModeObjective(string Done, string Words, string Kind, string Room, IReadOnlyList<ModeCell> Cells);
 
-/// <summary>The escape from Zebes in a layout (<see cref="ModeLayout.Escape"/>, <see cref="LayoutEscape"/>).</summary>
+/// <summary>The escape from Zebes in a layout (<see cref="ModeLayout.Escape"/>, <see cref="LaidEscape"/>).</summary>
 /// <param name="RecordsAsItBegins">The facts recorded as it begins.</param>
 /// <param name="StationsSave">Whether a save station saves through it.</param>
 /// <param name="BeamAlsoCarries">The hit kinds the hyper beam carries besides its own through it.</param>
 /// <param name="Time">How long it lasts, in hundredths of a second; nil for the game's own time.</param>
 [ModRecord("escape")]
-public sealed record ModeEscape(IReadOnlyList<string> RecordsAsItBegins, bool StationsSave, IReadOnlyList<string> BeamAlsoCarries, int? Time);
+public sealed record ModeEscape(IReadOnlyList<string> RecordsAsItBegins, bool StationsSave, IReadOnlyList<string> BeamAlsoCarries, int? Time)
+{
+    /// <summary>It as a layout holds it.</summary>
+    public LaidEscape Laid() => new() { RecordsAsItBegins = [.. RecordsAsItBegins], StationsSave = StationsSave, BeamAlsoCarries = [.. BeamAlsoCarries], Time = Time };
+}

@@ -20,6 +20,7 @@ public partial class LitTiles : Node2D
         GlobalPosition = Of.GlobalPosition;
     }
 
+    /// <summary>Whether the pieces that draw its tiles have been made, so that entering the tree again makes no more.</summary>
     private bool _drawing;
 
     /// <inheritdoc/>

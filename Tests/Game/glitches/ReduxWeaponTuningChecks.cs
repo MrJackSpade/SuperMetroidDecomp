@@ -116,6 +116,7 @@ public sealed class ReduxWeaponTuningChecks
     /// The fewest updates she holds a charge standing, before she curls into the ball holding it and lets go, for five
     /// bombs to spread, with <paramref name="mod"/> laid; nought if no hold up to 90 spreads them.
     /// </summary>
+    /// <param name="mod">The Redux mod, with WEAPON TUNING on or off.</param>
     private static int ShortestSpreadHold(ProjectMod mod)
     {
         bool Spreads(int hold)
@@ -184,6 +185,8 @@ public sealed class ReduxWeaponTuningChecks
     /// The ice special attack let loose with <paramref name="mod"/> laid: how far from her its first light circles
     /// after some updates, and whether a beam shot of hers leaves while they circle on.
     /// </summary>
+    /// <param name="mod">The Redux mod, with WEAPON TUNING on or off.</param>
+    /// <returns>The distance in pixels ten updates after they are put out, and whether a shot left within twenty more.</returns>
     private static (int Radius, bool Fired) IceCircle(ProjectMod mod)
     {
         using var play = ReduxPhysicsChecks.Play("redux_ice_circle", mod);
@@ -208,6 +211,8 @@ public sealed class ReduxWeaponTuningChecks
     }
 
     /// <summary>How fast across a plasma shot flies the update after Samus, standing still, fires it to the right, with <paramref name="mod"/> laid.</summary>
+    /// <param name="mod">The Redux mod, with WEAPON TUNING on or off.</param>
+    /// <returns>Its speed in pixels an update.</returns>
     private static double PlasmaShotSpeed(ProjectMod mod)
     {
         using var play = ReduxPhysicsChecks.Play("redux_plasma_shot", mod);

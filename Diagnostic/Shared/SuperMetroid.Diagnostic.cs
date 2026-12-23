@@ -4,7 +4,7 @@ namespace Game;
 
 /// <summary>
 /// What the diagnostic shows around play (#4907): no title, but every set of the title's demos from the first, straight
-/// through, those of a completed game too (<see cref="Menus.DemoReel"/>, <see cref="Menus.DemoSchedule.StraightThrough"/>),
+/// through, those of a completed game too (<see cref="Menus.DemoReel"/>, <see cref="Engine.Core.DemoSchedule.StraightThrough"/>),
 /// until the last has played out. Nothing is pressed in it, so it is never paused, never begins a new game and never
 /// sees Samus die; a mod that fails ends the run, which has no one to show it to.
 /// </summary>
@@ -14,10 +14,11 @@ public partial class SuperMetroid
     public override GameMode CreateFirstMode() => new Menus.DemoReel();
 
     /// <summary>A diagnostic run is over once the last of the title's demos has played out.</summary>
+    /// <param name="session">The run's session, whose schedule of demos says how far it has come.</param>
     public override bool HasDiagnosed(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.Service<Menus.DemoSchedule>().HasShownAll;
+        return session.Service<Engine.Core.DemoSchedule>().HasShownAll;
     }
 
     /// <inheritdoc/>
@@ -37,5 +38,5 @@ public partial class SuperMetroid
         throw new InvalidOperationException("Samus never dies in the title's demos, which a diagnostic run plays.");
 
     /// <summary>Its demos go straight through.</summary>
-    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [Menus.DemoSchedule.StraightThrough()];
+    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [Engine.Core.DemoSchedule.StraightThrough()];
 }

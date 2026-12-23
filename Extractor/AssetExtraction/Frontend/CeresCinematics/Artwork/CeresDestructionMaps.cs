@@ -9,12 +9,14 @@ namespace SuperMetroid.AssetExtraction.Frontend.CeresCinematics.Artwork;
 public sealed partial class CeresDestructionMaps
 {
     /// <summary>Retains the validated map cells.</summary>
+    /// <param name="views">The three views' cells, already of the right length; kept, not copied.</param>
     private CeresDestructionMaps(byte[] views) => Views = views;
 
     /// <summary>Two destruction views followed by the native clear-map slice, one map-lane byte per cell.</summary>
     public ReadOnlyMemory<byte> Views { get; }
 
     /// <summary>The three views' cells, in order.</summary>
+    /// <param name="views">A tile number a cell, row by row, the three 32x24 views end to end; any other length throws.</param>
     internal static CeresDestructionMaps Of(byte[] views)
     {
         if (Ensure.NotNull(views).Length != CeresDestructionMapFormat.MapByteCount)

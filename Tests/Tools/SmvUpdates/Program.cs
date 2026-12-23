@@ -20,15 +20,21 @@ namespace SmvUpdates;
 /// </remarks>
 internal static partial class Program
 {
+    /// <summary>The digest of the one ROM the trace's addresses are of, the Japanese and American cartridge's.</summary>
     private const string RomSha256 = "12B77C4BC9C1832CEE8881244659065EE1D84C70C3D29E6EAF92E6798CC2CA72";
+    /// <summary>The bytes of a record of the trace: a header of eight, and the whole 128 KB of the cartridge's working memory.</summary>
     private const int CheckpointSize = 131080;
 
+    /// <summary>How the updates file is written: over many lines, with no character escaped that need not be.</summary>
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="errorMode">Bits for the failures Windows is to say nothing of: 1 critical errors, 2 crashes, 0x8000 files not found.</param>
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
+    /// <summary>Converts the movie and gives the exit code; 1 for an error, which is printed whole.</summary>
+    /// <param name="args">The arguments, as the class's comment gives them.</param>
     private static int Main(string[] args)
     {
         try
@@ -44,6 +50,8 @@ internal static partial class Program
         }
     }
 
+    /// <summary>A file's SHA-256, in capital hexadecimal digits.</summary>
+    /// <param name="path">The file, read a part at a time.</param>
     private static string Digest(string path)
     {
         using FileStream stream = File.OpenRead(path);
@@ -51,6 +59,7 @@ internal static partial class Program
     }
 
     /// <summary>The rows of a CSV file with a header, each by the header's names.</summary>
+    /// <param name="path">The file; an empty line is passed over, and a row short of its header has empty fields at its end.</param>
     private static IEnumerable<IReadOnlyDictionary<string, string>> Rows(string path)
     {
         using var reader = new StreamReader(path, new UTF8Encoding(false));
@@ -72,6 +81,8 @@ internal static partial class Program
         }
     }
 
+    /// <summary>The fields of a line of CSV, a quoted one without its quotes and with its doubled quotes made one.</summary>
+    /// <param name="line">The line, without its end; a quoted field cannot go on to the next.</param>
     private static List<string> Fields(string line)
     {
         var fields = new List<string>();
@@ -103,6 +114,11 @@ internal static partial class Program
         return fields;
     }
 
+    /// <summary>
+    /// Reads the movie and its trace, checks them against each other and the ROM, and writes the updates; whatever cannot be
+    /// turned into updates faithfully is an error, and nothing is then written. Gives the exit code.
+    /// </summary>
+    /// <param name="args">The arguments, as the class's comment gives them.</param>
     private static int Run(string[] args)
     {
         string? moviePath = null, traceFolder = null, romPath = null, outputPath = null;

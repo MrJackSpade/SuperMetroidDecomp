@@ -28,6 +28,8 @@ internal sealed partial record ComposedSheetFamilies(
     /// its pieces on every core, so at once they would be no sooner done, and would hold together what each takes to compose
     /// (#4898). <paramref name="begun"/> is called as each family is begun.
     /// </summary>
+    /// <param name="cartridge">The decoded parts every family draws its artwork and rooms from.</param>
+    /// <param name="begun">Called four times, once before each family, to tell of progress; null tells nobody.</param>
     internal static ComposedSheetFamilies Compose(DecodedCartridge cartridge, Action? begun = null)
     {
         using IDisposable sharing = Artwork.InkedPicture.Sharing();

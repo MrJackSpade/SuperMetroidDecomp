@@ -29,6 +29,7 @@ public sealed record AreaCell(Vector2I Place, string Shows, bool Secret, bool Ex
     private static readonly IReadOnlySet<Rebirth.Shared.AreaCellEdge> NoEdges = new HashSet<Rebirth.Shared.AreaCellEdge>();
 
     /// <summary>Whether <paramref name="other"/> is the same cell: in the same place, showing and drawn alike, walled up on the same edges.</summary>
+    /// <param name="other">The other cell; null is the same as none.</param>
     public bool Equals(AreaCell? other) =>
         other is not null && (Place, Shows, Secret, ExploresAbove, Fill) == (other.Place, other.Shows, other.Secret, other.ExploresAbove, other.Fill)
         && Sheet.Equals(other.Sheet) && Walled.SetEquals(other.Walled);

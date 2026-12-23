@@ -296,21 +296,8 @@ public sealed partial class EngineAssetWriter
             .With(v => v.ExplosionSound = EngineNames.Sound(CrocomireSoundDefinitions.BigExplosion))
             .With(v => v.CrumbleSound = EngineNames.Sound(CrocomireSoundDefinitions.Crumble))
             .With(v => v.WallBreakSound = EngineNames.Sound(CrocomireSoundDefinitions.SpikeWallBreak))
-            .With(v => v.BridgeWallPatch = bridgeWall)
-            .With(v => v.SkeletonWallPatch = skeletonWall)
-            .With(v => v.SpikeWallBreakingPatch = wallBreaking)
-            .With(v => v.BreakThroughPatch = breakThrough)
             .With(v => v.Poses = poses)
-            // The screens of its room its fight and its death shut and open.
-            .With(v => v.Screens = new()
-            {
-                BehindWall = EngineNames.List(CrocomireCameraDefinitions.BehindWallScreens.Select(screen => At(screen.X, screen.Y))),
-                Arena = EngineNames.List(CrocomireCameraDefinitions.ArenaScreens.Select(screen => At(screen.X, screen.Y))),
-                HiddenWall = At(CrocomireCameraDefinitions.HiddenWallScreen.X, CrocomireCameraDefinitions.HiddenWallScreen.Y),
-                BridgeLeft = At(CrocomireCameraDefinitions.BridgeLeftScreen.X, CrocomireCameraDefinitions.BridgeLeftScreen.Y),
-                Bridge = At(CrocomireCameraDefinitions.BridgeScreen.X, CrocomireCameraDefinitions.BridgeScreen.Y),
-                BridgeLeftShutFromX = CrocomireCameraDefinitions.BridgeVisibleSamusX,
-            })
+            .With(v => v.BridgeLeftShutFromX = CrocomireCameraDefinitions.BridgeVisibleSamusX)
             .With(v => v.Volley = new()
             {
                 Reach = CrocomireProjectileDefinitions.AimReachLeft,

@@ -13,5 +13,6 @@ public interface IHoldsItems
     IReadOnlyDictionary<string, HandItemData> HandItems { get; }
 
     /// <summary>Puts <paramref name="item"/> in their hand; empty for nothing.</summary>
+    /// <param name="item">One of <see cref="HandItems"/>, by its name there.</param>
     void Select(string item);
 }

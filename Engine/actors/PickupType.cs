@@ -42,10 +42,12 @@ public sealed class PickupType
     public string Sound { get; private init; } = "";
 
     /// <summary>Whether a player carrying <paramref name="inventory"/> has a use for it: room for some of what it gives.</summary>
+    /// <param name="inventory">The amounts the player holds and how much of each they can.</param>
     public bool IsUsefulTo(Inventory inventory) =>
         !inventory.IsFull(AddsTo) || (ThenTo.Length > 0 && !inventory.IsFull(ThenTo));
 
     /// <summary>Gives the pickup to a player carrying <paramref name="inventory"/>.</summary>
+    /// <param name="inventory">What the pickup is added to; what its first amount has no room for goes to the second.</param>
     public void GiveTo(Inventory inventory)
     {
         int added = inventory.Add(AddsTo, Quantity);
@@ -54,6 +56,7 @@ public sealed class PickupType
     }
 
     /// <summary>The same drop, giving <paramref name="quantity"/> in place of what it gives.</summary>
+    /// <param name="quantity">How much it is to add, at least 1.</param>
     public PickupType WithQuantity(int quantity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
@@ -64,8 +67,9 @@ public sealed class PickupType
         };
     }
 
-    /// <summary>Reads a pickup type from its data file.</summary>
     /// <summary>The kind of pickup the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The game's content, the mods played with laid over it.</param>
+    /// <param name="path">The data file's path within the assets tree, as "pickups/missile.json".</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static PickupType Read(ContentLibrary content, string path)
     {
@@ -75,6 +79,7 @@ public sealed class PickupType
     }
 
     /// <summary>The kind of pickup <paramref name="data"/> writes.</summary>
+    /// <param name="data">The values as the file writes them; one that gives no size is 8 pixels each way.</param>
     /// <exception cref="InvalidDataException">It gives a quantity, a lifetime or a size that is not positive.</exception>
     public static PickupType From(PickupTypeData data)
     {

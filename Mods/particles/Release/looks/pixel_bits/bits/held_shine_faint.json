@@ -1,0 +1,11 @@
+// The faint tip of a sparkle's arm off Mother Brain's glass, or an arm as it fades, for the one update it shows. It gives its
+// own light, and passes over what it meets.
+{
+  "palette": [[0.66, 0.9, 1.0, 0.45]],
+  "cooling": 2,
+  "step": 1,
+  "size": 1,
+  "depth": "blasts",
+  "drag": 1,
+  "lit": false
+}

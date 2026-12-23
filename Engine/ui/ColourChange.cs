@@ -20,11 +20,14 @@ namespace Engine.Ui;
 /// </remarks>
 public sealed class ColourChange
 {
+    /// <summary>The places it lists, in their order, each with the colours it changes there.</summary>
     private readonly (string Place, ColourSwap[] Swaps)[] _places;
 
     /// <summary>For each thing it has been shown on, the colours it changes there.</summary>
     private readonly Dictionary<IRecoloured, (string Places, ColourSwap[] Swaps)> _on = [];
 
+    /// <summary>The change of <paramref name="places"/>.</summary>
+    /// <param name="places">Each place's name and the colours changed there; empty for a change of nothing.</param>
     private ColourChange((string, ColourSwap[])[] places) => _places = places;
 
     /// <summary>The change that changes nothing: shown under a name, it takes back what that name asked for.</summary>
@@ -34,6 +37,7 @@ public sealed class ColourChange
     /// The change <paramref name="places"/> writes: for each place pictures are shown in, by its name, each colour
     /// changed and what it becomes (<see cref="SwapsFrom"/>).
     /// </summary>
+    /// <param name="places">The change as a data file writes it.</param>
     /// <exception cref="InvalidDataException">A colour is not written as one.</exception>
     public static ColourChange From(IReadOnlyDictionary<string, Dictionary<string, string>> places)
     {
@@ -46,6 +50,7 @@ public sealed class ColourChange
     /// in one region of the pictures, a stroke and the region's number; and what it becomes, as six digits or as eight,
     /// the last two its opacity.
     /// </summary>
+    /// <param name="colours">What each colour becomes, by the colour, as a data file writes them.</param>
     /// <exception cref="InvalidDataException">A colour is not written as one.</exception>
     public static ColourSwap[] SwapsFrom(IReadOnlyDictionary<string, string> colours)
     {
@@ -69,6 +74,7 @@ public sealed class ColourChange
     /// from now. What was worked out for a target holds while those places stay the same, and is worked out again
     /// when they change, as when an enemy that keeps a set of its pictures for each of its shades takes up another.
     /// </summary>
+    /// <param name="target">What the change is shown on.</param>
     public IReadOnlyList<ColourSwap> On(IRecoloured target)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -82,8 +88,13 @@ public sealed class ColourChange
     }
 
     /// <summary>Shows it on <paramref name="target"/> at once, in place of whatever <paramref name="source"/> last asked for there.</summary>
+    /// <param name="target">What it is shown on.</param>
+    /// <param name="source">The name of whoever changes the colours, by which a later change of theirs takes this one's place.</param>
     public void ShowOn(IRecoloured target, string source) => target.Recolour(source, On(target));
 
+    /// <summary>The colour <paramref name="text"/> writes as six hexadecimal digits, or as eight, the last two how opaque it is.</summary>
+    /// <param name="text">The colour as a data file writes it.</param>
+    /// <exception cref="InvalidDataException">It is not written so.</exception>
     private static Color ReadShownColour(string text)
     {
         if (text.Length != 8)
@@ -95,6 +106,7 @@ public sealed class ColourChange
     }
 
     /// <summary>The colour <paramref name="text"/> writes as six hexadecimal digits.</summary>
+    /// <param name="text">Its red, green and blue, two digits each.</param>
     /// <exception cref="InvalidDataException">It is not six hexadecimal digits.</exception>
     public static Color ReadColour(string text)
     {

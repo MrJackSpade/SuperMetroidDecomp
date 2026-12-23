@@ -32,6 +32,7 @@ public static partial class MotherBrainSpecialSprites
     }
 
     /// <summary>The extractor's knowledge of one special sheet: which sheet it is, where its pages show and its length.</summary>
+    /// <param name="sheet">The special sheet, one of <see cref="MotherBrainSpecialSpriteSheetDefinitions.All"/>.</param>
     extension(MotherBrainSpecialSpriteSheetDefinition sheet)
     {
         /// <summary>The sheet this is.</summary>
@@ -47,6 +48,7 @@ public static partial class MotherBrainSpecialSprites
     }
 
     /// <summary>The sheet identity and first character of one of the four special sheets.</summary>
+    /// <param name="sheet">The sheet's definition, found by itself and not by its file's name.</param>
     /// <exception cref="InvalidDataException"><paramref name="sheet"/> is not one of the four special sheets.</exception>
     private static MotherBrainSpecialSheetPlacement Placement(MotherBrainSpecialSpriteSheetDefinition sheet) =>
         Placements.TryGetValue(sheet, out var placement)
@@ -54,6 +56,8 @@ public static partial class MotherBrainSpecialSprites
             : throw new InvalidDataException($"{sheet.FileName} is not one of Mother Brain's special sheets.");
 
     /// <summary>Copies the extracted sheets after requiring exactly the four complete sheets.</summary>
+    /// <param name="sheets">The extracted characters of each sheet.</param>
+    /// <returns>A new dictionary of the same characters.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="sheets"/> is null.</exception>
     /// <exception cref="InvalidDataException">A required sheet is missing/null, its compiled byte length differs from the page extent, or the mapping contains additional identities.</exception>
     internal static Dictionary<MotherBrainSpriteSheet, RoomCharacterAtlas> Validated(
@@ -71,6 +75,8 @@ public static partial class MotherBrainSpecialSprites
     }
 
     /// <summary>Returns the validated extracted characters of <paramref name="sheet"/>.</summary>
+    /// <param name="sheets">The sheets, validated (<see cref="Validated"/>).</param>
+    /// <param name="sheet">The sheet wanted; one they do not hold throws.</param>
     internal static RoomCharacterAtlas Get(Dictionary<MotherBrainSpriteSheet, RoomCharacterAtlas> sheets, MotherBrainSpriteSheet sheet) =>
         sheets.TryGetValue(sheet, out RoomCharacterAtlas? artwork)
             ? artwork
@@ -78,6 +84,8 @@ public static partial class MotherBrainSpecialSprites
                 $"Decoded Mother Brain special artwork is missing the {sheet} sheet.");
 
     /// <summary>The sprite character page <paramref name="page"/> of <paramref name="sheet"/> shows from.</summary>
+    /// <param name="sheet">One of the four special sheets, whose pages follow one another from its first character.</param>
+    /// <param name="page">The page, from 0 to below the sheet's page count.</param>
     /// <exception cref="ArgumentOutOfRangeException">The sheet has no such page.</exception>
     public static int PageFirstCharacter(MotherBrainSpecialSpriteSheetDefinition sheet, int page) => (uint)page < sheet.PageCount
         ? sheet.FirstCharacter + page * SheetCharactersPerPage

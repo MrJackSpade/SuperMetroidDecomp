@@ -1,3 +1,4 @@
+using Engine.World.Effects;
 using Engine.Content;
 using Engine.Core;
 using Godot;
@@ -7,7 +8,7 @@ namespace Game.Effects;
 /// <summary>
 /// One blast of Samus's weapons drawn as a designed 3D effect (the experiment of #3999), not a copy of its pictures:
 /// what the pictures mean, built from an orb or a fireball with a shader of its own, a shockwave, particles and a light,
-/// timed over the blast's whole life. The four blasts:
+/// timed over the blast's whole life. The blasts:
 /// <list type="bullet">
 /// <item>An energy burst (each beam's, in the beam's colour, and a shot's spark on what it cannot hurt): a small bright orb
 /// of the beam's energy that swells outward crackling with arcs, throwing sparks in a bright flash, the flash fading and
@@ -23,7 +24,7 @@ namespace Game.Effects;
 /// outward, shrinking and cooling to smoke, throwing embers.</item>
 /// <item>An eye door's spit bursting on the room is an energy burst in its blue; struck by a shot, the missile's fire.</item>
 /// </list>
-/// Which blast it is comes from its first picture; how far through its life, from how long it has burned against how
+/// Which blast it is comes from its first picture, and from the timeline that shows it where two blasts share pictures; how far through its life, from how long it has burned against how
 /// long the blast's pictures last. It lies in a scene drawn a unit to a game pixel (<see cref="ShotsInDepth"/>).
 /// Presentation alone: nothing of play reads it.
 /// </summary>
@@ -34,9 +35,11 @@ public sealed class BlastInDepth
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName SeedUniform = "seed";
+
+    /// <summary>The uniform of how large a shockwave's ring is, in pixels, by which its roughness stays the same whatever its size.</summary>
     private static readonly StringName SizeUniform = "size";
 
-    /// <summary>The four blasts.</summary>
+    /// <summary>The kinds of blast.</summary>
     public enum Kind
     {
         /// <summary>A beam's burst, or a shot's spark on what it cannot hurt.</summary>
@@ -58,6 +61,7 @@ public sealed class BlastInDepth
         Puff,
     }
 
+    /// <summary>The shader code of the moving noise its three looks are made with.</summary>
     private const string Noise = EffectNoise.Code;
 
     /// <summary>
@@ -89,7 +93,7 @@ public sealed class BlastInDepth
             vec3 thin = colour * rim * 2.4;
             vec3 shown = mix(whole, thin, shell);
             shown *= 1.0 - heart * smoothstep(0.35, 0.95, facing);
-            float n = noise(local * 3.2 + vec3(seed, seed * 0.7, TIME * 7.0));
+            float n = noise(local * 3.2 + vec3(seed, seed * 0.7, game_time * 7.0));
             float arcs = smoothstep(0.1, 0.0, abs(n - 0.5)) * crackle;
             ALBEDO = (shown + hot * arcs * 1.6) * glow;
         }
@@ -115,7 +119,7 @@ public sealed class BlastInDepth
         }
         void fragment() {
             float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-            float n = noise(local * 2.6 + vec3(seed, 0.0, TIME * 3.0)) * 0.6 + noise(local * 5.5 - vec3(0.0, TIME * 4.0, seed)) * 0.4;
+            float n = noise(local * 2.6 + vec3(seed, 0.0, game_time * 3.0)) * 0.6 + noise(local * 5.5 - vec3(0.0, game_time * 4.0, seed)) * 0.4;
             float t = clamp(heat * (0.45 + 0.75 * facing) + (n - 0.5) * 0.7, 0.0, 1.0);
             vec3 fire = t > 0.75 ? mix(vec3(1.0, 0.85, 0.3), vec3(1.0, 1.0, 0.92), (t - 0.75) / 0.25)
                 : t > 0.45 ? mix(vec3(1.0, 0.45, 0.05), vec3(1.0, 0.85, 0.3), (t - 0.45) / 0.3)
@@ -155,18 +159,37 @@ public sealed class BlastInDepth
         BlendMode = BaseMaterial3D.BlendModeEnum.Add, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
     };
 
+    /// <summary>What holds all of it, standing where the blast does in the scene.</summary>
     private readonly Node3D _root = new() { Name = "Blast" };
+
+    /// <summary>The orb or the fireball at its middle, scaled to its radius in pixels.</summary>
     private readonly MeshInstance3D _body = new();
+
+    /// <summary>The shockwave's ring, facing the camera: a super missile's and a bomb's alone are shown.</summary>
     private readonly MeshInstance3D _wave = new() { Visible = false };
+
+    /// <summary>The soft halo of an energy burst's flash.</summary>
     private readonly MeshInstance3D _halo = new() { Visible = false };
+
+    /// <summary>The halo's look.</summary>
     private readonly ShaderMaterial _haloLook = new() { Shader = Orb };
+
+    /// <summary>The look of the orb or the fireball.</summary>
     private readonly ShaderMaterial _bodyLook;
+
+    /// <summary>The ring's look.</summary>
     private readonly ShaderMaterial _waveLook = new() { Shader = Wave };
+
+    /// <summary>The sparks or embers thrown out as it begins; a puff's are made and never thrown.</summary>
     private readonly CpuParticles3D _sparks;
+
+    /// <summary>The smoke a fire leaves; null for a blast that is not a missile's, a super missile's or a cluster.</summary>
     private readonly CpuParticles3D? _smoke;
 
     /// <summary>A cluster's four fireballs, each of its own flame.</summary>
     private readonly (MeshInstance3D Body, ShaderMaterial Look)[] _parts = [];
+
+    /// <summary>Where in the noise its body and halo are taken from, by chance, so that no two blasts look alike.</summary>
     private readonly float _seed = GD.Randf() * 50;
 
     /// <summary>Which blast it is.</summary>
@@ -187,10 +210,15 @@ public sealed class BlastInDepth
     /// <summary>How strongly it lights the room now, from nothing to its brightest flash.</summary>
     public float Brightness { get; private set; }
 
+    /// <summary>Makes a blast's parts and puts them in the scene; it throws out nothing until it is first shown.</summary>
+    /// <param name="scene">The 3D scene it lies in, drawn a unit to a game pixel.</param>
+    /// <param name="kind">Which blast it is.</param>
+    /// <param name="colour">Its colour: what an orb, its sparks and its ring are drawn in, and the light it gives; fire has colours of its own.</param>
+    /// <param name="seconds">How long it burns, in seconds.</param>
     private BlastInDepth(Node scene, Kind kind, Color colour, float seconds)
     {
         (Is, Colour, Seconds) = (kind, colour, seconds);
-        _bodyLook = new ShaderMaterial { Shader = kind is Kind.Missile or Kind.SuperMissile or Kind.Puff ? Fire : Orb };
+        _bodyLook = new ShaderMaterial { Shader = kind is Kind.Missile or Kind.SuperMissile or Kind.Cluster or Kind.Puff ? Fire : Orb };
         _bodyLook.SetShaderParameter(SeedUniform, _seed);
         _body.Mesh = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 32, Rings = 16 };
         _body.MaterialOverride = _bodyLook;
@@ -243,41 +271,63 @@ public sealed class BlastInDepth
 
     /// <summary>
     /// The blast a picture begins, its colour and how long its pictures last, or null for a picture that begins none.
-    /// A missile's begins on its spark, a super missile's on its fireball, which a missile's shows only later. A picture
-    /// with the pixels of one that begins a blast (<see cref="ContentLibrary.TwinsOf"/>: a boss's explosion cut from an
-    /// enemy's death, a statue's orb bursting as a dud shot flashes) begins that blast, wherever it comes from.
+    /// Her missile's burst shows a small explosion's pictures and her super missile's a big one's (#5528), and each burns as
+    /// long as its own timeline shows them, by which it is known; so is the death of an enemy Samus's touch kills, shown in
+    /// other effects' pictures (#5532). A picture with the pixels of one that begins a blast
+    /// (<see cref="ContentLibrary.TwinsOf"/>: a boss's explosion cut from an enemy's death, a statue's orb bursting as a dud
+    /// shot flashes) begins that blast, wherever it comes from.
     /// </summary>
-    public static BlastInDepth? Begin(Node scene, string picture, Color colour, ContentLibrary content)
+    /// <param name="scene">The 3D scene the blast is to lie in.</param>
+    /// <param name="picture">The picture's path in the assets tree.</param>
+    /// <param name="timeline">The name of the timeline that shows it, as <see cref="Engine.Actors.Effect.LookName"/> gives an effect's and <see cref="Engine.Actors.Remains.LookName"/> an enemy's remains'; empty for a thing that has none.</param>
+    /// <param name="colour">The colour the blast is to have.</param>
+    /// <param name="content">The library that knows which pictures have the same pixels.</param>
+    public static BlastInDepth? Begin(Node scene, string picture, string timeline, Color colour, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
+        if (IsShownFlat(timeline))
+            return null;
         foreach (string twin in content.TwinsOf(picture))
         {
-            if (Begin(scene, twin, colour) is { } begun)
+            if (Begin(scene, twin, timeline, colour) is { } begun)
                 return begun;
         }
 
         return null;
     }
 
+    /// <summary>The names of the timelines of her missile's burst and her super missile's.</summary>
+    private const string MissileBurst = "missile_burst", SuperMissileBurst = "super_missile_burst";
+
+    /// <summary>
+    /// The name of the timeline of the explosions of Mother Brain's rainbow beam: it shows the pictures of the burst of
+    /// Samus's bomb, and is no blast.
+    /// </summary>
+    private const string RainbowBeamExplosion = "dust_mother_brain_rainbow_beam_explosion";
+
+    /// <summary>The name of the timeline of the death of an enemy Samus's touch kills, a blast by that name alone: it shows other effects' pictures, together.</summary>
+    private const string TouchDeath = "enemy_death_samus_contact";
+
     /// <summary>The blast a picture of a blast's own begins, by its name; null for a picture that begins none.</summary>
-    private static BlastInDepth? Begin(Node scene, string picture, Color colour)
+    /// <param name="scene">The 3D scene the blast is to lie in.</param>
+    /// <param name="picture">The picture's path in the assets tree.</param>
+    /// <param name="timeline">The name of the timeline that shows it; empty for a thing that has none.</param>
+    /// <param name="colour">The colour the blast is to have.</param>
+    private static BlastInDepth? Begin(Node scene, string picture, string timeline, Color colour)
     {
         string name = Path.GetFileNameWithoutExtension(picture);
         (Kind Kind, float Updates)? begun =
-            picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal) ? (Kind.Energy, 24)
-            // An enemy's death: a fireball (a small one's, a small explosion's), a fireball with its ring (an enemy's
-            // usual death), or a cluster flying apart (one Samus's touch kills).
-            : picture.StartsWith("effects/enemy_death_small/", StringComparison.Ordinal) ? (Kind.Missile, 32)
-            : picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal) ? (Kind.Missile, 31)
-            // The explosions of dust and fire in the baby Metroid's scenes and Mother Brain's, and their cloud.
-            : picture.StartsWith("effects/dust_small_explosion/", StringComparison.Ordinal) ? (Kind.Missile, 31)
-            : picture.StartsWith("effects/dust_smoke/", StringComparison.Ordinal) ? (Kind.Puff, 32)
-            : picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal) ? (Kind.SuperMissile, 31)
-            : picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal) ? (Kind.Cluster, 33)
+            // The death of an enemy Samus's touch kills: a cluster flying apart, whichever of its pictures it is first seen on.
+            timeline == TouchDeath ? (Kind.Cluster, 33)
+            : picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal) ? (Kind.Energy, 24)
+            // A small explosion, which a small enemy's death is too: a fireball. A big one, an enemy's usual death: a fireball
+            // with its ring.
+            // Her missile's burst is a small explosion on its spark, and a big one where it is first seen on a later picture.
+            : picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal)
+                ? timeline != MissileBurst ? (Kind.Missile, 31) : name.EndsWith("_spark", StringComparison.Ordinal) ? (Kind.Missile, 18) : (Kind.SuperMissile, 30)
+            : picture.StartsWith("effects/dust_big_explosion/", StringComparison.Ordinal) ? (Kind.SuperMissile, timeline == SuperMissileBurst ? 30 : 31)
             : name.StartsWith("beam_explosion_", StringComparison.Ordinal) ? (Kind.Energy, 18)
             : name.StartsWith("bomb_explosion_", StringComparison.Ordinal) ? (Kind.Bomb, 10)
-            : name == "missile_explosion_spark" ? (Kind.Missile, 18)
-            : name.StartsWith("missile_explosion_", StringComparison.Ordinal) || name.StartsWith("super_missile_explosion_", StringComparison.Ordinal) ? (Kind.SuperMissile, 30)
             : picture.StartsWith("effects/smoke/", StringComparison.Ordinal) ? (Kind.Puff, 32)
             // An eye door's spit bursting on the room, a burst of its blue energy; struck by a shot, a cloud of fire.
             : picture.StartsWith("enemies/eye_door_spit/burst/", StringComparison.Ordinal) ? (Kind.Energy, 10)
@@ -286,7 +336,23 @@ public sealed class BlastInDepth
         return begun is { } found ? new BlastInDepth(scene, found.Kind, colour, found.Updates / 60f) : null;
     }
 
+    /// <summary>
+    /// Whether the timeline named <paramref name="timeline"/> shows a blast's pictures and is no blast: that of the explosions
+    /// of Mother Brain's rainbow beam, drawn as the burst of Samus's bomb, whose pictures show as they are.
+    /// </summary>
+    /// <param name="timeline">The timeline's name, as <see cref="Engine.Actors.Effect.LookName"/> gives an effect's.</param>
+    public static bool IsShownFlat(string timeline) => timeline == RainbowBeamExplosion;
+
+    /// <summary>Whether a thing that shows <paramref name="picture"/> by the timeline named <paramref name="timeline"/> shows a blast.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
+    /// <param name="timeline">The timeline's name, as <see cref="Begin(Node, string, string, Color, ContentLibrary)"/> is given it; empty for a thing that has none.</param>
+    /// <param name="content">The library that knows which pictures have the same pixels.</param>
+    public static bool IsShownBy(string picture, string timeline, ContentLibrary content) =>
+        timeline == TouchDeath || (!IsShownFlat(timeline) && IsBlast(picture, content));
+
     /// <summary>Whether a picture is one of a blast's, or has the pixels of one, wherever it comes from.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
+    /// <param name="content">The library that knows which pictures have the same pixels.</param>
     public static bool IsBlast(string picture, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -302,20 +368,19 @@ public sealed class BlastInDepth
     private static readonly Dictionary<string, bool> Blasts = new(StringComparer.Ordinal);
 
     /// <summary>Whether a picture is one of a blast's own, by its name.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
     private static bool IsBlastPicture(string picture) =>
         (picture.StartsWith("samus/shots/", StringComparison.Ordinal) && picture.Contains("_explosion_", StringComparison.Ordinal))
         || picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/enemy_death_small/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/dust_big_explosion/", StringComparison.Ordinal)
         || picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/dust_small_explosion/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/dust_smoke/", StringComparison.Ordinal)
         || picture.StartsWith("effects/smoke/", StringComparison.Ordinal)
         || picture.StartsWith("enemies/eye_door_spit/burst/", StringComparison.Ordinal)
         || picture.StartsWith("enemies/eye_door_spit/shot/", StringComparison.Ordinal);
 
     /// <summary>Moves it on by <paramref name="delta"/> seconds, standing at <paramref name="at"/> in the scene.</summary>
+    /// <param name="at">Where its middle is in the scene.</param>
+    /// <param name="delta">How long has passed since it was last shown, in seconds.</param>
     public void Show(Vector3 at, float delta)
     {
         // The sparks and the smoke are thrown out once, as it begins; a puff of smoke throws none.
@@ -359,6 +424,8 @@ public sealed class BlastInDepth
     /// once and freed: the first blast of a kind made its shaders and meshes ready on the update it burst, and a bomb's
     /// first blast took three updates' time (the owner's, 2026-12-01: a bomb's blast lagged heavily).
     /// </summary>
+    /// <param name="scene">The 3D scene they are made in.</param>
+    /// <returns>The blasts, for the caller to show and free.</returns>
     public static List<BlastInDepth> WarmUp(Node scene)
     {
         var made = new List<BlastInDepth>();
@@ -373,6 +440,7 @@ public sealed class BlastInDepth
     }
 
     /// <summary>The orb swells fast, flashes, crackles, then thins to a shell that dims away.</summary>
+    /// <param name="life">How far through its life it is, 0 to 1.</param>
     private void ShowEnergy(float life)
     {
         float radius = Mathf.Lerp(1.2f, 7.5f, 1 - Mathf.Pow(1 - life, 3));
@@ -387,6 +455,7 @@ public sealed class BlastInDepth
     }
 
     /// <summary>The puff rises, swelling, white-hot at first and cooling through yellow and brown to nothing.</summary>
+    /// <param name="life">How far through its life it is, 0 to 1.</param>
     private void ShowPuff(float life)
     {
         float radius = Mathf.Lerp(2.5f, 6f, 1 - Mathf.Pow(1 - life, 2));
@@ -400,6 +469,9 @@ public sealed class BlastInDepth
     }
 
     /// <summary>The fireball bursts out white-hot, flares, cools through flame to purple smoke; a super missile's throws a shockwave.</summary>
+    /// <param name="life">How far through its life it is, 0 to 1.</param>
+    /// <param name="most">The radius the fireball grows to, in pixels.</param>
+    /// <param name="wave">Whether it throws a shockwave, and so burns out sooner.</param>
     private void ShowFire(float life, float most, bool wave)
     {
         float radius = Mathf.Lerp(2f, most, 1 - Mathf.Pow(1 - Mathf.Min(life * 1.4f, 1), 2.5f));
@@ -427,6 +499,7 @@ public sealed class BlastInDepth
     }
 
     /// <summary>The charge flashes white, pops into a green pulse with a dark heart, and sends its ring out fast with sparkles.</summary>
+    /// <param name="life">How far through its life it is, 0 to 1.</param>
     private void ShowBomb(float life)
     {
         float radius = Mathf.Lerp(2.5f, 8.5f, 1 - Mathf.Pow(1 - Mathf.Min(life / 0.75f, 1), 2));
@@ -448,6 +521,7 @@ public sealed class BlastInDepth
     /// The cluster bursts as one white-hot fireball, then flings four small fireballs out on the diagonals, far, arcing
     /// down as they fall, shrinking and cooling to embers and then to ash.
     /// </summary>
+    /// <param name="life">How far through its life it is, 0 to 1.</param>
     private void ShowCluster(float life)
     {
         // The one fireball, before it bursts apart.
@@ -474,15 +548,26 @@ public sealed class BlastInDepth
         (Reach, Brightness) = (Math.Max(out_ + radius, 8 * burst), Mathf.Clamp(Math.Max(heat * glow * 0.8f, 1.3f * burst), 0, 1.3f));
     }
 
+    /// <summary>Gives a look several of its uniforms at once.</summary>
+    /// <param name="look">The material of the one part of the blast that is changed.</param>
+    /// <param name="values">Each uniform's name in the shader, and what it is to be.</param>
     private static void Set(ShaderMaterial look, params (string Name, Variant Value)[] values)
     {
         foreach ((string name, Variant value) in values)
             look.SetShaderParameter(name, value);
     }
 
+    /// <summary>A colour taken rather more than half of the way to white.</summary>
+    /// <param name="colour">The blast's own colour, which the hottest of it is a paler shade of.</param>
     private static Color Lighter(Color colour) => colour.Lerp(Colors.White, 0.55f);
 
     /// <summary>Particles thrown out flat across the screen in a single burst, slowing as they go, dying through their colours.</summary>
+    /// <param name="amount">How many are thrown.</param>
+    /// <param name="life">How long each lasts, in seconds.</param>
+    /// <param name="speed">How fast the fastest is thrown, in pixels a second; the slowest is half as fast.</param>
+    /// <param name="size">How far across one is, in pixels, before each is made a little smaller or larger by chance.</param>
+    /// <param name="ramp">The colours each goes through over its life, evenly spaced, two or more of them.</param>
+    /// <returns>The particles, not yet thrown.</returns>
     private static CpuParticles3D Particles(int amount, float life, float speed, float size, Color[] ramp)
     {
         var gradient = new Gradient();

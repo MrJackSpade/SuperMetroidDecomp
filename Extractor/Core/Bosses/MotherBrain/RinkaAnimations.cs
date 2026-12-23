@@ -54,11 +54,15 @@ internal static partial class RinkaAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">An ordinary Rinka's start, or that of one kept running off screen; the spin starts none.</param>
     internal static Animation<RinkaSegment> StartingWith(RinkaSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The ring's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, RinkaCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, RinkaCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the Rinka does as the beat passes, such as firing itself at Samus.</param>
     private static AnimationBeat<EnemyFrameId, RinkaCue> Cue(RinkaCue cue) => new AnimationBeat<EnemyFrameId, RinkaCue>.Event(cue);
 }

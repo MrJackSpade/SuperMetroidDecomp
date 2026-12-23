@@ -15,8 +15,11 @@ namespace Game.Tools;
 /// </summary>
 public abstract class UnattendedPlay : IRecordedPlay
 {
+    /// <summary>The game being played, stepped by <see cref="Step"/> and not by Godot.</summary>
     private readonly GameLoop _loop;
+    /// <summary>What plays its sounds, stepped after each update of the game.</summary>
     private readonly AudioDirector _director;
+    /// <summary>The folder of its saves and options, in the system's temporary folder, deleted at the end.</summary>
     private readonly string _saves;
 
     /// <summary>
@@ -24,6 +27,12 @@ public abstract class UnattendedPlay : IRecordedPlay
     /// its saves in a folder of its own named for <paramref name="kind"/>, drawn in <paramref name="look"/>, pressed by
     /// <paramref name="input"/>.
     /// </summary>
+    /// <param name="host">The node the game is put under, in the window that is recorded.</param>
+    /// <param name="sound">What the game's sounds are played into.</param>
+    /// <param name="definition">The game as this kind of play runs it, which settles what it begins on.</param>
+    /// <param name="kind">A word for the kind of play, which the name of the saves' folder begins with.</param>
+    /// <param name="look">The settings of the display it begins with.</param>
+    /// <param name="input">What presses the game's buttons, asked on every update.</param>
     protected UnattendedPlay(Node host, ISoundOutput sound, SuperMetroid definition, string kind, RecordedLook look, IInputSource input)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -38,7 +47,6 @@ public abstract class UnattendedPlay : IRecordedPlay
         Directory.CreateDirectory(_saves);
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
         look.Apply(definition.ConfigurationOf(options));
-        options.AddMissingControls(definition.StandardControls);
 
         _loop = new GameLoop { Name = "UnattendedLoop" };
         _loop.Start(definition, input, ContentLibrary.ForProject(), Engine.Content.InstalledMods.None, new SaveFile(_saves, definition.SaveSlots), options);

@@ -7,6 +7,7 @@ namespace SuperMetroid.Core.Frontend.Pause.Artwork;
 public readonly partial record struct PauseReserveArrowPulseFrame
 {
     /// <summary>The frame at <paramref name="frame"/> of the pulse.</summary>
+    /// <param name="frame">From 0, below the pulse's length; not checked here.</param>
     private PauseReserveArrowPulseFrame(int frame) => Frame = frame;
 
     /// <summary>The frame's place in the pulse, from zero: the step of its extracted shade.</summary>

@@ -6,8 +6,10 @@ namespace Engine.Tests.Input;
 /// <summary>Checks that each update's sample says what is down and what is newly pressed.</summary>
 public sealed class InputSamplerChecks
 {
+    /// <summary>The names of the stand-in scheme's inputs the checks press, which are those of its actions.</summary>
     private static readonly string Jump = GameAction.Jump.Name, Left = GameAction.Left.Name, Attack = GameAction.Attack.Name;
 
+    /// <summary>An input held for two updates, let go for one and pressed again is newly pressed on the first and the fourth alone.</summary>
     [Check]
     public void AnInputIsNewlyPressedOnlyOnTheUpdateItGoesDown()
     {
@@ -29,6 +31,7 @@ public sealed class InputSamplerChecks
         Expect.True(sampler.Sample(schemes).Pressed.Contains(Jump));
     }
 
+    /// <summary>One input pressed while another is held is newly pressed and the other not, as inputs and as the intents the scheme makes of them.</summary>
     [Check]
     public void InputsAreReadIndependently()
     {

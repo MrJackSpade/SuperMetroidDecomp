@@ -26,14 +26,19 @@ public static class CartridgeEnemies
     /// cartridge's list holds just before each such enemy's own, for parts of it that the game's enemy plays itself
     /// (<paramref name="PartsBefore"/>, as the Powamp's balloon). A part's place is not compared.
     /// </summary>
+    /// <param name="GameType">The name of the enemy's class in the game; null where the game plays the kind as no enemy of its own.</param>
+    /// <param name="PlayedBy">What plays the kind in the game, in words; empty where <paramref name="GameType"/> says it.</param>
+    /// <param name="PartsBefore">How many places of this kind before an enemy's own are parts of it; nought for most.</param>
     public sealed record Kind(string? GameType, string PlayedBy = "", int PartsBefore = 0);
 
     /// <summary>Whether <paramref name="enemy"/> is of a type of the game's that plays a kind of the cartridge's list.</summary>
+    /// <param name="enemy">An enemy of the game's, known by its own class alone and not by one it derives from.</param>
     public static bool IsListed(Engine.Actors.Enemy enemy) =>
         Kinds.Values.Any(kind => kind.GameType == enemy.GetType().Name);
 
     /// <summary>How many places of its parts the cartridge's list holds just before the place of an enemy of <paramref name="enemy"/>'s type.</summary>
     /// <exception cref="InvalidOperationException">The type's kinds disagree about it.</exception>
+    /// <param name="enemy">An enemy of a type that plays a kind listed here (<see cref="IsListed"/>).</param>
     public static int PartsBefore(Engine.Actors.Enemy enemy)
     {
         ArgumentNullException.ThrowIfNull(enemy);
@@ -48,9 +53,12 @@ public static class CartridgeEnemies
     /// </summary>
     public sealed class PartsWalk
     {
+        /// <summary>How many parts of the next enemy of each kind have passed, by the address of the kind's header; none for a kind not here.</summary>
         private readonly Dictionary<int, int> _partsSeen = [];
 
         /// <summary>Whether the next place, of <paramref name="kind"/> as decided by <paramref name="how"/>, is a part's.</summary>
+        /// <param name="kind">The address of the header of the kind in that place.</param>
+        /// <param name="how">How that kind is compared; one with no parts always answers false.</param>
         public bool IsPart(int kind, Kind how)
         {
             ArgumentNullException.ThrowIfNull(how);

@@ -4,6 +4,7 @@ namespace SuperMetroid.Core.Frontend.Pause;
 public sealed partial class PauseReserveControl : PauseEquipmentControl
 {
     /// <summary>Names a reserve control whose selector stands at the extracted anchor <paramref name="anchor"/>.</summary>
+    /// <param name="anchor">The name the extracted selector document gives the control's place.</param>
     internal PauseReserveControl(string anchor) : base(PauseEquipmentCategory.Reserves, anchor)
     {
     }

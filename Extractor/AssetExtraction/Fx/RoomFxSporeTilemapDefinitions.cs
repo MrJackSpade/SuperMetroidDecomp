@@ -4,6 +4,7 @@ namespace SuperMetroid.AssetExtraction.Fx;
 public static partial class RoomFxSporeTilemapDefinitions
 {
     /// <summary>Every cell of the spore page uses palette 6, clear priority and no flips: attribute word $1800.</summary>
+    /// <param name="index">The cell, counted row by row from 0; one off the page throws.</param>
     public static ushort Attributes(int index)
     {
         if ((uint)index >= RoomFxLayer3TilemapFormat.CellsPerPage)

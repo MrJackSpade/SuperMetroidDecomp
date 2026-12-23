@@ -21,13 +21,17 @@ public sealed partial class DeviceRecording : Node
     /// <summary>The intent Android keeps of the battery's last state, and its warmth in it, in tenths of a degree.</summary>
     private const string BatteryChanged = "android.intent.action.BATTERY_CHANGED", Temperature = "temperature";
 
+    /// <summary>The file as it is so far, held until the run is written.</summary>
     private readonly StringBuilder _rows = new();
+
+    /// <summary>The numbers of the device's cores, those that are off among them, in order.</summary>
     private readonly int[] _cores = [.. Directory.GetDirectories(Cores, "cpu*")
         .Select(Path.GetFileName)
         .Where(name => name!.Length > 3 && name[3..].All(char.IsAsciiDigit))
         .Select(name => int.Parse(name![3..], CultureInfo.InvariantCulture))
         .Order()];
 
+    /// <summary>Android's own objects, found as this is readied: the activity the app runs in, the power service, and the filter that asks for the battery's last state.</summary>
     private GodotObject? _activity, _power, _battery;
 
     /// <summary>The seconds since the last row.</summary>
@@ -60,6 +64,7 @@ public sealed partial class DeviceRecording : Node
     /// A row each second, counted by the frames' own time: the game's Android engine is built without Godot's timer,
     /// which the game does not use (Tools/AndroidEngine/rebirth.gdbuild). A frame longer than a second gives one row.
     /// </summary>
+    /// <param name="delta">The seconds since the frame before.</param>
     public override void _Process(double delta)
     {
         _sinceRow += delta;
@@ -70,6 +75,7 @@ public sealed partial class DeviceRecording : Node
     }
 
     /// <summary>Writes what it recorded into <paramref name="folder"/>, the run's own.</summary>
+    /// <param name="folder">A folder that is there already, which is given one file more.</param>
     public void WriteInto(string folder) => System.IO.File.WriteAllText(Path.Combine(folder, File), _rows.ToString());
 
     /// <summary>One row.</summary>
@@ -91,6 +97,8 @@ public sealed partial class DeviceRecording : Node
     }
 
     /// <summary>A core's speed now, empty for one that is off or that the maker lets no app read, as Android keeps it.</summary>
+    /// <param name="core">The core's number.</param>
+    /// <returns>The speed in whole megahertz, as the file writes it.</returns>
     private static string Megahertz(int core)
     {
         string file = Path.Combine(Cores, $"cpu{core}", Speed);

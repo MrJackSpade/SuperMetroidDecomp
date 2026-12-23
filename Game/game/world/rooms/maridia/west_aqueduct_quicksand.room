@@ -89,7 +89,7 @@
   },
   "Backdrop": {
    "kind": "backdrop",
-   "picture": "backdrops/{graphics}/level_west_aqueduct_quicksand.png"
+   "picture": "backdrops/{graphics}/maridia_falling_sand.png"
   },
   "FromAqueductToWestAqueductQuicksand": {
    "kind": "door",

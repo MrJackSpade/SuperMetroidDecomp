@@ -9,17 +9,31 @@ namespace MapMaker;
 /// </summary>
 internal sealed class Layout
 {
+    /// <summary>The map's cells across and down; and what stands for no piece, no end and no area.</summary>
     private const int Size = ModelSettings.Size, None = -1;
 
+    /// <summary>The rooms the map is laid of.</summary>
     private readonly World _world;
+
+    /// <summary>What each candidate is priced, as the model is told it.</summary>
     private readonly Prices _prices;
+
+    /// <summary>Every end, by its number (<see cref="World.Ends"/>).</summary>
     private readonly End[] _ends;
 
     /// <summary>The map: the piece in each cell, and the open end on each edge of a cell, those passed sideways before those passed up or down.</summary>
     private readonly int[] _cells = new int[Size * Size];
+
+    /// <summary>The number of the open end on each edge of a cell (<see cref="EdgeOf"/>), -1 for none.</summary>
     private readonly int[] _openAt = new int[2 * (Size + 1) * (Size + 1)];
+
+    /// <summary>Whether each piece is laid, by its number.</summary>
     private readonly bool[] _laid;
+
+    /// <summary>The cell of the map each piece's own cells are counted from; the map's first for one not laid.</summary>
     private readonly (int X, int Y)[] _at;
+
+    /// <summary>The number of the area each piece is in, six for one not laid.</summary>
     private readonly int[] _area;
 
     /// <summary>The end each end is joined to, and where among those it may be joined to the last found to fit it is.</summary>
@@ -27,25 +41,49 @@ internal sealed class Layout
 
     /// <summary>The box about each area's cells and those beyond its doors, its size in cells, and its map stations; whether each two are joined, and by how many doors all.</summary>
     private readonly (int X0, int Y0, int X1, int Y1)[] _boxes = new (int, int, int, int)[World.Areas.Length];
+
+    /// <summary>How many cells each area's rooms take, 0 for one not begun, and how many map stations it has.</summary>
     private readonly int[] _sizes = new int[World.Areas.Length], _stations = new int[World.Areas.Length];
+
+    /// <summary>How many doors join each two areas (<see cref="PairOf"/>).</summary>
     private readonly int[] _crossings = new int[World.Areas.Length * (World.Areas.Length - 1) / 2];
 
     /// <summary>The distances of the map, and of it with a candidate laid.</summary>
     private readonly Distances _distances, _tried;
+
+    /// <summary>Where Samus gets to from the start on the map, and on it with a candidate laid.</summary>
     private readonly StartReach _start, _startTried;
 
     /// <summary>The ends joined to none, in the order of the edges they are on: "frontiers".</summary>
     private readonly List<End> _open = [], _openTried = [];
 
     // What a step works in, kept from one to the next.
+
+    /// <summary>The proposals left till the others are tried, their placement being a candidate in as many areas as it may be, in the order they were drawn.</summary>
     private readonly List<(End Open, End End, Placement Placement)> _postponed = [];
+
+    /// <summary>The placements tried in this step, so that none is twice.</summary>
     private readonly HashSet<Placement> _seen = [];
+
+    /// <summary>In how many areas the joining of an open end to another is a candidate already, by the numbers of the two.</summary>
     private readonly Dictionary<(int Open, int End), int> _areasTaken = [];
+
+    /// <summary>The rooms laid that a placement would be joined to, each once.</summary>
     private readonly List<Piece> _beside = [];
+
+    /// <summary>The doors by which the piece last put is joined: its own part, and the part beyond.</summary>
     private readonly List<(int Part, int Other)> _doors = [];
+
+    /// <summary>The place among the open ends of the first of each part, -1 for a part with none.</summary>
     private readonly int[] _firstRow;
+
+    /// <summary>The candidates and the map as each would leave it, of which only the first so many are this step's.</summary>
     private readonly Snapshot[] _snapshots;
 
+    /// <summary>Makes ready for maps laid one after another, none of which is begun until <see cref="Begin"/>.</summary>
+    /// <param name="world">The rooms the maps are laid of.</param>
+    /// <param name="graph">The ways through them with nothing found.</param>
+    /// <param name="prices">What each choice is priced.</param>
     public Layout(World world, StartGraph graph, Prices prices)
     {
         (_world, _prices, _ends) = (world, prices, world.Ends);
@@ -59,15 +97,20 @@ internal sealed class Layout
     }
 
     /// <summary>A room laid: its first cell, and its area.</summary>
+    /// <param name="Piece">Which of the rooms was laid; each is laid once at most.</param>
+    /// <param name="At">The cell of the map its own cells are counted from.</param>
+    /// <param name="Area">The number of the area it is in.</param>
     internal readonly record struct Placement(Piece Piece, (int X, int Y) At, int Area);
 
     /// <summary>How many rooms are laid.</summary>
     public int Laid { get; private set; }
 
     /// <summary>Whether a room is laid, and whether an area is begun.</summary>
+    /// <param name="piece">The room asked of; one only a candidate would lay is not laid.</param>
     public bool IsLaid(Piece piece) => _laid[piece.Id];
 
     /// <inheritdoc cref="IsLaid"/>
+    /// <param name="area">The number of the area asked of.</param>
     public bool IsBegun(int area) => _sizes[area] > 0;
 
     /// <summary>How many ends of the rooms laid are joined to none.</summary>
@@ -76,12 +119,15 @@ internal sealed class Layout
     /// <summary>The candidates to choose from, with the map as each would leave it.</summary>
     public ReadOnlySpan<Snapshot> Candidates => _snapshots.AsSpan(0, _candidates);
 
+    /// <summary>How many candidates this step has.</summary>
     private int _candidates;
 
     /// <summary>
     /// Begins a map anew: its one candidate is the room with the ship, anywhere on it (sample_initial_placement), in the one
     /// area the landmarks keep it in.
     /// </summary>
+    /// <param name="rng">The map's own luck, which places the ship.</param>
+    /// <exception cref="InvalidOperationException">The ship alone makes the map invalid.</exception>
     public void Begin(Random rng)
     {
         Array.Fill(_cells, None);
@@ -108,6 +154,7 @@ internal sealed class Layout
     }
 
     /// <summary>Lays a candidate.</summary>
+    /// <param name="candidate">Which, by its place among <see cref="Candidates"/>.</param>
     public void Take(int candidate)
     {
         Placement placement = _snapshots[candidate].Placement;
@@ -123,6 +170,8 @@ internal sealed class Layout
     /// Finds the candidates among the proposals drawn, each an open end by its place, and an end and area by their number,
     /// in the order they are to be tried (get_proposal_candidates_with_outcomes); whether there is one.
     /// </summary>
+    /// <param name="opens">The open end each proposal is for, by its place among <see cref="OpenEnds"/>; -1 past the last.</param>
+    /// <param name="proposals">What each proposes: the number of an end not laid times the number of areas, and the area's own number besides.</param>
     public bool Offer(ReadOnlySpan<short> opens, ReadOnlySpan<short> proposals)
     {
         int areas = World.Areas.Length;
@@ -180,6 +229,7 @@ internal sealed class Layout
     public ReadOnlySpan<End> OpenEnds => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_open);
 
     /// <summary>Makes a placement a candidate, where it leaves nothing of the map invalid (evaluate_resolved_proposal_action); whether it does.</summary>
+    /// <param name="placement">One that fits, in an area that takes it; the map is left as it was.</param>
     private bool Try(Placement placement)
     {
         if (PutsNear(placement) || PutsStationsTogether(placement))
@@ -223,6 +273,8 @@ internal sealed class Layout
     /// it may not lie over, nor a door of either open on the other but where one meets it, nor the Toilet cross where it may
     /// not (candidate_intersects_placed_room, has_geometry_intersection).
     /// </summary>
+    /// <param name="piece">A piece not laid.</param>
+    /// <param name="at">The cell of the map its own would be counted from.</param>
     private bool Fits(Piece piece, (int X, int Y) at)
     {
         if (at.X + piece.Box.X0 < 0 || at.Y + piece.Box.Y0 < 0 || at.X + piece.Box.X1 >= Size || at.Y + piece.Box.Y1 >= Size)
@@ -265,6 +317,9 @@ internal sealed class Layout
     /// <summary>How many open ends laid have each cell beyond them.</summary>
     private readonly int[] _facing = new int[Size * Size];
 
+    /// <summary>The place in <see cref="_openAt"/> of the edge an end is on, the same for two ends that meet.</summary>
+    /// <param name="end">The end, of a piece laid or not.</param>
+    /// <param name="at">The cell of the map its piece's own are counted from.</param>
     private static int EdgeOf(End end, (int X, int Y) at)
     {
         (int x, int y, int upright) = end.Edge;
@@ -275,6 +330,7 @@ internal sealed class Layout
     /// Whether a placement's area is one not begun, or that of a room it joins (proposal_placement_area_valid), it stays within
     /// the area's width and height, and the Toilet is in the area of the room it crosses (candidate_area_valid).
     /// </summary>
+    /// <param name="placement">One not laid, that fits where it is.</param>
     private bool AreaTakes(Placement placement)
     {
         (Piece piece, (int X, int Y) at, int area) = placement;
@@ -298,6 +354,8 @@ internal sealed class Layout
         return true;
     }
 
+    /// <summary>The box an area would have with a placement in it, its corners' cells within it.</summary>
+    /// <param name="placement">One not laid, in the area it is asked of; an area not begun has its box alone.</param>
     private (int X0, int Y0, int X1, int Y1) BoxWith(Placement placement)
     {
         (int x0, int y0, int x1, int y1) = placement.Piece.Box;
@@ -307,6 +365,7 @@ internal sealed class Layout
     }
 
     /// <summary>Whether a placement would put two rooms to save in, or two with a refill station, joined or one room apart (connects_nearby_rooms).</summary>
+    /// <param name="placement">One not laid; the rooms it would be joined to are left in <see cref="_beside"/>.</param>
     private bool PutsNear(Placement placement)
     {
         // The rooms laid that it would be joined to, each once.
@@ -320,6 +379,9 @@ internal sealed class Layout
         return Near(placement.Piece, static piece => piece.HasSave) || Near(placement.Piece, static piece => piece.HasRefillStation);
     }
 
+    /// <summary>Whether two rooms with a thing would be joined, or one room apart, were a piece joined to the rooms in <see cref="_beside"/>.</summary>
+    /// <param name="piece">The piece, which may have the thing itself or come between two that do.</param>
+    /// <param name="has">Whether a room has the thing asked of.</param>
     private bool Near(Piece piece, Func<Piece, bool> has)
     {
         int beside = 0;
@@ -340,6 +402,7 @@ internal sealed class Layout
     }
 
     /// <summary>Whether a placement would give the area of Phantoon's rooms a map station besides the Wrecked Ship's own (violates_phantoon_map_station_area).</summary>
+    /// <param name="placement">One not laid: one of Phantoon's rooms, one with a map station, or any other, which never would.</param>
     private bool PutsStationsTogether(Placement placement)
     {
         Piece map = _world.PhantoonMap;
@@ -429,6 +492,8 @@ internal sealed class Layout
         return beside.Ends.Any(end => end.Way == way && _joined[end.Id] == None) ? null : false;
     }
 
+    /// <summary>The room a room of one door is joined to; null while it is not laid or its door is open.</summary>
+    /// <param name="piece">A room with one end alone, as Phantoon's and the Wrecked Ship's map room are.</param>
     private Piece? Neighbour(Piece piece) =>
         _laid[piece.Id] && _joined[piece.Ends.Single().Id] is >= 0 and int met ? _ends[met].Piece : null;
 
@@ -448,6 +513,8 @@ internal sealed class Layout
         return laid == 3 ? true : laid > 0 && !IsOpen(area) ? false : null;
     }
 
+    /// <summary>Whether an area may grow yet: whether an end of one of its rooms is joined to none.</summary>
+    /// <param name="area">The area's number.</param>
     private bool IsOpen(int area)
     {
         for (int at = 0; at < _ends.Length; at++)
@@ -459,6 +526,8 @@ internal sealed class Layout
         return false;
     }
 
+    /// <summary>Whether every room kept in an area (<see cref="Piece.Landmark"/>) is laid.</summary>
+    /// <param name="area">The area's number.</param>
     private bool LandmarksLaid(int area)
     {
         foreach (Piece piece in _world.Pieces)
@@ -495,6 +564,8 @@ internal sealed class Layout
 
     // ---------------------------------------------------------------- laying
 
+    /// <summary>Finds the ends of the rooms laid that are joined to none, in the order of the edges they are on.</summary>
+    /// <param name="open">The list they are put in, emptied first.</param>
     private void FindOpen(List<End> open)
     {
         open.Clear();
@@ -515,6 +586,8 @@ internal sealed class Layout
         }
     }
 
+    /// <summary>Lays a placement in all but the distances and the list of open ends: its cells, its area and the doors it meets, which are left in <see cref="_doors"/>.</summary>
+    /// <param name="placement">One that fits.</param>
     private void Put(Placement placement)
     {
         (Piece piece, (int X, int Y) at, int area) = placement;
@@ -546,6 +619,8 @@ internal sealed class Layout
     }
 
     /// <summary>Takes a placement back, the last laid; <paramref name="box"/> is its area's box without it.</summary>
+    /// <param name="placement">The one last put; how many doors join each two areas is left to be put back by whoever tried it.</param>
+    /// <param name="box">The box its area had, which goes unused where the area is left with no room.</param>
     private void TakeBack(Placement placement, (int, int, int, int) box)
     {
         (Piece piece, (int X, int Y) at, int area) = placement;
@@ -573,12 +648,18 @@ internal sealed class Layout
         (_laid[piece.Id], _at[piece.Id], _area[piece.Id]) = (false, default, World.Areas.Length);
     }
 
+    /// <summary>Counts an open end, or one no longer open, at the cell beyond it (<see cref="_facing"/>).</summary>
+    /// <param name="end">An end of a piece laid.</param>
+    /// <param name="by">One for an end opened, and -1 for one joined or taken back.</param>
     private void Face(End end, int by)
     {
         (int X, int Y) at = _at[end.Piece.Id];
         _facing[(end.Beyond.Y + at.Y) * Size + end.Beyond.X + at.X] += by;
     }
 
+    /// <summary>The place in <see cref="_crossings"/> of two areas, whichever is given first.</summary>
+    /// <param name="one">The number of one.</param>
+    /// <param name="other">The number of another.</param>
     private static int PairOf(int one, int other)
     {
         (int low, int high) = (Math.Min(one, other), Math.Max(one, other));
@@ -586,6 +667,9 @@ internal sealed class Layout
     }
 
     /// <summary>Adds the piece last put to distances and to where Samus gets from the start, its doors in order (step_impl).</summary>
+    /// <param name="distances">Those it is added to: the map's own, or those a candidate is tried on.</param>
+    /// <param name="start">Where Samus gets to that it is added to, of the same two.</param>
+    /// <param name="piece">The piece last put, its doors in <see cref="_doors"/>.</param>
     private void AddTo(Distances distances, StartReach start, Piece piece)
     {
         distances.Add(piece, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_doors));
@@ -603,6 +687,8 @@ internal sealed class Layout
     // ---------------------------------------------------------------- what the model is told
 
     /// <summary>Tells of the map as it is with a placement laid, its distances those of <see cref="_tried"/> (feature_plan_with_occupancy).</summary>
+    /// <param name="snapshot">What is told, written over but for <see cref="Snapshot.Undecided"/>, which is of the map before.</param>
+    /// <param name="placement">The candidate, put on the map as this is called.</param>
     private void Tell(Snapshot snapshot, Placement placement)
     {
         int areas = World.Areas.Length, step = Laid - 1;
@@ -639,6 +725,8 @@ internal sealed class Layout
         TellNears(snapshot.Nears);
     }
 
+    /// <summary>Tells how far each part is to and from the farthest, the nearest save, refill and open end, and which of those to saves and refills are final.</summary>
+    /// <param name="told">What is written over, as <see cref="Snapshot.Distances"/> says.</param>
     private void TellDistances(Span<byte> told)
     {
         Distances far = _tried;
@@ -674,6 +762,9 @@ internal sealed class Layout
             : 0);
     }
 
+    /// <summary>Tells what of the map can turn out no other way, whatever is laid after.</summary>
+    /// <param name="told">What is written over, in the order <see cref="Snapshot.KnownCount"/> says; both numbers of a thing are none while it is open.</param>
+    /// <exception cref="InvalidOperationException">What is told is not as long as it is to be.</exception>
     private void TellKnown(Span<byte> told)
     {
         told.Clear();
@@ -730,6 +821,8 @@ internal sealed class Layout
         }
     }
 
+    /// <summary>Tells of each open end, and whether an item can be got to and come back from; and finds the first open end of each part.</summary>
+    /// <param name="snapshot">What is told: its open ends and <see cref="Snapshot.NoItem"/> are written over.</param>
     private void TellRows(Snapshot snapshot)
     {
         snapshot.Rows.Clear();
@@ -795,6 +888,8 @@ internal sealed class Layout
     }
 
     /// <summary>Which of the cells about an edge are taken, row by row, a bit each.</summary>
+    /// <param name="x">The column of the cell right of the edge, or over or under it: four columns before it are told of, and three after.</param>
+    /// <param name="y">The row of the cell under the edge, or beside it, likewise; cells off the map are told as free.</param>
     private ulong CellsAbout(int x, int y)
     {
         const int window = Snapshot.Window;
@@ -812,6 +907,8 @@ internal sealed class Layout
         return cells;
     }
 
+    /// <summary>Tells of each way a room laid lacks that two open ends might give, or give by fewer doors than the map does.</summary>
+    /// <param name="told">The list they are put in, emptied first.</param>
     private void TellWays(List<Snapshot.WayQuery> told)
     {
         told.Clear();
@@ -826,6 +923,8 @@ internal sealed class Layout
         }
     }
 
+    /// <summary>Tells of each part an open end might bring nearer a save or a refill, once for both ways where it is by the same end and as far.</summary>
+    /// <param name="told">The list they are put in, emptied first.</param>
     private void TellNears(List<Snapshot.NearQuery> told)
     {
         told.Clear();

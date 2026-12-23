@@ -17,8 +17,14 @@ namespace Engine.Mods;
 [ModStandIn]
 public sealed partial class ScriptedEnemy : Enemy
 {
+    /// <inheritdoc/>
+    /// <remarks>Its cues are its mod's code's, and what listens for a cue reached.</remarks>
+    protected override bool TakesAnyCue => true;
+
+    /// <summary>What <see cref="Code"/> gives; null until it is first asked for, and once the enemy has left the tree.</summary>
     private ModPart? _code;
 
+    /// <summary>The code its data names, opened the first time it is asked for.</summary>
     private ModPart Code => _code ??= new ModPart(Room.Content, Values.Code, this);
 
     /// <inheritdoc/>
@@ -38,6 +44,7 @@ public sealed partial class ScriptedEnemy : Enemy
     /// <summary>The count of places is the cartridge's, which had none of a mod's enemies (#5072): its shots are never refused, and keep none of the game's from being fired.</summary>
     public override bool ShotsTakePlaces => false;
 
+    /// <summary>The poses its data file gives; null where it gives none.</summary>
     private ColliderPoses? _poses;
 
     /// <summary>
@@ -70,6 +77,9 @@ public sealed partial class ScriptedEnemy : Enemy
 internal static class ModData
 {
     /// <summary>The number <paramref name="numbers"/> gives as <paramref name="name"/>, in the data file <paramref name="file"/>.</summary>
+    /// <param name="numbers">The numbers the file gives, by name; null for a file that gives none.</param>
+    /// <param name="name">The number's name.</param>
+    /// <param name="file">The data file's path within the assets tree, for what is said where there is no such number.</param>
     /// <exception cref="ArgumentException">They give none.</exception>
     public static double Number(Dictionary<string, double>? numbers, string name, string file) =>
         numbers is not null && numbers.TryGetValue(name, out double number) ? number : throw new ArgumentException($"{file} gives no number \"{name}\".");

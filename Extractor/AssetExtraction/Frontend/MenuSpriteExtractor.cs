@@ -9,6 +9,8 @@ namespace SuperMetroid.AssetExtraction.Frontend;
 internal static partial class MenuSpriteExtractor
 {
     /// <summary>Decodes an indexed bank-$82 spritemap into bounded OAM parts, leaving palette choice to the caller as native menu rendering does.</summary>
+    /// <param name="bus">The cartridge, whose bank $82 holds the table and the spritemaps.</param>
+    /// <param name="id">The sprite's place in the menus' table of spritemap pointers, from 0.</param>
     public static SpriteVisualPart[] Read(ISnesAddressSpace bus, int id)
     {
         int address = MapSourceDefinitions.Menu.ObjectBank | RomDataReader.ReadWordFixedBank(bus, MapSourceDefinitions.Menu.SpritemapPointers + id * 2);

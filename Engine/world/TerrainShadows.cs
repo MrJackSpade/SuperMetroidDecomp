@@ -8,7 +8,7 @@ namespace Engine.World;
 /// <summary>
 /// How light meets a room's solid terrain (the experiment of #3999), worked out from the terrain's pixels lit as rock
 /// (<see cref="Terrain.SolidPixels"/>) and those that stop light (<see cref="Terrain.BlockingPixels"/>), whatever stops
-/// Samus among them. Every pixel lit as rock has its distance to the nearest open one measured once, for how deep into
+/// The player among them. Every pixel lit as rock has its distance to the nearest open one measured once, for how deep into
 /// rock each pixel lies (<see cref="Depth"/>, over which the light on the rock fades to nothing <see cref="Reach"/>
 /// pixels in: <see cref="TerrainLight"/>). Light is stopped two ways: by the outline of the rock at least that deep,
 /// casting from either side, so it goes no further into rock than it is seen to; and by the outline of what stops light,
@@ -47,6 +47,7 @@ public partial class TerrainShadows : Node2D
     /// <summary>The light of the room it is in, which its outlines are among what casts in; none in no room.</summary>
     private WorldLight? _castsIn;
 
+    /// <summary>Shadows of no terrain yet: the terrain that makes them says it is theirs (<see cref="Of"/>) and has them follow its tiles.</summary>
     public TerrainShadows() => Outlines = new ShadowOutlines(this);
 
     /// <inheritdoc/>
@@ -94,11 +95,13 @@ public partial class TerrainShadows : Node2D
 
     /// <summary>The tiles found changed as it follows the terrain, by their place row by row; and those whose outline is worked out again.</summary>
     private readonly List<int> _changed = [];
+
+    /// <summary>For each tile, row by row, whether its pixels have been worked out again in the pass now going over the changed tiles, so that none is twice.</summary>
     private bool[] _outlinedAgain = [];
 
 
     /// <summary>
-    /// The room's open pixels something is drawn on in front of the room's things, a tile Samus passes through (#4391): the rock's face against them
+    /// The room's open pixels something is drawn on in front of the room's things, a tile the player passes through (#4391): the rock's face against them
     /// is no outline, as a face against more rock is not, though light passes them.
     /// </summary>
     private bool[] _covered = [];
@@ -117,6 +120,8 @@ public partial class TerrainShadows : Node2D
     /// (<see cref="ShutSpecks"/>): the two outlines' pixels.
     /// </summary>
     private bool[]? _solid;
+
+    /// <summary>The room's width and height when it was last built, in pixels: what every array of its pixels is laid out by.</summary>
     private int _width, _height;
 
     /// <summary>The room's pixels that stop light going on past them when it was last built, row by row (<see cref="Terrain.BlockingPixels"/>).</summary>
@@ -126,10 +131,17 @@ public partial class TerrainShadows : Node2D
     /// they are measured. The renderer the checks run under keeps no update of a texture, so they read these.
     /// </summary>
     internal byte[] DepthBytes { get; private set; } = [];
+
+    /// <summary>
+    /// Which of the room's pixels lie at least <see cref="Reach"/> deep in rock, and which stop light or are an open speck
+    /// shut within what does (<see cref="ShutSpecks"/>), row by row: what the two kinds of outline are traced about.
+    /// </summary>
     private bool[] _deep = [], _shut = [];
 
     /// <summary>The occluders cast by each patch's outlines, patch by patch, row by row.</summary>
     private List<LightOccluder2D>[] _patches = [];
+
+    /// <summary>How many patches lie across the room, the last of them narrower where the room's width is no whole number of them.</summary>
     private int _patchColumns;
 
     /// <summary>
@@ -145,6 +157,8 @@ public partial class TerrainShadows : Node2D
     /// Whether light meets rock at <paramref name="at"/>, a point on the canvas: the pixel of the room under it stops light,
     /// as the shadows were last built and as they are turned now. Past the room's edges is rock.
     /// </summary>
+    /// <param name="at">The point on the canvas, turned back by however the room is shown turned before its pixel is found.</param>
+    /// <exception cref="InvalidOperationException">They have not been built, or the build is still a worker's.</exception>
     internal bool StopsLightAt(Vector2 at)
     {
         bool[] solid = !IsBuilt ? throw new InvalidOperationException("The terrain's shadows are asked about light before they are built.") : _blocking;
@@ -161,6 +175,8 @@ public partial class TerrainShadows : Node2D
     /// of its tiles each update its spikes moved (#4577). Built whole the first time and told <paramref name="later"/>,
     /// it leaves the work to a worker thread, to be finished by <see cref="Finish"/>; a build left so is finished first.
     /// </summary>
+    /// <param name="only">The row and column of each tile that may have changed; null for any of them.</param>
+    /// <param name="later">Whether a whole build's work on the pixels is left to a worker thread; a follow of some tiles is done at once either way.</param>
     public void Follow(IReadOnlyCollection<(int Row, int Column)>? only = null, bool later = false)
     {
         Finish();
@@ -227,6 +243,8 @@ public partial class TerrainShadows : Node2D
     /// arrays of pixels were copied whole for each follow, 13 million bytes for the Dachora room, at each block a power
     /// bomb's blast broke (#4582).
     /// </summary>
+    /// <param name="tiles">The terrain, asked to write the pixels of each tile that changed (<see cref="_changed"/>) as it is now.</param>
+    /// <param name="columns">How many tiles lie across the room, which a tile's place is told by.</param>
     private void FollowTiles(Terrain tiles, int columns)
     {
         List<(Rect2I Part, Before Was)> parts = [.. ChangedArea(tiles.TileSize, columns).Select(area => (area, Keep(area)))];
@@ -276,9 +294,15 @@ public partial class TerrainShadows : Node2D
     /// The room's pixels in <paramref name="Area"/> as they were before a follow changed them: its solid, blocking, covered
     /// and outline pixels, row by row across it.
     /// </summary>
+    /// <param name="Area">The part of the room kept, in its pixels.</param>
+    /// <param name="Solid">Which of its pixels were lit as rock.</param>
+    /// <param name="Blocking">Which of its pixels stopped light.</param>
+    /// <param name="Covered">Which of its open pixels something was drawn on in front.</param>
+    /// <param name="Outline">Which of its pixels were the rock's black outline.</param>
     private sealed record Before(Rect2I Area, bool[] Solid, bool[] Blocking, bool[] Covered, bool[] Outline);
 
     /// <summary>The room's pixels in <paramref name="area"/> as they are now, copied (<see cref="Before"/>).</summary>
+    /// <param name="area">The part of the room about to be written again, wholly within it.</param>
     private Before Keep(Rect2I area)
     {
         bool[] Copy(bool[] pixels)
@@ -297,6 +321,8 @@ public partial class TerrainShadows : Node2D
     /// beside it, whose pixels lit as rock and outlines were worked out again with it, those that meet or touch made one
     /// rectangle about them both, so that no pixel is measured again twice. A row of spikes turning together is one.
     /// </summary>
+    /// <param name="size">The width and height of a tile, in pixels.</param>
+    /// <param name="columns">How many tiles lie across the room, which a tile's place is told by.</param>
     private List<Rect2I> ChangedArea(int size, int columns)
     {
         var room = new Rect2I(0, 0, _width, _height);
@@ -332,6 +358,13 @@ public partial class TerrainShadows : Node2D
     /// outlines' pixels and every patch's occluders; the pixels' work left to a worker thread for <paramref name="later"/>,
     /// the depth and the occluders made once it is finished (<see cref="Finish"/>).
     /// </summary>
+    /// <param name="solid">The room's pixels lit as rock, row by row; these arrays are kept, and written in place from then on.</param>
+    /// <param name="blocking">Those that stop light.</param>
+    /// <param name="covered">The open ones something is drawn on in front.</param>
+    /// <param name="outline">Those of the rock's black outline.</param>
+    /// <param name="width">The room's width, in pixels.</param>
+    /// <param name="height">The room's height, in pixels.</param>
+    /// <param name="later">Whether the pixels' work is left to a worker thread.</param>
     private void Build(bool[] solid, bool[] blocking, bool[] covered, bool[] outline, int width, int height, bool later)
     {
         // The occluders are its own, and nothing holds one taken out of the tree: each is freed at once, not at a frame's
@@ -379,6 +412,7 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>Makes, of a whole build's pixels' work (<see cref="Measured"/>), the depth and every patch's occluders: nodes, made here alone.</summary>
+    /// <param name="traced">Each patch's outlines, patch by patch: the corners, whether they are a loop, and which side casts nothing.</param>
     private void Cast(List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)>[] traced)
     {
         Depth = ImageTexture.CreateFromImage(Image.CreateFromData(_width, _height, false, Image.Format.R8, DepthBytes));
@@ -398,6 +432,8 @@ public partial class TerrainShadows : Node2D
     /// changed: Speed Booster Hall's spikes, turning every 8th update, measured again whole patches of rock a quarter of
     /// the room wide, and found the whole room's specks again, though nothing that stops light had changed (#4577).
     /// </summary>
+    /// <param name="parts">Where the room's pixels may have changed, each with what it was before.</param>
+    /// <param name="everything">Whether the parts are the whole room, whose specks are then all found again.</param>
     private void Change(IReadOnlyList<(Rect2I Part, Before Was)> parts, bool everything)
     {
         var retrace = new bool[_patches.Length];
@@ -456,6 +492,8 @@ public partial class TerrainShadows : Node2D
     /// (<see cref="DepthReach"/>: no nearer open pixel changes what it reads), and keeps its depth and whether it lies
     /// deep; marking in <paramref name="retrace"/>, if given, each patch whose deep pixels changed, or beside them.
     /// </summary>
+    /// <param name="area">The part of the room measured, wholly within it.</param>
+    /// <param name="retrace">For each patch, whether it is to be outlined again; null in a whole build, which outlines them all.</param>
     private void Measure(Rect2I area, bool[]? retrace)
     {
         Rect2I read = area.Grow(DepthReach).Intersection(new Rect2I(0, 0, _width, _height));
@@ -494,6 +532,9 @@ public partial class TerrainShadows : Node2D
     /// Marks the patch of the pixel at (<paramref name="x"/>, <paramref name="y"/>), and any beside it that it touches: an
     /// edge of the outline of a pixel of a patch is where its neighbour differs, in that patch or the next.
     /// </summary>
+    /// <param name="x">The changed pixel's column in the room.</param>
+    /// <param name="y">The changed pixel's row in the room.</param>
+    /// <param name="retrace">For each patch, whether it is to be outlined again; only ever set here.</param>
     private void MarkAround(int x, int y, bool[] retrace)
     {
         int rows = _patches.Length / _patchColumns;
@@ -505,6 +546,7 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>The pixels of a patch, within the room.</summary>
+    /// <param name="patch">The patch's number, counted row by row from the room's top left.</param>
     private Rect2I PatchArea(int patch)
     {
         int left = patch % _patchColumns * PatchSize, top = patch / _patchColumns * PatchSize;
@@ -515,6 +557,7 @@ public partial class TerrainShadows : Node2D
     /// Casts a patch's outlines again: the edges of its own pixels, of its deep rock and of its rock less its specks, as
     /// lines that end where the patch does, the next patch's edges going on from there; its old occluders let go.
     /// </summary>
+    /// <param name="patch">The patch's number, counted row by row from the room's top left.</param>
     private void Outline(int patch)
     {
         List<LightOccluder2D> occluders = _patches[patch];
@@ -532,6 +575,7 @@ public partial class TerrainShadows : Node2D
     /// A patch's outlines, each with how it casts: the edges of its deep rock, casting either way, and of its rock less its
     /// specks, casting on the far side. Read alone of the room's pixels, so patches are traced side by side.
     /// </summary>
+    /// <param name="patch">The patch's number, counted row by row from the room's top left.</param>
     private List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)> Trace(int patch)
     {
         Rect2I area = PatchArea(patch);
@@ -546,6 +590,9 @@ public partial class TerrainShadows : Node2D
     /// Casts every outline of <paramref name="lines"/>, each as it casts, kept in <paramref name="into"/>, as all that
     /// the patch <paramref name="patch"/> casts; and tells its outlines what each occluder made holds.
     /// </summary>
+    /// <param name="patch">The patch's number, which its part of the outlines told is known by.</param>
+    /// <param name="lines">Its outlines as traced: the corners, whether they are a loop, and which side casts nothing.</param>
+    /// <param name="into">The patch's own list of occluders, empty, which those made are kept in to be let go of later.</param>
     private void CastAll(int patch, List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)> lines, List<LightOccluder2D> into)
     {
         var told = new List<ShadowOutlines.Line>();
@@ -574,6 +621,10 @@ public partial class TerrainShadows : Node2D
     /// as far again about it as the largest speck reaches; marking in <paramref name="retrace"/>, if given, each patch
     /// where a pixel changed, or beside it.
     /// </summary>
+    /// <param name="solid">The room's pixels that stop light, row by row, only read.</param>
+    /// <param name="shut">The same with the specks shut, brought up to date about <paramref name="near"/>.</param>
+    /// <param name="near">Where what stops light may have changed, in the room's pixels.</param>
+    /// <param name="retrace">For each patch, whether it is to be outlined again; null in a whole build, which outlines them all.</param>
     private void ShutSpecks(bool[] solid, bool[] shut, Rect2I near, bool[]? retrace)
     {
         int width = _width;
@@ -694,6 +745,11 @@ public partial class TerrainShadows : Node2D
     /// (<paramref name="covered"/>), in thirds of a pixel (a step across or down three, a step slantwise four, close to
     /// the true distance), row by row across the window: none in the open. Past the window's edges is solid.
     /// </summary>
+    /// <param name="solid">The room's pixels lit as rock, row by row.</param>
+    /// <param name="covered">The room's open pixels something is drawn on, which are measured from as rock is.</param>
+    /// <param name="outline">The room's pixels of the rock's black outline, which count as open.</param>
+    /// <param name="roomWidth">The room's width in pixels, which the three arrays are laid out by.</param>
+    /// <param name="window">The part of the room measured, wholly within it.</param>
     private static int[] Apart(bool[] solid, bool[] covered, bool[] outline, int roomWidth, Rect2I window)
     {
         int width = window.Size.X, height = window.Size.Y;
@@ -772,6 +828,11 @@ public partial class TerrainShadows : Node2D
     /// edges of the marked pixels within <paramref name="area"/> are traced, their neighbours read wherever they lie: an
     /// outline that leaves the area is a line ending at its edge, and the edges beyond are another area's.
     /// </summary>
+    /// <param name="inside">The marked pixels of the whole room, row by row.</param>
+    /// <param name="width">The room's width, in pixels.</param>
+    /// <param name="height">The room's height, in pixels.</param>
+    /// <param name="area">The part of the room whose edges are traced: a patch.</param>
+    /// <returns>Each outline's corners, in the room's pixels, and whether it is a loop, whose first corner is then not given again at its end.</returns>
     private static List<(Vector2[] Points, bool Closed)> Contours(bool[] inside, int width, int height, Rect2I area)
     {
         // Every edge between a marked pixel and an unmarked one, from the corner it starts at to the one it ends at; the
@@ -842,10 +903,14 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     private struct Ends
     {
+        /// <summary>The corners the edges end at, in the order added, of which only as many as <see cref="Count"/> says still count.</summary>
         private int _first, _second;
 
+        /// <summary>How many edges leaving the corner have not been followed yet.</summary>
         public int Count { get; private set; }
 
+        /// <summary>Adds an edge leaving the corner.</summary>
+        /// <param name="to">The corner it ends at, numbered along the rows of corners.</param>
         /// <exception cref="InvalidOperationException">Two edges already leave the corner.</exception>
         public void Add(int to)
         {
@@ -870,6 +935,9 @@ public partial class TerrainShadows : Node2D
     /// Follows edges from <paramref name="start"/>, taking each from <paramref name="leaving"/> as it goes, until none
     /// leaves the corner reached; the corners where its way turns, the first and last among them.
     /// </summary>
+    /// <param name="start">The corner begun at, numbered along the rows of corners.</param>
+    /// <param name="leaving">The edges not yet followed, by the corner each leaves; a corner with none left is taken out.</param>
+    /// <param name="stride">How many corners lie in a row: one more than the room's width in pixels.</param>
     private static Vector2[] Trace(int start, Dictionary<int, Ends> leaving, int stride)
     {
         Vector2 At(int corner) => new(corner % stride, corner / stride);
@@ -901,6 +969,11 @@ public partial class TerrainShadows : Node2D
     /// <paramref name="cull"/> says, kept in <paramref name="into"/>, and what it holds in <paramref name="told"/>. Its polygon is let go of here once the occluder holds it, so it is freed with the
     /// occluder.
     /// </summary>
+    /// <param name="points">The outline's corners, in the room's pixels; more than one occluder may hold are shared among several.</param>
+    /// <param name="closed">Whether the last corner is joined to the first.</param>
+    /// <param name="cull">Which side of it casts nothing.</param>
+    /// <param name="into">The patch's occluders, which each made is added to.</param>
+    /// <param name="told">What the patch casts, as numbers, which a line is added to for each occluder.</param>
     private void Cast(Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull, List<LightOccluder2D> into, List<ShadowOutlines.Line> told)
     {
         // A loop is cast as a line that comes back to its first corner: this renderer casts a closed polygon's edges

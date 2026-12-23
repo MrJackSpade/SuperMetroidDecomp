@@ -10,4 +10,11 @@ namespace Engine.World;
 /// <param name="Ref">The exit.</param>
 /// <param name="LeadsTo">The exit it leads to as authored; null for one that only leads in.</param>
 /// <param name="ArrivalPoint">Where in its room someone arriving through it is put.</param>
-public record AuthoredExit(ExitRef Ref, ExitRef? LeadsTo, PixelPosition ArrivalPoint);
+public record AuthoredExit(ExitRef Ref, ExitRef? LeadsTo, PixelPosition ArrivalPoint)
+{
+    /// <summary>
+    /// Where its room's file writes it, as an error names a place: for an exit another thing of the room lays, that
+    /// thing's place, which says where the exit leads. Null for an exit the file places by its own name.
+    /// </summary>
+    public string? WrittenAt { get; init; }
+}

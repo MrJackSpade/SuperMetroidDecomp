@@ -16,10 +16,12 @@ public sealed class LightPicturesChecks
     /// <summary>Each width the Morph Ball eye's wedge is cast at: one to four steps a side, of 360/256 of a degree.</summary>
     private static readonly float[] EyeWedges = [.. Enumerable.Range(1, 4).Select(steps => steps * 2 * 360f / 256)];
 
+    /// <summary>The visor's cone, fitted, is the whole one's lit pixels, and what was cut of it is black.</summary>
     [Check]
     public void TheVisorsConeKeepsEveryLitPixelWhereItWasAndCutsOnlyBlack() =>
         KeepsEveryLitPixelAndCutsOnlyBlack(LightPictures.DrawCone(VisorCone), LightPictures.Cone(VisorCone));
 
+    /// <summary>The same holds of the eye's wedge at each of its four widths.</summary>
     [Check]
     public void TheEyesWedgeAtEachWidthKeepsEveryLitPixelWhereItWasAndCutsOnlyBlack()
     {
@@ -27,6 +29,7 @@ public sealed class LightPicturesChecks
             KeepsEveryLitPixelAndCutsOnlyBlack(LightPictures.DrawWedge(across), LightPictures.Wedge(across));
     }
 
+    /// <summary>The point each is cast from is within what was kept of it, the cone's a pixel in from its left edge.</summary>
     [Check]
     public void TheConeAndEachWedgeHoldTheirPoint()
     {
@@ -36,6 +39,7 @@ public sealed class LightPicturesChecks
             Expect.True(LightPictures.Wedge(across).HoldsPoint);
     }
 
+    /// <summary>A light handed the fitted cone has its picture and scale, and an offset of the way from the point to the picture's middle times the scale.</summary>
     [Check]
     public void ALightHandedTheConeAtEitherOfTheVisorsScalesIsMovedByItsMiddleFromThePointAtThatScale()
     {
@@ -58,6 +62,7 @@ public sealed class LightPicturesChecks
         }
     }
 
+    /// <summary>A picture the size of a room lit in one corner is cut to that corner and the pixel about it, and a light handed it lays each lit pixel, unchanged, where the whole would.</summary>
     [Check]
     public void ASoftenedGlowLitInOneCornerKeepsEveryLitPixelAndItsLightLaysEachWhereItWas()
     {
@@ -98,6 +103,7 @@ public sealed class LightPicturesChecks
         }
     }
 
+    /// <summary>A picture black all over, though none of it is clear, has no fitted one.</summary>
     [Check]
     public void ASoftenedGlowWithNothingLitIsNotFitted()
     {
@@ -110,6 +116,8 @@ public sealed class LightPicturesChecks
     /// Every pixel of <paramref name="fitted"/> is the whole picture's pixel at the same place from the point, and
     /// every pixel of the whole picture outside what was kept is exactly black.
     /// </summary>
+    /// <param name="whole">The picture before it was fitted, four bytes a pixel.</param>
+    /// <param name="fitted">What was kept of it, which must be smaller one way at least.</param>
     private static void KeepsEveryLitPixelAndCutsOnlyBlack(Image whole, FittedPicture fitted)
     {
         Expect.Equal(whole.GetWidth() > fitted.Picture.GetWidth() || whole.GetHeight() > fitted.Picture.GetHeight(), true);

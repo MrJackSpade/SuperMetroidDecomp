@@ -9,6 +9,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The name of a set of music, as the Godot game's rooms and data name it.</summary>
+    /// <param name="set">The cartridge's set, whose own name is written as the files' names are.</param>
     internal static string MusicSetName(MusicDataSet set) => EngineSheets.FileName(set.ToString());
 
     /// <summary>Writes the set loaded at power-on and every set's theme by the set's name.</summary>

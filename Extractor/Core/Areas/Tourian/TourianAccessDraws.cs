@@ -19,6 +19,7 @@ internal static partial class TourianAccessDraws
             frame => RoomObjectDrawFamily<BlockBreakupStage>.Defined(TourianAccessObjectDrawDefinitions.CrumbleShapes, frame.Stage));
 
     /// <summary>A crumbling row showing <paramref name="stage"/> of its breakup.</summary>
+    /// <param name="stage">How far the row's blocks have broken up; the stage with nothing left has no draw.</param>
     internal static RoomObjectFrameDraw<CrumbleDraw> Crumble(BlockBreakupStage stage) => CrumbleFamily.Of(new CrumbleDraw(stage));
 
     /// <summary>

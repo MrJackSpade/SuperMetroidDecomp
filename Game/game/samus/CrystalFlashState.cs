@@ -14,7 +14,7 @@ namespace Game;
 /// is ended as it begins, as its rise ends, on every update of the taking and as it lets her go, so whatever touches
 /// her while her ammunition is taken hurts her on every update, and nothing knocks her back.
 /// </summary>
-public sealed class CrystalFlashState : PlayerState, ISamusLook
+public sealed class CrystalFlashState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
     /// <summary>How many updates she rises for as the flash begins.</summary>
     private const int RiseUpdates = 10;
@@ -28,12 +28,16 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// </summary>
     private const int FinishUpdates = 9;
 
+    /// <summary>The kinds of ammunition the flash turns into energy, in the order it takes them.</summary>
     private static readonly string[] Ammunition = [Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs];
 
     /// <summary>The actions that start a crystal flash: these held, and nothing else.</summary>
     private static readonly GameInput Chord = new([Actions.AngleUp, Actions.AngleDown, GameAction.Down, GameAction.Attack], []);
 
+    /// <summary>How many more updates she rises for.</summary>
     private int _rising;
+
+    /// <summary>Which of <see cref="Ammunition"/> is being taken; their number once all of them have been.</summary>
     private int _kind;
 
     /// <summary>The height she had risen to as the rise ended, in whole pixels.</summary>
@@ -48,8 +52,16 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// </summary>
     private bool _inTheFrontView;
 
-    /// <summary>A suit's collecting laid over the flash has left her in the front view, which the flash goes on in.</summary>
-    public void LeaveInTheFrontView() => _inTheFrontView = true;
+    /// <summary>A flash goes on beneath a suit however far it has come.</summary>
+    public bool GoesOnBeneathASuit => true;
+
+    /// <summary>The suit has left her in the front view, and gives her back to the flash, which goes on in it where it was held.</summary>
+    public PlayerState? GoOnFromSuit(Samus samus)
+    {
+        _inTheFrontView = true;
+        samus.Release();
+        return null;
+    }
 
     /// <summary>
     /// Whether the flash goes on in the front view a suit left her in: a pose the cartridge counts as standing, so a
@@ -62,6 +74,7 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// attack are held and nothing else, she is moving neither up nor down, her energy is low, her reserves are empty,
     /// and she has enough of every ammunition. What she is doing does not matter.
     /// </summary>
+    /// <param name="samus">Samus, whose values say how little energy and how much ammunition it takes.</param>
     public static bool CanStart(Samus samus)
     {
         Inventory inventory = samus.Inventory;
@@ -85,6 +98,8 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// Lets her fall drained while the flash goes on: it carries her for <paramref name="updates"/> updates, its last
     /// among them, and then she falls drained (<see cref="Samus.LetFallDrained"/>).
     /// </summary>
+    /// <param name="updates">How many of her updates pass until she falls, the one she falls on counted; one at least.</param>
+    /// <param name="canStand">Whether, once on her knees, she has the strength to get up.</param>
     public void LetFallDrained(int updates, bool canStand)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
@@ -101,6 +116,7 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// She is upright from the flash's start, her middle where it was, with the upright body at once: the cartridge
     /// feels for no room, and sets the flash pose's size as it takes it up.
     /// </summary>
+    /// <param name="owner">Samus, lying as a ball or whatever else she was; the form asked for is the same.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing, Unfitted: true, AtOnce: true);
 
     /// <inheritdoc/>
@@ -120,10 +136,11 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
         owner.LockInputFromState();
 
         // The drains of each kind of her ammunition are counted down on the word a grip counts her struggles on.
-        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).StartDrainCountdown(samus.Values.CrystalFlashAmmunition);
+        owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>().StartDrainCountdown(samus.Values.CrystalFlashAmmunition);
     }
 
     /// <summary>A flash taken from her before its rise is done lets the bomb kept for its blast go.</summary>
+    /// <param name="owner">Samus, who holds the bomb; after the rise there is none held, and nothing changes.</param>
     public override void Exit(Player owner) => ((Samus)owner).GiveUpCrystalFlashBlast();
 
     /// <inheritdoc/>
@@ -187,13 +204,13 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
             return null;
 
         // One is taken whatever is left: a count it takes past nought runs on below it, as the cartridge's word does.
-        owner.Inventory.TakeOneRunningBelowZero(Ammunition[_kind]);
+        owner.Inventory.TakeOnePastNothing(Ammunition[_kind]);
         // What her energy has no room for goes to her reserves, as her ship's refill does.
         EnergyRestore.Give(owner.Inventory, samus.Values.CrystalFlashEnergyEach);
 
         // The kind is done once its countdown runs out, which a grip's struggles counted on the same word hold off:
         // a flash in Draygon's grip goes on taking the kind it is on.
-        var count = Compatibility.EscapeAndDrainCount.Of(owner.Room.Session);
+        var count = owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>();
         if (!count.CountDrain())
             return null;
         _kind++;

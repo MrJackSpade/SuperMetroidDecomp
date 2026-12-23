@@ -55,6 +55,7 @@ internal static partial class AlcoonAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Walking, spitting or in the air, facing one way.</param>
     internal static Animation<AlcoonSegment> StartingWith(AlcoonSegment segment) => StartingAt[segment];
 
     /// <summary>
@@ -62,6 +63,7 @@ internal static partial class AlcoonAnimations
     /// its start-walking cue. It waits longer with its mouth closed before its first spit and holds its mouth wide longer
     /// after its last.
     /// </summary>
+    /// <param name="poses">One facing's four pictures of its mouth and throat.</param>
     private static AnimationBeat<EnemyFrameId, AlcoonCue>[] Fire(AlcoonSpitPoses poses) =>
     [
         .. Spit(poses, 20, AlcoonFireballLaunchDefinitions.Level, 10),
@@ -74,6 +76,10 @@ internal static partial class AlcoonAnimations
     /// One spit (#2477): its mouth closed for <paramref name="closedUpdates"/> updates, opening, its throat glowing, opening
     /// wider, the fireball leaving by <paramref name="launch"/>, and its mouth wide for <paramref name="wideUpdates"/> updates.
     /// </summary>
+    /// <param name="poses">One facing's four pictures of its mouth and throat.</param>
+    /// <param name="closedUpdates">The wait before the mouth opens.</param>
+    /// <param name="launch">Which way the fireball flies: level, upward or downward.</param>
+    /// <param name="wideUpdates">The wait after the fireball has left.</param>
     private static AnimationBeat<EnemyFrameId, AlcoonCue>[] Spit(AlcoonSpitPoses poses, int closedUpdates, AlcoonFireballLaunch launch, int wideUpdates) =>
     [
         Show(poses.MouthClosed, closedUpdates),
@@ -85,6 +91,10 @@ internal static partial class AlcoonAnimations
     ];
 
     /// <summary>A walk cycle over a facing's poses, <paramref name="nearLegStepping"/>, <paramref name="nearLegPlanted"/>, <paramref name="farLegStepping"/>, <paramref name="farLegPlanted"/>, each shown ten updates and each but the last moving the Alcoon on.</summary>
+    /// <param name="nearLegStepping">The leg on the viewer's side off the ground.</param>
+    /// <param name="nearLegPlanted">That leg down again.</param>
+    /// <param name="farLegStepping">The other leg off the ground.</param>
+    /// <param name="farLegPlanted">The other leg down, as the cycle is counted.</param>
     private static AnimationBeat<EnemyFrameId, AlcoonCue>[] Walk(EnemyFrameId nearLegStepping, EnemyFrameId nearLegPlanted, EnemyFrameId farLegStepping, EnemyFrameId farLegPlanted) =>
     [
         Cue(new AlcoonCue.Signal(K.Move)),
@@ -98,11 +108,15 @@ internal static partial class AlcoonAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, AlcoonCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, AlcoonCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: the animation rests on it until its owner plays another (#1607).</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, AlcoonCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, AlcoonCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What it does as the beat passes: move, spit, count a walk cycle or walk again.</param>
     private static AnimationBeat<EnemyFrameId, AlcoonCue> Cue(AlcoonCue cue) => new AnimationBeat<EnemyFrameId, AlcoonCue>.Event(cue);
 }

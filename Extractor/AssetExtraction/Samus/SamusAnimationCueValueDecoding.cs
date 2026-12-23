@@ -31,6 +31,8 @@ internal static partial class SamusAnimationCueValueDecoding
     /// frame of the program's span, from its start to the next program's, that is no step of its own. The last program laid
     /// out holds no frame past its own steps.
     /// </summary>
+    /// <param name="cartridge">The cartridge the programs' bytes are read from.</param>
+    /// <param name="laidOut">The programs with their starts, in the order the cartridge lays them out.</param>
     internal static Dictionary<SamusPoseAnimation, IReadOnlyDictionary<int, DecodedStep>> CueValueSteps(ICartridgeSource cartridge,
         IReadOnlyList<SamusAnimationProgramLayout.LaidOutProgram> laidOut)
     {
@@ -55,6 +57,9 @@ internal static partial class SamusAnimationCueValueDecoding
     /// game's handler for its byte does; null when the step would publish a record no gameplay path gives Samus, which no
     /// pose names.
     /// </summary>
+    /// <param name="cartridge">The cartridge the byte and the operands after it are read from.</param>
+    /// <param name="start">The program's address within its bank.</param>
+    /// <param name="frame">The animation frame, which is also the byte's place in the program.</param>
     private static DecodedStep? Decode(ICartridgeSource cartridge, int start, int frame)
     {
         int place = start + frame;
@@ -93,6 +98,7 @@ internal static partial class SamusAnimationCueValueDecoding
     /// transition's poses, an item transition's item word, which takes two, and a repeat's step back. The game reads each
     /// of them as a frame of its own when a frame lands there.
     /// </summary>
+    /// <param name="cue">What the program does between its pictures, of which only the kind matters.</param>
     /// <exception cref="InvalidDataException">The cue is no instruction a program holds.</exception>
     internal static int OperandFrames(SamusAnimationCue cue) => cue switch
     {
@@ -106,6 +112,7 @@ internal static partial class SamusAnimationCueValueDecoding
     };
 
     /// <summary>The names of every item in <paramref name="items"/>.</summary>
+    /// <param name="items">The items, as flags.</param>
     private static string[] ItemNames(SamusEquipmentFlags items) =>
         [.. SamusEquipmentFlagsKeys.ListedOrder.Where(item => items.HasFlag(item)).Select(SamusEquipmentFlagsKeys.Written.Of)];
 }

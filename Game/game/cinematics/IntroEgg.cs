@@ -27,11 +27,19 @@ public partial class IntroEgg : RoomObject
     /// <inheritdoc/>
     protected override IntroEggValues NewValues() => new();
 
+    /// <summary>What the larva is doing.</summary>
     private enum Baby
     {
+        /// <summary>It lies in the egg until the shell bursts.</summary>
         WaitingForHatch,
+
+        /// <summary>It rises out of the egg to above Samus, shedding its slime on the way.</summary>
         Rising,
+
+        /// <summary>It hangs at the top of its rise.</summary>
         Idling,
+
+        /// <summary>It follows Samus about, to the end of the scene.</summary>
         Dancing,
     }
 
@@ -44,10 +52,13 @@ public partial class IntroEgg : RoomObject
     /// <summary>How long the larva hangs at the top of its rise, and for how long after it cries as it follows her.</summary>
     private const int HangUpdates = 128, CryingUpdates = 128;
 
+    /// <summary>What the larva's speed changes by each update, and the most it comes to up or down and across, in pixels an update.</summary>
     private static readonly Pixels Gain = Pixels.FromNumber(0.125), MostDown = Pixels.FromNumber(2.125), MostAcross = Pixels.FromNumber(2.5);
 
     /// <summary>How fast a thrown thing rises on each of its first updates; after them it falls an eighth of a pixel faster each update.</summary>
     private static readonly double[] LowThrow = [-2, -1.25, -1.375, -1.5, -1.625, -1.75, -1.875, -1, -0.25, -0.375, -0.5, -0.625, -0.75, -0.875];
+
+    /// <summary>The same for a thing thrown high: seven faster updates, and then those of the low throw.</summary>
     private static readonly double[] HighThrow = [-3, -2.25, -2.375, -2.5, -2.625, -2.75, -2.875, .. LowThrow];
 
     /// <summary>The shell's pieces: where each starts and how far across it flies each update.</summary>
@@ -65,19 +76,49 @@ public partial class IntroEgg : RoomObject
     /// </summary>
     private int _shellCurveUpdates;
 
+    /// <summary>The pictures of the shell's pieces, in the order of <see cref="ShellPieces"/>.</summary>
     private readonly List<string> _shellPictures = [];
+
+    /// <summary>Where a piece's picture is drawn from the piece's place, in pixels.</summary>
     private (int X, int Y) _shellOffset;
+
+    /// <summary>
+    /// The shell's pieces and the drops of slime in the air: how far across each flies each update, whether it was thrown
+    /// high, how many updates it has flown, and whether it is slime.
+    /// </summary>
     private readonly List<(Effect Thing, double Drift, bool High, int Age, bool IsSlime)> _thrown = [];
+
+    /// <summary>The timelines its data names; none until its values are read.</summary>
     private TimelineSet _timelines = TimelineSet.None;
+
+    /// <summary>What plays the egg's timeline; null until it is in a room.</summary>
     private TimelinePlayer? _egg;
+
+    /// <summary>What plays the larva's timeline; null until it is in a room.</summary>
     private TimelinePlayer? _babyLook;
+
+    /// <summary>What the larva is doing.</summary>
     private Baby _baby;
+
+    /// <summary>Where the larva is in the room.</summary>
     private PixelPosition _babyAt;
+
+    /// <summary>How fast the larva moves.</summary>
     private PixelVelocity _babySpeed;
+
+    /// <summary>Whether Samus has come near enough for the egg to hatch.</summary>
     private bool _hatching;
+
+    /// <summary>Whether the shell has flown apart.</summary>
     private bool _burst;
+
+    /// <summary>Whether the larva has shed its slime.</summary>
     private bool _shedSlime;
+
+    /// <summary>How many more updates the larva hangs at the top of its rise.</summary>
     private int _wait;
+
+    /// <summary>How many updates it has followed Samus, counted until it cries no more.</summary>
     private int _crying;
 
     /// <summary>Whether its remains have lain long enough that the page should turn.</summary>
@@ -171,6 +212,8 @@ public partial class IntroEgg : RoomObject
             Room.Session.Sounds.Request(Values.HatchSound, channel: "objects");
     }
 
+    /// <summary>Plays the larva's update: moves it, has it cry, and shows it and the egg on their side of Samus.</summary>
+    /// <param name="samus">Samus, whom it rises above and then follows.</param>
     private void StepBaby(Player samus)
     {
         switch (_baby)
@@ -240,6 +283,10 @@ public partial class IntroEgg : RoomObject
     }
 
     /// <summary>The speed that takes something a step nearer a place, never past its limit either way.</summary>
+    /// <param name="from">Where it is along one axis, in whole pixels.</param>
+    /// <param name="to">Where the place is along that axis.</param>
+    /// <param name="speed">Its speed along it now.</param>
+    /// <param name="limit">The most its speed may come to.</param>
     private static Pixels Toward(int from, int to, Pixels speed, Pixels limit)
     {
         if (to >= from)
@@ -277,12 +324,16 @@ public partial class IntroEgg : RoomObject
         }
     }
 
+    /// <summary>Asks for the larva's cry, where its data names one.</summary>
     private void Cry()
     {
         if (Values.CrySound.Length > 0)
             Room.Session.Sounds.Request(Values.CrySound, channel: "objects");
     }
 
+    /// <summary>One of its two visuals.</summary>
+    /// <param name="name">The node's name: "Egg" or "Baby".</param>
+    /// <exception cref="InvalidOperationException">Its scene has no visual of that name.</exception>
     private ActorVisual Visual(string name) => GetNodeOrNull<ActorVisual>(name)
         ?? throw new InvalidOperationException($"The egg has no visual named \"{name}\".");
 }

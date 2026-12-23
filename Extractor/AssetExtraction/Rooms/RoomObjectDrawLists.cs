@@ -28,6 +28,8 @@ internal static partial class RoomObjectDrawLists
     }
 
     /// <summary>One room-object draw with its ordered, immutable runs.</summary>
+    /// <param name="Draw">The frame the runs write, which tells where the cartridge stores them.</param>
+    /// <param name="Runs">Its runs, in the order the cartridge writes them.</param>
     internal readonly partial record struct DrawList(RoomObjectDraw Draw, ReadOnlyMemory<Run> Runs)
     {
     }

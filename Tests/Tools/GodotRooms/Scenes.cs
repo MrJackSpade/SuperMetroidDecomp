@@ -33,14 +33,20 @@ internal static class Scenes
         "limit_top", "limit_right", "limit_bottom", "anchor_mode", "enabled", "skew", "transform",
     ];
 
+    /// <summary>A scene's declaration of a file it uses: the file's path, and the id the scene knows it by.</summary>
     private static readonly Regex ExtResources = new(@"\[ext_resource [^\]]*path=""([^""]+)""[^\]]*id=""([^""]+)""");
 
+    /// <summary>The project's files of some kinds, but Godot's own, the assets and what is built.</summary>
+    /// <param name="extensions">What the files' names may end with, dots included.</param>
     private static List<ProjectFile> Files(params string[] extensions) =>
         Project.Files(extensions, folder => Project.HasPart(folder, ".godot", "assets", "bin", "obj"));
 
+    /// <summary>The path of each file a scene declares, by its id in the scene; the last where an id is declared twice.</summary>
+    /// <param name="text">The text of a scene or a resource.</param>
     private static Dictionary<string, string> Resources(string text) =>
         ExtResources.Matches(text).GroupBy(match => match.Groups[2].Value).ToDictionary(group => group.Key, group => group.Last().Groups[1].Value);
 
+    /// <summary>Runs the check over every scene and resource, printing each problem, and gives the exit code: 0 for none, 1 for any.</summary>
     public static int Run()
     {
         // Every class of the project: the properties it exports, and the class it builds on.

@@ -35,5 +35,6 @@ internal sealed partial class TurnArcs<T>
     internal IReadOnlyList<T> InTurnOrder => _values;
 
     /// <summary>The value of the arc <paramref name="angle"/> lies in.</summary>
+    /// <param name="angle">Any angle of the turn; one on the line between two arcs lies in the later.</param>
     internal T At(TrigonometryAngle angle) => _values[(angle - Start).ToAngle().Sector(_values.Length)];
 }

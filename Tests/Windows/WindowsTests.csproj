@@ -3,15 +3,25 @@
        the recorded movies, run against the shared engine and the game, which are folders of its res:// (project.godot,
        filesystem/resource_folders). The game's own start is the game's: the checks start the loop themselves. -->
   <Import Project="../../Engine/GodotProject.props" />
+  <Import Project="../../Game/GameValues.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Engine</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The checks hold the whole reference of what mods reach, as the game's build makes it, to check it against Docs/mod-api;
+         only the game's build writes it. -->
+    <WritesModReference>true</WritesModReference>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Engine/**/*.cs" />
+    <AdditionalFiles Include="../../Shared/Core/bin/$(Configuration)/net10.0/Rebirth.Core.xml" />
+    <AdditionalFiles Include="../../Shared/Game/Values/bin/$(Configuration)/net10.0/Rebirth.Values.Game.xml" />
+    <AdditionalFiles Include="../../Engine/**/*.tscn;../../Game/game/**/*.tscn;../../Game/game/game_definition.tres" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The checks start their loops in code: the player's start of the game is not theirs. -->
+    <Compile Include="../../Engine/**/*.cs" Exclude="../../Engine/core/GameLoop.PlayerStart.cs" />
     <!-- The game is never played as a movie; in the checks a game says it is (Tests/Game/movies/CartridgePlay.Movies.cs). -->
-    <Compile Include="../../Game/game/**/*.cs" Exclude="../../Game/game/GameStart.cs;../../Game/game/settings/CartridgePlay.Game.cs" />
+    <Compile Include="../../Game/game/**/*.cs" Exclude="../../Game/game/settings/CartridgePlay.Game.cs" />
     <Compile Include="../Engine/**/*.cs" />
     <!-- The device's movie is the Android tests' own. -->
     <Compile Include="../Game/**/*.cs" Exclude="../Game/movies/AndroidMovie.cs" />
@@ -24,4 +34,5 @@
   </ItemGroup>
   <Import Project="../../Shared/Scripting/Rebirth.Luau.targets" />
   <Import Project="../../Engine/GodotProject.targets" />
+  <Import Project="../../Game/ModVersions.targets" />
 </Project>

@@ -11,11 +11,13 @@ config_version=5
 [application]
 
 config/name="Engine"
+config/name.macos="Super Metroid Rebirth"
 run/main_scene="res://engine/core/game_loop.tscn"
 run/flush_stdout_on_print.android=true
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://game/icon/icon.svg"
 config/project_settings_override.android="user://override.cfg"
+config/project_settings_override.macos="user://override.cfg"
 
 [debug]
 
@@ -71,6 +73,10 @@ environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 
 [shader_globals]
 
+game_time={
+"type": "float",
+"value": 0.0
+}
 light_given={
 "type": "float",
 "value": 1.0

@@ -23,6 +23,7 @@ public sealed partial class PauseReserveUiPresentation
     private readonly int enabledPalette, disabledPalette;
 
     /// <summary>Keeps the extracted labels, digits, arrow cells and arrow colours.</summary>
+    /// <param name="parts">What is kept; the digits and arrow cells are copied.</param>
     private PauseReserveUiPresentation(PauseReserveUiParts parts)
     {
         this.labels = parts.Labels; this.digitCell = parts.DigitCell;
@@ -37,11 +38,13 @@ public sealed partial class PauseReserveUiPresentation
     public PauseReserveArrowColours ArrowColours { get; }
 
     /// <summary>The equipment-page cells <paramref name="name"/> covers, first to last (#1467).</summary>
+    /// <param name="name">The Mode, Reserve Tank, Manual or Auto strip.</param>
     /// <exception cref="InvalidDataException"><paramref name="name"/> is not a reserve label.</exception>
     internal IEnumerable<int> LabelCells(PauseReserveLabel name) => labels.TryGetValue(name, out ReserveLabel? label)
         ? Enumerable.Range(label.Cell, label.Tiles.Length) : throw new InvalidDataException($"Unknown reserve label {name}.");
 
     /// <summary>The equipment-page cell supply digit <paramref name="position"/> shows in, hundreds first (#1467).</summary>
+    /// <param name="position">0 for the hundreds, 1 for the tens, 2 for the units; any other throws.</param>
     internal int DigitCell(int position) => (uint)position < PauseReserveUiDefinitions.SupplyDigitPlaces
         ? digitCell + position : throw new ArgumentOutOfRangeException(nameof(position));
 

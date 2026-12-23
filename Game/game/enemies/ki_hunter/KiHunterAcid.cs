@@ -17,28 +17,22 @@ namespace Game.Enemies;
 /// timeline is in, since each Ki-Hunter's acid is of that Ki-Hunter's colours. Its settings let it through terrain,
 /// which it meets itself.
 /// </remarks>
-public partial class KiHunterAcid : Projectile
+public partial class KiHunterAcid : ValuedProjectile<KiHunterAcidValues>
 {
-    private KiHunterAcidValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public KiHunterAcidValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private PixelVelocity _launch;
 
     /// <summary>Whether its launch is due: its timeline has asked for it, and its next move is the jump forward.</summary>
     private bool _launchDue;
+
+    /// <summary>Whether it has left the mouth.</summary>
     private bool _flying;
+
+    /// <summary>Whether it has come down on something and plays its splash, moving no more.</summary>
     private bool _splashed;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         // It waits at the mouth until its timeline launches it.
         _launch = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -57,6 +51,9 @@ public partial class KiHunterAcid : Projectile
                 break;
             case "end":
                 Leave(room);
+                break;
+            default:
+                base.OnCue(room, cue);
                 break;
         }
     }
@@ -100,12 +97,5 @@ public partial class KiHunterAcid : Projectile
 
         Pixels faster = Velocity.Y + Pixels.FromNumber(Values.Gravity), fastest = Pixels.FromNumber(Values.FastestFall);
         Velocity = Velocity.WithY(faster >= fastest ? fastest : faster);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        KiHunterAcidValues values = content.Data<KiHunterAcidValues>(DataFile);
-        _values = values;
     }
 }

@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://engine/actors/Projectile.cs" id="1"]
+[ext_resource type="Script" path="res://game/samus/VarBeamShot.cs" id="1"]
 [ext_resource type="Script" path="res://game/effects/VarBeamLook.cs" id="2"]
 
 [node name="VarBeamShot" type="Node2D"]

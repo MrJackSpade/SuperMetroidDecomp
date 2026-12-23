@@ -16,10 +16,17 @@ using MC1 = OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo44.Coupled.Managed
 
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo44.Coupled;
 
+/// <summary>
+///     The books the residue of coupled channels at 26 to 200 kilohertz is written by, a block for each of eleven steps of
+///     quality, and three more for a managed bit rate: a row for each class of partition, and in it the book of each stage,
+///     null for a stage left out.
+/// </summary>
 public class Blocks
 {
+    /// <summary>The books at quality -0.1 to 0.</summary>
     public class BlockNeg1 : IStaticBookBlock
     {
+        /// <summary>The books of nine classes, by the stage. Class 0 is not written, and 1 to 5 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new CN1.Page1_0()},
@@ -33,8 +40,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0 to 0.1.</summary>
     public class Block0 : IStaticBookBlock
     {
+        /// <summary>The books of nine classes, by the stage. Class 0 is not written, and 1 to 5 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C0.Page1_0()},
@@ -48,8 +57,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.1 to 0.2.</summary>
     public class Block1 : IStaticBookBlock
     {
+        /// <summary>The books of nine classes, by the stage. Class 0 is not written, and 1 to 5 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C1.Page1_0()},
@@ -63,8 +74,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.2 to 0.3.</summary>
     public class Block2 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 6 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C2.Page1_0()},
@@ -79,8 +92,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.3 to 0.4.</summary>
     public class Block3 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 6 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C3.Page1_0()},
@@ -95,8 +110,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.4 to 0.5.</summary>
     public class Block4 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 6 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C4.Page1_0()},
@@ -111,8 +128,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.5 to 0.6.</summary>
     public class Block5 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 6 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C5.Page1_0()},
@@ -127,8 +146,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.6 to 0.7.</summary>
     public class Block6 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 4 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C6.Page1_0()},
@@ -143,8 +164,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.7 to 0.8.</summary>
     public class Block7 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 4 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C7.Page1_0()},
@@ -159,8 +182,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.8 to 0.9.</summary>
     public class Block8 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 4 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C8.Page1_0()},
@@ -175,8 +200,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.9 to 1.</summary>
     public class Block9 : IStaticBookBlock
     {
+        /// <summary>The books of ten classes, by the stage. Class 0 is not written, and 1 to 4 in the third stage alone.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new C9.Page1_0()},
@@ -194,8 +221,10 @@ public class Blocks
 
 
 
+    /// <summary>The books at quality -0.1 to 0 for a managed bit rate, which this encoder does not do.</summary>
     public class ManagedBlockNeg1 : IStaticBookBlock
     {
+        /// <summary>The books by the class and the stage, as in <see cref="BlockNeg1"/>, whose last book of class 8 it shares.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new MCN1.Page1_0()},
@@ -209,8 +238,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0 to 0.1 for a managed bit rate, which this encoder does not do.</summary>
     public class ManagedBlock0 : IStaticBookBlock
     {
+        /// <summary>The books by the class and the stage, as in <see cref="Block0"/>, whose last book of class 8 it shares.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new MC0.Page1_0()},
@@ -224,8 +255,10 @@ public class Blocks
         };
     }
 
+    /// <summary>The books at quality 0.1 to 0.2 for a managed bit rate, which this encoder does not do.</summary>
     public class ManagedBlock1 : IStaticBookBlock
     {
+        /// <summary>The books by the class and the stage, as in <see cref="Block1"/>, whose last book of class 8 it shares.</summary>
         public IStaticCodeBook[][] Books { get; } = {
             new IStaticCodeBook[] {null},
             new IStaticCodeBook[] {null, null, new MC1.Page1_0()},

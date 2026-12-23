@@ -19,6 +19,8 @@ public static partial class SamusDeathSheetDefinitions
     ];
 
     /// <summary>The explosion's picture <paramref name="frame"/>, facing <paramref name="facing"/>.</summary>
+    /// <param name="facing">The way she faced as she died.</param>
+    /// <param name="frame">How far the suit's explosion has gone.</param>
     public static string ExplosionFrame(HorizontalDirection facing, F frame) =>
         $"Explosion.{HorizontalDirectionKeys.Written.Of(facing)}.{SamusDeathExplosionFrameKeys.Written.Of(frame)}";
 }

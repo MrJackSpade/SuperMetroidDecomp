@@ -15,6 +15,9 @@ public sealed partial class EngineAssetWriter
     /// <summary>The column of the first of the blocks below, the first row of the columns of wall, and how many blocks tall they are.</summary>
     private const int BarrierLeft = 54, BarrierTop = 4, BarrierHeight = 6, BarrierColumns = 4;
 
+    /// <summary>What a column of wall is called: one still thing, placed in the room once for each and shown while its patch is applied.</summary>
+    private const string ObjectiveBarrier = "objective_barrier";
+
     /// <summary>The block the columns of wall are of.</summary>
     private const int BarrierBlock = 0x30F;
 
@@ -30,6 +33,7 @@ public sealed partial class EngineAssetWriter
     ];
 
     /// <summary>Gives Mother Brain's room the patches "barrier_frame" and "barrier_1" to "barrier_4", the last of these the farthest from the door.</summary>
+    /// <param name="states">Every state of her room, each layout of which is given the patches.</param>
     private void WriteObjectiveBarriers(IEnumerable<(RoomDefinition Room, RoomStateSettings State)> states)
     {
         foreach ((RoomDefinition room, RoomStateSettings state) in states)
@@ -39,7 +43,8 @@ public sealed partial class EngineAssetWriter
             for (int column = 0; column < BarrierColumns; column++)
             {
                 Layouts.Patch(room, state, $"barrier_{BarrierColumns - column}", new Position16<RoomBlocks>((ushort)(BarrierLeft + column), BarrierTop),
-                    [.. Enumerable.Range(0, BarrierHeight).Select(row => new EngineLayouts.PatchCell(0, row, RoomCollisionType.SolidBlock, BarrierBlock, BlockMirroring.None))]);
+                    LeftToAFixture(ObjectiveBarrier, state,
+                        [.. Enumerable.Range(0, BarrierHeight).Select(row => new EngineLayouts.PatchCell(0, row, RoomCollisionType.SolidBlock, BarrierBlock, BlockMirroring.None))]));
             }
         }
     }

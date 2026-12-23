@@ -9,6 +9,8 @@ namespace SuperMetroid.Core.Samus.Artwork;
 public static partial class SamusOverlaySheetDefinitions
 {
     /// <summary>The arm cannon's cover aimed in <paramref name="direction"/>, showing picture <paramref name="frame"/>.</summary>
+    /// <param name="direction">The way the cannon points, one of the ten firing directions.</param>
+    /// <param name="frame">How far the cover has opened.</param>
     public static string ArmCannonFrame(SamusProjectileDirection direction, SamusArmCannonCoverFrame frame) =>
         $"ArmCannon.{SamusProjectileDirectionKeys.Written.Of(direction)}.{SamusArmCannonCoverFrameKeys.Written.Of(frame)}";
 }

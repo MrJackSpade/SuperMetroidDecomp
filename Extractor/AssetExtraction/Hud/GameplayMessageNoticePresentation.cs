@@ -18,6 +18,9 @@ public sealed partial class GameplayMessageNoticePresentation
     private readonly BackgroundTile[] border;
 
     /// <summary>Retains the notices, the save confirmations' rows and the border.</summary>
+    /// <param name="notices">Each notice's checked content.</param>
+    /// <param name="selections">Each save confirmation's YES and NO rows.</param>
+    /// <param name="border">The 32 tiles of the outer rows.</param>
     private GameplayMessageNoticePresentation(
         Dictionary<GameplayMessageId, CompiledNotice> notices,
         Dictionary<GameplayMessageId, SaveSelectionRows> selections,
@@ -152,6 +155,7 @@ public sealed partial class GameplayMessageNoticePresentation
     }
 
     /// <summary>Returns the owned message or rejects an unsupported ID before modifying its tilemap.</summary>
+    /// <param name="messageId">The message; one that is no notice throws.</param>
     private CompiledNotice Get(GameplayMessageId messageId) =>
         notices.TryGetValue(messageId, out CompiledNotice? notice)
             ? notice
@@ -159,6 +163,9 @@ public sealed partial class GameplayMessageNoticePresentation
                 "The gameplay-message notice catalog does not own this message.");
 
     /// <summary>Validated tilemap content.</summary>
+    /// <param name="RowCount">Its content's rows, without the border's two.</param>
+    /// <param name="Template">Its content's tiles, 32 to a row, before the text is written over them.</param>
+    /// <param name="Text">Its text fields.</param>
     private sealed partial record CompiledNotice(
         int RowCount,
         BackgroundTile[] Template,
@@ -170,6 +177,12 @@ public sealed partial class GameplayMessageNoticePresentation
     private sealed partial record SaveSelectionRows(BackgroundTile[] Yes, BackgroundTile[] No);
 
     /// <summary>A nonoverlapping text span whose position, width, glyphs, palette, and alignment have been checked.</summary>
+    /// <param name="Row">Its row in the content, from 0, the border not counted.</param>
+    /// <param name="Column">Its first column, from 0.</param>
+    /// <param name="Width">Its width in cells; what the text does not fill shows spaces.</param>
+    /// <param name="Alignment">Whether the text is centred in it or starts at its left.</param>
+    /// <param name="Text">The text, no longer than the width.</param>
+    /// <param name="Palette">The background palette, 0 through 7.</param>
     private sealed partial record CompiledTextRegion(
         int Row,
         int Column,

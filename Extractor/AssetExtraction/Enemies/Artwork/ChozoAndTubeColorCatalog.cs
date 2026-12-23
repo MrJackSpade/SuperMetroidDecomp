@@ -29,9 +29,12 @@ public sealed partial class ChozoAndTubeColorCatalog
     }
 
     /// <summary>Gets extracted tube-crack ink 0–31.</summary>
+    /// <param name="color">The ink over the two palette rows; any outside them throws.</param>
     public RgbColor ResolveTubeCracks(int color) => tubeCracks.Colour(color);
 
     /// <summary>Gets extracted Chozo statue ink 0–31 of the Wrecked Ship or Lower Norfair statue, which its shade shows over the room's two first enemy palettes.</summary>
+    /// <param name="palette">The Wrecked Ship's statue or Lower Norfair's; any other throws.</param>
+    /// <param name="color">The ink over the two palette rows.</param>
     /// <exception cref="ArgumentOutOfRangeException">The statue is undefined or the colour is outside it.</exception>
     internal RgbColor ResolveStatue(ChozoStatuePalette palette, int color) => palette switch
     {

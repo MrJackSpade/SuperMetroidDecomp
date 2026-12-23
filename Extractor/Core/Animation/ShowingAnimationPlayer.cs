@@ -19,6 +19,8 @@ internal sealed partial class ShowingAnimationPlayer<TSegment, TFrame, TEvent>
     private readonly AnimationPlayer<TSegment, TFrame, TEvent> player;
 
     /// <summary>Holds <paramref name="player"/>, which shows <paramref name="first"/>.</summary>
+    /// <param name="player">The play, already started on a frame.</param>
+    /// <param name="first">That frame, shown until the play shows another.</param>
     private ShowingAnimationPlayer(AnimationPlayer<TSegment, TFrame, TEvent> player, TFrame first)
     {
         this.player = player;
@@ -38,6 +40,9 @@ internal sealed partial class ShowingAnimationPlayer<TSegment, TFrame, TEvent>
     /// Starts <paramref name="animation"/> on its first frame, shown at once for <paramref name="firstFrameUpdates"/> updates,
     /// as <c>AnimationPlayer&lt;TSegment, TFrame, TEvent&gt;.StartShowing(AnimationSegments&lt;TSegment, TFrame, TEvent&gt;, Animation&lt;TSegment&gt;, int)</c> does.
     /// </summary>
+    /// <param name="segments">The beats of the segments the animation plays.</param>
+    /// <param name="animation">The animation, whose first beat must be a frame.</param>
+    /// <param name="firstFrameUpdates">The updates that frame shows for in place of its own.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="firstFrameUpdates"/> is below one.</exception>
     /// <exception cref="InvalidOperationException">The animation raises an event or pauses before its first frame.</exception>
     internal static ShowingAnimationPlayer<TSegment, TFrame, TEvent> StartShowing(
@@ -51,6 +56,8 @@ internal sealed partial class ShowingAnimationPlayer<TSegment, TFrame, TEvent>
     /// Starts <paramref name="animation"/> on its first frame, shown at once for that frame's own updates, as
     /// <c>AnimationPlayer&lt;TSegment, TFrame, TEvent&gt;.StartShowing(AnimationSegments&lt;TSegment, TFrame, TEvent&gt;, Animation&lt;TSegment&gt;)</c> does.
     /// </summary>
+    /// <param name="segments">The beats of the segments the animation plays.</param>
+    /// <param name="animation">The animation, whose first beat must be a frame.</param>
     /// <exception cref="InvalidOperationException">The animation raises an event or pauses before its first frame.</exception>
     internal static ShowingAnimationPlayer<TSegment, TFrame, TEvent> StartShowing(
         AnimationSegments<TSegment, TFrame, TEvent> segments, Animation<TSegment> animation)
@@ -64,6 +71,10 @@ internal sealed partial class ShowingAnimationPlayer<TSegment, TFrame, TEvent>
     /// <paramref name="firstFrameUpdates"/> updates, as
     /// <see cref="AnimationPlayer{TSegment, TFrame, TEvent}.ShowAt(Animation{TSegment}, AnimationPlace, int)"/> does.
     /// </summary>
+    /// <param name="segments">The beats of the segments the animation plays.</param>
+    /// <param name="animation">The animation taken up partway through.</param>
+    /// <param name="place">Where the play goes on from; the first beat read there must be a frame.</param>
+    /// <param name="firstFrameUpdates">The updates that frame shows for in place of its own.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="firstFrameUpdates"/> is below one.</exception>
     /// <exception cref="InvalidOperationException">The animation raises an event or pauses before the frame.</exception>
     internal static ShowingAnimationPlayer<TSegment, TFrame, TEvent> StartShowingAt(
@@ -85,6 +96,7 @@ internal sealed partial class ShowingAnimationPlayer<TSegment, TFrame, TEvent>
     internal TFrame? StepToNewFrame() => Shown(player.StepToNewFrame());
 
     /// <summary>Keeps <paramref name="shown"/> as the frame shown, when the play showed one anew, and returns it.</summary>
+    /// <param name="shown">What the play's step showed anew, or null, which leaves the frame shown as it is.</param>
     private TFrame? Shown(TFrame? shown)
     {
         if (shown is { } frame)

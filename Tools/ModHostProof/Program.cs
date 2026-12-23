@@ -7,8 +7,12 @@ using Rebirth.Scripting;
 
 return Boundary.Run(Proof.Run);
 
+/// <summary>The edge of the program: no failure of it leaves it but as text and an exit code.</summary>
 internal static partial class Boundary
 {
+    /// <summary>Runs the program; what goes wrong is written whole to the console's error output.</summary>
+    /// <param name="run">The program, which gives its exit code.</param>
+    /// <returns>That exit code, or 1 where it threw.</returns>
     public static int Run(Func<int> run)
     {
         try
@@ -24,6 +28,9 @@ internal static partial class Boundary
         }
     }
 
+    /// <summary>Windows's own: which failures of this program it shows in a dialog.</summary>
+    /// <param name="mode">The failures kept from being shown, a bit each.</param>
+    /// <returns>What they were before.</returns>
     [LibraryImport("kernel32")]
     private static partial uint SetErrorMode(uint mode);
 }
@@ -31,15 +38,37 @@ internal static partial class Boundary
 /// <summary>A Waver's body in a box, with the calls the game would offer.</summary>
 internal sealed class Body
 {
+    /// <summary>Where it is across and down, in 65536ths of a pixel; the way it goes, -1 left and 1 right; and how far through its wave it is, 256 to the whole.</summary>
     public int X = 5_000_000, Y = 5_000_000, Facing = -1, Angle;
+
+    /// <summary>The animation last played; empty before the first.</summary>
     public string Playing = "";
+
+    /// <summary>How many times one was played.</summary>
     public int Plays;
 
+    /// <summary>Moves it across, as far as the box lets it.</summary>
+    /// <param name="by">How far to the right, in 65536ths of a pixel; under 0 is left.</param>
+    /// <returns>Whether a side of the box stopped it.</returns>
     public bool MoveAcross(int by) => Move(ref X, by);
+
+    /// <summary>Moves it down, as far as the box lets it.</summary>
+    /// <param name="by">How far down, in the same; under 0 is up.</param>
+    /// <returns>Whether the box's top or bottom stopped it.</returns>
     public bool MoveDown(int by) => Move(ref Y, by);
+
+    /// <summary>Notes an animation as played, and counts it.</summary>
+    /// <param name="name">The animation's name.</param>
     public void Play(string name) { Playing = name; Plays++; }
+
+    /// <summary>How far down a wave moves it on an update, in 65536ths of a pixel: whole pixels, four at the most.</summary>
+    /// <param name="angle">How far through the wave it is, 256 to the whole.</param>
     public static int Wave(int angle) => (int)(Math.Sin(angle % 256 * Math.PI / 128) * 4) << 16;
 
+    /// <summary>Moves a place along one side of the box, kept within it.</summary>
+    /// <param name="place">The place, changed.</param>
+    /// <param name="by">How far, in the same units.</param>
+    /// <returns>Whether the box stopped it.</returns>
     private static bool Move(ref int place, int by)
     {
         int next = place + by;
@@ -48,6 +77,7 @@ internal sealed class Body
         return blocked;
     }
 
+    /// <summary>One update of the Waver in C#, which the script's must agree with: it goes on, turning at the sides, and waves, spinning at the wave's two ends.</summary>
     public void Behave()
     {
         if (MoveAcross(Facing * 98304))
@@ -66,10 +96,14 @@ internal sealed class Body
     }
 }
 
+/// <summary>What the host of mods' code must do, each property tried and told of.</summary>
 internal static class Proof
 {
+    /// <summary>How many properties did not hold.</summary>
     private static int _failed;
 
+    /// <summary>Tries every property, and measures an update of thirty-two Wavers in each language.</summary>
+    /// <returns>0 when all hold, 1 when any does not.</returns>
     public static int Run()
     {
         const int wavers = 32, updates = 20_000;
@@ -142,6 +176,9 @@ internal static class Proof
         return _failed == 0 ? 0 : 1;
     }
 
+    /// <summary>What a script's <c>run</c> answers, true or false.</summary>
+    /// <param name="mod">The mod the script is loaded in.</param>
+    /// <param name="source">The script's text.</param>
     private static bool Truth(LuauMod mod, string source)
     {
         var results = new ModValue[1];
@@ -149,6 +186,11 @@ internal static class Proof
         return results[0].Boolean;
     }
 
+    /// <summary>Confirms that a script fails, as it is loaded or as its <c>run</c> is called on an enemy, and that the error says where.</summary>
+    /// <param name="mod">The mod the script is loaded in, as <c>bad.luau</c>.</param>
+    /// <param name="what">The property, as it is told of.</param>
+    /// <param name="source">The script's text.</param>
+    /// <param name="names">What the error's words must hold: the file and the line.</param>
     private static void Fails(LuauMod mod, string what, string source, string names)
     {
         string? error = Error(() =>
@@ -160,6 +202,8 @@ internal static class Proof
         Check(what, error is not null && error.Contains(names));
     }
 
+    /// <summary>The words of the error a mod's code ended in; null where it ended in none.</summary>
+    /// <param name="action">What calls the code; an exception of any other kind goes on.</param>
     private static string? Error(Action action)
     {
         try
@@ -173,6 +217,9 @@ internal static class Proof
         }
     }
 
+    /// <summary>Tells whether a property holds, and counts it where it does not.</summary>
+    /// <param name="what">The property, in words.</param>
+    /// <param name="holds">Whether it does.</param>
     private static void Check(string what, bool holds)
     {
         Console.WriteLine($"{(holds ? "holds" : "FAILS")}: {what}");

@@ -30,8 +30,9 @@ namespace Engine.Core;
 /// a thing (a rectangle, a nine-patch, a primitive, a polygon, a multimesh), each lit by a light that casts shadows and
 /// unlit; a 3D shader is drawn as one mesh, as the game draws its things in depth (none with a multimesh), in a scene
 /// smoothed and lit as the game's 3D scenes are, by a light
-/// from one way over light from all about. Shaders of mods (a filter's) are read as the game runs and compiled as
-/// they are chosen.
+/// from one way over light from all about. A filter's shaders, a player's file, are read as the game runs and compiled
+/// as they are chosen; the shaders of the looks of the mods switched on are drawn by a setup of their own once the mods
+/// are known (<see cref="ForLooks"/>, #5311).
 /// </para>
 /// </remarks>
 [ShaderTexts]
@@ -46,6 +47,12 @@ public partial class ShaderSetup : Control
     /// </summary>
     private const string DoneFile = "user://shader_cache/prepared.txt";
 
+    /// <summary>What the looks' shaders of the mods switched on were last drawn for (#5311), beside <see cref="DoneFile"/>.</summary>
+    private const string LooksDoneFile = "user://shader_cache/prepared_looks.txt";
+
+    /// <summary>The looks' shaders this setup draws, each by where it is from; null for a setup of the game's own.</summary>
+    private IReadOnlyList<(string From, string Text)>? _looks;
+
     /// <summary>The light mask of what the setup's light lights; a thing drawn unlit has none.</summary>
     private const int LitMask = 1;
 
@@ -55,15 +62,29 @@ public partial class ShaderSetup : Control
     /// <summary>The ways Godot draws a 2D thing, each compiled apart.</summary>
     private enum Drawing
     {
+        /// <summary>A picture drawn into a rectangle.</summary>
         Rectangle,
+
+        /// <summary>A picture whose edges keep their width as its middle is stretched.</summary>
         NinePatch,
+
+        /// <summary>A single triangle, given by its corners.</summary>
         Primitive,
+
+        /// <summary>A shape of any number of corners.</summary>
         Polygon,
+
+        /// <summary>One mesh drawn as many times as is asked, here once.</summary>
         Multimesh,
     }
 
+    /// <summary>The game's words, in the player's language; null for a setup not made by <see cref="Of"/>.</summary>
     private GameText? _words;
+
+    /// <summary>Called once every shader is drawn; null for a setup not made by <see cref="Of"/>.</summary>
     private Action? _done;
+
+    /// <summary>Called with what went wrong, should the drawing fail; null for a setup not made by <see cref="Of"/>.</summary>
     private Action<Exception>? _failed;
 
     /// <summary>What it shows: its words, and the bar.</summary>
@@ -122,6 +143,7 @@ public partial class ShaderSetup : Control
     ]);
 
     /// <summary>Whether the card can draw <paramref name="made"/>, which is let go of where it cannot.</summary>
+    /// <param name="made">A 3D material just made, which nothing else holds yet.</param>
     private static bool IsDrawable(Material made)
     {
         if (!CardFault.LightingIn3D.IsHere || made is BaseMaterial3D { ShadingMode: BaseMaterial3D.ShadingModeEnum.Unshaded })
@@ -140,11 +162,15 @@ public partial class ShaderSetup : Control
     /// What the shaders are compiled for: the game's shaders' version, Godot's version, the renderer, and the graphics
     /// card and its driver.
     /// </summary>
-    private static string Stamp()
+    private static string Stamp() => Stamp(ShadersVersion);
+
+    /// <summary>What shaders of the version <paramref name="shaders"/> are compiled for: it, Godot's version, the renderer, and the graphics card and its driver.</summary>
+    /// <param name="shaders">The version: the game's (<see cref="ShadersVersion"/>) or the looks' (<see cref="LooksVersion"/>).</param>
+    private static string Stamp(string shaders)
     {
         Godot.Collections.Dictionary version = Godot.Engine.GetVersionInfo();
         return string.Join('\n',
-            ShadersVersion,
+            shaders,
             $"{version["string"]} {version["hash"]}",
             RenderingServer.GetCurrentRenderingMethod(),
             RenderingServer.GetCurrentRenderingDriverName(),
@@ -159,6 +185,24 @@ public partial class ShaderSetup : Control
     /// </summary>
     public static bool IsNeeded => Renderer.Draws && (!Godot.FileAccess.FileExists(DoneFile) || Godot.FileAccess.GetFileAsString(DoneFile) != Stamp());
 
+    /// <summary>
+    /// Whether the shaders of the looks of the mods switched on, <paramref name="looks"/> (<see cref="Looks.LookShaders.In"/>), are
+    /// to be drawn before play (#5311): where anything is drawn and there are any, when they were not drawn as they are now, or
+    /// for another version of Godot, renderer, graphics card or driver.
+    /// </summary>
+    /// <param name="looks">The shaders, each by where it is from and its whole text; none for no such mod.</param>
+    public static bool LooksNeeded(IReadOnlyList<(string From, string Text)> looks)
+    {
+        ArgumentNullException.ThrowIfNull(looks);
+        return Renderer.Draws && looks.Count > 0
+            && (!Godot.FileAccess.FileExists(LooksDoneFile) || Godot.FileAccess.GetFileAsString(LooksDoneFile) != Stamp(LooksVersion(looks)));
+    }
+
+    /// <summary>The version of the looks' shaders <paramref name="looks"/>: a hash of their texts.</summary>
+    /// <param name="looks">The shaders, whose order counts and where they are from does not.</param>
+    private static string LooksVersion(IReadOnlyList<(string From, string Text)> looks) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\0", looks.Select(look => look.Text)))));
+
     /// <summary>A setup that draws the game's shaders, saying so in <paramref name="words"/>, and then calls <paramref name="done"/>.</summary>
     /// <param name="words">The game's words, in the player's language, which hold <see cref="PreparingWords"/>.</param>
     /// <param name="done">Called once every shader is drawn; the setup has taken itself away by then.</param>
@@ -171,6 +215,23 @@ public partial class ShaderSetup : Control
         return new ShaderSetup { Name = "ShaderSetup", _words = words, _done = done, _failed = failed };
     }
 
+    /// <summary>
+    /// A setup that draws the shaders of the looks of the mods switched on, <paramref name="looks"/>, as it draws the game's
+    /// own (#5311), saying so in <paramref name="words"/>, and then calls <paramref name="done"/>.
+    /// </summary>
+    /// <param name="words">The game's words, in the player's language, which hold <see cref="PreparingWords"/>.</param>
+    /// <param name="looks">The shaders, each by where it is from and its whole text.</param>
+    /// <param name="done">Called once every shader is drawn; the setup has taken itself away by then.</param>
+    /// <param name="failed">Called with what went wrong, should the drawing fail; the setup draws nothing more.</param>
+    public static ShaderSetup ForLooks(GameText words, IReadOnlyList<(string From, string Text)> looks, Action done, Action<Exception> failed)
+    {
+        ArgumentNullException.ThrowIfNull(looks);
+        ShaderSetup setup = Of(words, done, failed);
+        setup._looks = looks;
+        return setup;
+    }
+
+    /// <summary>The words given; an error where the setup was given none.</summary>
     private GameText Words => _words ?? throw new InvalidOperationException("The shaders' setup was given no words.");
 
     /// <inheritdoc/>
@@ -187,6 +248,7 @@ public partial class ShaderSetup : Control
     }
 
     /// <summary>Hands what went wrong to whoever showed the setup, and draws nothing more.</summary>
+    /// <param name="exception">What went wrong.</param>
     private void Fail(Exception exception)
     {
         SetProcess(false);
@@ -239,8 +301,14 @@ public partial class ShaderSetup : Control
 
         // What the card's driver is known to fail at is drawn neither here nor by the game, which shows something else there.
         bool lit = !CardFault.LightingIn3D.IsHere;
-        foreach ((string from, string text) in ShaderTexts.Where(shader => lit || !IsDeep(shader.Text) || IsUnlit(shader.Text)))
+        foreach ((string from, string text) in (_looks ?? ShaderTexts).Where(shader => lit || !IsDeep(shader.Text) || IsUnlit(shader.Text)))
             _steps.Add((from, new ShaderMaterial { Shader = KeptShaders.Of(text) }, IsDeep(text)));
+        if (_looks is not null)
+        {
+            ShowProgress();
+            return;
+        }
+
         _steps.AddRange(Materials.Value);
 
         // Godot's own shaders, for a thing drawn with no material.
@@ -251,17 +319,20 @@ public partial class ShaderSetup : Control
     }
 
     /// <summary>Whether a shader's text is a 3D one; a shader of a kind the setup does not draw throws.</summary>
+    /// <param name="text">The shader's whole text.</param>
     private static bool IsDeep(string text)
     {
-        string kind = text.TrimStart()["shader_type".Length..].TrimStart();
-        if (kind.StartsWith("canvas_item", StringComparison.Ordinal))
+        // A mod's shader may begin with comments, as a look's does: the kind is the word after shader_type.
+        string kind = System.Text.RegularExpressions.Regex.Match(text, @"\bshader_type\s+(\w+)").Groups[1].Value;
+        if (kind == "canvas_item")
             return false;
-        if (kind.StartsWith("spatial", StringComparison.Ordinal))
+        if (kind == "spatial")
             return true;
         throw new InvalidOperationException($"The setup draws 2D and 3D shaders, and a shader of the game's is of another kind: {text[..Math.Min(text.Length, 80)]}");
     }
 
     /// <summary>Whether a 3D shader's text takes none of Godot's lighting: its modes of drawing say it is unshaded.</summary>
+    /// <param name="text">The shader's whole text.</param>
     private static bool IsUnlit(string text) => System.Text.RegularExpressions.Regex.IsMatch(text, @"render_mode[^;]*\bunshaded\b");
 
     /// <inheritdoc/>
@@ -304,6 +375,7 @@ public partial class ShaderSetup : Control
     }
 
     /// <summary>What is kept of the shader being drawn, from <paramref name="from"/>, should drawing it end the program (<see cref="ShaderCrash"/>).</summary>
+    /// <param name="from">Where the shader or the material is from, as its step says.</param>
     private Dictionary<string, string> Facts(string from) => new()
     {
         [ShaderCrash.Step] = _next.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -325,6 +397,7 @@ public partial class ShaderSetup : Control
     /// The program being closed, or put behind others where the system may end it at any time, is no crash: nothing is kept
     /// of the shader then. It is kept again as the drawing goes on.
     /// </summary>
+    /// <param name="what">Godot's number for what is happening; only the app's being paused and the setup's leaving the tree are acted on.</param>
     public override void _Notification(int what)
     {
         if (what == NotificationApplicationPaused || what == NotificationExitTree)
@@ -332,6 +405,7 @@ public partial class ShaderSetup : Control
     }
 
     /// <summary>Draws a 2D material in each of the ways Godot draws a thing, each lit and unlit.</summary>
+    /// <param name="material">The material; null for Godot's own shader, of a thing drawn with none.</param>
     private void DrawFlat(Material? material)
     {
         Rid picture = (_picture ?? throw new InvalidOperationException("The setup has no picture to draw with.")).GetRid();
@@ -376,8 +450,9 @@ public partial class ShaderSetup : Control
     /// <summary>
     /// Draws a 3D material on a mesh, as the game draws its things in depth. Nothing of the game draws with a multimesh,
     /// so it has no variant of one to draw, and the Android engine leaves the class out with every other the game does
-    /// not use (tools/android-engine/BuildProfile.cs): made here, it crashed the handheld before play (#4952).
+    /// not use (Tools/AndroidEngine/BuildProfile.cs): made here, it crashed the handheld before play (#4952).
     /// </summary>
+    /// <param name="material">The material; null for Godot's own shader, of a thing drawn with none.</param>
     private void DrawDeep(Material? material)
     {
         var mesh = new MeshInstance3D { Name = "Mesh", Mesh = _mesh, MaterialOverride = material };
@@ -396,19 +471,20 @@ public partial class ShaderSetup : Control
     /// <summary>Keeps what the shaders were drawn for, takes the setup away and tells whoever showed it.</summary>
     private void Finish()
     {
-        string folder = DoneFile[..DoneFile.LastIndexOf('/')];
+        string done = _looks is null ? DoneFile : LooksDoneFile;
+        string folder = done[..done.LastIndexOf('/')];
         Error made = DirAccess.MakeDirRecursiveAbsolute(folder);
         if (made != Error.Ok)
             throw new InvalidOperationException($"The folder of compiled shaders, {folder}, could not be made: {made}.");
-        using (Godot.FileAccess file = Godot.FileAccess.Open(DoneFile, Godot.FileAccess.ModeFlags.Write)
-            ?? throw new InvalidOperationException($"{DoneFile} could not be written: {Godot.FileAccess.GetOpenError()}."))
-            file.StoreString(Stamp());
+        using (Godot.FileAccess file = Godot.FileAccess.Open(done, Godot.FileAccess.ModeFlags.Write)
+            ?? throw new InvalidOperationException($"{done} could not be written: {Godot.FileAccess.GetOpenError()}."))
+            file.StoreString(_looks is null ? Stamp() : Stamp(LooksVersion(_looks)));
 
         RenderingServer.FreeRid(_flatMultimesh);
         GD.Print($"The game's shaders are drawn: {_steps.Count} materials in {_taken.Elapsed.TotalSeconds:F1} s.");
-        Action done = _done ?? throw new InvalidOperationException("The shaders' setup was given nothing to do once they are drawn.");
+        Action then = _done ?? throw new InvalidOperationException("The shaders' setup was given nothing to do once they are drawn.");
         GetParent().RemoveChild(this);
         QueueFree();
-        done();
+        then();
     }
 }

@@ -16,7 +16,8 @@ namespace Game.Effects;
 /// <item>A spark dripping from it as it falls (<see cref="Kind.Drop"/>), or skittering along the floor where it lands
 /// (<see cref="Kind.Skitter"/>): a hot glob, a short arc spitting off it, shedding sparks behind it as it goes.</item>
 /// </list>
-/// Each lights the room in its colour, flickering as electricity does. It lies in a scene drawn a unit to a game pixel
+/// Each lights the room in its colour, flickering as electricity does, the flicker narrowed with SOFT FLASHES to a fifth of
+/// its strength an update (<see cref="SteadyLight"/>). It lies in a scene drawn a unit to a game pixel
 /// (<see cref="ShotsInDepth"/>), up its Y. Presentation alone: nothing of play reads it.
 /// </summary>
 public sealed class SparkInDepth
@@ -38,6 +39,7 @@ public sealed class SparkInDepth
     }
 
     /// <summary>What a picture is of a spark, if it is a spark's.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
     public static Kind? Of(string picture) =>
         picture.StartsWith("enemies/spark/falling_spark_trail/", StringComparison.Ordinal) ? Kind.Trail
         : picture.StartsWith("enemies/spark/falling_spark_skitter/", StringComparison.Ordinal) ? Kind.Skitter
@@ -48,6 +50,7 @@ public sealed class SparkInDepth
     /// <summary>How many arcs lash out of a large crackle and a small one, and how far they reach at most, in game pixels.</summary>
     private const int LargeArcs = 4, SmallArcs = 2;
 
+    /// <summary>The furthest an arc of a large crackle reaches from its knot, and of a small one, in game pixels.</summary>
     private const float LargeReach = 15, SmallReach = 8;
 
     /// <summary>How long an arc holds its way before lashing out another, in seconds.</summary>
@@ -56,14 +59,37 @@ public sealed class SparkInDepth
     /// <summary>The scene's gravity on a spark, in game pixels a second each second, down the scene's Y.</summary>
     private const float Gravity = 260;
 
+    /// <summary>What the spark was made as, which it stays.</summary>
     private readonly Kind _kind;
+
+    /// <summary>The white-hot knot at its middle: a bolt with no length, shown by its end's glow alone.</summary>
     private readonly BoltInDepth _knot;
+
+    /// <summary>The arcs that lash out of it: as many as a large crackle has, or one for a drop or a skitter.</summary>
     private readonly List<BoltInDepth> _arcs = [];
+
+    /// <summary>The way each arc lashes now, a unit long, and how far it reaches, in game pixels.</summary>
     private readonly List<(Vector3 Way, float Reach)> _arcWays = [];
+
+    /// <summary>The sparks it throws all the while it shows.</summary>
     private readonly CpuParticles3D _spray;
+
+    /// <summary>The shower of sparks a large crackle begins with.</summary>
     private readonly CpuParticles3D _burst;
+
+    /// <summary>Its own generator, never the game's random number.</summary>
     private readonly RandomNumberGenerator _random = new();
+
+    /// <summary>Its light in the room.</summary>
     private readonly PointLight2D _light = new() { Texture = LightPictures.Round, Height = 40, Enabled = false };
+
+    /// <summary>Its light's strength, steadied with SOFT FLASHES, and its strongest as it was last shown, which it fades from.</summary>
+    private readonly SteadyLight _steady = new();
+
+    /// <summary>The strongest its light was let be as it was last shown, by which its fading is measured.</summary>
+    private float _peak;
+
+    /// <summary>The path of the picture it was last shown as; empty while it is hidden.</summary>
     private string _lastPicture = "";
 
     /// <summary>
@@ -71,9 +97,14 @@ public sealed class SparkInDepth
     /// were a new array each update (#4326).
     /// </summary>
     private Color? _sprayTint, _burstTint;
+
+    /// <summary>How long its arcs have held their ways, in seconds; long enough at first for new ones at once.</summary>
     private float _sinceArcs = ArcHolds;
 
     /// <summary>A spark of a kind, put into <paramref name="scene"/>, its light among <paramref name="lights"/>.</summary>
+    /// <param name="scene">The 3D scene it lies in, drawn a unit to a game pixel.</param>
+    /// <param name="lights">The node the lights of the effects in depth stand under.</param>
+    /// <param name="kind">What its first picture shows.</param>
     public SparkInDepth(Node scene, Node lights, Kind kind)
     {
         _kind = kind;
@@ -96,11 +127,20 @@ public sealed class SparkInDepth
 
     /// <summary>
     /// Shows it about <paramref name="at"/> in the scene (<paramref name="global"/> in the room's world, for its light),
-    /// in its picture's colour, as its picture <paramref name="picture"/> shows it now; its light given at <paramref
-    /// name="given"/> of its strength, the share every light is (<see cref="Engine.World.WorldLight.Given"/>, #4673).
+    /// in its picture's colour, as its picture <paramref name="picture"/> shows it now; its light given at the share every
+    /// light is (<see cref="WorldLight.Given"/>, #4673) of the world's light <paramref name="world"/>, and with SOFT FLASHES
+    /// moving once for update <paramref name="update"/> of the look clock, by a fifth of its strength at most.
     /// </summary>
-    public void Show(Vector2 global, Vector3 at, string picture, Color colour, float delta, float given)
+    /// <param name="global">Its middle on the canvas, where its light stands.</param>
+    /// <param name="at">The same place in the 3D scene.</param>
+    /// <param name="picture">Its picture's path, whose name says whether a crackle is a large one.</param>
+    /// <param name="colour">The picture's most coloured colour.</param>
+    /// <param name="delta">How long has passed since the frame before, in seconds.</param>
+    /// <param name="world">The world's light, which says how lights are given and whether flashes are softened.</param>
+    /// <param name="update">The number of the look clock's update.</param>
+    public void Show(Vector2 global, Vector3 at, string picture, Color colour, float delta, WorldLight world, long update)
     {
+        float given = world.Given;
         if (_kind == Kind.Trail)
             return;
         bool large = _kind == Kind.Crackle && picture.Contains("_large_", StringComparison.Ordinal);
@@ -154,18 +194,34 @@ public sealed class SparkInDepth
         _light.Enabled = true;
         _light.GlobalPosition = global;
         _light.Color = colour;
-        _light.Energy = (large ? 2.6f : 1.5f) * _random.RandfRange(0.3f, 1f) * given;
+        // With SOFT FLASHES its flicker that washes the walls is narrowed, and its jumps spread over several updates.
+        _peak = (large ? 2.6f : 1.5f) * given;
+        _light.Energy = _steady.Energy(world, update, (large ? 2.6f : 1.5f) * _random.RandfRange(0.3f, 1f) * given, _peak);
         _light.TextureScale = large ? 0.55f : 0.35f;
     }
 
-    /// <summary>Shows nothing new: its arcs and knot go out and it throws no more sparks, those thrown burning out.</summary>
-    public void Hide()
+    /// <summary>
+    /// Shows nothing new: its arcs and knot go out and it throws no more sparks, those thrown burning out; its light goes out
+    /// at once, or with SOFT FLASHES fades a fifth of its strength an update, once for update <paramref name="update"/> of
+    /// the look clock, of the world's light <paramref name="world"/>.
+    /// </summary>
+    /// <param name="world">The world's light, which says whether flashes are softened.</param>
+    /// <param name="update">The number of the look clock's update.</param>
+    public void Hide(WorldLight world, long update)
     {
         _knot.Hide();
         foreach (BoltInDepth arc in _arcs)
             arc.Hide();
         _spray.Emitting = false;
-        _light.Enabled = false;
+        float left = _light.Enabled ? _steady.Energy(world, update, 0, _peak) : 0;
+        if (left > 0)
+            _light.Energy = left;
+        else
+        {
+            _light.Enabled = false;
+            _steady.Dark();
+        }
+
         _lastPicture = "";
     }
 
@@ -184,6 +240,10 @@ public sealed class SparkInDepth
     /// Sparks thrown out every way from where it lies, falling, each a short streak drawn along the way it flies, left
     /// where they were thrown as it moves on; so many in a life so long, all at once for a burst.
     /// </summary>
+    /// <param name="amount">How many there are in one life.</param>
+    /// <param name="lifetime">How long each lasts, in seconds.</param>
+    /// <param name="oneShot">Whether they are thrown nearly all at once, faster, and then no more, as a burst is.</param>
+    /// <returns>The sparks, none thrown yet and with no colours (<see cref="Tint"/>).</returns>
     private static CpuParticles3D Sparks(int amount, double lifetime, bool oneShot) => new()
     {
         Amount = amount, Lifetime = lifetime, OneShot = oneShot, Explosiveness = oneShot ? 0.92f : 0, Emitting = false,
@@ -201,6 +261,9 @@ public sealed class SparkInDepth
     };
 
     /// <summary>Its sparks' colours: white-hot as they leave, cooling through the spark's colour and out.</summary>
+    /// <param name="sparks">The burst or the spray, whose sparks are given the colours.</param>
+    /// <param name="tinted">The colour they are tinted for, null for none yet; left as the new one. The same again changes nothing.</param>
+    /// <param name="colour">The spark's colour.</param>
     private static void Tint(CpuParticles3D sparks, ref Color? tinted, Color colour)
     {
         if (tinted is { } known && known.IsEqualApprox(colour))

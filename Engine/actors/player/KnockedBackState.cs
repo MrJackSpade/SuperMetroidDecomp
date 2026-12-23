@@ -10,7 +10,7 @@ namespace Engine.Actors;
 /// momentum ends. When the throw's time is up they spend one update more being set down, and then stand or fall.
 /// The low form is not put in this state: it is thrown as it is, in its own (<see cref="Player.Admit"/>).
 /// </summary>
-public sealed class KnockedBackState : PlayerState
+public class KnockedBackState : PlayerState
 {
     /// <summary>The way the player is thrown.</summary>
     private readonly Facing _toward;
@@ -19,9 +19,12 @@ public sealed class KnockedBackState : PlayerState
     private int? _updates;
 
     /// <summary>A knockback throwing the player <paramref name="toward"/>.</summary>
+    /// <param name="toward">The way they are thrown, whichever way they face.</param>
     public KnockedBackState(Facing toward) => _toward = toward;
 
     /// <summary>A knockback throwing the player <paramref name="toward"/> for <paramref name="updates"/> updates, whatever knockbacks usually last.</summary>
+    /// <param name="toward">The way they are thrown, whichever way they face.</param>
+    /// <param name="updates">How long the throw lasts, 0 or more.</param>
     public KnockedBackState(Facing toward, int updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);
@@ -38,6 +41,8 @@ public sealed class KnockedBackState : PlayerState
     private int _waited;
 
     /// <summary>How long the knockback lasts from here: its own length, less as long as it has waited.</summary>
+    /// <param name="owner">The player, whose values say how long a knockback usually lasts.</param>
+    /// <returns>In updates; nothing or less for one that has waited itself out.</returns>
     private int Length(Player owner) => (_updates ?? owner.Values.KnockbackUpdates) - _waited;
 
     /// <summary>
@@ -45,6 +50,9 @@ public sealed class KnockedBackState : PlayerState
     /// not happen. Nor does one the input meets with a state that holds time still from the moment it is asked, as the
     /// cartridge's X-ray scope does: no knockback starts while time stands still, and its wait runs out meanwhile.
     /// </summary>
+    /// <param name="owner">The player it would knock back.</param>
+    /// <param name="waited">How many updates it has waited, which are taken off its length.</param>
+    /// <param name="asked">What this update's input asked for; null for nothing.</param>
     public override bool StillInterrupts(Player owner, int waited, PlayerState? asked)
     {
         _waited = waited;
@@ -57,6 +65,7 @@ public sealed class KnockedBackState : PlayerState
     /// An upright player is knocked back in the upright form, fitted as any taller form is: where it does not fit
     /// they are not knocked back, and are put in whatever form the fitting answers with.
     /// </summary>
+    /// <param name="owner">The player about to be knocked back, still in the form they had.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing);
 
     /// <summary>
@@ -73,13 +82,16 @@ public sealed class KnockedBackState : PlayerState
     /// sloped ground is on the ground, and one that rolled off a floor on the update it is thrown is still in the
     /// ground's pose, as the cartridge's ball keeps the pose it had through the knockback.
     /// </summary>
+    /// <param name="owner">The player in the low form, still in their own state.</param>
     internal Throw ThrowOfLowForm(Player owner)
     {
-        bool onGround = owner.State is CrawlingState crawling ? crawling.WasInTheGroundsPoseAsAsked : owner.IsOnGround;
+        bool onGround = owner.State is CrawlingState crawling && owner.Decides(PlayerDecisions.ThrowKeepsLowFormsPose) ? crawling.WasInTheGroundsPoseAsAsked : owner.IsOnGround;
         return new(_toward, Length(owner), low: false, onGround ? CrawlingMoves : CrawlingInAirMoves);
     }
 
     /// <summary>Renews <paramref name="under"/>, the throw already carrying the player, with this knockback's way and time.</summary>
+    /// <param name="owner">The player it carries.</param>
+    /// <param name="under">The throw under way, which goes on as itself.</param>
     internal void Renew(Player owner, Throw under) => under.Renew(_toward, Length(owner));
 
     /// <inheritdoc/>
@@ -88,17 +100,20 @@ public sealed class KnockedBackState : PlayerState
         // Knocked back they aim nowhere: whatever they aimed at is let go, and they come out of it aiming level
         // until their input is asked again.
         owner.Aim = Aim.Forward;
-        bool low = owner.Input.IsHeld(owner.Facing == Facing.Right ? GameAction.Right : GameAction.Left);
+        bool low = owner.Decides(PlayerDecisions.KnockbackLowHoldingAhead) && owner.Input.IsHeld(owner.ActionAhead);
         owner.BeThrown(new Throw(_toward, Length(owner), low, KnockedBackMoves));
     }
 
     /// <summary>Left for another state, as a game's way out of a knockback leaves it, the throw is over.</summary>
+    /// <param name="owner">The player leaving the knockback.</param>
     public override void Exit(Player owner) => owner.EndThrow();
 
     /// <summary>A knockback asks nothing of the input; a game's player may still ask for a way out of it.</summary>
+    /// <param name="owner">The player knocked back, whose input is not read here.</param>
     public override PlayerState? Asked(Player owner) => null;
 
     /// <summary>Each update of a knockback the player is steered again and their momentum ends; a dash's speed is left.</summary>
+    /// <param name="owner">The player knocked back, already moved on this update.</param>
     public override PlayerState? Unasked(Player owner)
     {
         owner.Steering = Steering.Steered;
@@ -120,6 +135,7 @@ public sealed class KnockedBackState : PlayerState
     /// fall's, from rest, and like any fall it has landed where it leaves their feet in something that holds them up
     /// without being solid, as the surface of quicksand does.
     /// </summary>
+    /// <param name="owner">The player the throw has let go.</param>
     public override PlayerState? Move(Player owner) => MoveOnceOver(owner);
 
     /// <summary>
@@ -127,6 +143,8 @@ public sealed class KnockedBackState : PlayerState
     /// stand if that met ground, or fall. A game's state that holds the player in a knockback's pose ends so too as it
     /// lets them go.
     /// </summary>
+    /// <param name="owner">The player set down.</param>
+    /// <returns>Standing, or falling where no ground was met.</returns>
     public static PlayerState MoveOnceOver(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);

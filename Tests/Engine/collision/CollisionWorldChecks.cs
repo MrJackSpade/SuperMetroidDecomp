@@ -6,6 +6,7 @@ namespace Engine.Tests.Collision;
 /// <summary>Checks that the collision world finds what a rectangle overlaps, by role, in a stable order.</summary>
 public sealed class CollisionWorldChecks
 {
+    /// <summary>What a rectangle overlaps comes in the order it was registered, wherever it stands, one registered again coming last.</summary>
     [Check]
     public void OverlapsAreReportedInTheOrderCollidersWereRegistered()
     {
@@ -21,6 +22,7 @@ public sealed class CollisionWorldChecks
         Expect.True(found.SequenceEqual([first, second, third]));
     }
 
+    /// <summary>Of a body and a hurtbox in the same place, only the hurtbox is found when hurtboxes are asked for.</summary>
     [Check]
     public void OnlyTheRoleAskedForIsFound()
     {
@@ -31,6 +33,7 @@ public sealed class CollisionWorldChecks
         Expect.True(found.SequenceEqual([hurtbox]));
     }
 
+    /// <summary>A rectangle flush against a collider overlaps it only where touching is asked to count.</summary>
     [Check]
     public void TouchingCountsOnlyWhenAskedFor()
     {
@@ -41,6 +44,7 @@ public sealed class CollisionWorldChecks
         Expect.Equal(1, room.World.Overlapping(beside, ColliderRole.Hurtbox, touchingCounts: true).Count);
     }
 
+    /// <summary>Of two hurtboxes in the rectangle, that of the owner left out is not found.</summary>
     [Check]
     public void AnOwnersOwnCollidersCanBeLeftOut()
     {
@@ -51,6 +55,7 @@ public sealed class CollisionWorldChecks
         Expect.True(found.SequenceEqual([other]));
     }
 
+    /// <summary>A collider's place in the room is told from where its owner stands as it is asked, with nothing said of the move.</summary>
     [Check]
     public void AColliderFollowsItsOwner()
     {
@@ -61,6 +66,8 @@ public sealed class CollisionWorldChecks
     }
 
     /// <summary>Adds something with one hurtbox, standing at the given column.</summary>
+    /// <param name="room">The room it is added to, whose floor's top is at pixel 32.</param>
+    /// <param name="x">The pixel across that its middle is at.</param>
     private static (StandInBody Owner, Collider Hurtbox) AddHurtbox(StandInRoom room, int x)
     {
         var (owner, _) = room.AddBody(x, 32);

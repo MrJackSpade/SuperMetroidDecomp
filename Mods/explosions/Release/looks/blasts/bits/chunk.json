@@ -1,0 +1,3 @@
+// A chunk of an enemy that burst, in a colour of its own its throw gives, darkening a step every fifty updates: flung up and out,
+// falling, and coming to rest where it falls onto the ground. The room's light falls on it.
+{ "palette": [[0.501961, 0.501961, 0.501961, 1.0], [0.401569, 0.401569, 0.401569, 1.0], [0.301176, 0.301176, 0.301176, 1.0]], "cooling": 140, "step": 50, "size": 2, "depth": "in_front_of_things", "gravity": 0.16, "drag": 0.99, "strike": "rest" }

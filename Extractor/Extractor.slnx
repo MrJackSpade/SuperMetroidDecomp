@@ -6,6 +6,7 @@
     <Project Path="OggVorbisEncoder/OggVorbisEncoder.csproj" />
     <Project Path="Generators/CodeIdentity/SuperMetroid.Generators.csproj" />
     <Project Path="../Shared/Core/Rebirth.Core.csproj" />
+    <Project Path="../Shared/Game/Values/Rebirth.Values.Game.csproj" />
     <Project Path="../Shared/Generators/Json/Rebirth.Json.Generator.csproj" />
   </Folder>
   <Folder Name="/Tools/">

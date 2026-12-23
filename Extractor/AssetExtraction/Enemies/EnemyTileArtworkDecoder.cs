@@ -45,9 +45,10 @@ internal static partial class EnemyTileArtworkDecoder
 {
     /// <summary>The SHA-256 of the retail graphics definitions' header pointers, joined in order.</summary>
     private const string RetailDefinitionIdsSha256 =
-        "26EB49B1B4E24925A9A53D816B9FE5BBFB995EC4AD73B240A766E774E32A3D8B";
+        "6CCC8F1FBD1724EDE61D3D53FF7025776707A428D61A7A713426235A46E3CB1B";
 
     /// <summary>The enemies', bosses' and areas' artwork in <paramref name="bus"/>.</summary>
+    /// <param name="bus">The cartridge every page, composition and colour is read from; it must be the retail one.</param>
     /// <exception cref="InvalidDataException">The cartridge's artwork is not the retail artwork's shape.</exception>
     internal static DecodedEnemyArtwork Decode(ISnesAddressSpace bus)
     {
@@ -98,9 +99,15 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>The 4bpp character page of <paramref name="byteCount"/> bytes at <paramref name="source"/>.</summary>
+    /// <param name="bus">The cartridge the page is copied from.</param>
+    /// <param name="source">The page's first byte; the page must end within its bank.</param>
+    /// <param name="byteCount">The page's length, 32 bytes a character.</param>
     private static RoomCharacterAtlas Page(ISnesAddressSpace bus, SnesAddress source, int byteCount) => Page(bus, (int)source, byteCount);
 
     /// <summary>The 4bpp character page of <paramref name="byteCount"/> bytes at <paramref name="source"/>.</summary>
+    /// <param name="bus">The cartridge, which holds the page's characters uncompressed.</param>
+    /// <param name="source">The 24-bit SNES address of the page's first byte; the page must end within its bank.</param>
+    /// <param name="byteCount">The page's length, 32 bytes a character.</param>
     private static RoomCharacterAtlas Page(ISnesAddressSpace bus, int source, int byteCount)
     {
         _ = RoomCharacterAtlasFormat.ValidateTileCount(byteCount);
@@ -111,6 +118,7 @@ internal static partial class EnemyTileArtworkDecoder
     /// The artwork the compiled graphics sets load, each once: every member enemy's, and the artwork three sets load for no
     /// enemy (#1686), with each one's colours and the compositions, frames and colours the enemy sheets draw.
     /// </summary>
+    /// <param name="bus">The cartridge, whose bank-$A0 enemy headers name each enemy's characters and palette.</param>
     private static EnemyTileArtworkParts EnemySheets(ISnesAddressSpace bus)
     {
         var sheets = new Dictionary<EnemyDefinitionId, RoomCharacterAtlas>();
@@ -147,6 +155,10 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>The character page and the colours of the graphics definition whose header is at <paramref name="headerWord"/>.</summary>
+    /// <param name="bus">The cartridge the header, and the characters and colours it names, are read from.</param>
+    /// <param name="headerWord">The 64-byte header's address within bank $A0.</param>
+    /// <param name="retailByteCount">The tile bytes the header must name.</param>
+    /// <param name="key">The definition's written name, for the error.</param>
     /// <exception cref="InvalidDataException">The page is not the retail size, or a colour has its top bit set.</exception>
     private static (RoomCharacterAtlas Page, EnemyPaletteSheet Colours) Sheet(ISnesAddressSpace bus, int headerWord, int retailByteCount, string key)
     {
@@ -168,6 +180,7 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>Checks the graphics definitions are the retail ones, by their header pointers.</summary>
+    /// <param name="pointers">Every definition's header address within bank $A0, in any order.</param>
     /// <exception cref="InvalidDataException">A retail definition is missing or substituted.</exception>
     internal static void ValidateDefinitionIds(IEnumerable<int> pointers)
     {
@@ -178,6 +191,7 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>The gunship's takeoff pages, named by their place in the takeoff, which each transfer holds.</summary>
+    /// <param name="bus">The cartridge the takeoff's character uploads are read from.</param>
     private static GunshipLiftoffArtworkCatalog GunshipLiftoff(ISnesAddressSpace bus)
     {
         var frames = new Dictionary<ArtworkId, RoomCharacterAtlas>();
@@ -193,6 +207,10 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>One of Crocomire's melt pictures, gathered from the bands its copies read.</summary>
+    /// <param name="bus">The cartridge the bands' characters are copied from.</param>
+    /// <param name="illustration">The flesh, or the bare skull.</param>
+    /// <param name="byteCount">The page's length, which leaves blank padding after the bands' copies.</param>
+    /// <returns>The picture's four-bit planar characters.</returns>
     private static byte[] CrocomireMelt(ICartridgeSource bus, CrocomireMeltingIllustration illustration, int byteCount)
     {
         var planar = new byte[byteCount];
@@ -209,6 +227,8 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>The tilemap of one of Crocomire's melt pictures.</summary>
+    /// <param name="bus">The cartridge the tilemap's words and the $FFFF after them are read from.</param>
+    /// <param name="sourceAddress">The 24-bit SNES address of the first of its background tilemap words.</param>
     /// <exception cref="InvalidDataException">The tilemap lacks its terminator.</exception>
     private static CrocomireMeltingTilemapDocument CrocomireMeltTilemap(ISnesAddressSpace bus, int sourceAddress)
     {
@@ -237,6 +257,7 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>Kraid's BG2 body tilemaps, his heads' tilemaps and his room's background characters.</summary>
+    /// <param name="bus">The cartridge, which holds the body's tilemaps compressed and the heads' and characters plain.</param>
     private static KraidBackgroundArtwork KraidBackground(ISnesAddressSpace bus)
     {
         RoomBackgroundTilemapAtlas Body(int source)
@@ -256,6 +277,7 @@ internal static partial class EnemyTileArtworkDecoder
     }
 
     /// <summary>Kraid's five colour sources.</summary>
+    /// <param name="bus">The cartridge all five sources are read from.</param>
     internal static KraidColorCatalog KraidColors(ISnesAddressSpace bus) => new(new Dictionary<KraidPaletteSource, RgbColor[]>
     {
         [KraidPaletteSource.RoomBackdrop] = KraidColorRows(bus, KraidPaletteSource.RoomBackdrop),
@@ -266,6 +288,8 @@ internal static partial class EnemyTileArtworkDecoder
     });
 
     /// <summary>The colours of one of Kraid's sources.</summary>
+    /// <param name="bus">The cartridge the source's BGR555 words are read from.</param>
+    /// <param name="source">The source, which says where the colours are and how many.</param>
     /// <exception cref="InvalidDataException">A colour has its top bit set.</exception>
     private static RgbColor[] KraidColorRows(ISnesAddressSpace bus, KraidPaletteSource source)
     {

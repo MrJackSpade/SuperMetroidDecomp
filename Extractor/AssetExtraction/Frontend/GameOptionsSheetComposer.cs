@@ -19,9 +19,12 @@ internal static partial class GameOptionsSheetComposer
     private const int SpriteColours = ImageColourGroup.HalfColours;
 
     /// <summary>What the options sheet composes.</summary>
+    /// <param name="maps">The extracted menus and map, which hold the options' own presentation.</param>
     internal static SpriteSheetSources Sources(DecodedAreaMapPresentation maps) => Sources(Ensure.NotNull(maps).GameOptions, maps);
 
     /// <summary>What the options sheet composes from <paramref name="options"/>, over the menus of <paramref name="maps"/>.</summary>
+    /// <param name="options">The headings' and the cursor's compositions and their palette.</param>
+    /// <param name="maps">The extracted menus, whose sprite page and menu palette the sheet is drawn with.</param>
     internal static SpriteSheetSources Sources(GameOptionsSourcePresentation options, DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(options);

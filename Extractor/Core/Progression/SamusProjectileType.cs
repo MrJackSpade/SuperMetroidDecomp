@@ -10,6 +10,10 @@ namespace SuperMetroid.Core.Progression;
 public readonly partial record struct SamusProjectileType
 {
     /// <summary>Creates a projectile identity.</summary>
+    /// <param name="family">Beam, missile, bomb or another kind of shot.</param>
+    /// <param name="beams">The beams it carries; none of them for a projectile that is no beam.</param>
+    /// <param name="charged">Whether it is a charged beam.</param>
+    /// <param name="echo">Which echo it is, or null for a projectile Samus fired herself.</param>
     private SamusProjectileType(SamusProjectileFamily family, SamusBeamCombination beams, bool charged, SamusBeamEcho? echo)
     {
         Family = family;
@@ -34,6 +38,7 @@ public readonly partial record struct SamusProjectileType
     public SamusBeamEcho? Echo { get; }
 
     /// <summary>An echo beam projectile; it carries the beams its damage and reactions are read as.</summary>
+    /// <param name="echo">The Spazer combo's trail, read as Spazer, or a shinespark's echo, read as Plasma with Wave.</param>
     internal static SamusProjectileType EchoOf(SamusBeamEcho echo) => new(
         SamusProjectileFamily.Beam,
         echo switch

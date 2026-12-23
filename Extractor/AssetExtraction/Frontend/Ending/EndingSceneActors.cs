@@ -48,6 +48,7 @@ internal static partial class EndingSceneActors
     ];
 
     /// <summary>What the scene of ending sheet <paramref name="sheet"/> draws from it.</summary>
+    /// <param name="sheet">The sprite sheet of one ending scene: the clouds', the explosion's, a reward's or the shooting's.</param>
     /// <exception cref="ArgumentOutOfRangeException">The sheet is not an ending sprite sheet.</exception>
     internal static EndingSheetDraws Of(SpriteSheetId sheet)
     {
@@ -59,6 +60,7 @@ internal static partial class EndingSceneActors
     }
 
     /// <summary>The escapes' clouds, each in its definition's colouring.</summary>
+    /// <param name="draws">What the sheet draws, added to.</param>
     private static void Clouds(EndingSheetDraws draws)
     {
         foreach (EndingSpriteDefinition cloud in EscapeClouds)
@@ -66,6 +68,7 @@ internal static partial class EndingSceneActors
     }
 
     /// <summary>The planet explosion's actors, the result text, the clear time's digits and the animals' escape pod.</summary>
+    /// <param name="draws">What the sheet draws, added to.</param>
     private static void Explosion(EndingSheetDraws draws)
     {
         foreach (EndingSpriteDefinition actor in ExplosionActors)
@@ -84,6 +87,8 @@ internal static partial class EndingSceneActors
     /// The post-credits actors of every reward whose scenes draw from reward sheet <paramref name="sheet"/>: the idle
     /// Samus, the gesture and the jump until she falls back as the falling Samus, each in its colouring, and the stars.
     /// </summary>
+    /// <param name="draws">What the sheet draws, added to.</param>
+    /// <param name="sheet">The reward sheet.</param>
     private static void Rewards(EndingSheetDraws draws, SpriteSheetId sheet)
     {
         foreach (EndingReward reward in Enum.GetValues<EndingReward>())
@@ -105,6 +110,7 @@ internal static partial class EndingSceneActors
     /// The falling Samus, who falls and lands in her falling colouring until the landing's shoot cue turns her to her
     /// shooting colouring, and the logo the scene ends on. The stars draw from the reward sheets (#1626).
     /// </summary>
+    /// <param name="draws">What the sheet draws, added to.</param>
     private static void Shooting(EndingSheetDraws draws)
     {
         draws.AddProgram(CinematicSpriteFamily.EndingReward, EndingRewardAnimations.Jump, EndingRewardJump.FallingAnimation, EndingRewardJump.FallingColouring);
@@ -123,6 +129,10 @@ internal static partial class EndingSceneActors
     }
 
     /// <summary>Records <paramref name="actor"/>'s poses in the colouring its initialization gives it.</summary>
+    /// <typeparam name="TCue">What the animations raise beside their pictures.</typeparam>
+    /// <param name="draws">What the sheet draws, added to.</param>
+    /// <param name="animations">The animations the actor's is one of.</param>
+    /// <param name="actor">The part of the rewarded Samus, whose record names its animation and its first colouring.</param>
     private static void AddRewardActor<TCue>(EndingSheetDraws draws, CinematicAnimations<EndingRewardAnimation, CinematicSpritePose, TCue> animations,
         EndingRewardActor actor)
         where TCue : notnull

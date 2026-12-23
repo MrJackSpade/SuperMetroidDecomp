@@ -11,11 +11,16 @@ namespace Game;
 /// </summary>
 public sealed class SaveRefill : IStationPrelude
 {
+    /// <summary>Hers, whose amounts are filled.</summary>
     private readonly Inventory _inventory;
+
+    /// <summary>What is filled, and how much of each an update gives.</summary>
     private readonly IReadOnlyList<SaveRefillData> _refills;
 
     /// <summary>The refill of <paramref name="samus"/> by <paramref name="refills"/>, her warning turned off as it
     /// begins.</summary>
+    /// <param name="samus">Samus, standing in the station.</param>
+    /// <param name="refills">The amounts the station fills, as its data lists them, each with its own step.</param>
     public SaveRefill(Player samus, IReadOnlyList<SaveRefillData> refills)
     {
         ArgumentNullException.ThrowIfNull(samus);

@@ -50,10 +50,7 @@ public partial class PauseScreen
         int by = _pageShown == Page.Map && _shownArea.Length > 0 ? _wideBy : 0;
         _map?.Widen(by / Data().Map.Cell);
         foreach ((string way, Sprite2D arrow) in _arrows)
-        {
-            int x = Arrow(way).X;
-            arrow.Position = new Vector2(way switch { "left" => x - by, "right" => x + by, _ => x }, arrow.Position.Y);
-        }
+            LayArrow(way, arrow, moved: way switch { "left" => -by, "right" => by, _ => 0 });
 
         if (by == 0)
             return;
@@ -78,23 +75,38 @@ public partial class PauseScreen
     }
 
     /// <summary>
-    /// The part <paramref name="region"/> of <paramref name="picture"/>, at (<paramref name="x"/>, <paramref name="y"/>),
-    /// drawn again and again across <paramref name="across"/>, on <paramref name="under"/>, so that the standard frame's
-    /// sides under it, which would show through where the picture shows nothing, are hidden.
+    /// A part of a picture, at a place of its own, drawn again and again across a stretch, on a colour laid under it, so
+    /// that the standard frame's sides under it, which would show through where the picture shows nothing, are hidden.
     /// </summary>
     private sealed partial class WidePiece : Node2D
     {
+        /// <summary>The backdrop's picture, a part of which is drawn.</summary>
         private readonly Texture2D _picture;
+
+        /// <summary>The colour laid beneath that part, over the standard frame.</summary>
         private readonly Color _under;
+
+        /// <summary>The part of the picture drawn, in its pixels.</summary>
         private readonly Rect2I _region;
+
+        /// <summary>How wide a stretch it is drawn over, in pixels, the last time cut short where it does not come out even.</summary>
         private readonly int _across;
 
+        /// <summary>A piece of the wide frame, standing where it is put.</summary>
+        /// <param name="name">What its node is called.</param>
+        /// <param name="picture">The backdrop of the area's map page.</param>
+        /// <param name="under">The colour behind the pause screen's pages.</param>
+        /// <param name="region">An end of the picture, or the column of grid just past one.</param>
+        /// <param name="x">Where the piece begins across, in the standard screen's pixels, less than nothing past its left side.</param>
+        /// <param name="y">Where its top is.</param>
+        /// <param name="across">How wide a stretch it fills; as wide as the region to draw it once.</param>
         public WidePiece(string name, Texture2D picture, Color under, Rect2I region, int x, int y, int across)
         {
             (Name, Position, TextureFilter) = (name, new Vector2(x, y), TextureFilterEnum.Nearest);
             (_picture, _under, _region, _across) = (picture, under, region, across);
         }
 
+        /// <inheritdoc/>
         public override void _Draw()
         {
             DrawRect(new Rect2(0, 0, _across, _region.Size.Y), _under);

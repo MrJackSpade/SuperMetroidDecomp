@@ -58,10 +58,12 @@ public sealed partial class EngineAssetWriter
                 : JapaneseWords($"{prefix}_{index++}", words.Text));
         }
 
-        WordedPictureData LanguagePage(GameOptionsPage page, TextLanguage language, string name)
+        // The letters in the rings of the pages' legends (#5395).
+        var ringed = new PlacedLettering($"{folder}/button_letters.json");
+        WordedPictureData LanguagePage(GameOptionsPage page, TextLanguage language, string name, params PlacedLetters[] letters)
         {
             return MenuPage(GameOptionsNames.PageFrame(GameOptionsScreen.Shown(page, language)), $"{folder}/{name}.png",
-                frame => LanguageWords(frame, "options_" + Named(page), language));
+                frame => LanguageWords(frame, "options_" + Named(page), language), letters);
         }
 
         var special = new Dictionary<string, WordedPictureData>(StringComparer.Ordinal);
@@ -71,7 +73,8 @@ public sealed partial class EngineAssetWriter
         {
             string name = Named(language);
             GameOptionsScreen screen = GameOptionsScreen.Shown(GameOptionsPage.Special, language);
-            special[name] = LanguagePage(GameOptionsPage.Special, language, "special_" + name);
+            // The page is one picture in both languages, its words apart (#5558).
+            special[name] = LanguagePage(GameOptionsPage.Special, language, "special", RingedLetter(ringed, 'A', 157, 204));
             languages[name] = MenuWords(GameOptionsNames.LanguageFrame(language), "options");
             var states = new Dictionary<string, OptionToggleData>(StringComparer.Ordinal);
             foreach ((GameOptionsToggle toggle, string setting) in SpecialSettingNames)
@@ -135,12 +138,12 @@ public sealed partial class EngineAssetWriter
             places["cursor_special_" + setting] = Cursor(new GameOptionsRow.OnSpecialPage(row));
         }
 
-        EngineSheetPictures cursorPictures = _sheets.CutSprites(_tree, SpriteSheetId.GameOptions, folder + "/cursor", MenuMissileFrames.Names);
-        var cursorSteps = new List<TimelineStepData>();
-        foreach (string frame in MenuMissileFrames.Names)
-            cursorSteps.Add(new TimelineStepData { Picture = cursorPictures.Of(frame), Updates = placed.CursorFrameDuration });
+        string background = SharedSprite(SpriteSheetId.MenuPictures, GameOptionsNames.BackgroundFrame, MenuBackground);
 
-        string background = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, GameOptionsNames.BackgroundFrame, folder + "/background.png");
+        WordedPictureData primary = MenuPage(
+            GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png", frame => MenuWords(frame, "options"),
+            RingedLetter(ringed, 'A', 101, 204), RingedLetter(ringed, 'B', 165, 204));
+        ringed.Write(_tree, White);
 
         _tree.WriteData("menus/options.json", new OptionsMenuData
         {
@@ -152,8 +155,7 @@ public sealed partial class EngineAssetWriter
             // The frame the special settings' heading is wrapped in, which the Godot game's own pages wrap theirs in at
             // any width: its edges are even between its corners.
             HeadingFrame = headings[Named(GameOptionsPage.Special)].Picture,
-            Primary = MenuPage(
-                GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png", frame => MenuWords(frame, "options")),
+            Primary = primary,
             Special = special,
             Controller = controller,
             ButtonRows = buttonRows,
@@ -171,7 +173,7 @@ public sealed partial class EngineAssetWriter
             FadeLevels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
             Timelines = new(StringComparer.Ordinal)
             {
-                ["cursor"] = new TimelineData { Steps = cursorSteps, LoopsTo = 0, Offset = At(cursorPictures.OffsetX, cursorPictures.OffsetY) },
+                ["cursor"] = MenuCursor(SpriteSheetId.GameOptions, placed.CursorFrameDuration),
             },
         }.Serialize());
     }

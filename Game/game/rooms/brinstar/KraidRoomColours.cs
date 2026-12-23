@@ -29,5 +29,8 @@ public partial class KraidRoomColours : RoomSequence
     }
 
     /// <summary>There is nothing to play: the colours were shown as it started.</summary>
+    /// <param name="room">Kraid's room, which has its colours already.</param>
+    /// <param name="elapsed">None: its first update is its last.</param>
+    /// <returns>Always true.</returns>
     protected override bool Play(Room room, int elapsed) => true;
 }

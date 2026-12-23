@@ -30,49 +30,116 @@ namespace Game;
 /// </remarks>
 public partial class SamusSuitLight : Node2D
 {
+    /// <summary>What the light is doing, in the order it does it.</summary>
     private enum Stage
     {
+        /// <summary>Nothing shows yet.</summary>
         Waiting,
+
+        /// <summary>A narrow beam reaches in from the top and the bottom until its halves meet.</summary>
         Appearing,
+
+        /// <summary>The beam widens evenly.</summary>
         Widening,
+
+        /// <summary>It widens with rounded sides to the whole screen, its colour whitening.</summary>
         Curving,
+
+        /// <summary>It stands for the one update on which the suit is shown on her.</summary>
         Revealing,
+
+        /// <summary>It closes from the top and the bottom, its colour settling to the suit's.</summary>
         Closing,
+
+        /// <summary>Its middle line alone is left, and narrows from both ends.</summary>
         Thinning,
+
+        /// <summary>It has gone out, or was never begun.</summary>
         Done,
     }
 
+    /// <summary>What is lit of the screen, which says how the beam's edges and its progress are read.</summary>
     private enum Shape
     {
+        /// <summary>No line of the screen is lit, so no beam is drawn.</summary>
         None,
+
+        /// <summary>The column, from the top and from the bottom, as many lines of each as its progress.</summary>
         Growing,
+
+        /// <summary>The column on every line.</summary>
         Column,
+
+        /// <summary>The column with rounded sides, on every line.</summary>
         Curved,
+
+        /// <summary>The same, but for as many lines at the top and at the bottom as its progress.</summary>
         Closing,
+
+        /// <summary>The middle line alone.</summary>
         Line,
     }
 
     /// <summary>The columns of the screen's row, round which an edge is carried.</summary>
     private const int RowColumns = 256;
 
+    /// <summary>
+    /// From her data, up to the light's widest: the updates before it appears, the lines it spans, how many of them it
+    /// reaches in each update, the narrow beam's column, the column the even widening ends at, and the rounded
+    /// widening's two edges as it starts and how far its sides bulge.
+    /// </summary>
     private int _wait, _lines, _appearingLines, _narrow, _evenUntil, _curveLeft, _curveRight, _curveWidth;
+
+    /// <summary>From her data, of the middle line left last: its edges as it starts, how far each comes in an update, and the column its left edge ends at.</summary>
     private int _thinningLeft, _thinningRight, _thinningStep, _thinnedAt;
+
+    /// <summary>
+    /// From her data, how fast the edges move: at first, what the rounded widening gains and the closing loses each
+    /// update, and the least it falls to; in 256ths of a pixel an update.
+    /// </summary>
     private int _startSpeed, _speedGain, _speedLoss, _leastSpeed;
+
+    /// <summary>From her data, how many levels the colour moves an update as it whitens and as it settles, and the level that is full.</summary>
     private int _whitening, _settling, _fullLevel;
+
+    /// <summary>The colour the light whitens to, as levels of red, green and blue.</summary>
     private int[] _white = [];
+
+    /// <summary>The colour the light starts in and the one it settles to, by the suit's name.</summary>
     private readonly Dictionary<string, (int[] Starts, int[] Settles)> _suits = new(StringComparer.Ordinal);
 
+    /// <summary>What the light is doing.</summary>
     private Stage _stage = Stage.Done;
+
+    /// <summary>
+    /// How many updates it has waited, how many lines from each end it covers or has closed, the columns of its two
+    /// edges, and how fast they move, in 256ths of a pixel an update.
+    /// </summary>
     private int _waited, _covered, _left, _right, _speed;
+
+    /// <summary>Its colour now, as levels of red, green and blue; empty before a first suit.</summary>
     private int[] _colour = [];
+
+    /// <summary>The colour it settles to as it closes, the suit's.</summary>
     private int[] _settlesTo = [];
+
+    /// <summary>What the last step lights: the shape, its left and right columns, and how many lines of it have come or gone.</summary>
     private (Shape Shape, int Left, int Right, int Progress) _beam;
+
+    /// <summary>Whether it has been stepped since it was last shown: unstepped, it shows nothing.</summary>
     private bool _steppedThisUpdate;
+
+    /// <summary>What is drawn, as <see cref="_beam"/> stood at the end of her update.</summary>
     private (Shape Shape, int Left, int Right, int Progress) _shown;
+
+    /// <summary>The colour that is drawn.</summary>
     private Color _shownColour;
+
+    /// <summary>Where the screen's corner lies from her place, in pixels, as the light is drawn from hers.</summary>
     private Vector2 _screenCorner;
 
     /// <summary>Reads the light's values from her data.</summary>
+    /// <param name="data">"suit_light" in her data.</param>
     public void ReadValues(SuitLightData data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -85,12 +152,14 @@ public partial class SamusSuitLight : Node2D
         _suits.Clear();
         foreach ((string suit, SuitLevelsData colours) in data.Suits)
             _suits[suit] = (Levels(colours.Starts), Levels(colours.Settles));
+        ReadFlair(data.Flair);
         Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
         ZIndex = RoomDepth.Overlay;
         ZAsRelative = false;
     }
 
     /// <summary>Begins the light for the suit named <paramref name="suit"/>, as she is put where it shines on her.</summary>
+    /// <param name="suit">The suit's name as equipment, by which its colours are found.</param>
     /// <exception cref="InvalidOperationException">Her data gives the light no colours for that suit.</exception>
     public void Begin(string suit)
     {
@@ -99,6 +168,7 @@ public partial class SamusSuitLight : Node2D
         (_stage, _waited, _covered, _left, _right, _speed) = (Stage.Waiting, 0, 0, 0, 0, _startSpeed);
         (_colour, _settlesTo) = ([.. colours.Starts], colours.Settles);
         _beam = (Shape.None, 0, 0, 0);
+        BeginFlair();
     }
 
     /// <summary>Whether the light has gone out, which ends the collecting of the suit.</summary>
@@ -201,22 +271,30 @@ public partial class SamusSuitLight : Node2D
     /// Shows the light as this update left it, at the end of her update: nothing on an update it was not stepped, as
     /// once she is let go.
     /// </summary>
+    /// <param name="samus">Samus, from whose place to the view's corner the light is laid.</param>
     public void Show(Samus samus)
     {
         ArgumentNullException.ThrowIfNull(samus);
-        _shown = _steppedThisUpdate ? _beam : (Shape.None, 0, 0, 0);
+        bool stepped = _steppedThisUpdate;
+        Watch(samus);
+        _shown = stepped ? _beam : (Shape.None, 0, 0, 0);
         _steppedThisUpdate = false;
         _shownColour = _colour.Length == 3
             ? new Color(_colour[0] / (float)_fullLevel, _colour[1] / (float)_fullLevel, _colour[2] / (float)_fullLevel)
             : Colors.Black;
         Camera view = samus.Room.Session.Camera;
         _screenCorner = new Vector2(view.Left - samus.Position.X.Whole, view.Top - samus.Position.Y.Whole);
+        ShowFlair(samus, stepped);
         QueueRedraw();
     }
 
     /// <inheritdoc/>
     public override void _Draw()
     {
+        // While a flair shows, it is the light's look in place of the light's own; one read mid-light, or put away before
+        // the light goes out, leaves the light's own to show.
+        if (_flairShowing)
+            return;
         (Shape shape, int left, int right, int progress) = _shown;
         if (shape == Shape.None || left > right)
             return;
@@ -261,6 +339,10 @@ public partial class SamusSuitLight : Node2D
     /// light's rounded sides: an oval about its middle line reaching <c>curve_width</c> beside the column and half its
     /// lines above and below, a pixel exactly on the oval's edge within it.
     /// </summary>
+    /// <param name="left">The column's first, before it is widened.</param>
+    /// <param name="right">The column's last, before it is widened.</param>
+    /// <param name="first">The first line lit, from 0 at the screen's top.</param>
+    /// <param name="end">The line after the last lit.</param>
     private void CurvedRows(int left, int right, int first, int end)
     {
         long across = _curveWidth, down = _lines / 2;
@@ -278,13 +360,23 @@ public partial class SamusSuitLight : Node2D
     }
 
     /// <summary>Lights the columns <paramref name="left"/> to <paramref name="right"/> of <paramref name="count"/> lines from <paramref name="line"/>.</summary>
+    /// <param name="left">The first column lit, which may lie left of the screen.</param>
+    /// <param name="right">The last column lit, which may lie right of the screen.</param>
+    /// <param name="line">The first line lit, from 0 at the screen's top.</param>
+    /// <param name="count">How many lines are lit from there.</param>
     private void Row(int left, int right, int line, int count) =>
         DrawRect(new Rect2(_screenCorner + new Vector2(left, line), new Vector2(right - left + 1, count)), _shownColour);
 
+    /// <summary>The whole pixels of a speed, what is less than one dropped.</summary>
+    /// <param name="speed">The speed, in 256ths of a pixel an update.</param>
     private static int Whole(int speed) => speed >> 8;
 
+    /// <summary>A column carried round the screen's row, one past either end coming in at the other.</summary>
+    /// <param name="column">The column, on the row or off it.</param>
     private static int InRow(int column) => ((column % RowColumns) + RowColumns) % RowColumns;
 
+    /// <summary>A colour of her data as three levels.</summary>
+    /// <param name="colour">Its levels of red, green and blue; any other number of them throws.</param>
     private static int[] Levels(List<int> colour)
     {
         int[] levels = [.. colour];

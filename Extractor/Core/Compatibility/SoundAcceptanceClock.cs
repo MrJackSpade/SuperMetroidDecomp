@@ -63,6 +63,8 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
         new(libraries, library => RequestsOf(library).Acknowledged);
 
     /// <summary>Records the game's current request to <paramref name="library"/>; none withdraws it.</summary>
+    /// <param name="library">The library whose next check takes the request.</param>
+    /// <param name="request">The sound wanted, replacing any not yet taken, or null for none.</param>
     /// <exception cref="ArgumentOutOfRangeException">The clock was not given <paramref name="library"/>.</exception>
     public void Request(TLibrary library, RequestedSound<TSound>? request) => RequestsOf(library).Requested = request;
 
@@ -112,6 +114,7 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
     private readonly partial record struct SoundStepPhase
     {
         /// <summary>The phase <paramref name="samples"/> samples after a step.</summary>
+        /// <param name="samples">0 through one period, never more.</param>
         private SoundStepPhase(int samples) => Samples = samples;
 
         /// <summary>The samples elapsed since the last step.</summary>
@@ -124,6 +127,7 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
         /// Strides on through as many of <paramref name="available"/> samples as reach the next step: the phase after the
         /// stride, and the samples it took.
         /// </summary>
+        /// <param name="available">The samples left of the update.</param>
         internal SoundStride Strided(int available)
         {
             int taken = Math.Min(available, SoundClockTiming.SamplesPerStep - Samples);
@@ -137,6 +141,8 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
     private readonly partial record struct SoundStride(SoundStepPhase Phase, int Taken);
 
     /// <summary>Runs one step at <paramref name="sampleOffset"/>, advancing the check timer and checking every library, in order, on its overflow.</summary>
+    /// <param name="sampleOffset">The sample of the update the step falls on, from 0.</param>
+    /// <param name="periods">The step periods it spans, each an eighth of the time between two checks.</param>
     private SoundClockStep<TLibrary, TSound> Step(int sampleOffset, int periods)
     {
         (checkTimer, bool checks) = checkTimer.Advance(periods);
@@ -147,6 +153,8 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
     }
 
     /// <summary>One library's check: it acts on the request taken at the previous check, acknowledges it and takes the current one.</summary>
+    /// <param name="library">The library checked, whose kept requests each move on one place.</param>
+    /// <returns>The request acted on, and whether it differs from the one acted on before it.</returns>
     private SoundRequestCheck<TSound> Check(TLibrary library)
     {
         LibraryRequests state = RequestsOf(library);
@@ -159,6 +167,7 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
     }
 
     /// <summary>The requests the clock keeps for <paramref name="library"/>.</summary>
+    /// <param name="library">One of the libraries the clock was created with.</param>
     /// <exception cref="ArgumentOutOfRangeException">The clock was not given <paramref name="library"/>.</exception>
     private LibraryRequests RequestsOf(TLibrary library) =>
         requests.TryGetValue(library, out LibraryRequests? state)
@@ -210,9 +219,11 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
         }
 
         /// <summary>The value of <paramref name="library"/>; the default value for a library the set does not hold.</summary>
+        /// <param name="library">Any library; one the set lacks does not throw.</param>
         public TValue this[TLibrary library] => values is not null && values.TryGetValue(library, out TValue value) ? value : default;
 
         /// <summary>Two sets are equal when every library either holds reads the same in both.</summary>
+        /// <param name="other">The set compared, which may hold other libraries so long as they read as the default.</param>
         public bool Equals(ByLibrary<TValue> other) => ReadsSameIn(other) && other.ReadsSameIn(this);
 
         /// <inheritdoc />
@@ -237,10 +248,12 @@ public sealed partial class SoundAcceptanceClock<TLibrary, TSound>
         }
 
         /// <summary>Whether every library this set holds reads the same in <paramref name="other"/>.</summary>
+        /// <param name="other">The set each of this one's libraries is read in; libraries only it holds are not looked at.</param>
         private bool ReadsSameIn(ByLibrary<TValue> other) =>
             Held().All(entry => entry.Value.Equals(other[entry.Key]));
 
         /// <summary>Returns <paramref name="libraries"/> when it holds each library once.</summary>
+        /// <param name="libraries">The libraries the set is to hold, returned unchanged.</param>
         /// <exception cref="ArgumentException"><paramref name="libraries"/> is default or holds a library twice.</exception>
         private static ImmutableArray<TLibrary> RequireDistinct(ImmutableArray<TLibrary> libraries) =>
             libraries.IsDefault ? throw new ArgumentException("The sound libraries are required.", nameof(libraries))

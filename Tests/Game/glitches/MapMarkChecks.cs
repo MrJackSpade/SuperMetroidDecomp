@@ -14,6 +14,7 @@ public sealed class MapMarkChecks
     /// <summary>The folders, within the assets, of the three maps' area files.</summary>
     private static readonly string[] MapFolders = ["areas", "hud/areas", "menus/save_map/areas"];
 
+    /// <summary>The facts the markers of each map's areas name, taken together, are the places the world's items are remembered by, each once and nothing else.</summary>
     [Check]
     public void EveryItemLocationIsMarkedOnceOnEachMap()
     {

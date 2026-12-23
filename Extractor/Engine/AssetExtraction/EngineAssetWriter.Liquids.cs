@@ -20,8 +20,9 @@ using SuperMetroid.Core.World.RoomStates;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// What fills a room or lies over all of it: the liquids, and the rain, fog, spores and haze, each with its pictures
-/// once for every set of graphics a room shows it in.
+/// What fills a room or lies over all of it: the liquids, each with its pictures once, as every set of graphics shows
+/// them alike (#5572); and the rain, fog, spores and haze, each with its pictures once for every set of graphics a room
+/// shows it in.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -32,6 +33,7 @@ public sealed partial class EngineAssetWriter
     /// The name of the liquid one of the old game's effects fills its room with, as the room scenes name its type: the
     /// kind of liquid, then what tells it from others of its kind that are coloured differently.
     /// </summary>
+    /// <param name="effect">The effect, named by its type and its tint together.</param>
     /// <exception cref="InvalidDataException">The effect shows no liquid, or one coloured as none of its kind is known to be.</exception>
     private static string LiquidFileName(RoomEffectDefinition effect)
     {
@@ -52,6 +54,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The name a liquid's type goes by, which is the name of Samus's way of moving in it and of the damage it does.</summary>
+    /// <param name="type">Lava, acid or any type that uses water; one that is no liquid throws.</param>
     private static string LiquidKind(RoomFxType type) => type switch
     {
         RoomFxType.Lava => "lava",
@@ -60,7 +63,16 @@ public sealed partial class EngineAssetWriter
         _ => throw new InvalidDataException($"The effect {type} is no liquid."),
     };
 
+    /// <summary>
+    /// The name the pictures of the liquid one of the old game's effects fills its room with go by. It is its file's, but
+    /// for acid: the tints its rooms' effects select change none of its colours, so all its files show the same pictures.
+    /// </summary>
+    /// <param name="effect">The effect, named by its type and its tint together.</param>
+    private static string LiquidPicturesName(RoomEffectDefinition effect) =>
+        effect.Type == RoomFxType.Acid ? LiquidKind(effect.Type) : LiquidFileName(effect);
+
     /// <summary>The word a look's data has for the way one of the old game's effects is laid over its room.</summary>
+    /// <param name="effect">An effect that says how it is laid: added to the room or taken from it.</param>
     private static OverlayBlend BlendName(RoomEffectDefinition effect) =>
         (effect.EffectBlend ?? throw new InvalidDataException($"The effect {effect.Type} shows on the overlay and says nothing of how.")).Operation switch
         {
@@ -70,6 +82,7 @@ public sealed partial class EngineAssetWriter
         };
 
     /// <summary>The sheet of the pictures a room's effect shows, for one state of a room.</summary>
+    /// <param name="state">The state, whose set of graphics alone chooses the sheet.</param>
     private static string EffectSheet(RoomStateSettings state) =>
         WrittenPictureSheet.NameOf(WrittenPictureLayer.FxOverlay, RoomTilesets.Get(state.GraphicsSet));
 
@@ -77,6 +90,10 @@ public sealed partial class EngineAssetWriter
     /// The name of the frame of an effect sheet that shows <paramref name="subject"/> while the animation named, if
     /// any, shows the frame named and nothing else that changes the sheet's pictures is going on.
     /// </summary>
+    /// <param name="sheet">The effect sheet.</param>
+    /// <param name="subject">What the frame shows, the first part of its name.</param>
+    /// <param name="animation">The animation that moves it, or null for a still picture.</param>
+    /// <param name="shown">The name of the animation's frame; unused when there is no animation.</param>
     /// <exception cref="InvalidDataException">The sheet has no such frame, or more than one.</exception>
     private string EffectFrame(string sheet, string subject, BlockAnimation? animation, string shown)
     {
@@ -120,6 +137,9 @@ public sealed partial class EngineAssetWriter
     /// <summary>
     /// One picture of an effect sheet in one shade, whole: its part behind with its part in front laid over it.
     /// </summary>
+    /// <param name="sheet">The effect sheet.</param>
+    /// <param name="frame">The frame, by the name its part behind has; either part may be missing, not both.</param>
+    /// <param name="shade">The colours it is shown in.</param>
     private (RgbaPixel[] Pixels, int Width, int Height) EffectPicture(string sheet, string frame, string shade)
     {
         bool behind = _sheets.HasFrame(RoomBlockFamily, sheet, frame), front = _sheets.HasFrame(RoomBlockFamily, sheet, frame + PictureInFront);
@@ -143,12 +163,26 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// Writes the pictures of one thing an effect shows, for one state's set of graphics, and gives the timeline that
-    /// plays them: the frames of the effect's animation in turn where it has one, and one still picture otherwise. The
-    /// timeline names the pictures with the set of graphics left for the room to put in, and lays them so that the
-    /// pixel the old game places lies where the thing is: a liquid's strip has its surface a little way down it.
+    /// Writes the pictures of one thing an effect shows, as one state's set of graphics has them, and gives the timeline
+    /// that plays them: the frames of the effect's animation in turn where it has one, and one still picture otherwise.
+    /// The timeline names the pictures as <paramref name="named"/> does, with the set of graphics left for the room to
+    /// put in where each set has its own, and lays them so that the pixel the old game places lies where the thing is: a
+    /// liquid's strip has its surface a little way down it.
     /// </summary>
-    private TimelineData EffectTimeline(RoomStateSettings state, RoomEffectDefinition effect, string subject, string folder, string file, HashSet<string> written)
+    /// <param name="state">The room's state, whose set of graphics the pictures are cut from.</param>
+    /// <param name="effect">The effect, which gives the tint and the animation.</param>
+    /// <param name="subject">What is shown: a liquid's surface or body, or an overlay.</param>
+    /// <param name="named">
+    /// How the pictures' names begin, their folder with them. With <see cref="EngineRoomObjects.GraphicsPlaceholder"/> in
+    /// it, each set of graphics has pictures of its own; without, one picture is every set's.
+    /// </param>
+    /// <param name="written">
+    /// The pictures written so far by their names, which are not written again: each one's pixels and size, and the sheets,
+    /// frames and shades it has been cut from.
+    /// </param>
+    /// <exception cref="InvalidDataException">Two sets of graphics show differently what is named as one picture.</exception>
+    private TimelineData EffectTimeline(RoomStateSettings state, RoomEffectDefinition effect, string subject, string named,
+        Dictionary<string, (RgbaPixel[] Pixels, int Width, int Height, HashSet<(string Sheet, string Frame, string Shade)> CutFrom)> written)
     {
         string sheet = EffectSheet(state);
         string shade = RoomEffectTintShading.Of(effect.Tint).Key;
@@ -158,20 +192,28 @@ public sealed partial class EngineAssetWriter
 
         string Picture(BlockAnimation? animation, string shown, string suffix)
         {
-            string named = $"{folder}/{{0}}/{file}{suffix}.png";
-            string path = string.Format(System.Globalization.CultureInfo.InvariantCulture, named, graphics);
+            string name = $"{named}{suffix}.png";
+            string path = name.Replace(EngineRoomObjects.GraphicsPlaceholder, graphics, StringComparison.Ordinal);
             string frame = EffectFrame(sheet, subject, animation, shown);
             (int originX, int originY, int _, int _) = _sheets.FramePlace(RoomBlockFamily, sheet,
                 _sheets.HasFrame(RoomBlockFamily, sheet, frame) ? frame : frame + PictureInFront);
             if ((placed ??= (originX, originY)) != (originX, originY))
                 throw new InvalidDataException($"The pictures of {subject} on the sheet {sheet} are not all placed alike.");
-            if (written.Add(path))
+            if (!written.TryGetValue(path, out var before))
             {
                 (RgbaPixel[] pixels, int width, int height) = EffectPicture(sheet, frame, shade);
                 _tree.WritePicture(path, width, height, pixels, PictureSource.Cut(RoomBlockFamily, sheet, frame, [shade]));
+                written[path] = (pixels, width, height, [(sheet, frame, shade)]);
+            }
+            else if (name == path && before.CutFrom.Add((sheet, frame, shade)))
+            {
+                // One picture for every set: what another set shows is written as this one only where it is this one.
+                (RgbaPixel[] pixels, int width, int height) = EffectPicture(sheet, frame, shade);
+                if ((width, height) != (before.Width, before.Height) || !pixels.AsSpan().SequenceEqual(before.Pixels))
+                    throw new InvalidDataException($"The picture {path} is not what the frame {frame} of the sheet {sheet} shows in the shade {shade}.");
             }
 
-            return string.Format(System.Globalization.CultureInfo.InvariantCulture, named, "{graphics}");
+            return name;
         }
 
         TimelineData timeline = BlockAnimationLoopDefinitions.EffectOverlayAnimations.TryGetValue(effect.Type, out BlockAnimation animation)
@@ -189,13 +231,13 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// Writes every liquid's type, and every overlay's look, with their pictures for each set of graphics a room shows
-    /// them in; and the haze of the space station.
+    /// Writes every liquid's type with its pictures, every overlay's look with its pictures for each set of graphics a
+    /// room shows it in, and the haze of the space station.
     /// </summary>
     /// <exception cref="InvalidDataException">Two rooms' effects of one name differ in what the name's file says.</exception>
     private void WriteLiquidsAndOverlays()
     {
-        var pictures = new HashSet<string>(StringComparer.Ordinal);
+        var pictures = new Dictionary<string, (RgbaPixel[] Pixels, int Width, int Height, HashSet<(string Sheet, string Frame, string Shade)> CutFrom)>(StringComparer.Ordinal);
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
 
         void Write(string path, string text)
@@ -217,16 +259,18 @@ public sealed partial class EngineAssetWriter
             {
                 if (RoomFxTypes.ShowsLiquid(effect.Type))
                 {
-                    string name = LiquidFileName(effect);
-                    Write($"liquids/{name}.json", LiquidType(effect,
-                        EffectTimeline(state, effect, RoomEffectPictures.SurfaceName(effect.Type), "liquids", name + "_surface", pictures),
-                        EffectTimeline(state, effect, RoomEffectPictures.BodyName(effect.Type), "liquids", name + "_body", pictures)).Serialize());
+                    string pictured = $"liquids/{LiquidPicturesName(effect)}";
+                    Write($"liquids/{LiquidFileName(effect)}.json", LiquidType(effect,
+                        EffectTimeline(state, effect, RoomEffectPictures.SurfaceName(effect.Type), pictured + "_surface", pictures),
+                        EffectTimeline(state, effect, RoomEffectPictures.BodyName(effect.Type), pictured + "_body", pictures)).Serialize());
                 }
                 else if (RoomFxOverlayState.ShowsOnOverlay(effect.Type))
                 {
                     string name = EngineSheets.FileName(effect.Type.ToString());
                     Write($"effects/{name}.json", OverlayLook(effect,
-                        EffectTimeline(state, effect, RoomEffectPictures.AtmosphereName(effect.Type), "effects", name, pictures)).Serialize());
+                        EffectTimeline(state, effect, RoomEffectPictures.AtmosphereName(effect.Type),
+                            // The fog is one drawing, whichever set of graphics its room is drawn with (#5528).
+                            effect.Type == RoomFxType.Fog ? $"effects/{name}" : $"effects/{EngineRoomObjects.GraphicsPlaceholder}/{name}", pictures)).Serialize());
                 }
             }
         }
@@ -250,6 +294,11 @@ public sealed partial class EngineAssetWriter
     /// how many updates its first step counts as shown as the room loads. One that waves every row moves down a row
     /// each step, and one that waves below the surface moves up.
     /// </summary>
+    /// <param name="offsets">How far each row of the table is moved, in whole pixels.</param>
+    /// <param name="updates">The updates before the table is drawn a row on.</param>
+    /// <param name="down">Whether the rows are moved up and down rather than across.</param>
+    /// <param name="belowSurface">Whether only the rows below the liquid's surface wave.</param>
+    /// <param name="shownAtStart">The updates the first step has already shown for as the room loads.</param>
     private static BackdropWaveStepsData BackdropWave(IEnumerable<int> offsets, int updates, bool down, bool belowSurface, int shownAtStart) => new()
     {
         Offsets = [.. offsets.Select(offset => offset)],
@@ -261,6 +310,9 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>The data of a liquid's type: what it does to Samus, and how it looks.</summary>
+    /// <param name="effect">The old effect that fills a room with it.</param>
+    /// <param name="surface">The timeline of its surface.</param>
+    /// <param name="body">The timeline of what lies below its surface.</param>
     private static LiquidTypeData LiquidType(RoomEffectDefinition effect, TimelineData surface, TimelineData body)
     {
         string kind = LiquidKind(effect.Type);
@@ -302,6 +354,8 @@ public sealed partial class EngineAssetWriter
     /// The look of an overlay: its pictures and how they move. The old game moves what the screen shows of a picture,
     /// so its pictures move the other way.
     /// </summary>
+    /// <param name="effect">Rain, spores or fog; any other throws.</param>
+    /// <param name="timeline">The timeline of its pictures.</param>
     private static OverlayLookData OverlayLook(RoomEffectDefinition effect, TimelineData timeline)
     {
         (SignedEightEight across, SignedEightEight down, bool followsRoom) = effect.Type switch

@@ -1,0 +1,15 @@
+// Power bomb: a power bomb's blast drawn anew in every room, as benwolfram's pull request #5267 draws it with EXPLOSIONS set to
+// ENHANCED, in place of the cartridge's oval and of the game's own power bomb drawn in depth: the bomb pending, its glow
+// pulsing; the room pinched in toward it as its fuse runs out; and the whole room bleached in its own hue as the blast goes off,
+// the pieces of the blocks it breaks flying, motes of light rising as the room's colours come back. The option Fire Power Bomb
+// lays the fire over this look. Its pens pinch the room over what is laid over it, and bleach it and draw the pieces over the
+// whole room, its fog and the covers of its hidden areas among it; its code works out the blast's numbers.
+{
+  "of": "rooms",
+  "pens": {
+    "pinch": { "depth": "overlay", "shader": "looks/power_bomb/pinch.gdshader", "reads_beneath": true },
+    "blast": { "depth": "over_room", "shader": "looks/power_bomb/bleach.gdshader", "reads_beneath": true, "reads_solid": true },
+    "shards": { "depth": "over_room", "shader": "looks/power_bomb/shard.gdshader" }
+  },
+  "code": "looks/power_bomb/bleach.luau"
+}

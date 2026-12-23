@@ -15,7 +15,7 @@ namespace Game.Menus;
 /// on the options menu (#4460). Its first page starts the game, changes the language of the game's words, and leads to
 /// the page of buttons and the page of special settings; a missile points at the row chosen. The page of buttons lists
 /// each action of play with what it is bound to: with the mark on an action's row, the next button pressed becomes that
-/// action's, by the <see cref="ButtonMapping"/>; its last two rows leave the page and put the standard buttons back.
+/// action's, by the <see cref="CartridgeMapping"/>; its last two rows leave the page and put the standard buttons back.
 /// The page of special settings shows ICON CANCEL and MOONWALK, and confirming one changes it. The language and the
 /// special settings are the player's settings, one set shared by every game (#4647), kept as they change. Cancelling
 /// on the first page goes back to the choice of saved game. Leaving saves the buttons. The pointer marks the row it moves
@@ -62,20 +62,41 @@ public partial class OptionsMode : GameMode
         Special,
     }
 
+    /// <summary>The special settings in the order of their page's rows, by the names the data gives them.</summary>
     private readonly List<string> _specialRows = [];
+
+    /// <summary>What <see cref="DataFile"/> says of the options; null until they are shown.</summary>
     private OptionsMenuData? _data;
+
+    /// <summary>The picture of the page shown, with its words, moved up as the page of buttons scrolls; null until the options are shown.</summary>
     private Sprite2D? _pagePicture;
 
     /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
     private readonly TapTake _tapTake = new();
+
+    /// <summary>The page's heading; null until the options are shown.</summary>
     private Sprite2D? _heading;
+
+    /// <summary>What holds what is laid over the page for how things are set, made anew for each page; null until the options are shown.</summary>
     private Node2D? _laidOver;
+
+    /// <summary>The missile that points at the row chosen; null until the options are shown.</summary>
     private CinematicSprite? _cursor;
+
+    /// <summary>What the options come up out of black and go back into it by; null until they are shown.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>What is done once the screen has faded out: it gives the mode to go to, or null to stay and fade back in. Null while no fade out is on.</summary>
     private Func<GameMode?>? _afterFade;
+
+    /// <summary>The page shown.</summary>
     private Page _page;
+
+    /// <summary>The row of it the cursor is on, the first being 0.</summary>
     private int _row;
-    private ButtonMapping? _mapping;
+
+    /// <summary>What the page of buttons binds them by; null until the options are shown.</summary>
+    private CartridgeMapping? _mapping;
 
     /// <summary>
     /// How far the page of buttons is scrolled up, in pixels, and how far it is on its way to being: all the way while
@@ -85,9 +106,17 @@ public partial class OptionsMode : GameMode
 
     /// <summary>Where the heading's top lies while the page is not scrolled.</summary>
     private int _headingY;
+
+    /// <summary>How many of the updates the screen holds black as it is come to have passed.</summary>
     private int _blackUpdates;
+
+    /// <summary>How many levels of brightness its fades go through, an update to each.</summary>
     private int _levels;
+
+    /// <summary>Whether the game starts on the next update.</summary>
     private bool _starting;
+
+    /// <summary>Whether the cursor is hidden while a page turns, from the fade out's start until the next page has faded in.</summary>
     private bool _cursorHidden;
 
     /// <summary>The data file of what it shows.</summary>
@@ -127,7 +156,7 @@ public partial class OptionsMode : GameMode
         layer.AddChild(_cursor);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
-        _mapping = new ButtonMapping(Session, () => Schemes.InstalledSchemes.Of(Session).Classic(Session), keepsMenuDirections: true);
+        _mapping = new CartridgeMapping(Session, () => Session.Service<Schemes.SamusSchemes>().Classic(Session), keepsMenuDirections: true);
         Show(Page.Primary);
         // Its fades go a level of brightness an update, by the engine's own stepped fade.
         _levels = _data.FadeLevels;
@@ -152,6 +181,7 @@ public partial class OptionsMode : GameMode
     private bool CursorShows => (_page != Page.Buttons || _buttonsScroll == _buttonsScrollTo) && _blackUpdates >= ScreenData().EntryBlackUpdates && !_starting && !_cursorHidden;
 
     /// <summary>Plays one update of the options, and says the mode to go to.</summary>
+    /// <param name="input">The update's input, which a page takes only once it has faded in.</param>
     private GameMode Play(GameInput input)
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
@@ -217,6 +247,7 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>Moves on the first page.</summary>
+    /// <param name="input">The update's input; going back leads to the choice of saved game.</param>
     private void StepPrimary(GameInput input)
     {
         (int? pointed, bool taken) = Pointed(input);
@@ -267,6 +298,7 @@ public partial class OptionsMode : GameMode
     /// heard; on an action's row it becomes that action's button, and on the last two rows the confirm button or
     /// Start leaves the page or puts the standard buttons back.
     /// </summary>
+    /// <param name="input">The update's input; cancel is a button like any other here and does not go back.</param>
     private void StepButtons(GameInput input)
     {
         string? pressed = Mapping().Pressed(input);
@@ -339,6 +371,7 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>Moves on the page of special settings.</summary>
+    /// <param name="input">The update's input; left, right, confirm and the wheel all turn a setting over, and going back leads to the first page.</param>
     private void StepSpecial(GameInput input)
     {
         // The wheel over a special setting changes it, as left and right do, whether the pointer moved or not.
@@ -377,6 +410,7 @@ public partial class OptionsMode : GameMode
     private const string IconCancelRow = "icon_cancel", MoonwalkRow = "moonwalk";
 
     /// <summary>Whether the special setting of the row named <paramref name="name"/> is on.</summary>
+    /// <param name="name"><see cref="IconCancelRow"/> or <see cref="MoonwalkRow"/>; any other is an error of the data's.</param>
     private bool SpecialOn(string name) => name switch
     {
         IconCancelRow => Session.Configuration.Get<Settings.PlaySettings>().IconCancel,
@@ -385,6 +419,7 @@ public partial class OptionsMode : GameMode
     };
 
     /// <summary>Turns the special setting of the row named <paramref name="name"/> over.</summary>
+    /// <param name="name"><see cref="IconCancelRow"/> or <see cref="MoonwalkRow"/>; any other is an error of the data's.</param>
     private void ToggleSpecial(string name)
     {
         switch (name)
@@ -400,9 +435,12 @@ public partial class OptionsMode : GameMode
         }
     }
 
+    /// <summary>The error of the data's naming a row for a special setting there is none of.</summary>
+    /// <param name="name">The row, as the data names it.</param>
     private static InvalidDataException NoSpecial(string name) => new($"The options' special page has a row \"{name}\", which is no special setting.");
 
     /// <summary>Whether a choice is confirmed: by confirm or by the pause button, the cartridge's A or Start.</summary>
+    /// <param name="input">The update's input, of which only what was newly pressed counts.</param>
     private static bool Confirms(GameInput input) => input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause);
 
     /// <summary>
@@ -410,6 +448,8 @@ public partial class OptionsMode : GameMode
     /// it takes it (<see cref="Pointer.Asks"/>). Rows are found where the cursor stands beside them; the page of buttons's
     /// in its own picture, which moves up as it scrolls, its last two rows below the rest by as far as it scrolls.
     /// </summary>
+    /// <param name="input">The update's input, of which the pointer is read.</param>
+    /// <returns>The row marked, null for none; and whether it is taken, for a tap only once its flash has played.</returns>
     private (int? Marks, bool Takes) Pointed(GameInput input)
     {
         (int? marks, bool takes) = input.Pointer.Asks(RowOver(input.Pointer));
@@ -418,16 +458,17 @@ public partial class OptionsMode : GameMode
         takes = _tapTake.Taken(takes, input.Pointer.Tapped, () =>
         {
             (CanvasItem layout, int[] rowsDown) = Rows();
-            CursorRows.Flash(layout == _pagePicture ? layout : layout.GetParent(), rowsDown, marks ?? throw new InvalidOperationException("A tap took no row."));
+            CursorRows.Flash(layout == _pagePicture ? layout : layout.GetParent(), rowsDown, marks ?? throw new InvalidOperationException("A tap took no row."), OptionsMenuLook.ScreenWidth);
         });
         return (marks, takes);
     }
 
     /// <summary>The row of the page shown that <paramref name="pointer"/> stands on, if any.</summary>
+    /// <param name="pointer">The update's pointer, whether it moved or not.</param>
     private int? RowOver(Pointer pointer)
     {
         (CanvasItem layout, int[] rowsDown) = Rows();
-        return CursorRows.At(layout == _pagePicture ? pointer.On(layout) : pointer.Beside(layout), rowsDown);
+        return CursorRows.At(layout == _pagePicture ? pointer.On(layout) : pointer.Beside(layout), rowsDown, OptionsMenuLook.ScreenWidth);
     }
 
     /// <summary>
@@ -449,6 +490,7 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>Moves the cursor onto <paramref name="row"/> of the page shown, with the sound of it moving; the page of buttons scrolls to show it.</summary>
+    /// <param name="row">Which of the page's rows, the first being 0.</param>
     private void MoveTo(int row)
     {
         _row = row;
@@ -459,6 +501,8 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>Moves the cursor up or down a page of <paramref name="rows"/> rows, round from one end to the other, and says whether it moved.</summary>
+    /// <param name="input">The update's input, of which the menus' up and down are read.</param>
+    /// <param name="rows">How many rows the page shown has.</param>
     private bool MovesRow(GameInput input, int rows)
     {
         // Up wins when both are pressed.
@@ -475,6 +519,8 @@ public partial class OptionsMode : GameMode
     /// stay and fade back in. The cursor is hidden from now until the screen has faded back in, unless
     /// <paramref name="cursorShows"/>.
     /// </summary>
+    /// <param name="then">Called once the screen is black, where a page to stay on is changed unseen.</param>
+    /// <param name="cursorShows">True to leave the cursor seen as the screen darkens, as on going back to the choice of saved game.</param>
     private void FadeOutTo(Func<GameMode?> then, bool cursorShows = false)
     {
         _afterFade = then;
@@ -496,12 +542,15 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>Shows <paramref name="page"/> from its top, and stays.</summary>
+    /// <param name="page">The page turned to, put in place while the screen is black.</param>
+    /// <returns>Null always: the screen stays and fades back in.</returns>
     private GameMode? Turn(Page page)
     {
         Show(page);
         return null;
     }
 
+    /// <summary>Saves the options and gives the choice of saved game, which going back leads to.</summary>
     private GameMode Leave()
     {
         Session.Options.Save();
@@ -511,6 +560,7 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>Shows <paramref name="page"/> with its cursor at the top: its picture, its heading, and what is laid over it for how things are set.</summary>
+    /// <param name="page">The page, which may be the one shown already, to show it as things are now set.</param>
     private void Show(Page page)
     {
         _page = page;
@@ -604,14 +654,15 @@ public partial class OptionsMode : GameMode
             names.AddChild(name);
             // A binding is named by its kind and its button apart ("KEY Z", "PAD 3"), as the page has always shown it:
             // the font once lacked the colon between them, and has every stop its style draws since #4834.
-            name.Present([InFont(string.Join(", ", options.ButtonsOf(PlayActions[row]).Select(button => button.Replace(':', ' '))))]);
+            name.Present([InFont(string.Join(", ", Schemes.CartridgeControls.ButtonsOf(options, PlayActions[row]).Select(button => button.Replace(':', ' '))))]);
         }
     }
 
     /// <summary>A name as the game's font can show it: in capitals, with a space for each character the font has not.</summary>
+    /// <param name="name">The names of an action's buttons, a comma between.</param>
     private string InFont(string name)
     {
-        PixelFont font = Session.Font ?? throw new InvalidOperationException("The game has no font to show its options in.");
+        LetterFont font = Session.Font ?? throw new InvalidOperationException("The game has no font to show its options in.");
         return string.Concat(name.ToUpperInvariant().Select(character => font.Has(character) ? character : ' '));
     }
 
@@ -637,6 +688,10 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>A picture the data places by its corner.</summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="file">Where the picture lies in the assets tree.</param>
+    /// <param name="x">How far across its top left corner is, in the standard screen's pixels.</param>
+    /// <param name="y">How far down it is.</param>
     private Sprite2D Picture(string name, string file, int x, int y) => new()
     {
         Name = name,
@@ -646,11 +701,16 @@ public partial class OptionsMode : GameMode
         Position = new Vector2(x, y),
     };
 
+    /// <summary>Asks for one of the options' sounds.</summary>
+    /// <param name="sound">Which, picked from the options' data.</param>
     private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(ScreenData()), channel: "menu");
 
-    private ButtonMapping Mapping() => _mapping ?? throw NotShown();
+    /// <summary>What the page of buttons binds them by; an error before the options are shown.</summary>
+    private CartridgeMapping Mapping() => _mapping ?? throw NotShown();
 
+    /// <summary>What <see cref="DataFile"/> says of the options; an error before they are shown.</summary>
     private OptionsMenuData ScreenData() => _data ?? throw NotShown();
 
+    /// <summary>The error of using the options before they have been entered.</summary>
     private static InvalidOperationException NotShown() => new("The options have not been shown.");
 }

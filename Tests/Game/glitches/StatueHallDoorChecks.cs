@@ -13,6 +13,7 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class StatueHallDoorChecks
 {
+    /// <summary>The scene of the hall of the golden statue.</summary>
     private const string Hall = "rooms/crateria/statues.room";
 
     /// <summary>Long enough for every beaten boss's guardian to be let go and the hall to settle.</summary>

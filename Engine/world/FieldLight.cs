@@ -17,6 +17,9 @@ internal sealed class FieldLight
     /// The rectangle a light covers, about itself: its picture's <paramref name="picture"/> pixels by
     /// <paramref name="scale"/>, about its middle, moved by <paramref name="offset"/>, which is not scaled.
     /// </summary>
+    /// <param name="picture">The picture's size, in its pixels.</param>
+    /// <param name="scale">How many times its own size the picture is spread.</param>
+    /// <param name="offset">How far the rectangle's middle lies from the light's own place.</param>
     internal static Rect2 Covers(Vector2 picture, float scale, Vector2 offset)
     {
         Vector2 size = picture * scale;
@@ -26,32 +29,58 @@ internal sealed class FieldLight
     /// <summary>A row, and what it was made for: where the light stood and what it covered, the masks it cast for, and where each thing that casts within its reach stood.</summary>
     private sealed class Made
     {
+        /// <summary>The row of shadow distances.</summary>
         public readonly ShadowRow Row = new();
+
+        /// <summary>What cast within the light's reach, and where each stood.</summary>
         public readonly List<(ShadowOutlines Outlines, Transform2D At)> Casting = [];
+
+        /// <summary>Where the light stood and how it was turned.</summary>
         public Transform2D At;
+
+        /// <summary>The size of the rectangle it covered.</summary>
         public Vector2 Size;
+
+        /// <summary>The light mask of what cast its shadows.</summary>
         public int Mask;
+
+        /// <summary>Whether the row still holds for that: not before it is first made, nor once an outline it reaches has changed.</summary>
         public bool Holds;
     }
 
     /// <summary>What casts within a light's reach as it is followed, and where each stands; used by one light at a time.</summary>
     private static readonly List<(ShadowOutlines Outlines, Transform2D At)> Within = [];
 
+    /// <summary>Its rectangle in each field, by <see cref="LightFields.Kinds"/>; null in one it has not reached.</summary>
     private readonly FieldBeam?[] _beams = new FieldBeam?[LightFields.Kinds.Length];
+
+    /// <summary>How many taps its shadows are read with in each field, by <see cref="LightFields.Kinds"/>, as last followed.</summary>
     private readonly int[] _taps = new int[LightFields.Kinds.Length];
+
+    /// <summary>The two rows it keeps; null for one not made yet.</summary>
     private readonly Made?[] _rows = new Made?[2];
+
+    /// <summary>Which of the two its rectangles read; -1 before either is made.</summary>
     private int _read = -1;
+
+    /// <summary>Whether an outline a row reaches has changed since its light was last followed, so that neither holds.</summary>
     private bool _stale;
+
+    /// <summary>Its light's picture, as last followed; null before it is.</summary>
     private Texture2D? _picture;
+
+    /// <summary>The size of that picture, asked for only as the picture changes.</summary>
     private Vector2 _pictureSize;
 
     /// <summary>Its rectangle in the field of <paramref name="kind"/>; none before it first reaches that field.</summary>
+    /// <param name="kind">What the field holds of its lights.</param>
     internal FieldBeam? BeamIn(LightFields.Kind kind) => _beams[(int)kind];
 
     /// <summary>How many rows it has made, for the checks.</summary>
     internal int RowsMade { get; private set; }
 
     /// <summary>Lets go of what its rows hold the next time it follows its light, if either reaches <paramref name="area"/> of the canvas.</summary>
+    /// <param name="area">Where what casts shadows has changed.</param>
     internal void ShadowsChanged(Rect2 area)
     {
         foreach (Made? made in _rows)
@@ -86,6 +115,13 @@ internal sealed class FieldLight
     /// each <paramref name="field"/> across, by <paramref name="toField"/>. Says whether it draws: a light whose
     /// rectangle lies off the field draws nothing, and nothing is worked out for it.
     /// </summary>
+    /// <param name="light">The room's light this follows, the same one each frame.</param>
+    /// <param name="picture">The light's picture; a piece of another picture is an error.</param>
+    /// <param name="toField">What takes a place on the canvas to the fields' pixels.</param>
+    /// <param name="field">The whole of a field, in its pixels.</param>
+    /// <param name="casting">Everything that casts shadows in the world, already followed this frame.</param>
+    /// <param name="reaches">Whether the light reaches each field.</param>
+    /// <param name="beamIn">Makes a rectangle in the field of a kind.</param>
     internal bool Follow(PointLight2D light, Texture2D picture, Transform2D toField, Rect2 field, IReadOnlyList<ShadowOutlines> casting, ReadOnlySpan<bool> reaches, Func<LightFields.Kind, FieldBeam> beamIn)
     {
         if (picture is AtlasTexture)
@@ -128,6 +164,11 @@ internal sealed class FieldLight
     }
 
     /// <summary>The row made for the light and everything that casts within its reach as they stand now: one of the two it keeps, if either is that, and otherwise made now.</summary>
+    /// <param name="light">The light the shadows are thrown from.</param>
+    /// <param name="at">Where the light stands and how it is turned.</param>
+    /// <param name="covers">The rectangle it covers, from its own place.</param>
+    /// <param name="toField">What takes a place on the canvas to the fields' pixels.</param>
+    /// <param name="casting">Everything that casts shadows in the world.</param>
     private ImageTexture Row(PointLight2D light, Transform2D at, Rect2 covers, Transform2D toField, IReadOnlyList<ShadowOutlines> casting)
     {
         if (_stale)

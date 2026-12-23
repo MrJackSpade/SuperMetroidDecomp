@@ -31,6 +31,7 @@ public sealed partial record PpuLayoutCell(string Name, PpuLayoutRegion Region, 
     private const int OamObjectCount = 128;
 
     /// <summary>The number of addressable units in <paramref name="region"/>.</summary>
+    /// <param name="region">The store: video memory counts words, colour memory colours, and either half of sprite memory its 128 objects.</param>
     public static int Capacity(PpuLayoutRegion region) => region switch
     {
         PpuLayoutRegion.Vram => SnesVram.WordCount,

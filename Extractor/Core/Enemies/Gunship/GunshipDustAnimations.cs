@@ -33,9 +33,11 @@ internal static partial class GunshipDustAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">One of the six clouds: which side of the ship, and how far out.</param>
     internal static Animation<GunshipDustSegment> StartingWith(GunshipDustSegment segment) => StartingAt[segment];
 
     /// <summary>Plays every beat of <paramref name="segment"/> once, then rests: the cloud's last beat deletes it.</summary>
+    /// <param name="segment">The cloud, whose beats must end by deleting it.</param>
     private static Animation<GunshipDustSegment> Once(GunshipDustSegment segment) =>
         new([Segments.Whole(segment)], AnimationEnd.Holds);
 
@@ -44,6 +46,10 @@ internal static partial class GunshipDustAnimations
     /// <paramref name="firstUpdates"/>, the next two each for <paramref name="secondUpdates"/> and the last four each for
     /// <paramref name="thirdUpdates"/>, then the cloud deletes itself.
     /// </summary>
+    /// <param name="firstUpdates">The wait on each of the first and second pictures.</param>
+    /// <param name="secondUpdates">The wait on each of the third and fourth.</param>
+    /// <param name="thirdUpdates">The wait on each of the last four.</param>
+    /// <param name="poses">The pictures in the order shown: puff, billowing, spreading, drifting, thinning, fading, wisps, faint.</param>
     private static AnimationBeat<EnemyProjectileFrameId, GunshipDustCue>.Unpaused[] Cloud(int firstUpdates, int secondUpdates, int thirdUpdates,
         params ReadOnlySpan<EnemyProjectileFrameId> poses) =>
     [
@@ -54,6 +60,13 @@ internal static partial class GunshipDustAnimations
     ];
 
     /// <summary>An outer dust cloud over its side's pictures, <paramref name="puff"/>, <paramref name="billowing"/>, <paramref name="spreading"/>, <paramref name="drifting"/>, <paramref name="thinning"/>, <paramref name="fading"/>, <paramref name="faint"/>, each pair of pictures a little longer than the last, and then the cloud is deleted.</summary>
+    /// <param name="puff">The first picture, for 11 updates.</param>
+    /// <param name="billowing">The second, for 11.</param>
+    /// <param name="spreading">The third, for 12.</param>
+    /// <param name="drifting">The fourth, for 12.</param>
+    /// <param name="thinning">The fifth, for 13.</param>
+    /// <param name="fading">The sixth, for 13.</param>
+    /// <param name="faint">The last, for 13; this cloud has no wisps.</param>
     private static AnimationBeat<EnemyProjectileFrameId, GunshipDustCue>.Unpaused[] OuterCloud(EnemyProjectileFrameId puff, EnemyProjectileFrameId billowing, EnemyProjectileFrameId spreading, EnemyProjectileFrameId drifting, EnemyProjectileFrameId thinning, EnemyProjectileFrameId fading, EnemyProjectileFrameId faint) =>
     [
         Show(puff, 11),
@@ -67,8 +80,11 @@ internal static partial class GunshipDustAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The cloud at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, GunshipDustCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) => new AnimationBeat<EnemyProjectileFrameId, GunshipDustCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The cloud's deletion, which every cloud ends on.</param>
     private static AnimationBeat<EnemyProjectileFrameId, GunshipDustCue>.Unpaused Cue(GunshipDustCue cue) => new AnimationBeat<EnemyProjectileFrameId, GunshipDustCue>.Event(cue);
 }

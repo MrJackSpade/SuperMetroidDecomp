@@ -163,6 +163,7 @@ public sealed partial class EngineAssetWriter
                 .ProjectileData("enemies/pirate_claw.json", new PirateClawValues().Serialize())
                 // The gold one answers a shot by the box it lands on; every other pirate's boxes answer alike.
                 .PosedByFrame(SpacePirateCollisionDefinitions.Frames, v => v.Poses, PiratePose, colour == "Gold" ? GoldNinjaBox : null)
+                .With(v => v.Answers = colour == "Gold" ? GoldNinjaAnswers() : null)
                 .With(v => v.ReflectUnhittableUpdates = SpacePirateCollisionDefinitions.ReflectInvincibility)
                 .With(v => v.ReflectSound = EngineNames.Sound(EnemySoundEffectDefinitions.WalkingPirateReflectSound))
                 .Write();
@@ -170,10 +171,30 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A pirate's pose: its boxes, and what each of them does to a shot where it says so.</summary>
-    private static PiratePoseData PiratePose(Dictionary<string, Box> colliders, Dictionary<string, string>? shots, Dictionary<string, string>? _) =>
+    private static ColliderPoseData PiratePose(Dictionary<string, Box> colliders, Dictionary<string, string>? shots, Dictionary<string, string>? _) =>
         new() { Colliders = colliders, Shots = shots };
 
+    /// <summary>
+    /// What each kind of box of the gold ninja makes of a hit: a bomb's blast takes no notice of any of them; its
+    /// armour turns away a beam, a missile or a super missile, and a vulnerable box turns away one that would do it no harm.
+    /// </summary>
+    private static Dictionary<string, List<HitAnswerRuleData>> GoldNinjaAnswers() => new(StringComparer.Ordinal)
+    {
+        ["plain"] = [new HitAnswerRuleData { Kinds = ["bomb"], Outcome = "passes" }],
+        ["vulnerable"] =
+        [
+            new HitAnswerRuleData { Kinds = ["bomb"], Outcome = "passes" },
+            new HitAnswerRuleData { Kinds = ["beam", "missile", "super_missile"], Outcome = "turned", UnlessHarmed = true },
+        ],
+        ["armour"] =
+        [
+            new HitAnswerRuleData { Kinds = ["bomb"], Outcome = "passes" },
+            new HitAnswerRuleData { Kinds = ["beam", "missile", "super_missile"], Outcome = "turned" },
+        ],
+    };
+
     /// <summary>What the gold ninja's box of a reaction does with a shot, as the Godot ninja names it.</summary>
+    /// <param name="reaction">What the old box runs when shot; one the ninja's boxes never have throws.</param>
     private static string GoldNinjaBox(EnemyReaction reaction) =>
         SpacePirateReactions.InvincibleArmour.Contains(reaction) ? "armour"
         : reaction == SpacePirateReactions.GoldNinjaVulnerableHitboxShot ? "vulnerable"
@@ -184,6 +205,10 @@ public sealed partial class EngineAssetWriter
     /// What a Space Pirate's laser is: it gathers at the muzzle for as long as the old one's animation takes to fire
     /// it, then flies level through everything until it is out of view, and it hurts as much as the Pirate itself.
     /// </summary>
+    /// <typeparam name="TValues">The values the game reads the pirate's file as.</typeparam>
+    /// <param name="pirate">The pirate's file, which the laser's timelines are written with.</param>
+    /// <param name="shot">The laser as the pirate fires it, filled in.</param>
+    /// <param name="projectile">The laser as it flies, filled in.</param>
     private static void PirateLaser<TValues>(EngineEnemy<TValues> pirate, ShotData shot, ProjectileData projectile)
         where TValues : EnemyValues, new()
     {
@@ -205,6 +230,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>How many updates of frames an animation shows before it first raises an event that <paramref name="awaited"/> picks out.</summary>
+    /// <typeparam name="TFrame">What the animation shows.</typeparam>
+    /// <typeparam name="TEvent">What it raises between its frames.</typeparam>
+    /// <param name="beats">The animation's beats, in order.</param>
+    /// <param name="awaited">Told each event raised; true for the one waited for.</param>
     /// <exception cref="InvalidDataException">The animation never raises such an event.</exception>
     private static int UpdatesBefore<TFrame, TEvent>(IEnumerable<IAnimationBeat<TFrame, TEvent>> beats, Func<TEvent, bool> awaited)
         where TFrame : struct

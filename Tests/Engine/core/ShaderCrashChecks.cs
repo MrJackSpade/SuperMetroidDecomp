@@ -86,6 +86,8 @@ public sealed class ShaderCrashChecks
         Expect.Equal("said otherwise", LastExit.Why("said otherwise"));
     }
 
+    /// <summary>A number as a tombstone, a Protocol Buffers message, writes one: seven bits a byte, the lowest first, the top bit of all but the last set.</summary>
+    /// <param name="value">What is written, in one byte below 128 and more above.</param>
     private static byte[] Varint(ulong value)
     {
         var bytes = new List<byte>();
@@ -95,10 +97,19 @@ public sealed class ShaderCrashChecks
         return [.. bytes];
     }
 
+    /// <summary>A field of a message that holds a number.</summary>
+    /// <param name="field">The field's number.</param>
+    /// <param name="value">What it holds.</param>
     private static byte[] Field(int field, ulong value) => [.. Varint((ulong)field << 3), .. Varint(value)];
 
+    /// <summary>A field of a message that holds text.</summary>
+    /// <param name="field">The field's number.</param>
+    /// <param name="text">What it holds, written in UTF-8.</param>
     private static byte[] Field(int field, string text) => Field(field, Encoding.UTF8.GetBytes(text));
 
+    /// <summary>A field of a message that holds bytes, as another message's.</summary>
+    /// <param name="field">The field's number.</param>
+    /// <param name="bytes">What it holds, written after how many they are.</param>
     private static byte[] Field(int field, byte[] bytes) => [.. Varint(((ulong)field << 3) | 2), .. Varint((ulong)bytes.Length), .. bytes];
 
     /// <summary>The renderer Godot starts with is put into its file of settings, changed and taken out again, whatever else the file holds left as it is (#4791).</summary>

@@ -28,7 +28,65 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/wrecked_ship/wrecked_ship_main_shaft_default_in_wrecked_ship_power_off.json",
-   "light_passes": ["tiles/wrecked_ship_power_off/350.png", "tiles/wrecked_ship_power_off/351.png", "tiles/wrecked_ship_power_on/382.png", "tiles/wrecked_ship_power_on/383.png"]
+   "lit_through": ["tiles/clear.png"],
+   "light_passes": ["tiles/clear_glass.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [1120, 48]
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [1248, 864],
+   "doorway_of": "ToWreckedShipSave"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [1248, 1120],
+   "doorway_of": "ToSpongeBath"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_left.json",
+   "at": [1504, 1632],
+   "doorway_of": "ToWreckedShipEastSuper"
+  },
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [1056, 864],
+   "doorway_of": "ToWreckedShipEntrance"
+  },
+  "Doorway6": {
+   "definition": "objects/doorway_right.json",
+   "at": [1056, 1632],
+   "doorway_of": "ToWreckedShipWestSuper"
+  },
+  "Doorway7": {
+   "definition": "objects/doorway_up.json",
+   "at": [1120, 2000]
+  },
+  "EmptyDome": {
+   "definition": "objects/empty_atomic_dome.json",
+   "at": [1056, 1984]
+  },
+  "EmptyDome2": {
+   "definition": "objects/empty_atomic_dome.json",
+   "at": [1216, 1984]
+  },
+  "HousingRing": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [1056, 2000]
+  },
+  "HousingTangledWires": {
+   "definition": "objects/atomic_housing_tangled_wires.json",
+   "at": [1056, 2016]
+  },
+  "HousingRing2": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [1216, 2000]
+  },
+  "HousingWires": {
+   "definition": "objects/atomic_housing_wires.json",
+   "at": [1216, 2016]
   },
   "HiddenLeftTunnel": {
    "kind": "hidden_area",
@@ -36,68 +94,6 @@
    "reveals": [[992, 1392, 16, 16], [0, 1280, 1008, 256]],
    "cover": "tiles/{graphics}/1023.png",
    "remembered_as": "wrecked_ship_main_shaft_hidden_left_tunnel"
-  },
-  "ToAttic": {
-   "kind": "door",
-   "at": [1120, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/wrecked_ship/attic.room",
-   "leads_to_exit": "ToWreckedShipMainShaft",
-   "arrival_offset": [32, 40]
-  },
-  "ToBasement": {
-   "kind": "door",
-   "at": [1120, 2032],
-   "travel": "down",
-   "samus_step": 1.75,
-   "size": [64, 16],
-   "leads_to_room": "rooms/wrecked_ship/basement.room",
-   "leads_to_exit": "ToWreckedShipMainShaft",
-   "arrival_offset": [32, -24]
-  },
-  "ToSpongeBath": {
-   "kind": "door",
-   "at": [1264, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/sponge_bath.room",
-   "leads_to_exit": "ToWreckedShipMainShaft",
-   "arrival_offset": [-24, 40]
-  },
-  "ToWreckedShipEastSuper": {
-   "kind": "door",
-   "at": [1520, 1632],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_east_super.room",
-   "leads_to_exit": "ToWreckedShipMainShaft",
-   "arrival_offset": [-24, 40]
-  },
-  "ToWreckedShipEntrance": {
-   "kind": "door",
-   "at": [1024, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_entrance.room",
-   "leads_to_exit": "ToWreckedShipMainShaft",
-   "arrival_offset": [40, 40]
-  },
-  "ToWreckedShipSave": {
-   "kind": "door",
-   "at": [1264, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_save.room",
-   "leads_to_exit": "ToWreckedShipMainShaft",
-   "arrival_offset": [-24, 40]
-  },
-  "ToWreckedShipWestSuper": {
-   "kind": "door",
-   "at": [1024, 1632],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_west_super.room",
-   "leads_to_exit": "ToWreckedShipMainShaft",
-   "arrival_offset": [40, 40]
   },
   "Coven": {
    "definition": "enemies/covern.json",
@@ -496,52 +492,106 @@
    "at": [40, 1432],
    "remembered_as": "wrecked_ship_main_shaft_exposed_missile_tank"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [1040, 1632],
-   "held_shut_by": {
-    "fact_recorded": "phantoon_defeated"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToWreckedShipWestSuper",
-   "remembered_as": "wrecked_ship_main_shaft_grey_door_facing_right"
+  "DoorToWreckedShipWestSuper": {
+   "kind": "standard_door",
+   "at": [1024, 1632],
+   "way_out": "ToWreckedShipWestSuper",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_west_super.room",
+   "leads_to_exit": "ToWreckedShipMainShaft",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "phantoon_defeated"
+     },
+     "remembered_as": "wrecked_ship_main_shaft_grey_door_facing_right"
+    }
+   }
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [1248, 1120],
-   "held_shut_by": {
-    "fact_recorded": "phantoon_defeated"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToSpongeBath",
-   "remembered_as": "wrecked_ship_main_shaft_grey_door_facing_left"
+  "DoorToSpongeBath": {
+   "kind": "standard_door",
+   "at": [1264, 1120],
+   "facing": "left",
+   "way_out": "ToSpongeBath",
+   "leads_to_room": "rooms/wrecked_ship/sponge_bath.room",
+   "leads_to_exit": "ToWreckedShipMainShaft",
+   "parts": {
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "phantoon_defeated"
+     },
+     "remembered_as": "wrecked_ship_main_shaft_grey_door_facing_left"
+    }
+   }
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_up.json",
-   "at": [1120, 2000],
-   "remembered": "plain",
-   "closes_behind_entry": "ToBasement",
-   "remembered_as": "wrecked_ship_main_shaft_green_door_facing_up"
+  "DoorToBasement": {
+   "kind": "standard_door",
+   "at": [1120, 2032],
+   "facing": "up",
+   "way_out": "ToBasement",
+   "leads_to_room": "rooms/wrecked_ship/basement.room",
+   "leads_to_exit": "ToWreckedShipMainShaft",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "wrecked_ship_main_shaft_green_door_facing_up"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [1120, 32],
-   "closes_behind_entry": "ToAttic"
+  "DoorToAttic": {
+   "kind": "standard_door",
+   "at": [1120, 0],
+   "facing": "down",
+   "way_out": "ToAttic",
+   "leads_to_room": "rooms/wrecked_ship/attic.room",
+   "leads_to_exit": "ToWreckedShipMainShaft",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [1040, 864],
-   "closes_behind_entry": "ToWreckedShipEntrance"
+  "DoorToWreckedShipEntrance": {
+   "kind": "standard_door",
+   "at": [1024, 864],
+   "way_out": "ToWreckedShipEntrance",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_entrance.room",
+   "leads_to_exit": "ToWreckedShipMainShaft",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1248, 864],
-   "closes_behind_entry": "ToWreckedShipSave"
+  "DoorToWreckedShipSave": {
+   "kind": "standard_door",
+   "at": [1264, 864],
+   "facing": "left",
+   "way_out": "ToWreckedShipSave",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_save.room",
+   "leads_to_exit": "ToWreckedShipMainShaft",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap4": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1504, 1632],
-   "closes_behind_entry": "ToWreckedShipEastSuper"
+  "DoorToWreckedShipEastSuper": {
+   "kind": "standard_door",
+   "at": [1520, 1632],
+   "facing": "left",
+   "way_out": "ToWreckedShipEastSuper",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_east_super.room",
+   "leads_to_exit": "ToWreckedShipMainShaft",
+   "parts": {
+    "BlueCap4": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -943,6 +993,7 @@
   "WreckedShipGreenLights": {
    "kind": "colour_effect",
    "steps_file": "colours/{graphics}/wrecked_ship_green_lights.json",
+   "on_things": ["HousingRing", "HousingRing2"],
    "effect_name": "wrecked_ship_green_lights",
    "present_when": {
     "fact_recorded": "phantoon_defeated"

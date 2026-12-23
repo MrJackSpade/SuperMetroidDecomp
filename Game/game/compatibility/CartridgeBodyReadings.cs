@@ -25,5 +25,7 @@ public sealed class CartridgeBodyReadings : IBodyReadings
     }
 
     /// <summary>The row of tiles a height lies in, the height kept in sixteen bits.</summary>
+    /// <param name="height">How far down the room, in whole pixels; above its top, less than nothing.</param>
+    /// <param name="tileSize">How tall a tile is, in pixels.</param>
     private static int Row(int height, int tileSize) => (height & 0xFFFF) / tileSize;
 }

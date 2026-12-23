@@ -25,6 +25,8 @@ public readonly partial record struct PowerBombRadius : IComparable<PowerBombRad
     public const int GlowColorBandPixels = 8;
 
     /// <summary>Stores a range-checked length.</summary>
+    /// <param name="wholePixels">The whole pixels, 0 through 255.</param>
+    /// <param name="fraction">What is left, in the finest fractions of a pixel and less than one pixel.</param>
     private PowerBombRadius(int wholePixels, int fraction)
     {
         WholePixels = wholePixels;
@@ -56,6 +58,7 @@ public readonly partial record struct PowerBombRadius : IComparable<PowerBombRad
         new(Ensure.BetweenInclusive(0, UnreachedPixels - 1, wholePixels), Ensure.BetweenInclusive(0, FractionsPerPixel - 1, fraction));
 
     /// <summary>A whole number of pixels, 0 through 255, with no fraction.</summary>
+    /// <param name="pixels">The length in pixels.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="pixels"/> is outside 0 through 255.</exception>
     public static PowerBombRadius FromWholePixels(int pixels) => FromPixels(pixels, 0);
 
@@ -63,6 +66,8 @@ public readonly partial record struct PowerBombRadius : IComparable<PowerBombRad
     /// A length of <paramref name="numerator"/> <paramref name="denominator"/>ths of a pixel (#2555), the denominator a power
     /// of two from 1 through 256 so the fraction is kept exactly: half a pixel, or three sixteenths of a pixel.
     /// </summary>
+    /// <param name="numerator">How many of the pixel's parts, which may come to more than a pixel.</param>
+    /// <param name="denominator">How many equal parts the pixel is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The denominator is no power of two from 1 through 256, or the length reaches 256 pixels.
     /// </exception>
@@ -70,19 +75,27 @@ public readonly partial record struct PowerBombRadius : IComparable<PowerBombRad
         Of(PowerOfTwoFraction.InFinestUnits(numerator, denominator, FractionsPerPixel));
 
     /// <summary>The sum of two lengths.</summary>
+    /// <param name="left">A radius or a change of one.</param>
+    /// <param name="right">The length added to it.</param>
     /// <exception cref="ArgumentOutOfRangeException">The sum reaches 256 pixels.</exception>
     public static PowerBombRadius operator +(PowerBombRadius left, PowerBombRadius right) =>
         Of(left.InFractions + right.InFractions);
 
     /// <summary>The difference of two lengths.</summary>
+    /// <param name="left">The length taken from.</param>
+    /// <param name="right">The length taken away, no longer than <paramref name="left"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="right"/> is longer than <paramref name="left"/>.</exception>
     public static PowerBombRadius operator -(PowerBombRadius left, PowerBombRadius right) =>
         Of(left.InFractions - right.InFractions);
 
     /// <summary>Whether <paramref name="left"/> is the shorter length.</summary>
+    /// <param name="left">The length asked about.</param>
+    /// <param name="right">The length it is compared with; an equal one answers false.</param>
     public static bool operator <(PowerBombRadius left, PowerBombRadius right) => left.CompareTo(right) < 0;
 
     /// <summary>Whether <paramref name="left"/> is the longer length.</summary>
+    /// <param name="left">The length asked about.</param>
+    /// <param name="right">The length it is compared with; an equal one answers false.</param>
     public static bool operator >(PowerBombRadius left, PowerBombRadius right) => left.CompareTo(right) > 0;
 
     /// <summary>
@@ -102,6 +115,7 @@ public readonly partial record struct PowerBombRadius : IComparable<PowerBombRad
     private int InFractions => WholePixels * FractionsPerPixel + Fraction;
 
     /// <summary>The length of <paramref name="fractions"/> fractions of a pixel.</summary>
+    /// <param name="fractions">The whole length, its pixels included, in the finest fractions of a pixel.</param>
     /// <exception cref="ArgumentOutOfRangeException">The length is negative or reaches 256 pixels.</exception>
     private static PowerBombRadius Of(int fractions)
     {

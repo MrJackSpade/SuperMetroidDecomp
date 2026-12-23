@@ -19,37 +19,49 @@ namespace Game.Enemies;
 /// it. Its own data names the others: "jump_start_timeline", whose cue "jump" launches it; "falling_timeline"; and
 /// "landed_timeline", whose cue "wait" sets it waiting again, standing as it landed.
 /// </remarks>
-public partial class KagoBug : Projectile
+public partial class KagoBug : ValuedProjectile<KagoBugValues>
 {
-    private KagoBugValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public KagoBugValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private enum Doing
     {
+        /// <summary>It waits, where it came out or where it landed, before it jumps.</summary>
         Waiting,
+
+        /// <summary>It sets itself to jump, until its timeline's cue "jump".</summary>
         Poised,
+
+        /// <summary>It rises, until its speed is spent or it meets a block.</summary>
         Jumping,
+
+        /// <summary>It falls until it lands.</summary>
         Falling,
+
+        /// <summary>It has landed, until its timeline's cue "wait".</summary>
         Landed,
+
+        /// <summary>A shot has got it, and its burst plays out where it is.</summary>
         ShotDown,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left of its wait before it sets itself to jump.</summary>
     private Countdown _wait;
+
+    /// <summary>The updates left before it makes its sound, the one time it does.</summary>
     private Countdown _untilSound;
+
+    /// <summary>Whether it has been far enough from its hive for shots to land on it; once it has, they always may.</summary>
     private bool _clear;
+
+    /// <summary>Where it came out, which is where its hive is: what it jumps back toward and is clear of.</summary>
     private PixelPosition _hiveAt;
 
     /// <summary>It moves itself against the blocks; its speed is what it leaves its place with.</summary>
     protected override bool MovesItself => true;
 
     /// <summary>Shots pass it by until it has got clear of its hive.</summary>
+    /// <param name="side">Whose shot it is: the player's, or the enemies' own, which never meet it.</param>
     public override bool IsHitBy(HitSide side) => _clear && base.IsHitBy(side);
 
     /// <inheritdoc/>
@@ -65,8 +77,6 @@ public partial class KagoBug : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
-
         // It comes out where its hive is. Its first wait is a few updates longer by chance, read from the number
         // last drawn rather than a fresh one.
         _hiveAt = Position;
@@ -96,6 +106,7 @@ public partial class KagoBug : Projectile
     protected override void BeforeTravel(Room room) => Behave(room);
 
     /// <summary>Plays its turn: it waits, sets itself, jumps or falls.</summary>
+    /// <param name="room">The room it is in, whose blocks stop it.</param>
     private void Behave(Room room)
     {
         switch (_doing)
@@ -162,6 +173,7 @@ public partial class KagoBug : Projectile
     }
 
     /// <summary>Counts one update toward its sound, which it makes as the count runs out. Only waiting, jumping and falling count.</summary>
+    /// <param name="room">The room it is in, through whose session the sound is asked for.</param>
     private void StepSound(Room room)
     {
         if (_untilSound.IsOver)
@@ -172,6 +184,7 @@ public partial class KagoBug : Projectile
     }
 
     /// <summary>Launches a jump: a random height, and back toward the hive when it has strayed, else either way by chance.</summary>
+    /// <param name="room">The room it is in, whose number last drawn gives the jump its height and its side.</param>
     private void Jump(Room room)
     {
         StepSound(room);
@@ -200,12 +213,5 @@ public partial class KagoBug : Projectile
     {
         _doing = Doing.Falling;
         PlayTimeline(Values.FallingTimeline);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        KagoBugValues values = content.Data<KagoBugValues>(DataFile);
-        _values = values;
     }
 }

@@ -7,6 +7,8 @@ namespace SuperMetroid.Core.Runtime.Attract;
 public sealed partial class AttractDemoSet
 {
     /// <summary>Creates the set named <paramref name="name"/> playing <paramref name="scenes"/> in order.</summary>
+    /// <param name="name">What the set is called.</param>
+    /// <param name="scenes">The demonstrations, held rather than copied.</param>
     internal AttractDemoSet(string name, IReadOnlyList<AttractDemoScene> scenes)
     {
         Name = name;

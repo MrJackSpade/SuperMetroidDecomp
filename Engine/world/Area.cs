@@ -37,6 +37,7 @@ namespace Engine.World;
 /// </remarks>
 public sealed class Area
 {
+    /// <summary>The map's cells, by their column and row.</summary>
     private readonly Dictionary<Vector2I, AreaCell> _cells = [];
 
     /// <summary>The markers on each cell, each with its place in <see cref="Markers"/>: a view of a few cells of a large map looks at theirs alone.</summary>
@@ -45,6 +46,7 @@ public sealed class Area
     /// <summary>The part of a joined map each cell and marker lies in, by its place; empty for a map of one part.</summary>
     private readonly Dictionary<Vector2I, AreaPart> _partAt = [];
 
+    /// <summary>A map to be filled by whoever makes it (<see cref="Composed"/>, <see cref="Joined"/>).</summary>
     private Area()
     {
     }
@@ -73,8 +75,9 @@ public sealed class Area
     /// <summary>The pictures laid over the map at places of their own, in the order the file gives them.</summary>
     public IReadOnlyList<AreaLabel> Labels { get; private init; } = [];
 
-    /// <summary>Reads an area from its data file.</summary>
     /// <summary>The area the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The library the file is read from.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static Area Read(ContentLibrary content, string path)
     {
@@ -84,13 +87,17 @@ public sealed class Area
     }
 
     /// <summary>The area <paramref name="data"/> writes.</summary>
+    /// <param name="data">The area as its data file writes it.</param>
     /// <exception cref="InvalidDataException">The map cannot be made of it.</exception>
     public static Area From(AreaData data)
     {
         var sheet = new AreaSheet(
             data.Sheet, data.UnexploredSheet ?? "", data.HereSheet ?? "", data.FillSheet, data.TileSize,
             data.Tiles.ToDictionary(tile => tile.Key, tile => new Vector2I(tile.Value.Column, tile.Value.Row), StringComparer.Ordinal),
-            data.Doorway is { } doorway ? (doorway.From, doorway.Length) : null);
+            data.Doorway is { } doorway ? (doorway.From, doorway.Length) : null,
+            data.Tiles.Where(tile => tile.Value.Turn is not null and not 0).ToDictionary(tile => tile.Key, tile => tile.Value.Turn is >= 1 and <= 7
+                ? (PictureTurn)tile.Value.Turn.Value
+                : throw new InvalidDataException($"The small picture {tile.Key} is turned by {tile.Value.Turn}, where a turn is 0 through 7."), StringComparer.Ordinal));
         return Composed(
             data.Name, data.RevealedBy ?? "", data.TileSize,
             data.Cells.Select(cell => ReadCell(cell, sheet)),
@@ -104,6 +111,12 @@ public sealed class Area
     /// <paramref name="labels"/>, each cell and marker drawn from its own sheets, as a map made of rooms from several
     /// areas is.
     /// </summary>
+    /// <param name="name">The area's name, as rooms and progress give it.</param>
+    /// <param name="revealedBy">The fact that reveals every cell that is not secret.</param>
+    /// <param name="tileSize">The width and height of a cell on the map.</param>
+    /// <param name="cells">The cells, no two at one place.</param>
+    /// <param name="markers">The markers, whether or not there is a cell where each lies.</param>
+    /// <param name="labels">The pictures and words laid over the map.</param>
     /// <exception cref="InvalidDataException">
     /// Two cells share a place, a sheet's pictures are not the map's size, or a cell or marker shows a picture its sheet has not.
     /// </exception>
@@ -149,6 +162,8 @@ public sealed class Area
     /// labels moved by the offset beside it (#4928): every area of a world whose rooms lie on one map, each part keeping
     /// its own explored cells and revealed by its own fact (<see cref="PartAt"/>). It has no fact of its own that reveals it.
     /// </summary>
+    /// <param name="name">The joined map's name.</param>
+    /// <param name="parts">The areas' own maps, one at least, each with how many columns and rows it is moved.</param>
     /// <exception cref="InvalidDataException">
     /// A map joined is itself joined, the maps' cells are not one size, or two of them have a cell or a marker at one place.
     /// </exception>
@@ -211,6 +226,7 @@ public sealed class Area
     }
 
     /// <summary>The cells in <paramref name="window"/>, its columns and rows of the map, row by row.</summary>
+    /// <param name="window">The first column and row, and how many of each; it may reach past the map.</param>
     public IEnumerable<AreaCell> CellsIn(Rect2I window)
     {
         for (int row = window.Position.Y; row < window.End.Y; row++)
@@ -224,6 +240,7 @@ public sealed class Area
     }
 
     /// <summary>The markers on the cells in <paramref name="window"/>, its columns and rows of the map, in the map's order.</summary>
+    /// <param name="window">The first column and row, and how many of each; it may reach past the map.</param>
     public IEnumerable<AreaMarker> MarkersIn(Rect2I window)
     {
         var found = new List<(int Order, AreaMarker Marker)>();
@@ -240,6 +257,7 @@ public sealed class Area
         return found.Select(each => each.Marker);
     }
 
+    /// <summary>Puts each marker by the cell it lies on, with its place among them all (<see cref="_markersAt"/>).</summary>
     private void PlaceMarkers()
     {
         for (int order = 0; order < Markers.Count; order++)
@@ -251,12 +269,15 @@ public sealed class Area
     }
 
     /// <summary>The cell at a column and row of the map, when the map has one there.</summary>
+    /// <param name="column">The column, which may be past the map.</param>
+    /// <param name="row">The row, which may be past the map.</param>
     public AreaCell? CellAt(int column, int row) => _cells.TryGetValue(new Vector2I(column, row), out AreaCell? cell) ? cell : null;
 
     /// <summary>
     /// The part of the map the cell or marker at <paramref name="place"/> lies in: the map's one part, for an area's own;
     /// for a joined map, the part whose cell or marker it is.
     /// </summary>
+    /// <param name="place">The column and row on this map; for a map of one part, any.</param>
     /// <exception cref="InvalidOperationException">The map is joined and has no cell or marker there.</exception>
     public AreaPart PartAt(Vector2I place)
     {
@@ -268,6 +289,9 @@ public sealed class Area
     }
 
     /// <summary>Reads one marker: one that shows a small picture of the sheet, or one with a picture of its own and its place.</summary>
+    /// <param name="data">The marker as the area's data file writes it.</param>
+    /// <param name="sheet">The area's sheets.</param>
+    /// <exception cref="InvalidDataException">It gives neither or both, or changes its picture and does not say to what or by what.</exception>
     private static AreaMarker ReadMarker(AreaMarkerData data, AreaSheet sheet)
     {
         var place = new Vector2I(data.Column, data.Row);
@@ -278,10 +302,14 @@ public sealed class Area
             throw new InvalidDataException($"The marker at column {data.Column}, row {data.Row} changes its picture, and must give both the \"facts\" that change it and the \"changed_picture\".");
         if (data.Facts is not null && data.Picture is null)
             throw new InvalidDataException($"The marker at column {data.Column}, row {data.Row} changes its picture, and must have a \"picture\" of its own to change.");
+        if (data.Turn is not null && (data.Picture is null || data.Turn is < 0 or > 7))
+            throw new InvalidDataException($"The marker at column {data.Column}, row {data.Row} gives a \"turn\" of {data.Turn}, which is 0 through 7 and is of a \"picture\" of its own.");
         IReadOnlyList<string> facts = data.Facts ?? [];
         string unless = data.Unless ?? "";
+        // One picture turned serves the markers that are it turned (#5557): a turned picture is a picture by its name.
+        string Turned(string named) => data.Turn is { } turn and not 0 ? PictureNames.Turned(named, (PictureTurn)turn) : named;
         return data.Picture is { } picture
-            ? new AreaMarker(place, "", picture, new Vector2I(data.X ?? throw NoPlace(data), data.Y ?? throw NoPlace(data)), when, facts, data.ChangedPicture ?? "", unless)
+            ? new AreaMarker(place, "", Turned(picture), new Vector2I(data.X ?? throw NoPlace(data), data.Y ?? throw NoPlace(data)), when, facts, data.ChangedPicture is { } changed ? Turned(changed) : "", unless)
             {
                 Sheet = sheet, Edge = data.Edge,
             }
@@ -292,10 +320,13 @@ public sealed class Area
     }
 
     /// <summary>Reads one label.</summary>
+    /// <param name="data">The label as the area's data file writes it.</param>
     private static AreaLabel ReadLabel(AreaLabelData data) => new(
         new Vector2I(data.X, data.Y), data.Picture, data.When ?? "", data.Unless ?? "", data.Words);
 
     /// <summary>Reads one cell, drawn from <paramref name="sheet"/>.</summary>
+    /// <param name="data">The cell as the area's data file writes it.</param>
+    /// <param name="sheet">The area's sheets.</param>
     private static AreaCell ReadCell(AreaCellData data, AreaSheet sheet) =>
         new(new Vector2I(data.Column, data.Row), data.Shows, data.Secret ?? false,
             data.ExploresAbove ?? false, data.Fill is { } fill ? Ui.ColourChange.ReadColour(fill) : null) { Sheet = sheet };

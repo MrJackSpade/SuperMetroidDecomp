@@ -14,15 +14,25 @@ public sealed partial class TileChunks : Node2D
     /// <summary>The tiles across each piece, and down it.</summary>
     public const int Size = 16;
 
+    /// <summary>The terrain whose tiles are drawn, which says how large the room is and which pieces to draw again.</summary>
     private readonly Terrain _terrain;
+
+    /// <summary>The node the pass is, whose light mask every piece takes.</summary>
     private readonly CanvasItem _for;
+
+    /// <summary>Draws on a piece the pass's tiles that lie in it: the first column and row, and how many of each.</summary>
     private readonly Action<CanvasItem, Rect2I> _draws;
+
+    /// <summary>The pieces, by row then column of pieces; none before the terrain has a layout, and made again as the room's size changes.</summary>
     private Piece[,] _pieces = new Piece[0, 0];
 
     /// <summary>
     /// Pieces drawing <paramref name="terrain"/>'s tiles for <paramref name="drawnFor"/>, each by
     /// <paramref name="draws"/>: the pass's tiles that lie in a span of rows and columns, drawn on the piece.
     /// </summary>
+    /// <param name="terrain">Whose tiles they are, listened to while the pieces are in the tree.</param>
+    /// <param name="drawnFor">The node of the pass, which gives them its material and its lights.</param>
+    /// <param name="draws">Draws a piece's tiles: given the piece, and the first column and row and how many of each.</param>
     public TileChunks(Terrain terrain, CanvasItem drawnFor, Action<CanvasItem, Rect2I> draws)
     {
         ArgumentNullException.ThrowIfNull(terrain);
@@ -34,6 +44,9 @@ public sealed partial class TileChunks : Node2D
     }
 
     /// <summary>Puts pieces drawing <paramref name="terrain"/>'s tiles beneath <paramref name="drawnFor"/>, as <see cref="TileChunks(Terrain, CanvasItem, Action{CanvasItem, Rect2I})"/>.</summary>
+    /// <param name="terrain">Whose tiles are drawn, now and as they change.</param>
+    /// <param name="drawnFor">The node of the pass, which the pieces are put in as a child of its own.</param>
+    /// <param name="draws">Draws a piece's tiles: given the piece, and the first column and row and how many of each.</param>
     public static void DrawFor(Terrain terrain, CanvasItem drawnFor, Action<CanvasItem, Rect2I> draws) =>
         drawnFor.AddChild(new TileChunks(terrain, drawnFor, draws), forceReadableName: false, InternalMode.Front);
 
@@ -60,6 +73,7 @@ public sealed partial class TileChunks : Node2D
     }
 
     /// <summary>Draws again the pieces <paramref name="pieces"/> names, by row and column of pieces; every piece for null.</summary>
+    /// <param name="pieces">The pieces that show something new, the column of pieces in X and the row in Y; null for all.</param>
     private void Changed(IReadOnlyCollection<Vector2I>? pieces)
     {
         if (!_terrain.HasLayout)
@@ -100,10 +114,14 @@ public sealed partial class TileChunks : Node2D
     }
 
     /// <summary>One piece: the pass's tiles in a span of rows and columns.</summary>
+    /// <param name="of">The pass it is of, which draws it.</param>
+    /// <param name="tiles">Its span: the first column and row, and how many of each, which may reach past the room's far edges.</param>
     private sealed partial class Piece(TileChunks of, Rect2I tiles) : Node2D
     {
+        /// <summary>Has it drawn with the material of the node the pass is.</summary>
         public override void _EnterTree() => UseParentMaterial = true;
 
+        /// <summary>Has the pass draw its tiles in this span, as they are now.</summary>
         public override void _Draw() => of._draws(this, tiles);
     }
 }

@@ -26,7 +26,8 @@ languages, and punctuation, brackets and an up arrow where it had none, #4819, #
 The flags beside each language's name (#4870) are drawn from "Noto Color Emoji" by Google, version 2.051
 (https://github.com/googlefonts/noto-emoji), licensed under the SIL Open Font License, Version 1.1 (its `OFL.txt` is in
 `game/fonts/noto-color-emoji-flags/`). It is cut to the regional indicator letters and the flags they make, as
-`noto-color-emoji-flags.ttf`, and the menus' fonts fall back on it.
+`noto-color-emoji-flags.ttf`, and the menus' fonts fall back on it. The descent of its strike's lines (`CBLC`) is cut
+from 27 to 17, so that its lines stand no taller than the menus' letters' and keep the words on the game's pixels (#5221).
 
 The letters the cartridge's letterings lack are drawn, as the assets are made, from these fonts and the two above (#4834).
 Each is kept in the repository with its licence in `tools/fonts/collection/`, and the asset extractor carries its
@@ -42,6 +43,9 @@ letters as pixels (`Extractor/Engine/AssetExtraction/Styles/`, written by `Tools
   under a Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
 
 The fonts' archives: https://www.splintered.co.uk/experiments/archives/
+
+The Chozo's script, in which an item's message is first read (#5402), is "PixelChozo" by Trudy5304, in
+`game/fonts/pixel-chozo/`, free for commercial use.
 
 ## Sprite sheets
 
@@ -64,7 +68,7 @@ The Redux mod (`Mods/redux/`) follows Super Metroid Redux by ShadowOne333.
 
 The sounds and music made from the player's ROM are written by OggVorbisEncoder
 (https://github.com/SteveLillis/.NET-Ogg-Vorbis-Encoder), a managed port of libvorbis's encoder, copyright (c) 2016 Steve
-Lillis, MIT licence, kept with two defects fixed in `extractor/OggVorbisEncoder/`.
+Lillis, MIT licence, kept in `Extractor/OggVorbisEncoder/` with the defects its README lists fixed.
 
 Godot, .NET, VARIA's map files and OggVorbisEncoder are each under this licence:
 

@@ -57,6 +57,8 @@ public sealed partial class SamusBodyArtwork
     }
 
     /// <summary>Signed pose art origin; changing it never changes where her shots start.</summary>
+    /// <param name="pose">The pose drawn.</param>
+    /// <returns>The origin in pixels, whose sign is kept as the assets hold it.</returns>
     /// <exception cref="InvalidDataException">The pose has no art origin.</exception>
     public int ArtOrigin(SamusPoseId pose) =>
         artOrigins.TryGetValue(pose, out int origin)
@@ -67,6 +69,8 @@ public sealed partial class SamusBodyArtwork
     /// How many pixels above Samus's drawn point the body's origin sits when <paramref name="pose"/> shows
     /// <paramref name="animationFrame"/>, negative below it: the placement the extractor baked into that extracted frame (#1517).
     /// </summary>
+    /// <param name="pose">The pose drawn.</param>
+    /// <param name="animationFrame">The frame of its animation drawn, which must be one the assets hold.</param>
     /// <exception cref="InvalidDataException">The pose has no record, or the frame is not extracted.</exception>
     public int OriginRise(SamusPoseId pose, SamusAnimationFrame animationFrame) =>
         TryOriginRise(pose, animationFrame, out int rise)
@@ -77,6 +81,9 @@ public sealed partial class SamusBodyArtwork
     /// Where <paramref name="pose"/>'s <paramref name="animationFrame"/> places the body, when the pose has a record and the
     /// frame is extracted; false for any other pair, which <see cref="OriginRise"/> rejects.
     /// </summary>
+    /// <param name="pose">The pose looked up.</param>
+    /// <param name="animationFrame">The frame of its animation looked up.</param>
+    /// <param name="rise">The pixels the body's origin sits above her drawn point, negative below it; 0 when the answer is false.</param>
     /// <remarks>The assets hold each pose's frames by the named frame of the pose's animation (#2048).</remarks>
     internal bool TryOriginRise(SamusPoseId pose, SamusAnimationFrame animationFrame, out int rise)
     {

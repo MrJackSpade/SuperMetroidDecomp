@@ -46,14 +46,19 @@ internal static partial class ChootAnimations
     };
 
     /// <summary>A still picture (#2275): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, ChootCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, ChootCue>.HeldFrame(frame);
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Resting, jumping or falling.</param>
     internal static Animation<ChootSegment> StartingWith(ChootSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, ChootCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, ChootCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">Whether Choot goes on being processed off screen from here.</param>
     private static AnimationBeat<EnemyFrameId, ChootCue> Cue(ChootCue cue) => new AnimationBeat<EnemyFrameId, ChootCue>.Event(cue);
 }

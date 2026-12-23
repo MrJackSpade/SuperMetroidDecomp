@@ -13,9 +13,12 @@ namespace SuperMetroid.Core;
 public static partial class ReadOnlySpanQueries
 {
     /// <summary>Queries over one span of <typeparamref name="T"/>.</summary>
+    /// <typeparam name="T">What the span holds.</typeparam>
+    /// <param name="span">The elements queried, visited first to last.</param>
     extension<T>(ReadOnlySpan<T> span)
     {
         /// <summary>Whether any element satisfies <paramref name="predicate"/>, stopping at the first that does.</summary>
+        /// <param name="predicate">The test of an element; none is made of an empty span, for which the answer is false.</param>
         public bool Any(Func<T, bool> predicate)
         {
             Ensure.NotNull(predicate);
@@ -28,6 +31,7 @@ public static partial class ReadOnlySpanQueries
         }
 
         /// <summary>Whether every element satisfies <paramref name="predicate"/>, stopping at the first that does not.</summary>
+        /// <param name="predicate">The test of an element; none is made of an empty span, for which the answer is true.</param>
         public bool All(Func<T, bool> predicate)
         {
             Ensure.NotNull(predicate);
@@ -40,6 +44,7 @@ public static partial class ReadOnlySpanQueries
         }
 
         /// <summary>The number of elements satisfying <paramref name="predicate"/>.</summary>
+        /// <param name="predicate">The test of an element, made once for every one.</param>
         public int Count(Func<T, bool> predicate)
         {
             Ensure.NotNull(predicate);
@@ -53,6 +58,7 @@ public static partial class ReadOnlySpanQueries
         }
 
         /// <summary>The checked sum of <paramref name="selector"/> over the elements; overflow throws, as in <see cref="Enumerable"/>.</summary>
+        /// <param name="selector">What an element adds; an empty span sums to zero.</param>
         public int Sum(Func<T, int> selector)
         {
             Ensure.NotNull(selector);
@@ -63,10 +69,19 @@ public static partial class ReadOnlySpanQueries
         }
 
         /// <summary>A new dictionary keyed by <paramref name="keySelector"/>; a duplicate key throws, as in <see cref="Enumerable"/>.</summary>
+        /// <typeparam name="TKey">The keys, compared in their own way.</typeparam>
+        /// <typeparam name="TValue">What the dictionary holds for each key.</typeparam>
+        /// <param name="keySelector">An element's key.</param>
+        /// <param name="valueSelector">What an element's key is given.</param>
         public Dictionary<TKey, TValue> ToDictionary<TKey, TValue>(Func<T, TKey> keySelector, Func<T, TValue> valueSelector)
             where TKey : notnull => span.ToDictionary(keySelector, valueSelector, comparer: null);
 
         /// <summary>A new dictionary keyed by <paramref name="keySelector"/> under <paramref name="comparer"/>; a duplicate key throws.</summary>
+        /// <typeparam name="TKey">The keys the comparer tells apart.</typeparam>
+        /// <typeparam name="TValue">What the dictionary holds for each key.</typeparam>
+        /// <param name="keySelector">An element's key.</param>
+        /// <param name="valueSelector">What an element's key is given.</param>
+        /// <param name="comparer">When two keys are the same; null for the keys' own equality.</param>
         public Dictionary<TKey, TValue> ToDictionary<TKey, TValue>(Func<T, TKey> keySelector, Func<T, TValue> valueSelector,
             IEqualityComparer<TKey>? comparer)
             where TKey : notnull

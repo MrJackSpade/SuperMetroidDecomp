@@ -5,32 +5,64 @@ using OggVorbisEncoder.Setup;
 
 namespace OggVorbisEncoder.Lookups;
 
+/// <summary>
+///     Works out, for one kind of block, what the ear does not hear of it, by its tones, its noise and the threshold of
+///     hearing, and couples its channels and rounds their lines by that.
+/// </summary>
 public class PsyLookup
 {
+    /// <summary>The threshold of hearing at each line, in decibels, before it is put under the block's loudest.</summary>
     private readonly float[] _ath;
+    /// <summary>The lines about each that its noise is measured over: the one before the first in the high sixteen bits, the last in the low.</summary>
     private readonly int[] _bark;
+    /// <summary>How many steps an eighth of an octave is split into as the tones' mask is worked out.</summary>
     private readonly int _eighthOctaveLines;
+    /// <summary>The place on the scale of octaves, in those steps, that the tones' mask begins at.</summary>
     private readonly int _firstOctave;
+    /// <summary>How much lines are weakened or strengthened by how they stand to the mask: not at all under 26 kilohertz, and most over 46.</summary>
     private readonly float _mVal;
+    /// <summary>How many lines the block has.</summary>
     private readonly int _n;
+    /// <summary>What is added to the noise's mask at each line, in decibels, for each of three bit rates, of which the middle one is used.</summary>
     private readonly float[][] _noiseOffset;
+    /// <summary>The place of each line on the scale of octaves, in the same steps.</summary>
     private readonly int[] _octave;
+    /// <summary>The setup of this kind of block.</summary>
     private readonly PsyInfo _psyInfo;
+    /// <summary>How many bits a place on that scale is shifted down by for its half-octave band.</summary>
     private readonly int _shiftOctave;
+    /// <summary>The lines rounded to nothing in the partition in hand, whose noise may be made up for.</summary>
     private readonly List<OffsetMemory<float>> _sort;
 
+    /// <summary>
+    ///     How a tone masks about itself, by its half-octave band and its loudness: the first and the last eighth of an octave
+    ///     it masks in, then the mask at each, in decibels against the tone.
+    /// </summary>
     private readonly float[][][] _toneCurves;
+    /// <summary>How many steps the scale of octaves has from the first to the last line.</summary>
     private readonly int _totalOctaveLines;
 
     // The arrays the analysis's steps work in (Scratch).
+    /// <summary>The tones' mask on the scale of octaves, where it is too long for the stack.</summary>
     private float[] _seedScratch;
+    /// <summary>How each line stands to the noise about it, and then that noise.</summary>
     private float[] _noiseWork;
+    /// <summary>The five running sums the noise about a line is fitted by.</summary>
     private float[] _barkScratch;
+    /// <summary>One partition's energies in every channel: as they are, as they are rounded, and the floor's.</summary>
     private float[] _coupleScratch;
+    /// <summary>Whether each line of that partition is already rounded, in every channel.</summary>
     private bool[] _flagScratch;
+    /// <summary>The places of the peaks that still count as the tones' mask is spread.</summary>
     private int[] _positionStack;
+    /// <summary>The levels of those peaks.</summary>
     private float[] _amplitudeStack;
 
+    /// <summary>Works out what stays the same for every block of a kind.</summary>
+    /// <param name="psyInfo">The setup of this kind of block.</param>
+    /// <param name="globalParam">What every kind of block shares, for how finely the tones' mask is worked out.</param>
+    /// <param name="n">How many lines the block has, half its samples.</param>
+    /// <param name="sampleRate">The stream's samples a second in each channel.</param>
     public PsyLookup(PsyInfo psyInfo, PsyGlobal globalParam, int n, int sampleRate)
     {
         _psyInfo = psyInfo;
@@ -141,6 +173,16 @@ public class PsyLookup
         }
     }
 
+    /// <summary>
+    ///     The curves of <see cref="ToneMasks"/> as this kind of block uses them: changed by the setup, kept from masking more
+    ///     than a tone may at any loudness it could be played at, and no finer than the block's own lines.
+    /// </summary>
+    /// <param name="curveAttDecibels">What is added to each band's curves, in decibels.</param>
+    /// <param name="binHertz">How far apart the block's lines are, in hertz.</param>
+    /// <param name="n">How many lines it has.</param>
+    /// <param name="centerBoost">What is added to a curve at the tone itself, in decibels.</param>
+    /// <param name="centerDecayRate">What is added besides for each eighth of an octave from it, until the two cancel out.</param>
+    /// <returns>The curves as <see cref="_toneCurves"/> keeps them.</returns>
     private static float[][][] SetupToneCurves(
         float[] curveAttDecibels,
         double binHertz,
@@ -275,7 +317,7 @@ public class PsyLookup
                     for (var j = 0; j < EhmerMax; j++)
                     {
                         var lowBin = (int)(FromOctave(j * .125 + k * .5 - 2.0625) / binHertz);
-                        var highBin = FromOctave(j * .125 + k * .5 - 1.9375) / binHertz + 1;
+                        var highBin = (int)(FromOctave(j * .125 + k * .5 - 1.9375) / binHertz + 1);
 
                         if (lowBin < 0)
                             lowBin = 0;
@@ -372,6 +414,11 @@ public class PsyLookup
         return newToneCurves;
     }
 
+    /// <summary>The mask of a channel's tones, no lower anywhere than the threshold of hearing.</summary>
+    /// <param name="pcm">The level of each line by the Fourier transform, in decibels.</param>
+    /// <param name="logmask">Where the mask at each line is written, in decibels.</param>
+    /// <param name="globalSpecMax">The loudest the stream has lately been, in decibels, which is taken for the loudness it is played at.</param>
+    /// <param name="localSpecMax">The channel's loudest line, in decibels, under which the threshold of hearing is put.</param>
     public void ToneMask(
         float[] pcm,
         float[] logmask,
@@ -401,6 +448,13 @@ public class PsyLookup
         MaxSeeds(seed, logmask);
     }
 
+    /// <summary>A channel's whole mask: at each line the greater of the noise's and the tones', each changed by the setup.</summary>
+    /// <param name="noise">The noise's mask, in decibels.</param>
+    /// <param name="tone">The tones' mask, in decibels.</param>
+    /// <param name="offsetIndex">Which of three bit rates it is for; 1, the middle one, is the only one asked for.</param>
+    /// <param name="logmask">Where the mask at each line is written, in decibels.</param>
+    /// <param name="mdct">The channel's lines, changed a little at the middle rate by how each stands to the noise's mask.</param>
+    /// <param name="logmdct">The level of each line, in decibels.</param>
     public void OffsetAndMix(
         float[] noise,
         float[] tone,
@@ -465,6 +519,9 @@ public class PsyLookup
         }
     }
 
+    /// <summary>The mask of a channel's noise: the level about each line, and more by how far the lines there stand over it.</summary>
+    /// <param name="logmdct">The level of each line, in decibels.</param>
+    /// <param name="logmask">Where the mask at each line is written, in decibels.</param>
     public void NoiseMask(in Span<float> logmdct, float[] logmask)
     {
         var workArr = Scratch(ref _noiseWork, _n);
@@ -498,6 +555,9 @@ public class PsyLookup
     ///     An array of at least <paramref name="length"/> the lookup keeps for one step of the analysis, made the first
     ///     time the step asks: a lookup analyses its stream's blocks one at a time, and each step writes what it reads.
     /// </summary>
+    /// <typeparam name="T">What the array holds.</typeparam>
+    /// <param name="held">The field that keeps the array; it is given a longer one where it has none long enough.</param>
+    /// <param name="length">How many the step needs; what is past them, and what they hold at first, is left over from before.</param>
     private static T[] Scratch<T>(ref T[] held, int length)
     {
         if (held == null || held.Length < length)
@@ -505,6 +565,14 @@ public class PsyLookup
         return held;
     }
 
+    /// <summary>
+    ///     The noise about each line: the height there of the straight line fitted to those about it, the louder counting for
+    ///     more, over as many as lie within a part of the ear's own scale.
+    /// </summary>
+    /// <param name="f">The level of each line, in decibels.</param>
+    /// <param name="noise">Where the noise at each line is written, in decibels.</param>
+    /// <param name="offset">What is added to the levels while they are fitted, where any under 1 is taken for 1.</param>
+    /// <param name="adjusted">How many lines a second fit is made over, the lower of the two being taken; none for 0 or less.</param>
     private void BarkNoiseHybridMp(
         in Span<float> f,
         float[] noise,
@@ -672,6 +740,18 @@ public class PsyLookup
         }
     }
 
+    /// <summary>
+    ///     Rounds every channel's lines to whole steps of its floor, couples the channels the mapping couples, and makes up for
+    ///     noise that is lost in the rounding, a partition at a time.
+    /// </summary>
+    /// <param name="blobno">Which of the bit rates a packet may be tried at; the middle one is the only one asked for.</param>
+    /// <param name="psyGlobal">How the channels are coupled.</param>
+    /// <param name="mapping">Which channels are coupled with which.</param>
+    /// <param name="mdct">Each channel's lines, as they were before any floor.</param>
+    /// <param name="iwork">Each channel's floor at each line, from 0 to 255, which the rounded lines are written over.</param>
+    /// <param name="nonzero">Whether each channel has a floor; one without is silent.</param>
+    /// <param name="slidingLowpass">The line from which up nothing is coupled.</param>
+    /// <param name="channels">How many channels there are.</param>
     public void CoupleQuantizeNormalize(
         int blobno,
         PsyGlobal psyGlobal,
@@ -859,7 +939,7 @@ public class PsyLookup
                         quantMemory,
                         floor,
                         flag,
-                        mag,
+                        mag * partition,
                         i,
                         jn,
                         iwork[mag]);
@@ -870,6 +950,20 @@ public class PsyLookup
         }
     }
 
+    /// <summary>
+    ///     Rounds one partition of a channel, and raises some of the lines that come to nothing to one step, as long as the
+    ///     energy lost with them is enough.
+    /// </summary>
+    /// <param name="limit">The point limit's line; in a coupled channel only lines from it up are raised.</param>
+    /// <param name="r">The energy of each line of every channel's partition, less than nothing for a line below nought.</param>
+    /// <param name="qMemory">The same without its sign, left with the energy of each line as it is rounded.</param>
+    /// <param name="f">The floor's energy at each line.</param>
+    /// <param name="flags">Whether each line is rounded already and is to be left; null for a channel not coupled yet.</param>
+    /// <param name="offset">Where the channel's partition begins in those four.</param>
+    /// <param name="i">The partition's first line in the block.</param>
+    /// <param name="n">How many lines it has.</param>
+    /// <param name="output">The channel's rounded lines, by their place in the block.</param>
+    /// <returns>The energy lost that nothing was raised for.</returns>
     private float NoiseNormalize(
         int limit,
         in Span<float> r,
@@ -927,7 +1021,7 @@ public class PsyLookup
                 if ((ve < .25f) && ((flags == null) || (j >= limit - i)))
                 {
                     acc += ve;
-                    _sort.Add(new OffsetMemory<float>(qMemory, j)); // q is fabs(r) for unflagged element
+                    _sort.Add(new OffsetMemory<float>(qMemory, offset + j)); // q is fabs(r) for unflagged element
                 }
                 else
                 {
@@ -948,7 +1042,7 @@ public class PsyLookup
             // noise norm to do 
             for (j = 0; j < _sort.Count; j++)
             {
-                var k = _sort[j].Offset;
+                var k = _sort[j].Offset - offset;
                 if (acc >= _psyInfo.NormalThreshold)
                 {
                     output[i + k] = (int)UnitNorm(r[offset + k]);
@@ -966,6 +1060,16 @@ public class PsyLookup
         return acc;
     }
 
+    /// <summary>Marks the lines of a partition that are loud enough over the floor to be coupled without loss.</summary>
+    /// <param name="limit">The point limit's line, which parts the two thresholds.</param>
+    /// <param name="prePoint">How many times the floor a line below it must be.</param>
+    /// <param name="postPoint">How many times the floor a line from it up must be.</param>
+    /// <param name="mdct">The channel's lines.</param>
+    /// <param name="floor">The floor at each line of every channel's partition.</param>
+    /// <param name="flag">Where the marks are written, laid out likewise.</param>
+    /// <param name="offset">Where the channel's partition begins in those two.</param>
+    /// <param name="i">The partition's first line in the block.</param>
+    /// <param name="jn">How many lines it has.</param>
     private static void FlagLossless(
         int limit, float prePoint, float postPoint, float[] mdct,
         in Span<float> floor, in Span<bool> flag, int offset, int i, int jn)
@@ -978,6 +1082,8 @@ public class PsyLookup
         }
     }
 
+    /// <summary>1 with a number's sign, made from its bits: -1 for one below nought.</summary>
+    /// <param name="x">The number whose sign is taken.</param>
     private static float UnitNorm(float x)
     {
         var i = BitConverter.ToUInt32(BitConverter.GetBytes(x), 0);
@@ -985,6 +1091,9 @@ public class PsyLookup
         return BitConverter.ToSingle(BitConverter.GetBytes(i), 0);
     }
 
+    /// <summary>Brings the tones' mask from the scale of octaves to the block's lines, raising the mask there where it is higher.</summary>
+    /// <param name="seed">The tones' mask on the scale of octaves, which is spread first (<see cref="SeedChase"/>).</param>
+    /// <param name="floor">The mask at each line, in decibels, holding the threshold of hearing.</param>
     private void MaxSeeds(in Span<float> seed, float[] floor)
     {
         var linePosition = 0;
@@ -1021,6 +1130,8 @@ public class PsyLookup
                 floor[linePosition] = minV;
     }
 
+    /// <summary>Spreads each peak of the tones' mask over the eighth of an octave above it, but where a higher one begins.</summary>
+    /// <param name="seeds">The mask at each step of the scale of octaves, changed in place.</param>
     private void SeedChase(in Span<float> seeds)
     {
         var posStackArr = Scratch(ref _positionStack, _totalOctaveLines);
@@ -1078,6 +1189,12 @@ public class PsyLookup
         }
     }
 
+    /// <summary>Lays the masking curve of every line that is near the threshold of hearing or over it on the scale of octaves.</summary>
+    /// <param name="curves">The curves, by the band and the loudness.</param>
+    /// <param name="pcm">The level of each line, in decibels; of lines at one step of the scale only the loudest counts.</param>
+    /// <param name="floor">The threshold of hearing at each line, in decibels.</param>
+    /// <param name="seeds">Where the mask at each step of the scale is written, raised and never lowered.</param>
+    /// <param name="specmax">The loudest the stream has lately been, in decibels.</param>
     private void SeedLoop(float[][][] curves, float[] pcm, float[] floor, in Span<float> seeds, float specmax)
     {
         // prime the working vector with peak values
@@ -1114,6 +1231,14 @@ public class PsyLookup
         }
     }
 
+    /// <summary>Lays one tone's masking curve on the scale of octaves, where it is higher than what is there.</summary>
+    /// <param name="seeds">The mask at each step of the scale.</param>
+    /// <param name="curves">The curves of the tone's band, by the loudness.</param>
+    /// <param name="amp">The tone's level, in decibels.</param>
+    /// <param name="oc">Its place on the scale.</param>
+    /// <param name="n">How many steps the scale has.</param>
+    /// <param name="linesper">How many steps lie between two values of a curve, an eighth of an octave apart.</param>
+    /// <param name="dbOffset">What is added to the level for the loudness it is taken to be played at, by which the curve is chosen.</param>
     private static void SeedCurve(in Span<float> seeds, float[][] curves, float amp, int oc, int n, int linesper,
         float dbOffset)
     {
@@ -1142,6 +1267,9 @@ public class PsyLookup
         }
     }
 
+    /// <summary>Lowers a masking curve to another wherever that one is lower.</summary>
+    /// <param name="c1">The curve that is changed.</param>
+    /// <param name="c2">The curve it is held to.</param>
     private static void MinCurve(float[] c1, float[] c2)
     {
         for (var i = 0; i < EhmerMax; i++)
@@ -1149,6 +1277,9 @@ public class PsyLookup
                 c1[i] = c2[i];
     }
 
+    /// <summary>Raises a masking curve to another wherever that one is higher.</summary>
+    /// <param name="c1">The curve that is changed.</param>
+    /// <param name="c2">The curve it is raised to.</param>
     private static void MaxCurve(float[] c1, float[] c2)
     {
         for (var i = 0; i < EhmerMax; i++)
@@ -1156,24 +1287,38 @@ public class PsyLookup
                 c1[i] = c2[i];
     }
 
+    /// <summary>Raises or lowers the whole of a masking curve.</summary>
+    /// <param name="curve">The curve, changed in place.</param>
+    /// <param name="att">What is added to each value, in decibels.</param>
     private static void AttenuateCurve(float[] curve, float att)
     {
         for (var i = 0; i < EhmerMax; i++)
             curve[i] += att;
     }
 
+    /// <summary>A frequency as a number of octaves over 62.5 hertz.</summary>
+    /// <param name="n">The frequency, in hertz.</param>
     private static double ToOctave(double n) => Math.Log(n) * 1.442695f - 5.965784f;
 
+    /// <summary>The frequency, in hertz, so many octaves over 62.5 hertz.</summary>
+    /// <param name="n">How many octaves; less than nothing for a lower one.</param>
     private static double FromOctave(double n) => Math.Exp((n + 5.965784f) * .693147f);
 
+    /// <summary>A frequency on the Bark scale, whose steps are as wide as the bands the ear hears in.</summary>
+    /// <param name="n">The frequency, in hertz.</param>
     private static double ToBark(double n) => 13.1f * Math.Atan(.00074f * n) + 2.24f * Math.Atan(n * n * 1.85e-8f) + 1e-4f * n;
 
+    /// <summary>The order the lines rounded to nothing are gone through in: from the loudest.</summary>
     private class ApComparer : IComparer<OffsetMemory<float>>
     {
+        /// <summary>Compares the energies of two lines, the greater coming first.</summary>
+        /// <param name="x">A line's place in the partition's energies.</param>
+        /// <param name="y">The other line's.</param>
+        /// <returns>1 where the second is the greater, -1 where the first is, and 0 where they are equal.</returns>
         public int Compare(OffsetMemory<float> x, OffsetMemory<float> y)
         {
-            var f1 = x[0];
-            var f2 = y[0];
+            var f1 = x.Value;
+            var f2 = y.Value;
             return (f1 < f2 ? 1 : 0)
                    - (f1 > f2 ? 1 : 0);
         }
@@ -1181,12 +1326,18 @@ public class PsyLookup
 
     #region SOURCE DATA
 
+    /// <summary>
+    ///     How many times its floor a line past the point limit must be to be coupled without loss, for each step of the
+    ///     setup, in a block of more than 1000 lines; no line reaches the last.
+    /// </summary>
     private static readonly float[] StereoThresholdsLimit = new[]
         {0, .5f, 1, 1.5f, 2, 2.5f, 4.5f, 8.5f, 9e10f};
 
+    /// <summary>The same below the point limit, and past it in a smaller block.</summary>
     private static readonly float[] StereoThresholds = new[]
         {0, .5f, 1, 1.5f, 2.5f, 4.5f, 8.5f, 16.5f, 9e10f};
 
+    /// <summary>What a floor's height, from 0 to 255, is as a line's own: from about -140 decibels to 0, 1 being the last.</summary>
     private static readonly float[] DecibelLookup = new[]
     {
             1.0649863e-07f, 1.1341951e-07f, 1.2079015e-07f, 1.2863978e-07f,
@@ -1255,15 +1406,23 @@ public class PsyLookup
             0.82788260f, 0.88168307f, 0.9389798f, 1f
         };
 
+    /// <summary>The comparer <see cref="NoiseNormalize"/> sorts by.</summary>
     private static readonly ApComparer Comparer = new ApComparer();
 
+    /// <summary>The level, in decibels, that stands for no mask at all.</summary>
     private const float NegativeInfinite = -9999f;
+    /// <summary>How many values the threshold of hearing has, an eighth of an octave apart.</summary>
     private const int MaxAth = 88;
+    /// <summary>How many loudnesses each band has a masking curve for, 10 decibels apart.</summary>
     private const int Levels = 8;
+    /// <summary>The least of those loudnesses, in decibels.</summary>
     private const int Level0 = 30;
+    /// <summary>How many values a masking curve has, an eighth of an octave apart.</summary>
     private const int EhmerMax = 56;
+    /// <summary>The place in a masking curve of the tone itself: two octaves lie below it.</summary>
     private const int EhmerOffset = 16;
 
+    /// <summary>The threshold of hearing, in decibels, from about 16 hertz up, eight values an octave.</summary>
     private static readonly float[] AthSource =
     {
             /*15*/  -51f, -52, -53, -54, -55, -56, -57, -58,
@@ -1279,6 +1438,10 @@ public class PsyLookup
             /*16k*/ -80, -70, -50, -40, -30, -30, -30, -30
         };
 
+    /// <summary>
+    ///     How a tone masks about itself, as it was measured: for each of seventeen bands half an octave apart, from 62.5
+    ///     hertz, a curve at each of six loudnesses from 50 to 100 decibels, in decibels; -999 for no mask.
+    /// </summary>
     private static readonly float[][][] ToneMasks =
     {
             /* 62.5 Hz */

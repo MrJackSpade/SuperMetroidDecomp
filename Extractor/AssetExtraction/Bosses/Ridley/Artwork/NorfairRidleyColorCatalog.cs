@@ -24,8 +24,11 @@ public sealed partial class NorfairRidleyColorCatalog
     }
 
     /// <summary>One of Ridley's extracted initial colours.</summary>
+    /// <param name="color">The colour's place in the run his initialization loads, from 0, colour zero of the first row.</param>
     internal RgbColor ResolveInitial(int color) => initial.Colour(color);
 
     /// <summary>One extracted colour of a reveal step.</summary>
+    /// <param name="step">The step of his arena's fading in, from 0.</param>
+    /// <param name="color">The colour, from 0, the palette's transparent first colour not counted.</param>
     internal RgbColor ResolveReveal(int step, int color) => reveal.Colour(step, color);
 }

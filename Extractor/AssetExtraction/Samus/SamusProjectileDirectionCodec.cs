@@ -31,10 +31,13 @@ internal static partial class SamusProjectileDirectionCodec
         [SamusTurningAim.Up, SamusTurningAim.Neutral, SamusTurningAim.Down];
 
     /// <summary>The direction's aim index.</summary>
+    /// <param name="direction">One of the ten aims, up and down each counted once for either facing.</param>
+    /// <returns>0 through 9, clockwise from up facing right.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The direction is undefined.</exception>
     internal static byte ToAimIndex(this SamusProjectileDirection direction) => checked((byte)PlaceIn(InAimOrder, direction));
 
     /// <summary>The direction an aim index names.</summary>
+    /// <param name="index">0 through 9, clockwise from up facing right.</param>
     /// <exception cref="ArgumentOutOfRangeException">The index names no direction.</exception>
     internal static SamusProjectileDirection FromAimIndex(int index) =>
         index is >= 0 and < Count
@@ -45,6 +48,7 @@ internal static partial class SamusProjectileDirectionCodec
     /// The row of a flare origin table that holds the placement at <paramref name="aim"/>: a muzzle's aim index, or a
     /// turning placement's row after the ten directions.
     /// </summary>
+    /// <param name="aim">Where the flare glows: at the muzzle of an aim, rows 0 through 9, or on a turning Samus, rows 10 through 12.</param>
     /// <exception cref="ArgumentException">The flare aim names neither a muzzle nor a turn.</exception>
     internal static int FlarePlacementRow(SamusFlareAim aim) =>
         aim switch
@@ -55,6 +59,9 @@ internal static partial class SamusProjectileDirectionCodec
         };
 
     /// <summary>Where <paramref name="value"/> stands in <paramref name="order"/>.</summary>
+    /// <typeparam name="T">The enum the order lists.</typeparam>
+    /// <param name="order">The members in the order the cartridge numbers them.</param>
+    /// <param name="value">The member whose number is wanted.</param>
     /// <exception cref="ArgumentOutOfRangeException">The order does not hold the value.</exception>
     private static int PlaceIn<T>(IReadOnlyList<T> order, T value) where T : struct, Enum
     {

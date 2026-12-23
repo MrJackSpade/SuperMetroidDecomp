@@ -20,20 +20,31 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class ReduxDoorCapChecks
 {
+    /// <summary>The scene of the Landing Site, where the caps' data is read as the mods give it.</summary>
     private const string LandingSite = "rooms/crateria/landing_site.room";
 
+    /// <summary>The scene of the Climb, one of the rooms caps close behind her in.</summary>
     private const string Climb = "rooms/crateria/climb.room";
 
+    /// <summary>The scene of the Parlor, another of them.</summary>
     private const string Parlor = "rooms/crateria/parlor.room";
 
+    /// <summary>The scene of the Spore Spawn Kihunters' room, whose cap facing down is grey.</summary>
+    private const string SporeSpawnKihunters = "rooms/brinstar/spore_spawn_kihunters.room";
+
+    /// <summary>The scene of Brinstar's room before its map, which has a grey cap held shut by its enemies.</summary>
     private const string BrinstarPreMap = "rooms/brinstar/brinstar_pre_map.room";
 
+    /// <summary>The Redux mod with every option off, so that the caps are the cartridge's.</summary>
     private static readonly ProjectMod Off = new("redux");
 
+    /// <summary>The Redux mod with DOOR SPEED alone on.</summary>
     private static readonly ProjectMod On = new("redux", "door_speed");
 
+    /// <summary>The kinds of cap, as their data files name them; an eye's faces left or right only.</summary>
     private static readonly string[] Colours = ["blue", "eye", "grey", "yellow", "green", "red"];
 
+    /// <summary>The ways a cap may face, as their data files name them.</summary>
     private static readonly string[] Sides = ["left", "right", "up", "down"];
 
     /// <summary>
@@ -61,7 +72,7 @@ public sealed class ReduxDoorCapChecks
             // door's.
             string hatch = colour == "red" && side is "left" or "right"
                 ? "sound:room_gunship_pad_closing" : "close_sound";
-            string own = $"red_{side}_half_open.png[";
+            const string own = "red_half_open.png[";
             Expect.Equal(LooksOf(cartridge).Replace(own + "close_sound", own + hatch, StringComparison.Ordinal),
                 LooksOf(redux), $"{file}'s pictures and cues with Door Speed");
             Expect.Equal(PaceOf(redux), PaceOf(both[file]), $"{file}'s pace with One-Shot Doors too");
@@ -98,17 +109,17 @@ public sealed class ReduxDoorCapChecks
                 string side = facing == Facing.Right ? "left" : "right";
                 int stock = cap == "yellow" && side == "right" ? 6 : cartridge;
                 int hits = cap == "red" ? 5 : 1;
-                Expect.Equal(OpeningOf(cap, side, hits, stock), Opening(cap, facing, weapon, Off),
+                Expect.Equal(OpeningOf(cap, hits, stock), Opening(cap, facing, weapon, Off),
                     $"{cap} {side} without Door Speed");
-                Expect.Equal(OpeningOf(cap, side, hits, 1), Opening(cap, facing, weapon, On),
+                Expect.Equal(OpeningOf(cap, hits, 1), Opening(cap, facing, weapon, On),
                     $"{cap} {side} with Door Speed");
             }
         }
 
         var both = new ProjectMod("redux", "door_speed", "one_shot_doors");
-        Expect.Equal(OpeningOf("red", "left", 1, 1), Opening("red", Facing.Right, "missiles", both),
+        Expect.Equal(OpeningOf("red", 1, 1), Opening("red", Facing.Right, "missiles", both),
             "red with One-Shot Doors and Door Speed");
-        Expect.Equal(OpeningOf("red", "left", 1, 6),
+        Expect.Equal(OpeningOf("red", 1, 6),
             Opening("red", Facing.Right, "missiles", new ProjectMod("redux", "one_shot_doors")),
             "red with One-Shot Doors alone");
     }
@@ -153,12 +164,22 @@ public sealed class ReduxDoorCapChecks
 
             using var climb = new GlitchPlay(Climb, PixelPosition.FromWhole(352, 200), Facing.Right, null, [mod],
                 false);
-            foreach (string colour in new[] { "red", "grey", "blue" })
+            foreach (string colour in new[] { "red", "blue" })
             {
                 Expect.Equal(ClosingOf(colour, "down", opened: false, door),
                     ClosingBehind(climb, new ExitRef(Climb, "ToParlor"), $"objects/door_cap_{colour}_down.json", "",
                         Facing.Right),
                     $"a {colour} cap facing down {with} Door Speed");
+            }
+
+            // A grey cap is pictured only in the graphics of the rooms with one, facing the way it does there (#5514).
+            using (var kihunters = new GlitchPlay(SporeSpawnKihunters, PixelPosition.FromWhole(896, 120), Facing.Right, null,
+                [mod], false))
+            {
+                Expect.Equal(ClosingOf("grey", "down", opened: false, door),
+                    ClosingBehind(kihunters, new ExitRef(SporeSpawnKihunters, "ToSporeSpawn"), "objects/door_cap_grey_down.json",
+                        "", Facing.Right),
+                    $"a grey cap facing down {with} Door Speed");
             }
 
             // The Parlor's door to the Climb is in its floor: she comes in from below, and its cap faces up. Redux
@@ -197,10 +218,10 @@ public sealed class ReduxDoorCapChecks
 
             // The room's own update shows it cleared too, before the first counted.
             Expect.Equal(door
-                    ? "clear_left x9, grey_left_nearly_open x1, grey_left_half_open x1, grey_left_ajar x1, "
-                        + "grey_left_closed x1"
-                    : "clear_left x3, grey_left_nearly_open x2, grey_left_half_open x2, grey_left_ajar x2, "
-                        + "grey_left_closed x4",
+                    ? "clear x9, grey_nearly_open x1, grey_half_open x1, grey_ajar x1, "
+                        + "grey_closed x1"
+                    : "clear x3, grey_nearly_open x2, grey_half_open x2, grey_ajar x2, "
+                        + "grey_closed x4",
                 Runs(shown), $"the grey cap shutting {with} Door Speed");
 
             play.Restart(PixelPosition.FromWhole(640, 155), Facing.Right);
@@ -210,13 +231,14 @@ public sealed class ReduxDoorCapChecks
             for (int update = 0; update < 30 && cap.IsSealed; update++)
                 play.Step();
             Expect.False(cap.IsSealed, "with its enemies killed the grey cap is no longer held shut");
-            Expect.Equal(door ? "grey_left_ajar x1, grey_left_half_open x1, grey_left_nearly_open x1"
-                : "grey_left_ajar x4, grey_left_half_open x4, grey_left_nearly_open x4",
+            Expect.Equal(door ? "grey_ajar x1, grey_half_open x1, grey_nearly_open x1"
+                : "grey_ajar x4, grey_half_open x4, grey_nearly_open x4",
                 ShotOpen(play, cap, () => play.Step(GameAction.Attack), 40), $"the grey cap opening {with} Door Speed");
         }
     }
 
     /// <summary>The grey cap of Brinstar's room before its map, by the door to the Green Brinstar Main Shaft.</summary>
+    /// <param name="play">The play, in that room.</param>
     private static Barrier GreyCap(GlitchPlay play) =>
         play.Room.GetChildren().OfType<Barrier>().Single(each => each.ClosesBehindEntry == "ToGreenBrinstarMainShaft");
 
@@ -224,6 +246,9 @@ public sealed class ReduxDoorCapChecks
     /// How Redux's door instruction lists, or the cartridge's, pace each of a cap's looks: the updates of each of its
     /// steps, by the look's name, as <see cref="PaceOf"/> writes them.
     /// </summary>
+    /// <param name="colour">The kind of cap, one of <see cref="Colours"/>.</param>
+    /// <param name="side">The way it faces, one of <see cref="Sides"/>.</param>
+    /// <param name="door">Whether DOOR SPEED is on, and the paces are Redux's.</param>
     private static string Paces(string colour, string side, bool door)
     {
         var looks = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -270,10 +295,12 @@ public sealed class ReduxDoorCapChecks
     }
 
     /// <summary>The updates of each step of each of a cap's looks, by the look's name in order.</summary>
+    /// <param name="cap">The cap's data file as the mods give it.</param>
     private static string PaceOf(JsonElement cap) =>
         EachLook(cap, step => step.GetProperty("updates").GetRawText());
 
     /// <summary>The pictures and cues of each step of each of a cap's looks, by the look's name in order.</summary>
+    /// <param name="cap">The cap's data file as the mods give it.</param>
     private static string LooksOf(JsonElement cap) => EachLook(cap, step => step.GetProperty("picture").GetString()
         + (step.TryGetProperty("cues", out JsonElement cues)
             ? "[" + string.Join(" ", cues.EnumerateArray().Select(cue => cue.GetString())) + "]"
@@ -282,6 +309,9 @@ public sealed class ReduxDoorCapChecks
     /// <summary>
     /// What <paramref name="told"/> tells of each step of each of a cap's looks, by the look's name in order.
     /// </summary>
+    /// <param name="cap">The cap's data file as the mods give it.</param>
+    /// <param name="told">Writes one step of a look's timeline.</param>
+    /// <returns>Each look's name and its steps, commas between the steps and semicolons between the looks.</returns>
     private static string EachLook(JsonElement cap, Func<JsonElement, string> told) => string.Join("; ",
         cap.GetProperty("timelines").EnumerateObject()
             .OrderBy(look => look.Name, StringComparer.Ordinal)
@@ -289,12 +319,14 @@ public sealed class ReduxDoorCapChecks
                 $"{look.Name} {string.Join(",", look.Value.GetProperty("steps").EnumerateArray().Select(told))}"));
 
     /// <summary>The hits a cap's data says open it.</summary>
+    /// <param name="cap">The cap's data file as the mods give it, whose health is its hits.</param>
     private static int HitsOf(JsonElement cap) => cap.GetProperty("health").GetInt32();
 
     /// <summary>
     /// Every door cap's data file, by its path, as <paramref name="mod"/> laid gives it: one play at a time, as the
     /// mods a play installs are the game's while it lasts. TAS SYNC is off, which would hold play to the game's own.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the options wanted on.</param>
     private static Dictionary<string, JsonElement> CapsWith(ProjectMod mod)
     {
         using var play = new GlitchPlay(LandingSite, PixelPosition.FromWhole(1152, 1160), Facing.Right, null, [mod],
@@ -317,10 +349,13 @@ public sealed class ReduxDoorCapChecks
     /// What <see cref="Opening"/> finds of a cap opened by <paramref name="hits"/>, each picture shown for
     /// <paramref name="each"/> updates.
     /// </summary>
-    private static string OpeningOf(string colour, string side, int hits, int each)
+    /// <param name="colour">The kind of cap, one of <see cref="Colours"/>.</param>
+    /// <param name="hits">How many hits open it.</param>
+    /// <param name="each">How many updates each of its three opening pictures lasts.</param>
+    private static string OpeningOf(string colour, int hits, int each)
     {
-        string own = colour == "blue" ? side : $"{colour}_{side}";
-        return $"{hits} hits: {own}_ajar x{each}, {own}_half_open x{each}, {own}_nearly_open x{each}";
+        string own = colour == "blue" ? "" : $"{colour}_";
+        return $"{hits} hits: {own}ajar x{each}, {own}half_open x{each}, {own}nearly_open x{each}";
     }
 
     /// <summary>
@@ -328,6 +363,10 @@ public sealed class ReduxDoorCapChecks
     /// with <paramref name="mod"/> laid: how many hits it took, and what it showed on each update from the one it
     /// began to open on until it let her through.
     /// </summary>
+    /// <param name="colour">The kind of cap, one of <see cref="Colours"/>.</param>
+    /// <param name="facing">The way she faces, the cap facing back at her.</param>
+    /// <param name="weapon">"missiles" or "super_missiles", which she chooses, "power_bomb", which is laid by the cap, or anything else for the beam.</param>
+    /// <param name="mod">The Redux mod, with the options wanted on.</param>
     private static string Opening(string colour, Facing facing, string weapon, ProjectMod mod)
     {
         bool right = facing == Facing.Right;
@@ -386,6 +425,11 @@ public sealed class ReduxDoorCapChecks
     /// blocking at its end until then and nowhere after; empty if it did not open, which fails where
     /// <paramref name="wholly"/> asks for it to.
     /// </summary>
+    /// <param name="play">The play stepped.</param>
+    /// <param name="cap">The cap shot at, closed.</param>
+    /// <param name="fire">Fires, with or without an update of its own.</param>
+    /// <param name="wait">How many updates it is given to begin opening.</param>
+    /// <param name="wholly">Whether this one shot must open it.</param>
     private static string ShotOpen(GlitchPlay play, Barrier cap, Action fire, int wait, bool wholly = true)
     {
         fire();
@@ -411,10 +455,14 @@ public sealed class ReduxDoorCapChecks
     /// What <see cref="ClosingBehind"/> finds of a <paramref name="colour"/> cap facing <paramref name="side"/>, opened
     /// before or not, with Door Speed or without.
     /// </summary>
+    /// <param name="colour">The kind of cap, one of <see cref="Colours"/>.</param>
+    /// <param name="side">The way it faces, one of <see cref="Sides"/>.</param>
+    /// <param name="opened">Whether she has opened it before, so that it closes as a blue one.</param>
+    /// <param name="door">Whether DOOR SPEED is on.</param>
     private static string ClosingOf(string colour, string side, bool opened, bool door)
     {
-        string own = opened || colour == "blue" ? side : $"{colour}_{side}";
         bool plain = opened || colour == "blue";
+        string own = plain ? "" : $"{colour}_";
         int cleared = (colour, side) switch
         {
             _ when !door || (colour, side) == ("red", "up") => 2,
@@ -422,15 +470,14 @@ public sealed class ReduxDoorCapChecks
             _ => 8,
         };
         int each = door && !plain && colour != "red" ? 1 : 2;
-        string closed = plain ? $"{side}_closed" : $"{own}_closed";
         // The step after cleared shuts it, the next is the whole cap, sounding; then ajar, and closed for good.
         // A yellow cap facing right stands whole as soon as it shuts: its data, the cartridge's, has no cue for its
         // ends. The room's own update shows it cleared too, before the first counted.
         int shut = cleared + 1, whole = (colour, side) == ("yellow", "right") && !plain ? shut : shut + each;
         string sound = !plain && colour == "red" && door && side is "left" or "right"
             ? "room_gunship_pad_closing" : "room_door_closed";
-        string pictures = $"clear_{side} x{cleared + 1}, {own}_nearly_open x{each}, {own}_half_open x{each}, "
-            + $"{own}_ajar x{each}, {closed} x1";
+        string pictures = $"clear x{cleared + 1}, {own}nearly_open x{each}, {own}half_open x{each}, "
+            + $"{own}ajar x{each}, {own}closed x1";
         bool ends = side is "left" or "right";
         // Shut on the update after the room's own, the yellow cap facing right asks for its sound while the room still
         // fades in, when the cartridge turns sounds away: it closes unheard.
@@ -445,6 +492,11 @@ public sealed class ReduxDoorCapChecks
     /// counted by the run; the update it is shut on, and, for one standing as a column, the one its middle blocks
     /// again on; and the door sounds heard in 24 updates, each with the update it was heard on.
     /// </summary>
+    /// <param name="play">The play, in the exit's room.</param>
+    /// <param name="exit">The door she comes in by, whose cap it is.</param>
+    /// <param name="file">The cap's data file.</param>
+    /// <param name="remembered">The name an opened cap is remembered by; empty for one not opened.</param>
+    /// <param name="facing">The way she faces as she comes in, away from the door.</param>
     private static string ClosingBehind(GlitchPlay play, ExitRef exit, string file, string remembered, Facing facing)
     {
         WorldIndex index = play.Session.WorldIndex;
@@ -479,12 +531,13 @@ public sealed class ReduxDoorCapChecks
         if (fact.Length > 0)
             play.Session.Progress.Forget(fact);
         // Shown up to the first update it stands closed: a grey cap then flashes, as the cartridge's does.
-        int closed = shown.FindIndex(picture => picture.EndsWith("_closed", StringComparison.Ordinal));
+        int closed = shown.FindIndex(picture => picture == "closed" || picture.EndsWith("_closed", StringComparison.Ordinal));
         string blocks = column ? $", whole on {whole}" : "";
         return $"{Runs(shown[..(closed + 1)])}; shut on {shut}{blocks}; {string.Join(", ", heard)}";
     }
 
     /// <summary>Whether <paramref name="cap"/> stands as a column, facing left or right, not as a row.</summary>
+    /// <param name="cap">The cap, whose data file's name says the way it faces.</param>
     private static bool IsColumn(Barrier cap) =>
         cap.DataFile.Contains("_left", StringComparison.Ordinal)
         || cap.DataFile.Contains("_right", StringComparison.Ordinal);
@@ -493,24 +546,33 @@ public sealed class ReduxDoorCapChecks
     /// A square in the middle of <paramref name="cap"/>, which its nearly open look lets through and its whole look
     /// blocks.
     /// </summary>
+    /// <param name="cap">The cap, 64 pixels long.</param>
+    /// <returns>Eight pixels each way, in the room's pixels.</returns>
     private static PixelRect Middle(Barrier cap) => IsColumn(cap)
         ? new PixelRect(cap.Position.X.Whole + 4, cap.Position.Y.Whole + 28, 8, 8)
         : new PixelRect(cap.Position.X.Whole + 28, cap.Position.Y.Whole + 4, 8, 8);
 
     /// <summary>A square at the first end of <paramref name="cap"/>, which every look but cleared blocks.</summary>
+    /// <param name="cap">The cap, whose top or left end is taken.</param>
+    /// <returns>Eight pixels each way, in the room's pixels.</returns>
     private static PixelRect End(Barrier cap) => new(cap.Position.X.Whole + 4, cap.Position.Y.Whole + 4, 8, 8);
 
     /// <summary>
     /// Whether <paramref name="cap"/>'s solid part blocks just now and lies over any of <paramref name="area"/>.
     /// </summary>
+    /// <param name="cap">The cap, whose solid collider is asked as it stands.</param>
+    /// <param name="area">The part of the room asked about, in its pixels.</param>
     private static bool Blocks(Barrier cap, PixelRect area) =>
         EntityNode.ColliderOf(cap, ColliderRole.Solid) is { Enabled: true } solid && solid.RoomRect.Overlaps(area);
 
     /// <summary>The name of the picture <paramref name="cap"/> shows.</summary>
+    /// <param name="cap">The cap, whose first visual is asked.</param>
+    /// <returns>The file's name, without its folder or ending.</returns>
     private static string PictureOf(Barrier cap) =>
         System.IO.Path.GetFileNameWithoutExtension(EntityNode.ChildrenOf<ActorVisual>(cap).First().Picture);
 
-    /// <summary>The pictures shown on each update, counted by the run: "clear_left x8, left_ajar x2".</summary>
+    /// <summary>The pictures shown on each update, counted by the run: "clear x8, ajar x2".</summary>
+    /// <param name="shown">The picture shown on each update, in order.</param>
     private static string Runs(IReadOnlyList<string> shown)
     {
         var runs = new List<(string Picture, int Updates)>();

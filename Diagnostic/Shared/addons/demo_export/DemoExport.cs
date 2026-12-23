@@ -12,6 +12,7 @@ namespace Addons.DemoExport;
 [Tool]
 public partial class DemoExport : EditorPlugin
 {
+    /// <summary>What leaves the things out of an export, given to the editor while this is in its tree; null otherwise.</summary>
     private DemoExportPlugin? _export;
 
     /// <inheritdoc/>

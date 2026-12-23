@@ -4,6 +4,10 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class RoomEnemyGraphicsSets
 {
     /// <summary>Returns <paramref name="sets"/> after rejecting missing, duplicate or misordered retail records.</summary>
+    /// <param name="sets">Every retail set's records, in the game's list order.</param>
+    /// <param name="listCount">How many sets there must be.</param>
+    /// <param name="recordCount">How many records they must hold between them.</param>
+    /// <param name="sessionStart">The session start's set, which none of them may be.</param>
     /// <exception cref="InvalidDataException">The counts changed, a set or a name repeats, or a set is the session start's.</exception>
     internal static RoomEnemyGraphicsSetMembers[] Complete(
         RoomEnemyGraphicsSetMembers[] sets, int listCount, int recordCount, RoomEnemyGraphicsSetDefinition sessionStart)

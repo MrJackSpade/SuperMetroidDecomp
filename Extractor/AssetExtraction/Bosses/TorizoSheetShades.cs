@@ -49,6 +49,9 @@ internal static partial class TorizoSheetShades
     /// Every shade of a Torizo's sheet, with Golden Torizo's health colours from <paramref name="auxiliary"/> and the
     /// records of the belly glow <paramref name="glow"/> from <paramref name="paletteFx"/>.
     /// </summary>
+    /// <param name="auxiliary">The enemies' further colours, which hold Golden Torizo's body and belly at each health band.</param>
+    /// <param name="paletteFx">Gives a colour effect's recorded colours.</param>
+    /// <param name="glow">The colour effect his belly glows with.</param>
     /// <exception cref="InvalidDataException">A glow record has no extracted colour, or writes past the body's first row.</exception>
     internal static IReadOnlyList<SheetShade> Of(EnemyAuxiliaryColorCatalog auxiliary, IPaletteFxColorSource paletteFx, ColourEffectId glow)
     {
@@ -79,6 +82,9 @@ internal static partial class TorizoSheetShades
     /// The belly glow's shades: each record its program shows over the glowing colours, and those colours in each
     /// colouring a fade runs toward, which a fade over the glow ends on.
     /// </summary>
+    /// <param name="auxiliary">The enemies' further colours, for the colourings the fades run toward.</param>
+    /// <param name="paletteFx">Gives a colour effect's recorded colours.</param>
+    /// <param name="glow">The colour effect his belly glows with.</param>
     /// <exception cref="InvalidDataException">The glow shows no record, or its records recolour different colours.</exception>
     private static List<SheetShade> BellyGlow(EnemyAuxiliaryColorCatalog auxiliary, IPaletteFxColorSource paletteFx, ColourEffectId glow)
     {
@@ -101,6 +107,9 @@ internal static partial class TorizoSheetShades
     }
 
     /// <summary>The body's and belly's colours of <paramref name="look"/>, body first.</summary>
+    /// <param name="auxiliary">The enemies' further colours, read for a health colouring alone.</param>
+    /// <param name="look">The settled colouring.</param>
+    /// <returns>Two rows of sixteen colours.</returns>
     private static RgbColor[] Colours(EnemyAuxiliaryColorCatalog auxiliary, TorizoLook look) => look.Band is { } band
         // Golden Torizo's health colouring shows its band's body and belly colours; the others are named by their kind.
         ?
@@ -133,6 +142,7 @@ internal static partial class TorizoSheetShades
     };
 
     /// <summary>The row of Golden Torizo's extracted health colours <paramref name="band"/> reads.</summary>
+    /// <param name="band">The band of health Golden Torizo is in; the less he has, the lower the row.</param>
     /// <exception cref="InvalidDataException"><paramref name="band"/> has no extracted colours.</exception>
     private static int HealthRow(GoldenTorizoHealthBand band)
     {

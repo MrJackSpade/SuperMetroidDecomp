@@ -11,6 +11,10 @@ internal sealed partial class EngineLayouts
 {
     /// <summary>What the level of a room's state shows at a block.</summary>
     /// <exception cref="InvalidDataException">The layout has not been built, or the block lies outside its level.</exception>
+    /// <param name="room">The room, whose area is part of the layout's path.</param>
+    /// <param name="state">The state whose level is asked.</param>
+    /// <param name="x">The column, in blocks from the level's left.</param>
+    /// <param name="y">The row, in blocks from its top.</param>
     internal RoomBlockAppearance ShownAt(RoomDefinition room, RoomStateSettings state, int x, int y)
     {
         string path = PathOf(room, state);
@@ -24,6 +28,8 @@ internal sealed partial class EngineLayouts
 
     /// <summary>The graphics a room's state draws its blocks in, as its layout names them.</summary>
     /// <exception cref="InvalidDataException">The layout has not been built.</exception>
+    /// <param name="room">The room, whose area is part of the layout's path.</param>
+    /// <param name="state">The state whose layout is asked.</param>
     internal string TilesetOf(RoomDefinition room, RoomStateSettings state)
     {
         string path = PathOf(room, state);
@@ -32,20 +38,16 @@ internal sealed partial class EngineLayouts
             : throw new InvalidDataException($"The layout {path} has not been built, and is asked what graphics it draws in.");
     }
 
-    /// <summary>The picture the level of a room's state shows at a block, as the layout names it; null for one that shows none.</summary>
-    /// <exception cref="InvalidDataException">The layout has not been built, or the block lies outside its level.</exception>
-    internal string? PictureShownAt(RoomDefinition room, RoomStateSettings state, int x, int y)
-    {
-        RoomBlockAppearance shown = ShownAt(room, state, x, y);
-        return shown.Shows == RoomBlockShown.Block ? Picture(_layouts[PathOf(room, state)].Tileset, shown.Block, shown.Mirroring) : null;
-    }
-
     /// <summary>
     /// The blocks of a patch that gives the blocks of a shape at one place their kinds and leaves each showing what
     /// the level has it show: a wall nobody sees. Each lies from the level's first block, so a patch of several such
     /// shapes has its origin there.
     /// </summary>
     /// <exception cref="InvalidDataException">The layout has not been built, a block lies outside the level, or one shows something a patch cannot.</exception>
+    /// <param name="room">The room, whose area is part of the layout's path.</param>
+    /// <param name="state">The state whose level is asked.</param>
+    /// <param name="at">The column and row the shape's own first block lies at.</param>
+    /// <param name="shape">The blocks changed, each with the kind it becomes.</param>
     internal IReadOnlyList<PatchCell> CellsKeepingPictures(RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> at, RoomBlockShape shape)
     {
         string path = PathOf(room, state);

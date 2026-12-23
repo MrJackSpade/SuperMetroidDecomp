@@ -12,10 +12,12 @@ namespace SuperMetroid.AssetExtraction.World.Artwork;
 internal static partial class EnemyExtendedFrameBounds
 {
     /// <summary>These frames contain BG2 streams only; stock legitimately has no OAM components.</summary>
+    /// <param name="frame">The frame, looked for among Phantoon's and Draygon's body layer frames by its identity.</param>
     internal static bool IsBg2Only(EnemyFrameName frame) =>
         PhantoonBodyLayerFrameDefinitions.Frames.Contains(frame.Frame) || DraygonBodyLayerFrameDefinitions.Frames.Contains(frame.Frame);
 
     /// <summary>Skeleton fragmentation needs thirteen components; all other sprite families retain their existing bound.</summary>
+    /// <param name="frame">The frame, which has the higher bound when it is one of Crocomire's skeleton.</param>
     internal static int MaximumSpriteComponents(EnemyFrameName frame) =>
         CrocomireSkeletonVisualDefinitions.IsFrame(frame.Frame)
             ? CrocomireSkeletonVisualDefinitions.MaximumComponents : EnemyExtendedFrameDefinitions.MaximumComponents;

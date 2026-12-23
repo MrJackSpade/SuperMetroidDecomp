@@ -22,11 +22,14 @@ public partial class GradedView : SubViewportContainer
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName RampUniform = "ramp";
+
+    /// <summary>The uniform that holds how many colours the ramp has, 0 for no grading.</summary>
     private static readonly StringName RampCountUniform = "ramp_count";
 
     /// <summary>The most colours a ramp may have.</summary>
     public const int MostColours = 16;
 
+    /// <summary>The shader the view's picture is shown through.</summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode unshaded;
@@ -66,6 +69,7 @@ public partial class GradedView : SubViewportContainer
         }
         """;
 
+    /// <summary>The way the view's picture is drawn, which holds the ramp.</summary>
     private readonly ShaderMaterial _grading = new() { Shader = KeptShaders.Of(Code) };
 
     /// <summary>A view with nothing on its stage and no grading.</summary>
@@ -92,6 +96,7 @@ public partial class GradedView : SubViewportContainer
         Material = _grading;
     }
 
+    /// <summary>The picture the stage is drawn into.</summary>
     private readonly SubViewport _view;
 
     /// <summary>Where the view's things are put: whatever is under it is what the view shows.</summary>
@@ -123,6 +128,7 @@ public partial class GradedView : SubViewportContainer
     /// Shows the view's picture through <paramref name="ramp"/>: each colour as the ramp's colour nearest it in
     /// brightness. An empty ramp shows the picture as it was drawn.
     /// </summary>
+    /// <param name="ramp">The colours, in any order: of two as near, the first listed is shown.</param>
     /// <exception cref="ArgumentException">The ramp has more colours than a grading can hold.</exception>
     public void Grade(IReadOnlyList<Color> ramp)
     {

@@ -26,39 +26,48 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/tourian/dust_torizo_in_tourian.json"
+   "layout_file": "rooms/tourian/dust_torizo_in_tourian.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBigBoy": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/big_boy.room",
-   "leads_to_exit": "ToDustTorizo",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToBlueHopper"
   },
-  "ToBlueHopper": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/blue_hopper.room",
-   "leads_to_exit": "ToDustTorizo",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToBigBoy"
+  },
+  "CeilingBulb": {
+   "definition": "objects/tourian_bulb.json",
+   "at": [240, 32]
+  },
+  "HangingDomedPost": {
+   "definition": "objects/tourian_post_upside_down.json",
+   "at": [384, 80]
   },
   "CorpseTorizo": {
    "definition": "enemies/dead_torizo.json",
    "at": [288, 148],
    "always_active": true
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "enemies_killed": "0"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToBigBoy",
-   "remembered_as": "dust_torizo_grey_door_facing_right"
+  "DoorToBigBoy": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToBigBoy",
+   "leads_to_room": "rooms/tourian/big_boy.room",
+   "leads_to_exit": "ToDustTorizo",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "0"
+     },
+     "remembered_as": "dust_torizo_grey_door_facing_right"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",
@@ -70,10 +79,18 @@
     "all": []
    }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToBlueHopper"
+  "DoorToBlueHopper": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToBlueHopper",
+   "leads_to_room": "rooms/tourian/blue_hopper.room",
+   "leads_to_exit": "ToDustTorizo",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "TourianGlowingArkanoidBlocksAndRedOrbs": {
    "kind": "colour_effect",

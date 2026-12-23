@@ -36,9 +36,12 @@ internal static partial class BlockAnimationFrames
         });
 
     /// <summary>The animation <paramref name="animation"/> shows.</summary>
+    /// <param name="animation">The animation's identity, whose written name the artwork is keyed by.</param>
     /// <exception cref="ArgumentOutOfRangeException">The animation has no written name.</exception>
     internal static ArtworkAnimation Of(BlockAnimation animation) => new(Keys[animation]);
 
     /// <summary>The frame of <paramref name="animation"/> named <paramref name="name"/>.</summary>
+    /// <param name="animation">The animation the frame belongs to.</param>
+    /// <param name="name">The frame's name within it, such as <c>idle 0</c>; whether it exists is not checked.</param>
     internal static ArtworkFrame Frame(BlockAnimation animation, string name) => new(Of(animation), Ensure.NotNull(name));
 }

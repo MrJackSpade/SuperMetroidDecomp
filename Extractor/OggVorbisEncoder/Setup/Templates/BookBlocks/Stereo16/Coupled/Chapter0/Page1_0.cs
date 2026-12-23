@@ -1,9 +1,15 @@
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo16.Coupled.Chapter0;
 
+/// <summary>
+///     Writes the third stage of class 1 for coupled channels at 15 to 26 kilohertz, at quality -0.1 to 0.05. An entry is
+///     eight values from -1 to 1; 81 of the 6561 have a codeword.
+/// </summary>
 public class Page1_0 : IStaticCodeBook
 {
+    /// <inheritdoc/>
     public int Dimensions { get; } = 8;
 
+    /// <inheritdoc/>
     public byte[] LengthList { get; } = {
          1, 4, 4, 0, 0, 0, 0, 0, 0, 5, 7, 7, 0, 0, 0, 0,
          0, 0, 5, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -418,12 +424,22 @@ public class Page1_0 : IStaticCodeBook
          0,
     };
 
+    /// <summary>An entry is any choice from <see cref="QuantList"/> for each of its values.</summary>
     public CodeBookMapType MapType { get; } = (CodeBookMapType)1;
+
+    /// <summary>The least value, -1, as a packed float.</summary>
     public int QuantMin { get; } = -535822336;
+
+    /// <summary>The step between values, 1, as a packed float.</summary>
     public int QuantDelta { get; } = 1611661312;
+
+    /// <inheritdoc/>
     public int Quant { get; } = 2;
+
+    /// <inheritdoc/>
     public int QuantSequenceP { get; } = 0;
 
+    /// <inheritdoc/>
     public int[] QuantList { get; } = {
         1,
         0,

@@ -22,13 +22,25 @@ public partial class CinematicSprite : Node2D, IRecoloured
     /// <inheritdoc/>
     public bool ShowsPicturesIn(string place) => _visual?.ShowsPicturesIn(place) ?? false;
 
+    /// <summary>The timeline it plays; null for one not made by <see cref="Of"/>.</summary>
     private FrameTimeline? _timeline;
+
+    /// <summary>What shows its picture; null for one not made by <see cref="Of"/>.</summary>
     private ActorVisual? _visual;
+
+    /// <summary>The place in its timeline of the step it is on, the first being 0; -1 before its first.</summary>
     private int _step = -1;
+
+    /// <summary>The updates left of the step it is on, this one among them.</summary>
     private int _left;
+
+    /// <summary>How many more updates it does nothing but drift (<see cref="Delay"/>).</summary>
     private int _wait;
 
     /// <summary>A sprite that will play <paramref name="timeline"/> at <paramref name="at"/>.</summary>
+    /// <param name="content">The library its pictures are read from.</param>
+    /// <param name="timeline">Its pictures, one to a step, and how many updates each step lasts.</param>
+    /// <param name="at">Its place on the screen, in the game's pixels.</param>
     public static CinematicSprite Of(ContentLibrary content, FrameTimeline timeline, PixelPosition at)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -50,6 +62,7 @@ public partial class CinematicSprite : Node2D, IRecoloured
             new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
 
     /// <summary>Has it drawn from now on with <paramref name="material"/>, in place of what it was drawn with.</summary>
+    /// <param name="material">The way it is drawn.</param>
     public void DrawWith(Material material) =>
         (_visual ?? throw new InvalidOperationException("The sprite has no picture to draw.")).Material = material;
 
@@ -83,6 +96,7 @@ public partial class CinematicSprite : Node2D, IRecoloured
     public bool IsOver { get; private set; }
 
     /// <summary>Makes it do nothing for its next <paramref name="updates"/> steps.</summary>
+    /// <param name="updates">How many updates its timeline is held for; it drifts all the same.</param>
     public void Delay(int updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);
@@ -90,6 +104,7 @@ public partial class CinematicSprite : Node2D, IRecoloured
     }
 
     /// <summary>Starts it on another timeline, from that timeline's first step.</summary>
+    /// <param name="timeline">The timeline, whose first step begins on the next step it plays.</param>
     public void Play(FrameTimeline timeline)
     {
         ArgumentNullException.ThrowIfNull(timeline);
@@ -97,6 +112,7 @@ public partial class CinematicSprite : Node2D, IRecoloured
     }
 
     /// <summary>Tints its picture; white leaves it as it is.</summary>
+    /// <param name="colour">How much of each of its picture's colours is drawn, and how much of it over what lies beneath.</param>
     public void Tint(Color colour) => Modulate = colour;
 
     /// <summary>Plays one update and returns the cues of the step it began, if it began one.</summary>

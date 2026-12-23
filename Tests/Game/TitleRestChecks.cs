@@ -6,9 +6,13 @@ namespace Game.Tests;
 /// <summary>The title at rest: a press to begin, MODS, SETTINGS and QUIT in its corner, and QUIT asking first.</summary>
 public sealed class TitleRestChecks
 {
+    /// <summary>The title as it rests at first, with no box open.</summary>
     private static readonly TitleRest Offering = default;
+
+    /// <summary>The title with the box open that asks whether to quit, NO chosen.</summary>
     private static readonly TitleRest Asking = new(Asking: true);
 
+    /// <summary>Start, confirm or the pointer away from the corner goes to the saved games with the sound of a choice; nothing pressed, or left and right, does nothing.</summary>
     [Check]
     public void StartConfirmOrThePointerAnywhereBeginsAndNothingPressedStays()
     {
@@ -18,6 +22,7 @@ public sealed class TitleRestChecks
         Expect.Equal((Offering, TitleTake.None, TitleSound.None), Offering.After(new TitlePress(Across: true), updateOffered: false));
     }
 
+    /// <summary>The settings open by their button or by the pointer on them, and still do where the same key asks to go back in that update.</summary>
     [Check]
     public void TheSettingsButtonOpensTheSettingsAndWinsOverGoingBackOnTheKeyTheyShare()
     {
@@ -26,6 +31,7 @@ public sealed class TitleRestChecks
         Expect.Equal(TitleTake.Settings, Offering.After(new TitlePress(Taken: TitleSpot.Settings), updateOffered: false).Take);
     }
 
+    /// <summary>MODS opens by its button or by the pointer on it, and its button does nothing with the box open.</summary>
     [Check]
     public void ModsIsOpenedByItsButtonOrThePointerButNotWhileTheBoxAsks()
     {
@@ -34,6 +40,7 @@ public sealed class TitleRestChecks
         Expect.Equal((Asking, TitleTake.None, TitleSound.None), Asking.After(new TitlePress(Mods: true), updateOffered: false));
     }
 
+    /// <summary>QUIT's button, asking to go back, and the pointer on QUIT each open the box with NO chosen, and none leaves the game by itself.</summary>
     [Check]
     public void QuitOrGoingBackAsksFirstWithNoChosen()
     {
@@ -41,12 +48,14 @@ public sealed class TitleRestChecks
             Expect.Equal((Asking, TitleTake.None, TitleSound.Select), Offering.After(press, updateOffered: false));
     }
 
+    /// <summary>Confirming in the box as it opens takes NO, and the title rests as before.</summary>
     [Check]
     public void AStrayConfirmInTheBoxClosesItWithoutQuitting()
     {
         Expect.Equal((Offering, TitleTake.None, TitleSound.Select), Asking.After(new TitlePress(Start: true), updateOffered: false));
     }
 
+    /// <summary>Left or right in the box moves to YES with the sound of moving, again moves back to NO, and confirming on YES leaves the game.</summary>
     [Check]
     public void AcrossChoosesYesAndConfirmThenQuits()
     {
@@ -58,6 +67,7 @@ public sealed class TitleRestChecks
         Expect.False(yes.After(new TitlePress(Across: true), updateOffered: false).Next.YesChosen);
     }
 
+    /// <summary>With YES chosen, going back or QUIT's button closes the box and does not leave the game.</summary>
     [Check]
     public void GoingBackOrQuitAgainClosesTheBoxEvenWithYesChosen()
     {
@@ -67,6 +77,7 @@ public sealed class TitleRestChecks
         Expect.Equal(TitleTake.None, yes.After(new TitlePress(Back: true), updateOffered: false).Take);
     }
 
+    /// <summary>In the box the pointer pressed on YES leaves the game and on NO closes the box, moved onto YES chooses it, and pressed anywhere else does nothing.</summary>
     [Check]
     public void ThePointerMarksAndTakesTheBoxsChoicesAndElsewhereDoesNothing()
     {
@@ -77,6 +88,7 @@ public sealed class TitleRestChecks
         Expect.Equal((Asking, TitleTake.None, TitleSound.None), Asking.After(new TitlePress(Taken: TitleSpot.Elsewhere), updateOffered: false));
     }
 
+    /// <summary>UPDATE is taken by its button or the pointer while a newer release is offered, and its button does nothing while none is, or with the box open.</summary>
     [Check]
     public void UpdateIsTakenOnlyWhileANewerReleaseIsOffered()
     {
@@ -86,12 +98,14 @@ public sealed class TitleRestChecks
         Expect.Equal(TitleTake.None, Asking.After(new TitlePress(Update: true), updateOffered: true).Take);
     }
 
+    /// <summary>With the box open the settings' button changes nothing and makes no sound.</summary>
     [Check]
     public void TheSettingsButtonDoesNothingWhileTheBoxAsks()
     {
         Expect.Equal((Asking, TitleTake.None, TitleSound.None), Asking.After(new TitlePress(Settings: true), updateOffered: false));
     }
 
+    /// <summary>The corner's words have their buttons' glyphs beside them with a controller connected or on a computer, and none on a phone with no controller.</summary>
     [Check]
     public void TheCornerIsMarkedByTheGamesOwnGlyphsExceptByTouchAlone()
     {
@@ -101,6 +115,7 @@ public sealed class TitleRestChecks
         Expect.Equal(TitleMark.None, TitleRest.MarkOf(controllerConnected: false, mobile: true));
     }
 
+    /// <summary>PRESS START is unseen for its wait, half seen half way through its fade, whole at the fade's end, and from then on shown and hidden by turns.</summary>
     [Check]
     public void PressStartIsUnseenAtFirstThenFadesInThenBlinks()
     {
@@ -115,6 +130,7 @@ public sealed class TitleRestChecks
         Expect.Equal(1f, TitleRestLook.PromptAlpha(blinking + TitleRestLook.PromptShown + TitleRestLook.PromptHidden));
     }
 
+    /// <summary>The corner is as much seen as PRESS START until both are whole, and is still whole when PRESS START is first hidden.</summary>
     [Check]
     public void TheCornerFadesInWithPressStartAndThenStaysWithoutBlinking()
     {

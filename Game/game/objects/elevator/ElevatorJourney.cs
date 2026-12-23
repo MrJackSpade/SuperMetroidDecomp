@@ -29,7 +29,10 @@ public sealed class ElevatorJourney : ISessionService
         Returning,
     }
 
+    /// <summary>Whether Samus has stood at an elevator's door since an elevator last took its turn.</summary>
     private bool _stood;
+
+    /// <summary>Where the arriving elevator put Samus as its room was set up, until that is taken; null for nowhere.</summary>
     private PixelPosition? _setDownAt;
 
     /// <summary>Where the ride stands.</summary>
@@ -47,9 +50,6 @@ public sealed class ElevatorJourney : ISessionService
     /// <summary>Whether the ride moves Samus by her own step down each update: while it leaves, and all through a ride down.</summary>
     public bool MovesSamus => Status == Stage.Leaving || (Status != Stage.None && GoesDown);
 
-    /// <summary>The session's ride.</summary>
-    public static ElevatorJourney Of(GameSession session) => session.Service<ElevatorJourney>();
-
     /// <summary>Samus stood at an elevator's door as she moved: the elevator hears of it on its next turn.</summary>
     public void NoteStand() => _stood = true;
 
@@ -65,6 +65,7 @@ public sealed class ElevatorJourney : ISessionService
     public void Disarm() => DoorArmed = false;
 
     /// <summary>A ride begins.</summary>
+    /// <param name="goesDown">Whether the elevator that begins it takes Samus down.</param>
     public void Begin(bool goesDown) => (Status, GoesDown) = (Stage.Leaving, goesDown);
 
     /// <summary>
@@ -78,6 +79,7 @@ public sealed class ElevatorJourney : ISessionService
     }
 
     /// <summary>The elevator of the room reached has put Samus at <paramref name="place"/> as its room was set up.</summary>
+    /// <param name="place">Her middle, in that room.</param>
     public void SetDownAt(PixelPosition place) => _setDownAt = place;
 
     /// <summary>Where the arriving elevator put Samus as its room was set up, handed over once; nothing when no ride arrives.</summary>
@@ -96,15 +98,4 @@ public sealed class ElevatorJourney : ISessionService
 
     /// <inheritdoc/>
     public void BeginAgain() => (Status, GoesDown, DoorArmed, _stood, _setDownAt) = (Stage.None, false, false, false, null);
-
-    /// <inheritdoc/>
-    public void Step(GameSession session)
-    {
-    }
-
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
 }

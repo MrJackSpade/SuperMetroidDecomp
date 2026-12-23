@@ -35,5 +35,7 @@ public sealed class RandomizerModChecks
     [Check]
     public void Page() => Run("page.luau");
 
+    /// <summary>Runs every check of one of the mod's files, and fails with all their failures, a line to each.</summary>
+    /// <param name="file">The file's name in the folder of the mod's checks.</param>
     private static void Run(string file) => Expect.Equal("", string.Join("\n", RandomizerMod.RunChecks(file)), $"{file}: its checks");
 }

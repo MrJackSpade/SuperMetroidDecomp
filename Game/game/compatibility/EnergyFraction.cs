@@ -15,17 +15,22 @@ namespace Game.Compatibility;
 /// </remarks>
 public sealed class EnergyFraction
 {
+    /// <summary>How many parts an energy is counted in, and how many of them make the 256th of an energy that a suit's division goes by.</summary>
     private const int PartsPerEnergy = 65536, CoarseParts = 256;
 
     /// <summary>How many hundredths of an energy the parts are given in, and the share of them that is a whole number of parts.</summary>
     private const int Hundredths = 100;
 
+    /// <summary>The part of an energy held, in 65536ths.</summary>
     private int _held;
 
     /// <summary>
     /// Takes one update's ongoing damage, given in hundredths of an energy and divided by <paramref name="suitDivisor"/>,
     /// from <paramref name="energy"/>. Returns how many whole energy it takes.
     /// </summary>
+    /// <param name="hundredths">The update's damage before the suit, in hundredths of an energy.</param>
+    /// <param name="suitDivisor">What the suit divides it by; 1 for none.</param>
+    /// <param name="energy">The whole energy there is to take it from, which is the most it takes.</param>
     /// <exception cref="ArgumentOutOfRangeException">The damage is no whole number of the cartridge's parts, or the divisor is not positive.</exception>
     public int Take(int hundredths, int suitDivisor, int energy)
     {

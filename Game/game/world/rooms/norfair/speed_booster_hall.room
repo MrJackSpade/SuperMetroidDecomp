@@ -20,49 +20,45 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/speed_booster_hall_in_heated_norfair.json"
   },
-  "ToBatCave": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/bat_cave.room",
-   "leads_to_exit": "ToSpeedBoosterHall",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [3040, 352],
+   "doorway_of": "ToSpeedBooster"
   },
-  "ToSpeedBooster": {
-   "kind": "door",
-   "at": [3056, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/speed_booster.room",
-   "leads_to_exit": "ToSpeedBoosterHall",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToBatCave"
   },
   "Geruta": {
    "definition": "enemies/geruta.json",
-   "at": [904, 296]
+   "at": [904, 296],
+   "group": "Geruta"
   },
   "GerutaFlames": {
    "definition": "enemies/geruta_flames.json",
    "at": [904, 296],
-   "leader": "Geruta"
+   "group": "Geruta"
   },
   "Geruta2": {
    "definition": "enemies/geruta.json",
-   "at": [1160, 296]
+   "at": [1160, 296],
+   "group": "Geruta2"
   },
   "GerutaFlames2": {
    "definition": "enemies/geruta_flames.json",
    "at": [1160, 296],
-   "leader": "Geruta2"
+   "group": "Geruta2"
   },
   "Geruta3": {
    "definition": "enemies/geruta.json",
-   "at": [1580, 392]
+   "at": [1580, 392],
+   "group": "Geruta3"
   },
   "GerutaFlames3": {
    "definition": "enemies/geruta_flames.json",
    "at": [1580, 392],
-   "leader": "Geruta3"
+   "group": "Geruta3"
   },
   "Metaree": {
    "definition": "enemies/metaree.json",
@@ -89,20 +85,38 @@
    "at": [3016, 312],
    "remembered_as": "speed_booster_hall_shot_block_missile_tank"
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [3040, 352],
-   "remembered": "plain",
-   "closes_behind_entry": "ToSpeedBooster",
-   "remembered_as": "speed_booster_hall_red_door_facing_left"
+  "DoorToSpeedBooster": {
+   "kind": "standard_door",
+   "at": [3056, 352],
+   "facing": "left",
+   "way_out": "ToSpeedBooster",
+   "leads_to_room": "rooms/norfair/speed_booster.room",
+   "leads_to_exit": "ToSpeedBoosterHall",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "speed_booster_hall_red_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToBatCave"
+  "DoorToBatCave": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToBatCave",
+   "leads_to_room": "rooms/norfair/bat_cave.room",
+   "leads_to_exit": "ToSpeedBoosterHall",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
+   "bubbles": true,
    "type_file": "liquids/lava.json",
    "low_surface": 474,
    "high_surface": 176,
@@ -112,64 +126,17 @@
    },
    "move_delay": 240
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid",
-   "present_when": {
-    "entered_at": "ToSpeedBooster"
-   }
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer",
-   "present_when": {
-    "entered_at": "ToSpeedBooster"
-   }
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true,
-   "present_when": {
-    "entered_at": "ToSpeedBooster"
-   }
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase",
-   "present_when": {
-    "entered_at": "ToSpeedBooster"
-   }
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToSpeedBooster"
-   }
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToSpeedBooster"
-   }
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow",
+  "RoomHeat": {
+   "kind": "room_heat",
    "present_when": {
     "entered_at": "ToSpeedBooster"
    }
   },
   "Liquid2": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
+   "bubbles": true,
    "type_file": "liquids/lava.json",
    "low_surface": 474,
    "high_surface": 474,
@@ -181,120 +148,14 @@
     ]
    }
   },
-  "BoilingLook2": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid2",
+  "RoomHeat2": {
+   "kind": "room_heat",
    "present_when": {
     "none": [
      {
       "entered_at": "ToSpeedBooster"
      }
     ]
-   }
-  },
-  "HeatShimmer2": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToSpeedBooster"
-     }
-    ]
-   }
-  },
-  "Heat2": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true,
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToSpeedBooster"
-     }
-    ]
-   }
-  },
-  "NorfairForegroundAndHeatPhase2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToSpeedBooster"
-     }
-    ]
-   }
-  },
-  "NorfairGreenForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToSpeedBooster"
-     }
-    ]
-   }
-  },
-  "NorfairPurpleForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToSpeedBooster"
-     }
-    ]
-   }
-  },
-  "NorfairDarkForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToSpeedBooster"
-     }
-    ]
-   }
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"],
-   "present_when": {
-    "entered_at": "ToSpeedBooster"
-   }
-  },
-  "HeatGlow2": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase2", "NorfairGreenForegroundHeatGlow2", "NorfairPurpleForegroundHeatGlow2", "NorfairDarkForegroundHeatGlow2"],
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToSpeedBooster"
-     }
-    ]
-   }
-  },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "starts_when": {
-    "all": []
-   }
-  },
-  "LavaBubbling": {
-   "kind": "lava_bubbling",
-   "sounds": ["enemy_lava_bubbling_burst", "enemy_lava_bubbling_falling", "enemy_lava_bubbling_rising"],
-   "starts_when": {
-    "all": []
    }
   },
   "Backdrop": {

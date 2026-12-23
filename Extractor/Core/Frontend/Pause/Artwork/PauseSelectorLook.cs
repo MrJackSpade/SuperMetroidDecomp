@@ -19,6 +19,7 @@ public readonly partial record struct PauseSelectorLook(string Reserve, string B
     });
 
     /// <summary>The frame the selector of <paramref name="category"/>'s column shows.</summary>
+    /// <param name="category">The column of the control the cursor rests on.</param>
     /// <exception cref="InvalidOperationException">The category is undefined.</exception>
     internal string FrameOf(PauseEquipmentCategory category) => Frames[category](this);
 }

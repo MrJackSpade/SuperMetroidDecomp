@@ -109,6 +109,9 @@ internal static partial class RoomLevelStreamDecoder
     /// <summary>
     /// The level's layers: the foreground's byte count, the grid's block count, and where the behaviour bytes start.
     /// </summary>
+    /// <param name="level">The level, for the errors.</param>
+    /// <param name="stream">The decompressed level: the foreground's byte count, its words, then a behaviour byte a block.</param>
+    /// <param name="widthInBlocks">How many blocks make a row; one the block count is no multiple of throws.</param>
     /// <exception cref="InvalidDataException">The size word is missing or the foreground or behaviour layer is malformed.</exception>
     private static LevelLayers Layers(RoomLevelId level, ReadOnlySpan<byte> stream,
         int widthInBlocks)
@@ -139,6 +142,11 @@ internal static partial class RoomLevelStreamDecoder
     /// entry's readings, which give every reacting kind what its own entry gives and differ only as a slope, extension or
     /// door, kinds nothing changes a reacting retail block to without writing its behaviour.
     /// </summary>
+    /// <param name="level">The level, for the errors.</param>
+    /// <param name="index">The block, counted row by row from 0, for the errors.</param>
+    /// <param name="kind">How the block collides.</param>
+    /// <param name="value">The behaviour byte the cartridge gives it.</param>
+    /// <param name="areas">The areas whose rooms use the level; none throws.</param>
     /// <exception cref="InvalidDataException">
     /// The block's kind has no reaction for the byte in an area, a shootable kind reads it past its area's table, the areas
     /// give it different reactions, or the first
@@ -183,6 +191,8 @@ internal static partial class RoomLevelStreamDecoder
     }
 
     /// <summary>Whether two behaviours give every reacting kind the same reaction.</summary>
+    /// <param name="left">One behaviour.</param>
+    /// <param name="right">The behaviour compared with it; which of the two comes first makes no difference.</param>
     private static bool GiveSameReactions(RoomBlockBehavior left, RoomBlockBehavior right) =>
         Enum.GetValues<BlockReactionFamily>().All(family => Equals(left.ReactionIn(family), right.ReactionIn(family)));
 
@@ -190,6 +200,7 @@ internal static partial class RoomLevelStreamDecoder
     /// The level space as level words after the fill and the decompressed level's overwrite: at least the filled words,
     /// and every word the decompressed level reaches.
     /// </summary>
+    /// <param name="payload">The decompressed level, written from the space's start; an odd last byte shares its word with the fill.</param>
     private static ushort[] LevelSpace(ReadOnlySpan<byte> payload)
     {
         int prefilledBytes = RoomLevelSpaceDefinitions.PrefilledWordCount * sizeof(ushort);

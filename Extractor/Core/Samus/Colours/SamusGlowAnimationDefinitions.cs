@@ -81,6 +81,7 @@ internal static partial class SamusGlowAnimationDefinitions
     private static W[] SuitLooping => [W.ChargedBeamPulse, W.PseudoScrewPulse, W.StoredShine, W.ActiveShinespark, W.ScrewAttack];
 
     /// <summary>The sequences of every glow that differs by suit, in <paramref name="suit"/>.</summary>
+    /// <param name="suit">The suit whose colours every sequence returned is built from.</param>
     private static KeyValuePair<G, AnimationBeat<PictureShade, NoAnimationCue>[]>[] InSuit(S suit) =>
     [
         KeyValuePair.Create(G.In(W.ChargedBeamPulse, suit), Each(SamusShades.ChargePulse(SamusChargeKind.ChargedBeam, suit), 1)),
@@ -93,10 +94,14 @@ internal static partial class SamusGlowAnimationDefinitions
     ];
 
     /// <summary>Shows <paramref name="shade"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="shade">The colouring her body is drawn in while the beat plays.</param>
+    /// <param name="updates">The updates before the next beat plays.</param>
     private static AnimationBeat<PictureShade, NoAnimationCue> Show(PictureShade shade, int updates) =>
         new AnimationBeat<PictureShade, NoAnimationCue>.Frame(shade, updates);
 
     /// <summary>Shows each of <paramref name="shades"/> in turn, each for <paramref name="updates"/> updates (#2447).</summary>
+    /// <param name="shades">The colourings, in the order they are shown.</param>
+    /// <param name="updates">The updates each one shows.</param>
     private static AnimationBeat<PictureShade, NoAnimationCue>[] Each(IEnumerable<PictureShade> shades, int updates) =>
         [.. shades.Select(shade => Show(shade, updates))];
 
@@ -104,6 +109,8 @@ internal static partial class SamusGlowAnimationDefinitions
     /// <paramref name="family"/>'s rise through its four shades in <paramref name="suit"/> and its fall back through the
     /// middle two, one update each: the stored shine's and the Screw Attack's six.
     /// </summary>
+    /// <param name="family">The full-body glow whose shades are played.</param>
+    /// <param name="suit">The suit she wears under the glow.</param>
     private static AnimationBeat<PictureShade, NoAnimationCue>[] RiseAndFall(F family, S suit) =>
         Each([.. SamusShades.FullBodyCycleShades(family, suit), .. SamusShades.FullBodyCycleShades(family, suit).Reverse().Skip(1).SkipLast(1)], 1);
 }

@@ -26,12 +26,14 @@ public partial class TimeUpMode : GameMode
     /// </summary>
     private static readonly PlayTerms BeneathTheWhiteOut = new() { PlayerMayDie = false, MayPause = false, ServicesMayTakeOver = false };
 
+    /// <summary>The play it goes on over, which it hands back to if Samus's reserves save her.</summary>
     private readonly PlayingMode _playing;
 
     /// <summary>Whether the white-out is done and the screen is going black, a level an update from however dark it stood.</summary>
     private bool _blackingOut;
 
     /// <summary>Time running out on <paramref name="playing"/>.</summary>
+    /// <param name="playing">The play under way as the countdown ran out, which goes on beneath the white-out.</param>
     public TimeUpMode(PlayingMode playing)
     {
         ArgumentNullException.ThrowIfNull(playing);

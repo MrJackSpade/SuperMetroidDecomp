@@ -89,5 +89,7 @@ internal static partial class ChootFallingPathDefinitions
     });
 
     /// <summary>A sample at <paramref name="offset"/> from the falling origin, held <paramref name="updates"/> updates.</summary>
+    /// <param name="offset">Room pixels, right and down positive.</param>
+    /// <param name="updates">How long it hangs there; the slow paths hang longer on some samples.</param>
     private static ChootFallSample At(Offset16<RoomPixels> offset, int updates = 1) => new(offset, updates);
 }

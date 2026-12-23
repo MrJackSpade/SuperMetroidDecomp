@@ -15,6 +15,7 @@ public static partial class RoomStateSelection
     private static readonly Dictionary<RoomDefinition, RoomStateChoice> Choices = CheckedChoices();
 
     /// <summary>The state choice of <paramref name="room"/>, one of the game's rooms as every room is.</summary>
+    /// <param name="room">The room being loaded, which is looked up as a key and not read.</param>
     internal static RoomStateChoice ChoiceFor(RoomDefinition room) => Choices[room];
 
     /// <summary>The state choices, checked to name every catalog room and no other.</summary>

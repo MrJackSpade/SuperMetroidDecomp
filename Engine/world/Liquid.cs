@@ -12,7 +12,7 @@ namespace Engine.World;
 /// under it, across the view.
 /// </summary>
 [Tool]
-public partial class Liquid : Node2D, IPlaced, ITriggerTarget
+public partial class Liquid : Node2D, IPlaced, ITriggerTarget, Engine.Looks.IDrawnByLook
 {
     /// <summary>The data file of its liquid type.</summary>
     [Export(PropertyHint.File)]
@@ -38,6 +38,7 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
         set => (_moveSpeed, _speedSpent) = (value, false);
     }
 
+    /// <summary>The speed last given, in pixels an update; it keeps its number when it has been spent.</summary>
     private double _moveSpeed = 1;
 
     /// <summary>Whether the speed it has brought the surface where it was heading, and so moves it no more.</summary>
@@ -66,6 +67,7 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     [Export]
     public bool HeldBack { get; set; }
 
+    /// <summary>Whether something of the room has let it in at the player (<see cref="LetIn"/>).</summary>
     private bool _letIn;
 
     /// <summary>Whether the player meets it: it is not held back, or has been let in.</summary>
@@ -106,11 +108,14 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     private LiquidType? _type;
 
     /// <summary>
-    /// Where the surface lies with the tide left out of it. It begins half a pixel down its line, so that a tide or a
-    /// slow rise or fall crosses onto the next line half a pixel sooner one way and later the other; a rise or fall
-    /// that arrives leaves it on its line exactly.
+    /// Where the surface lies with the tide left out of it. It begins on its line, or as far down it as the game says
+    /// (<see cref="Core.PlayRules.LiquidBeginsBelowItsLine"/>); a rise or fall that arrives leaves it on its line
+    /// exactly.
     /// </summary>
     private Pixels _level;
+
+    /// <summary>The game's small rules of play, which say how it waits, where it begins and what sine its tide goes by.</summary>
+    private Core.PlayRules _rules = Core.PlayRules.Plain;
 
     /// <summary>Where a rise or fall has got to.</summary>
     private enum Motion
@@ -125,6 +130,7 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
         Moving,
     }
 
+    /// <summary>Where its rise or fall has got to now.</summary>
     private Motion _motion;
 
     /// <summary>
@@ -141,6 +147,8 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     /// it lies.
     /// </summary>
     private int _tidePhase;
+
+    /// <summary>How far the tide put the surface from where it lies as it last turned: below zero lifts it.</summary>
     private Pixels _tide;
 
     /// <summary>Where the surface is heading.</summary>
@@ -148,9 +156,17 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
 
     /// <summary>What it is drawn from, the pictures it shows now, how far they have moved across, and the view they cover.</summary>
     private ContentLibrary? _content;
+
+    /// <summary>What plays the pictures of the strip along its surface; null before it is set up, and for a type that is not drawn.</summary>
     private TimelinePlayer? _surface;
+
+    /// <summary>What plays the pictures tiled under the strip; null as <see cref="_surface"/> is.</summary>
     private TimelinePlayer? _body;
+
+    /// <summary>How far its pictures have moved across since it was set up; it stays zero where the liquid does not drift.</summary>
     private Pixels _drifted;
+
+    /// <summary>The part of the room it is drawn across, as last told (<see cref="Follow"/>).</summary>
     private PixelRect _view;
 
     /// <summary>The liquid's type.</summary>
@@ -159,14 +175,34 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     /// <summary>The surface's height right now, down from the room's top.</summary>
     public Pixels Surface { get; private set; }
 
+    /// <summary>
+    /// The colours of the first picture of its body, the most used first (<see cref="ContentLibrary.Palette"/>), worked out
+    /// the first time they are asked for; none for a liquid with no body.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It has not been set up.</exception>
+    internal IReadOnlyList<Color> Colours => Type.Body is { } body
+        ? (_content ?? throw new InvalidOperationException($"The liquid \"{Name}\" has not been set up.")).Palette(body.Steps[0].Picture)
+        : [];
+
+    /// <summary>
+    /// The colour the first picture of its body is drawn in on average (<see cref="ContentLibrary.AverageColour"/>), worked out
+    /// the first time it is asked for; none for a liquid with no body, or whose picture has nothing drawn.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It has not been set up.</exception>
+    internal Color? AverageColour => Type.Body is { } body
+        ? (_content ?? throw new InvalidOperationException($"The liquid \"{Name}\" has not been set up.")).AverageColour(body.Steps[0].Picture)
+        : null;
+
     /// <summary>Loads the liquid's type and puts its surface at its starting level.</summary>
-    internal void Setup(ContentLibrary content)
+    internal void Setup(ContentLibrary content, Core.GameDefinition definition)
     {
+        ArgumentNullException.ThrowIfNull(definition);
+        _rules = definition.PlayRules;
         if (TypeFile.Length == 0)
             throw new InvalidOperationException($"The liquid \"{Name}\" names no liquid type.");
         _type = LiquidType.Read(content, TypeFile);
         int begins = StartsRaised ? HighSurface : LowSurface;
-        _level = Pixels.FromParts(begins, Pixels.FractionsPerPixel / 2);
+        _level = Pixels.FromWhole(begins) + _rules.LiquidBeginsBelowItsLine;
         _target = Pixels.FromWhole(SetsOffAtOnce ? (StartsRaised ? LowSurface : HighSurface) : begins);
         (_motion, _speedSpent, _waiting, _tidePhase, _tide) = (Motion.Dormant, false, MoveDelay, 0, Pixels.Zero);
         _begun = false;
@@ -184,6 +220,7 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     /// Puts where the surface lies at a height at once, in pixels down from the room's top, keeping the part of a
     /// pixel it had; it goes on from there to where it was heading.
     /// </summary>
+    /// <param name="height">The new height of its line, in whole pixels; the tide is added to it.</param>
     public void PutAt(int height)
     {
         _level = _level.WithWhole(height);
@@ -196,6 +233,9 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     /// of its own: for something of the room that moves the liquid by its own values, as a boss whose fight raises it
     /// and whose death drains it, each at another speed. The speed is the liquid's from then on.
     /// </summary>
+    /// <param name="height">The height it heads for, above or below where it lies now.</param>
+    /// <param name="speed">How far it moves each update, in pixels; above zero whichever way it goes.</param>
+    /// <param name="delay">How many updates it counts before it moves; zero counts round the end of 65536, the longest wait.</param>
     public void HeadFor(int height, double speed, int delay)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(speed);
@@ -223,12 +263,14 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     public bool IsAstir { get; private set; }
 
     /// <summary>Whether <paramref name="point"/> lies under the surface: the pixel row it is in is below the surface's line, not on it.</summary>
+    /// <param name="point">A place in the room.</param>
     public bool IsSubmerged(PixelPosition point) => !LiesBelowRoom && point.Y > Surface;
 
     /// <summary>
     /// Takes the view it is drawn across. The room tells it each time the room shows itself, so it is drawn across
     /// the view as shown, on an update the liquid itself is not stepped as on any other.
     /// </summary>
+    /// <param name="view">What of the room its pictures are to cover, in the room's pixels.</param>
     internal void Follow(PixelRect view)
     {
         _view = view;
@@ -293,7 +335,11 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
                 break;
 
             case Motion.Waiting:
-                _waiting = (_waiting - 1) & 0xFFFF;
+                // A wait of none is no wait, unless the game counts it down before asking whether it has run out.
+                if (_rules.LiquidWaitOfNoneIsLongest)
+                    _waiting = (_waiting - 1) & 0xFFFF;
+                else if (_waiting > 0)
+                    _waiting--;
                 if (_waiting == 0)
                     _motion = Motion.Moving;
                 break;
@@ -309,10 +355,11 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
 
         if (TideReach > 0)
         {
-            // The tide lifts the surface and lets it fall: the negative cosine of how far it has turned, by the game's
-            // table of sines, taken at the whole 256th of a turn it has reached. It turns more slowly while lifted.
+            // The tide lifts the surface and lets it fall: the negative cosine of how far it has turned, taken at the
+            // whole 256th of a turn it has reached, by the sine the game's rules have. It turns more slowly while lifted.
             const int perStep = 256;
-            _tide = Pixels.FromWhole(TideReach * Turns.CoarseSine((_tidePhase / perStep) - (Turns.PerTurn / 4))).Share(1, perStep);
+            int angle = (_tidePhase / perStep) - (Turns.PerTurn / 4);
+            _tide = Pixels.FromWhole(TideReach * (_rules.LiquidTideByCoarseSine ? Turns.CoarseSine(angle) : Turns.Sine(angle))).Share(1, perStep);
             int turn = (int)Math.Round((_tide.IsNegative ? TideTurnAbove : TideTurnBelow) * perStep);
             _tidePhase = (_tidePhase + turn) % (Turns.PerTurn * perStep);
         }
@@ -333,6 +380,23 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
         bool arrived = _goesDown ? moved.Whole > _target.Whole : moved.Whole <= _target.Whole;
         _level = arrived ? Pixels.FromWhole(_target.Whole) : moved;
         return arrived;
+    }
+
+    /// <summary>A look draws a room's liquid by <c>draw_liquid</c>.</summary>
+    public string LookName => "liquid";
+
+    /// <summary>What a look sees of it, once asked.</summary>
+    private Engine.Looks.SeenLiquid? _seen;
+
+    /// <inheritdoc/>
+    public object Seen => _seen ??= new Engine.Looks.SeenLiquid(this);
+
+    /// <summary>It draws its own picture, or not, as it is shown or not: as the look that draws in its place has it (#5311).</summary>
+    /// <param name="shown">Whether its own picture is drawn; false while a look draws the liquid in its place.</param>
+    public void ShowOwn(bool shown)
+    {
+        if (Visible != shown)
+            Visible = shown;
     }
 
     /// <summary>Draws the strip along the surface and the body under it, across the view.</summary>

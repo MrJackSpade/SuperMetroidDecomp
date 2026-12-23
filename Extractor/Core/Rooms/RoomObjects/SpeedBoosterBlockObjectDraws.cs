@@ -9,6 +9,7 @@ internal static partial class SpeedBoosterBlockObjectDraws
             _ => SpeedBoosterBlockObjectDrawDefinitions.BombRevealShape);
 
     /// <summary>A Speed Booster block showing <paramref name="stage"/> as it crumbles: the shared one-block breakup.</summary>
+    /// <param name="stage">How far the block has broken up, from rock to gone.</param>
     internal static RoomObjectDraw Crumble(BlockBreakupStage stage) =>
         ShotBlockObjectDraws.Breakup(BlockArrangement.Single, stage);
 }

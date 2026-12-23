@@ -21,6 +21,10 @@ public sealed partial class EngineAssetWriter
         RedDoor = new(181, 0, 49), GreenDoor = new(140, 239, 16), YellowDoor = new(255, 181, 0);
 
     /// <summary>One half of a door on a map: on an edge of a cell of an area's map.</summary>
+    /// <param name="Area">The area whose map it is on.</param>
+    /// <param name="Column">The cell's column on that map.</param>
+    /// <param name="Row">The cell's row on that map.</param>
+    /// <param name="Edge">The edge of the cell it lies against.</param>
     private readonly partial record struct DoorHalfPlace(AreaId Area, int Column, int Row, AreaCellEdge Edge);
 
     /// <summary>
@@ -49,7 +53,7 @@ public sealed partial class EngineAssetWriter
         void Grey(RoomDefinition room, Position16<RoomBlocks> block, ColoredDoorOrientation way, string unless)
         {
             DoorHalfPlace half = OwnHalf(room, block, way);
-            string picture = DoorHalfPicture("grey", GreyDoor, half.Edge);
+            string picture = DoorHalfPicture("grey", GreyDoor);
             locks.TryAdd((half, picture, unless), DoorHalfMarker(half, picture, unless));
         }
 
@@ -60,7 +64,7 @@ public sealed partial class EngineAssetWriter
             Blue(room, block, way);
             string unless = EngineSheets.FileName(locked.Door.Name);
             DoorHalfPlace half = OwnHalf(room, block, way);
-            string picture = DoorHalfPicture(colourName, colour, half.Edge);
+            string picture = DoorHalfPicture(colourName, colour);
             locks.TryAdd((half, picture, unless), DoorHalfMarker(half, picture, unless));
         }
 
@@ -125,7 +129,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // No red door of the cartridge lies in a floor; a randomizer's world may have one (#4956).
-        _ = DoorHalfPicture("red", RedDoor, AreaCellEdge.Bottom);
+        _ = DoorHalfPicture("red", RedDoor);
 
         var doors = new Dictionary<AreaId, List<AreaMarkerData>>();
         foreach (AreaId area in AreaIds.All)
@@ -134,7 +138,7 @@ public sealed partial class EngineAssetWriter
             bool Drawn(DoorHalfPlace half) => half.Area == area && shown.ContainsKey(new Position16<MapTiles>(half.Column, half.Row));
             var marked = new List<AreaMarkerData>();
             foreach (DoorHalfPlace half in blue.Where(Drawn).OrderBy(half => half.Row).ThenBy(half => half.Column).ThenBy(half => half.Edge))
-                marked.Add(DoorHalfMarker(half, DoorHalfPicture("blue", BlueDoor, half.Edge), ""));
+                marked.Add(DoorHalfMarker(half, DoorHalfPicture("blue", BlueDoor), ""));
             foreach (AreaMarkerData locked in locks.Where(entry => Drawn(entry.Key.Place))
                          .OrderBy(entry => entry.Key.Place.Row).ThenBy(entry => entry.Key.Place.Column).ThenBy(entry => entry.Key.Place.Edge).ThenBy(entry => entry.Key.Picture, StringComparer.Ordinal)
                          .Select(entry => entry.Value))
@@ -157,6 +161,9 @@ public sealed partial class EngineAssetWriter
     /// <paramref name="way"/>: in the cell of the room the cap stands in. A cap facing left is in its cell's right wall,
     /// one facing up in its cell's floor.
     /// </summary>
+    /// <param name="room">The room, whose place on its area's map the cell is counted from.</param>
+    /// <param name="block">The cap's block, in blocks from the room's top left.</param>
+    /// <param name="way">The way the cap faces, into the room.</param>
     private static DoorHalfPlace OwnHalf(RoomDefinition room, Position16<RoomBlocks> block, ColoredDoorOrientation way)
     {
         int column = room.MapPosition.X + block.X / BlocksPerScreen, row = room.MapPosition.Y + block.Y / BlocksPerScreen;
@@ -172,6 +179,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The half of a door across its wall from <paramref name="half"/>: in the cell beside it, on that cell's facing edge.</summary>
+    /// <param name="half">Either half; the other's other is itself.</param>
     private static DoorHalfPlace OtherHalf(DoorHalfPlace half) => half.Edge switch
     {
         AreaCellEdge.Right => half with { Column = half.Column + 1, Edge = AreaCellEdge.Left },
@@ -181,15 +189,20 @@ public sealed partial class EngineAssetWriter
         _ => throw new ArgumentOutOfRangeException(nameof(half), half.Edge, "Undefined edge of a cell."),
     };
 
-    /// <summary>Writes, once, the picture of a half of a door of a colour, upright in a side wall or lying in a floor or a ceiling.</summary>
-    private string DoorHalfPicture(string colourName, RgbaPixel colour, AreaCellEdge edge)
+    /// <summary>
+    /// Writes, once, the picture of a half of a door of a colour, lying as in a floor or a ceiling: a half upright in a side
+    /// wall is the same picture with its rows made columns, which its marker says (#5557).
+    /// </summary>
+    /// <param name="colourName">What the colour is called, which names the picture's file.</param>
+    /// <param name="colour">The colour the half is drawn in.</param>
+    /// <returns>The picture's path in the tree.</returns>
+    private string DoorHalfPicture(string colourName, RgbaPixel colour)
     {
-        bool side = edge is AreaCellEdge.Left or AreaCellEdge.Right;
-        string path = $"areas/doors/{colourName}_{(side ? "side" : "floor")}.png";
+        string path = $"areas/doors/{colourName}.png";
         if (_doorHalvesWritten.Add(path))
         {
-            _tree.WritePicture(path, side ? VariaMap.DoorHalfDeep : VariaMap.DoorHalfLong, side ? VariaMap.DoorHalfLong : VariaMap.DoorHalfDeep,
-                VariaMap.DoorHalf(colour, side), PictureSource.Made($"half of a door of the map, drawn in {colourName}"));
+            _tree.WritePicture(path, VariaMap.DoorHalfLong, VariaMap.DoorHalfDeep,
+                VariaMap.DoorHalf(colour), PictureSource.Made($"half of a door of the map, drawn in {colourName}"));
         }
 
         return path;
@@ -199,6 +212,9 @@ public sealed partial class EngineAssetWriter
     private readonly HashSet<string> _doorHalvesWritten = new(StringComparer.Ordinal);
 
     /// <summary>The marker of a half of a door: its picture against its edge of its cell, shown once the cell is explored, hidden by <paramref name="unless"/> where it names a fact.</summary>
+    /// <param name="half">Where the half lies.</param>
+    /// <param name="picture">Its picture's path in the tree.</param>
+    /// <param name="unless">The fact that hides it once it holds, such as a door opened; empty for one never hidden.</param>
     private static AreaMarkerData DoorHalfMarker(DoorHalfPlace half, string picture, string unless)
     {
         int x = half.Column * VariaMap.TilePixels, y = half.Row * VariaMap.TilePixels;
@@ -216,6 +232,8 @@ public sealed partial class EngineAssetWriter
         marker.Picture = picture;
         marker.When = AreaMarkerShows.Explored;
         marker.Edge = half.Edge;
+        if (half.Edge is AreaCellEdge.Left or AreaCellEdge.Right)
+            marker.Turn = (int)PictureTurn.SwapAxes;
         if (unless.Length > 0)
             marker.Unless = unless;
         return marker;

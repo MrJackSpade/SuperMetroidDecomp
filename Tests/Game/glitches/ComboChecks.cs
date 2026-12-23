@@ -17,6 +17,7 @@ namespace Game.Tests.Glitches;
 public sealed partial class ComboChecks
 {
     /// <summary>The ability the beam <paramref name="beam"/> grants, by which its special attack is known.</summary>
+    /// <param name="beam">The Wave Beam, the Ice Beam, the Spazer or the Plasma Beam, by its equipment's name; any other fails the check.</param>
     private static string AbilityOf(string beam) => beam switch
     {
         Equipment.WaveBeam => Abilities.WaveShots,
@@ -745,6 +746,9 @@ public sealed partial class ComboChecks
     /// cannot be hit, and their freeze where the capture writes one, and the lights out, their places and reach, are
     /// compared on every update it records.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="expectedCases">How many cases it must hold.</param>
     private static void RunShieldHits(string zip, string entry, int expectedCases)
     {
         string[] lines = Lines(zip, entry);
@@ -929,6 +933,7 @@ public sealed partial class ComboChecks
         });
 
     /// <summary>The way Samus faces in a capture whose first column says she faces left.</summary>
+    /// <param name="left">The column's number, 1 for left; any other is right.</param>
     private static Facing FacingOf(int left) => left == 1 ? Facing.Left : Facing.Right;
 
     /// <summary>
@@ -946,6 +951,12 @@ public sealed partial class ComboChecks
     /// their pass and the shot goes on its next step; for the Plasma Beam, whose light passes through enemies, one that
     /// stops beams (<see cref="StoppingZoomer"/>). A mark on a light already gone lands on nothing.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="beam">The beam she charges, by its equipment's name.</param>
+    /// <param name="sequences">How many sequences the capture must hold.</param>
+    /// <param name="facingAtStart">The way she faces as she lets the attack loose, given the sequence's first column.</param>
+    /// <param name="script">Her place and the way she faces on an update, given the sequence's first column and the update.</param>
     private static void RunComboMotion(string zip, string entry, string beam, int sequences, Func<int, Facing> facingAtStart,
         Func<int, int, (int X, int Y, Facing Facing)> script)
     {
@@ -1279,7 +1290,7 @@ public sealed partial class ComboChecks
                 foreach (string[] fields in frame)
                 {
                     int place = int.Parse(fields[slotColumn]) == 3 ? places - 2 : places - 1;
-                    PixelPosition? at = samus.Weapons.StandsIn(pool, place, flyingOnly: true);
+                    PixelPosition? at = samus.ShotPlaces.StandsIn(pool, place, flyingOnly: true);
                     string actual = at is { } echo ? $"1,{Hex(echo.X.Whole)},{Hex(echo.Y.Whole)}" : "0";
                     string expected = fields[activeColumn] == "1" ? $"1,{fields[xColumn]},{fields[yColumn]}" : "0";
                     if (actual != expected && failures.Count < 12)
@@ -1292,6 +1303,7 @@ public sealed partial class ComboChecks
     }
 
     /// <summary>Plays an update with the view at the room's corner, as the probes' views stood still there.</summary>
+    /// <param name="play">The play stepped, with nothing held.</param>
     private static void StepWithTheViewStill(GlitchPlay play)
     {
         play.Session.Camera.Place(0, 0);
@@ -1374,6 +1386,8 @@ public sealed partial class ComboChecks
         });
 
     /// <summary>Plays a horizontal spark at (128, 128) out of energy at 29 to the end of its crash, the view at the room's corner.</summary>
+    /// <param name="play">The play stepped until the crash is over, which it must be within 200 updates.</param>
+    /// <param name="samus">She who sparks the way she faces, and is put back at (128, 128) after it.</param>
     private static void FinishACrash(GlitchPlay play, Samus samus)
     {
         samus.Position = PixelPosition.FromWhole(128, 128);
@@ -1395,6 +1409,13 @@ public sealed partial class ComboChecks
     /// beam and <paramref name="keyColumn"/> (the order, or the facing), as <paramref name="play"/> plays it, comparing
     /// her count of shots and what holds each of the last two places with the capture's records in turn.
     /// </summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="keyColumn">The column beside the beam that tells the cases apart; "left" makes her face left where it is 1.</param>
+    /// <param name="expectedCases">How many cases it must hold.</param>
+    /// <param name="play">
+    /// Plays a case, given the play, her, the beam, whether the key column is 1, and what it calls wherever the capture has
+    /// a record, which notes her count of shots and the last two places as they are then.
+    /// </param>
     private static void RunSharedPlaces(string entry, string keyColumn, int expectedCases, Action<GlitchPlay, Samus, string, bool, Action> play)
     {
         string[] lines = Lines("spark-sequence-466.zip", entry);
@@ -1426,7 +1447,7 @@ public sealed partial class ComboChecks
             string Holder(int place)
             {
                 Projectile? shot = glitch.Room.Projectiles.FirstOrDefault(projectile => projectile.Launcher == samus && !projectile.HasEnded
-                    && !glitch.Room.IsLeaving(projectile) && samus.Weapons.PlaceOf(projectile) == place);
+                    && !glitch.Room.IsLeaving(projectile) && samus.ShotPlaces.PlaceOf(projectile) == place);
                 return shot switch { null => "none", ShinesparkEcho => "echo", SpecialAttack => "light", _ => "shot" };
             }
 

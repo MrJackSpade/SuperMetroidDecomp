@@ -15,6 +15,7 @@ public readonly partial record struct RotationAngle : IComparable<RotationAngle>
     internal const int FractionsPerStep = 256;
 
     /// <summary>Holds the angle in 256ths of a step, 0 through 65535: whole steps and their fraction.</summary>
+    /// <param name="rawValue">The whole steps in the high byte and the fraction of a step in the low byte.</param>
     internal RotationAngle(ushort rawValue) => RawValue = rawValue;
 
     /// <summary>The angle in 256ths of a step, 0 through 65535; a full turn wraps to zero.</summary>
@@ -42,9 +43,12 @@ public readonly partial record struct RotationAngle : IComparable<RotationAngle>
     public static RotationAngle ThreeQuarterTurn { get; } = FromSteps(3 * StepsPerTurn / 4);
 
     /// <summary>The angle of <paramref name="steps"/> whole steps, 0 through 255, with no fraction.</summary>
+    /// <param name="steps">The steps round from zero, 64 of them a quarter turn; a full turn throws.</param>
     public static RotationAngle FromSteps(int steps) => FromSteps(steps, 0);
 
     /// <summary>The angle of <paramref name="steps"/> whole steps and <paramref name="fraction"/> 256ths of a step, each 0 through 255.</summary>
+    /// <param name="steps">The whole steps round from zero.</param>
+    /// <param name="fraction">What lies past them, in 256ths of a step.</param>
     internal static RotationAngle FromSteps(int steps, int fraction) =>
         new(checked((ushort)(Ensure.BetweenInclusive(0, StepsPerTurn - 1, steps) * FractionsPerStep +
             Ensure.BetweenInclusive(0, FractionsPerStep - 1, fraction))));
@@ -53,6 +57,8 @@ public readonly partial record struct RotationAngle : IComparable<RotationAngle>
     /// The angle <paramref name="numerator"/> <paramref name="denominator"/>ths of a step round from zero (#2555), the
     /// denominator a power of two from 1 through 256 so the fraction is kept exactly: an eighth of a step, a step and a half.
     /// </summary>
+    /// <param name="numerator">How many of the step's parts, zero or more.</param>
+    /// <param name="denominator">How many equal parts the step is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The denominator is no power of two from 1 through 256, or the angle lies outside one turn.
     /// </exception>
@@ -61,18 +67,22 @@ public readonly partial record struct RotationAngle : IComparable<RotationAngle>
             PowerOfTwoFraction.InFinestUnits(numerator, denominator, FractionsPerStep))));
 
     /// <summary>The angle a computation in 256ths of a step lands on: past a full turn, or below zero, it continues around the circle.</summary>
+    /// <param name="rawValue">The computed angle, of any size or sign; its low sixteen bits are kept.</param>
     public static RotationAngle NormalizeRaw(int rawValue) => new(unchecked((ushort)rawValue));
 
     /// <summary>Turns the angle by <paramref name="delta"/> 256ths of a step, continuing around the circle.</summary>
+    /// <param name="delta">How far to turn; negative turns back.</param>
     internal RotationAngle AddRaw(int delta) => NormalizeRaw(RawValue + delta);
 
     /// <summary>Turns the angle by <paramref name="steps"/> whole steps, keeping its fraction, continuing around the circle.</summary>
+    /// <param name="steps">How far to turn, 256 for the whole way round; negative turns back.</param>
     public RotationAngle TurnedBySteps(int steps) => AddRaw(steps * FractionsPerStep);
 
     /// <summary>
     /// The turn from <paramref name="origin"/> to this angle the shorter way round, in 256ths of a step, -32768 through
     /// 32767: negative when this angle lies behind the origin, as a heading compares itself with its target.
     /// </summary>
+    /// <param name="origin">The angle the turn is measured from; one exactly opposite gives -32768.</param>
     public int TurnFrom(RotationAngle origin) => CoordinateAxis.Difference(RawValue, origin.RawValue);
 
     /// <summary>
@@ -84,21 +94,32 @@ public readonly partial record struct RotationAngle : IComparable<RotationAngle>
         Steps * Ensure.BetweenInclusive(1, StepsPerTurn, sectors) / StepsPerTurn;
 
     /// <summary>The angle turned back by <paramref name="turn"/>, continuing around the circle below zero.</summary>
+    /// <param name="angle">The angle turned.</param>
+    /// <param name="turn">How far it is turned back, as an angle from zero.</param>
     public static RotationAngle operator -(RotationAngle angle, RotationAngle turn) => angle.AddRaw(-turn.RawValue);
 
     /// <summary>The turn <paramref name="turn"/> taken the other way round the circle (#2563).</summary>
+    /// <param name="turn">The turn reversed; none and half a turn are their own reverse.</param>
     public static RotationAngle operator -(RotationAngle turn) => Zero - turn;
 
     /// <summary>Whether <paramref name="left"/> lies earlier in the turn from <see cref="Zero"/> than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers false.</param>
     public static bool operator <(RotationAngle left, RotationAngle right) => left.CompareTo(right) < 0;
 
     /// <summary>Whether <paramref name="left"/> lies later in the turn from <see cref="Zero"/> than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers false.</param>
     public static bool operator >(RotationAngle left, RotationAngle right) => left.CompareTo(right) > 0;
 
     /// <summary>Whether <paramref name="left"/> lies no later in the turn from <see cref="Zero"/> than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers true.</param>
     public static bool operator <=(RotationAngle left, RotationAngle right) => left.CompareTo(right) <= 0;
 
     /// <summary>Whether <paramref name="left"/> lies no earlier in the turn from <see cref="Zero"/> than <paramref name="right"/>.</summary>
+    /// <param name="left">The angle asked about.</param>
+    /// <param name="right">The angle it is compared with; an equal one answers true.</param>
     public static bool operator >=(RotationAngle left, RotationAngle right) => left.CompareTo(right) >= 0;
 
     /// <inheritdoc />

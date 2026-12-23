@@ -1,6 +1,8 @@
 using SuperMetroid.AssetExtraction.Cartridge;
 using SuperMetroid.AssetExtraction.SheetFamilies;
+using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Enemies;
+using SuperMetroid.Core.Frontend.Menus;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
@@ -11,7 +13,9 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>The tree of files everything is written into.</summary>
     private readonly EngineAssetTree _tree;
+    /// <summary>The composed sheets, which the pictures are cut from.</summary>
     private readonly EngineSheets _sheets;
 
     /// <summary>The cartridge's decoded parts, which every data file and picture not cut from a sheet is written from.</summary>
@@ -19,6 +23,7 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>Every family of sheets, composed from <see cref="_cartridge"/> before anything is written.</summary>
     private readonly ComposedSheetFamilies _families;
+    /// <summary>What <see cref="RoomObjects"/> gives; null until <see cref="BuildLayouts"/> makes it.</summary>
     private EngineRoomObjects? _roomObjects;
 
     /// <summary>
@@ -43,22 +48,30 @@ public sealed partial class EngineAssetWriter
         // The emission maps of the glowing enemies that glow by their maps of regions, given after their pictures.
         IsPictureGlowingInRegions,
         // The gates' lamps.
-        IsGateColumnPicture,
-        // The shutters' and the elevator platforms' lamps and the glass of Mother Brain's tank, from the rooms' blocks.
+        IsLitGateHousingPicture,
+        // The housings of the growing shutters, for their lamps.
+        IsShutterHousingPicture,
+        // Lamps that are in the rooms' blocks.
         IsRoomBlockPicture,
         // The pause screen's options field and page.
         IsPausePicture,
-        // Samus waiting in her suit in the ending, whom the pause screen draws in colour.
-        IsSuitedSamusAtRestPicture,
+        // Samus at rest in all her armour in the ending, whom the pause screen draws in colour.
+        IsArmouredSamusAtRest,
         // The guardians' eyes in the statue hall.
         IsStatueHallPicture,
-        // The stars beside a planet in the menus' and Ceres's space.
-        IsSpaceBesidePlanet,
+        // The stars beside the planet behind the menus, and those about Zebes as it is seen from Ceres.
+        IsPictureOfSpace,
     ];
 
     /// <summary>Whether <paramref name="path"/> is a picture of one of the rooms' blocks.</summary>
+    /// <param name="path">A picture's path in the asset tree.</param>
     private static bool IsRoomBlockPicture(string path) => path.StartsWith("tiles/", StringComparison.Ordinal);
 
+    /// <summary>A writer of one set of assets, which tells the tree which pictures its parts will read back before any is written.</summary>
+    /// <param name="cartridge">The cartridge's decoded parts.</param>
+    /// <param name="families">Every family of sheets, composed already.</param>
+    /// <param name="tree">The tree the assets are written into.</param>
+    /// <param name="audio">The writing of the sounds and the music, begun already, which the last parts wait for.</param>
     private EngineAssetWriter(DecodedCartridge cartridge, ComposedSheetFamilies families, EngineAssetTree tree, Task audio)
     {
         _tree = tree;
@@ -70,6 +83,8 @@ public sealed partial class EngineAssetWriter
         _cartridge = cartridge;
         _families = families;
         _audio = audio;
+        _menuCursor = new Lazy<EngineSheetPictures>(() => _sheets.CutSprites(_tree, SpriteSheetId.FileSelect, "menus/file_select/cursor", MenuMissileFrames.Names));
+        _pauseMapSheets = new Lazy<AreaMapSheets>(WritePauseMapSheets);
     }
 
     /// <summary>
@@ -79,7 +94,11 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static readonly (string Name, string Writing, Action<EngineAssetWriter> Write)[] RoomParts =
     [
-        ("assets_part_rooms_tiles", "the rooms' tiles", writer => writer.BuildLayouts()),
+        ("assets_part_rooms_tiles", "the rooms' tiles", writer =>
+        {
+            writer.BuildLayouts();
+            writer.WriteFixtures();
+        }),
         ("assets_part_rooms_filled_spaces", "the rooms' filled spaces", writer => writer.WriteFills()),
         ("assets_part_doors_caps", "the doors' caps", writer => writer.WriteDoorCaps()),
         ("assets_part_gates", "the gates", writer => writer.WriteGates()),
@@ -160,28 +179,33 @@ public sealed partial class EngineAssetWriter
         ("assets_part_words", "the words", writer => writer.WriteWords()),
         // The letterings cut from pictures of words once every word has been cut (#4829).
         ("assets_part_cut_letterings", "the cut letterings", writer => writer.WriteCutLetterings()),
-        // The glass of Mother Brain's tank marks its tiles as lighting once its patches are given, before the layouts are written.
-        ("assets_part_glass_of_mother_brain_tank", "the glass of Mother Brain's tank", writer => writer.WriteMotherBrainGlassGlows()),
         // The layouts after everything that gives them their patches.
         ("assets_part_rooms", "the rooms", writer => writer.Layouts.WriteAll()),
         // The rooms' colour effects read the rooms' pictures as they were cut, and give nothing to anything else.
         ("assets_part_rooms_colour_effects", "the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
         // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
         ("assets_part_hot_rooms_glow", "the hot rooms' glow", writer => writer.WriteHeatGlows()),
-        // The lamps over the growing shutters read the rooms' blocks as they were cut.
+        // The lamps over the growing shutters read the pictures of their housings.
         ("assets_part_shutters_lamps", "the shutters' lamps", writer => writer.WriteShutterLampGlows()),
-        // The elevator platforms' zaps and lamps read the rooms' blocks as they were cut.
-        ("assets_part_elevator_platforms_lamps", "the elevator platforms' lamps", writer => writer.WriteElevatorPlatformGlows()),
         // The glowing enemies' emission maps read their pictures once every enemy has written them.
         ("assets_part_glowing_enemies", "the glowing enemies", writer => writer.WriteEnemyGlows()),
-        // The pictures' names once every picture and map has been given, with the ids of what each shows.
-        ("assets_part_pictures_names", "the pictures' names", writer => writer._tree.WritePictureNames()),
+        // The fonts, and the pictures' names with the ids of what each shows, once every lettering, picture and map has been given.
+        ("assets_part_pictures_names", "the pictures' names", writer =>
+        {
+            // The sets' colourings, by which pictures are named, once every writer has said its own.
+            writer.WriteColourings();
+            writer._tree.WriteFonts();
+            writer._tree.WritePictureNames();
+        }),
     ];
 
     /// <summary>
     /// Writes <paramref name="parts"/> in order, telling <paramref name="progress"/> of each as it begins by the name of
-    /// the words that say it (<see cref="SetupWords"/>).
+    /// the words that say it (<see cref="RebirthAssets.SetupWords"/>).
     /// </summary>
+    /// <param name="writer">The writer whose assets they are.</param>
+    /// <param name="parts">The parts: the name of the words that say each, those words in English, and what writes it.</param>
+    /// <param name="progress">Told each part's name; null for a writing nobody watches.</param>
     private static void WriteParts(EngineAssetWriter writer, (string Name, string Writing, Action<EngineAssetWriter> Write)[] parts, IProgress<string>? progress)
     {
         foreach ((string name, _, Action<EngineAssetWriter> write) in parts)
@@ -192,6 +216,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes <see cref="AlongsideParts"/>, as parts that never read the rooms.</summary>
+    /// <param name="progress">Told each part's name as it begins; null for a writing nobody watches.</param>
     private void WriteAlongsideTheRooms(IProgress<string>? progress)
     {
         _alongsideTheRooms.Value = true;
@@ -200,7 +225,7 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// The name of the words a watcher is told by while every family of sheets is composed, before the first part is
-    /// written (<see cref="SetupWords"/>).
+    /// written (<see cref="RebirthAssets.SetupWords"/>).
     /// </summary>
     private const string ComposingTheSheets = "assets_part_sheets";
 
@@ -315,7 +340,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>Reads the rooms' layouts, which say which sets of graphics there are, and readies the pictures of what is drawn with them.</summary>
     private void BuildLayouts()
     {
-        var layouts = new EngineLayouts(_tree, _sheets, _cartridge.RoomTerrain, _cartridge.RoomObjectFrames, _cartridge.XrayReveals);
+        var layouts = new EngineLayouts(_tree, _sheets, _cartridge.RoomTerrain, _cartridge.RoomObjectFrames, _cartridge.XrayReveals, SayColouring);
         layouts.BuildAll();
         _layouts = layouts;
         _roomObjects = new EngineRoomObjects(_tree, _sheets, _cartridge.RoomObjectFrames, layouts.GraphicsSets);
@@ -348,19 +373,19 @@ public sealed partial class EngineAssetWriter
             var named = new List<string>();
             foreach (string sheet in sheets)
                 named.Add(_sheets.EnemySheet(sheet));
-            return Enemy<TValues>(file, id, named, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = named }, cutsPictures: true);
+            return Enemy<TValues>(file, folder, id, named, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = named }, cutsPictures: true);
         }
 
         string enemy = EnemyDefinitionIdKeys.Written.Of(id);
         IReadOnlyList<EngineEnemyLook> looks = _sheets.EnemyLooks(enemy);
         if (looks.Count == 1)
-            return Enemy<TValues>(file, id, [looks[0].Sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = [looks[0].Sheet] }, cutsPictures: true);
+            return Enemy<TValues>(file, folder, id, [looks[0].Sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = [looks[0].Sheet] }, cutsPictures: true);
 
         // Its pictures are shown only from its looks' folders, so they are laid out under its own name and not cut there.
         var places = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (EngineEnemyLook look in looks)
             places[$"{folder}_{look.Word}"] = [look.Sheet];
-        EngineEnemy<TValues> drawn = Enemy<TValues>(file, id, [looks[0].Sheet], places, cutsPictures: false);
+        EngineEnemy<TValues> drawn = Enemy<TValues>(file, folder, id, [looks[0].Sheet], places, cutsPictures: false);
         CutLooks(folder, enemy, looks, drawn.Pictures);
         return drawn.PictureSets(LookPlaceholder);
     }
@@ -388,29 +413,56 @@ public sealed partial class EngineAssetWriter
     /// Starts the data file of an enemy that only the rooms whose enemy populations are <paramref name="populations"/>
     /// place: its pictures are cut from the sheet those rooms draw it from, whatever other rooms draw it in.
     /// </summary>
+    /// <typeparam name="TValues">The class the Godot type that reads the file reads it as.</typeparam>
+    /// <param name="file">The data file, as the Godot project names it.</param>
+    /// <param name="id">The old game's enemy.</param>
+    /// <param name="populations">The names of the enemy populations, every one of which must place it.</param>
     /// <exception cref="InvalidDataException">The rooms do not all draw it, or draw it in more than one look.</exception>
     internal EngineEnemy<TValues> EnemyPlacedIn<TValues>(string file, EnemyDefinitionId id, IEnumerable<string> populations)
         where TValues : EnemyValues, new()
     {
         string sheet = _sheets.EnemySheetIn(EnemyDefinitionIdKeys.Written.Of(id), populations);
-        return Enemy<TValues>(file, id, [sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [file[..file.LastIndexOf('.')]] = [sheet] }, cutsPictures: true);
+        string folder = file[..file.LastIndexOf('.')];
+        return Enemy<TValues>(file, folder, id, [sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = [sheet] }, cutsPictures: true);
+    }
+
+    /// <summary>
+    /// Starts the data file of an enemy that looks as others do and shares their pictures: those of the sheet of
+    /// <paramref name="drawnAs"/>, cut once into <paramref name="folder"/> for every enemy shown by them.
+    /// </summary>
+    /// <typeparam name="TValues">The class the Godot type that reads the file reads it as.</typeparam>
+    /// <param name="file">The data file, as the Godot project names it.</param>
+    /// <param name="id">The old game's enemy.</param>
+    /// <param name="folder">The folder the shared pictures are in.</param>
+    /// <param name="drawnAs">The old game's enemy whose sheet holds them.</param>
+    private EngineEnemy<TValues> EnemySharingPictures<TValues>(string file, EnemyDefinitionId id, string folder, EnemyDefinitionId drawnAs)
+        where TValues : EnemyValues, new()
+    {
+        string sheet = _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(drawnAs));
+        return Enemy<TValues>(file, folder, id, [sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = [sheet] }, cutsPictures: true);
     }
 
     /// <summary>What a picture's name holds where the word of the look it is shown in goes, after the enemy's folder and an underscore.</summary>
     private const string LookPlaceholder = "_{look}";
 
     /// <summary>
-    /// Starts an enemy's data file whose pictures are cut from the sheets <paramref name="named"/> into a folder beside
-    /// the file named as the file is, with the colours of its hurt flash and of its being frozen for the places
+    /// Starts an enemy's data file whose pictures are cut from the sheets <paramref name="named"/> into
+    /// <paramref name="folder"/>, with the colours of its hurt flash and of its being frozen for the places
     /// <paramref name="places"/> its pictures are shown from. Where <paramref name="cutsPictures"/> is not asked, they
     /// are only laid out there, for one shown from other folders alike.
     /// </summary>
+    /// <typeparam name="TValues">The class the Godot type that reads the file reads it as.</typeparam>
+    /// <param name="file">The data file, as the Godot project names it.</param>
+    /// <param name="folder">The folder its pictures are named under: beside the file and named as the file is, or one it shares.</param>
+    /// <param name="id">The old game's enemy.</param>
+    /// <param name="named">The names of the sheets its pictures are cut from.</param>
+    /// <param name="places">Each folder its pictures are shown from, with the sheets those there were cut from.</param>
+    /// <param name="cutsPictures">Whether its pictures are cut and written, rather than only measured.</param>
     private EngineEnemy<TValues> Enemy<TValues>(
-        string file, EnemyDefinitionId id, IReadOnlyList<string> named, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool cutsPictures)
+        string file, string folder, EnemyDefinitionId id, IReadOnlyList<string> named, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool cutsPictures)
         where TValues : EnemyValues, new()
     {
         const string family = AssetFamilyNames.EnemySheetDirectoryName;
-        string folder = file[..file.LastIndexOf('.')];
         EngineSheetPictures pictures = cutsPictures ? _sheets.Cut(_tree, family, folder, [.. named]) : _sheets.LayOut(family, folder, [.. named]);
         var enemy = new EngineEnemy<TValues>(_tree, _sheets, file, id, pictures, places);
 

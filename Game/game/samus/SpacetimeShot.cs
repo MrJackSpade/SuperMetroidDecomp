@@ -15,6 +15,6 @@ public partial class SpacetimeShot : Projectile
     {
         ArgumentNullException.ThrowIfNull(room);
         base.OnLaunched(room);
-        SpacetimeTravel.Of(room.Session).Ask();
+        room.Session.Service<SpacetimeTravel>().Ask();
     }
 }

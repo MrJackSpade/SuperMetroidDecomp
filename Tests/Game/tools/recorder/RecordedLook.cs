@@ -8,9 +8,13 @@ namespace Game.Tools;
 /// without them (3D EFFECTS), and at a darkness (DARKNESS), so that the same play can be shown in each look the player
 /// can choose.
 /// </summary>
+/// <param name="Lights">Whether ENABLE LIGHTS is on.</param>
+/// <param name="Effects3D">Whether 3D EFFECTS is on.</param>
+/// <param name="Darkness">The level of DARKNESS, from nought to <see cref="DisplaySettings.FullLevel"/>; the game's own unless told.</param>
 public sealed record RecordedLook(bool Lights, bool Effects3D, int Darkness = DisplaySettings.DefaultDarkness)
 {
     /// <summary>Sets this look in a game's <paramref name="configuration"/>, as the player's choices would.</summary>
+    /// <param name="configuration">The game's settings, of which the other ones of the display are left as they are.</param>
     public void Apply(Engine.Configuration.IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);

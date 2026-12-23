@@ -11,5 +11,6 @@ internal static partial class SamusPoseMirror
         .ToFrozenDictionary();
 
     /// <summary>The same pose facing the other way; a pose without a facing is its own mirror.</summary>
+    /// <param name="pose">The pose reflected.</param>
     internal static SamusPoseId Of(SamusPoseId pose) => Opposites.TryGetValue(pose, out SamusPoseId opposite) ? opposite : pose;
 }

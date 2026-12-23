@@ -22,8 +22,8 @@ public sealed class HalfwayReactionChecks
         {
             (int column, int row) = (64, 1);
             string own = terrain.PictureShownAt(row, column);
-            terrain.TakeHitHalfway(new Hit(1, HitSide.Player, new HitKind(Data.HitKinds.Beam)), column, row);
-            Expect.True(terrain.PictureShownAt(row, column).EndsWith("/83.png", StringComparison.Ordinal), $"the first of the breaking, not {terrain.PictureShownAt(row, column)}");
+            terrain.TakeHitOnSecondBlock(new Hit(1, HitSide.Player, new HitKind(Data.HitKinds.Beam)), column, row);
+            Expect.True(terrain.PictureShownAt(row, column).EndsWith("/breaking_block_1.png", StringComparison.Ordinal), $"the first of the breaking, not {terrain.PictureShownAt(row, column)}");
 
             var shown = new List<string>();
             for (int update = 0; update < 500; update++)
@@ -34,7 +34,7 @@ public sealed class HalfwayReactionChecks
                     shown.Add(now);
             }
 
-            Expect.True(shown.Any(picture => picture.EndsWith("/85.png", StringComparison.Ordinal)), "the breaking's last picture is shown");
+            Expect.True(shown.Any(picture => picture.EndsWith("/breaking_block_3.png", StringComparison.Ordinal)), "the breaking's last picture is shown");
             Expect.True(shown.Contains(""), "nothing is shown while it is broken");
             Expect.Equal(own, shown[^1]);
             Expect.Equal(own, terrain.PictureShownAt(row, column));
@@ -59,7 +59,7 @@ public sealed class HalfwayReactionChecks
         try
         {
             (int column, int row) = (64, 1);
-            terrain.TakeHitHalfway(new Hit(1, HitSide.Player, new HitKind(Data.HitKinds.Beam)), column, row);
+            terrain.TakeHitOnSecondBlock(new Hit(1, HitSide.Player, new HitKind(Data.HitKinds.Beam)), column, row);
             var shown = new HashSet<string>();
             for (int update = 0; update < 500; update++)
             {
@@ -68,7 +68,7 @@ public sealed class HalfwayReactionChecks
                 terrain.StepChanges();
             }
 
-            Expect.True(shown.Any(picture => picture.EndsWith("/83.png", StringComparison.Ordinal)), "the reaction's breaking is shown");
+            Expect.True(shown.Any(picture => picture.EndsWith("/breaking_block_1.png", StringComparison.Ordinal)), "the reaction's breaking is shown");
             foreach (string picture in shown)
                 Expect.True(content.DrawnWith(terrain.Graphics).Has(picture), $"Crocomire's graphics have {picture}");
         }

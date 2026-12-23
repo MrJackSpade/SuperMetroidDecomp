@@ -45,11 +45,23 @@ public partial class FileSelectMode : GameMode
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "menus/file_select.json";
 
-    /// <summary>How many saved games its pages are drawn for.</summary>
-    private const int SavedGames = 3;
+    /// <summary>How many saved games its pages show: as many as the game keeps (<see cref="GameDefinition.SaveSlots"/>), which its file must lay.</summary>
+    private int SavedGames => Session.Saves.Slots;
 
-    /// <summary>The rows of the main page under the saved games, and the row under the saved games on the other pages.</summary>
-    private const int CopyRow = SavedGames, ClearRow = SavedGames + 1, ExitRow = SavedGames + 2, ImportRow = SavedGames + 3, DataExitRow = SavedGames;
+    /// <summary>The rows of the main page under the saved games.</summary>
+    private int CopyRow => SavedGames;
+
+    /// <inheritdoc cref="CopyRow"/>
+    private int ClearRow => SavedGames + 1;
+
+    /// <inheritdoc cref="CopyRow"/>
+    private int ExitRow => SavedGames + 2;
+
+    /// <inheritdoc cref="CopyRow"/>
+    private int ImportRow => SavedGames + 3;
+
+    /// <summary>The row under the saved games on the other pages.</summary>
+    private int DataExitRow => SavedGames;
 
     /// <summary>What the screen is asking.</summary>
     private enum Asking
@@ -82,39 +94,78 @@ public partial class FileSelectMode : GameMode
         ClearDone,
     }
 
+    /// <summary>The helmet beside each saved game, in their order, shown on the main page alone.</summary>
     private readonly List<CinematicSprite> _helmets = [];
+
+    /// <summary>What <see cref="DataFile"/> says of the screen; null until it is shown.</summary>
     private FileSelectData? _data;
+
+    /// <summary>The timelines that file gives, of the cursor, the helmets and the arrows; null until it is shown.</summary>
     private TimelineSet? _timelines;
+
+    /// <summary>The picture of the page shown, with its words; null until the screen is shown.</summary>
     private Sprite2D? _page;
+
+    /// <summary>The page's heading; null until the screen is shown.</summary>
     private Sprite2D? _border;
+
+    /// <summary>What holds the pictures and figures of each saved game, made anew for each page; null until the screen is shown.</summary>
     private Node2D? _fields;
+
+    /// <summary>The missile that points at the row chosen, hidden on a page that says a thing is done; null until the screen is shown.</summary>
     private CinematicSprite? _cursor;
 
     /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
     private readonly TapTake _tapTake = new();
+
+    /// <summary>The arrow from the saved game copied to the one copied over, seen only while it asks whether to copy; null until the screen is shown.</summary>
     private ActorVisual? _arrow;
 
     /// <summary>Where the copy arrow's colours stand in their timeline: kept from one copy asked to the next, and none before the first.</summary>
     private TimelinePlayer? _arrowColours;
+
+    /// <summary>What the screen comes up out of black and goes back into it by; null until it is shown.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>What is done once the screen has faded out: it gives the mode to go to, or null to stay and fade back in. Null while no fade out is on.</summary>
     private Func<GameMode?>? _afterFade;
+
+    /// <summary>What the page shown asks.</summary>
     private Asking _asking;
+
+    /// <summary>The row the cursor is on on the main page: a saved game, from 0, or one of the rows under them.</summary>
     private int _row;
+
+    /// <summary>The row it is on on the pages that ask which saved game: a saved game, from 0, or the way out.</summary>
     private int _dataRow;
+
+    /// <summary>The saved game to copy or to clear, from 0.</summary>
     private int _from;
+
+    /// <summary>The saved game to copy over, from 0.</summary>
     private int _to;
+
+    /// <summary>Whether the cursor is on yes, on a page that asks whether.</summary>
     private bool _yes = true;
+
+    /// <summary>How many updates of the chosen saved game's helmet turning are left.</summary>
     private int _turnLeft;
+
+    /// <summary>How many updates the screen still stays black as it is come to, nothing moving.</summary>
     private int _blackLeft;
+
+    /// <summary>How many updates each fade takes: so many a level of brightness, as the data has it.</summary>
     private int _fadeLength;
+
+    /// <summary>What the sounds are given as the update now taken closes: nothing on one that finishes a wait for a frame of the display.</summary>
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
 
     /// <inheritdoc/>
     protected override void Enter()
     {
-        if (Session.Saves.Slots != SavedGames)
-            throw new InvalidOperationException($"The choice of saved game is drawn for {SavedGames} saved games, and the game keeps {Session.Saves.Slots}.");
         _data = Session.Content.Data<FileSelectData>(DataFile);
+        if (_data.MainSlots.Count < SavedGames || _data.DataSlots.Count < SavedGames)
+            throw new ContentException(DataFile, $"lays {Math.Min(_data.MainSlots.Count, _data.DataSlots.Count)} saved games, and the game keeps {SavedGames}.");
         FileSelectData read = _data;
         _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
         var layer = new ScreenLayer { Name = "Screen" };
@@ -253,11 +304,13 @@ public partial class FileSelectMode : GameMode
     private bool EntryWaitsOutDisplayFrame => _blackLeft == 1 || _blackLeft == ScreenData().EntryBlackUpdates - 1;
 
     /// <summary>Moves on the first page: the cursor up and down its rows, and what confirming and cancelling do.</summary>
+    /// <param name="input">The update's input: the menus' directions, confirm, going back and the pointer are read.</param>
     private void StepMain(GameInput input)
     {
         // With nothing saved there is nothing to copy or clear, and the cursor passes those rows by. IMPORT, on EXIT's
         // row, is there either way (#4944).
-        int[] rows = AnySaved ? [0, 1, 2, CopyRow, ClearRow, ExitRow, ImportRow] : [0, 1, 2, ExitRow, ImportRow];
+        int[] games = [.. Enumerable.Range(0, SavedGames)];
+        int[] rows = AnySaved ? [.. games, CopyRow, ClearRow, ExitRow, ImportRow] : [.. games, ExitRow, ImportRow];
 
         (int? pointed, bool taken) = Pointed(input, rows);
         if (pointed is { } row && row != _row)
@@ -293,24 +346,18 @@ public partial class FileSelectMode : GameMode
         }
 
         MoveSound();
-        switch (_row)
-        {
-            case CopyRow:
-                FadeOutTo(() => BeginData(Asking.CopyFrom));
-                break;
-            case ClearRow:
-                FadeOutTo(() => BeginData(Asking.ClearWhich));
-                break;
-            case ImportRow:
-                FadeOutTo(static () => new ImportSaveMode());
-                break;
-            default:
-                FadeOutTo(static () => new TitleMode());
-                break;
-        }
+        if (_row == CopyRow)
+            FadeOutTo(() => BeginData(Asking.CopyFrom));
+        else if (_row == ClearRow)
+            FadeOutTo(() => BeginData(Asking.ClearWhich));
+        else if (_row == ImportRow)
+            FadeOutTo(static () => new ImportSaveMode());
+        else
+            FadeOutTo(static () => new TitleMode());
     }
 
     /// <summary>Moves on a page that asks which saved game: only ones that hold something can be pointed at, and the way out.</summary>
+    /// <param name="input">The update's input; going back, or confirming on the way out, leads to the main page.</param>
     private void StepWhich(GameInput input)
     {
         bool up = input.WasAsked(GameAction.MenuUp);
@@ -359,6 +406,7 @@ public partial class FileSelectMode : GameMode
     private int[] CopyTargets => [.. Enumerable.Range(0, SavedGames).Where(game => game != _from), DataExitRow];
 
     /// <summary>Moves on the page that asks which saved game to copy over.</summary>
+    /// <param name="input">The update's input; going back leads to the page before, and confirming on the way out to the main one.</param>
     private void StepCopyTo(GameInput input)
     {
         int[] rows = CopyTargets;
@@ -395,6 +443,7 @@ public partial class FileSelectMode : GameMode
     }
 
     /// <summary>Moves on a page that asks whether: up and down change the answer, cancelling is no.</summary>
+    /// <param name="input">The update's input; an answer of yes copies or clears on the spot.</param>
     private void StepConfirm(GameInput input)
     {
         // The answers are rows of their own, yes above no.
@@ -448,24 +497,28 @@ public partial class FileSelectMode : GameMode
             // Clearing a file starts a new one, as the cartridge has it: every copy of the explored map it keeps is
             // cleared, and the live map is loaded from one that is now empty.
             Session.Saves.Clear(_from + 1);
-            Compatibility.KeptExploredMaps.Of(Session).ClearAll();
+            Session.Service<Compatibility.KeptExploredMaps>().ClearAll();
         }
         Show(copying ? Asking.CopyDone : Asking.ClearDone);
     }
 
     /// <summary>Whether a choice is confirmed: by confirm or by the pause button, the cartridge's A or Start.</summary>
+    /// <param name="input">The update's input, of which only what was newly pressed counts.</param>
     private static bool Confirms(GameInput input) => input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause);
 
     /// <summary>
     /// The row the pointer asks for on the page shown, of <paramref name="rows"/>, those the cursor can be on: the row it
     /// marks, as it moves onto it or presses it, and whether it takes it (<see cref="Pointer.Asks"/>).
     /// </summary>
+    /// <param name="input">The update's input, of which the pointer is read.</param>
+    /// <param name="rows">The rows that answer it; over any other it asks for nothing.</param>
+    /// <returns>The row marked, null for none; and whether it is taken, for a tap only once its flash has played.</returns>
     private (int? Marks, bool Takes) Pointed(GameInput input, IReadOnlyCollection<int> rows)
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
         int[] rowsDown = RowsDown();
         Vector2? beside = input.Pointer.Beside(cursor);
-        int? over = CursorRows.At(beside, rowsDown);
+        int? over = CursorRows.At(beside, rowsDown, OptionsMenuLook.ScreenWidth);
 
         // IMPORT shares EXIT's row, half the screen across (#4944): the pointer on that row from IMPORT's cursor on points at it.
         if (_asking == Asking.Main && over == ExitRow && beside is { } on && on.X >= Place("cursor_import").X.Whole)
@@ -474,7 +527,7 @@ public partial class FileSelectMode : GameMode
 
         // A tap flashes what it takes, and takes it once the flash has played (#4838): IMPORT flashes the row it shares.
         takes = _tapTake.Taken(takes, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown,
-            (marks ?? throw new InvalidOperationException("A tap took no row.")) == ImportRow ? ExitRow : marks.Value));
+            (marks ?? throw new InvalidOperationException("A tap took no row.")) == ImportRow ? ExitRow : marks.Value, OptionsMenuLook.ScreenWidth));
         return (marks, takes);
     }
 
@@ -497,6 +550,7 @@ public partial class FileSelectMode : GameMode
     }
 
     /// <summary>Moves the cursor onto <paramref name="row"/> of the page shown, with the sound of it moving.</summary>
+    /// <param name="row">Which row, the first being 0; the main page's rows are remembered apart from the others'.</param>
     private void MoveTo(int row)
     {
         if (_asking == Asking.Main)
@@ -511,6 +565,7 @@ public partial class FileSelectMode : GameMode
     private bool AnySaved => Enumerable.Range(1, SavedGames).Any(Session.Saves.Has);
 
     /// <summary>Fades the screen out, and then does <paramref name="then"/>: the mode to go to, or none to stay and fade back in.</summary>
+    /// <param name="then">Called once the screen is black, where a page to stay on is changed unseen.</param>
     private void FadeOutTo(Func<GameMode?> then)
     {
         _afterFade = then;
@@ -518,6 +573,7 @@ public partial class FileSelectMode : GameMode
     }
 
     /// <summary>Starts the screen brightening from black to full, or darkening from full to black.</summary>
+    /// <param name="brightening">True to come up out of black, false to go into it.</param>
     private void BeginFade(bool brightening)
     {
         ScreenFade fade = _fade ?? throw NotShown();
@@ -545,12 +601,14 @@ public partial class FileSelectMode : GameMode
     {
         foreach (CinematicSprite helmet in _helmets)
             helmet.Play(Timelines().Get("helmet_away"));
-        if (!AnySaved && _row is CopyRow or ClearRow)
+        if (!AnySaved && (_row == CopyRow || _row == ClearRow))
             _row = ExitRow;
         Show(Asking.Main);
     }
 
     /// <summary>Shows the first page of copying or of clearing, pointing at the first saved game that holds something, and stays.</summary>
+    /// <param name="asking">Which it begins: <see cref="Asking.CopyFrom"/> or <see cref="Asking.ClearWhich"/>.</param>
+    /// <returns>Null always: the screen stays and fades back in.</returns>
     private GameMode? BeginData(Asking asking)
     {
         _dataRow = Enumerable.Range(0, SavedGames).Cast<int?>().FirstOrDefault(game => Session.Saves.Has(game!.Value + 1)) ?? DataExitRow;
@@ -561,6 +619,7 @@ public partial class FileSelectMode : GameMode
     }
 
     /// <summary>Shows the page of <paramref name="asking"/>: its picture, its heading, what each saved game holds, and the letters it names saved games with.</summary>
+    /// <param name="asking">What is asked from now on, which chooses the page.</param>
     private void Show(Asking asking)
     {
         _asking = asking;
@@ -606,11 +665,13 @@ public partial class FileSelectMode : GameMode
         arrow.Visible = asking == Asking.CopyConfirm;
         if (arrow.Visible)
         {
-            // Each copy asked has its own arrow, whose colours carry on from where the last one's stopped.
+            // Each copy asked has its own arrow, whose colours carry on from where the last one's stopped. Its pictures
+            // point up, and it is flipped about its place for a copy to a saved game further down.
             string route = $"{_from + 1}_{_to + 1}";
             FrameTimeline timeline = Timelines().Get(data.Arrows[route]);
             _arrowColours = _arrowColours is { } kept ? TimelinePlayer.Resuming(timeline, kept.StepIndex, 0) : new TimelinePlayer(timeline);
             arrow.Position = Place("arrow_" + route).ToDisplay();
+            arrow.Scale = new Vector2(1, _to > _from ? -1 : 1);
             StepArrow();
         }
 
@@ -625,7 +686,7 @@ public partial class FileSelectMode : GameMode
     /// </summary>
     private void TakeSlotMaps()
     {
-        Compatibility.KeptExploredMaps maps = Compatibility.KeptExploredMaps.Of(Session);
+        Compatibility.KeptExploredMaps maps = Session.Service<Compatibility.KeptExploredMaps>();
         if (!Session.Saves.Has(Session.Slot))
         {
             maps.ClearCopies();
@@ -640,6 +701,9 @@ public partial class FileSelectMode : GameMode
     /// Lays over the page what the saved game numbered <paramref name="slot"/> holds: its energy, its tanks, its play time
     /// and whether it is on Hard, or that it holds nothing.
     /// </summary>
+    /// <param name="fields">What the pictures and figures are added to.</param>
+    /// <param name="layout">Where on the page this saved game's are laid.</param>
+    /// <param name="slot">Which saved game is read, the first being 1.</param>
     private void ShowSavedGame(Node2D fields, FileSlotData layout, int slot)
     {
         FileSelectData data = ScreenData();
@@ -657,7 +721,7 @@ public partial class FileSelectMode : GameMode
         }
 
         SaveData save = Session.Saves.Read(slot);
-        PixelFont lettering = Lettering();
+        LetterFont lettering = Lettering();
         int glyph = data.GlyphWidth;
         void Written(string name, string written, PixelPosition at) =>
             fields.AddChild(new PixelText { Name = name, Font = lettering, Text = written, Position = at.ToDisplay() });
@@ -692,13 +756,37 @@ public partial class FileSelectMode : GameMode
 
         // A game on Hard is marked so, a row below its time, in the menus' lettering (#3038).
         if (Game.Settings.HardModeRules.IsOn(save))
-            fields.AddChild(Words($"Hard{slot}", "hard", timeAt + PixelOffset.FromWhole(0, HardBelowTime)));
+        {
+            PixelText hard = HardMark(data, timeAt, Session.Content, Session.Text);
+            hard.Name = $"Hard{slot}";
+            fields.AddChild(hard);
+        }
     }
 
-    private PixelFont? _lettering;
+    /// <summary>
+    /// The mark of a saved game on Hard, a row below its time: it begins where the time does, and a word that would reach
+    /// past the time's end ends there instead, so that a longer one than the English stays on the screen (#5395).
+    /// </summary>
+    /// <param name="data">The screen's data, which gives the word's place and lettering and how wide a time is.</param>
+    /// <param name="timeAt">Where the saved game's time begins.</param>
+    /// <param name="content">The library the lettering is read from.</param>
+    /// <param name="text">The game's words, in the player's language.</param>
+    internal static PixelText HardMark(FileSelectData data, PixelPosition timeAt, ContentLibrary content, GameText text)
+    {
+        PixelText mark = PlacedWords.Of(data.FieldWords["hard"], (timeAt + PixelOffset.FromWhole(0, HardBelowTime)).ToDisplay(), content, text);
+        // A time is its hours, as many digits as stand before the colon, the colon, and two digits of minutes.
+        float timeEnd = timeAt.X.Whole + (data.ColonColumn + 3) * data.GlyphWidth;
+        float past = mark.Position.X + mark.GetMinimumSize().X - timeEnd;
+        if (past > 0)
+            mark.Position -= new Vector2(past, 0);
+        return mark;
+    }
+
+    /// <summary>What <see cref="Lettering"/> gives, kept once read; null until it is first wanted.</summary>
+    private LetterFont? _lettering;
 
     /// <summary>The lettering a saved game's figures and the stop of its time are written in.</summary>
-    private PixelFont Lettering() => _lettering ??= PixelFont.Read(Session.Content, ScreenData().Lettering);
+    private LetterFont Lettering() => _lettering ??= LetterFont.Read(Session.Content, ScreenData().Lettering);
 
     /// <summary>How far below a saved game's time the mark of a game on Hard stands: a row of the lettering.</summary>
     private const int HardBelowTime = 8;
@@ -710,14 +798,12 @@ public partial class FileSelectMode : GameMode
         CinematicSprite cursor = _cursor ?? throw NotShown();
         cursor.Place = _asking switch
         {
-            Asking.Main or Asking.HelmetTurns => _row switch
-            {
-                < SavedGames => At(data.MainSlots[_row].Cursor),
-                CopyRow => Place("cursor_copy"),
-                ClearRow => Place("cursor_clear"),
-                ImportRow => Place("cursor_import"),
-                _ => Place("cursor_exit"),
-            },
+            Asking.Main or Asking.HelmetTurns =>
+                _row < SavedGames ? At(data.MainSlots[_row].Cursor)
+                : _row == CopyRow ? Place("cursor_copy")
+                : _row == ClearRow ? Place("cursor_clear")
+                : _row == ImportRow ? Place("cursor_import")
+                : Place("cursor_exit"),
             Asking.CopyConfirm or Asking.ClearConfirm => Place(_yes ? "cursor_yes" : "cursor_no"),
             _ => _dataRow < SavedGames ? At(data.DataSlots[_dataRow].Cursor) : Place("cursor_data_exit"),
         };
@@ -733,6 +819,9 @@ public partial class FileSelectMode : GameMode
     }
 
     /// <summary>A picture drawn from its corner at <paramref name="at"/>.</summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="file">Where the picture lies in the assets tree.</param>
+    /// <param name="at">Where its top left corner is, in the standard screen's pixels.</param>
     private Sprite2D Picture(string name, string file, PixelPosition at) => new()
     {
         Name = name,
@@ -742,21 +831,32 @@ public partial class FileSelectMode : GameMode
         Position = new Vector2(at.X.Whole, at.Y.Whole),
     };
 
+    /// <summary>Asks for the sound of the cursor moving, which choosing and leaving are heard by too.</summary>
     private void MoveSound() => Sound(screen => screen.MoveSound);
 
+    /// <summary>Asks for one of the screen's sounds.</summary>
+    /// <param name="sound">Which, picked from the screen's data.</param>
     private void Sound(Func<FileSelectData, string> sound) => Session.Sounds.Request(sound(ScreenData()), channel: "menu");
 
+    /// <summary>Where one of the data's named places is on the standard screen.</summary>
+    /// <param name="name">A cursor's or an arrow's place, as the data names it, such as "cursor_copy".</param>
     private PixelPosition Place(string name) => At(ScreenData().Places[name]);
 
+    /// <summary>A place of the data as the sprites are placed by.</summary>
+    /// <param name="at">Whole pixels of the standard screen, across and down.</param>
     private static PixelPosition At(PlaceData at) => PixelPosition.FromWhole(at.X, at.Y);
 
     /// <summary>Where a saved game's helmet stands on the main page.</summary>
+    /// <param name="slot">The main page's places for that saved game.</param>
     /// <exception cref="ContentException">The data places no helmet for it.</exception>
     private PlaceData Helmet(FileSlotData slot) => slot.Helmet ?? throw new ContentException(DataFile, "places no helmet for a saved game of the main page.");
 
+    /// <summary>What <see cref="DataFile"/> says of the screen; an error before it is shown.</summary>
     private FileSelectData ScreenData() => _data ?? throw NotShown();
 
+    /// <summary>The timelines of that file; an error before the screen is shown.</summary>
     private TimelineSet Timelines() => _timelines ?? throw NotShown();
 
+    /// <summary>The error of using the screen before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The choice of saved game has not been shown.");
 }

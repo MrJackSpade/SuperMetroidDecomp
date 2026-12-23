@@ -4,6 +4,7 @@ namespace SuperMetroid.Core.Enemies.Chozo;
 public static partial class ChozoCarry
 {
     /// <summary>The statue's velocity and Samus's place in its hand at <paramref name="step"/>.</summary>
+    /// <param name="step">The statue's facing and the pose it has come to.</param>
     /// <remarks>
     /// The velocity is the pose's walking speed toward the way the statue faces. Samus's place is the pose's hold
     /// mirrored to the statue's facing, added to the statue's position after it moves.

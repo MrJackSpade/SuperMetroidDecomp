@@ -5,9 +5,16 @@ namespace Engine.Tests.Diagnostic;
 /// <summary>Checks of a diagnostic run's frames summed up (#4907): the whole run, then each place in the order first come to.</summary>
 public sealed class FrameSummaryChecks
 {
+    /// <summary>A frame for the checks to sum up, every part of it they do not ask about always the same.</summary>
+    /// <param name="number">Which frame of the run it is.</param>
+    /// <param name="room">The room in play; empty for none, when its place is its mode.</param>
+    /// <param name="frameMs">How long after the frame before it came, in milliseconds.</param>
+    /// <param name="gpuMs">How long the graphics card took, in milliseconds.</param>
+    /// <param name="mode">The game's mode, by its class's name.</param>
     private static FrameTime Frame(int number, string room, double frameMs, double gpuMs = 0, string mode = "PlayingMode") =>
         new(number, mode, room, 1, 1, 2, 3, gpuMs, frameMs, 0, 0, 10, 4, 1);
 
+    /// <summary>A percentile is one of the values and never between two: the smallest that so many are no greater than, the first for none and the last for all.</summary>
     [Check]
     public void APercentileIsTheNearestRank()
     {
@@ -19,6 +26,7 @@ public sealed class FrameSummaryChecks
         Expect.Equal(7.0, FrameSummary.Percentile([7.0], 0.99));
     }
 
+    /// <summary>Frames of three places come to four lines, a place come back to being one, each with its own count, late frames, mean and worst.</summary>
     [Check]
     public void TheWholeRunComesFirstThenEachPlaceAsFirstComeTo()
     {
@@ -52,6 +60,7 @@ public sealed class FrameSummaryChecks
         Expect.Equal("parlor", places[3].Name);
     }
 
+    /// <summary>A run with no frames has no lines, not even the whole run's.</summary>
     [Check]
     public void NoFramesSumUpToNothing() => Expect.Equal(0, FrameSummary.Places([], lateMs: 25).Count);
 }

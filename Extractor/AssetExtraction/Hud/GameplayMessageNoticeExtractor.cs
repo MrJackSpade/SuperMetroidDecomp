@@ -98,6 +98,8 @@ public static partial class GameplayMessageNoticeExtractor
 
     /// <summary>Copies one native save-confirmation choice row as tiles so YES and NO selection graphics remain distinct
     /// from editable text.</summary>
+    /// <param name="bus">The cartridge the choice's row of tilemap words is read from.</param>
+    /// <param name="sourceWord">The row's first word, counted from the start of the cartridge's selection tilemap.</param>
     private static BackgroundTile[] ReadSelection(
         ISnesAddressSpace bus,
         int sourceWord)

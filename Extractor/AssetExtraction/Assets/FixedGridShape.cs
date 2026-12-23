@@ -11,12 +11,18 @@ namespace SuperMetroid.AssetExtraction.Assets;
 internal readonly partial record struct FixedGridShape(int Rows, int Columns)
 {
     /// <summary>Whether <paramref name="rows"/> is present with exactly <see cref="Rows"/> rows.</summary>
+    /// <typeparam name="T">What a row is; the rows are only counted.</typeparam>
+    /// <param name="rows">The rows as a document gave them; null where it left them out, which is no fit.</param>
     internal bool HasRows<T>([NotNullWhen(true)] T[]? rows) => rows is not null && rows.Length == Rows;
 
     /// <summary>Whether <paramref name="row"/> is present with exactly <see cref="Columns"/> entries.</summary>
+    /// <typeparam name="T">What an entry is; the entries are only counted.</typeparam>
+    /// <param name="row">One row as a document gave it; null is no fit.</param>
     internal bool HasColumns<T>([NotNullWhen(true)] T[]? row) => row is not null && row.Length == Columns;
 
     /// <summary>Whether <paramref name="grid"/> has exactly <see cref="Rows"/> rows of exactly <see cref="Columns"/> entries.</summary>
+    /// <typeparam name="T">What an entry is; the entries are only counted.</typeparam>
+    /// <param name="grid">The rows as a document gave them; null, or a row that is null, is no fit.</param>
     internal bool Fits<T>([NotNullWhen(true)] T[]?[]? grid)
     {
         if (!HasRows(grid))

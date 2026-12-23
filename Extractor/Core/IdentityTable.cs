@@ -16,6 +16,7 @@ public sealed partial class IdentityTable<TIdentity, TValue> : IEnumerable<KeyVa
     private readonly FrozenDictionary<TIdentity, TValue> values;
 
     /// <summary>Keeps <paramref name="values"/>, which names every member of <typeparamref name="TIdentity"/>.</summary>
+    /// <param name="values">An entry for each member, copied into the table.</param>
     /// <exception cref="ArgumentException">A member has no value.</exception>
     public IdentityTable(IReadOnlyDictionary<TIdentity, TValue> values)
     {
@@ -27,12 +28,14 @@ public sealed partial class IdentityTable<TIdentity, TValue> : IEnumerable<KeyVa
     }
 
     /// <summary>Gives every member of <typeparamref name="TIdentity"/> the value <paramref name="valueOf"/> makes for it.</summary>
+    /// <param name="valueOf">Makes a member's value; called once for each while the table is built, and not kept.</param>
     public IdentityTable(Func<TIdentity, TValue> valueOf)
         : this(Enum.GetValues<TIdentity>().ToDictionary(member => member, Ensure.NotNull(valueOf)))
     {
     }
 
     /// <summary>The value of <paramref name="identity"/>.</summary>
+    /// <param name="identity">Any member of the enum; only a number that is no member can miss.</param>
     public TValue this[TIdentity identity] => values[identity];
 
     /// <inheritdoc/>

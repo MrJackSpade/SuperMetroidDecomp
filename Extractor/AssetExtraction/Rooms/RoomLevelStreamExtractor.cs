@@ -17,6 +17,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class RoomLevelStreamExtractor
 {
     /// <summary>Every retail level's typed terrain and where each room's door blocks lead, decoded from the cartridge.</summary>
+    /// <param name="bus">The cartridge each level's stream is decompressed from, once for both.</param>
     /// <exception cref="InvalidDataException">A compressed level is invalid or malformed.</exception>
     internal static RoomLevelStreams Decode(ISnesAddressSpace bus)
     {

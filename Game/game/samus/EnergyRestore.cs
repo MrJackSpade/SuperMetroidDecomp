@@ -11,6 +11,8 @@ namespace Game;
 public static class EnergyRestore
 {
     /// <summary>Gives <paramref name="amount"/> of energy to whoever carries <paramref name="inventory"/>.</summary>
+    /// <param name="inventory">What holds both her energy and her reserves' energy, each to its own capacity.</param>
+    /// <param name="amount">How much is given; what neither has room for is lost.</param>
     public static void Give(Inventory inventory, int amount)
     {
         ArgumentNullException.ThrowIfNull(inventory);

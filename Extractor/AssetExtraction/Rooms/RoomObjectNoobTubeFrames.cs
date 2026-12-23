@@ -12,6 +12,7 @@ public static partial class RoomObjectNoobTubeFrames
         RoomObjectFrameExtractor.DrawFamily("n00b-tube", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -26,6 +27,7 @@ public static partial class RoomObjectNoobTubeFrames
     }
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the glass tube draws.</summary>
+    /// <param name="draw">The tube's glass, or its upper or lower rows opened.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a glass tube draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a glass tube draw.");
@@ -34,6 +36,9 @@ public static partial class RoomObjectNoobTubeFrames
     /// The draw list of a tube draw (#1862): its block shape written as the glass's one block, or as its twelve-block rows
     /// top row first, the lower rows' cleared glass block before them.
     /// </summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is the tube's.</returns>
     internal static bool TryGet(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         if (!RoomObjectDrawIdentity.TryShape(NoobTubeObjectDraws.Family, request, out RoomBlockShape? shape))
@@ -53,13 +58,16 @@ public static partial class RoomObjectNoobTubeFrames
     }
 
     /// <summary>The tube's twelve-block <paramref name="rows"/>, each written from the object's column.</summary>
+    /// <param name="rows">The rows, in blocks below the object's own.</param>
     private static RoomObjectShapeRun[] TubeRows(params int[] rows) => [.. rows.Select(row => RoomObjectShapeRun.Row(new(0, row), 12))];
 
     /// <summary>Converts a validated tube draw to its artwork catalog ID.</summary>
+    /// <param name="request">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw request) =>
         VisualId(RoomObjectDrawIdentity.FrameOf<NoobTubeDraw>(request, "n00b-tube draw with a visual ID"));
 
     /// <summary>Names the intact, cracking or opened glass, or the opened upper or lower rows.</summary>
+    /// <param name="frame">One of the tube's five draws; an undefined one throws.</param>
     internal static string VisualId(NoobTubeDraw frame) => frame switch
     {
         NoobTubeDraw.Intact => "intact",

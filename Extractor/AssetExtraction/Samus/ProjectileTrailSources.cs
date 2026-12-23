@@ -21,6 +21,7 @@ internal static partial class ProjectileTrailSources
     ]);
 
     /// <summary>The bank-$90 address of <paramref name="program"/>'s first beat.</summary>
+    /// <param name="program">The trail program.</param>
     internal static ushort Start(ProjectileTrailSegment program) =>
         ProjectileTrailSourceDefinitions.Starts.ContainsKey(program)
             ? ProjectileTrailSourceDefinitions.Starts[program]
@@ -30,6 +31,8 @@ internal static partial class ProjectileTrailSources
     /// The bank-$90 address of beat <paramref name="beat"/> of <paramref name="program"/>; at the beat count, the program's
     /// end word.
     /// </summary>
+    /// <param name="program">The trail program.</param>
+    /// <param name="beat">The beat, from 0 through the beat count; any other throws.</param>
     internal static ushort Address(ProjectileTrailSegment program, int beat)
     {
         IReadOnlyList<AnimationBeat<ProjectileTrailFrame, ProjectileTrailCue>> beats = ProjectileTrailSparkleAnimations.PlayedBeats(program);

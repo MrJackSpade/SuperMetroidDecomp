@@ -44,6 +44,7 @@ public sealed partial class InstalledMods
     public const string FolderArgument = "--mod=";
 
     /// <summary>The folder of the mod <paramref name="arguments"/> ask to be played with, after <see cref="FolderArgument"/>, as an absolute path; null when none asks.</summary>
+    /// <param name="arguments">The program's arguments, the engine's own and the user's.</param>
     /// <exception cref="ArgumentException">The argument names no folder.</exception>
     /// <exception cref="DirectoryNotFoundException">There is no folder where it names.</exception>
     public static string? AskedFolder(IEnumerable<string> arguments) => ContentLibrary.AskedFolder(arguments, FolderArgument);
@@ -60,12 +61,15 @@ public sealed partial class InstalledMods
     /// <summary>Whether a file, by its path in a mod, is only look or sound.</summary>
     private readonly Func<string, bool> _isLookOrSound;
 
+    /// <summary>The mods installed, and any played with where it lies, in the player's order.</summary>
     private readonly List<InstalledMod> _mods = [];
+
+    /// <summary>The places the player added to find mods in, in the order they were added.</summary>
     private readonly List<string> _sources = [];
 
     /// <summary>
     /// How many times anything of the mods has changed, so that what is made of them is made again only where it is another:
-    /// what is laid is asked for on every update of play (<see cref="Core.GameSession.LayMods"/>).
+    /// what is laid is asked for on every update of play (<see cref="Core.GameSession.LayMods()"/>).
     /// </summary>
     internal int Changes { get; private set; }
 
@@ -86,6 +90,8 @@ public sealed partial class InstalledMods
     /// The mods installed in <paramref name="folder"/>, made if it is not there, each judged as changing play or not by
     /// <paramref name="isLookOrSound"/>. One whose manifest cannot be read is among them, unread (<see cref="InstalledMod.Unread"/>).
     /// </summary>
+    /// <param name="folder">The folder that holds the mods' folders and the list of them.</param>
+    /// <param name="isLookOrSound">Whether a file, by its path in a mod, is only look or sound, as the game's definition says.</param>
     /// <exception cref="ContentException">The list cannot be read.</exception>
     public InstalledMods(string folder, Func<string, bool> isLookOrSound)
     {
@@ -109,6 +115,7 @@ public sealed partial class InstalledMods
     /// is, switched on, in the place of an installed one of its id, or else last. Nothing of it is copied or kept in the
     /// list, and its folder is never changed.
     /// </summary>
+    /// <param name="folder">The mod's folder, its manifest at its top.</param>
     /// <exception cref="ContentException">Its manifest is missing or wrong.</exception>
     public void PlayWith(string folder)
     {
@@ -140,11 +147,13 @@ public sealed partial class InstalledMods
     /// its own files, but for the parts that change play while <paramref name="playHeld"/>, as play is held to the game's
     /// own.
     /// </summary>
+    /// <param name="playHeld">Whether only what is look or sound is laid, as with TAS SYNC on.</param>
     public IReadOnlyList<string> Layers(bool playHeld) =>
         [.. _mods.Where(IsPlayedWith)
             .SelectMany(mod => mod.Parts(option => option.On && !(playHeld && option.ChangesPlay), own: !(playHeld && mod.OwnFilesChangePlay)))];
 
     /// <summary>Whether <paramref name="mod"/> is switched on and nothing found wrong with it keeps it out.</summary>
+    /// <param name="mod">One of the mods here.</param>
     private bool IsPlayedWith(InstalledMod mod) => mod.On && mod.Unread is null && !_setAside.ContainsKey(mod.Id);
 
     /// <summary>
@@ -160,6 +169,8 @@ public sealed partial class InstalledMods
            select new RecordedMod { Id = mod.Id, Name = mod.Manifest.Name, Options = options },
     ];
 
+    /// <summary>Whether a part of a mod gives control schemes: whether it has a folder of them (<see cref="Input.ControlScheme.Folder"/>).</summary>
+    /// <param name="folder">The part's folder, the mod's own or an option's, as an absolute path.</param>
     private static bool GivesControls(string folder) => Directory.Exists(Path.Combine(folder, Input.ControlScheme.Folder));
 
     /// <summary>Takes the mods' files as they are in their folders now, whatever was known of them: for one whose maker changes them there as the game runs.</summary>
@@ -171,12 +182,16 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>Whether the folder at <paramref name="folder"/> is one mods are installed in, by the list it holds.</summary>
+    /// <param name="folder">Any folder's path; one that is not there is none.</param>
     public static bool IsMods(string folder) => File.Exists(Path.Combine(folder, ListFile));
 
     /// <summary>Whether the mod <paramref name="id"/> is installed.</summary>
+    /// <param name="id">The mod's id, as its manifest gives it; one switched off is installed all the same.</param>
     public bool Has(string id) => _mods.Any(mod => mod.Id == id);
 
     /// <summary>The mod the folder laid at <paramref name="folder"/> is of, and the path within it of the folder, its own or an option's; null where it is none of these mods'.</summary>
+    /// <param name="folder">A folder laid over the assets, as an absolute path.</param>
+    /// <returns>The mod, and the path within it, empty for its own folder and otherwise ending in "/".</returns>
     internal (InstalledMod Mod, string Within)? HolderOf(string folder)
     {
         if (_mods.FirstOrDefault(mod => folder == mod.Folder || folder.StartsWith(mod.Folder + Path.DirectorySeparatorChar, StringComparison.Ordinal)) is not { } holder)
@@ -188,6 +203,7 @@ public sealed partial class InstalledMods
     /// Leaves the mod <paramref name="failure"/> is of out of what is laid, though it is switched on, until the mods change:
     /// nothing is played with a mod that is wrong, and the player is told of it.
     /// </summary>
+    /// <param name="failure">What is wrong, and with which mod.</param>
     internal void SetAside(ModFailure failure)
     {
         _setAside[failure.Mod] = failure;
@@ -227,6 +243,8 @@ public sealed partial class InstalledMods
     /// Another folder of mods, at <paramref name="folder"/>, with <paramref name="play"/> installed there and switched on,
     /// and nothing else, copied from here: what a recording is played with.
     /// </summary>
+    /// <param name="folder">Where the copy is made, its folders made where they are not there.</param>
+    /// <param name="play">The mods of the recording, first first, each with the options it was made with.</param>
     /// <exception cref="InvalidDataException">A mod of them is not installed.</exception>
     public void CopyTo(string folder, IReadOnlyList<RecordedMod> play)
     {
@@ -288,6 +306,9 @@ public sealed partial class InstalledMods
     /// Where the file <paramref name="path"/>, a path in a mod with '/' between its folders, lies in the mod's folder
     /// <paramref name="folder"/>, its folders made.
     /// </summary>
+    /// <param name="folder">The mod's folder.</param>
+    /// <param name="path">The file's path in the mod.</param>
+    /// <returns>The file's absolute path; the file itself is not made.</returns>
     /// <exception cref="InvalidDataException">The path leads outside the mod.</exception>
     public static string PlaceIn(string folder, string path)
     {
@@ -305,6 +326,7 @@ public sealed partial class InstalledMods
     public IReadOnlyList<string> Sources => _sources;
 
     /// <summary>Adds <paramref name="source"/> to the places mods are found in, last; one already there stays where it is.</summary>
+    /// <param name="source">The place, as the player wrote it; whatever its case, it is the same one.</param>
     public void AddSource(string source)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -315,6 +337,7 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>Takes <paramref name="source"/> away from the places mods are found in; the mods installed from it stay.</summary>
+    /// <param name="source">The place, whatever its case.</param>
     /// <exception cref="KeyNotFoundException">It is not one of them.</exception>
     public void RemoveSource(string source)
     {
@@ -327,6 +350,7 @@ public sealed partial class InstalledMods
     /// Takes the mod <paramref name="id"/> away, its files with it where it still has any. One played
     /// with where it lies (<see cref="PlayWith"/>) is only played with no more, and what was installed in its place is there again.
     /// </summary>
+    /// <param name="id">The mod's id; one not installed is an error.</param>
     public void Uninstall(string id)
     {
         InstalledMod mod = Find(id);
@@ -348,6 +372,8 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>Switches the mod <paramref name="id"/> on or off.</summary>
+    /// <param name="id">The mod's id; one not installed is an error.</param>
+    /// <param name="on">True to switch it on, false to switch it off.</param>
     public void Switch(string id, bool on)
     {
         int at = _mods.IndexOf(Find(id));
@@ -356,6 +382,9 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>Switches the option <paramref name="option"/> of the mod <paramref name="id"/> on or off.</summary>
+    /// <param name="id">The mod's id.</param>
+    /// <param name="option">The option's id.</param>
+    /// <param name="on">True to switch it on, false to switch it off.</param>
     /// <exception cref="KeyNotFoundException">The mod is not installed, or has no such option.</exception>
     public void SwitchOption(string id, string option, bool on)
     {
@@ -368,6 +397,8 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>Moves the mod <paramref name="id"/> <paramref name="by"/> places down the order, no further than its ends.</summary>
+    /// <param name="id">The mod's id; one not installed is an error.</param>
+    /// <param name="by">How many places down, beneath the mods it passes; less than nothing for up.</param>
     public void Move(string id, int by)
     {
         InstalledMod mod = Find(id);
@@ -379,6 +410,7 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>The mod installed as <paramref name="id"/>.</summary>
+    /// <param name="id">The mod's id.</param>
     /// <exception cref="KeyNotFoundException">None is.</exception>
     public InstalledMod Find(string id) =>
         _mods.FirstOrDefault(mod => mod.Id == id) ?? throw new KeyNotFoundException($"No mod \"{id}\" is installed.");
@@ -387,6 +419,8 @@ public sealed partial class InstalledMods
     /// Unpacks the mod in <paramref name="archive"/>, a zip whose manifest lies at its top or at the top of its one folder,
     /// into <paramref name="folder"/>, its manifest's folder its top.
     /// </summary>
+    /// <param name="archive">The zip, open for reading.</param>
+    /// <param name="folder">Where the mod's files go, an empty folder.</param>
     /// <exception cref="InvalidDataException">The archive has no manifest, or names a file outside itself.</exception>
     public static void Unpack(ZipArchive archive, string folder)
     {
@@ -412,6 +446,7 @@ public sealed partial class InstalledMods
     /// Whether the zip <paramref name="archive"/> holds a manifest at its top or at the top of its one folder: whether it
     /// is a mod's archive, which <see cref="Unpack"/> unpacks, and not something the game makes a mod of (#4884).
     /// </summary>
+    /// <param name="archive">The zip, open for reading; nothing in it is unpacked.</param>
     public static bool HoldsManifest(ZipArchive archive)
     {
         ArgumentNullException.ThrowIfNull(archive);
@@ -419,6 +454,7 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>The manifests in <paramref name="zip"/> at its top or at the top of one of its folders, by their paths in it.</summary>
+    /// <param name="zip">The zip, open for reading.</param>
     private static string[] ManifestsIn(ZipArchive zip) => [.. zip.Entries.Select(entry => entry.FullName.Replace('\\', '/'))
         .Where(name => name == ManifestFile || (name.EndsWith("/" + ManifestFile, StringComparison.Ordinal) && name.Count(c => c == '/') == 1))];
 
@@ -427,6 +463,8 @@ public sealed partial class InstalledMods
     /// <paramref name="name"/>, its id <paramref name="kind"/>, '-', and the name in lower case with whatever an id cannot
     /// hold made '-'.
     /// </summary>
+    /// <param name="kind">What it is made of, as the first part of its id.</param>
+    /// <param name="name">The name it shows, as the player's file gives it.</param>
     public static Rebirth.Values.ModManifestData MadeManifest(string kind, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
@@ -439,6 +477,8 @@ public sealed partial class InstalledMods
     /// Puts the mod unpacked in <paramref name="staging"/> in its place, in place of one installed under its id, and
     /// lists it.
     /// </summary>
+    /// <param name="staging">The folder it was unpacked into, which becomes the mod's own.</param>
+    /// <returns>The mod as it is now installed.</returns>
     /// <exception cref="InvalidDataException">Its manifest is wrong.</exception>
     private InstalledMod Place(string staging)
     {
@@ -463,6 +503,10 @@ public sealed partial class InstalledMods
     /// The mod <paramref name="id"/> whose files lie in <paramref name="folder"/>, its options switched as <paramref name="choices"/>
     /// says where it says; unread where the folder or the manifest is not there, or the manifest is wrong or another mod's (#5113).
     /// </summary>
+    /// <param name="folder">Its folder, an absolute path.</param>
+    /// <param name="id">The id it is known by, which its manifest must give too.</param>
+    /// <param name="on">Whether it is switched on.</param>
+    /// <param name="choices">Whether each option the player has switched is on, by its id; one not among them is as the manifest has it.</param>
     private InstalledMod LoadFrom(string folder, string id, bool on, IReadOnlyDictionary<string, bool> choices)
     {
         if (!Directory.Exists(folder))
@@ -502,16 +546,20 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>Whether a file in <paramref name="folder"/> whose path there <paramref name="counts"/> is not only look or sound.</summary>
+    /// <param name="folder">The folder of a mod or of one of its options, an absolute path.</param>
+    /// <param name="counts">Whether a file, by its path in that folder, is one of the part asked about.</param>
     private bool ChangesPlay(string folder, Func<string, bool> counts) => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
         .Select(file => Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'))
         .Any(path => counts(path) && !_isLookOrSound(path));
 
     /// <summary>The manifest at <paramref name="file"/>, checked.</summary>
+    /// <param name="file">The manifest's absolute path.</param>
     /// <exception cref="InvalidDataException">It is missing, not a manifest, or gives a wrong id, or no name.</exception>
     private static Rebirth.Values.ModManifestData ReadManifest(string file) =>
         File.Exists(file) ? ManifestOf(File.ReadAllText(file)) : throw new InvalidDataException($"The mod has no {ManifestFile}.");
 
     /// <summary>The manifest <paramref name="text"/> gives, checked (<see cref="Checked"/>).</summary>
+    /// <param name="text">The manifest's JSON.</param>
     /// <exception cref="InvalidDataException">It is not a manifest, or gives a wrong id or source, or no name.</exception>
     public static Rebirth.Values.ModManifestData ManifestOf(string text)
     {
@@ -530,6 +578,8 @@ public sealed partial class InstalledMods
     }
 
     /// <summary><paramref name="manifest"/>, once it is known to give a right id, source, needs, options, tags and previews, and a name.</summary>
+    /// <param name="manifest">The manifest as it was read.</param>
+    /// <returns>The same manifest.</returns>
     /// <exception cref="InvalidDataException">It gives a wrong id, source, mod it needs, option, tag or preview, or no name.</exception>
     public static Rebirth.Values.ModManifestData Checked(Rebirth.Values.ModManifestData manifest)
     {
@@ -597,6 +647,8 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>An empty folder named <paramref name="name"/> beside the mods, what was there before taken away.</summary>
+    /// <param name="name">The folder's name, which no mod's id can be.</param>
+    /// <returns>Its absolute path.</returns>
     private string Fresh(string name)
     {
         if (!Installs)
@@ -609,6 +661,8 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>Reads the data file at <paramref name="file"/> through <paramref name="deserialize"/>, naming it in a failure.</summary>
+    /// <param name="file">The file's absolute path.</param>
+    /// <param name="deserialize">Takes the text of its JSON in.</param>
     private static void Read(string file, Action<string> deserialize)
     {
         try
@@ -621,12 +675,15 @@ public sealed partial class InstalledMods
         }
     }
 
+    /// <summary>A right id, a mod's or an option's: lower-case letters, figures, '-' and '_', beginning with a letter or figure.</summary>
     [GeneratedRegex("^[a-z0-9][a-z0-9_-]*$")]
     private static partial Regex ModId();
 
+    /// <summary>A right source: a GitHub repository, its owner and its name with '/' between.</summary>
     [GeneratedRegex(@"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")]
     private static partial Regex Source();
 
+    /// <summary>The letters a preview's path may be made of, ending ".png"; that no part of it leads up or is empty is asked beside this.</summary>
     [GeneratedRegex(@"^[A-Za-z0-9_./-]+\.png$")]
     private static partial Regex PreviewPath();
 }
@@ -659,6 +716,8 @@ public sealed record InstalledMod(string Id, Rebirth.Values.ModManifestData Mani
     internal InstalledMod? InPlaceOf { get; init; }
 
     /// <summary>The folders of it to lay, first first: those of its options <paramref name="option"/> takes, and its own where <paramref name="own"/>.</summary>
+    /// <param name="option">Whether an option's files are laid.</param>
+    /// <param name="own">Whether the mod's own files are laid, beneath its options'.</param>
     internal IEnumerable<string> Parts(Func<InstalledOption, bool> option, bool own) => Options.Where(option).Select(each => each.Folder).Concat(own ? [Folder] : []);
 }
 

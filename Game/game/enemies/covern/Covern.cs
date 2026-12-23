@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
@@ -26,34 +27,70 @@ public partial class Covern : Enemy
     /// <inheritdoc/>
     protected override CovernValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It is gone for a while.</summary>
         Away,
+
+        /// <summary>Unseen, it watches how Samus moves.</summary>
         Watching,
+
+        /// <summary>It flickers in, brightening to white where it is still dark.</summary>
         Brightening,
+
+        /// <summary>It goes from white into its own colours, and its flicker plays out.</summary>
         Materialising,
+
+        /// <summary>It bobs where it appeared, able to hurt and be hurt.</summary>
         Bobbing,
+
+        /// <summary>It fades to white, and is then gone.</summary>
         Vanishing,
     }
 
     /// <summary>The name its colours are shown under.</summary>
     private const string FadeColours = "CovernFade";
 
-    private readonly List<(int Updates, bool Shows)> _flicker = [];
+    private Flicker _flicker = new([]);
+
+    /// <summary>The colours it starts in, before it first appears.</summary>
     private ColourChange _dark = ColourChange.None;
+
+    /// <summary>The steps of its colours from the dark to white, one an update.</summary>
     private ColourChange[] _brightening = [];
+
+    /// <summary>The steps of its colours from white to its own.</summary>
     private ColourChange[] _materialising = [];
+
+    /// <summary>The steps of its colours from its own to white.</summary>
     private ColourChange[] _vanishing = [];
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates it stays away for, or bobs for.</summary>
     private Countdown _wait;
+
+    /// <summary>The updates Samus must still stand still for before it appears.</summary>
     private Countdown _still;
+
+    /// <summary>The updates she must still keep her course for before it appears.</summary>
     private Countdown _steady;
-    private Countdown _flickerWait;
-    private int _flickerStep;
+
+    /// <summary>The steps its colours are on: its brightening, its materialising or its vanishing.</summary>
     private ColourChange[] _fade = [];
+
+    /// <summary>The number of the next of those steps; past the last once all have shown.</summary>
     private int _fadeStep;
+
+    /// <summary>How far down the room it appeared, in pixels, which it bobs about.</summary>
     private int _appearedAtY;
+
+    /// <summary>Where Samus was when it last watched her, or as it finished appearing, in pixels.</summary>
     private (int X, int Y) _lastSamus;
+
+    /// <summary>The way she has been moving, across and down: 1 for right or down, -1 for left or up, 0 for neither.</summary>
     private (int X, int Y) _course;
 
     /// <summary>
@@ -69,8 +106,7 @@ public partial class Covern : Enemy
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
-        _flicker.Clear();
-        _flicker.AddRange(Values.Flicker.Select(step => (step.Updates, step.Shows)));
+        _flicker = new Flicker(Values.Flicker.Select(step => (step.Updates, step.Shows)));
         _dark = ColourChange.From(Values.Dark);
         _brightening = [.. Values.Brightening.Select(ColourChange.From)];
         _materialising = [.. Values.Materialising.Select(ColourChange.From)];
@@ -102,7 +138,7 @@ public partial class Covern : Enemy
         switch (_doing)
         {
             case Doing.Away:
-                if (Ends(ref _wait))
+                if (Countdown.EndsOnStep(ref _wait))
                     _doing = Doing.Watching;
                 return;
 
@@ -113,7 +149,7 @@ public partial class Covern : Enemy
             case Doing.Brightening:
                 // It brightens from the dark to white once; already white, as it is after vanishing, it goes
                 // straight on to its own colours.
-                Flicker();
+                StepFlicker();
                 if (StepFade(_brightening))
                     return;
                 _doing = Doing.Materialising;
@@ -122,8 +158,8 @@ public partial class Covern : Enemy
 
             case Doing.Materialising:
                 bool settling = StepFade(_materialising);
-                Flicker();
-                if (_flickerWait.IsRunning || settling)
+                StepFlicker();
+                if (_flicker.IsRunning || settling)
                     return;
                 Visual?.SetShown(true);
                 _doing = Doing.Bobbing;
@@ -139,7 +175,7 @@ public partial class Covern : Enemy
                 Position += new PixelOffset(Pixels.Zero, Velocity.Y);
                 Pixels pull = Pixels.FromNumber(Values.BobQuickening);
                 Velocity = Velocity.WithY(Velocity.Y + (Position.Y.Whole < _appearedAtY ? pull : -pull));
-                if (!Ends(ref _wait))
+                if (!Countdown.EndsOnStep(ref _wait))
                     return;
                 _doing = Doing.Vanishing;
                 BeginFade(_vanishing);
@@ -159,12 +195,14 @@ public partial class Covern : Enemy
     }
 
     /// <summary>Starts its colours on the steps of <paramref name="fade"/>.</summary>
+    /// <param name="fade">The steps, one an update.</param>
     private void BeginFade(ColourChange[] fade) => (_fade, _fadeStep) = (fade, 0);
 
     /// <summary>
     /// Shows its colours a step on along <paramref name="fade"/>, if they are on that fade's steps and it has one left,
     /// and returns whether they changed: a fade ends on the update they do not.
     /// </summary>
+    /// <param name="fade">The steps, which must be the very ones its colours were started on.</param>
     private bool StepFade(ColourChange[] fade)
     {
         if (!ReferenceEquals(_fade, fade) || _fadeStep >= fade.Length)
@@ -175,15 +213,6 @@ public partial class Covern : Enemy
         return true;
     }
 
-    /// <summary>Counts one update of a wait that is running, and returns whether that ended it.</summary>
-    private static bool Ends(ref Countdown wait)
-    {
-        if (wait.IsOver)
-            return false;
-        wait = wait.Stepped();
-        return wait.IsOver;
-    }
-
     /// <summary>Watches Samus for one update, and appears if she has stood still, or kept one course, long enough.</summary>
     private void Watch()
     {
@@ -192,7 +221,7 @@ public partial class Covern : Enemy
             && samus.X - _lastSamus.X < 1 && samus.Y - _lastSamus.Y < 1;
         if (still)
         {
-            if (Ends(ref _still))
+            if (Countdown.EndsOnStep(ref _still))
             {
                 _course = (0, 0);
                 Appear(samus);
@@ -213,7 +242,7 @@ public partial class Covern : Enemy
                 _course = (_course.X, down);
                 _steady = Countdown.Of(Values.SteadyCourseUpdates);
             }
-            else if (Ends(ref _steady))
+            else if (Countdown.EndsOnStep(ref _steady))
             {
                 Appear(samus);
                 return;
@@ -225,6 +254,7 @@ public partial class Covern : Enemy
     }
 
     /// <summary>Appears ahead of Samus along her course, and starts flickering in.</summary>
+    /// <param name="samus">Where she is, in pixels; with no course it appears right on her.</param>
     private void Appear((int X, int Y) samus)
     {
         // Heading up and to the right, it appears level with her: the cartridge's table has it so.
@@ -233,26 +263,15 @@ public partial class Covern : Enemy
         Position = new PixelPosition(
             Position.X.WithWhole(samus.X + _course.X * Values.LeadDistance), Position.Y.WithWhole(samus.Y + down * Values.LeadDistance));
         _doing = Doing.Brightening;
-        _flickerWait = Countdown.Of(1);
-        _flickerStep = 0;
+        _flicker.Begin();
         _still = Countdown.Of(Values.StillUpdates);
         _steady = Countdown.Of(Values.SteadyCourseUpdates);
     }
 
     /// <summary>Moves its flicker on by one update: at the end of a step that shows it, it is shown.</summary>
-    private void Flicker()
+    private void StepFlicker()
     {
-        if (_flickerWait.IsRunning)
-        {
-            _flickerWait = _flickerWait.Stepped();
-            if (_flickerWait.IsRunning || _flickerStep >= _flicker.Count)
-                return;
-            (int updates, bool shows) = _flicker[_flickerStep++];
-            _flickerWait = Countdown.Of(updates);
-            if (!shows)
-                return;
-        }
-
-        Visual?.SetShown(true);
+        if (_flicker.Step())
+            Visual?.SetShown(true);
     }
 }

@@ -25,6 +25,7 @@ public static partial class RoomObjectTourianAccessFrames
         RoomObjectFrameExtractor.DrawFamily("Tourian access", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectTourianAccessVisuals Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -34,28 +35,37 @@ public static partial class RoomObjectTourianAccessFrames
             Compile(TourianAccessDraw.Clear)];
 
     /// <summary>Gets the stable artwork identity of a Tourian access draw: a crumble stage's, or the empty row's or the clear's.</summary>
+    /// <param name="draw">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw draw) =>
         RoomObjectDrawIdentity.TryFrame(draw, out TourianAccessDraws.CrumbleDraw crumble)
             ? CrumbleVisualId(crumble.Stage)
             : VisualId(RoomObjectDrawIdentity.FrameOf<TourianAccessDraw>(draw, "Tourian access"));
 
     /// <summary>Names the empty row or the six-row clear frame for visual files.</summary>
+    /// <param name="draw">The empty row or the clear.</param>
     internal static string VisualId(TourianAccessDraw draw) => TourianAccessDrawKeys.Written.Of(draw);
 
     /// <summary>Names a drawn stage of a row's crumble for visual files (#2291): the crumble's word, then the stage's key.</summary>
+    /// <param name="stage">The stage; one the crumble does not draw throws.</param>
     private static string CrumbleVisualId(BlockBreakupStage stage) =>
         TourianAccessObjectDrawDefinitions.CrumbleShapes.ContainsKey(stage) ? "crumble-" + BlockBreakupStageKeys.Written.Of(stage)
             : throw new InvalidOperationException($"A Tourian access row's crumble draws no stage {stage}.");
 
     /// <summary>The draw list of a Tourian access draw: its block shape written one four-block row at a time, top row first (#1862).</summary>
+    /// <param name="draw">The empty row or the clear.</param>
     internal static RoomObjectDrawLists.DrawList Compile(TourianAccessDraw draw) =>
         Compile(TourianAccessDraws.Family.Of(draw), TourianAccessDraws.Family, Ensure.Listed(RowCounts, draw));
 
     /// <summary>The draw list of a drawn stage of a row's crumble: one four-block row (#2291).</summary>
+    /// <param name="stage">How far the row has broken up: rock, pieces or dust.</param>
     internal static RoomObjectDrawLists.DrawList CompileCrumble(BlockBreakupStage stage) =>
         Compile(TourianAccessDraws.Crumble(stage), TourianAccessDraws.CrumbleFamily, 1);
 
     /// <summary>The draw list of a frame of <paramref name="family"/>: its block shape written one four-block row at a time, top row first.</summary>
+    /// <typeparam name="TFrame">What names a frame of the family.</typeparam>
+    /// <param name="request">The frame's draw; one the family gives no shape throws.</param>
+    /// <param name="family">The access's own draws or its rows' crumble, which describes the frame's shape.</param>
+    /// <param name="rows">How many rows the frame covers.</param>
     private static RoomObjectDrawLists.DrawList Compile<TFrame>(RoomObjectDraw request, RoomObjectDrawFamily<TFrame> family, int rows) where TFrame : struct
     {
         if (!RoomObjectDrawIdentity.TryShape(family, request, out RoomBlockShape? shape))

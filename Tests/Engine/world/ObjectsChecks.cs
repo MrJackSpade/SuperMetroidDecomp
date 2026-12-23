@@ -12,18 +12,25 @@ using Godot;
 
 namespace Engine.Tests.World;
 
-/// <summary>Checks of the room objects: barriers, items, stations, carriers, platforms, spawners, hazards and boss encounters.</summary>
+/// <summary>Checks of the room objects: barriers, items, stations, spawners, hazards and boss encounters.</summary>
 public sealed class ObjectsChecks
 {
+    /// <summary>A room 256 pixels wide with ground from 80 down.</summary>
     private static readonly string[] OpenRoom =
     [
         "................", "................", "................", "................", "................", "################",
     ];
 
+    /// <summary>The kind of hit the red doors here accept.</summary>
     private static readonly HitKind Missile = new("missile");
+
+    /// <summary>A kind of hit that opens a red door at once, where its data says so.</summary>
     private static readonly HitKind Super = new("super missile");
+
+    /// <summary>A kind of hit no red door here accepts, and any plain one does.</summary>
     private static readonly HitKind Beam = new("beam");
 
+    /// <summary>A barrier of five health absorbs a beam, is hurt by one missile and stays shut, and opens, gone from the room, to a super missile worth five.</summary>
     [Check]
     public void ABarrierIsWornDownOnlyByTheDamageItAccepts()
     {
@@ -44,6 +51,7 @@ public sealed class ObjectsChecks
         Expect.True(world.Room.IsGone("Door"));
     }
 
+    /// <summary>A player who runs at a closed barrier is stopped against it, and runs on past it once it is opened.</summary>
     [Check]
     public void AClosedBarrierBlocksThePlayerAndAnOpenOneDoesNot()
     {
@@ -59,6 +67,7 @@ public sealed class ObjectsChecks
         Expect.True(world.Player.Position.X > Pixels.FromWhole(112));
     }
 
+    /// <summary>A barrier held shut until the room has no enemies is sealed and absorbs a hit while one lives, and is destroyed by the same hit once it is dead.</summary>
     [Check]
     public void ABarrierHeldShutCannotBeDamagedUntilItsConditionHolds()
     {
@@ -77,6 +86,7 @@ public sealed class ObjectsChecks
         Expect.Equal(HitResult.Destroyed, door.TakeHit(new Hit(1, HitSide.Player, Beam), part));
     }
 
+    /// <summary>A red door opened by five missiles records its fact, and in a room entered with the fact it is shut again and opens to one hit of a beam.</summary>
     [Check]
     public void AnOpenedAndRememberedBarrierIsAPlainOneNextTime()
     {
@@ -108,6 +118,7 @@ public sealed class ObjectsChecks
         Expect.Equal(HitResult.Destroyed, again.TakeHit(new Hit(1, HitSide.Player, Beam), againPart));
     }
 
+    /// <summary>A door opened before, remembered as a plain one, is not sealed though its condition does not hold, and opens to a beam.</summary>
     [Check]
     public void ABarrierRememberedAsPlainIsHeldShutByNoCondition()
     {
@@ -124,6 +135,7 @@ public sealed class ObjectsChecks
         Expect.Equal(HitResult.Destroyed, door.TakeHit(new Hit(1, HitSide.Player, Beam), part));
     }
 
+    /// <summary>A barrier told "open" is open and told "close" is not, at once; told anything else it throws.</summary>
     [Check]
     public void ABarrierToldToOpenAndCloseDoesSo()
     {
@@ -207,6 +219,7 @@ public sealed class ObjectsChecks
         Expect.Equal("1:gate_hum", string.Join(", ", heard));
     }
 
+    /// <summary>A missile tank run into gives five missiles and room for them once, records its fact, and asks for its message.</summary>
     [Check]
     public void AnItemIsCollectedOnceAndRemembered()
     {
@@ -224,6 +237,7 @@ public sealed class ObjectsChecks
         Expect.Equal("missile_tank", world.Session.TakeMessage()?.Message ?? "");
     }
 
+    /// <summary>An item whose fact is recorded is not among the room's objects.</summary>
     [Check]
     public void AnItemAlreadyCollectedIsNotThere()
     {
@@ -235,6 +249,7 @@ public sealed class ObjectsChecks
         Expect.Equal(0, world.Room.Objects.Count);
     }
 
+    /// <summary>An item in a block's tile is covered until a shot breaks the block, and is then taken by running into it.</summary>
     [Check]
     public void AnItemBehindABlockCannotBeTouchedUntilTheBlockIsGone()
     {
@@ -252,6 +267,7 @@ public sealed class ObjectsChecks
         Expect.True(world.Player.Inventory.Owns("boots"));
     }
 
+    /// <summary>An energy station takes the player on their second update in it, holds them against a push, fills their energy and lets go, and does not take them again while they are full.</summary>
     [Check]
     public void ARefillStationHoldsThePlayerThenFillsWhatItLists()
     {
@@ -259,6 +275,7 @@ public sealed class ObjectsChecks
         world.Assets.With("objects/refill.json", """{ "refills": ["energy"], "works_when_full": false }""");
         var station = world.Place(new Station
         {
+            TakesOnUpdateAfter = true,
             Name = "Refill", DataFile = "objects/refill.json", Kind = Station.Does.Refills, Size = new Vector2I(32, 48),
             WorkUpdates = 10,
         }, 84, 32);
@@ -282,6 +299,7 @@ public sealed class ObjectsChecks
         Expect.False(world.Player.State is UsingStationState);
     }
 
+    /// <summary>A station that works when full takes a player with all their energy, and lets them go after its work.</summary>
     [Check]
     public void ARefillStationWhoseDataSaysSoWorksForOneWhoIsFull()
     {
@@ -289,6 +307,7 @@ public sealed class ObjectsChecks
         world.Assets.With("objects/refill.json", """{ "refills": ["energy"], "works_when_full": true }""");
         world.Place(new Station
         {
+            TakesOnUpdateAfter = true,
             Name = "Refill", DataFile = "objects/refill.json", Kind = Station.Does.Refills, Size = new Vector2I(32, 48),
             WorkUpdates = 10,
         }, 84, 32);
@@ -302,6 +321,7 @@ public sealed class ObjectsChecks
         Expect.True(world.Player.Inventory.IsFull(Inventory.Energy));
     }
 
+    /// <summary>A station whose data refills a name with a capital, an empty name or one name twice throws as the room is set up.</summary>
     [Check]
     public void ARefillStationsDataMustNameEachAmountOnceAsAnAmountsNameIsWritten()
     {
@@ -311,6 +331,7 @@ public sealed class ObjectsChecks
             world.Assets.With("objects/refill.json", $$"""{ "refills": {{refills}}, "works_when_full": false }""");
             world.Place(new Station
             {
+                TakesOnUpdateAfter = true,
                 Name = "Refill", DataFile = "objects/refill.json", Kind = Station.Does.Refills,
                 Size = new Vector2I(32, 48), WorkUpdates = 10,
             }, 84, 32);
@@ -318,11 +339,12 @@ public sealed class ObjectsChecks
         }
     }
 
+    /// <summary>A save station with no question, stood in, asks the session for a save whose entry point is the station's name.</summary>
     [Check]
     public void ASaveStationAsksForASaveAtItself()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(100, 80);
-        world.Place(new Station { Name = "Save", Kind = Station.Does.Saves, Size = new Vector2I(32, 48), WorkUpdates = 3 }, 84, 32);
+        world.Place(new Station { TakesOnUpdateAfter = true, Name = "Save", Kind = Station.Does.Saves, Size = new Vector2I(32, 48), WorkUpdates = 3 }, 84, 32);
         world.Step(6);
         (string Room, string EntryPoint)? request = world.Session.TakeSaveRequest();
         Expect.True(request is not null);
@@ -483,13 +505,13 @@ public sealed class ObjectsChecks
     }
 
     /// <summary>
-    /// A no to a save station's question holds while the player stays in it. Where the game has it ask again, stepping
-    /// out and back in asks again; on the cartridge it asks nothing more until its room is entered again.
+    /// A no to a save station's question holds while the player stays in it, and stepping out and back in asks again;
+    /// where the game has a no hold for the visit, it asks nothing more until its room is entered again.
     /// </summary>
     [Check]
     public void ANoToASaveIsAskedAgainOnceThePlayerStepsOutAndBackIn()
     {
-        foreach (SaveEase ease in new[] { SaveEase.AsksAgain, SaveEase.None })
+        foreach (SaveEase ease in new[] { SaveEase.None, SaveEase.NoHoldsForVisit })
         {
             using var world = QuickSaveWorld(ease);
             world.Step(2);
@@ -499,8 +521,31 @@ public sealed class ObjectsChecks
             world.Step(25, GameAction.Right);
             world.Step(25, GameAction.Left);
             world.Step(30);
-            Expect.Equal(ease == SaveEase.AsksAgain, world.Session.TakeQuestion() is not null, $"{ease}: stepping back in asks again");
+            Expect.Equal(ease == SaveEase.None, world.Session.TakeQuestion() is not null, $"{ease}: stepping back in asks again");
         }
+    }
+
+    /// <summary>
+    /// A station takes one who stands in it on the update they stand plainly in it; one that takes on the update after
+    /// takes them one update later.
+    /// </summary>
+    [Check]
+    public void AStationTakesOneStandingInItAtOnceOrOnTheUpdateAfterWhereItSaysSo()
+    {
+        static int UpdatesUntilTaken(bool after)
+        {
+            using var world = QuickSaveWorld(takesAfter: after);
+            for (int updates = 1; updates <= 20; updates++)
+            {
+                world.Step(1);
+                if (world.Player.State is UsingStationState)
+                    return updates;
+            }
+
+            throw new CheckFailedException($"taking on the update after {after}: never taken");
+        }
+
+        Expect.Equal(UpdatesUntilTaken(after: true) - 1, UpdatesUntilTaken(after: false));
     }
 
     /// <summary>
@@ -510,7 +555,7 @@ public sealed class ObjectsChecks
     [Check]
     public void AYesToASaveIsNotAskedAgainOnceThePlayerStepsOutAndBackIn()
     {
-        using var world = QuickSaveWorld(SaveEase.AsksAgain);
+        using var world = QuickSaveWorld(SaveEase.None);
         world.Step(2);
         (world.Session.TakeQuestion() ?? throw new CheckFailedException("no question")).Answered(true);
         world.Step(80);
@@ -531,6 +576,7 @@ public sealed class ObjectsChecks
         using var world = new StandInWorld(OpenRoom).StartAt(100, 80);
         world.Place(new Station
         {
+            TakesOnUpdateAfter = true,
             Name = "Save", Kind = Station.Does.Saves, Size = new Vector2I(32, 24), WorkUpdates = 50, AsksFirst = "save?",
         }, 84, 56);
         world.Setup();
@@ -585,7 +631,7 @@ public sealed class ObjectsChecks
         foreach (SaveEase ease in new[] { SaveEase.None, SaveEase.NoPrompt })
         {
             using var world = new StandInWorld(OpenRoom).StartAt(100, 80);
-            world.Place(new Station { Name = "Save", Kind = Station.Does.Saves, Size = new Vector2I(32, 48), WorkUpdates = 50 }, 84, 32);
+            world.Place(new Station { TakesOnUpdateAfter = true, Name = "Save", Kind = Station.Does.Saves, Size = new Vector2I(32, 48), WorkUpdates = 50 }, 84, 32);
             world.Setup();
             ((StandInDefinition)world.Session.Definition).SaveEase = ease;
             world.Step(3);
@@ -595,11 +641,13 @@ public sealed class ObjectsChecks
         }
     }
 
+    /// <summary>A room set up with a solid save station to the player's right, used by running against it, in a game whose saves ask nothing.</summary>
     private static StandInWorld RunAgainstSaveWorld()
     {
         var world = new StandInWorld(OpenRoom).StartAt(100, 80);
         var station = new Station
         {
+            TakesOnUpdateAfter = true,
             Name = "Save", Kind = Station.Does.Saves, HowUsed = Station.Use.RunningAgainst, Size = new Vector2I(16, 48),
             WorkUpdates = 20, AsksFirst = "save?",
         };
@@ -610,11 +658,12 @@ public sealed class ObjectsChecks
         return world;
     }
 
-    private static StandInWorld QuickSaveWorld(SaveEase ease = SaveEase.Fast | SaveEase.NoPrompt | SaveEase.NoPause)
+    private static StandInWorld QuickSaveWorld(SaveEase ease = SaveEase.Fast | SaveEase.NoPrompt | SaveEase.NoPause, bool takesAfter = true)
     {
         var world = new StandInWorld(OpenRoom).StartAt(100, 80);
         world.Place(new Station
         {
+            TakesOnUpdateAfter = takesAfter,
             Name = "Save", Kind = Station.Does.Saves, Size = new Vector2I(32, 48), WorkUpdates = 50, FastSaveUpdates = 5,
             AsksFirst = "save?", DoneMessage = "saved", StartSound = "saving", StopSound = "stop",
         }, 84, 32);
@@ -636,6 +685,7 @@ public sealed class ObjectsChecks
             world.Assets.With("objects/refill.json", """{ "refills": ["energy"], "works_when_full": true }""");
             var station = world.Place(new Station
             {
+                TakesOnUpdateAfter = true,
                 Name = "Refill", DataFile = "objects/refill.json", Kind = Station.Does.Refills, Size = new Vector2I(32, 48),
                 WorkUpdates = 10, DoneMessage = "refilled", PausesAfter = true, PauseWaitUpdates = 7,
             }, 84, 32);
@@ -665,6 +715,7 @@ public sealed class ObjectsChecks
         }
     }
 
+    /// <summary>A spawner of at most two has two enemies out after time for four, and two again some updates after one is killed.</summary>
     [Check]
     public void ASpawnerKeepsUpToItsLimitAliveAndReplacesTheDead()
     {
@@ -681,6 +732,7 @@ public sealed class ObjectsChecks
         Expect.Equal(2, world.Room.Enemies.Count);
     }
 
+    /// <summary>A player who runs into spikes of twenty damage has lost twenty energy, once, by thirty updates.</summary>
     [Check]
     public void AHazardHurtsThePlayerWhoTouchesIt()
     {
@@ -692,6 +744,7 @@ public sealed class ObjectsChecks
         Expect.Equal(79, world.Player.Inventory.Amount(Inventory.Energy));
     }
 
+    /// <summary>A boss sleeps and does nothing until the player walks into its encounter; its death finishes the encounter and records its fact, which unseals the door that waits for it.</summary>
     [Check]
     public void ABossEncounterWakesTheBossAndRecordsItsDefeat()
     {
@@ -721,8 +774,15 @@ public sealed class ObjectsChecks
         Expect.False(door.IsSealed);
     }
 
-    /// <summary>Places a barrier 16 pixels wide and 40 high with its top-left at the given pixel.</summary>
-    /// <summary>Places a barrier named <paramref name="name"/> whose data file, written now, gives it <paramref name="values"/>.</summary>
+    /// <summary>
+    /// Places a barrier named <paramref name="name"/>, 16 pixels wide and 40 high with its top-left at the given pixel, whose
+    /// data file, written now, gives it <paramref name="values"/>.
+    /// </summary>
+    /// <param name="world">The world, not set up yet.</param>
+    /// <param name="name">The barrier's name, which its data file is named for too.</param>
+    /// <param name="x">Its left edge, in the room's pixels.</param>
+    /// <param name="y">Its top edge.</param>
+    /// <param name="values">What opens it and how it looks and sounds, written to its file.</param>
     private static Barrier PlaceBarrier(StandInWorld world, string name, int x, int y, BarrierValues values)
     {
         string file = $"objects/{name.ToLowerInvariant()}.json";

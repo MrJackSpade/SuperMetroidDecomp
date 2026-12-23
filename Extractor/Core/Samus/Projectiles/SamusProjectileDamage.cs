@@ -7,6 +7,7 @@ internal static partial class SamusProjectileDamage
     /// The damage a projectile of <paramref name="kind"/> starts with: a beam shot's beams' damage, tripled when it is
     /// charged, or the kind's own (<see cref="SamusProjectileDamageDefinitions.StartingDamage"/>).
     /// </summary>
+    /// <param name="kind">The shot, bomb or particle fired; its charge is part of the kind.</param>
     /// <exception cref="ArgumentOutOfRangeException">The kind is undefined.</exception>
     internal static int Read(SamusProjectileKind kind) => SamusProjectileDamageDefinitions.StartingDamage[kind].Damage;
 }

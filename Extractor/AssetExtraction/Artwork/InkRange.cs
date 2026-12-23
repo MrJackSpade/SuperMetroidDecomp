@@ -9,6 +9,8 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 internal readonly partial record struct InkRange(int First, int End)
 {
     /// <summary>The run of <paramref name="count"/> inks from <paramref name="first"/>.</summary>
+    /// <param name="first">The first ink.</param>
+    /// <param name="count">How many inks follow one another from it, itself among them.</param>
     internal static InkRange Run(int first, int count) => new(first, first + count);
 
     /// <summary>How many inks the run covers.</summary>

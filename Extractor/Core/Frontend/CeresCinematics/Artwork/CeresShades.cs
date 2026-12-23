@@ -24,6 +24,7 @@ public static partial class CeresShades
         });
 
     /// <summary>A Ceres actor's recolourable parts drawn in <paramref name="colouring"/>.</summary>
+    /// <param name="colouring">The set of colours the actor's definition names; each has one shade, step 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colouring has no written name.</exception>
     public static PictureShade Drawn(CeresSpriteColouring colouring) => new(DrawnKeys[colouring], 0);
 }

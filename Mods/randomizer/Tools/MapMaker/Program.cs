@@ -13,7 +13,7 @@ namespace MapMaker;
 /// generator, https://github.com/blkerby/map-gen, and its randomizer, https://github.com/blkerby/MapRandomizer): every
 /// room of Zebes is laid on one map, a door joined only to a door of its kind it meets there, and the map is then parted
 /// into the six areas, each drawn on its own area's map. The maps are written in this game's rooms and exits, read from
-/// the room scenes (godot/game/rooms), each room named by its scene's path within that folder (crateria/landing_site),
+/// the room scenes (Game/game/world/rooms), each room named by its scene's path within that folder (crateria/landing_site),
 /// to the Randomizer mod's randomizer/maps.json. None of Map Rando's maps is used.
 /// </summary>
 /// <remarks>
@@ -29,14 +29,18 @@ namespace MapMaker;
 /// leaves it there, and the next goes on from it. Its seed is by default the number of maps held, so each run makes new
 /// ones. The pool is begun anew by taking its file away and giving a --seed no pool was begun with before: 0 and 5004
 /// were.</para>
-/// <code>dotnet run --project tools/map-maker -c Release -- [--count 50] [--seed N] [--device cuda|cpu]</code>
+/// <code>dotnet run --project Mods/randomizer/Tools/MapMaker -c Release -- [--count 50] [--seed N] [--device cuda|cpu]</code>
 /// </remarks>
 internal static partial class Program
 {
     /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="errorMode">The failures no dialog is put up over, a bit each.</param>
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
+    /// <summary>Makes the maps asked for, giving way to whatever else the machine is doing; what goes wrong is written whole to the console's error output.</summary>
+    /// <param name="args">The options and their values, as the remarks give them.</param>
+    /// <returns>The program's exit code: 0 when the maps are made, 1 when something failed.</returns>
     private static int Main(string[] args)
     {
         try
@@ -53,6 +57,10 @@ internal static partial class Program
         }
     }
 
+    /// <summary>Lays maps until as many new ones are made as asked, and puts the pool in the mod.</summary>
+    /// <param name="args">The options, each followed by its value.</param>
+    /// <returns>0, always: what goes wrong is thrown.</returns>
+    /// <exception cref="ArgumentException">An option is none of its own, or has no value.</exception>
     private static int Run(string[] args)
     {
         int count = 50;
@@ -131,6 +139,7 @@ internal static partial class Program
     private const int AtOnce = 128;
 
     /// <summary>Each room's name in the randomizer's logic, by its scene.</summary>
+    /// <param name="logicFile">The path of the mod's <c>logic.json</c>.</param>
     private static Dictionary<string, string> LogicNames(string logicFile)
     {
         using JsonDocument logic = JsonDocument.Parse(File.ReadAllText(logicFile));
@@ -138,6 +147,7 @@ internal static partial class Program
     }
 
     /// <summary>What tells two maps apart: the map written, its places and leads each in order.</summary>
+    /// <param name="map">A map held or just made.</param>
     private static string Key(PoolMap map)
     {
         using var stream = new MemoryStream();
@@ -146,6 +156,9 @@ internal static partial class Program
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
+    /// <summary>Writes a pool of maps beside its file and then puts it in that file's place, so that one stopped part way spoils nothing.</summary>
+    /// <param name="output">The file's path, whose folder is made where there is none.</param>
+    /// <param name="maps">Every map the pool is to hold.</param>
     private static void Write(string output, List<PoolMap> maps)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
@@ -155,6 +168,9 @@ internal static partial class Program
         File.Move(temporary, output, overwrite: true);
     }
 
+    /// <summary>Writes one map as an object of its places and its leads, each in the order of their names, so that two maps the same are written the same.</summary>
+    /// <param name="writer">What it is written to.</param>
+    /// <param name="map">Where each room of it lies and where each exit leads, as the pool keeps a map.</param>
     private static void WriteMap(Utf8JsonWriter writer, PoolMap map)
     {
         writer.WriteStartObject();

@@ -10,5 +10,7 @@ namespace SuperMetroid.AssetExtraction.CartridgeTables;
 internal static partial class CartridgeBankWindow
 {
     /// <summary>The CPU address of bank-local <paramref name="offset"/> in the bank holding <paramref name="window"/>.</summary>
+    /// <param name="window">The range the pointer belongs to, of which only the bank is used.</param>
+    /// <param name="offset">The sixteen-bit pointer; it is not checked to lie in the window.</param>
     internal static int At(CpuBusCell window, int offset) => (SnesAddressMath.BankBase(window.Address)) | offset;
 }

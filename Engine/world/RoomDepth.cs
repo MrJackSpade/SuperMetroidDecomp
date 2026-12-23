@@ -78,7 +78,7 @@ public static class RoomDepth
 
     /// <summary>
     /// In front of what is launched and left in the room, and behind the room's own front: where something lies that is
-    /// drawn over Samus and over what is launched and still under the tiles drawn in front of the room's things, as
+    /// drawn over the player and over what is launched and still under the tiles drawn in front of the room's things, as
     /// Kraid's grown body is, which the ledge hides as he grows and the floor as he sinks.
     /// </summary>
     public const int OverLaunched = 14;
@@ -106,7 +106,7 @@ public static class RoomDepth
     /// <summary>
     /// A weapon's blast, drawn in depth or as its picture (what stands <see cref="Standing.Topmost"/>): over every
     /// tile, those drawn in front of the room's things too, so that a burst at a door is not cut by its shell nor one
-    /// at a wall by the wall (the cartridge draws the bursts of Samus's shots and bombs over every tile, #4804); under
+    /// at a wall by the wall (the cartridge draws the bursts of the player's shots and bombs over every tile, #4804); under
     /// what lies in front of the room, which the cartridge draws over its bursts, as a Draygon cannon's shield
     /// flashing as a missile strikes it.
     /// </summary>
@@ -145,11 +145,13 @@ public static class RoomDepth
     /// <summary>
     /// Over all that is seen of the room, its liquid, overlays, fog and covers too, whatever draws them: where something
     /// lies that changes how the whole room is seen, as the darkening of a player's scope does. Under it, the scope's
-    /// grey darkened the room but not its water drawn in depth, which stood out bright about the beam.
+    /// grey darkened the room but not its water drawn in depth, which stood out bright about the beam. A look's pen drawn
+    /// over the whole room lies just under it (<see cref="Looks.LookDepths.OverRoom"/>), with what the room draws.
     /// </summary>
-    public const int OverRoom = 203;
+    public const int OverRoom = HiddenUnderRock + 2;
 
     /// <summary>The depth of a standing against the player.</summary>
+    /// <param name="standing">Where among the room's things something stands.</param>
     public static int Of(Standing standing) => standing switch
     {
         Standing.Rearmost => BehindThings,
@@ -168,6 +170,8 @@ public static class RoomDepth
     /// Has <paramref name="node"/> stand so against the player, whatever it is a part of: a thing of the room, or one
     /// picture of a thing whose other pictures stand elsewhere.
     /// </summary>
+    /// <param name="node">What is drawn, whose depth no longer follows that of what it is a part of.</param>
+    /// <param name="standing">Where among the room's things it is to stand.</param>
     public static void Stand(Godot.Node2D node, Standing standing)
     {
         ArgumentNullException.ThrowIfNull(node);

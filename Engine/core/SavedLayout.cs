@@ -46,10 +46,11 @@ public sealed partial class SavedLayout
     /// <summary>The objectives of its game, in their order (<see cref="WorldLayout.Objectives"/>, #5242); none where there are none.</summary>
     public List<SavedObjective>? Objectives { get; set; }
 
-    /// <summary>Its escape (<see cref="WorldLayout.Escape"/>, #5242); none where its escape is the game's own.</summary>
-    public SavedEscape? Escape { get; set; }
+    /// <summary>What the game adds to it, each by its name and as the game writes it (<see cref="WorldLayout.Added"/>); none where it adds nothing.</summary>
+    public Dictionary<string, string>? Added { get; set; }
 
     /// <summary><paramref name="layout"/> as a save keeps it.</summary>
+    /// <param name="layout">The layout of the world of the game being saved.</param>
     public static SavedLayout Of(WorldLayout layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -67,14 +68,12 @@ public sealed partial class SavedLayout
             {
                 Done = objective.Done, Words = objective.Words, Kind = objective.Kind, Room = objective.Room, Cells = RoomCells.Written(objective.Cells),
             })],
-            Escape = layout.Escape is not { } escape ? null : new SavedEscape
-            {
-                Records = [.. escape.RecordsAsItBegins], StationsSave = escape.StationsSave, BeamAlsoCarries = [.. escape.BeamAlsoCarries], Time = escape.Time,
-            },
+            Added = layout.Added.Count == 0 ? null : new Dictionary<string, string>(layout.Added),
         };
     }
 
     /// <summary>The layout kept here, of the world <paramref name="index"/> gives.</summary>
+    /// <param name="index">The world as the game's rooms give it now.</param>
     /// <exception cref="InvalidDataException">An exit, what stands at one, a hold of a player arriving through one, a room's place or its cells are not written as such.</exception>
     /// <exception cref="InvalidOperationException">It does not fit the world (<see cref="WorldIndex.Laid"/>).</exception>
     public WorldLayout Restore(WorldIndex index)
@@ -91,10 +90,11 @@ public sealed partial class SavedLayout
                 .ToDictionary(head => ExitRef.Read(head.Key), head => head.Head),
             (Clamps ?? []).ToDictionary(clamp => ExitRef.Read(clamp.Key), clamp => ArrivalClamp.Read(clamp.Value)),
             [.. (Objectives ?? []).Select(objective => new LayoutObjective(objective.Done, objective.Words, objective.Kind, objective.Room, RoomCells.Read(objective.Cells)))],
-            Escape is not { } escape ? null : new LayoutEscape(escape.Records, escape.StationsSave, escape.BeamAlsoCarries, escape.Time));
+            Added);
     }
 
     /// <summary><paramref name="heads"/> as a save writes them; null for none.</summary>
+    /// <param name="heads">What stands at each exit, by the exit.</param>
     private static Dictionary<string, string>? Written(IEnumerable<KeyValuePair<ExitRef, ExitHead>> heads)
     {
         Dictionary<string, string> written = heads.ToDictionary(head => head.Key.Written, head => head.Value.Written);
@@ -102,6 +102,8 @@ public sealed partial class SavedLayout
     }
 
     /// <summary>Where the area <paramref name="area"/> lies on one map of the world, as <paramref name="written"/> writes it.</summary>
+    /// <param name="area">The area's name, for what is said where it cannot be read.</param>
+    /// <param name="written">Its column and row, a bar between them.</param>
     /// <exception cref="InvalidDataException">It is not a column and a row with a bar between them.</exception>
     private static Godot.Vector2I ReadJoined(string area, string written)
     {
@@ -133,23 +135,4 @@ public sealed partial class SavedObjective
 
     /// <summary>The cells of that room the map marks, as <see cref="RoomCells"/> writes them.</summary>
     public string Cells { get; set; } = "";
-}
-
-/// <summary>An escape as a save keeps it with its layout (<see cref="LayoutEscape"/>).</summary>
-[JsonSerializable]
-[JsonNaming(JsonCase.Pascal)]
-[Rebirth.Shared.NotForMods("A saved game holds it.")]
-public sealed partial class SavedEscape
-{
-    /// <summary>The facts recorded as it begins.</summary>
-    public List<string> Records { get; set; } = [];
-
-    /// <summary>Whether a station saves while it is under way.</summary>
-    public bool StationsSave { get; set; }
-
-    /// <summary>The kinds of hit the player's strongest beam carries besides its own while it is under way.</summary>
-    public List<string> BeamAlsoCarries { get; set; } = [];
-
-    /// <summary>How long it lasts, in hundredths of a second; none for the game's own time.</summary>
-    public int? Time { get; set; }
 }

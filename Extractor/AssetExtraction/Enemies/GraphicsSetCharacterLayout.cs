@@ -35,12 +35,14 @@ internal sealed partial class GraphicsSetCharacterLayout
     private const int DrawnCharacterIndexLimit = 256;
 
     /// <summary>The layout of <paramref name="set"/>.</summary>
+    /// <param name="set">The set's records.</param>
     private GraphicsSetCharacterLayout(RoomEnemyGraphicsSetMembers set) => Members = LayOut(set);
 
     /// <summary>The set's members in record order, each where the set lays its tiles out.</summary>
     internal IReadOnlyList<GraphicsSetMemberCharacters> Members { get; }
 
     /// <summary>The layout of graphics set <paramref name="set"/>.</summary>
+    /// <param name="set">The set's records.</param>
     /// <exception cref="InvalidDataException">The set cannot be laid out (see <see cref="LayOut"/>).</exception>
     internal static GraphicsSetCharacterLayout Of(RoomEnemyGraphicsSetMembers set) => new(Ensure.NotNull(set));
 
@@ -49,6 +51,7 @@ internal sealed partial class GraphicsSetCharacterLayout
     /// for an enemy the set does not load, with the index its initialization copies from the enemy it follows, or fixes,
     /// in place of the set's where it does.
     /// </summary>
+    /// <param name="enemy">The enemy, loaded by the set or not.</param>
     /// <exception cref="InvalidDataException">The index lies past the first 256 characters (<see cref="DrawnCharacterIndexLimit"/>).</exception>
     internal int TileBaseOf(EnemyDefinitionId enemy)
     {
@@ -64,6 +67,8 @@ internal sealed partial class GraphicsSetCharacterLayout
     /// artwork it draws the frame from lands, for a frame it draws from artwork the set loads for no enemy
     /// (<see cref="EnemyCharacterBaseDefinitions.DrawnFromArtwork"/>, #2327), and the enemy's own index otherwise.
     /// </summary>
+    /// <param name="enemy">The enemy, loaded by the set or not.</param>
+    /// <param name="frame">The frame it shows.</param>
     /// <exception cref="InvalidDataException">
     /// The set does not load the artwork the frame draws from, or the index lies past the first 256 characters.
     /// </exception>
@@ -81,6 +86,8 @@ internal sealed partial class GraphicsSetCharacterLayout
     }
 
     /// <summary><paramref name="tileBase"/>, which <paramref name="enemy"/> counts pictures from, within the first 256 characters.</summary>
+    /// <param name="enemy">The enemy, for the error.</param>
+    /// <param name="tileBase">The character index checked.</param>
     /// <exception cref="InvalidDataException">The index lies past the first 256 characters (<see cref="DrawnCharacterIndexLimit"/>).</exception>
     private static int WithinDrawnLimit(EnemyDefinitionId enemy, int tileBase) =>
         tileBase < DrawnCharacterIndexLimit ? tileBase
@@ -91,6 +98,7 @@ internal sealed partial class GraphicsSetCharacterLayout
     /// The character index the set's record for <paramref name="definitionId"/> gives, or character zero when the set
     /// does not load it, as the cartridge falls back for an actor without a graphics-set record.
     /// </summary>
+    /// <param name="definitionId">The enemy; its first record counts where the set lists it twice.</param>
     private int LoadedTileBaseOf(EnemyDefinitionId definitionId)
     {
         foreach (GraphicsSetMemberCharacters member in Members)
@@ -105,6 +113,7 @@ internal sealed partial class GraphicsSetCharacterLayout
     /// The members <paramref name="set"/> loads, in record order: each enemy's tiles, where in the enemy tile area they
     /// upload to and the character index they start at.
     /// </summary>
+    /// <param name="set">The set's records.</param>
     /// <remarks>
     /// A member shown at a fixed block ends every retail set. The game adds the header's fixed-block flag into the
     /// counters the following members would start from; no retail set has a following member, so that sum is never

@@ -54,6 +54,7 @@ internal static partial class EquippedBeamProjectilePrograms
     ];
 
     /// <summary>Every program a projectile fired or placed with <paramref name="beams"/> equipped can run.</summary>
+    /// <param name="beams">The combination equipped, a glitched one among them.</param>
     internal static IReadOnlySet<SamusProjectileSegment> Of(SamusBeamCombination beams)
     {
         var starts = new List<SamusProjectileSegment>();
@@ -83,6 +84,8 @@ internal static partial class EquippedBeamProjectilePrograms
     }
 
     /// <summary>Every record a projectile fired or placed with <paramref name="beams"/> equipped can show.</summary>
+    /// <param name="beams">The combination equipped, a glitched one among them.</param>
+    /// <returns>Each record once.</returns>
     internal static IEnumerable<SamusProjectileFrameId> Records(SamusBeamCombination beams) =>
         Of(beams).SelectMany(program => SamusProjectileAnimations.Segments.Beats(program))
             .Select(beat => beat.ShownFrame)
@@ -94,20 +97,27 @@ internal static partial class EquippedBeamProjectilePrograms
     /// its kind's programs, except the Murder Beam's, which reads past the Power Bomb kind it takes its damage from
     /// (<c>MurderBeamDirectionAnimations&lt;TDirection, TAnimation&gt;</c>).
     /// </summary>
+    /// <param name="beams">The combination the shot is fired with.</param>
+    /// <param name="charged">Whether the shot was charged.</param>
     internal static IReadOnlySet<SamusProjectileSegment> BeamShotPrograms(SamusBeamCombination beams, bool charged) =>
         SamusProjectileSelection.IsMurderBeam(beams, charged)
             ? SamusProjectileSelectionDefinitions.MurderBeamDirectionAnimations.Values.OfType<SamusProjectileSegment>().ToHashSet()
             : SamusProjectileKinds.Animations(SamusProjectileSelection.BeamShot(beams, charged)).ToHashSet();
 
     /// <summary>Adds every program a shot of <paramref name="kind"/> can start.</summary>
+    /// <param name="starts">The programs so far; added to in place.</param>
+    /// <param name="kind">The shot, which starts another program in each direction.</param>
     private static void AddEveryDirection(List<SamusProjectileSegment> starts, SamusProjectileKind kind) =>
         starts.AddRange(SamusProjectileKinds.Animations(kind));
 
     /// <summary>Adds the one program a shot, bomb or particle of <paramref name="kind"/> starts whatever its direction.</summary>
+    /// <param name="starts">The programs so far; added to in place.</param>
+    /// <param name="kind">The projectile, which starts one program only.</param>
     private static void AddSole(List<SamusProjectileSegment> starts, SamusProjectileKind kind) =>
         starts.Add(SamusProjectileKinds.SoleAnimation(kind));
 
     /// <summary><paramref name="starts"/> and every segment their animations play.</summary>
+    /// <param name="starts">The programs projectiles start with; one may be listed more than once.</param>
     private static HashSet<SamusProjectileSegment> Continued(IEnumerable<SamusProjectileSegment> starts) =>
         [.. starts.SelectMany(start => SamusProjectileAnimations.StartingWith(start).Phases).Select(phase => phase.Segment)];
 }

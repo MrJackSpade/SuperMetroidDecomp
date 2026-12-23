@@ -15,6 +15,8 @@ internal static partial class CommonSpawners
     private static readonly Lazy<IReadOnlyList<PlacedCommonSpawner>> Placed = new(Place);
 
     /// <summary>The common spawners that run in <paramref name="states"/> or for <paramref name="drawn"/>, in the generator's order.</summary>
+    /// <param name="states">The room states that draw under one graphics set.</param>
+    /// <param name="drawn">The enemies drawn under it.</param>
     /// <exception cref="InvalidDataException">A common spawner has no presence.</exception>
     internal static IReadOnlyList<CommonSpawnedObjects> RunningIn(IReadOnlyList<RoomStateSettings> states, IReadOnlyCollection<EnemyDefinitionId> drawn)
     {
@@ -24,6 +26,7 @@ internal static partial class CommonSpawners
     }
 
     /// <summary>Common spawner <paramref name="spawner"/>, placed by its presence.</summary>
+    /// <param name="spawner">Which common spawner, compared by its identity.</param>
     /// <exception cref="InvalidDataException">The frame generator found the spawner no single time.</exception>
     internal static PlacedCommonSpawner Named(CommonSpawner spawner)
     {

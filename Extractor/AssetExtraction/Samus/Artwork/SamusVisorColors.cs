@@ -20,12 +20,14 @@ public sealed partial class SamusVisorColors
     }
 
     /// <summary>The colour of shade <paramref name="shade"/> of the X-ray widening glow: the file's first run (#2285).</summary>
+    /// <param name="shade">How far the beam has widened, 0 through 2.</param>
     /// <exception cref="ArgumentOutOfRangeException">The glow has no such shade.</exception>
     public RgbColor XrayWidening(int shade) => (uint)shade < SamusShadeDefinitions.Visor.XrayWideningShades
         ? colors[shade]
         : throw new ArgumentOutOfRangeException(nameof(shade));
 
     /// <summary>The colour of shade <paramref name="shade"/> of the steady visor cycle: the file's run after the glow's (#2285).</summary>
+    /// <param name="shade">The step of the cycle, 0 through 2, counted from the cycle's own first shade.</param>
     /// <exception cref="ArgumentOutOfRangeException">The cycle has no such shade.</exception>
     public RgbColor Cycle(int shade) => (uint)shade < SamusShadeDefinitions.Visor.CycleShades
         ? colors[SamusShadeDefinitions.Visor.XrayWideningShades + shade]

@@ -19,8 +19,11 @@ public sealed class BoltInDepth
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName ColourUniform = "colour";
+
+    /// <summary>The uniform of how strongly it shines, 1 for its plain strength.</summary>
     private static readonly StringName StrengthUniform = "strength";
 
+    /// <summary>The shader of a strand's ribbon: white along its middle, its colour fading out to its edges, added on.</summary>
     private const string Code = """
         shader_type spatial;
         render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
@@ -35,6 +38,7 @@ public sealed class BoltInDepth
         }
         """;
 
+    /// <summary>The shader of the glowing knot: white at its middle, its colour fading out all round, added on.</summary>
     private const string KnotCode = """
         shader_type spatial;
         render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
@@ -48,7 +52,10 @@ public sealed class BoltInDepth
         }
         """;
 
+    /// <summary>The ribbons' look, compiled once for every bolt.</summary>
     private static readonly Shader Look = KeptShaders.Of(Code);
+
+    /// <summary>The knots' look, compiled once for every bolt.</summary>
     private static readonly Shader KnotLook = KeptShaders.Of(KnotCode);
 
     /// <summary>
@@ -56,6 +63,11 @@ public sealed class BoltInDepth
     /// its points lie along it and how far they reach either way; how many strands it is (the grapple's line is a bundle
     /// of thin crackling strands, as its picture is a squiggle of electricity); and how often it jumps to a new path.
     /// </summary>
+    /// <param name="Zigzag">Whether it is a zigzag of even teeth, or lightning.</param>
+    /// <param name="Spacing">How far apart its points lie along it, in pixels.</param>
+    /// <param name="Reach">How far its points are thrown out either way across it, in pixels.</param>
+    /// <param name="Strands">How many strands it is.</param>
+    /// <param name="Jumps">How long it keeps a path before it jumps to a new one, in seconds; none for a new one each time it is shown.</param>
     /// <param name="Arcs">For lightning, whether its strands crackle as the grapple's do: each a new erratic path every
     /// update, its kinks thrown forward and back along it as well as across, each flickering on its own, short sparks
     /// forking off them.</param>
@@ -76,14 +88,31 @@ public sealed class BoltInDepth
     /// </summary>
     public static Shape Discharge { get; } = new(false, 2.2f, 1.8f, 1, 0f, Arcs: true);
 
+    /// <summary>The ribbons of its strands and sparks, laid anew each time it is shown.</summary>
     private readonly ImmediateMesh _mesh = new();
+
+    /// <summary>What draws the ribbons in the scene.</summary>
     private readonly MeshInstance3D _ribbon;
+
+    /// <summary>What draws the glowing knot at its end.</summary>
     private readonly MeshInstance3D _knot;
+
+    /// <summary>The ribbons' look, in this bolt's colour and strength.</summary>
     private readonly ShaderMaterial _look = new() { Shader = Look };
+
+    /// <summary>The knot's look, in the same.</summary>
     private readonly ShaderMaterial _knotLook = new() { Shader = KnotLook };
+
+    /// <summary>Its own generator, never the game's random number.</summary>
     private readonly RandomNumberGenerator _random = new();
+
+    /// <summary>How its path is laid: zigzag or crackling, its strands, and how often it jumps. It never changes.</summary>
     private readonly Shape _shape;
+
+    /// <summary>How long it has kept its path, in seconds.</summary>
     private float _sinceJump;
+
+    /// <summary>Its ends as its path was last laid.</summary>
     private Vector3 _from, _to;
 
     /// <summary>
@@ -92,11 +121,19 @@ public sealed class BoltInDepth
     /// bolt that jumps every update, as a spark's arcs do, made a dozen lists each update for the collector (#4326).
     /// </summary>
     private readonly List<List<Vector2>> _paths = [];
+
+    /// <summary>The paths of the sparks forking off its strands, kept from one path to the next: more may be kept than are shown.</summary>
     private readonly List<List<Vector2>> _sparks = [];
+
+    /// <summary>How many of them are sparks of the path it has now.</summary>
     private int _sparksShown;
+
+    /// <summary>Whether it has been given a path yet.</summary>
     private bool _laid;
 
     /// <summary>A bolt of a shape in <paramref name="scene"/>.</summary>
+    /// <param name="scene">The 3D scene it lies in, drawn a unit to a game pixel.</param>
+    /// <param name="shape">Its shape, which it keeps.</param>
     public BoltInDepth(Node scene, Shape shape)
     {
         _shape = shape;
@@ -115,6 +152,13 @@ public sealed class BoltInDepth
     /// and as strong as asked; a knot as large as asked glows at its end (none for a size of nothing). A bolt with no
     /// length shows only its knot.
     /// </summary>
+    /// <param name="from">Where it begins in the scene.</param>
+    /// <param name="to">Where it ends, and its knot glows.</param>
+    /// <param name="width">How wide each strand's ribbon is, its glow included, in the scene's units.</param>
+    /// <param name="colour">The colour of its glow; its middle is white.</param>
+    /// <param name="strength">How strongly it shines, 1 for its plain strength.</param>
+    /// <param name="knot">How far across the knot is, in the scene's units; nothing for none.</param>
+    /// <param name="delta">How long has passed since it was last shown, in seconds.</param>
     public void Show(Vector3 from, Vector3 to, float width, Color colour, float strength, float knot, float delta)
     {
         _ribbon.Visible = true;
@@ -168,6 +212,9 @@ public sealed class BoltInDepth
     /// its reach, by turns either way for a zigzag (each shivering a little) and at random for lightning; the ends on
     /// the line, lightning reaching least near them.
     /// </summary>
+    /// <param name="from">Where the path begins, across and up the scene.</param>
+    /// <param name="to">Where it ends.</param>
+    /// <param name="path">The list it is laid in, in place of what was there.</param>
     private void Jagged(Vector2 from, Vector2 to, List<Vector2> path)
     {
         path.Clear();
@@ -221,6 +268,8 @@ public sealed class BoltInDepth
     }
 
     /// <summary>Lays a ribbon along a path, so wide, facing the camera, its across from one edge (0) to the other (1).</summary>
+    /// <param name="path">The path's points, two or more.</param>
+    /// <param name="width">How wide the ribbon is, in the scene's units.</param>
     private void Ribbon(List<Vector2> path, float width)
     {
         _mesh.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip);

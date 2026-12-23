@@ -10,7 +10,7 @@ namespace Game;
 /// turns her round, and the turn becomes a spin jump while the jump and the way she walked stay held; a turn made
 /// with the jump that runs out leaves her adrift in a spin with no jump begun.
 /// </summary>
-public sealed class MoonwalkingState : PlayerState, ISamusLook
+public sealed class MoonwalkingState : PlayerState, IPlayerLook
 {
     /// <summary>The name of the move values she moonwalks by.</summary>
     public const string Moves = "moonwalking";
@@ -25,6 +25,8 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing);
 
     /// <summary>The way she walks: against the way she faces.</summary>
+    /// <param name="owner">Samus, by the way she faces.</param>
+    /// <returns>-1 for left, 1 for right, as her intent has it.</returns>
     private static int Backward(Player owner) => owner.Facing == Facing.Right ? -1 : 1;
 
     /// <inheritdoc/>
@@ -57,6 +59,9 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
     }
 
     /// <summary>The turn <paramref name="turn"/>, made in the aim she <paramref name="walked"/> in.</summary>
+    /// <param name="owner">Samus, whose aim is put back.</param>
+    /// <param name="walked">Her aim before this update's input was read.</param>
+    /// <param name="turn">The turn she makes, given back.</param>
     private static TurningState Turning(Player owner, Aim walked, TurningState turn)
     {
         owner.Aim = walked;
@@ -68,6 +73,8 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
     /// first wins: as the cartridge has it, angle-down as a moonwalk is taken up and while she faces left, angle-up
     /// while she faces right.
     /// </summary>
+    /// <param name="owner">Samus, by which of the angle actions she holds.</param>
+    /// <param name="angleDownFirst">Whether angle-down wins where both are held.</param>
     public static Aim AimOf(Player owner, bool angleDownFirst)
     {
         bool angleUp = owner.Input.IsHeld(Actions.AngleUp), angleDown = owner.Input.IsHeld(Actions.AngleDown);
@@ -87,6 +94,7 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
     public TurningState? JumpTurn { get; private set; }
 
     /// <summary>With everything let go, she stands.</summary>
+    /// <param name="owner">Samus, who keeps the aim her input asked.</param>
     public override PlayerState? Unasked(Player owner) => new StandingState();
 
     /// <inheritdoc/>
@@ -108,5 +116,7 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
     /// Left and right held together are read as the way behind while the attack is held, so she walks on backwards,
     /// and as the way ahead without it, which sets her running.
     /// </summary>
+    /// <param name="owner">Samus, by the way she faces and whether she holds the attack.</param>
+    /// <returns>-1 for left, 1 for right.</returns>
     public override int ReadsBothAcross(Player owner) => owner.Input.IsHeld(GameAction.Attack) ? -Forward(owner) : Forward(owner);
 }

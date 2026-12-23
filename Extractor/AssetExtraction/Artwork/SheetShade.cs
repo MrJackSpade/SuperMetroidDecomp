@@ -32,11 +32,16 @@ internal sealed partial record SheetShade(PictureShade Shade, ImmutableSortedDic
     internal IEnumerable<int> Inks => InkColours.Keys;
 
     /// <summary>The shade that shows each of <paramref name="inkColours"/>' colours at its ink.</summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="inkColours">Each recoloured ink with the colour it shows, in any order.</param>
     /// <exception cref="ArgumentException">An ink is named twice.</exception>
     internal static SheetShade Of(PictureShade shade, IEnumerable<KeyValuePair<int, RgbColor>> inkColours) =>
         new(shade, ImmutableSortedDictionary.CreateRange(Ensure.NotNull(inkColours)));
 
     /// <summary>The shade that shows each of <paramref name="inks"/> in the colour <paramref name="colourOf"/> gives it.</summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="inks">The inks recoloured, in any order.</param>
+    /// <param name="colourOf">The colour an ink shows under the shade, asked once for each.</param>
     /// <exception cref="ArgumentException">An ink is named twice.</exception>
     internal static SheetShade Of(PictureShade shade, IEnumerable<int> inks, Func<int, RgbColor> colourOf)
     {
@@ -46,6 +51,8 @@ internal sealed partial record SheetShade(PictureShade Shade, ImmutableSortedDic
     }
 
     /// <summary>The shade named <paramref name="shade"/> showing every ink of <paramref name="parts"/> in its part's colour.</summary>
+    /// <param name="shade">The combined shade's name; the parts' own names are dropped.</param>
+    /// <param name="parts">The shades whose inks are taken together. Only their colours are, not their colour math or draw row.</param>
     /// <exception cref="InvalidDataException">Two parts give one ink different colours.</exception>
     internal static SheetShade Combined(PictureShade shade, IEnumerable<SheetShade> parts)
     {
@@ -67,6 +74,10 @@ internal sealed partial record SheetShade(PictureShade Shade, ImmutableSortedDic
     /// The drawn shade of a colouring held in sprite set <paramref name="set"/>: a run of <paramref name="colours"/> from
     /// <paramref name="firstInk"/>, taking part in colour math when the set is one colour math covers.
     /// </summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="firstInk">The ink that shows the first of the colours.</param>
+    /// <param name="colours">The colours of the inks from it on, one each.</param>
+    /// <param name="set">The sprite set (OBJ palette, 0 through 7) the colouring lies in, read only to tell whether it blends.</param>
     internal static SheetShade DrawnRun(PictureShade shade, int firstInk, ReadOnlySpan<RgbColor> colours, int set) =>
         Run(shade, firstInk, colours) with { TakesColourMath = set >= SpriteColourMathDefinitions.FirstSetTakingColourMath };
 
@@ -76,6 +87,10 @@ internal sealed partial record SheetShade(PictureShade Shade, ImmutableSortedDic
     /// colour for colour, so a frame pictured in another colouring's set shows in this one's; it takes part in colour math
     /// when the colouring's set is one colour math covers.
     /// </summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="set">The sprite set (OBJ palette, 0 through 7) the colouring lies in, read only to tell whether it blends.</param>
+    /// <param name="pictured">The sets the frames are pictured in, whose inks are recoloured (<see cref="ColouringPictures{TColouring}"/>).</param>
+    /// <param name="colours">A whole set's colours, sixteen of them, colour zero first.</param>
     internal static SheetShade DrawnOver(PictureShade shade, int set, SortedSet<int> pictured, ReadOnlySpan<RgbColor> colours)
     {
         Ensure.NotNull(pictured);
@@ -89,6 +104,9 @@ internal sealed partial record SheetShade(PictureShade Shade, ImmutableSortedDic
     /// The shade that recolours <paramref name="colours"/>.Length inks from <paramref name="firstInk"/> on, as a run of a
     /// colour group's colours: each colour of the run at the ink as far past the first as the colour is into the run.
     /// </summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="firstInk">The ink that shows the first of the colours.</param>
+    /// <param name="colours">The colours, one for each ink from it on.</param>
     internal static SheetShade Run(PictureShade shade, int firstInk, ReadOnlySpan<RgbColor> colours)
     {
         var builder = ImmutableSortedDictionary.CreateBuilder<int, RgbColor>();
@@ -99,6 +117,7 @@ internal sealed partial record SheetShade(PictureShade Shade, ImmutableSortedDic
     }
 
     /// <summary>The manifest entries of <paramref name="shades"/>, or null for none.</summary>
+    /// <param name="shades">The shades, or null for none. Their draw rows have no place in a manifest and are left out.</param>
     /// <exception cref="InvalidDataException">Two shades share a name.</exception>
     internal static Dictionary<string, SpriteSheetShadeDocument>? Documents(IReadOnlyList<SheetShade>? shades)
     {

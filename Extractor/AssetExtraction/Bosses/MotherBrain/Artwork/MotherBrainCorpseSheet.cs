@@ -47,14 +47,18 @@ public static partial class MotherBrainCorpseSheet
     ];
 
     /// <summary>Where in the corpse sheet corpse page <paramref name="page"/> begins.</summary>
+    /// <param name="page">The page, 0 through 5 from the corpse's top; any other throws.</param>
+    /// <returns>The page's first byte.</returns>
     public static int PageOffset(int page) => (uint)page < RowCount
         ? page * SourcePageBytes : throw new ArgumentOutOfRangeException(nameof(page));
 
     /// <summary>The sprite character corpse page <paramref name="page"/> shows from.</summary>
+    /// <param name="page">The page, 0 through 5 from the corpse's top; any other throws.</param>
     public static int PageFirstCharacter(int page) => (uint)page < RowCount
         ? FirstPageCharacter + page * CharactersPerPage : throw new ArgumentOutOfRangeException(nameof(page));
 
     /// <summary>The sprite character the rotting part <paramref name="row"/> shows from: its column within its row's corpse page.</summary>
+    /// <param name="row">The part, one of <see cref="RotRows"/>.</param>
     public static int RotRowFirstCharacter(MotherBrainCorpseRotRow row) =>
         PageFirstCharacter(row.Row) + RightFrameColumn + row.FirstColumn;
 }

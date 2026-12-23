@@ -53,6 +53,7 @@ internal sealed partial class CpuRecording : IDisposable
         </WindowsPerformanceRecorder>
         """;
 
+    /// <summary>The recorder's own path, in Windows' system folder.</summary>
     private static string Wpr => Path.Combine(Environment.SystemDirectory, "wpr.exe");
 
     /// <summary>The machine's sampling interval before the recording, put back once it is over.</summary>
@@ -64,6 +65,9 @@ internal sealed partial class CpuRecording : IDisposable
     /// <summary>Whether the recording is running.</summary>
     private bool _running;
 
+    /// <summary>Keeps what is to be put right once a recording is over; <see cref="Start"/> starts it.</summary>
+    /// <param name="intervalBefore">The machine's sampling interval before it, in hundreds of nanoseconds.</param>
+    /// <param name="profileFile">The path the profile is written at.</param>
     private CpuRecording(int intervalBefore, string profileFile) => (_intervalBefore, _profileFile) = (intervalBefore, profileFile);
 
     /// <summary>Starts recording.</summary>
@@ -92,6 +96,7 @@ internal sealed partial class CpuRecording : IDisposable
 
     /// <summary>Stops recording into <paramref name="trace"/>, without making symbol files beside it.</summary>
     /// <exception cref="InvalidOperationException">The recorder failed.</exception>
+    /// <param name="trace">The path of the file it is written to, an <c>.etl</c>.</param>
     public void Stop(string trace)
     {
         _running = false;
@@ -121,11 +126,14 @@ internal sealed partial class CpuRecording : IDisposable
             : throw new InvalidOperationException($"wpr -profint said \"{said.Trim()}\", which names no interval.");
     }
 
+    /// <summary>What the recorder prints of the sampling interval, the number its first group.</summary>
     [GeneratedRegex(@"Profile Interval = (\d+)")]
     private static partial Regex IntervalSaid();
 
     /// <summary>Runs the recorder with <paramref name="arguments"/>, answering what it printed.</summary>
     /// <exception cref="InvalidOperationException">It ended failing.</exception>
+    /// <param name="arguments">What it is told, each quoted as it needs.</param>
+    /// <returns>All it printed, its errors after the rest.</returns>
     private static string Run(params string[] arguments)
     {
         var start = new ProcessStartInfo(Wpr) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };

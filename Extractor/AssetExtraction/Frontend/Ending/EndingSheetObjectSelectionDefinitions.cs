@@ -32,6 +32,8 @@ internal static partial class EndingSheetObjectSelectionDefinitions
     };
 
     /// <summary>The OBJ selection the page of ending sheet <paramref name="sheet"/> is drawn with.</summary>
+    /// <param name="sheet">An ending sprite sheet.</param>
+    /// <returns>The OBSEL value: the page's base in bits 0-2, the gap to its second half in bits 3-4, the sizes in bits 5-7.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="sheet"/> has no listed selection.</exception>
     internal static byte Of(SpriteSheetId sheet) => Ensure.Listed(BySheet, sheet);
 }

@@ -18,6 +18,31 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/caterpillar_in_red_brinstar_kraid.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1120],
+   "doorway_of": "ToRedBrinstarSave"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 864],
+   "doorway_of": "ToRedFish"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToBetaPowerBomb"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1376],
+   "doorway_of": "ToHellway"
+  },
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1888],
+   "doorway_of": "ToAlphaPowerBomb"
+  },
   "HiddenRightTunnel": {
    "kind": "hidden_area",
    "hides": [[256, 768, 256, 256]],
@@ -30,64 +55,19 @@
    "reveals": [[80, 1440, 32, 64], [0, 1504, 256, 544]],
    "remembered_as": "caterpillar_hidden_shaft_below_blocks"
   },
-  "ToAlphaPowerBomb": {
-   "kind": "door",
-   "at": [0, 1888],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/alpha_power_bomb.room",
-   "leads_to_exit": "ToCaterpillar",
-   "arrival_offset": [40, 40]
-  },
-  "ToBetaPowerBomb": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/beta_power_bomb.room",
-   "leads_to_exit": "ToCaterpillar",
-   "arrival_offset": [40, 40]
-  },
-  "ToHellway": {
-   "kind": "door",
-   "at": [0, 1376],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/hellway.room",
-   "leads_to_exit": "ToCaterpillar",
-   "arrival_offset": [40, 40]
-  },
-  "ToRedBrinstarElevator": {
-   "kind": "door",
-   "at": [112, 0],
-   "travel": "up",
-   "size": [32, 16],
-   "leads_to_room": "rooms/crateria/red_brinstar_elevator.room",
-   "leads_to_exit": "ToCaterpillar",
-   "arrival_offset": [16, 40]
-  },
-  "ToRedBrinstarSave": {
-   "kind": "door",
-   "at": [240, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_brinstar_save.room",
-   "leads_to_exit": "ToCaterpillar",
-   "arrival_offset": [-24, 40]
-  },
-  "ToRedFish": {
-   "kind": "door",
-   "at": [752, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/red_fish.room",
-   "leads_to_exit": "ToCaterpillar",
-   "arrival_offset": [-24, 40]
+  "ElevatorFrame": {
+   "definition": "objects/elevator_frame.json",
+   "at": [96, 704]
   },
   "Elevator": {
    "definition": "objects/elevator.json",
    "at": [128, 706],
+   "way_out": "ToRedBrinstarElevator",
+   "leads_to_room": "rooms/crateria/red_brinstar_elevator.room",
+   "leads_to_exit": "ToCaterpillar",
+   "begins_at": "AtCaterpillarElevator",
    "arrives_at_y": 24,
-   "rests_on": [112, 704, 32, 16],
-   "turns_with_enemies": true
+   "rests_on": [112, 704, 32, 16]
   },
   "Zero": {
    "definition": "enemies/zero.json",
@@ -125,45 +105,77 @@
   },
   "Gate": {
    "definition": "objects/gate.json",
-   "at": [608, 848]
-  },
-  "GateSwitch": {
-   "definition": "objects/gate_switch_green_right.json",
    "at": [608, 848],
-   "comes_back": "at_once",
-   "tells_when_opened": ["Gate"],
-   "tells_what": "toggle"
+   "switch_colour": "green",
+   "switch_side": "right"
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_right.json",
-   "at": [16, 864],
-   "remembered": "plain",
-   "closes_behind_entry": "ToBetaPowerBomb",
-   "remembered_as": "caterpillar_green_door_facing_right_at1x54"
+  "DoorToBetaPowerBomb": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToBetaPowerBomb",
+   "leads_to_room": "rooms/brinstar/beta_power_bomb.room",
+   "leads_to_exit": "ToCaterpillar",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "caterpillar_green_door_facing_right_at1x54"
+    }
+   }
   },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_right.json",
-   "at": [16, 1376],
-   "remembered": "plain",
-   "closes_behind_entry": "ToHellway",
-   "remembered_as": "caterpillar_yellow_door_facing_right"
+  "DoorToHellway": {
+   "kind": "standard_door",
+   "at": [0, 1376],
+   "way_out": "ToHellway",
+   "leads_to_room": "rooms/brinstar/hellway.room",
+   "leads_to_exit": "ToCaterpillar",
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "remembered_as": "caterpillar_yellow_door_facing_right"
+    }
+   }
   },
-  "GreenCap2": {
-   "definition": "objects/door_cap_green_right.json",
-   "at": [16, 1888],
-   "remembered": "plain",
-   "closes_behind_entry": "ToAlphaPowerBomb",
-   "remembered_as": "caterpillar_green_door_facing_right_at1x118"
+  "DoorToAlphaPowerBomb": {
+   "kind": "standard_door",
+   "at": [0, 1888],
+   "way_out": "ToAlphaPowerBomb",
+   "leads_to_room": "rooms/brinstar/alpha_power_bomb.room",
+   "leads_to_exit": "ToCaterpillar",
+   "parts": {
+    "GreenCap2": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "caterpillar_green_door_facing_right_at1x118"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 864],
-   "closes_behind_entry": "ToRedFish"
+  "DoorToRedFish": {
+   "kind": "standard_door",
+   "at": [752, 864],
+   "facing": "left",
+   "way_out": "ToRedFish",
+   "leads_to_room": "rooms/maridia/red_fish.room",
+   "leads_to_exit": "ToCaterpillar",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 1120],
-   "closes_behind_entry": "ToRedBrinstarSave"
+  "DoorToRedBrinstarSave": {
+   "kind": "standard_door",
+   "at": [240, 1120],
+   "facing": "left",
+   "way_out": "ToRedBrinstarSave",
+   "leads_to_room": "rooms/brinstar/red_brinstar_save.room",
+   "leads_to_exit": "ToCaterpillar",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x0": {
    "kind": "camera_zone",
@@ -346,12 +358,6 @@
    "starts_when": {
     "all": []
    }
-  },
-  "AtCaterpillarElevator": {
-   "kind": "entry_point",
-   "at": [128, 680],
-   "places_view": true,
-   "view_at": [0, 512]
   }
  }
 }

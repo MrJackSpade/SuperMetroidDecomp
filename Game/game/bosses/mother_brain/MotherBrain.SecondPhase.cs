@@ -24,56 +24,122 @@ public partial class MotherBrain
     /// <summary>Where her mouth is from her head.</summary>
     public static PixelOffset MouthOffset { get; } = PixelOffset.FromWhole(10, 16);
 
+    /// <summary>What she is doing in her second fight.</summary>
     private enum Fight
     {
+        /// <summary>Just risen, she waits a little before she stretches.</summary>
         StretchingShakeHead,
+
+        /// <summary>She stretches her neck, for as long as it takes.</summary>
         StretchingBringHeadUp,
+
+        /// <summary>Her head has begun to bob, and she is about to fight.</summary>
         StretchingFinish,
+
+        /// <summary>She decides what to do, and paces meanwhile.</summary>
         Thinking,
+
+        /// <summary>She picks an attack and rests after it (<see cref="Attack"/>).</summary>
         TryAttack,
+
+        /// <summary>She is to throw a bomb, and decides whether to back off first.</summary>
         BombDecideWalking,
+
+        /// <summary>She backs off before a bomb.</summary>
         BombWalkingBack,
+
+        /// <summary>She crouches before a bomb, and throws it once she is down.</summary>
         BombCrouch,
+
+        /// <summary>She has begun to throw a bomb, and waits until it is well away.</summary>
         BombFired,
+
+        /// <summary>She gets to her feet after a bomb.</summary>
         BombStandUp,
+
+        /// <summary>She swings her head toward Samus's height.</summary>
         LaserAimQuickly,
+
+        /// <summary>Her head swings on for a few updates, at the end of which she fires the laser.</summary>
         LaserAimSlowlyAndFire,
+
+        /// <summary>She has fired the laser, and is about to bob again.</summary>
         LaserFinish,
+
+        /// <summary>She fires the beam from her hand (<see cref="MotherBrain.HandBeam"/>).</summary>
         HandBeam,
     }
 
+    /// <summary>The steps of an attack she has decided on.</summary>
     private enum Attack
     {
+        /// <summary>She picks which attack it is, and makes it.</summary>
         Choose,
+
+        /// <summary>She rests after it.</summary>
         Cooldown,
+
+        /// <summary>Her rest is over, and she thinks again on the next update.</summary>
         End,
     }
 
+    /// <summary>The steps of her firing the beam from her hand.</summary>
     private enum HandBeam
     {
+        /// <summary>She backs off to the end of the room.</summary>
         BackUp,
+
+        /// <summary>She waits until none of her bombs is left.</summary>
         WaitForBombs,
+
+        /// <summary>Her body plays the firing, until its timeline says it is done.</summary>
         Firing,
+
+        /// <summary>It is done, and she goes back to thinking.</summary>
         Finish,
     }
 
+    /// <summary>The points of her mouth her drool hangs from, from her head, taken in turn.</summary>
     private static readonly PixelOffset[] DroolMouthPoints =
     [
         PixelOffset.FromWhole(14, 18), PixelOffset.FromWhole(8, 23), PixelOffset.FromWhole(10, 19),
         PixelOffset.FromWhole(11, 25), PixelOffset.FromWhole(12, 18), PixelOffset.FromWhole(6, 20),
     ];
 
+    /// <summary>The bombs she has thrown, those gone left in until they are next counted (<see cref="BombCount"/>).</summary>
     private readonly List<Projectile> _bombs = [];
+
+    /// <summary>What she is doing in her second fight.</summary>
     private Fight _fight;
+
+    /// <summary>The step of her attack she is at.</summary>
     private Attack _attack;
+
+    /// <summary>The step of her hand's beam she is at.</summary>
     private HandBeam _handBeam;
+
+    /// <summary>How many more updates she rests after an attack.</summary>
     private int _attackCooldown;
+
+    /// <summary>How far across the room she backs off to before a bomb, in pixels.</summary>
     private int _bodyTargetX;
+
+    /// <summary>The way her rings fly, in 256ths of a turn from straight down toward the right, as she last aimed them.</summary>
     private int _ringAngle;
+
+    /// <summary>The number in <see cref="DroolMouthPoints"/> of the point the next drool hangs from.</summary>
     private int _nextDroolPoint;
+
+    /// <summary>Her last small breath, another of which is not breathed until it has gone; null before the first, or where the room had no place for it.</summary>
     private Effect? _smallBreath;
+
+    /// <summary>Where the last piece of her hand's beam was laid on its line, before it was knocked off it.</summary>
     private PixelPosition _handBeamAt;
+
+    /// <summary>How far along its line each piece of her hand's beam lies from the last, across and down.</summary>
     private PixelVelocity _handBeamSpeed;
+
+    /// <summary>The way her hand's beam runs, in 256ths of a turn from straight down toward the right.</summary>
     private int _handBeamAngle;
 
     /// <summary>How many of her bombs are still bouncing.</summary>
@@ -86,6 +152,8 @@ public partial class MotherBrain
         }
     }
 
+    /// <summary>Moves her second fight on by one update.</summary>
+    /// <param name="samus">The player she fights.</param>
     private void StepSecondPhase(Player samus)
     {
         switch (_fight)
@@ -252,6 +320,7 @@ public partial class MotherBrain
             StepForward();
     }
 
+    /// <summary>Takes a step forward, unless she is as far forward as she comes, and leaves her half way to earning the next.</summary>
     private void StepForward()
     {
         WalkCredit = 128;
@@ -260,6 +329,8 @@ public partial class MotherBrain
     }
 
     /// <summary>Walks forward toward a place. Returns whether she is there, or can go no further.</summary>
+    /// <param name="targetX">How far across the room she is to pass, in pixels.</param>
+    /// <param name="speed">How fast she steps, as the walks are named: "really_fast", "fast", "medium", "slow" or "really_slow".</param>
     private bool WalkForward(int targetX, string speed)
     {
         int x = Position.X.Whole;
@@ -274,6 +345,8 @@ public partial class MotherBrain
     }
 
     /// <summary>Walks backward toward a place. Returns whether she is there, or can go no further.</summary>
+    /// <param name="targetX">How far across the room she is to come back to, in pixels.</param>
+    /// <param name="speed">How fast she steps, as the walks are named: "really_fast", "fast", "medium", "slow" or "really_slow".</param>
     private bool WalkBackward(int targetX, string speed)
     {
         int x = Position.X.Whole;
@@ -287,6 +360,8 @@ public partial class MotherBrain
         return false;
     }
 
+    /// <summary>Has her crouch, beginning as she stands still.</summary>
+    /// <returns>Whether she is crouched.</returns>
     private bool TryCrouch()
     {
         if (CurrentPose == Pose.Crouched)
@@ -296,6 +371,8 @@ public partial class MotherBrain
         return false;
     }
 
+    /// <summary>Has her get to her feet, from a crouch or from leaning; anything else she is doing is left to end.</summary>
+    /// <returns>Whether she stands.</returns>
     private bool TryStand()
     {
         switch (CurrentPose)
@@ -314,6 +391,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Picks an attack by where Samus is and by chance, and then rests a while.</summary>
+    /// <param name="samus">The player, asked whether they move as in the air and how high they are.</param>
     private void ChooseAttack(Player samus)
     {
         _attackCooldown = 64;
@@ -397,6 +475,7 @@ public partial class MotherBrain
             ThrowBomb();
     }
 
+    /// <summary>Starts her brain on the throw of a bomb, which its timeline's cue lets go.</summary>
     private void ThrowBomb()
     {
         PlayHead("bomb_phase2");
@@ -404,6 +483,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Swings her head toward Samus's height, fast, before the laser.</summary>
+    /// <param name="samus">The player she aims at.</param>
     private void AimLaserQuickly(Player samus)
     {
         NeckMove move = HeadPosition.Y.Whole >= samus.Position.Y.Whole ? NeckMove.Raise : NeckMove.Lower;
@@ -467,15 +547,15 @@ public partial class MotherBrain
     /// A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits
     /// it: across by the heading's sine, down by the sine a quarter turn on.
     /// </summary>
+    /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
+    /// <param name="heading">The heading, in 256ths of a turn.</param>
     private static PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
-        From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
-        From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
+        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
+        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
 
     /// <summary>A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.</summary>
+    /// <param name="distance">The distance, or a speed an update.</param>
     private static int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
-
-    /// <summary>A distance from a count of 256ths of a pixel.</summary>
-    private static Pixels From256ths(int count) => Pixels.FromParts(count >> 8, (count & 255) * 256);
 
     /// <summary>
     /// Lays down the next piece of the beam from her hand: a step further along its line and knocked a little off it
@@ -503,9 +583,11 @@ public partial class MotherBrain
     }
 
     /// <summary>Acts on a cue of her brain's timeline.</summary>
+    /// <param name="cue">The cue, its parts divided by colons; one not known here is left to the late fight's.</param>
+    /// <param name="samus">The player her rings are aimed at.</param>
     private void OnHeadCue(string cue, Player samus)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "sound":
@@ -594,6 +676,7 @@ public partial class MotherBrain
     /// Aims her rings at a place: at it if it lies ahead of and a little below or above her mouth, and otherwise as near
     /// as she can turn them. Angles here are in 256ths of a turn from straight down toward the right.
     /// </summary>
+    /// <param name="target">The place in the room, Samus's or the giant Metroid's.</param>
     private void AimRings(PixelPosition target)
     {
         // The cartridge aims from whole pixels to whole pixels, a quarter turn on so as to count from straight down.

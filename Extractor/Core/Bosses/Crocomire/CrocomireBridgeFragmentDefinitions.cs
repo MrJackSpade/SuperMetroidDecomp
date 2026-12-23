@@ -29,6 +29,8 @@ internal static partial class CrocomireBridgeFragmentDefinitions
     internal static readonly SignedEightEight SlowestFall = SignedEightEight.FromPixelFraction(1, 4);
 
     /// <summary>Where the <paramref name="fragment"/>th fragment the collapse launches starts.</summary>
+    /// <param name="fragment">Its turn in the collapse, from 0.</param>
+    /// <returns>Its horizontal position in the room, in pixels.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The collapse launches no such fragment.</exception>
     internal static int XPosition(int fragment) => CrumbleXPositions[Ensure.BetweenInclusive(0, FragmentCount - 1, fragment)];
 }

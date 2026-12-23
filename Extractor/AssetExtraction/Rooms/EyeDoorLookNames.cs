@@ -14,6 +14,7 @@ internal static partial class EyeDoorLookNames
     ];
 
     /// <summary>The look's words in an eye door's editable visual identity, after its side.</summary>
+    /// <param name="look">The look; the cleared opening's throws.</param>
     internal static string VisualName(EyeDoorLook look) => look switch
     {
         EyeDoorLook.EyeClosed => "eye-closed",
@@ -32,6 +33,7 @@ internal static partial class EyeDoorLookNames
     };
 
     /// <summary>The position of <paramref name="look"/> among its component's records in the cartridge's eye-door table.</summary>
+    /// <param name="look">The look, which also tells the component: eye, middle, bottom or cleared opening.</param>
     internal static int TableIndex(EyeDoorLook look) => look switch
     {
         EyeDoorLook.Clear or EyeDoorLook.EyeClosed or EyeDoorLook.MiddleResting or EyeDoorLook.BottomResting => 0,

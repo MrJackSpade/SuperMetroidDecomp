@@ -13,6 +13,7 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 internal sealed partial class SheetPicture
 {
     /// <summary>The picture <paramref name="frame"/> shows, drawn as it draws it.</summary>
+    /// <param name="frame">The frame document, which is kept.</param>
     internal SheetPicture(SpriteSheetFrameDocument frame)
     {
         Frame = Ensure.NotNull(frame);
@@ -39,6 +40,8 @@ internal sealed partial class SheetPicture
     /// (#1544): its size, origin and depth, how each pixel shows its colour once extracted, the colour
     /// named by the order the picture first shows its colours, and the colouring's colours and shades over those colours. Its palette indices and colour groups are left out, as the extracted image names its own colours.
     /// </summary>
+    /// <param name="colouring">The colours and shades of the sprite sheet the picture is taken from.</param>
+    /// <returns>A key alike for pictures that look alike, and the inks the picture shows in the order it first shows them.</returns>
     internal SheetPictureLook LookIn(SheetPictureColouring colouring)
     {
         Ensure.NotNull(colouring);

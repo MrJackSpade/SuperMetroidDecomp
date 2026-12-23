@@ -1,3 +1,4 @@
+using Engine.Ui;
 using Engine.Actors;
 using Engine.Content;
 using Engine.Core;
@@ -28,13 +29,26 @@ public static class WeaponReadoutRules
     public const int MostSections = 8;
 
     /// <summary>How full a count is: full, low (a quarter of what she can carry or less), or empty.</summary>
-    public enum Level { Full, Low, Empty }
+    public enum Level
+    {
+        /// <summary>More than a quarter of what she can carry.</summary>
+        Full,
+
+        /// <summary>A quarter of what she can carry or less, but some.</summary>
+        Low,
+
+        /// <summary>None left.</summary>
+        Empty,
+    }
 
     /// <summary>How full <paramref name="amount"/> of <paramref name="capacity"/> is.</summary>
+    /// <param name="amount">What she has, which may read below nought.</param>
+    /// <param name="capacity">The most she can carry.</param>
     public static Level LevelOf(int amount, int capacity) =>
         amount <= 0 ? Level.Empty : amount * 4 <= capacity ? Level.Low : Level.Full;
 
     /// <summary>How much each of the meter's sections holds: an expansion, or ten, twenty-five or fifty where there would be more than eight.</summary>
+    /// <param name="capacity">The most she can carry, which the sections together hold.</param>
     public static int PerSection(int capacity)
     {
         foreach (int per in new[] { Expansion, 10, 25, 50, 100 })
@@ -49,6 +63,7 @@ public static class WeaponReadoutRules
     /// The meter's sections, from the left of the column: each its left edge and width, a pixel apart, the last running
     /// to the column's right edge.
     /// </summary>
+    /// <param name="capacity">The most she can carry, which says how many sections there are; one at least.</param>
     public static (int From, int Width)[] Sections(int capacity)
     {
         int per = PerSection(capacity);
@@ -67,18 +82,25 @@ public static class WeaponReadoutRules
     public const int MostShown = 999;
 
     /// <summary>How many figures a count is shown in: as many as what she can carry needs, or as the count needs where that is more, three at most.</summary>
+    /// <param name="amount">The count shown, which widens the row where it needs more figures than the most she can carry.</param>
+    /// <param name="capacity">The most she can carry, by which a small count has noughts before it.</param>
     public static int Slots(int amount, int capacity) => Math.Max(Figures(Math.Min(amount, MostShown)), Figures(Math.Min(capacity, MostShown)));
 
     /// <summary>Where, from the column's left, a row of <paramref name="slots"/> figures starts so it centres.</summary>
+    /// <param name="slots">How many figures the row has, leading noughts among them, 1 to 3.</param>
     public static int FiguresFrom(int slots) => (Column - (slots * FigurePitch - 1)) / 2;
 
     /// <summary>Where, from the column's left, a row of <paramref name="count"/> two-pixel dots a pixel apart starts.</summary>
+    /// <param name="count">How many things Select steps through, a dot for each; more than six reach past the column.</param>
     public static int DotsFrom(int count) => (Column - (count * 3 - 1)) / 2;
 
     /// <summary>
     /// The count shown <paramref name="elapsed"/> updates into a climb from <paramref name="from"/> to
     /// <paramref name="to"/>, as a station counts it: one step every two updates, the climb taking 12 to 90 updates.
     /// </summary>
+    /// <param name="from">The count shown as the climb began.</param>
+    /// <param name="to">What she has now, shown once the climb is over.</param>
+    /// <param name="elapsed">How many updates have passed since it began.</param>
     public static int Climbing(int from, int to, int elapsed)
     {
         int lasts = ClimbUpdates(from, to);
@@ -86,9 +108,12 @@ public static class WeaponReadoutRules
     }
 
     /// <summary>How many updates a climb from <paramref name="from"/> to <paramref name="to"/> takes.</summary>
+    /// <param name="from">The count shown as it begins.</param>
+    /// <param name="to">The count it ends at, whose distance from there sets how long it takes.</param>
     public static int ClimbUpdates(int from, int to) => Math.Clamp((to - from) * 2, 12, 90);
 
     /// <summary>A colour as the console shows it: five bits a channel, the top bits repeated below.</summary>
+    /// <param name="colour">Any colour; how clear it is is dropped, and what is given back is solid.</param>
     public static Color Snap(Color colour)
     {
         static float Channel(float value)
@@ -100,6 +125,9 @@ public static class WeaponReadoutRules
     }
 
     /// <summary><paramref name="from"/> taken <paramref name="share"/> of the way to <paramref name="to"/>, each channel rounded to a whole step.</summary>
+    /// <param name="from">What a share of 0 gives.</param>
+    /// <param name="to">What a share of 1 gives.</param>
+    /// <param name="share">How far between them, from 0 to 1.</param>
     public static Color Mix(Color from, Color to, float share)
     {
         static float Channel(float a, float b, float t) => (float)Math.Round((a + (b - a) * t) * 255) / 255f;
@@ -107,10 +135,15 @@ public static class WeaponReadoutRules
     }
 
     /// <summary>A fade's share in thirds, as the console fades by a few colours and not by transparency.</summary>
+    /// <param name="share">How far a smooth fade would have come, from 0 to 1, taken to the nearest third.</param>
     public static float Thirds(float share) => (float)Math.Round(share * 3) / 3;
 
+    /// <summary>How many figures a number is written in, one at least.</summary>
+    /// <param name="value">A count or a capacity, already held to the most that is shown.</param>
     private static int Figures(int value) => Math.Max(1, value.ToString(System.Globalization.CultureInfo.InvariantCulture).Length);
 
+    /// <summary>The nearest whole number, a half always going up.</summary>
+    /// <param name="value">A place in the column in parts of a pixel, or a count part of the way through a climb.</param>
     private static int Round(double value) => (int)Math.Floor(value + 0.5);
 }
 
@@ -120,14 +153,19 @@ public sealed class ReadoutLook
     /// <summary>Their data file.</summary>
     public const string DataFile = "hud/readout.json";
 
+    /// <summary>The game's content the pictures the data names are loaded from.</summary>
     private readonly ContentLibrary _content;
 
+    /// <summary>A look of data already read and found to hold its ten figures.</summary>
+    /// <param name="data">The pictures, places and colours it names.</param>
+    /// <param name="content">The game's content those pictures are loaded from, any mods laid over it.</param>
     private ReadoutLook(WeaponReadoutData data, ContentLibrary content) => (Data, _content) = (data, content);
 
     /// <summary>The values of the data file.</summary>
     public WeaponReadoutData Data { get; }
 
     /// <summary>Reads the look <paramref name="content"/> holds.</summary>
+    /// <param name="content">The game's content <see cref="DataFile"/> is read from, any mods laid over it; one whose file lists other than ten figures is an error.</param>
     public static ReadoutLook Read(ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -138,21 +176,33 @@ public sealed class ReadoutLook
     }
 
     /// <summary>A picture of it, by its path.</summary>
+    /// <param name="path">Where the picture lies in the assets tree, as the data names it.</param>
     public Texture2D Picture(string path) => _content.LoadTexture(path);
 
     /// <summary>The glow map of a picture of it, by the picture's path, for the picture drawn <paramref name="scale"/> times its size; none for a picture with none (#5157).</summary>
+    /// <param name="path">Where the picture itself lies in the assets tree, beside which its glow maps do.</param>
+    /// <param name="scale">How many times its size it is drawn, each size having a map of its own.</param>
     public Texture2D? GlowOf(string path, int scale) => _content.LoadMapOf(path, scale == 1 ? "glow" : $"glow_{scale}");
 
     /// <summary>The picture of a figure.</summary>
+    /// <param name="figure">The number it shows, 0 to 9.</param>
     public Texture2D Figure(int figure) => Picture(Data.Figures[figure]);
 
     /// <summary>The colour of the bar and the dot of <paramref name="item"/>; empty for her beam, whose colour is that of the first beam whose ability she has, as <paramref name="can"/> says.</summary>
+    /// <param name="item">What it is of, by its name in her inventory; one the data does not know is an error.</param>
+    /// <param name="can">Asked whether she has an ability, by its name; only her beam asks.</param>
     public Color ColourOf(string item, Func<string, bool> can) => new(item.Length == 0 ? BeamOf(can).Colour : Of(item).Colour);
 
     /// <summary>The picture of <paramref name="item"/>, lit or not; empty for her beam, which shows the first of its pictures whose ability she has, as <paramref name="can"/> says.</summary>
+    /// <param name="item">What it is of, by its name in her inventory; one the data does not know is an error.</param>
+    /// <param name="lit">Whether it is the brighter picture, shown as it is chosen and while it is in use.</param>
+    /// <param name="can">Asked whether she has an ability, by its name; only her beam asks.</param>
     public Texture2D PictureOf(string item, bool lit, Func<string, bool> can) => Picture(PathOf(item, lit, can));
 
     /// <summary>The path of the picture of <paramref name="item"/> (<see cref="PictureOf"/>).</summary>
+    /// <param name="item">What it is of, by its name in her inventory; empty for her beam.</param>
+    /// <param name="lit">Whether it is the brighter picture, shown as it is chosen and while it is in use.</param>
+    /// <param name="can">Asked whether she has an ability, by its name; only her beam asks.</param>
     public string PathOf(string item, bool lit, Func<string, bool> can)
     {
         if (item.Length > 0)
@@ -162,8 +212,11 @@ public sealed class ReadoutLook
     }
 
     /// <summary>How the meter of <paramref name="item"/> shows it in use; none for an item whose meter shows nothing of its use.</summary>
+    /// <param name="item">What is in use, by its name in her inventory; not her beam, whose meter is its charge.</param>
     public ReadoutMeterData? MeterOf(string item) => Of(item).Meter;
 
+    /// <summary>How her beam is shown: as the first of the data's beams that asks for no ability or for one she has.</summary>
+    /// <param name="can">Asked whether she has an ability, by its name, for each beam in the data's order.</param>
     private ReadoutBeamData BeamOf(Func<string, bool> can)
     {
         ArgumentNullException.ThrowIfNull(can);
@@ -171,6 +224,8 @@ public sealed class ReadoutLook
             ?? throw new ContentException(DataFile, "has no beam for one with none of its abilities.");
     }
 
+    /// <summary>How the data shows an item: its pictures, its colour and its meter.</summary>
+    /// <param name="item">Which, by its name in her inventory; one the data says nothing of is an error.</param>
     private ReadoutItemData Of(string item) =>
         Data.Items.TryGetValue(item, out ReadoutItemData? shown) ? shown : throw new ContentException(DataFile, $"does not say how \"{item}\" is shown.");
 }
@@ -186,19 +241,6 @@ public sealed class ReadoutLook
 public readonly record struct ReadoutInput(
     string Selected, IReadOnlyList<string> Ring, IReadOnlyDictionary<string, (int Amount, int Capacity)> Ammo, IReadOnlyDictionary<string, string> Fires,
     (int Count, string Last) Firings, float Charge, bool InUse);
-
-/// <summary>The sounds the readout asks for in an update.</summary>
-[Flags]
-public enum ReadoutCues
-{
-    None = 0,
-
-    /// <summary>A step of a count climbing.</summary>
-    Tick = 1,
-
-    /// <summary>A count reaching nought.</summary>
-    Emptied = 2,
-}
 
 /// <summary>
 /// The weapon readout: one column at the bottom right that shows what she has selected and steps as Select steps.
@@ -218,26 +260,54 @@ public sealed class WeaponReadout
     /// <summary>How many updates a count that has just reached nought shows before the beam's readout does.</summary>
     public const int PutAwayUpdates = 30;
 
+    /// <summary>
+    /// How many updates each thing it plays out lasts: the light of a charge let go fading along the meter; the picture lit as
+    /// it is chosen; the count kicked down by a shot; the meter's last section flashing as she can carry more; the count
+    /// flashing white to red as it reaches nought; and the sign of an endless thing bright after her beam is fired.
+    /// </summary>
     private const int ChargeLight = 10, PictureLit = 3, KickUpdates = 5, PickupFlash = 50, EmptyFlash = 24, ReleaseLight = 8;
 
     /// <summary>The item's picture, 11 by 10 within its edge, stands this far in from the column's left.</summary>
     private const int PictureIn = 3, PictureTall = 10;
+
+    /// <summary>How far right the column stands from its place on each update after its count reaches nought, in its pixels; still once they run out.</summary>
     private static readonly int[] Shake = [0, 2, -2, 2, -1, 1, -1, 0];
+
+    /// <summary>What its colours are lightened toward, and darkened toward.</summary>
     private static readonly Color White = Colors.White, Black = Colors.Black;
 
+    /// <summary>How many updates it has read play on, which all its times are counted by.</summary>
     private int _updates;
+
+    /// <summary>What it read on the last update; null before its first.</summary>
     private ReadoutInput? _last;
+
+    /// <summary>The item it shows, by name; empty for her beam.</summary>
     private string _shown = "";
+
+    /// <summary>
+    /// The updates on which what it shows last changed, last fired, and her beam was last fired; long past until they happen.
+    /// And the one on which what is selected came into use, below nothing while it is not.
+    /// </summary>
     private int _selectedAt = -99, _firedAt = -99, _releasedAt = -99, _usedAt = -1;
+
+    /// <summary>Whether her beam was fully charged as it was last fired.</summary>
     private bool _releasedCharged;
+
+    /// <summary>The item whose count last reached nought, and the one she could last carry more of, each with the update it happened on.</summary>
     private (string Item, int At) _emptied = ("", -99), _picked = ("", -99);
+
+    /// <summary>The update until which it goes on showing the item that has run out in place of what is selected; below nothing when it does not.</summary>
     private int _awayUntil = -1;
+
+    /// <summary>The counts climbing to what she has, by item: the count each climbs from, and the update it began on.</summary>
     private readonly Dictionary<string, (int From, int At)> _climbs = new(StringComparer.Ordinal);
 
     /// <summary>What it shows: what she has selected, or, for a while after the last of it went, the item that ran out.</summary>
     public string Shown => _shown;
 
     /// <summary>The count it shows of <paramref name="item"/>: what she has, or where a climb to it has got to.</summary>
+    /// <param name="item">What is counted, by its name in her inventory; one with no count, and any before the first update, reads nought.</param>
     public int ShownCount(string item)
     {
         if (_last is not { } input || !input.Ammo.TryGetValue(item, out var ammo))
@@ -246,15 +316,15 @@ public sealed class WeaponReadout
         return _climbs.TryGetValue(item, out var climb) ? WeaponReadoutRules.Climbing(climb.From, amount, _updates - climb.At) : amount;
     }
 
-    /// <summary>Reads play for an update, and gives the sounds that asks for.</summary>
-    public ReadoutCues Step(ReadoutInput input)
+    /// <summary>Reads play for an update.</summary>
+    /// <param name="input">Play as it stands, which is set against the update before to tell what has happened; the first of all plays nothing out.</param>
+    public void Step(ReadoutInput input)
     {
         _updates++;
-        var cues = ReadoutCues.None;
         if (_last is not { } last)
         {
             (_last, _shown) = (input, input.Selected);
-            return cues;
+            return;
         }
 
         foreach ((string item, (int amount, int capacity)) in input.Ammo)
@@ -268,7 +338,6 @@ public sealed class WeaponReadout
             if (amount <= 0 && before.Amount > 0)
             {
                 _emptied = (item, _updates);
-                cues |= ReadoutCues.Emptied;
                 // The last of what she had selected puts it away: its nought shows a while before the beam does.
                 if (last.Selected == item && input.Selected != item)
                     _awayUntil = _updates + PutAwayUpdates;
@@ -282,9 +351,6 @@ public sealed class WeaponReadout
             if (_updates - climb.At >= WeaponReadoutRules.ClimbUpdates(climb.From, to))
                 _climbs.Remove(item);
         }
-        if (_climbs.Count > 0 && _updates % 4 == 0)
-            cues |= ReadoutCues.Tick;
-
         // A choice made while the nought shows ends it at once.
         if (input.Selected != last.Selected && last.Firings.Count == input.Firings.Count)
             _awayUntil = -1;
@@ -304,7 +370,6 @@ public sealed class WeaponReadout
         }
         _usedAt = input.InUse ? _usedAt < 0 ? _updates : _usedAt : -1;
         _last = input;
-        return cues;
 
         int ShownCountBefore(string item, int amount) =>
             _climbs.TryGetValue(item, out var climb) ? WeaponReadoutRules.Climbing(climb.From, Math.Max(0, amount), _updates - 1 - climb.At) : Math.Max(0, amount);
@@ -315,6 +380,12 @@ public sealed class WeaponReadout
     /// it <paramref name="scale"/> of the HUD's, its beam's picture and colour by what she <paramref name="can"/> do; kicked and
     /// shaken where the HUD <paramref name="moves"/>.
     /// </summary>
+    /// <param name="on">The HUD's drawing, which the column is added to.</param>
+    /// <param name="look">The pictures and colours it is drawn with.</param>
+    /// <param name="corner">Where on the HUD the column stands when nothing shakes it.</param>
+    /// <param name="scale">1 for the smaller size of it, 2 for the larger.</param>
+    /// <param name="can">Asked whether she has an ability, by its name, to tell which beam she fires.</param>
+    /// <param name="moves">False for a player who asked for less motion: the count is then neither kicked nor shaken.</param>
     public void Draw(HudDrawing on, ReadoutLook look, Vector2I corner, int scale, Func<string, bool> can, bool moves)
     {
         ArgumentNullException.ThrowIfNull(on);
@@ -376,6 +447,14 @@ public sealed class WeaponReadout
         pen.Picture(look, look.PathOf(item, lit, can), left + PictureIn, pictureBottom - PictureTall, White);
     }
 
+    /// <summary>Draws a count in the middle of the column, with as many figures as the most she can carry has, the leading noughts dimmed.</summary>
+    /// <param name="pen">What draws in the column's own pixels.</param>
+    /// <param name="look">Where the figures' pictures come from.</param>
+    /// <param name="shown">The count, a climb's on its way; no more than <see cref="WeaponReadoutRules.MostShown"/> of it shows.</param>
+    /// <param name="capacity">The most she can carry, which says how many figures there are.</param>
+    /// <param name="left">Where the column's left edge is now, shaken or not.</param>
+    /// <param name="top">Where the figures' top is now, kicked or not.</param>
+    /// <param name="colour">What the figures are drawn in, all of them where the count is nought.</param>
     private static void DrawCount(ReadoutPen pen, ReadoutLook look, int shown, int capacity, int left, int top, Color colour)
     {
         shown = Math.Min(shown, WeaponReadoutRules.MostShown);
@@ -390,6 +469,14 @@ public sealed class WeaponReadout
         }
     }
 
+    /// <summary>Draws a counted item's meter: its sections, each filled as far as the count reaches into it, the last flashing as she can carry more.</summary>
+    /// <param name="pen">What draws in the column's own pixels.</param>
+    /// <param name="item">What is counted, by which it is told whether she has just come to carry more of it.</param>
+    /// <param name="shown">The count, a climb's on its way.</param>
+    /// <param name="capacity">The most she can carry, which the sections are cut for.</param>
+    /// <param name="left">Where the column's left edge is now, shaken or not.</param>
+    /// <param name="top">Where the meter's top is.</param>
+    /// <param name="colour">What the filled part is drawn in; the rest is the same, darkened.</param>
     private void DrawMeter(ReadoutPen pen, string item, int shown, int capacity, int left, int top, Color colour)
     {
         Color track = WeaponReadoutRules.Mix(colour, Black, 0.72f);
@@ -410,6 +497,14 @@ public sealed class WeaponReadout
 
     // An item that needs no count shows its use along its meter: her beam its charge, an item as its data says, as the
     // grapple beam its line running out and the X-ray its cone opening from the middle; at rest a full bar.
+    /// <summary>Draws the meter of a thing that needs no count: how far it is in use, or a full bar at rest.</summary>
+    /// <param name="pen">What draws in the column's own pixels.</param>
+    /// <param name="item">What it is, by name; empty for her beam, whose meter is its charge.</param>
+    /// <param name="use">How the item's meter fills as it is used; null for one that shows nothing of it, and for her beam.</param>
+    /// <param name="held">How many updates it has been in use, or for her beam how far it is charged, in sixtieths; below nothing while neither.</param>
+    /// <param name="left">Where the column's left edge is now, shaken or not.</param>
+    /// <param name="top">Where the meter's top is.</param>
+    /// <param name="colour">The item's own, which the bar at rest darkens and the filled part lightens.</param>
     private void DrawUse(ReadoutPen pen, string item, ReadoutMeterData? use, int held, int left, int top, Color colour)
     {
         const int width = WeaponReadoutRules.Column;
@@ -446,12 +541,25 @@ public sealed class WeaponReadout
 }
 
 /// <summary>Draws a readout on the HUD: what it draws is placed from <paramref name="Corner"/> in its own pixels, each <paramref name="Scale"/> of the HUD's, every colour one the console could show.</summary>
+/// <param name="On">The HUD's drawing, which everything is added to.</param>
+/// <param name="Corner">Where on the HUD its own top left pixel is.</param>
+/// <param name="Scale">How many of the HUD's pixels each of its own is across, and so how wide its edges are.</param>
 internal readonly record struct ReadoutPen(HudDrawing On, Vector2I Corner, int Scale)
 {
     /// <summary>Fills a rectangle, an edge about it.</summary>
+    /// <param name="x">How far right of the corner it begins, in the readout's pixels.</param>
+    /// <param name="y">How far below the corner it begins.</param>
+    /// <param name="width">How wide it is, its edge not counted.</param>
+    /// <param name="height">How tall it is, its edge not counted.</param>
+    /// <param name="colour">What it is filled with, taken to the nearest the console could show.</param>
     public void Fill(int x, int y, int width, int height, Color colour) => On.Fill(At(x, y, width, height), WeaponReadoutRules.Snap(colour), Scale);
 
     /// <summary>Fills a rectangle that lies within one filled before it, if it is of any size.</summary>
+    /// <param name="x">How far right of the corner it begins, in the readout's pixels.</param>
+    /// <param name="y">How far below the corner it begins.</param>
+    /// <param name="width">How wide it is; with none or less nothing is drawn.</param>
+    /// <param name="height">How tall it is.</param>
+    /// <param name="colour">What it is filled with, taken to the nearest the console could show.</param>
     public void FillWithin(int x, int y, int width, int height, Color colour)
     {
         if (width > 0)
@@ -459,6 +567,10 @@ internal readonly record struct ReadoutPen(HudDrawing On, Vector2I Corner, int S
     }
 
     /// <summary>The sides alone of a square <paramref name="side"/> pixels across, an edge about it and dark within.</summary>
+    /// <param name="x">How far right of the corner it begins, in the readout's pixels.</param>
+    /// <param name="y">How far below the corner it begins.</param>
+    /// <param name="side">How wide and tall it is, its sides counted and the edge about it not.</param>
+    /// <param name="colour">What its sides are drawn in; within them is the edge's colour.</param>
     public void Hollow(int x, int y, int side, Color colour)
     {
         On.Fill(At(x, y, side, side), On.Edge, Scale);
@@ -468,11 +580,25 @@ internal readonly record struct ReadoutPen(HudDrawing On, Vector2I Corner, int S
         FillWithin(x + side - 1, y + 1, 1, side - 2, colour);
     }
 
+    /// <summary>Where on the HUD a rectangle given in the readout's own pixels lies.</summary>
+    /// <param name="x">How far right of the corner it begins.</param>
+    /// <param name="y">How far below the corner it begins.</param>
+    /// <param name="width">How wide it is, before it is scaled.</param>
+    /// <param name="height">How tall it is, before it is scaled.</param>
     private Rect2I At(int x, int y, int width, int height) => new(Corner + new Vector2I(x, y) * Scale, new Vector2I(width, height) * Scale);
 
     /// <summary>Draws a picture of <paramref name="look"/>'s that has its own edge, by its path, what lies within the edge from that corner, in a tint, with its glow map.</summary>
+    /// <param name="look">Where the picture and its glow map are loaded from.</param>
+    /// <param name="path">Where the picture lies in the assets tree.</param>
+    /// <param name="x">How far right of the corner what lies within its edge begins, in the readout's pixels.</param>
+    /// <param name="y">How far below the corner that begins.</param>
+    /// <param name="tint">What it is coloured by, white for as it is, taken to the nearest the console could show.</param>
     public void Picture(ReadoutLook look, string path, int x, int y, Color tint) =>
         On.EdgedPicture(look.Picture(path), Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale, look.GlowOf(path, Scale));
+
+    /// <summary>Draws a picture of <paramref name="look"/>'s turning into another, by their paths, <paramref name="share"/> of the way (<see cref="HudDrawing.Turning"/>), from that corner, in a tint.</summary>
+    public void Turning(ReadoutLook look, string going, string coming, double share, int x, int y, Color tint) =>
+        On.Turning(look.Picture(going), look.Picture(coming), share, Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale);
 }
 
 /// <summary>
@@ -483,10 +609,38 @@ internal readonly record struct ReadoutPen(HudDrawing On, Vector2I Corner, int S
 /// </summary>
 public sealed class EnergyReadout
 {
+    /// <summary>How many updates the figures take to come back to white after a hit, and how much energy a tank holds.</summary>
     private const int HitFlash = 20, PerTank = 100;
+
+    /// <summary>Where the square of tank <paramref name="tank"/>, from nought, begins, from the HUD's left edge, as <paramref name="at"/> has it.</summary>
+    /// <param name="at">The places the data gives: the first row's and the second's, how far apart tanks are and how many a row has.</param>
+    /// <param name="tank">Which tank, the first to fill being 0; one past the first row goes in the second, over the same columns.</param>
+    internal static Vector2I TankAt(ReadoutEnergyData at, int tank) => new(at.Left + at.Pitch * (tank % at.TanksInARow), tank < at.TanksInARow ? at.TanksY : at.MoreTanksY);
+
+    /// <summary>Where the square of reserve tank <paramref name="tank"/>, from nought, begins, from the HUD's left edge, as <paramref name="at"/> has it.</summary>
+    internal static Vector2I ReserveAt(ReadoutEnergyData at, int tank) => new(at.ReservesX + at.Pitch * tank, at.ReservesY);
+
+    /// <summary>How far across, from the HUD's left edge, her energy is drawn, as <paramref name="look"/> has it: as far as its figures, its tanks, its reserves and AUTO reach.</summary>
+    internal static int EndOf(ReadoutLook look, int tanks, int reserveTanks, bool auto)
+    {
+        ReadoutEnergyData at = look.Data.Energy;
+        int figures = at.Left + at.Pitch + WidthOf(look.Data.Figures[0]);
+        int full = tanks > 0 ? TankAt(at, Math.Min(tanks, at.TanksInARow) - 1).X + at.Square : 0;
+        int reserves = reserveTanks > 0 ? ReserveAt(at, reserveTanks - 1).X + at.Square : 0;
+        int refills = reserveTanks > 0 && auto ? AutoX(at, reserveTanks) + WidthOf(look.Data.Auto) : 0;
+        return Math.Max(Math.Max(figures, full), Math.Max(reserves, refills));
+
+        // How wide what lies within a picture's own edge is.
+        int WidthOf(string picture) => look.Picture(picture).GetWidth() - 2;
+    }
+
+    private static int AutoX(ReadoutEnergyData at, int reserveTanks) => at.ReservesX + at.Pitch * reserveTanks + 1;
+
+    /// <summary>How many updates it has been shown for, and the one she was last hit on; long past until she is.</summary>
     private int _updates, _hitAt = -99;
 
     /// <summary>An update has passed, in which she was hit or not: energy lost any other way (the room's heat, a drain, a shinespark) flashes nothing.</summary>
+    /// <param name="hit">Whether a hit landed since the last update, which starts the flash over.</param>
     public void Step(bool hit)
     {
         _updates++;
@@ -495,6 +649,7 @@ public sealed class EnergyReadout
     }
 
     /// <summary>The colour of her figures now: white, or on its way from the colour of a hit back to it.</summary>
+    /// <param name="look">Whose data gives the colour of a hit.</param>
     public Color FiguresColour(ReadoutLook look)
     {
         ArgumentNullException.ThrowIfNull(look);
@@ -503,42 +658,70 @@ public sealed class EnergyReadout
     }
 
     /// <summary>
-    /// Draws <paramref name="energy"/> of <paramref name="tanks"/> tanks' worth, and beside it <paramref name="reserve"/> of
+    /// Draws <paramref name="energy"/> of <paramref name="tanks"/> tanks' worth, its figures turning from the one value to the
+    /// other where it lies between two (<see cref="EnergyRoll"/>), and beside it <paramref name="reserve"/> of
     /// <paramref name="reserveTanks"/> reserve tanks' worth, AUTO after them where <paramref name="auto"/>, the HUD's left edge
-    /// at <paramref name="left"/>.
+    /// at <paramref name="left"/>. Gives where among what is drawn on it the first of its two figures is, the second after it
+    /// where they are not turning.
     /// </summary>
-    public void Draw(HudDrawing on, ReadoutLook look, Vector2I left, int energy, int tanks, int reserve, int reserveTanks, bool auto)
+    /// <param name="on">The HUD's drawing, which it is added to: the tanks, then the two figures, then the reserves.</param>
+    /// <param name="look">The pictures, places and colours it is drawn with.</param>
+    /// <param name="left">What its places are moved by, to the display's left edge and in from it.</param>
+    /// <param name="energy">All she has, a hundred of it to each full tank and the rest in the figures.</param>
+    /// <param name="tanks">How many tanks she has, full or empty.</param>
+    /// <param name="reserve">How much energy her reserves hold.</param>
+    /// <param name="reserveTanks">How many reserve tanks she has; with none nothing of them is drawn.</param>
+    /// <param name="auto">Whether her reserves refill her by themselves, which the word AUTO says.</param>
+    public int Draw(HudDrawing on, ReadoutLook look, Vector2I left, double energy, int tanks, int reserve, int reserveTanks, bool auto)
     {
         ArgumentNullException.ThrowIfNull(on);
         ArgumentNullException.ThrowIfNull(look);
         var pen = new ReadoutPen(on, left, 1);
         ReadoutEnergyData at = look.Data.Energy;
+        int whole = (int)Math.Floor(energy);
+        double share = energy - whole;
         for (int tank = 0; tank < tanks; tank++)
         {
-            int x = at.Left + at.Pitch * (tank % at.TanksInARow), y = tank < at.TanksInARow ? at.TanksY : at.MoreTanksY;
-            if (tank < energy / PerTank)
+            (int x, int y) = TankAt(at, tank);
+            if (tank < whole / PerTank)
                 pen.Fill(x, y, at.Square, at.Square, new Color(look.Data.Tank));
             else
                 pen.Hollow(x, y, at.Square, new Color(look.Data.EmptyTank));
         }
 
-        int over = Math.Max(0, energy) % PerTank;
+        int over = Math.Max(0, whole) % PerTank, next = Math.Max(0, whole + 1) % PerTank;
         Color figures = FiguresColour(look);
-        pen.Picture(look, look.Data.Figures[over / 10], at.Left, at.FiguresY, over < 10 ? WeaponReadoutRules.Mix(figures, Colors.Black, 0.68f) : figures);
-        pen.Picture(look, look.Data.Figures[over % 10], at.Left + at.Pitch, at.FiguresY, figures);
+        // A leading nought is dimmed, as a count's is; at nought both noughts are the figure, so neither is.
+        int first = on.All.Count;
+        Figure(over / 10, next / 10, at.Left, over is > 0 and < 10 ? Dimmed(figures) : figures);
+        Figure(over % 10, next % 10, at.Left + at.Pitch, figures);
 
         // Each reserve square fills from its bottom, a row for each fifth it holds; what it does not hold is hollow, as an
         // empty tank is: its edge alone.
         Color full = new(look.Data.Reserve), hollow = new(look.Data.EmptyReserve);
         for (int square = 0; square < reserveTanks; square++)
         {
-            int x = at.ReservesX + at.Pitch * square, rows = (int)Math.Ceiling(Math.Clamp(reserve - PerTank * square, 0, PerTank) / (PerTank / (float)at.Square));
-            pen.Hollow(x, at.ReservesY, at.Square, hollow);
+            (int x, int y) = ReserveAt(at, square);
+            int rows = (int)Math.Ceiling(Math.Clamp(reserve - PerTank * square, 0, PerTank) / (PerTank / (float)at.Square));
+            pen.Hollow(x, y, at.Square, hollow);
             if (rows > 0)
-                pen.FillWithin(x, at.ReservesY + at.Square - rows, at.Square, rows, full);
+                pen.FillWithin(x, y + at.Square - rows, at.Square, rows, full);
         }
 
         if (reserveTanks > 0 && auto)
-            pen.Picture(look, look.Data.Auto, at.ReservesX + at.Pitch * reserveTanks + 1, at.ReservesY, reserve > 0 ? full : hollow);
+            pen.Picture(look, look.Data.Auto, AutoX(at, reserveTanks), at.ReservesY, reserve > 0 ? full : hollow);
+        return first;
+
+        void Figure(int going, int coming, int x, Color tint)
+        {
+            if (share == 0 || going == coming)
+                pen.Picture(look, look.Data.Figures[going], x, at.FiguresY, tint);
+            else
+                pen.Turning(look, look.Data.Figures[going], look.Data.Figures[coming], share, x, at.FiguresY, tint);
+        }
     }
+
+    /// <summary>The colour a leading nought is drawn in beside a figure of <paramref name="figures"/>.</summary>
+    /// <param name="figures">What the other figure is drawn in, which this darkens, flash and all.</param>
+    internal static Color Dimmed(Color figures) => WeaponReadoutRules.Mix(figures, Colors.Black, 0.68f);
 }

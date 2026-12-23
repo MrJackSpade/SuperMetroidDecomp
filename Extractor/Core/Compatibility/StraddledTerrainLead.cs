@@ -19,9 +19,11 @@ public sealed partial class StraddledTerrainLead<TTerrain>
         this.outcomes = new Dictionary<StraddledTerrainTail, TTerrain>(Ensure.NotNull(outcomes));
 
     /// <summary>Whether the class makes terrain with <paramref name="tail"/>.</summary>
+    /// <param name="tail">The class of what a following block's start contributes.</param>
     internal bool MakesTerrainWith(StraddledTerrainTail tail) => outcomes.ContainsKey(tail);
 
     /// <summary>The terrain the class makes with <paramref name="tail"/>.</summary>
+    /// <param name="tail">The class of what the following block's start contributes.</param>
     /// <exception cref="KeyNotFoundException">The class makes no terrain with the tail class.</exception>
     internal TTerrain With(StraddledTerrainTail tail) => outcomes[tail];
 }

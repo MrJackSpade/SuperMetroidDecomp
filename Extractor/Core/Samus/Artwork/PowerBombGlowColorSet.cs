@@ -29,6 +29,8 @@ public sealed partial class PowerBombGlowColorSet
     }
 
     /// <summary>Returns the colour a sequence adds at a radius step; phase and radius selection stay with the explosion.</summary>
+    /// <param name="sequence">The glow before the explosion or the explosion's own.</param>
+    /// <param name="index">The radius step, from 0 at the sequence's first colour.</param>
     /// <exception cref="ArgumentOutOfRangeException">The sequence is undefined or the step is outside it.</exception>
     public RgbColor Resolve(PowerBombGlowSequence sequence, int index)
     {

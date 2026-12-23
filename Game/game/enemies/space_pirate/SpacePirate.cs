@@ -10,8 +10,9 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>
 /// Its data's "poses" (<see cref="ColliderPoses"/>) place its hurtboxes "Part1" and "Part2" by picture, and each step
-/// of its timelines begins with the cue "pose:" and the picture's name. A picture the cartridge gives no boxes is a
-/// pose with none: nothing meets the pirate while it shows.
+/// of its timelines begins with the cue "pose:" and the picture's name, which the engine's enemy takes. A picture the
+/// cartridge gives no boxes is a pose with none: nothing meets the pirate while it shows. What is left here is the
+/// values the three kinds of pirate share.
 /// </remarks>
 public abstract partial class SpacePirate : Enemy
 {
@@ -21,25 +22,10 @@ public abstract partial class SpacePirate : Enemy
     /// <inheritdoc/>
     protected override SpacePirateValues NewValues() => new();
 
-    private ColliderPoses? _poses;
-
-    /// <summary>The pose it is in, by name; empty before its first.</summary>
-    protected string Pose => _poses?.Current ?? "";
-
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
-        _poses = ColliderPoses.From(Values.Poses, this);
-    }
-
-    /// <summary>Takes the pose a cue names, if the cue is one of a pose; whether it was.</summary>
-    protected bool TakePose(string cue)
-    {
-        const string pose = "pose:";
-        if (!cue.StartsWith(pose, StringComparison.Ordinal))
-            return false;
-        (_poses ?? throw new InvalidOperationException($"The data of the pirate \"{Name}\" has not been read.")).Take(cue[pose.Length..]);
-        return true;
+        PoseColliders = ColliderPoses.From(Values.Poses, this);
     }
 }

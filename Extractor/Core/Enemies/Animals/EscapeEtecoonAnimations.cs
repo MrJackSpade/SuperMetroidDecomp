@@ -78,9 +78,12 @@ internal static partial class EscapeEtecoonAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A run for one tide and side, the escape, standing still, or the thanks; no other segment starts one.</param>
     internal static Animation<EscapeEtecoonSegment> StartingWith(EscapeEtecoonSegment segment) => StartingAt[segment];
 
     /// <summary>One <paramref name="stride"/> (#2477), each of its poses shown for <paramref name="updates"/> updates.</summary>
+    /// <param name="stride">The run's poses for the way it runs.</param>
+    /// <param name="updates">The run's pace: fewer is quicker.</param>
     private static AnimationBeat<EnemyFrameId, EscapeEtecoonCue>[] Stride(EtecoonStride stride, int updates) =>
         [.. stride.Poses.Select(pose => Show(pose, updates))];
 
@@ -88,12 +91,18 @@ internal static partial class EscapeEtecoonAnimations
     /// One <paramref name="stride"/> taken a step at a time (#2477): each pose shown for <paramref name="updates"/> updates
     /// and followed by a step of <paramref name="step"/> pixels.
     /// </summary>
+    /// <param name="stride">The run's poses for the way it steps.</param>
+    /// <param name="updates">How long it stands in each pose before stepping.</param>
+    /// <param name="step">Below zero steps left, above zero right.</param>
     private static AnimationBeat<EnemyFrameId, EscapeEtecoonCue>[] SteppingStride(EtecoonStride stride, int updates, int step) =>
         [.. stride.Poses.SelectMany(pose => new[] { Show(pose, updates), Cue(new EscapeEtecoonCue.Move(Offset: step)) })];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, EscapeEtecoonCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, EscapeEtecoonCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: start a low-tide run, step, thank Samus or break into the escape.</param>
     private static AnimationBeat<EnemyFrameId, EscapeEtecoonCue> Cue(EscapeEtecoonCue cue) => new AnimationBeat<EnemyFrameId, EscapeEtecoonCue>.Event(cue);
 }

@@ -13,6 +13,8 @@ namespace Game.Tests.Glitches;
 public sealed class ClipChecks
 {
     /// <summary>Classic's fixtures of the original CPU's records, from the repository's root.</summary>
+    /// <param name="name">The fixture's file name.</param>
+    /// <returns>Its whole path.</returns>
     private static string Fixture(string name) =>
         Engine.Tests.RepositoryFolder.Of("Tests", "TestFixtures", "movement-release", name);
 

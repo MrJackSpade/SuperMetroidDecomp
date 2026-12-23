@@ -17,6 +17,8 @@ public sealed partial class RoomBackgroundImage
     public const string FrameName = "image";
 
     /// <summary>The written name of the sky <paramref name="sky"/>'s rows in a room of <paramref name="tileset"/>.</summary>
+    /// <param name="sky">The scrolling sky the room's effect shows.</param>
+    /// <param name="tileset">The room's tileset, whose colours the sky is drawn in.</param>
     public static string SkyNameOf(ScrollingSky sky, TilesetDefinition tileset) =>
         $"Sky{ScrollingSkyKeys.Written.Of(sky)}.{RoomBlockSheet.NameOf(tileset)}";
 
@@ -24,6 +26,9 @@ public sealed partial class RoomBackgroundImage
     /// The written name of <paramref name="background"/>'s picture <paramref name="picture"/> in a room of
     /// <paramref name="tileset"/>: a door's picture is named for its door, the ordinary picture for the background alone.
     /// </summary>
+    /// <param name="background">The library background, whose name comes first.</param>
+    /// <param name="picture">Its ordinary picture, or the one a certain entry door shows.</param>
+    /// <param name="tileset">The room's tileset, whose colours the picture is drawn in.</param>
     public static string NameOf(LibraryBackground background, LibraryBackgroundPicture picture, TilesetDefinition tileset) =>
         $"{Ensure.NotNull(background).Name}{(Ensure.NotNull(picture) is LibraryBackgroundPicture.DoorPicture shown ? "." + shown.Door.Name : "")}.{RoomBlockSheet.NameOf(tileset)}";
 }

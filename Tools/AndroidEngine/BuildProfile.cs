@@ -3,12 +3,12 @@
 // EditorBuildProfileManager::_detect_from_project, Godot 4.7.2), step for step, with what the editor leaves to its
 // "force detect" field found too: the classes the game's compiled C# names.
 //
-//   dotnet run tools/android-engine/BuildProfile.cs -- <godot project> <game assembly> <GodotSharp.dll> <profile out>
+//   dotnet run Tools/AndroidEngine/BuildProfile.cs -- <godot project> <game assembly> <GodotSharp.dll> <profile out>
 //
-// The game assembly is the Android build's Engine.dll (godot/.godot/mono/temp/obj/ExportRelease/linux-bionic-arm64/),
+// The game assembly is the Android build's Engine.dll (Game/.godot/mono/temp/obj/ExportRelease/linux-bionic-arm64/),
 // GodotSharp.dll the bindings it is built against. Godot itself, the editor GODOT4_BIN names, gives the class tree
 // (--dump-extension-api) and the project's settings the build options are decided by. The tables below are Godot
-// 4.7.2's: the tool refuses another Godot. See docs/releases.md.
+// 4.7.2's: the tool refuses another Godot. See Docs/releases.md.
 using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -19,12 +19,16 @@ using System.Text.RegularExpressions;
 
 return BuildProfile.Main(args);
 
+/// <summary>Finds what of Godot the game uses and writes the profile that leaves the rest out.</summary>
 internal static partial class BuildProfile
 {
+    /// <summary>The Godot whose tables these are; the tool refuses any other.</summary>
     private const string GodotVersion = "4.7.2";
 
     // EditorBuildProfile's tables, in its BuildOption order: the SCons option, whether it is off by default, the value
     // that turns it off, and whether only a resource that asks for it keeps it.
+
+    /// <summary>Every build option the editor decides, in the order it decides them, as each may hang on one before it.</summary>
     private static readonly (string Id, bool OffByDefault, bool OffValue, bool ExplicitUse)[] Options =
     [
         ("disable_3d", false, true, false),
@@ -58,6 +62,7 @@ internal static partial class BuildProfile
         ("module_msdfgen_enabled", false, false, true),
     ];
 
+    /// <summary>The options each option is of no use without: it goes off where all of them are off.</summary>
     private static readonly Dictionary<string, string[]> OptionDependencies = new()
     {
         ["module_openxr_enabled"] = ["disable_xr"],
@@ -74,6 +79,7 @@ internal static partial class BuildProfile
         ["graphite"] = ["module_text_server_adv_enabled"],
     };
 
+    /// <summary>The classes that keep each option, where the game uses any of them.</summary>
     private static readonly Dictionary<string, string[]> OptionClasses = new()
     {
         ["disable_3d"] = ["Node3D"],
@@ -87,6 +93,7 @@ internal static partial class BuildProfile
     };
 
     // The project settings that keep an option, by the values that do.
+    /// <summary>The settings that keep each option, any one of them at any one of its values being enough.</summary>
     private static readonly Dictionary<string, (string Setting, object[] Values)[]> OptionSettings = new()
     {
         ["module_openxr_enabled"] = [("xr/openxr/enabled", [true])],
@@ -116,9 +123,12 @@ internal static partial class BuildProfile
     // The options no setting of the project's keeps, since the player chooses in play what needs them (#4898): the
     // renderers RENDERER offers on Android besides OpenGL (Engine.Core.Renderer.Offered), Vulkan by Godot's Mobile
     // renderer and by Forward+.
+
+    /// <summary>The options kept whatever the project's files and settings say.</summary>
     private static readonly string[] ChosenInPlay = ["rendering_device", "forward_plus_renderer", "forward_mobile_renderer", "vulkan"];
 
     // ADD_CLASS_DEPENDENCY in Godot's classes: a class needs these besides its parents.
+    /// <summary>The classes kept with each class that is used.</summary>
     private static readonly Dictionary<string, string[]> ClassDependencies = new()
     {
         ["AcceptDialog"] = ["Button"],
@@ -152,6 +162,8 @@ internal static partial class BuildProfile
     // - ogg, vorbis: the game's sounds and music.
     // - interactive_music: a sound of layers is an AudioStreamSynchronized.
     // camera and objectdb_profiler register no class the game could reach: the platforms' camera feeds, a debugger.
+
+    /// <summary>Each module left out: its name, the classes and the endings of files that would need it, and why the game does not.</summary>
     private static readonly (string Module, string[] Classes, string[] Extensions, string Why)[] ModulesLeftOut =
     [
         ("gdscript", ["GDScript"], [".gd"], "the game is all C#"),
@@ -181,9 +193,13 @@ internal static partial class BuildProfile
     ];
 
     // Classes the engine needs whatever the project uses, with every class made from them.
+
+    /// <summary>The classes kept, with all that derive from them, whether anything names them or not.</summary>
     private static readonly string[] AlwaysUsed = ["Font", "InputEvent", "ShaderInclude", "StyleBox", "Window"];
 
     // The resource a file of the project is, by its extension, where it is not imported and not a scene's text.
+
+    /// <summary>The class a file of each ending is loaded as, the ending with its dot.</summary>
     private static readonly Dictionary<string, string> ResourceOfExtension = new(StringComparer.OrdinalIgnoreCase)
     {
         [".cs"] = "CSharpScript",
@@ -192,6 +208,10 @@ internal static partial class BuildProfile
         [".gdshaderinc"] = "ShaderInclude",
     };
 
+    /// <summary>The settings that keep a graphics driver: its being named on any of some platforms, or fallen back to.</summary>
+    /// <param name="driver">The driver, as the settings name it.</param>
+    /// <param name="platforms">What the setting's name ends in for each platform; empty for the one of all.</param>
+    /// <param name="fallback">The setting that falls back to the driver; null where there is none.</param>
     private static (string, object[])[] Drivers(string driver, string[] platforms, string? fallback)
     {
         var settings = platforms.Select(platform => ($"rendering/rendering_device/driver{platform}", new object[] { driver })).ToList();
@@ -200,9 +220,15 @@ internal static partial class BuildProfile
         return [.. settings];
     }
 
+    /// <summary>Windows's own: which failures of this program it shows in a dialog.</summary>
+    /// <param name="mode">The failures kept from being shown, a bit each.</param>
+    /// <returns>What they were before.</returns>
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);
 
+    /// <summary>Writes the profile; what goes wrong is written whole to the console's error output.</summary>
+    /// <param name="args">The Godot project, the game's assembly, GodotSharp.dll and the profile to write.</param>
+    /// <returns>The program's exit code: 0 when it is written, 1 when something failed.</returns>
     public static int Main(string[] args)
     {
         if (OperatingSystem.IsWindows())
@@ -221,6 +247,12 @@ internal static partial class BuildProfile
         }
     }
 
+    /// <summary>Finds the classes used, decides the options and the modules by them, and writes the profile.</summary>
+    /// <param name="project">The Godot project's folder.</param>
+    /// <param name="assembly">The path of the game's compiled C#.</param>
+    /// <param name="godotSharp">The path of the bindings it is built against.</param>
+    /// <param name="output">The path of the profile written.</param>
+    /// <exception cref="InvalidOperationException">The game uses something of a module that is to be left out, or Godot is of another version.</exception>
     private static void Write(string project, string assembly, string godotSharp, string output)
     {
         string godot = Environment.GetEnvironmentVariable("GODOT4_BIN")
@@ -361,6 +393,10 @@ internal static partial class BuildProfile
         }
     }
 
+    /// <summary>Whether a class derives from another, however far; none derives from itself.</summary>
+    /// <param name="parents">Each class's parent, null for one with none.</param>
+    /// <param name="name">The class looked up from.</param>
+    /// <param name="ancestor">The class looked for.</param>
     private static bool IsParent(Dictionary<string, string?> parents, string name, string ancestor)
     {
         for (string? c = parents.GetValueOrDefault(name); c is not null; c = parents.GetValueOrDefault(c))
@@ -372,6 +408,10 @@ internal static partial class BuildProfile
         return false;
     }
 
+    /// <summary>Whether a setting has a value; one of another kind has not.</summary>
+    /// <param name="setting">The setting as Godot gave it.</param>
+    /// <param name="value">True, false or text.</param>
+    /// <exception cref="InvalidOperationException">The value is of some other kind.</exception>
     private static bool Equal(JsonElement setting, object value) => value switch
     {
         bool b => setting.ValueKind is JsonValueKind.True or JsonValueKind.False && setting.GetBoolean() == b,
@@ -380,6 +420,9 @@ internal static partial class BuildProfile
     };
 
     /// <summary>Godot's classes, each with its parent, and those that are Godot's own (not the editor's).</summary>
+    /// <param name="godot">Godot's own path, which is run to tell them.</param>
+    /// <param name="work">A folder for what it writes, removed when the tool ends.</param>
+    /// <exception cref="InvalidOperationException">It is another version than <see cref="GodotVersion"/>.</exception>
     private static (Dictionary<string, string?>, HashSet<string>) ClassTree(string godot, string work)
     {
         Run(godot, work, "--headless", "--dump-extension-api");
@@ -402,6 +445,10 @@ internal static partial class BuildProfile
     }
 
     /// <summary>The project's settings the build options are decided by, as Godot reads them.</summary>
+    /// <param name="godot">Godot's own path, which is run on the project to tell them.</param>
+    /// <param name="project">The Godot project's folder.</param>
+    /// <param name="work">A folder for the script it runs and what that writes.</param>
+    /// <returns>Each setting by its name; null for one the project and Godot both leave unset.</returns>
     private static Dictionary<string, JsonElement> Settings(string godot, string project, string work)
     {
         string[] keys = [.. OptionSettings.Values.SelectMany(entries => entries).Select(entry => entry.Setting).Distinct()];
@@ -416,6 +463,11 @@ internal static partial class BuildProfile
         return values.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
     }
 
+    /// <summary>Runs a program to its end, its output kept for the error it may end in.</summary>
+    /// <param name="program">The program's file, or its name alone for one the system finds.</param>
+    /// <param name="folder">The folder it is run in.</param>
+    /// <param name="arguments">What it is given.</param>
+    /// <exception cref="InvalidOperationException">It did not start, or its exit code was not 0.</exception>
     private static void Run(string program, string folder, params string[] arguments)
     {
         var start = new ProcessStartInfo(program) { WorkingDirectory = folder, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
@@ -434,6 +486,11 @@ internal static partial class BuildProfile
     /// text gives its nodes' and resources' types, an imported file the type it is imported as, any other resource its
     /// own type. Folders whose name begins with a dot, and folders holding .gdignore, are not the project's.
     /// </summary>
+    /// <param name="root">The project's folder, handed on unread.</param>
+    /// <param name="folder">The folder scanned, with every folder in it.</param>
+    /// <param name="used">What the classes found are added to.</param>
+    /// <param name="buildDeps">What the build options an import needs are added to.</param>
+    /// <param name="rawExtensions">What the endings of the files that are not imported are added to.</param>
     private static void ScanProject(string root, string folder, HashSet<string> used, HashSet<string> buildDeps, HashSet<string> rawExtensions)
     {
         if (File.Exists(Path.Combine(folder, ".gdignore")))
@@ -463,12 +520,18 @@ internal static partial class BuildProfile
         }
     }
 
+    /// <summary>A line of a scene's or resource's text that begins a part of it: which part, and the fields it is begun with.</summary>
     [GeneratedRegex(@"^\[(gd_resource|gd_scene|sub_resource|node|resource)\b(.*)\]\s*$")]
     private static partial Regex Tag();
 
+    /// <summary>The field that names a class, the name its first group.</summary>
     [GeneratedRegex(@"\btype=""([^""]+)""")]
     private static partial Regex TypeField();
 
+    /// <summary>Finds the classes a scene's or resource's text names: its nodes', its resources' and its own.</summary>
+    /// <param name="file">The file's path, a <c>.tscn</c> or a <c>.tres</c>.</param>
+    /// <param name="used">What the classes are added to.</param>
+    /// <exception cref="InvalidDataException">A resource in it names no class.</exception>
     private static void TextResource(string file, HashSet<string> used)
     {
         string? resourceType = null;
@@ -497,6 +560,11 @@ internal static partial class BuildProfile
         }
     }
 
+    /// <summary>Finds the class a file is imported as, and what its import needs of the engine; nothing for a file marked to be skipped.</summary>
+    /// <param name="import">The path of the file's <c>.import</c>.</param>
+    /// <param name="used">What the class is added to.</param>
+    /// <param name="buildDeps">What the build options needed are added to.</param>
+    /// <exception cref="InvalidDataException">It names no class.</exception>
     private static void Imported(string import, HashSet<string> used, HashSet<string> buildDeps)
     {
         string text = File.ReadAllText(import);
@@ -520,6 +588,8 @@ internal static partial class BuildProfile
     }
 
     /// <summary>Godot's classes the game's compiled C# names, as Godot names them.</summary>
+    /// <param name="assembly">The path of the game's compiled C#.</param>
+    /// <param name="godotSharp">The path of the bindings, which say what Godot calls each class where C# calls it otherwise.</param>
     private static IEnumerable<string> NamedByAssembly(string assembly, string godotSharp)
     {
         var godotNames = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -567,17 +637,51 @@ internal static partial class BuildProfile
     }
 
     /// <summary>Writes UTF-8 into a string builder, for the JSON writer.</summary>
+    /// <param name="text">What the text is added to.</param>
     private sealed class StringBuilderStream(StringBuilder text) : Stream
     {
+        /// <summary>False: it is only written.</summary>
         public override bool CanRead => false;
+
+        /// <summary>False: it is written from end to end.</summary>
         public override bool CanSeek => false;
+
+        /// <summary>True, always.</summary>
         public override bool CanWrite => true;
+
+        /// <summary>Not told: it throws.</summary>
+        /// <exception cref="NotSupportedException">Always.</exception>
         public override long Length => throw new NotSupportedException();
+
+        /// <summary>Neither told nor set: it throws.</summary>
+        /// <exception cref="NotSupportedException">Always.</exception>
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        /// <summary>Does nothing: what is written is in the text at once.</summary>
         public override void Flush() { }
+
+        /// <summary>Not done: it throws.</summary>
+        /// <param name="buffer">Left as it is, since nothing is read into it.</param>
+        /// <param name="offset">Not looked at.</param>
+        /// <param name="count">Not looked at: not even reading 0 bytes is allowed.</param>
+        /// <exception cref="NotSupportedException">Always.</exception>
         public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        /// <summary>Not done: it throws.</summary>
+        /// <param name="offset">Not looked at: the text is only ever added to at its end.</param>
+        /// <param name="origin">Not looked at either.</param>
+        /// <exception cref="NotSupportedException">Always.</exception>
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        /// <summary>Not done: it throws.</summary>
+        /// <param name="value">Not looked at: the text is as long as what is written to it.</param>
+        /// <exception cref="NotSupportedException">Always.</exception>
         public override void SetLength(long value) => throw new NotSupportedException();
+
+        /// <summary>Adds some bytes of UTF-8 to the text, each write whole characters of it.</summary>
+        /// <param name="buffer">The bytes they are among.</param>
+        /// <param name="offset">Where in it they begin.</param>
+        /// <param name="count">How many they are.</param>
         public override void Write(byte[] buffer, int offset, int count) => text.Append(Encoding.UTF8.GetString(buffer, offset, count));
     }
 }

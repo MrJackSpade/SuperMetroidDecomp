@@ -15,6 +15,7 @@ public sealed partial class RoomMetatileAtlas
     private readonly BackgroundTile[] blockTiles;
 
     /// <summary>Accepts a fully validated block table.</summary>
+    /// <param name="blockTiles">Four tiles a block; kept, not copied.</param>
     private RoomMetatileAtlas(BackgroundTile[] blockTiles) => this.blockTiles = blockTiles;
 
     /// <summary>The blocks' tiles: four per block, ordered top-left, top-right, bottom-left, bottom-right.</summary>

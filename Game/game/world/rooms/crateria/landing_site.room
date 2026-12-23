@@ -41,46 +41,31 @@
   }
  },
  "player_in_view": [96, 160],
- "shown_against_bottom": true,
  "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/crateria/landing_site_in_upper_crateria.json"
   },
-  "ToCrateriaPowerBombs": {
-   "kind": "door",
-   "at": [2288, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/crateria_power_bombs.room",
-   "leads_to_exit": "ToLandingSite",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [2272, 352],
+   "doorway_of": "ToCrateriaPowerBombs"
   },
-  "ToCrateriaTube": {
-   "kind": "door",
-   "at": [2288, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/crateria_tube.room",
-   "leads_to_exit": "ToLandingSite",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [2272, 1120],
+   "doorway_of": "ToCrateriaTube"
   },
-  "ToGauntletEntrance": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/gauntlet_entrance.room",
-   "leads_to_exit": "ToLandingSite",
-   "arrival_offset": [40, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToGauntletEntrance"
   },
-  "ToParlor": {
-   "kind": "door",
-   "at": [0, 1120],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/parlor.room",
-   "leads_to_exit": "ToLandingSite",
-   "arrival_offset": [40, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1120],
+   "doorway_of": "ToParlor"
   },
   "Gunship": {
    "definition": "objects/gunship.json",
@@ -92,31 +77,47 @@
    "turns_with_enemies": true,
    "turns_only_in_view": true
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [2272, 1120],
-   "remembered": "plain",
-   "closes_behind_entry": "ToCrateriaTube",
-   "present_when": {
-    "any": [
-     {
-      "all": [
+  "DoorToGauntletEntrance": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToGauntletEntrance",
+   "leads_to_room": "rooms/crateria/gauntlet_entrance.room",
+   "leads_to_exit": "ToLandingSite",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "present_when": {
+      "any": [
        {
-        "player_carries": "power_bombs"
-       },
-       {
-        "none": [
+        "all": [
          {
-          "fact_recorded": "escape_started"
+          "player_carries": "power_bombs"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           }
+          ]
          }
         ]
-       }
-      ]
-     },
-     {
-      "all": [
+       },
        {
-        "fact_recorded": "zebes_awake"
+        "all": [
+         {
+          "fact_recorded": "zebes_awake"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           },
+           {
+            "player_carries": "power_bombs"
+           }
+          ]
+         }
+        ]
        },
        {
         "none": [
@@ -125,140 +126,39 @@
          },
          {
           "player_carries": "power_bombs"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "escape_started"
-       },
-       {
-        "player_carries": "power_bombs"
-       },
-       {
-        "fact_recorded": "zebes_awake"
-       }
-      ]
-     }
-    ]
-   },
-   "remembered_as": "landing_site_green_door_facing_left"
-  },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_left.json",
-   "at": [2272, 352],
-   "remembered": "plain",
-   "closes_behind_entry": "ToCrateriaPowerBombs",
-   "present_when": {
-    "any": [
-     {
-      "all": [
-       {
-        "player_carries": "power_bombs"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "all": [
-       {
-        "fact_recorded": "zebes_awake"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
          },
          {
-          "player_carries": "power_bombs"
+          "fact_recorded": "zebes_awake"
          }
         ]
-       }
-      ]
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "escape_started"
-       },
-       {
-        "player_carries": "power_bombs"
-       },
-       {
-        "fact_recorded": "zebes_awake"
        }
       ]
      }
-    ]
-   },
-   "remembered_as": "landing_site_yellow_door_facing_left"
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToGauntletEntrance",
-   "present_when": {
-    "any": [
-     {
-      "all": [
-       {
-        "player_carries": "power_bombs"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
-         }
-        ]
-       }
-      ]
+    },
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "Steam22",
+     "held_shut_by": {
+      "any": []
      },
-     {
-      "all": [
-       {
-        "fact_recorded": "zebes_awake"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "escape_started"
-         },
-         {
-          "player_carries": "power_bombs"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "escape_started"
-       },
-       {
-        "player_carries": "power_bombs"
-       },
-       {
-        "fact_recorded": "zebes_awake"
-       }
-      ]
+     "present_when": {
+      "fact_recorded": "escape_started"
      }
-    ]
+    }
    }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 1120],
-   "closes_behind_entry": "ToParlor"
+  "DoorToParlor": {
+   "kind": "standard_door",
+   "at": [0, 1120],
+   "way_out": "ToParlor",
+   "leads_to_room": "rooms/crateria/parlor.room",
+   "leads_to_exit": "ToLandingSite",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -753,37 +653,152 @@
    "turns_with_enemies": true,
    "turns_only_in_view": true
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 608],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToGauntletEntrance",
-   "present_when": {
-    "fact_recorded": "escape_started"
+  "DoorToCrateriaTube": {
+   "kind": "standard_door",
+   "at": [2288, 1120],
+   "facing": "left",
+   "way_out": "ToCrateriaTube",
+   "leads_to_room": "rooms/crateria/crateria_tube.room",
+   "leads_to_exit": "ToLandingSite",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "after": "Gunship",
+     "present_when": {
+      "any": [
+       {
+        "all": [
+         {
+          "player_carries": "power_bombs"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "all": [
+         {
+          "fact_recorded": "zebes_awake"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           },
+           {
+            "player_carries": "power_bombs"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "none": [
+         {
+          "fact_recorded": "escape_started"
+         },
+         {
+          "player_carries": "power_bombs"
+         },
+         {
+          "fact_recorded": "zebes_awake"
+         }
+        ]
+       }
+      ]
+     },
+     "remembered_as": "landing_site_green_door_facing_left"
+    },
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "any": []
+     },
+     "present_when": {
+      "fact_recorded": "escape_started"
+     }
+    }
    }
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [2272, 1120],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToCrateriaTube",
-   "present_when": {
-    "fact_recorded": "escape_started"
-   }
-  },
-  "GreyCap3": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [2272, 352],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToCrateriaPowerBombs",
-   "present_when": {
-    "fact_recorded": "escape_started"
+  "DoorToCrateriaPowerBombs": {
+   "kind": "standard_door",
+   "at": [2288, 352],
+   "facing": "left",
+   "way_out": "ToCrateriaPowerBombs",
+   "leads_to_room": "rooms/crateria/crateria_power_bombs.room",
+   "leads_to_exit": "ToLandingSite",
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "after": "Gunship",
+     "present_when": {
+      "any": [
+       {
+        "all": [
+         {
+          "player_carries": "power_bombs"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "all": [
+         {
+          "fact_recorded": "zebes_awake"
+         },
+         {
+          "none": [
+           {
+            "fact_recorded": "escape_started"
+           },
+           {
+            "player_carries": "power_bombs"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "none": [
+         {
+          "fact_recorded": "escape_started"
+         },
+         {
+          "player_carries": "power_bombs"
+         },
+         {
+          "fact_recorded": "zebes_awake"
+         }
+        ]
+       }
+      ]
+     },
+     "remembered_as": "landing_site_yellow_door_facing_left"
+    },
+    "GreyCap3": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "any": []
+     },
+     "present_when": {
+      "fact_recorded": "escape_started"
+     }
+    }
    }
   },
   "UpperCrateriaRedFlashing": {
@@ -853,6 +868,10 @@
    "at": [1152, 128],
    "places_view": true,
    "view_at": [1024, 0]
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "shown_against_bottom": true
   }
  }
 }

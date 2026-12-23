@@ -1,0 +1,4 @@
+// A mote of light of a power bomb's bleach rising as the white-out lifts, in the room's hue, which its throw gives palest first,
+// fading down the hue's tones a step every fourteen updates, swaying as it rises and passing through what it meets. It gives its
+// own light.
+{ "palette": [[0.98, 0.98, 0.98, 1.0], [0.8, 0.8, 0.8, 1.0], [0.6, 0.6, 0.6, 1.0], [0.4, 0.4, 0.4, 1.0], [0.3, 0.3, 0.3, 1.0], [0.2, 0.2, 0.2, 1.0]], "cooling": 96, "step": 14, "size": 1, "depth": "over_room", "lit": false }

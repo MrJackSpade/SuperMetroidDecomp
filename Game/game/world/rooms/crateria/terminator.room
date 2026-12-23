@@ -15,24 +15,66 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/crateria/terminator_in_lower_crateria.json"
+   "layout_file": "rooms/crateria/terminator_in_lower_crateria.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToGreenPiratesShaft": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/green_pirates_shaft.room",
-   "leads_to_exit": "ToTerminator",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1504, 96],
+   "doorway_of": "ToParlor"
   },
-  "ToParlor": {
-   "kind": "door",
-   "at": [1520, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/parlor.room",
-   "leads_to_exit": "ToTerminator",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToGreenPiratesShaft"
+  },
+  "MushroomCap": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [352, 560]
+  },
+  "MushroomStalk": {
+   "definition": "objects/giant_mushroom_tall_stalk_left.json",
+   "at": [352, 592]
+  },
+  "MushroomFoot": {
+   "definition": "objects/giant_mushroom_slope_foot.json",
+   "at": [352, 656]
+  },
+  "MushroomCap2": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [640, 416]
+  },
+  "MushroomStalk2": {
+   "definition": "objects/giant_mushroom_tall_stalk_right.json",
+   "at": [640, 448]
+  },
+  "MushroomFoot2": {
+   "definition": "objects/giant_mushroom_slope_foot.json",
+   "at": [640, 512]
+  },
+  "MushroomCap3": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [864, 304]
+  },
+  "MushroomStalk3": {
+   "definition": "objects/giant_mushroom_tall_stalk_left.json",
+   "at": [864, 336]
+  },
+  "MushroomFoot3": {
+   "definition": "objects/giant_mushroom_slope_foot.json",
+   "at": [864, 400]
+  },
+  "MushroomCap4": {
+   "definition": "objects/giant_mushroom_cap.json",
+   "at": [1152, 160]
+  },
+  "MushroomStalk4": {
+   "definition": "objects/giant_mushroom_tall_stalk_right.json",
+   "at": [1152, 192]
+  },
+  "MushroomFoot4": {
+   "definition": "objects/giant_mushroom_slope_foot.json",
+   "at": [1152, 256]
   },
   "Waver": {
    "definition": "enemies/waver.json",
@@ -94,15 +136,30 @@
    "at": [120, 680],
    "remembered_as": "terminator_exposed_energy_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1504, 96],
-   "closes_behind_entry": "ToParlor"
+  "DoorToParlor": {
+   "kind": "standard_door",
+   "at": [1520, 96],
+   "facing": "left",
+   "way_out": "ToParlor",
+   "leads_to_room": "rooms/crateria/parlor.room",
+   "leads_to_exit": "ToTerminator",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToGreenPiratesShaft"
+  "DoorToGreenPiratesShaft": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToGreenPiratesShaft",
+   "leads_to_room": "rooms/crateria/green_pirates_shaft.room",
+   "leads_to_exit": "ToTerminator",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

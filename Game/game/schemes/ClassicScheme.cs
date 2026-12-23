@@ -11,11 +11,13 @@ namespace Game.Schemes;
 /// </summary>
 /// <param name="configuration">The player's configuration.</param>
 /// <param name="mapping">The player's buttons for the schemes' inputs.</param>
-public sealed class ClassicScheme(IConfiguration configuration, InputMapping mapping) : SamusScheme(configuration, mapping)
+/// <param name="options">The player's options, which keep the control each action of play is on.</param>
+public sealed class ClassicScheme(IConfiguration configuration, InputMapping mapping, Engine.Core.Options options) : SamusScheme(configuration, mapping)
 {
     /// <summary>The name the settings keep it by.</summary>
     public const string Called = "CLASSIC";
 
+    /// <summary>Those of its inputs that are named as the intent they give, and are answered as it: all but the items' buttons.</summary>
     private static readonly IReadOnlyList<SchemeInput> Passed =
         [.. PlayInputs.Moves, PlayInputs.OfPlay("mapping_item_select", Actions.ItemSelect), PlayInputs.OfPlay("mapping_item_cancel", Actions.ItemCancel), .. PlayInputs.Angles];
 
@@ -28,6 +30,10 @@ public sealed class ClassicScheme(IConfiguration configuration, InputMapping map
     /// <inheritdoc/>
     public override bool IsOnGameControls => true;
 
+    /// <summary>An input's buttons are those of the cartridge's control its action is on (<see cref="CartridgeControls"/>).</summary>
+    /// <inheritdoc/>
+    public override string SharedNameOf(string input) => CartridgeControls.ControlOf(options, input);
+
     /// <inheritdoc/>
     public override IReadOnlyList<SchemeInput> Inputs => AllInputs;
 
@@ -35,6 +41,8 @@ public sealed class ClassicScheme(IConfiguration configuration, InputMapping map
     public override void Step(SchemeInputs inputs, SchemeSituation situation, SchemeIntents intents) => Answer(inputs, intents);
 
     /// <summary>CLASSIC's answer to what its inputs are doing: each the intent of its own, and an item's button its choice. The touch screen's CLASSIC answers so too.</summary>
+    /// <param name="inputs">What each input is doing on this update.</param>
+    /// <param name="intents">What the player wants, which the answer is written into.</param>
     public static void Answer(SchemeInputs inputs, SchemeIntents intents)
     {
         ArgumentNullException.ThrowIfNull(inputs);

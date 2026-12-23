@@ -48,6 +48,7 @@ public sealed partial class BlockParameterCarryOver<TBehavior, TReading>
     }
 
     /// <summary>The behaviour a write of <paramref name="reading"/> keeps.</summary>
+    /// <param name="reading">What the behaviour written means to the kind the block has as it is written.</param>
     /// <exception cref="ArgumentOutOfRangeException">No kept behaviour holds <paramref name="reading"/>.</exception>
     public TBehavior Carrying(TReading reading) =>
         carrying.TryGetValue(reading, out TBehavior? behavior)

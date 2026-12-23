@@ -22,6 +22,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <inheritdoc/>
     protected override RinkaValues NewValues() => new();
 
+    /// <summary>A quarter and a half of a turn, in 256ths of a turn.</summary>
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
@@ -42,16 +43,29 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <summary>What is left of its wait to form again, killed.</summary>
     private int _respawnIn;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It forms, unseen, until its life's cue "fire".</summary>
         Forming,
+
+        /// <summary>It is out, and hangs where it formed before it takes aim.</summary>
         Aiming,
+
+        /// <summary>It flies straight on until it is out of its window.</summary>
         Flying,
+
+        /// <summary>One of Mother Brain's, killed: it waits, hidden, to form again.</summary>
         Respawning,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left before it takes aim and flies.</summary>
     private int _aim;
+
+    /// <summary>Whether it is unseen, and takes no shot and no touch.</summary>
     private bool _hidden = true;
 
     /// <inheritdoc/>
@@ -193,8 +207,8 @@ public partial class Rinka : Enemy, IReachedByBlast
                 Pixels speed = Pixels.FromNumber(Values.Speed);
                 int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
                 Velocity = new PixelVelocity(
-                    FromTwoFiftySixths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
-                    FromTwoFiftySixths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + HalfTurn)));
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + HalfTurn)));
                 _doing = Doing.Flying;
 
                 // Flying, it takes its turns however far from the view it is, as it goes on doing through its returns
@@ -262,12 +276,11 @@ public partial class Rinka : Enemy, IReachedByBlast
             y >= screen.Top - Values.ViewMargin && y < screen.Bottom + Values.ViewMargin;
     }
 
+    /// <summary>Takes it out of sight and out of reach of shots and touch, or brings it back.</summary>
+    /// <param name="hidden">True to hide it, false to bring it out.</param>
     private void Hide(bool hidden)
     {
         _hidden = hidden;
         Visual?.SetShown(!hidden);
     }
-
-    /// <summary>A distance given in 256ths of a pixel.</summary>
-    private static Pixels FromTwoFiftySixths(int twoFiftySixths) => Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 0xFF) << 8);
 }

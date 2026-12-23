@@ -87,6 +87,8 @@ internal static partial class FileSelectNativeLayout
     public const int ConfirmationNoDestination = 0x65c;
 
     /// <summary>Main slot field byte offsets from native $81:9F16..9FAC.</summary>
+    /// <param name="slot">The save slot, 0 through 2; any other throws.</param>
+    /// <param name="field">What of the slot is placed: its label, its energy, or its time's label or value.</param>
     /// <remarks>Three slots start on tile row 5, separated by five rows. Labels,
     /// energy and time labels occupy columns 3, 14 and 27; time values start on
     /// the following row at column 26.</remarks>
@@ -94,6 +96,8 @@ internal static partial class FileSelectNativeLayout
         SlotDestination(slot, field, page: FileSelectSlotPage.Main);
 
     /// <summary>Copy/clear slot field byte offsets from native $81:960F..9699.</summary>
+    /// <param name="slot">The save slot, 0 through 2; any other throws.</param>
+    /// <param name="field">The part of the slot's line, which gives the column.</param>
     /// <remarks>Three slots start on tile row 8, separated by four rows. Labels,
     /// energy and time labels occupy columns 4, 12 and 26; time values start on
     /// the following row at column 25. Both Copy and Clear share this geometry.</remarks>
@@ -101,6 +105,9 @@ internal static partial class FileSelectNativeLayout
         SlotDestination(slot, field, page: FileSelectSlotPage.DataManagement);
 
     /// <summary>Converts a slot field's row and column on the selected page to a BG1 byte offset.</summary>
+    /// <param name="slot">The save slot, 0 through 2; any other throws.</param>
+    /// <param name="field">The part placed; only the time's value stands a row below the slot's first.</param>
+    /// <param name="page">The main screen, or the copy and clear screens.</param>
     private static int SlotDestination(int slot, FileSelectSlotField field, FileSelectSlotPage page)
     {
         if ((uint)slot >= SuperMetroid.Core.Saves.SaveSlots.All.Count)

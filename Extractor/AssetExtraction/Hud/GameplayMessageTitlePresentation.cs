@@ -15,6 +15,8 @@ public sealed partial class GameplayMessageTitlePresentation
     private readonly Dictionary<GameplayMessageId, CompiledTitle> titles;
 
     /// <summary>Retains the titles and the border.</summary>
+    /// <param name="titles">Each one-row message's checked title.</param>
+    /// <param name="border">The 32 tiles of the outer rows.</param>
     private GameplayMessageTitlePresentation(
         Dictionary<GameplayMessageId, CompiledTitle> titles,
         BackgroundTile[] border)
@@ -87,16 +89,20 @@ public sealed partial class GameplayMessageTitlePresentation
         return new(compiled, border);
     }
     /// <summary>The tile showing a supported title character in <paramref name="palette"/>, in the upper priority tier.</summary>
+    /// <param name="character">The character; one the titles have no tile for throws.</param>
+    /// <param name="palette">The background palette, 0 through 7.</param>
     internal static BackgroundTile CompileGlyph(char character, int palette) =>
         new(GlyphTile(character), palette, highPriority: true);
 
     /// <summary>The title tile that draws a supported character.</summary>
+    /// <param name="character">The character; one that is neither A to Z nor listed punctuation throws.</param>
     private static int GlyphTile(char character) =>
         GameplayMessageTitleDefinitions.PunctuationTiles.TryGetValue(character, out int punctuation) ? punctuation
         : character is >= 'A' and <= 'Z' ? GameplayMessageTitleDefinitions.FirstLetterTile + character - 'A'
         : throw new InvalidDataException($"Gameplay-message title glyph U+{(int)character:X4} is not supported.");
 
     /// <summary>Recovers a supported title character from the tile <paramref name="cell"/> shows.</summary>
+    /// <param name="cell">The cell, of which only the tile's number is read; one that draws no title character throws.</param>
     internal static char DecodeGlyph(BackgroundTile cell) =>
         GlyphsByTile.TryGetValue(cell.Tile, out char character)
             ? character
@@ -110,5 +116,7 @@ public sealed partial class GameplayMessageTitlePresentation
         TitleAlphabet.ToFrozenDictionary(GlyphTile, character => character);
 
     /// <summary>A title's text and colour set.</summary>
+    /// <param name="Text">The title, at most nineteen characters.</param>
+    /// <param name="Palette">Its background palette, 0 through 7.</param>
     private sealed partial record CompiledTitle(string Text, int Palette);
 }

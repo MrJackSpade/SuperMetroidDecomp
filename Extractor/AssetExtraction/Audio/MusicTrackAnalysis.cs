@@ -43,6 +43,8 @@ internal sealed partial record MusicTrackAnalysis(
     /// Queues the common and <paramref name="bank"/> uploads for a renderer's first frame. Every
     /// analysis advances that frame, then selects the track on the second, so positions agree.
     /// </summary>
+    /// <param name="renderer">A renderer that has advanced no frame yet.</param>
+    /// <param name="bank">The music bank the track is in.</param>
     internal static void QueueBanks(SpcAudioClipRenderer renderer, AudioBank bank)
     {
         foreach (AudioBank loaded in BanksFor(bank))
@@ -53,6 +55,8 @@ internal sealed partial record MusicTrackAnalysis(
     /// A driver as <see cref="QueueBanks"/> leaves it once its loads are done, before its first tick: the state every
     /// analysis and render of a track of <paramref name="bank"/> begins from.
     /// </summary>
+    /// <param name="catalog">The decoded audio the banks are loaded from.</param>
+    /// <param name="bank">The music bank loaded over the common upload.</param>
     internal static ManagedSpcPlayer Loaded(ExtractedAudioAssetCatalog catalog, AudioBank bank)
     {
         var backend = new ManagedSpcAudioBackend(catalog);
@@ -62,6 +66,7 @@ internal sealed partial record MusicTrackAnalysis(
     }
 
     /// <summary>The banks loaded for a track of <paramref name="bank"/>, in order: the common upload, then the bank.</summary>
+    /// <param name="bank">The music bank the track is in.</param>
     private static AudioBank[] BanksFor(AudioBank bank) => [AudioAssetCatalogDefinitions.Common.AudioSet, bank];
 
     /// <summary>
@@ -93,6 +98,9 @@ internal sealed partial record MusicTrackAnalysis(
     }
 
     /// <summary>The native sample position of <paramref name="tick"/> in the renderer's current frame.</summary>
+    /// <param name="renderer">The renderer, which has already counted the frame the tick is in.</param>
+    /// <param name="tick">A clock step of the driver, placed by its sample within the frame.</param>
+    /// <returns>The stereo sample, counted from the renderer's frame 0.</returns>
     internal static long NativeSample(SpcAudioClipRenderer renderer, SoundClockStep<SoundEffectLibrary, byte> tick) =>
         (renderer.Frame - 1) * ManagedSnesDsp.NativeStereoFramesPerVideoFrame + tick.SampleOffset;
 
@@ -146,6 +154,9 @@ internal sealed partial record MusicTrackAnalysis(
         /// Takes a phrase's arrival at <paramref name="key"/>: the track's loop once a key comes round again, or no
         /// period once one record has started too many times without one.
         /// </summary>
+        /// <param name="key">
+        /// What must come round again: the driver's whole state in base 64, or the song's place in its records.
+        /// </param>
         private void Arrived(string key)
         {
             ManagedSpcPlayer player = renderer.Player;

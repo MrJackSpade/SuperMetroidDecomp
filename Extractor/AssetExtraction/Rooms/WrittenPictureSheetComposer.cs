@@ -60,6 +60,11 @@ internal static partial class WrittenPictureSheetComposer
     /// Composes the sheet of <paramref name="writers"/>' BG1 and BG2 pictures over <paramref name="content"/>, the room as it
     /// has loaded and, where its backgrounds read the OBJ character table, as its encounters upload there.
     /// </summary>
+    /// <param name="inputs">The extracted artwork.</param>
+    /// <param name="tileset">The tileset, whose standard palette colours the pictures.</param>
+    /// <param name="uploads">What its rooms show over their characters after loading.</param>
+    /// <param name="writers">The writers, in any order.</param>
+    /// <param name="content">What each character shows while no input shows other artwork there.</param>
     /// <exception cref="InvalidDataException">A picture reads a character nothing the room loads is bound over.</exception>
     internal static ComposedWrittenPictureSheet Compose(RoomBlockSheetInputs inputs, TilesetDefinition tileset, RoomBlockUploads.TilesetUploads uploads,
         IEnumerable<TileWordWriter> writers, BgArtworkBindings content)
@@ -83,6 +88,8 @@ internal static partial class WrittenPictureSheetComposer
     /// The colours the pictures <paramref name="writers"/> write show (#1544), over their room's standard colours
     /// <paramref name="standard"/>: each writer's own, which every writer of one sheet shares.
     /// </summary>
+    /// <param name="writers">The sheet's writers; for none, the standard colours are returned.</param>
+    /// <param name="standard">The tileset's 128 background colours.</param>
     /// <exception cref="InvalidDataException">Two writers of the sheet show different colours, or a writer is undefined.</exception>
     private static RgbColor[] WritersColours(TileWordWriter[] writers, RgbColor[] standard)
     {
@@ -102,6 +109,8 @@ internal static partial class WrittenPictureSheetComposer
     /// The colours the pictures <paramref name="writer"/> writes show over their room's standard colours
     /// <paramref name="standard"/>: the self-destruct warning's own, the Zebes typewriter the room's.
     /// </summary>
+    /// <param name="writer">What writes the pictures.</param>
+    /// <param name="standard">The tileset's 128 background colours.</param>
     /// <exception cref="InvalidDataException">The writer is undefined.</exception>
     private static RgbColor[] ColoursOf(TileWordWriter writer, RgbColor[] standard) => writer switch
     {
@@ -115,6 +124,9 @@ internal static partial class WrittenPictureSheetComposer
     /// effect its rooms run (#1706), over the HUD's characters, and again for each frame its rooms' effects animate over
     /// BG3's characters (#1406).
     /// </summary>
+    /// <param name="inputs">The extracted artwork.</param>
+    /// <param name="tileset">The tileset, whose standard palette colours the pictures.</param>
+    /// <param name="uploads">The effects its rooms run, and what they show over BG3's characters.</param>
     /// <exception cref="InvalidDataException">A picture reads a character nothing the room loads is bound over.</exception>
     internal static ComposedWrittenPictureSheet ComposeRoomEffects(RoomBlockSheetInputs inputs, TilesetDefinition tileset, RoomBlockUploads.TilesetUploads uploads)
     {
@@ -136,6 +148,8 @@ internal static partial class WrittenPictureSheetComposer
     /// What <paramref name="tileset"/>'s BG3 pictures are shown over: what its rooms show over BG3's characters after loading,
     /// which the pictures are pictured again for, and what they bind there beyond their load.
     /// </summary>
+    /// <param name="tileset">The tileset, for the error.</param>
+    /// <param name="uploads">What its rooms show over BG3's characters.</param>
     /// <exception cref="InvalidDataException">No room of the tileset records what BG3 shows over.</exception>
     private static WrittenOptions Bg3Options(TilesetDefinition tileset, RoomBlockUploads.TilesetUploads uploads) =>
         uploads.TryGetBg3Content(out BgArtworkBindings? content)
@@ -146,6 +160,8 @@ internal static partial class WrittenPictureSheetComposer
     /// The pictures effect <paramref name="type"/> shows of its transfer <paramref name="words"/> (#1706): a liquid's surface
     /// strip, its origin on the surface line, and its body; an atmosphere's rows it shows.
     /// </summary>
+    /// <param name="type">The room effect, a liquid or an atmosphere.</param>
+    /// <param name="words">The background tilemap words the cartridge copies for it, 32 to a row.</param>
     /// <exception cref="InvalidDataException">The transfer cannot be cut into the pictures its effect shows.</exception>
     private static IEnumerable<WrittenSubject> EffectSubjects(RoomFxType type, ushort[] words)
     {
@@ -172,6 +188,13 @@ internal static partial class WrittenPictureSheetComposer
     /// which binds the options' bound artwork beyond the room's load, each word's character read in the options' set,
     /// coloured in <paramref name="colours"/>; with the inputs each subject depends on.
     /// </summary>
+    /// <param name="inputs">The extracted characters.</param>
+    /// <param name="tileset">The tileset, whose load tells the characters' bytes.</param>
+    /// <param name="sheetName">The sheet's name, for the errors.</param>
+    /// <param name="kind">How the sheet is coloured, which also tells two-bit characters from four-bit.</param>
+    /// <param name="subjects">The pictures, each with a name of its own.</param>
+    /// <param name="options">What the layer's pictures are shown over.</param>
+    /// <param name="colours">The colour of each ink.</param>
     /// <exception cref="InvalidDataException">A picture reads a character nothing the room loads is bound over.</exception>
     private static ComposedPictures Compose(RoomBlockSheetInputs inputs, TilesetDefinition tileset, string sheetName, SpriteImageColours kind,
         List<WrittenSubject> subjects, WrittenOptions options, RgbColor[] colours)
@@ -246,6 +269,8 @@ internal static partial class WrittenPictureSheetComposer
     }
 
     /// <summary>The pictures <paramref name="writer"/> writes, each named as gameplay writes it, in a stable order.</summary>
+    /// <param name="inputs">The extracted artwork, of which the escape's texts and warning pages are read.</param>
+    /// <param name="writer">The Zebes escape's text, or Ceres's, which writes its warning's pages too.</param>
     /// <exception cref="InvalidDataException">The writer's extracted artwork is missing.</exception>
     private static IEnumerable<WrittenSubject> Subjects(RoomBlockSheetInputs inputs, TileWordWriter writer) => writer switch
     {
@@ -259,6 +284,7 @@ internal static partial class WrittenPictureSheetComposer
     /// The pages of the warning Ceres Ridley's getaway writes over BG1: its EMERGENCY title, a row of words, and the Japanese
     /// subtitle's two lines, each two rows of words (#2425).
     /// </summary>
+    /// <param name="inputs">The extracted artwork, of which the warning's tilemaps are read.</param>
     /// <exception cref="InvalidDataException">The extracted area artwork has no Ceres warning pages, or a page runs past its row.</exception>
     private static IEnumerable<WrittenSubject> CeresWarningPages(RoomBlockSheetInputs inputs)
     {
@@ -275,6 +301,7 @@ internal static partial class WrittenPictureSheetComposer
     }
 
     /// <summary>Each glyph <paramref name="program"/> types, once, named as the typewriter names it, from its program's tile base.</summary>
+    /// <param name="program">The message and its lines of text; a character with no glyph is passed over.</param>
     private static IEnumerable<WrittenSubject> Typed(EscapeTypewriterMessage program)
     {
         BackgroundTile tileBase = EscapeTypewriterGlyphTiles.TileBaseOf(program.Id);
@@ -291,9 +318,12 @@ internal static partial class WrittenPictureSheetComposer
     }
 
     /// <summary><paramref name="words"/> laid out from the top-left, <see cref="SheetTiles"/> to a row, each tile at its pixel.</summary>
+    /// <param name="words">The background tilemap words, row by row.</param>
     private static SubjectWord[] Rows(ushort[] words) => Rows(words, SheetTiles);
 
     /// <summary>The words of rows <paramref name="width"/> tiles wide, each at its tile's pixel.</summary>
+    /// <param name="words">The background tilemap words, row by row.</param>
+    /// <param name="width">Tiles to a row.</param>
     private static SubjectWord[] Rows(ushort[] words, int width) =>
         [.. words.Select((word, index) => new SubjectWord(new(index % width * TilePixels, index / width * TilePixels), new SnesBgTilemapWord(word)))];
 
@@ -302,6 +332,7 @@ internal static partial class WrittenPictureSheetComposer
     /// with a shorter period of whole 16x16 cells that divides the row, that period of each row; otherwise every row whole.
     /// BG3 wraps the transfer across every row's width, so the period repeated shows what the whole row does.
     /// </summary>
+    /// <param name="words">The picture's rows of the transfer, whole.</param>
     private static SubjectWord[] OnePeriodAcross(ushort[] words)
     {
         int rows = words.Length / SheetTiles;
@@ -321,6 +352,8 @@ internal static partial class WrittenPictureSheetComposer
     private const int CellSideTiles = 2;
 
     /// <summary>Whether <paramref name="row"/> repeats every <paramref name="period"/> tiles.</summary>
+    /// <param name="row">The row's tilemap words.</param>
+    /// <param name="period">The period tried; it divides the row.</param>
     private static bool RepeatsAcross(ReadOnlySpan<ushort> row, int period)
     {
         for (int start = period; start < row.Length; start += period)

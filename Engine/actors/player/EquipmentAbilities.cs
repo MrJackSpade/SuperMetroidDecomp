@@ -12,8 +12,10 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class EquipmentAbilities
 {
+    /// <summary>The abilities each piece of equipment the file names grants, by the equipment's name.</summary>
     private readonly Dictionary<string, HashSet<string>> _granted = new(StringComparer.Ordinal);
 
+    /// <summary>One that names no piece, so that each grants the ability of its own name.</summary>
     private EquipmentAbilities()
     {
     }
@@ -22,6 +24,8 @@ public sealed class EquipmentAbilities
     public static EquipmentAbilities ByName { get; } = new();
 
     /// <summary>What the file at <paramref name="path"/> says each piece grants.</summary>
+    /// <param name="content">The game's content, the mods played with laid over it.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     /// <exception cref="ContentException">The file cannot be read.</exception>
     public static EquipmentAbilities Read(ContentLibrary content, string path)
     {
@@ -34,5 +38,6 @@ public sealed class EquipmentAbilities
     }
 
     /// <summary>The abilities <paramref name="equipment"/> grants.</summary>
+    /// <param name="equipment">The piece, by its name; one the file says nothing of grants its own name alone.</param>
     public IReadOnlyCollection<string> Of(string equipment) => _granted.TryGetValue(equipment, out HashSet<string>? granted) ? granted : [equipment];
 }

@@ -13,7 +13,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// ball's first picture is turned about its middle, the shading and the glint drawn over it unturned, the ball's
 /// outline kept as it is; a step for each pixel its rim rolls through, a whole turn over the steps, the way it turns
 /// rolling to the right. Its panels' seams turn, but their highlight stays on the side toward the glint (#4419). Each
-/// such picture is written once, and steps that turn out alike show the one picture.
+/// step's picture is named by the step, so a sprite set made for one game version gives the same steps in the next
+/// however the turning is drawn (#4830); steps that turn out alike are stored once, as any pictures alike are.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -25,6 +26,7 @@ public sealed partial class EngineAssetWriter
     /// "ball_roll": the "look" its timelines show and the ball's "radius" in pixels, by which the game reads how far it
     /// has turned from how far it has rolled.
     /// </summary>
+    /// <param name="timelines">Samus's timelines by name, which the ball's are added to.</param>
     private BallRollData WriteBallRoll(Dictionary<string, TimelineData> timelines)
     {
         int? radius = null;
@@ -40,6 +42,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes the ball facing <paramref name="side"/> turned through a whole turn, and its timeline; returns its radius.</summary>
+    /// <param name="side">The way she faces, <c>left</c> or <c>right</c>, which ends the timeline's name.</param>
+    /// <param name="pose">The pose of the ball on the ground facing that way, whose first picture is turned.</param>
+    /// <param name="timelines">Samus's timelines by name, which this one is added to.</param>
     private int WriteBallRolled(string side, P pose, Dictionary<string, TimelineData> timelines)
     {
         List<SamusStep> steps = SamusPlayed(pose).Steps;
@@ -103,7 +108,6 @@ public sealed partial class EngineAssetWriter
         double middleX = (left + right) / 2.0, middleY = (top + bottom) / 2.0;
         (RgbaPixel highlight, RgbaPixel panel, bool[] lit) = BallLight(first, stays, brightest, width, middleX, middleY);
         TimelineStepData lifted = SamusStepWritten(steps[0]);
-        var written = new Dictionary<string, string>(StringComparer.Ordinal);
         var shown = new List<TimelineStepData>();
         for (int step = 0; step < count; step++)
         {
@@ -129,13 +133,8 @@ public sealed partial class EngineAssetWriter
                     turned[i] = lit[i] ? highlight : panel;
             }
 
-            string key = Convert.ToBase64String(System.Runtime.InteropServices.MemoryMarshal.AsBytes(turned.AsSpan()));
-            if (!written.TryGetValue(key, out string? path))
-            {
-                path = $"{SamusBodyPlace}/morph_ball_rolled_{side}_{written.Count}.png";
-                _tree.WritePicture(path, width, height, turned, PictureSource.Made("Samus's morph ball rolled: her ball's picture turned, its panels lit by the roll"));
-                written[key] = path;
-            }
+            string path = $"{SamusBodyPlace}/morph_ball_rolled_{side}_{step}.png";
+            _tree.WritePicture(path, width, height, turned, PictureSource.Made("Samus's morph ball rolled: her ball's picture turned, its panels lit by the roll"));
 
             var shownStep = new TimelineStepData { Picture = path, Updates = 1, Cues = lifted.Cues, Offset = lifted.Offset, Pictures = lifted.Pictures };
             shown.Add(shownStep);
@@ -151,6 +150,13 @@ public sealed partial class EngineAssetWriter
     /// the highlight and the next the panels' own; the lit part is the side of the ball toward the glint, as much of it
     /// as makes the highlight cover as much of the panels as it does in the first picture.
     /// </summary>
+    /// <param name="first">The ball's first picture, row by row.</param>
+    /// <param name="stays">Whether each of its pixels stays where it is as the ball turns.</param>
+    /// <param name="glint">The glint's colour, the brightest of the picture.</param>
+    /// <param name="width">How many pixels a row of the picture has.</param>
+    /// <param name="middleX">The ball's middle, in pixels from the picture's left edge.</param>
+    /// <param name="middleY">The ball's middle, in pixels from the picture's top edge.</param>
+    /// <returns>The two colours of the panels, and whether each pixel of the picture lies in the light.</returns>
     private static (RgbaPixel Highlight, RgbaPixel Panel, bool[] Lit) BallLight(
         RgbaPixel[] first, bool[] stays, RgbaPixel glint, int width, double middleX, double middleY)
     {
@@ -185,6 +191,11 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The colour of what turns at a place, or of its nearest pixel that is drawn where the place lies outside it.</summary>
+    /// <param name="turning">The part that turns, row by row, clear outside the ball.</param>
+    /// <param name="x">The place's column, which may lie outside the picture.</param>
+    /// <param name="y">The place's row, which may lie outside the picture.</param>
+    /// <param name="width">How many pixels a row of the picture has.</param>
+    /// <param name="height">How many rows it has.</param>
     private static RgbaPixel NearestTurning(RgbaPixel[] turning, int x, int y, int width, int height)
     {
         if (x >= 0 && y >= 0 && x < width && y < height && turning[y * width + x].A != 0)
@@ -204,6 +215,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The box a picture draws in: its first column and row drawn, and the column and row past its last.</summary>
+    /// <param name="pixels">The picture, row by row; a pixel wholly clear is not drawn.</param>
+    /// <param name="width">How many pixels a row has.</param>
+    /// <param name="height">How many rows there are.</param>
     private static (int Left, int Top, int Right, int Bottom) DrawnBox(RgbaPixel[] pixels, int width, int height)
     {
         int left = width, top = height, right = 0, bottom = 0;
@@ -215,6 +229,6 @@ public sealed partial class EngineAssetWriter
             (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x + 1), Math.Max(bottom, y + 1));
         }
 
-        return right == 0 ? throw new InvalidDataException("A picture of the morph ball draws nothing.") : (left, top, right, bottom);
+        return right == 0 ? throw new InvalidDataException("A picture whose drawn part is asked for draws nothing.") : (left, top, right, bottom);
     }
 }

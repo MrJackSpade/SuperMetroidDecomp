@@ -9,6 +9,7 @@ namespace Engine.World;
 public readonly record struct PlacedBarrier(string DataFile, Vector2 Corner, string ClosesBehindEntry)
 {
     /// <summary><paramref name="barrier"/> as it stands in its room.</summary>
+    /// <param name="barrier">A barrier where its room's file put it, whether or not the room has been set up.</param>
     public static PlacedBarrier Of(Objects.Barrier barrier)
     {
         ArgumentNullException.ThrowIfNull(barrier);

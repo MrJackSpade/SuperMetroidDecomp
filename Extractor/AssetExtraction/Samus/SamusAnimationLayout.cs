@@ -23,6 +23,8 @@ internal sealed partial class SamusAnimationLayout
     internal readonly partial record struct StepRead(SamusPoseAnimationStep Step, SamusPoseAnimation Animation, int Frame, int Shift);
 
     /// <summary>A program laid out after another: its animation and how many frames later it starts.</summary>
+    /// <param name="Animation">The animation the later program holds.</param>
+    /// <param name="Shift">The frames, a byte of the cartridge each, from the earlier program's start to this one's.</param>
     private readonly partial record struct Successor(SamusPoseAnimation Animation, int Shift);
 
     /// <summary>Every program's animation, in the order of their names: the assets hold each animation's outcomes once, under its name.</summary>
@@ -41,6 +43,11 @@ internal sealed partial class SamusAnimationLayout
     internal readonly Dictionary<SamusPoseAnimation, IReadOnlyDictionary<string, SamusOverreadDocument.CueValueStep>> documentCueValueSteps;
 
     /// <summary>Keeps the layout read from the cartridge.</summary>
+    /// <param name="programs">Every animation laid out, in the order of the animations' names.</param>
+    /// <param name="successors">The program that follows each in the cartridge, null for the last.</param>
+    /// <param name="starts">Each program's bank-$91 address.</param>
+    /// <param name="cueValueSteps">What each frame that lies on a cue's value reads as, by frames from the program's start.</param>
+    /// <param name="documentCueValueSteps">The same steps as they are written to the assets, by the frame's written name.</param>
     private SamusAnimationLayout(SamusPoseAnimation[] programs, Dictionary<SamusPoseAnimation, Successor?> successors,
         Dictionary<SamusPoseAnimation, int> starts,
         Dictionary<SamusPoseAnimation, IReadOnlyDictionary<int, SamusPoseAnimationStep>> cueValueSteps,
@@ -54,6 +61,7 @@ internal sealed partial class SamusAnimationLayout
     }
 
     /// <summary>Reads the layout of every program and decodes the step every cue value's frame reads.</summary>
+    /// <param name="cartridge">The cartridge, whose program table at $91:B010 and bank-$91 programs are read.</param>
     /// <exception cref="InvalidDataException">Two records of one program start apart, two programs start together, or a cue value names no frame.</exception>
     internal static SamusAnimationLayout Read(ICartridgeSource cartridge)
     {
@@ -83,6 +91,8 @@ internal sealed partial class SamusAnimationLayout
     }
 
     /// <summary>How far into the game's layout of <paramref name="animation"/> <paramref name="frame"/> lies.</summary>
+    /// <param name="animation">The animation, the spans of whose earlier segments are counted.</param>
+    /// <param name="frame">A segment of it and a frame counted from that segment's start; the last segment's may lie past its span.</param>
     /// <exception cref="ArgumentException">The animation has no such frame, or the frame lies past its segment's span.</exception>
     internal static int Offset(SamusPoseAnimation animation, SamusAnimationFrame frame)
     {
@@ -97,9 +107,12 @@ internal sealed partial class SamusAnimationLayout
     }
 
     /// <summary>How far into the game's layout of its own animation <paramref name="place"/> lies, which it lands at in any other.</summary>
+    /// <param name="place">A frame together with the animation it is named in.</param>
     internal static int Offset(SamusAnimationPlace place) => Offset(place.Animation, place.Frame);
 
     /// <summary>The frame of <paramref name="animation"/> lying <paramref name="offset"/> frames into the game's layout of it.</summary>
+    /// <param name="animation">The animation whose segment holding the offset is found.</param>
+    /// <param name="offset">Frames from the animation's start; one past every segment is counted on from the last segment's start.</param>
     /// <exception cref="ArgumentOutOfRangeException">The offset is negative.</exception>
     internal static SamusAnimationFrame FrameAt(SamusPoseAnimation animation, int offset)
     {
@@ -117,6 +130,7 @@ internal sealed partial class SamusAnimationLayout
     }
 
     /// <summary>How many frames <paramref name="animation"/>'s own steps span in its layout, its last end cue included.</summary>
+    /// <param name="animation">The animation, measured to the end cue of its last segment without the values that cue carries.</param>
     internal static int StepCount(SamusPoseAnimation animation)
     {
         Ensure.NotNull(animation);
@@ -129,6 +143,8 @@ internal sealed partial class SamusAnimationLayout
     /// (#2395, #2530): its delays, its end cue, the frames its cue's operands take and the runs no segment names laid out
     /// after it; a lead, which the game lays out in one run with the segment after it, spans its delays alone.
     /// </summary>
+    /// <param name="animation">The animation, by whose name the unnamed runs laid out in it are found.</param>
+    /// <param name="index">The segment's place among the animation's segments, from 0.</param>
     internal static int Span(SamusPoseAnimation animation, int index)
     {
         SamusAnimationSegment segment = animation.Segments[index];
@@ -140,6 +156,8 @@ internal sealed partial class SamusAnimationLayout
     }
 
     /// <summary>The place of the segment named <paramref name="name"/> among <paramref name="animation"/>'s segments.</summary>
+    /// <param name="animation">The animation whose segments are searched in their order.</param>
+    /// <param name="name">The name looked for; one the animation lacks throws.</param>
     /// <exception cref="ArgumentException">The animation has no such segment.</exception>
     private static int IndexOf(SamusPoseAnimation animation, SamusAnimationSegmentName name)
     {
@@ -152,6 +170,8 @@ internal sealed partial class SamusAnimationLayout
     }
 
     /// <summary>The step of <paramref name="animation"/>'s own at <paramref name="offset"/>, or null for a cue's value or a frame past it.</summary>
+    /// <param name="animation">The only animation read: nothing laid out after it answers here.</param>
+    /// <param name="offset">Frames from the animation's start; a negative one reads no step.</param>
     internal static SamusPoseAnimationStep? OwnStepAt(SamusPoseAnimation animation, int offset) =>
         offset >= 0 ? Ensure.NotNull(animation).TryStepAt(FrameAt(animation, offset)) : null;
 
@@ -159,13 +179,18 @@ internal sealed partial class SamusAnimationLayout
     /// The step at <paramref name="offset"/> frames into the game's layout of <paramref name="animation"/>, reading a cue's
     /// value or past the animation's end as the game does; null where the game's animation fails.
     /// </summary>
+    /// <param name="animation">The animation Samus plays, where the reading starts.</param>
+    /// <param name="offset">Frames from its start, which may lie past its end and so in a later program.</param>
     internal StepRead? Read(SamusPoseAnimation animation, int offset) =>
         TryRead(animation, offset, out StepRead read) ? read : null;
 
     /// <summary>
     /// Reads the step at <paramref name="offset"/> frames into the game's layout of <paramref name="animation"/>, as
-    /// <see cref="Read"/> does, into <paramref name="read"/>; false where the game's animation fails.
+    /// <see cref="Read(SamusPoseAnimation, int)"/> does, into <paramref name="read"/>; false where the game's animation fails.
     /// </summary>
+    /// <param name="animation">The animation Samus plays, where the reading starts.</param>
+    /// <param name="offset">Frames from its start, which may lie past its end and so in a later program.</param>
+    /// <param name="read">Receives the step with the animation it was found in, or the default when there is none.</param>
     internal bool TryRead(SamusPoseAnimation animation, int offset, out StepRead read)
     {
         read = default;
@@ -191,6 +216,9 @@ internal sealed partial class SamusAnimationLayout
     /// <paramref name="target"/>: the target's place in the animation the cue was read in, shifted by as much as that
     /// animation lies after the one read.
     /// </summary>
+    /// <param name="animation">The animation Samus plays, whose layout the answer is counted in.</param>
+    /// <param name="offset">Where the cue is read, in frames from that animation's start.</param>
+    /// <param name="target">The frame the cue names, in the animation the cue itself lies in.</param>
     /// <exception cref="InvalidDataException">The frame reads no step.</exception>
     internal int TargetOffset(SamusPoseAnimation animation, int offset, SamusAnimationFrame target)
     {
@@ -201,11 +229,16 @@ internal sealed partial class SamusAnimationLayout
     }
 
     /// <summary>The step <paramref name="frame"/> frames into <paramref name="animation"/>'s program names itself: one of its own, or a value one of its cues carries.</summary>
+    /// <param name="animation">The animation whose own steps, then cue values, are looked in.</param>
+    /// <param name="frame">Frames from the program's start.</param>
+    /// <returns>The step, or null for a frame that lies past the program.</returns>
     private SamusPoseAnimationStep? StepOf(SamusPoseAnimation animation, int frame) =>
         OwnStepAt(animation, frame) ??
         (cueValueSteps[animation].TryGetValue(frame, out SamusPoseAnimationStep? step) ? step : null);
 
     /// <summary>A decoded cue value's step as the assets hold it, the frames it selects named in <paramref name="animation"/>.</summary>
+    /// <param name="animation">The animation the cue value lies in, which its frame numbers count from the start of.</param>
+    /// <param name="step">The step as decoded, its frames still numbers; one before the program's start throws.</param>
     private static SamusOverreadDocument.CueValueStep Named(SamusPoseAnimation animation, SamusAnimationCueValueDecoding.DecodedStep step) =>
         new(CueValueStepKindKeys.Written.Of(step.Kind), step.Ticks,
             step.Frames is { } frames

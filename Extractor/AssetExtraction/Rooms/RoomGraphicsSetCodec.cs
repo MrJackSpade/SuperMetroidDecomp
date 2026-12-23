@@ -24,6 +24,7 @@ internal static partial class RoomGraphicsSetCodec
     public static int Count => Numbered.Length;
 
     /// <summary>The graphics set the cartridge numbers <paramref name="number"/>.</summary>
+    /// <param name="number">The number, 0 through 28.</param>
     /// <exception cref="InvalidDataException"><paramref name="number"/> numbers no graphics set.</exception>
     public static RoomGraphicsSet Decode(int number) =>
         (uint)number < (uint)Numbered.Length

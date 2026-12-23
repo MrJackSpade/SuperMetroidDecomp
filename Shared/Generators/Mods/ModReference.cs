@@ -20,34 +20,52 @@ namespace Rebirth.Mods.Generator;
 /// </summary>
 internal sealed class ModReference
 {
+    /// <summary>
+    /// The full names of what the source is read by. The marks: of a data class, a type with a converter of its own, a property
+    /// not written, a property's name, a class's case, what is none of a mod's, a list of names, a file the definition names and
+    /// a setting shown in the editor. Then the interface of what is made from a definition, and the classes that say what form
+    /// each data file has and what kinds a room places.
+    /// </summary>
     private const string Serializable = "Rebirth.Json.JsonSerializableAttribute", Converter = "Rebirth.Json.JsonConverterAttribute",
         Ignored = "Rebirth.Json.JsonIgnoreAttribute", JsonName = "Rebirth.Json.JsonNameAttribute", Naming = "Rebirth.Json.JsonNamingAttribute",
         NotForMods = "Rebirth.Shared.NotForModsAttribute", Names = "Engine.Mods.ModNamesAttribute", File = "Engine.Mods.ModFileAttribute",
         Export = "Godot.ExportAttribute", Definition = "Engine.Content.IReadsDefinition", Form = "Engine.Content.DataForm", Placed = "Engine.World.PlacedKind";
 
+    /// <summary>The error of a class, a value or a name mods reach that has no summary; given what it is.</summary>
     public static readonly DiagnosticDescriptor Uncommented = new(
         "RM0005", "Something mods reach has no comment", "{0} is reached by mods and has no summary, which is what their makers read",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a form of data file whose path the build cannot read, as it is no constant; given the class it is written as.</summary>
     public static readonly DiagnosticDescriptor Unnamed = new(
         "RM0006", "A data file's form does not say where it lies", "The form of a data file written as {0} is given no constant path, so it cannot be told of",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a data class no file, setting or other class leads to that does not say why; given the class.</summary>
     public static readonly DiagnosticDescriptor Unreached = new(
         "RM0007", "A data class is neither told of nor said to be none of a mod's", "{0} is written to files and nothing a mod gives leads to it: give its file a DataForm, or mark it [NotForMods] with the reason",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a class that holds names and does not say whether they are a mod's to use; given the class.</summary>
     public static readonly DiagnosticDescriptor Unlisted = new(
         "RM0008", "A list of names is neither told of nor said to be none of a mod's", "{0} holds names and is marked neither [ModNames] nor [NotForMods]",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of an assembly whose classes are told of and whose documentation file the build was not given; given the assembly.</summary>
     public static readonly DiagnosticDescriptor NoComments = new(
         "RM0009", "The comments of the shared core are not given to the generator", "No documentation file holds the comments of {0}: the project gives it as an additional file",
         "Mods", DiagnosticSeverity.Error, true);
 
+    /// <summary>The project as the compiler knows it, with the assemblies it is built on.</summary>
     private readonly Compilation _compilation;
+
+    /// <summary>What every mistake found is added to; it is the generator's own list.</summary>
     private readonly List<Diagnostic> _diagnostics;
+
+    /// <summary>The comments of the shared core, from its documentation file, by the compiler's name for what each is of ("P:Rebirth…").</summary>
     private readonly Dictionary<string, XElement> _comments = [];
+
+    /// <summary>The scenes whose root has each script, by the script's path as <c>res://</c> names it.</summary>
     private readonly Dictionary<string, List<string>> _scenes = [];
 
     /// <summary>
@@ -55,7 +73,11 @@ internal sealed class ModReference
     /// parted by "/", ending in one. A resource folder of the project's is before the project's own.
     /// </summary>
     private readonly IReadOnlyList<(string Resource, string Folder)> _roots;
+
+    /// <summary>The text of the game's definition resource, which gives the paths of the files its definition names; empty where the build has none.</summary>
     private readonly string _game = "";
+
+    /// <summary>What has been reported already, so that it is once: what has no comment, by its full name, and the assemblies with no documentation.</summary>
     private readonly HashSet<string> _uncommented = [], _unfound = [];
 
     /// <summary>The page each type is told of on, and the pages that lead to it.</summary>
@@ -64,6 +86,11 @@ internal sealed class ModReference
     /// <summary>The classes whose settings are told of, in order.</summary>
     private readonly List<INamedTypeSymbol> _settled = [];
 
+    /// <summary>Takes in what the reference is made of beside the source: the shared core's comments, the game's definition and the scenes.</summary>
+    /// <param name="compilation">The project as the compiler knows it.</param>
+    /// <param name="files">The files given to the build beside the source, each known for what it is by its name's ending.</param>
+    /// <param name="roots">The folders <c>res://</c> names, each with the path it is, the first that holds a file naming it.</param>
+    /// <param name="diagnostics">What every mistake found is added to.</param>
     public ModReference(Compilation compilation, IEnumerable<(string Path, string Text)> files, IReadOnlyList<(string Resource, string Folder)> roots, List<Diagnostic> diagnostics)
     {
         _roots = [.. roots.Select(root => (root.Resource, root.Folder.Replace('\\', '/').TrimEnd('/') + "/"))];
@@ -89,6 +116,7 @@ internal sealed class ModReference
     }
 
     /// <summary>The path of the script the root of the scene <paramref name="text"/> has; null for none.</summary>
+    /// <param name="text">The scene's file, as Godot writes one.</param>
     private static string? RootScript(string text)
     {
         Match root = Regex.Match(text, "^\\[node [^\\]]*\\]\\r?\\n(?:(?!\\[).*\\r?\\n)*?script = ExtResource\\(\"([^\"]+)\"\\)", RegexOptions.Multiline);
@@ -99,11 +127,22 @@ internal sealed class ModReference
     }
 
     /// <summary>The files at some paths: where they lie, what is said of them, the class they are written as and the page that tells of it.</summary>
+    /// <param name="where">Their path, a star standing for any part of one.</param>
+    /// <param name="says">What the comment of what names them says.</param>
+    /// <param name="written">The class they are written as; null where it is not told of.</param>
+    /// <param name="page">The page that class is told of on, unless another leads to it too.</param>
     private sealed class Told(string where, string says, INamedTypeSymbol? written, string page)
     {
+        /// <summary>Where they lie: a path, a star standing for any part of one, or "anywhere, holding" a key they are known by.</summary>
         public string Where { get; } = where;
+
+        /// <summary>What is said of them, on one line.</summary>
         public string Says { get; } = says;
+
+        /// <summary>The class they are written as; null where nothing is told of how they are written.</summary>
         public INamedTypeSymbol? Written { get; } = written;
+
+        /// <summary>The name of the page that leads to their class, without its ending.</summary>
         public string Page { get; } = page;
     }
 
@@ -143,6 +182,8 @@ internal sealed class ModReference
         return pages;
     }
 
+    /// <summary>Every type declared within a namespace or a type, however deep, one before those within it.</summary>
+    /// <param name="within">Where the search goes down from: an assembly's outermost namespace for all of its types.</param>
     private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol within) => within.GetMembers().SelectMany(member => member switch
     {
         INamespaceSymbol space => Types(space),
@@ -150,16 +191,30 @@ internal sealed class ModReference
         _ => [],
     });
 
-    /// <summary>Whether a type is the game's, and none of the editor's.</summary>
+    /// <summary>Whether a type is the game's, and none of the editor's or the checks'.</summary>
+    /// <param name="type">A type of this project, every part of which must be so.</param>
     private bool IsPlayed(INamedTypeSymbol type) => type.DeclaringSyntaxReferences.All(reference => IsPlayed(reference.SyntaxTree));
 
-    private bool IsPlayed(SyntaxTree tree) => !Resource(tree.FilePath).StartsWith("res://engine/editor/", StringComparison.Ordinal);
+    /// <summary>
+    /// Whether a file is of the game as it is played: none of the editor's, and none of the checks', so that the checks' project,
+    /// which holds the reference to check it, holds the one the game's build writes.
+    /// </summary>
+    /// <param name="tree">The file's source; one with no path, as a generated one may be, is not.</param>
+    private bool IsPlayed(SyntaxTree tree) =>
+        tree.FilePath.Length > 0 && !NotPlayed.Any(folder => Resource(tree.FilePath).StartsWith(folder, StringComparison.Ordinal));
 
+    /// <summary>The folders of res:// whose files are not of the game as it is played: the editor's, and the checks' own.</summary>
+    private static readonly string[] NotPlayed = ["res://engine/editor/", "res://engine_tests/", "res://game_tests/"];
+
+    /// <summary>A mark on a class or a member, with what it was given; null where it has none (<see cref="ModApiGenerator.Mark"/>).</summary>
+    /// <param name="symbol">What may be marked.</param>
+    /// <param name="attribute">The mark's full name, as the constants here give them.</param>
     private static AttributeData? Mark(ISymbol symbol, string attribute) => ModApiGenerator.Mark(symbol, attribute);
 
     // What the files are written as.
 
     /// <summary>The files the game's definition names outright.</summary>
+    /// <param name="own">The game's own types, whose members marked as files these are.</param>
     private IEnumerable<Told> Fixed(List<INamedTypeSymbol> own)
     {
         foreach (ISymbol property in own.SelectMany(type => type.GetMembers()))
@@ -197,6 +252,8 @@ internal sealed class ModReference
     }
 
     /// <summary>The calls with one type of methods of a class whose name is in the source where they stand.</summary>
+    /// <param name="about">The class's name: a file that does not hold it is not looked through.</param>
+    /// <returns>Each call as the source has it, with the method it is of, in the order of the files' paths; those of other classes in those files are among them.</returns>
     private IEnumerable<(InvocationExpressionSyntax, IMethodSymbol)> Calls(string about)
     {
         foreach (SyntaxTree tree in _compilation.SyntaxTrees.Where(IsPlayed).OrderBy(tree => Resource(tree.FilePath), StringComparer.Ordinal))
@@ -213,6 +270,8 @@ internal sealed class ModReference
         }
     }
 
+    /// <summary>The page that leads to the class of a data file, by the folder the file lies in.</summary>
+    /// <param name="path">The file's path in the assets, a star in it or not.</param>
     private static string PageOf(string path) => path.Split('/')[0] switch
     {
         "enemies" => "enemies",
@@ -226,12 +285,16 @@ internal sealed class ModReference
         _ => "world",
     };
 
+    /// <summary>The page that leads to the values of a thing made from a definition, by the folder its source lies in.</summary>
+    /// <param name="made">The thing's class: an enemy's, a boss's or an object's, or one several share.</param>
     private string PageOf(INamedTypeSymbol made)
     {
         string path = ScriptOf(made);
         return path.Contains("/bosses/") ? "bosses" : path.Contains("/enemies/") ? "enemies" : path.Contains("/objects/") ? "objects" : "shared";
     }
 
+    /// <summary>The path of a class's script as <c>res://</c> names it, which a scene of it names.</summary>
+    /// <param name="type">A class of this project, one file of which has its name.</param>
     private string ScriptOf(INamedTypeSymbol type)
     {
         // The part of a class that Godot knows it by is the file of its name.
@@ -245,6 +308,7 @@ internal sealed class ModReference
     /// it is. A file the project compiles from outside its own folder is given as from it (Game\..\Engine\...), and is
     /// named by where it is.
     /// </summary>
+    /// <param name="path">The file on disk, with either kind of slash.</param>
     private string Resource(string path)
     {
         string full = Path.GetFullPath(path).Replace('\\', '/');
@@ -257,6 +321,9 @@ internal sealed class ModReference
         return full;
     }
 
+    /// <summary>The class a thing's definition is written as: the type of its <c>Values</c>, or of its nearest base's.</summary>
+    /// <param name="made">A class made from a definition.</param>
+    /// <exception cref="InvalidOperationException">Neither it nor any base of it has <c>Values</c>.</exception>
     private static INamedTypeSymbol ValuesOf(INamedTypeSymbol made)
     {
         for (INamedTypeSymbol? type = made; type is not null; type = type.BaseType)
@@ -269,6 +336,8 @@ internal sealed class ModReference
     }
 
     /// <summary>Notes that <paramref name="page"/> leads to a type, and to what it holds.</summary>
+    /// <param name="reached">The type of a file or of a value in one; of a list or a dictionary, what it holds is reached.</param>
+    /// <param name="page">The page's name, without its ending.</param>
     private void Reach(ITypeSymbol reached, string page)
     {
         switch (reached)
@@ -296,14 +365,21 @@ internal sealed class ModReference
             Reach(from, page);
     }
 
+    /// <summary>Whether a type is a choice of words the shared core declares, which a page tells of word by word.</summary>
+    /// <param name="type">The type of a value, or what a page tells of.</param>
     private static bool IsChoice(ITypeSymbol type) => type.TypeKind == TypeKind.Enum && type.ContainingNamespace.ToDisplayString().StartsWith("Rebirth", StringComparison.Ordinal);
 
+    /// <summary>The page a type is told of on: the one that leads to it, or the shared page where several do.</summary>
+    /// <param name="pages">The pages that lead to it, at least one.</param>
     private static string Only(HashSet<string> pages) => pages.Count == 1 ? pages.First() : "shared";
 
+    /// <summary>The values a data class is written as itself: its settable properties, but for those it says are not written.</summary>
+    /// <param name="type">The class, whose base's values are not among them.</param>
     private static IEnumerable<IPropertySymbol> ValuesIn(INamedTypeSymbol type) => type.GetMembers().OfType<IPropertySymbol>()
         .Where(property => !property.IsStatic && !property.IsIndexer && property.GetMethod is not null && property.SetMethod is not null && Mark(property, Ignored) is null);
 
     /// <summary>Tells of every data class nothing led to that does not say why, and of every list of names that says nothing of itself.</summary>
+    /// <param name="own">The game's own types, looked at beside those of the assemblies it shares.</param>
     private void Unreachable(List<INamedTypeSymbol> own)
     {
         IEnumerable<INamedTypeSymbol> core = _compilation.SourceModule.ReferencedAssemblySymbols.Where(assembly => assembly.Name.StartsWith("Rebirth.", StringComparison.Ordinal))
@@ -315,18 +391,23 @@ internal sealed class ModReference
     }
 
     /// <summary>Whether a class is a list of what data calls things by: the game's own lists, and wherever a decision, an action or a kind of hit is named.</summary>
+    /// <param name="type">One of the game's own types.</param>
     private static bool HoldsNames(INamedTypeSymbol type) =>
         type.GetMembers().Any(member => member is IPropertySymbol { IsStatic: true, DeclaredAccessibility: Accessibility.Public, Type.Name: "Decision" or "GameAction" or "HitKind" } && NameIn(member) is not null)
         || (type.IsStatic && type.ContainingNamespace.ToDisplayString() == "Game.Data" && type.GetMembers().OfType<IFieldSymbol>().Any(field => field is { IsConst: true, ConstantValue: string, DeclaredAccessibility: Accessibility.Public }));
 
     // What a room places.
 
+    /// <summary>The classes a room's file places by their kind, the engine's and the game's, as each is listed by <c>PlacedKind.Of</c>.</summary>
     private List<INamedTypeSymbol> Kinds() =>
         [.. Calls("PlacedKind").Where(call => call.Item2.ContainingType.ToDisplayString() == Placed && call.Item2.Name == "Of").Select(call => (INamedTypeSymbol)call.Item2.TypeArguments[0])];
 
+    /// <summary>The settings a class shows in the editor itself, which a room's file gives by their names.</summary>
+    /// <param name="type">The class, whose base's settings are not among them.</param>
     private static IEnumerable<IPropertySymbol> SettingsIn(INamedTypeSymbol type) => type.GetMembers().OfType<IPropertySymbol>().Where(property => Mark(property, Export) is not null);
 
     /// <summary>Notes that a class's settings, its bases' and those of the things its settings hold are told of.</summary>
+    /// <param name="type">A class a room places, or one of what a setting holds; Godot's own bases of it are passed over.</param>
     private void Settle(INamedTypeSymbol type)
     {
         for (INamedTypeSymbol? each = type; each is not null && SymbolEqualityComparer.Default.Equals(each.ContainingAssembly, _compilation.Assembly); each = each.BaseType)
@@ -343,6 +424,7 @@ internal sealed class ModReference
     }
 
     /// <summary>The class of the things a setting holds, where a room's file writes them as objects of their own; none for a condition, which is written as its question.</summary>
+    /// <param name="type">The setting's type; of a list or a dictionary, what it holds is looked at.</param>
     private INamedTypeSymbol? HeldIn(ITypeSymbol type) => type switch
     {
         IArrayTypeSymbol array => HeldIn(array.ElementType),
@@ -354,6 +436,8 @@ internal sealed class ModReference
     // What is said.
 
     /// <summary>The comment of something mods reach, on one line; an error where there is none.</summary>
+    /// <param name="symbol">A class, a value, a setting, a word of a choice or a name, of this project or of the shared core.</param>
+    /// <returns>Its summary, and for a type with a converter of its own how it is written too; empty after an error.</returns>
     private string Says(ISymbol symbol)
     {
         (string summary, string remarks) = CommentOf(symbol);
@@ -372,6 +456,9 @@ internal sealed class ModReference
         return "";
     }
 
+    /// <summary>The summary of something's comment, or of the one it inherits; and the remarks of a type with a converter, which say how it is written.</summary>
+    /// <param name="symbol">Read from its source where it is of this project, and from the documentation file otherwise.</param>
+    /// <returns>Each as plain text on one line; empty for none.</returns>
     private (string Summary, string Remarks) CommentOf(ISymbol symbol)
     {
         for (ISymbol? each = symbol; each is not null; each = Inherited(each))
@@ -387,6 +474,7 @@ internal sealed class ModReference
     }
 
     /// <summary>What the comment of a property that inherits it is: the one it names, the one it overrides, or the interface's; null for one with none to inherit.</summary>
+    /// <param name="symbol">What has no summary of its own; only a property inherits one here.</param>
     private ISymbol? Inherited(ISymbol symbol)
     {
         if (symbol is not IPropertySymbol property)
@@ -397,17 +485,30 @@ internal sealed class ModReference
             .FirstOrDefault(member => SymbolEqualityComparer.Default.Equals(property.ContainingType.FindImplementationForInterfaceMember(member), property));
     }
 
+    /// <summary>Text as a cell of a Markdown table may hold it, its bars escaped.</summary>
+    /// <param name="text">What the cell says, on one line.</param>
     private static string Cell(string text) => text.Replace("|", "\\|");
 
+    /// <summary>What a link to a heading ends in, as GitHub makes one of the heading's words.</summary>
+    /// <param name="heading">The heading, of letters, digits and spaces.</param>
     private static string Anchor(string heading) => heading.ToLowerInvariant().Replace(' ', '-');
 
+    /// <summary>The beginning every page of the reference has: its title, where it comes from, and the way to the others.</summary>
+    /// <param name="title">The page's title.</param>
+    /// <param name="says">What the page holds, said to whoever makes a mod.</param>
     private static string Begun(string title, string says) =>
         $"# {title}\n\nWritten by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand.\n[All of the reference](README.md) · [How mods are made](../making-mods.md)\n\n{says}\n";
 
+    /// <summary>A link to where a type is told of, by its name.</summary>
+    /// <param name="type">A type a page leads to.</param>
+    /// <param name="from">The page the link stands on, without its ending: within it, the link names no file.</param>
     private string Link(INamedTypeSymbol type, string from) =>
         Only(_pages[type.OriginalDefinition]) is var page && page == from ? $"[{type.Name}](#{Anchor(type.Name)})" : $"[{type.Name}]({page}.md#{Anchor(type.Name)})";
 
     /// <summary>What a value of a data file is written as.</summary>
+    /// <param name="type">The value's type, or that of what a list or an object holds.</param>
+    /// <param name="from">The page the words stand on, which a link in them is made from.</param>
+    /// <returns>Words that finish "is written as", as "a list, each a whole number".</returns>
     private string Written(ITypeSymbol type, string from)
     {
         switch (type)
@@ -433,14 +534,19 @@ internal sealed class ModReference
         };
     }
 
+    /// <summary>Whether a file may leave a value out, as its type may be null.</summary>
+    /// <param name="type">The type of the value's property.</param>
     private static bool MayBeLeftOut(ITypeSymbol type) =>
         type.NullableAnnotation == NullableAnnotation.Annotated || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
 
+    /// <summary>The name a value is written under: the one it is marked with, or its own in the case of its class.</summary>
+    /// <param name="property">A value of a data class.</param>
     private static string NameOf(IPropertySymbol property) =>
         Mark(property, JsonName)?.ConstructorArguments[0].Value as string
         ?? (Mark(property.ContainingType, Naming)?.ConstructorArguments[0].Value is 1 ? property.Name : ModApiGenerator.Snake(property.Name));
 
     /// <summary>A page of what data files are written as.</summary>
+    /// <param name="page">The page's name, without its ending: every type told of on it is a section.</param>
     private string Values(string page)
     {
         var text = new StringBuilder(Begun($"Data: {page}", "Each section is something a data file is written as, named as the game's source names it, with every value it has. A value that may be left out says so; a mod that changes a file gives only what it changes."));
@@ -469,6 +575,9 @@ internal sealed class ModReference
         return text.ToString();
     }
 
+    /// <summary>The page of the data files by their paths, and of the scenes a definition may name.</summary>
+    /// <param name="files">Every file and form of file, in the order they are told of.</param>
+    /// <param name="made">The classes made from definitions.</param>
     private string Data(List<Told> files, List<INamedTypeSymbol> made)
     {
         var text = new StringBuilder(Begun("The data files", "Every data file the game reads, by its path, a `*` standing for any part of one, and what it is written as. A mod gives a file at its path to change the game's, or a new one of its own. Any of them may be `made_from` another, by its path: it then has all the other has, with its own values over them, and a value given as `null` taken away."));
@@ -491,6 +600,10 @@ internal sealed class ModReference
         return text.ToString();
     }
 
+    /// <summary>The page of rooms: the kinds of thing one is made of, and every setting of whatever stands in one.</summary>
+    /// <param name="room">The room's own class, which comes first.</param>
+    /// <param name="kinds">The classes placed by their kind.</param>
+    /// <param name="made">The classes made from definitions.</param>
     private string Rooms(INamedTypeSymbol room, List<INamedTypeSymbol> kinds, List<INamedTypeSymbol> made)
     {
         var text = new StringBuilder(Begun("Rooms", "A room is the file `rooms/<area>/<room>.room`: its own settings, and `things`, everything that stands in it, each by a name of its own."));
@@ -516,6 +629,8 @@ internal sealed class ModReference
     }
 
     /// <summary>What a setting is written as in a room's file.</summary>
+    /// <param name="type">The setting's type, or that of what a list or an object holds.</param>
+    /// <returns>Words that finish "is written as", with links to where the words or the class of it are told of.</returns>
     private string Given(ITypeSymbol type)
     {
         switch (type)
@@ -547,6 +662,7 @@ internal sealed class ModReference
     }
 
     /// <summary>The name a member of a list gives; null where it gives none.</summary>
+    /// <param name="member">Any member: a public text constant gives itself, and a public static made with <c>new("name")</c> its first argument.</param>
     private static string? NameIn(ISymbol member) => member switch
     {
         IFieldSymbol { IsConst: true, DeclaredAccessibility: Accessibility.Public, ConstantValue: string name } => name,
@@ -557,6 +673,8 @@ internal sealed class ModReference
         _ => null,
     };
 
+    /// <summary>The page of the names data and code call things by, list by list.</summary>
+    /// <param name="own">The game's own types, of which those marked as lists are told; several may share one heading.</param>
     private string Lists(List<INamedTypeSymbol> own)
     {
         var text = new StringBuilder(Begun("The names", "What data and code call things by."));
@@ -579,6 +697,8 @@ internal sealed class ModReference
         return text.ToString();
     }
 
+    /// <summary>The page that leads to all the others.</summary>
+    /// <param name="pages">The other pages' files, in the order they are listed.</param>
     private static string Index(IEnumerable<string> pages)
     {
         var text = new StringBuilder("# The reference of what mods reach\n\nWritten by the build from the game's own classes and their comments (`Shared/Generators/Mods`); not to be changed by hand. The build fails where\nanything a mod reaches has no comment, so what is not here is not there. [How mods are made](../making-mods.md) says where to begin.\n\n| Page | What it holds |\n| --- | --- |\n");

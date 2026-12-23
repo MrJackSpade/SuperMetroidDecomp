@@ -14,6 +14,9 @@ public sealed partial class PauseEquipmentLabelPresentation
     private readonly BackgroundTile[] blank;
 
     /// <summary>Keeps the extracted labels, blank strip and disabled palette.</summary>
+    /// <param name="labels">Each label's place and tiles.</param>
+    /// <param name="blank">The nine tiles that blank a label.</param>
+    /// <param name="disabledPalette">The background palette of an upgrade Samus has but does not use, 0 through 7.</param>
     private PauseEquipmentLabelPresentation(Dictionary<PauseEquipmentLabelId, CompiledLabel> labels, BackgroundTile[] blank,
         int disabledPalette)
     {
@@ -28,6 +31,7 @@ public sealed partial class PauseEquipmentLabelPresentation
     /// The equipment-page cells a write of <paramref name="label"/> covers, first to last (#1467): an ordinary label's own
     /// width, and Hyper's five displayed cells.
     /// </summary>
+    /// <param name="label">An upgrade's label, or Hyper's, which stands in the Wave Beam's place.</param>
     internal IEnumerable<int> PageCells(PauseEquipmentLabelId label)
     {
         CompiledLabel compiled = labels[label];
@@ -35,6 +39,12 @@ public sealed partial class PauseEquipmentLabelPresentation
     }
 
     /// <summary>Clears uncollected strips, recolors collected but unequipped strips, and replaces ordinary beam labels with Hyper when active.</summary>
+    /// <param name="tilemap">The whole equipment page, 32 by 32 tiles; written in place.</param>
+    /// <param name="collectedBeams">The beams Samus has.</param>
+    /// <param name="equippedBeams">The beams she uses.</param>
+    /// <param name="collectedItems">The suits, boots and other items she has.</param>
+    /// <param name="equippedItems">Those of them she uses.</param>
+    /// <param name="hyperBeam">Whether she has the Hyper Beam, whose label stands for every beam's.</param>
     public void ApplyInventory(Span<BackgroundTile> tilemap, SuperMetroid.Core.Progression.SamusBeamFlags collectedBeams, SuperMetroid.Core.Progression.SamusBeamFlags equippedBeams,
         SuperMetroid.Core.Progression.SamusEquipmentFlags collectedItems, SuperMetroid.Core.Progression.SamusEquipmentFlags equippedItems, bool hyperBeam)
     {
@@ -112,9 +122,11 @@ public sealed partial class PauseEquipmentLabelPresentation
     /// <summary>
     /// Uncollected labels and Hyper's discarded beam slots show the extracted blank strip across their selected width.
     /// </summary>
+    /// <param name="destination">The label's cells, at most nine; written in place.</param>
     private void WriteBlank(Span<BackgroundTile> destination) => blank.AsSpan(0, destination.Length).CopyTo(destination);
 
     /// <summary>Rejects partial tilemaps so fixed label destinations remain within the complete 32-by-32 pause tilemap.</summary>
+    /// <param name="tilemap">The page; one of another length throws.</param>
     private static void ValidateTilemap(Span<BackgroundTile> tilemap)
     {
         if (tilemap.Length != PauseEquipmentLabelArtworkDefinitions.TilemapColumns * PauseEquipmentLabelArtworkDefinitions.TilemapRows)
@@ -122,6 +134,8 @@ public sealed partial class PauseEquipmentLabelPresentation
     }
 
     /// <summary>Changes each tile's colour variant while retaining its character, priority and mirroring.</summary>
+    /// <param name="tiles">The tiles; written in place.</param>
+    /// <param name="palette">The background palette, 0 through 7.</param>
     private static void Recolor(Span<BackgroundTile> tiles, int palette)
     {
         foreach (ref BackgroundTile tile in tiles)
@@ -139,6 +153,7 @@ public sealed partial class PauseEquipmentLabelPresentation
         internal int CellCount => tiles.Length;
 
         /// <summary>Writes the label's first <paramref name="destination"/>-length tiles.</summary>
+        /// <param name="destination">The page's cells; no longer than the label.</param>
         internal void CopyTo(Span<BackgroundTile> destination) => tiles.AsSpan(0, destination.Length).CopyTo(destination);
     }
 }

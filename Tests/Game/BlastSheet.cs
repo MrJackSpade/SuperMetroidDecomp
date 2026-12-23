@@ -5,16 +5,22 @@ using Godot;
 namespace Game.Tests;
 
 /// <summary>
-/// A one-off for #3999, not committed: plays each weapon blast's designed 3D effect (<see cref="BlastInDepth"/>) through
+/// A one-off for #3999: plays each weapon blast's designed 3D effect (<see cref="BlastInDepth"/>) through
 /// its life at the game's sixty updates a second (run with --fixed-fps 60), capturing it at the middle of each of the
 /// blast's pictures, four times the game's pixels, for the comparison sheet beside those pictures.
 /// </summary>
 public partial class BlastSheet : Node
 {
-    private const string Assets = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\godot\assets";
-    private const string Out = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\test-temp\fx\blast_sheet";
+    /// <summary>The folder of extracted assets the timelines and pictures are read from, in the worktree this was written in.</summary>
+    private const string Assets = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\v220\Game\assets";
+
+    /// <summary>The folder the captures and their list, <c>manifest.jsonl</c>, are written to, made if it is not there.</summary>
+    private const string Out = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\v220\Tests\TestTemp\fx\blast_sheet";
+
+    /// <summary>How many pixels of a capture one of the game's takes each way.</summary>
     private const int Scale = 4;
 
+    /// <summary>The blasts played, in order: the name of each one's row on the sheet, and the timeline of its pictures among the assets.</summary>
     private static readonly (string Row, string Timeline)[] Blasts =
     [
         ("power", "samus/shots/power/burst.json"), ("ice", "samus/shots/ice/burst.json"), ("plasma", "samus/shots/plasma/burst.json"),
@@ -38,19 +44,43 @@ public partial class BlastSheet : Node
         ("eye_door_spit", "enemies/eye_door_spit/fired/projectile_eye_door_ball_whole.png"),
     ];
 
+    /// <summary>The assets, read as the game reads them: a picture is kept by what it shows, not at its name's path.</summary>
+    private static readonly Engine.Content.ContentLibrary Library = new(Assets);
+
+    /// <summary>Which of <see cref="Spits"/> is shown or was shown last; -1 before the first.</summary>
     private int _spit = -1;
+
+    /// <summary>The spit shown now; null between one and the next.</summary>
     private SpitInDepth? _spitting;
+
+    /// <summary>The node the spits' lights are put under, made with the first spit; nothing of it is captured.</summary>
     private Node2D? _lights;
+
+    /// <summary>How many updates the spit has been shown for; it is captured at 20.</summary>
     private int _spitAge;
 
+    /// <summary>What was captured so far, a line of JSON to each: its row, the picture it stands beside, and its own file.</summary>
     private readonly List<string> _manifest = [];
+
+    /// <summary>The picture everything is drawn in and captured from, 64 of the game's pixels each way; null until the scene is ready.</summary>
     private SubViewport? _view;
+
+    /// <summary>Which of <see cref="Blasts"/> is played or was played last; -1 before the first.</summary>
     private int _blast = -1;
+
+    /// <summary>The blast played now; null between one and the next.</summary>
     private BlastInDepth? _playing;
+
+    /// <summary>The pictures of the blast's timeline, each with the update it is captured on, the first being 0.</summary>
     private List<(string Picture, int At)> _captures = [];
+
+    /// <summary>The update of the blast shown next; what is on the view was shown for the one before it.</summary>
     private int _update;
+
+    /// <summary>How many frames to let pass before going on, so that what was just freed is gone from the view.</summary>
     private int _settle;
 
+    /// <summary>Makes the view, black, with a camera that sees it flat on; a failure ends the run.</summary>
     public override void _Ready()
     {
         try
@@ -72,6 +102,11 @@ public partial class BlastSheet : Node
         }
     }
 
+    /// <summary>
+    /// Saves the view where the update just drawn is one to be captured, then plays the next: every blast, then every spit,
+    /// and at the end writes the list and quits. A failure ends the run.
+    /// </summary>
+    /// <param name="delta">Not looked at: every frame is taken as a sixtieth of a second.</param>
     public override void _Process(double delta)
     {
         try
@@ -95,18 +130,16 @@ public partial class BlastSheet : Node
                 _blast++;
 
                 // Each picture is captured at the middle of the updates it is shown for.
-                using JsonDocument steps = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, Blasts[_blast].Timeline)));
                 _captures = [];
                 int at = 0;
-                foreach (JsonElement step in steps.RootElement.GetProperty("steps").EnumerateArray())
+                foreach (Engine.Shared.TimelineStep step in Engine.Shared.FrameTimeline.Read(Library, Blasts[_blast].Timeline).Steps)
                 {
-                    int updates = step.GetProperty("updates").GetInt32();
-                    _captures.Add((step.GetProperty("picture").GetString()!, at + updates / 2));
-                    at += updates;
+                    _captures.Add((step.Picture, at + step.Updates / 2));
+                    at += step.Updates;
                 }
 
                 string first = _captures[0].Picture;
-                _playing = BlastInDepth.Begin(_view, first, MostColoured(Image.LoadFromFile(Path.Combine(Assets, first))), new Engine.Content.ContentLibrary(Assets))
+                _playing = BlastInDepth.Begin(_view, first, Path.GetFileNameWithoutExtension(Blasts[_blast].Timeline), MostColoured(Library.LoadTexture(first).GetImage()), Library)
                     ?? throw new InvalidOperationException($"{first} begins no blast.");
                 _update = 0;
             }
@@ -165,12 +198,14 @@ public partial class BlastSheet : Node
             _spitAge = 0;
         }
 
-        Texture2D shown = ImageTexture.CreateFromImage(Image.LoadFromFile(Path.Combine(Assets, Spits[_spit].Picture)));
+        Texture2D shown = Library.LoadTexture(Spits[_spit].Picture);
         _spitting.Show(Vector2.Zero, Vector3.Zero, Spits[_spit].Picture, shown, colour => colour, 1 / 60f, Vector2.Zero, given: 1);
         _spitAge++;
         return true;
     }
 
+    /// <summary>The strongest colour of a blast's first picture, by its saturation times its brightness, which the blast is lit in; white for a picture with no pixel at least half there.</summary>
+    /// <param name="image">The picture, which is made four bytes a pixel.</param>
     private static Color MostColoured(Image image)
     {
         image.Convert(Image.Format.Rgba8);
@@ -189,6 +224,8 @@ public partial class BlastSheet : Node
         return coloured;
     }
 
+    /// <summary>Writes the whole failure to the standard error and ends the run with the exit code 1.</summary>
+    /// <param name="exception">What went wrong in one of Godot's calls, from which it may not escape.</param>
     private void Fail(Exception exception)
     {
         Console.Error.WriteLine(exception.ToString());

@@ -53,6 +53,8 @@ internal static partial class VariaMaxAmmoDisplay
     internal static IReadOnlyList<HudIcon> Icons { get; } = [HudIcon.Missile, HudIcon.SuperMissile, HudIcon.PowerBomb];
 
     /// <summary>The tiles of <paramref name="icon"/>'s one-row icon, from the left.</summary>
+    /// <param name="icon">One of <see cref="Icons"/>.</param>
+    /// <returns>The tiles' numbers among the HUD's characters.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="icon"/> is not ammunition.</exception>
     internal static IReadOnlyList<int> IconTiles(HudIcon icon) => icon switch
     {
@@ -63,6 +65,7 @@ internal static partial class VariaMaxAmmoDisplay
     };
 
     /// <summary>The HUD's characters with the patch's tiles written over them.</summary>
+    /// <param name="characters">The cartridge's HUD characters, sixteen bytes each; copied, not written to.</param>
     /// <exception cref="InvalidDataException">A write of the patch lies beyond the characters.</exception>
     internal static byte[] Over(ReadOnlySpan<byte> characters)
     {
@@ -79,6 +82,8 @@ internal static partial class VariaMaxAmmoDisplay
 }
 
 /// <summary>A small digit of VARIA's max ammo display, in the colours of a cell selected or not (#3031).</summary>
+/// <param name="Numeral">The digit shown, 0 through 9.</param>
+/// <param name="Shade">Whether its ammunition is selected.</param>
 internal sealed partial record HudMaxAmmoDigitImage(int Numeral, HudIconShade Shade) : HudImage
 {
     /// <inheritdoc/>
@@ -86,6 +91,8 @@ internal sealed partial record HudMaxAmmoDigitImage(int Numeral, HudIconShade Sh
 }
 
 /// <summary>An ammunition's one-row icon of VARIA's max ammo display, in the colours of a cell selected or not (#3031).</summary>
+/// <param name="Item">The ammunition: missiles, Super Missiles or Power Bombs.</param>
+/// <param name="Shade">Whether it is selected.</param>
 internal sealed partial record HudMaxAmmoIconImage(HudIcon Item, HudIconShade Shade) : HudImage
 {
     /// <inheritdoc/>

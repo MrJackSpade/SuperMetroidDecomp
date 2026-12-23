@@ -17,6 +17,8 @@ internal static partial class SamusOverreadServicesReader
     /// The step a cue value's frame of <paramref name="animation"/> reads, from its decoded kind and the values it names; a
     /// frame it names is a named frame of the animation.
     /// </summary>
+    /// <param name="animation">The animation the cue lies in, whose written frame names are turned back into frames.</param>
+    /// <param name="step">The step as written: its kind, and the ticks, frames, items or poses that kind needs.</param>
     /// <exception cref="InvalidDataException">The step lacks a value its kind needs, or carries one it does not.</exception>
     internal static SamusPoseAnimationStep CueValueStep(SamusPoseAnimation animation, SamusOverreadDocument.CueValueStep step)
     {
@@ -56,6 +58,11 @@ internal static partial class SamusOverreadServicesReader
     }
 
     /// <summary>Parses the member <paramref name="keys"/> spells <paramref name="name"/> by.</summary>
+    /// <typeparam name="T">The enum the member belongs to.</typeparam>
+    /// <param name="keys">The written name of each member.</param>
+    /// <param name="name">The name read; null or one the keys lack throws.</param>
+    /// <param name="what">What the name should be of, for the exception's message.</param>
+    /// <exception cref="InvalidDataException">No member has the name.</exception>
     internal static T Parse<T>(WrittenKeys<T> keys, string? name, string what) where T : struct, Enum =>
         keys.TryParse(name, out T value)
             ? value

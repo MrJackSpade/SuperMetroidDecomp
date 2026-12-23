@@ -15,6 +15,7 @@ namespace GodotRooms;
 /// </remarks>
 internal static class ValueKinds
 {
+    /// <summary>A property marked DataValue: the value's name, what else the mark says, the property's type and its name.</summary>
     private static readonly Regex Value = new(@"\[[^\]\n]*DataValue\(""(\w+)""([^\]\n]*)\)[^\]\n]*\]\s*(?:///[^\n]*\n\s*)*public\s+([\w.<>\[\]?]+)\s+(\w+)\s*\{");
 
     /// <summary>The kinds DataValues.Convert reads, by the C# type of the property.</summary>
@@ -27,9 +28,11 @@ internal static class ValueKinds
     /// <summary>The kind of each constant of the old game and of the writers, by its name, where every constant of that name is of one kind.</summary>
     private static readonly Dictionary<string, HashSet<string>> Constants = new(StringComparer.Ordinal);
 
+    /// <summary>The C# files of the Godot project, on the disk, but Godot's own and the checks'.</summary>
     private static List<string> GodotSources() =>
         [.. Project.Files([".cs"], folder => folder.Contains(".godot", StringComparison.Ordinal) || folder.Contains("/tests", StringComparison.Ordinal)).Select(file => file.FullPath)];
 
+    /// <summary>Fills <see cref="Constants"/> from the extractor's sources and the old game's, what is built left out.</summary>
     private static void ReadConstants()
     {
         var declared = new Regex(@"\b(?:const|static readonly)\s+(int|bool|string|double|decimal)\s+(\w+)\s*=");
@@ -53,6 +56,7 @@ internal static class ValueKinds
     }
 
     /// <summary>The kind of value a writer's expression is, where its text says so beyond doubt.</summary>
+    /// <param name="expression">The C# a value is given as, as the source has it; one whose kind cannot be told gives null.</param>
     private static string? KindGiven(string expression)
     {
         string text = expression.Trim();
@@ -81,6 +85,8 @@ internal static class ValueKinds
     }
 
     /// <summary>The arguments of a call whose opening bracket is at <paramref name="start"/>, and where the call ends.</summary>
+    /// <param name="text">The whole of the source the call is in; a call never closed is an error.</param>
+    /// <param name="start">Where in it the opening bracket is.</param>
     private static (List<string> Parts, int End) SplitArguments(string text, int start)
     {
         int depth = 0;
@@ -130,6 +136,7 @@ internal static class ValueKinds
         throw new InvalidDataException("a call is never closed");
     }
 
+    /// <summary>Runs the check, printing each value given as another kind than is read, and gives the exit code: 0 for none, 1 for any.</summary>
     public static int Run()
     {
         ReadConstants();

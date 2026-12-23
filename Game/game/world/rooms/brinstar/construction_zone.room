@@ -26,31 +26,20 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/construction_zone_in_green_blue_brinstar.json"
   },
-  "ToBlueBrinstarEnergyTank": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/blue_brinstar_energy_tank.room",
-   "leads_to_exit": "ToConstructionZone",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToBlueBrinstarEnergyTank"
   },
-  "ToFirstMissile": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/first_missile.room",
-   "leads_to_exit": "ToConstructionZone",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToMorphBall"
   },
-  "ToMorphBall": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/morph_ball.room",
-   "leads_to_exit": "ToConstructionZone",
-   "arrival_offset": [40, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToFirstMissile"
   },
   "Sbug": {
    "definition": "enemies/sbug.json",
@@ -240,22 +229,44 @@
    "trigger_distance": 0,
    "look": "climb_default"
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [224, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToBlueBrinstarEnergyTank",
-   "remembered_as": "construction_zone_red_door_facing_left"
+  "DoorToBlueBrinstarEnergyTank": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToBlueBrinstarEnergyTank",
+   "leads_to_room": "rooms/brinstar/blue_brinstar_energy_tank.room",
+   "leads_to_exit": "ToConstructionZone",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "construction_zone_red_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToMorphBall"
+  "DoorToMorphBall": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToMorphBall",
+   "leads_to_room": "rooms/brinstar/morph_ball.room",
+   "leads_to_exit": "ToConstructionZone",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToFirstMissile"
+  "DoorToFirstMissile": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToFirstMissile",
+   "leads_to_room": "rooms/brinstar/first_missile.room",
+   "leads_to_exit": "ToConstructionZone",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",

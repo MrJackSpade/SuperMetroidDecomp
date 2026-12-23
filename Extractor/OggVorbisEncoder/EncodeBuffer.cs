@@ -3,10 +3,13 @@ using OggVorbisEncoder.Setup;
 
 namespace OggVorbisEncoder;
 
+/// <summary>The bits of a packet as they are written, packed from the lowest bit of each byte up, as Vorbis packs them.</summary>
 public class EncodeBuffer
 {
+    /// <summary>How many bytes the buffer begins with where no size is asked for, and grows by.</summary>
     private const int BufferIncrement = 256;
 
+    /// <summary>The number whose lowest bits are set and no other, by how many of them, from none to all 32.</summary>
     private static readonly uint[] Mask =
     {
         0x00000000, 0x00000001, 0x00000003, 0x00000007, 0x0000000f,
@@ -18,22 +21,34 @@ public class EncodeBuffer
         0x3fffffff, 0x7fffffff, 0xffffffff
     };
 
+    /// <summary>The bytes, with room past those written, which is clear.</summary>
     private byte[] _buffer;
+
+    /// <summary>How many bits of the byte being written are filled, from 0 to 7.</summary>
     private int _endBit;
+
+    /// <summary>Which byte is being written, from 0.</summary>
     private int _endByte;
 
+    /// <summary>An empty buffer of the usual size.</summary>
     public EncodeBuffer()
         : this(BufferIncrement)
     {
     }
 
+    /// <summary>An empty buffer with room for some bytes, which grows as it needs more.</summary>
+    /// <param name="initialBufferSize">How many bytes it has room for at first.</param>
     public EncodeBuffer(int initialBufferSize)
     {
         _buffer = new byte[initialBufferSize];
     }
 
+    /// <summary>How many bytes are written, the one partly filled among them.</summary>
     private int Bytes => _endByte + (_endBit + 7) / 8;
 
+    /// <summary>Writes the codeword of an entry of a codebook; an entry the book does not have writes nothing.</summary>
+    /// <param name="book">The codebook, made ready for encoding.</param>
+    /// <param name="a">The entry, from 0.</param>
     public void WriteBook(CodeBook book, int a)
     {
         if ((a < 0) || (a >= book.Entries))
@@ -42,12 +57,17 @@ public class EncodeBuffer
         Write(book.CodeList[a], book.StaticBook.LengthList[a]);
     }
 
+    /// <summary>Writes each character in eight bits, so that only the lowest byte of one is kept, with no length and no end.</summary>
+    /// <param name="str">The text, written in order; an empty one writes nothing.</param>
     public void WriteString(string str)
     {
         foreach (var c in str)
             Write(c, 8);
     }
 
+    /// <summary>Writes the lowest bits of a number, the lowest first.</summary>
+    /// <param name="value">The number, whose higher bits are left out.</param>
+    /// <param name="bits">How many bits are written, from 0 to 32; any other number throws.</param>
     public void Write(uint value, int bits)
     {
         if ((bits < 0) || (bits > 32))
@@ -88,6 +108,7 @@ public class EncodeBuffer
         _endBit = bits & 7;
     }
 
+    /// <summary>The bytes written, cut to their length: the buffer's own array, not a copy.</summary>
     public byte[] GetBytes()
     {
         Array.Resize(ref _buffer, Bytes);

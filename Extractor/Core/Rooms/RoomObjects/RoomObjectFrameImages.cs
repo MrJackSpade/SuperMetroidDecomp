@@ -19,6 +19,7 @@ internal sealed partial class RoomObjectFrameImages<TFrame> where TFrame : notnu
     internal IReadOnlyDictionary<TFrame, RoomObjectFrameImage> All { get; }
 
     /// <summary>The picture of <paramref name="frame"/>.</summary>
+    /// <param name="frame">The identity of the frame the object is drawing.</param>
     /// <exception cref="InvalidDataException">No picture of <paramref name="frame"/> is extracted.</exception>
     internal RoomObjectFrameImage Image(TFrame frame) =>
         All.TryGetValue(frame, out RoomObjectFrameImage? image)

@@ -8,6 +8,7 @@ namespace SuperMetroid.AssetExtraction.World.RoomStates;
 public static partial class RoomStateLists
 {
     /// <summary>Returns the default first, then every alternative in authored order.</summary>
+    /// <param name="room">The room whose choice of state, and every branch of it, is listed whatever the conditions.</param>
     public static IReadOnlyList<RoomStateSettings> GetStates(RoomDefinition room)
     {
         RoomStateChoice program = RoomStateSelection.ChoiceFor(Ensure.NotNull(room));

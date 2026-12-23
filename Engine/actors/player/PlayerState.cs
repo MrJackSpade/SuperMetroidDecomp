@@ -54,6 +54,7 @@ public abstract class PlayerState : State<Player>
     public const string ChangingPostureMoves = "changing_posture";
 
     /// <summary>Whether a landing out of this state is one that may hold <paramref name="owner"/> still (<see cref="PlayerDecisions.LandingHoldsStill"/>): a spin's, or one aiming level.</summary>
+    /// <param name="owner">The player who has come down.</param>
     public virtual bool MayLandStill(Player owner) => false;
 
     /// <summary>Whether the player can use weapons in this state.</summary>
@@ -80,22 +81,27 @@ public abstract class PlayerState : State<Player>
     /// them within a part of the view, with the speeds of its ordinary following left as they were. Null for a state
     /// the view follows in the ordinary way, as nearly all are.
     /// </summary>
+    /// <param name="owner">The player the view follows.</param>
     public virtual SlowFollowing? ViewFollowsSlowly(Player owner) => null;
 
     /// <summary>
-    /// How this state reads left and right held together (<see cref="Player.Intent"/>): 1 as rightward, -1 as
+    /// How this state reads left and right held together (<see cref="Player.Intent"/>), where the game reads them as
+    /// one way at all (<see cref="PlayerDecisions.BothAcrossReadAsOneWay"/>): 1 as rightward, -1 as
     /// leftward, 0 as neither. A state reads them as neither unless it says otherwise; most of those the player moves
     /// in read them as one way, the way ahead or the way behind, and so go on or turn.
     /// </summary>
+    /// <param name="owner">The player holding both, whose facing says which way is ahead (<see cref="Forward"/>).</param>
     public virtual int ReadsBothAcross(Player owner) => 0;
 
     /// <summary>
     /// Whether this state passes over the way behind the player held by itself (<see cref="Player.Intent"/>): the
     /// player then steers neither way. No state does unless it says so.
     /// </summary>
+    /// <param name="owner">The player holding the way behind them.</param>
     public virtual bool PassesOverBehind(Player owner) => false;
 
     /// <summary>The way the player faces, as a way across: 1 rightward, -1 leftward.</summary>
+    /// <param name="owner">The player whose facing is read.</param>
     protected static int Forward(Player owner) => owner.Facing == Rebirth.Shared.Facing.Right ? 1 : -1;
 
     /// <summary>
@@ -107,6 +113,7 @@ public abstract class PlayerState : State<Player>
     /// for its form unfitted (<see cref="FormAsked.Unfitted"/>): the player takes it where they are, whatever is
     /// around them.
     /// </summary>
+    /// <param name="owner">The player about to enter it, still in the form they had.</param>
     public virtual FormAsked? EntersIn(Player owner) => null;
 
     /// <summary>
@@ -125,7 +132,7 @@ public abstract class PlayerState : State<Player>
 
     /// <summary>
     /// Whether the liquid the player's feet are in harms them in this state. It does unless the state says not: one
-    /// that holds them as they are, with nothing of theirs playing, as the cartridge's liquid acts on Samus as part
+    /// that holds them as they are, with nothing of theirs playing, as the cartridge's liquid acts on the player as part
     /// of her own pictures' turn.
     /// </summary>
     public virtual bool HarmedByLiquid => true;
@@ -142,6 +149,8 @@ public abstract class PlayerState : State<Player>
     /// What of the player the room's triggers are tried against after this state has moved: their body, unless the
     /// state says otherwise; nothing for a state in which the player meets no trigger.
     /// </summary>
+    /// <param name="owner">The player, where the update's movement has left them.</param>
+    /// <returns>A rectangle in room pixels; null to meet no trigger.</returns>
     public virtual Shared.PixelRect? TriggerReach(Player owner) => owner.BodyRect;
 
     /// <summary>
@@ -178,6 +187,7 @@ public abstract class PlayerState : State<Player>
     /// null to stay in this one, or another, in which the whole update is then played. For a state that holds the
     /// room still for a count of its own and gives way on the update its count ends, which is then played whole.
     /// </summary>
+    /// <param name="owner">The player in this state, whose input for the update is not read yet.</param>
     public virtual PlayerState? AsUpdateBegins(Player owner) => null;
 
     /// <summary>
@@ -232,6 +242,8 @@ public abstract class PlayerState : State<Player>
     /// enemies act, and moves as it. It does not, unless the state says otherwise: a state asked to give way is
     /// otherwise left once it has moved the player.
     /// </summary>
+    /// <param name="owner">The player in this state, not yet moved.</param>
+    /// <param name="asked">The state the input asks for; never this one.</param>
     public virtual bool GivesWayBeforeMoving(Player owner, PlayerState asked) => false;
 
     /// <summary>
@@ -262,6 +274,7 @@ public abstract class PlayerState : State<Player>
     /// this update's movement is done; this state, to carry on in it; or null when the input asks for nothing, which
     /// leaves the state to do what it does unasked. A state the player does not control carries on.
     /// </summary>
+    /// <param name="owner">The player, whose input for this update is read and who has not moved.</param>
     public virtual PlayerState? Asked(Player owner) => this;
 
     /// <summary>
@@ -269,12 +282,14 @@ public abstract class PlayerState : State<Player>
     /// a floor walked off, which outranks what the input asked for; this state itself where what the movement met
     /// leaves the player as they are, as a ceiling met in the air does; or null when it brings about none.
     /// </summary>
+    /// <param name="owner">The player who is moved.</param>
     public abstract PlayerState? Move(Player owner);
 
     /// <summary>
     /// The state that follows this one because its own time is up, whatever was met or asked for; null while it lasts.
     /// Called after the player has moved.
     /// </summary>
+    /// <param name="owner">The player in this state, moved and settled.</param>
     public virtual PlayerState? Ended(Player owner) => null;
 
     /// <summary>
@@ -283,24 +298,28 @@ public abstract class PlayerState : State<Player>
     /// goes on into where that takes them out of this one, as a form the stance asks for that the fitting answers with
     /// another puts them in that form's state; null to stay.
     /// </summary>
+    /// <param name="owner">The player in this state, moved and settled.</param>
     public virtual PlayerState? CarriedOn(Player owner) => null;
 
     /// <summary>
     /// Whether this state's own end gives way to <paramref name="asked"/>, another state the input asked for on the
     /// update it ends. A state's end outranks the input unless the state says otherwise here.
     /// </summary>
+    /// <param name="asked">The state the input asked for; never this one.</param>
     public virtual bool EndGivesWayTo(PlayerState asked) => false;
 
     /// <summary>
     /// What the state does on an update whose input asked for nothing, when nothing else changed it: the state to
     /// change to, or null to carry on. Called after the player has moved.
     /// </summary>
+    /// <param name="owner">The player in this state, moved and settled.</param>
     public virtual PlayerState? Unasked(Player owner) => null;
 
     /// <summary>
     /// Called as a throw takes the player in this state (<see cref="Throw"/>): what the state kept of its own
     /// movement that a throw ends, it lets go of here.
     /// </summary>
+    /// <param name="owner">The player who is thrown.</param>
     public virtual void OnThrown(Player owner)
     {
     }
@@ -316,6 +335,7 @@ public abstract class PlayerState : State<Player>
     /// Passes an update of the state while a throw, or what else of a game's, moves the player in its place
     /// (<see cref="Player.MovedInsteadBy"/>): a state that lasts a length of time of its own goes on counting it here.
     /// </summary>
+    /// <param name="owner">The player something else moves on this update, or holds still.</param>
     public virtual void WhileMovedInItsPlace(Player owner)
     {
     }
@@ -325,11 +345,15 @@ public abstract class PlayerState : State<Player>
     /// (<see cref="Player.FallFromRest"/>) in it: a state that goes by whether the player is in the air takes the fall
     /// up here.
     /// </summary>
+    /// <param name="owner">The player the throw has let go.</param>
     public virtual void OnThrowOver(Player owner)
     {
     }
 
     /// <summary>Has <paramref name="instead"/> move the player in this state's place, the state's own time going on.</summary>
+    /// <param name="owner">The player who is moved.</param>
+    /// <param name="instead">What of the game's has the moving of them.</param>
+    /// <returns>What that movement brings about, as <see cref="Move"/> answers.</returns>
     private PlayerState? MoveInstead(Player owner, IMovesInStead instead)
     {
         WhileMovedInItsPlace(owner);
@@ -337,6 +361,8 @@ public abstract class PlayerState : State<Player>
     }
 
     /// <summary>Holds the player where they are in this state's place, the state's own time going on (<see cref="Player.HoldsOwnMovement"/>).</summary>
+    /// <param name="owner">The player who is held.</param>
+    /// <returns>Null always: no movement was made to bring anything about.</returns>
     private PlayerState? HeldInItsPlace(Player owner)
     {
         WhileMovedInItsPlace(owner);
@@ -344,6 +370,8 @@ public abstract class PlayerState : State<Player>
     }
 
     /// <summary>Plays one update in the order every state keeps.</summary>
+    /// <param name="owner">The player in this state.</param>
+    /// <returns>The state they are in as the update ends: this one, or the one that follows.</returns>
     public sealed override State<Player> Step(Player owner)
     {
         PlayerState? asked = owner.TakeAsked(this);

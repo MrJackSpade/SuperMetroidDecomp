@@ -15,6 +15,7 @@ public sealed partial class CreditsPresentation
     internal IEnumerable<(CreditsRollLine Placed, CreditsLine Line)> RollLines => lines.Select(line => (line.Placed, line.Text));
 
     /// <summary>Retains the lines.</summary>
+    /// <param name="lines">Every line, in roll order.</param>
     private CreditsPresentation(RollLineText[] lines)
     {
         this.lines = lines;
@@ -39,11 +40,13 @@ public sealed partial class CreditsPresentation
     }
 
     /// <summary>The rows of the cartridge's credits row stream <paramref name="pixels"/> of the roll cover.</summary>
+    /// <param name="pixels">A distance down the roll.</param>
     /// <exception cref="InvalidDataException">The distance is not whole rows.</exception>
     internal static int RowsOf(int pixels) => pixels % CreditsPresentationDefinitions.RowHeight == 0
         ? pixels / CreditsPresentationDefinitions.RowHeight
         : throw new InvalidDataException($"The credits roll's {pixels}-pixel distance is not whole rows of the cartridge's credits row stream.");
     /// <summary>The credits of <paramref name="lines"/>, which must be the roll's lines in its order.</summary>
+    /// <param name="lines">Each line's text, column and colour.</param>
     /// <exception cref="InvalidDataException">The lines are not the roll's, or do not fill its rows.</exception>
     internal static CreditsPresentation Create(CreditsLine[] lines)
     {
@@ -58,6 +61,9 @@ public sealed partial class CreditsPresentation
     }
 
     /// <summary>Places a line's glyphs in its colour variant into one fixed-width row.</summary>
+    /// <param name="definition">What the line is, of which the letters' size is read.</param>
+    /// <param name="line">Its text, column and colour.</param>
+    /// <param name="bottom">Whether the row is the lower one of a large line.</param>
     private static BackgroundTile[] RenderLine(CreditsLineDefinition definition, CreditsLine line, bool bottom)
     {
         BackgroundTile[] row = BlankRow();
@@ -67,6 +73,8 @@ public sealed partial class CreditsPresentation
         return row;
     }
     /// <summary>Shows a visible glyph in <paramref name="colourVariant"/> while leaving blank tiles untouched.</summary>
+    /// <param name="glyph">The glyph's tile.</param>
+    /// <param name="colourVariant">The background palette, 0 through 7.</param>
     private static BackgroundTile InVariant(BackgroundTile glyph, int colourVariant) =>
         glyph == CreditsPresentationDefinitions.BlankTile
             ? glyph

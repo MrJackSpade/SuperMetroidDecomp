@@ -22,10 +22,12 @@ public static partial class RoomObjectGrappleBlockFrames
         RoomObjectFrameExtractor.DrawFamily("Grapple-block", Frames, draw => VisualId(RoomObjectDrawIdentity.FrameOf<GrappleBlockDraw>(draw, "Grapple-block")));
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
     /// <summary>The published artwork identity of a Grapple-block draw.</summary>
+    /// <param name="frame">The block intact, a stage of its breakup, or blank air.</param>
     internal static string VisualId(GrappleBlockDraw frame) => frame switch
     {
         GrappleBlockDraw.Intact => "intact",

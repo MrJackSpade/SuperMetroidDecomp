@@ -63,10 +63,14 @@ public static partial class GameplayHudPresentationExtractor
     }
 
     /// <summary>The tiles of <paramref name="count"/> consecutive HUD tilemap words.</summary>
+    /// <param name="bus">The cartridge the HUD's tilemap words are read from.</param>
+    /// <param name="address">The 24-bit SNES address of the first word.</param>
+    /// <param name="count">How many words.</param>
     private static ImmutableArray<BackgroundTile> ReadTiles(ISnesAddressSpace bus, int address, int count) =>
         [.. Enumerable.Range(0, count).Select(index => BackgroundTileWords.ToTile(RomDataReader.ReadWordFixedBank(bus, address + index * sizeof(ushort))))];
 
     /// <summary>The cell a word index of the HUD's drawn rows names.</summary>
+    /// <param name="index">The word, counted row by row from 0, 32 to a row.</param>
     private static Position16<CharacterCells> Point(int index) =>
         new(checked((ushort)(index % GameplayHudExtents.Columns)), checked((ushort)(index / GameplayHudExtents.Columns)));
 }

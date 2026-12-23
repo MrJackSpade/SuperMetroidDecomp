@@ -15,6 +15,11 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The data file of a creature that was one of the old game's enemies: its pictures, where they lie, and its body.</summary>
+    /// <typeparam name="TValues">The values the game reads the creature's file as.</typeparam>
+    /// <param name="file">The file's path in the tree; without its extension it is the folder its pictures go in.</param>
+    /// <param name="id">The old enemy, whose sheet is cut and whose radius makes the body.</param>
+    /// <param name="pictures">The pictures cut, for the creature's timelines to name.</param>
+    /// <returns>The file begun, not yet written.</returns>
     private EngineObjectFile<TValues> Creature<TValues>(string file, EnemyDefinitionId id, out EngineSheetPictures pictures)
         where TValues : RoomObjectValues, new()
     {
@@ -34,6 +39,10 @@ public sealed partial class EngineAssetWriter
         WriteEscapeEtecoon();
     }
 
+    /// <summary>
+    /// Writes the Dachora that teaches Samus the shinespark (<c>objects/dachora.json</c>): its timelines for each side and
+    /// speed, the colours its speed and its shine glow in, how it leaves its echoes, and its sounds.
+    /// </summary>
     private void WriteDachora()
     {
         var dachora = Creature<DachoraValues>("objects/dachora.json", EnemyDefinitionId.Dachora, out EngineSheetPictures pictures);
@@ -83,6 +92,11 @@ public sealed partial class EngineAssetWriter
             .Write();
     }
 
+    /// <summary>
+    /// Writes the Etecoon that teaches Samus the wall jump (<c>objects/etecoon.json</c>): its timelines for hopping, running,
+    /// clinging and leaping either way, and its sounds.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Its hop never shows its arms flung out, where a hop from the crest of a jump begins.</exception>
     private void WriteEtecoon()
     {
         var etecoon = Creature<EtecoonValues>("objects/etecoon.json", EnemyDefinitionId.Etecoon, out EngineSheetPictures pictures);
@@ -191,6 +205,10 @@ public sealed partial class EngineAssetWriter
             .Write();
     }
 
+    /// <summary>
+    /// Writes the Etecoon trapped on her way out (<c>objects/escape_etecoon.json</c>): its timelines at low and high tide and
+    /// for its thanks and escape, whose cues say when it runs, how far it moves and when it is gone.
+    /// </summary>
     private void WriteEscapeEtecoon()
     {
         // It stands solid to no one: the old one is set up solid to Samus and ignoring her at once, so it is never one

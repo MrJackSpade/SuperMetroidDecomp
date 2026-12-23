@@ -14,6 +14,7 @@ namespace Engine.World;
 ///   "tiles": {
 ///     ".": { "kind": "empty" },
 ///     "#": { "kind": "solid", "picture": "tiles/rock.png" },
+///     "R": { "kind": "solid", "picture": "tiles/rock.png", "turn": 1 },
 ///     "/": { "kind": "slope", "solid": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "share": 192, "holds": "middle" },
 ///     "S": { "kind": "block", "block": "blocks/shot.json" },
 ///     "~": { "kind": "empty", "pictures": ["tiles/lava_1.png", "tiles/lava_2.png"], "updates": 10 },
@@ -37,13 +38,20 @@ namespace Engine.World;
 /// </remarks>
 public sealed class TerrainLayout
 {
+    /// <summary>A layout of what has been read and checked (<see cref="From"/>).</summary>
+    /// <param name="tileSize">The width and height of a tile, in pixels.</param>
+    /// <param name="tiles">The tiles, by row then column, every row as long.</param>
+    /// <param name="patches">The patches, by name, each lying inside the layout.</param>
+    /// <param name="graphics">The name of the set of graphics it is drawn with; empty for none.</param>
+    /// <param name="backdrop">The colour behind the room; null for none.</param>
+    /// <param name="halfway">The data file of the block a read halfway through each tile finds, for the tiles that have one.</param>
     private TerrainLayout(int tileSize, TileDefinition[][] tiles, IReadOnlyDictionary<string, TerrainPatch> patches, string graphics, Godot.Color? backdrop,
         IReadOnlyDictionary<(int Column, int Row), string> halfway)
     {
         TileSize = tileSize;
         Tiles = tiles;
         Patches = patches;
-        Halfway = halfway;
+        SecondBlocks = halfway;
         Graphics = graphics;
         Backdrop = backdrop;
     }
@@ -70,10 +78,10 @@ public sealed class TerrainLayout
     public IReadOnlyDictionary<string, TerrainPatch> Patches { get; }
 
     /// <summary>
-    /// The blocks a read halfway through a tile finds, by the tile's column and row, each the data file of its block
-    /// type ("halfway"): what a game's scan that lands halfway through a tile reacts to there (<see cref="Terrain.TakeHitHalfway"/>).
+    /// The second blocks of tiles, by the tile's column and row, each the data file of its block type ("halfway"): a
+    /// block a tile has beside its own, which only a hit that asks for it lands on (<see cref="Terrain.TakeHitOnSecondBlock"/>).
     /// </summary>
-    public IReadOnlyDictionary<(int Column, int Row), string> Halfway { get; }
+    public IReadOnlyDictionary<(int Column, int Row), string> SecondBlocks { get; }
 
     /// <summary>How many columns of tiles the layout has.</summary>
     public int Columns => Tiles[0].Length;
@@ -81,9 +89,9 @@ public sealed class TerrainLayout
     /// <summary>How many rows of tiles the layout has.</summary>
     public int Rows => Tiles.Length;
 
-    /// <summary>Reads a layout from its data file.</summary>
-    /// <exception cref="ContentException">The file is missing something or holds something wrong.</exception>
     /// <summary>The layout the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The library the file is read through, with any mods laid over it.</param>
+    /// <param name="path">The file's path in the assets, which an error names.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static TerrainLayout Read(ContentLibrary content, string path)
     {
@@ -93,6 +101,7 @@ public sealed class TerrainLayout
     }
 
     /// <summary>The layout <paramref name="data"/> writes.</summary>
+    /// <param name="data">The file's values, as read and not yet checked against each other.</param>
     /// <exception cref="InvalidDataException">A tile, a row, a patch or a read halfway through is not one the layout can hold.</exception>
     public static TerrainLayout From(TerrainLayoutData data)
     {
@@ -113,7 +122,7 @@ public sealed class TerrainLayout
                 int updates = tile.Updates ?? 0;
                 if (updates <= 0 || pictures.Count == 0)
                     throw new InvalidDataException($"The tile \"{letter}\" names pictures to step through, but none, or no positive number of updates for each.");
-                read = read with { Frames = pictures, FrameUpdates = updates };
+                read = read with { Frames = [.. pictures.Select(picture => Content.PictureNames.Turned(picture, TurnOf(letter, tile)))], FrameUpdates = updates };
             }
 
             // A tile's glow may light the room about it: an elevator platform's zaps and lamps (#4570).
@@ -165,10 +174,17 @@ public sealed class TerrainLayout
     }
 
     /// <summary>Reads what one letter stands for.</summary>
+    /// <param name="letter">The letter, which an error names.</param>
+    /// <param name="tile">What the file says of it.</param>
+    /// <param name="tileSize">The width and height of a tile, in pixels, which a slope's columns are held to.</param>
+    /// <returns>Its kind, shape, block and picture; the pictures it steps through, its light, how sight shows it and what it continues are added by <see cref="From"/>.</returns>
+    /// <exception cref="InvalidDataException">What the file says cannot make a tile of its kind.</exception>
     private static TileDefinition ReadTile(string letter, TileData tile, int tileSize)
     {
         TileKind kind = tile.Kind;
-        string picture = tile.Picture ?? "";
+
+        // A tile names its picture and how that is turned (#5554): what it shows is the picture so turned, a picture as any.
+        string picture = tile.Picture is { Length: > 0 } named ? Content.PictureNames.Turned(named, TurnOf(letter, tile)) : "";
         switch (kind)
         {
             case TileKind.Empty:
@@ -204,7 +220,19 @@ public sealed class TerrainLayout
         InvalidDataException Problem(string what) => new($"The tile \"{letter}\" {what}.");
     }
 
+    /// <summary>How the tile <paramref name="tile"/> says its pictures are turned in themselves.</summary>
+    /// <param name="letter">Its letter, for an error.</param>
+    /// <param name="tile">The tile as its file writes it.</param>
+    /// <exception cref="InvalidDataException">The turn is none of the eight.</exception>
+    private static Content.PictureTurn TurnOf(string letter, TileData tile) => tile.Turn is null or (>= 0 and <= 7)
+        ? (Content.PictureTurn)(tile.Turn ?? 0)
+        : throw new InvalidDataException($"The tile \"{letter}\" turns its picture by {tile.Turn}, where a turn is 0 through 7.");
+
     /// <summary>Reads a grid of letters into tiles.</summary>
+    /// <param name="rows">The rows from the top, a letter a tile; every one as long as the first.</param>
+    /// <param name="legend">What each letter stands for.</param>
+    /// <returns>The tiles, by row then column.</returns>
+    /// <exception cref="InvalidDataException">A row is of another length, or uses a letter the legend has not.</exception>
     private static TileDefinition[][] ReadRows(List<string> rows, Dictionary<char, TileDefinition> legend)
     {
         var read = new List<TileDefinition[]>();

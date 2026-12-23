@@ -10,17 +10,39 @@ namespace MapMaker;
 /// </summary>
 internal sealed class Network
 {
+    /// <summary>
+    /// How many times over each open end is told of those nearest it; and of how many places across, or down, its tables of
+    /// them have numbers, with the one that stands for nought.
+    /// </summary>
     private const int Layers = 4, Coordinates = 256, Middle = 128;
 
     /// <summary>The surest the model is told to be of a thing known ("DETERMINISTIC_INVALID_LOGIT").</summary>
     private const float Sure = 20;
 
+    /// <summary>The model's numbers it takes, on its device, by their names without the "ema_model." they are kept under.</summary>
     private readonly Dictionary<string, Tensor> _weights = new(StringComparer.Ordinal);
+
+    /// <summary>The rooms the maps are of.</summary>
     private readonly World _world;
+
+    /// <summary>What each choice is priced, taken from what a map is worth.</summary>
     private readonly Prices _prices;
+
+    /// <summary>
+    /// What is asked of a map, as the model is told it; the column and row each area's middle is to be near, as shares of the
+    /// map; and what each number told of the areas is divided by.
+    /// </summary>
     private readonly Tensor _settings, _areaX, _areaY, _areaScale;
+
+    /// <summary>How many ends are left each way, by the way's number.</summary>
     private readonly int[] _endsEachWay;
 
+    /// <summary>Reads the model's numbers onto its device.</summary>
+    /// <param name="world">The rooms the maps are of, numbered as the model was trained with them.</param>
+    /// <param name="weights">The model's file, read here alone.</param>
+    /// <param name="prices">What each choice is priced.</param>
+    /// <param name="settings">What is asked of a map, as one row of numbers.</param>
+    /// <param name="device">Where the model reckons.</param>
     public Network(World world, Weights weights, Prices prices, Tensor settings, Device device)
     {
         (_world, _prices, _settings) = (world, prices, settings.to(ScalarType.BFloat16));
@@ -34,6 +56,8 @@ internal sealed class Network
     }
 
     /// <summary>What the model says of the maps of a batch: how good each is, and of each open end what its proposals are found from.</summary>
+    /// <param name="batch">The maps, each a candidate as it would be laid.</param>
+    /// <returns>A number for each map, the greater the better, and a row of them for each open end of each, which <see cref="Propose"/> takes.</returns>
     public (Tensor Value, Tensor Proposing) Judge(Batch batch)
     {
         using var scope = NewDisposeScope();
@@ -59,6 +83,8 @@ internal sealed class Network
     }
 
     /// <summary>How good each end and area is for each open end, from what <see cref="Judge"/> gave of it.</summary>
+    /// <param name="proposing">The rows <see cref="Judge"/> gave of the open ends asked of.</param>
+    /// <returns>A row for each open end: of each end in turn, a number for each area it might be laid in.</returns>
     public Tensor Propose(Tensor proposing)
     {
         using var scope = NewDisposeScope();
@@ -67,6 +93,8 @@ internal sealed class Network
 
     // ---------------------------------------------------------------- what it is told
 
+    /// <summary>What the model is told of each map as a whole, a row for each, its parts in the order it was trained with.</summary>
+    /// <param name="batch">The maps reckoned together, of which the rooms laid and what their ends are joined to are read.</param>
     private Tensor OfMap(Batch batch)
     {
         long maps = batch.Maps;
@@ -114,6 +142,8 @@ internal sealed class Network
         return cat(inputs, 1);
     }
 
+    /// <summary>What the model first makes of each open end by itself, a row for each.</summary>
+    /// <param name="batch">The maps; how an end is got to is told only of a map on which it is not known whether an item can be.</param>
     private Tensor OfEnds(Batch batch)
     {
         Tensor undecided = batch.NoItem.index_select(0, batch.MapOfRow).lt(0).unsqueeze(1);
@@ -131,6 +161,9 @@ internal sealed class Network
         Tensor OneOf(Tensor value) => value.unsqueeze(1).eq(arange(3, ScalarType.Int64, batch.Device)).to(ScalarType.BFloat16);
     }
 
+    /// <summary>What the model is told of each open end and each of the four nearest it: the ways between them, and how far across and down the other is.</summary>
+    /// <param name="batch">The maps reckoned together, whose open ends' places and ways between them are read.</param>
+    /// <param name="nearRow">The nearest four of each open end, by their places among every map's.</param>
     private Tensor OfPairs(Batch batch, Tensor nearRow)
     {
         Tensor x = batch.RowX.index_select(0, nearRow.flatten()).reshape(nearRow.shape) - batch.RowX.unsqueeze(1) + Middle;
@@ -142,6 +175,11 @@ internal sealed class Network
 
     // ---------------------------------------------------------------- what it says
 
+    /// <summary>What the model makes of each map from the whole and all its open ends, their mean and their greatest, which most of what it says is found from.</summary>
+    /// <param name="batch">The maps reckoned together, read for how many open ends each has and which map each end is of.</param>
+    /// <param name="ends">What it made of each open end, for how many numbers that is.</param>
+    /// <param name="state">The same in whole numbers.</param>
+    /// <param name="whole">What it made of each map as a whole.</param>
     private Tensor Pooled(Batch batch, Tensor ends, Tensor state, Tensor whole)
     {
         Tensor count = batch.RowCount.to(ScalarType.Float32).unsqueeze(1).clamp(min: 1);
@@ -153,6 +191,10 @@ internal sealed class Network
     }
 
     /// <summary>The greatest of the rows of each group, number by number; none of a group with no rows.</summary>
+    /// <param name="batch">The maps the rows are of, for each row's place among its map's.</param>
+    /// <param name="rows">A row of numbers for each open end.</param>
+    /// <param name="group">The number of the group each open end is in, none with ends of two maps.</param>
+    /// <param name="groups">How many groups there are.</param>
     private static Tensor Most(Batch batch, Tensor rows, Tensor group, long groups)
     {
         // Each group's rows side by side, where no two of a map's share a place.
@@ -166,6 +208,10 @@ internal sealed class Network
     /// How good each map is: how likely nothing of it is to turn out invalid, and how much is got of what is asked, less what
     /// it is priced (compute_expected_reward, compute_candidate_values). What is known of it already is worth nothing more.
     /// </summary>
+    /// <param name="batch">The maps judged, read for what of each is settled already.</param>
+    /// <param name="ends">What the model made of each open end.</param>
+    /// <param name="whole">What it made of each map as a whole, which the first item is judged from.</param>
+    /// <param name="x">What it made of each map and its open ends together (<see cref="Pooled"/>), which all else is judged from.</param>
     private Tensor Value(Batch batch, Tensor ends, Tensor whole, Tensor x)
     {
         int areas = World.Areas.Length, missing = _world.Missing.Length, pairs = areas * (areas - 1) / 2;
@@ -221,11 +267,19 @@ internal sealed class Network
     }
 
     /// <summary>How likely a thing is to turn out right, as a logarithm, the model saying how likely it is not to.</summary>
+    /// <param name="invalid">The model's own number for its turning out wrong, before it is made a chance: 0 is as likely as not.</param>
     private static Tensor Right(Tensor invalid) => nn.functional.logsigmoid(-invalid);
 
     /// <summary>What is said of each end of each map, with what its own open end says in its place.</summary>
+    /// <param name="all">What is said of each end, a row for each map.</param>
+    /// <param name="place">Where each open end is among those, one map's after another's.</param>
+    /// <param name="own">What is said of each open end by itself.</param>
     private static Tensor Over(Tensor all, Tensor place, Tensor own) => all.flatten().scatter(0, place, own.squeeze(1)).reshape(all.shape);
 
+    /// <summary>How likely an item is not to be reached and come back from on each map, as the model's own number.</summary>
+    /// <param name="batch">The maps; the answer for one of which it is known already is put aside by the caller.</param>
+    /// <param name="ends">What the model made of each open end, told of by how each is got to and come back from.</param>
+    /// <param name="whole">What it made of each map as a whole.</param>
     private Tensor OfItem(Batch batch, Tensor ends, Tensor whole)
     {
         const string head = "initial_item_query_output";
@@ -241,6 +295,11 @@ internal sealed class Network
     }
 
     /// <summary>What is said of the ways the rooms lack, those that two open ends might give judged by the two.</summary>
+    /// <param name="batch">The maps, and the ways two open ends might give.</param>
+    /// <param name="ends">What the model made of each open end.</param>
+    /// <param name="invalid">What it says from the whole map of each way's never being given, a row for each map.</param>
+    /// <param name="worth">What it says from the whole map of each way's being worth, likewise.</param>
+    /// <returns>The two, with what is judged by the open ends put in.</returns>
     private (Tensor Invalid, Tensor Worth) OfWays(Batch batch, Tensor ends, Tensor invalid, Tensor worth)
     {
         const string head = "missing_connect_query_output";
@@ -264,6 +323,10 @@ internal sealed class Network
     }
 
     /// <summary>What is said of how near each part will be to a save and a refill, to and from, those an open end may bring nearer judged by it.</summary>
+    /// <param name="batch">The maps, and the parts an open end might bring nearer.</param>
+    /// <param name="ends">What the model made of each open end.</param>
+    /// <param name="worths">What it says from the whole map of each part: from a save, to one, from a refill and to one, a row for each map.</param>
+    /// <returns>The four, with what is judged by the open ends put in.</returns>
     private Tensor[] OfNears(Batch batch, Tensor ends, Tensor[] worths)
     {
         const string head = "save_refill_utility_query_output";
@@ -295,6 +358,9 @@ internal sealed class Network
 
     // ---------------------------------------------------------------- its numbers
 
+    /// <summary>One layer of the model: its input times the layer's weights, with the layer's bias added where it has one.</summary>
+    /// <param name="name">The layer's name in the model, without what its weights and its bias end in.</param>
+    /// <param name="x">What goes in, a row for each thing asked of, taken to the kind of number the layer's are.</param>
     private Tensor Linear(string name, Tensor x)
     {
         Tensor weight = _weights[$"{name}.weight"];
@@ -302,6 +368,8 @@ internal sealed class Network
     }
 
     /// <summary>The numbers kept for each thing numbered so in <paramref name="which"/>.</summary>
+    /// <param name="name">The name in the model of the table they are kept in, a row for each thing.</param>
+    /// <param name="which">The numbers of the things asked of, in any shape, to which the row of each is added as a last side.</param>
     private Tensor Of(string name, Tensor which)
     {
         Tensor table = _weights[name];
@@ -309,6 +377,7 @@ internal sealed class Network
         return table.reshape(-1, width).index_select(0, which.flatten()).reshape([.. which.shape, width]);
     }
 
+    /// <summary>The names of all the model's numbers this takes: the layers without a bias, the tables of numbers and the layers with one.</summary>
     private static IEnumerable<string> Names()
     {
         for (int layer = 0; layer < Layers; layer++)

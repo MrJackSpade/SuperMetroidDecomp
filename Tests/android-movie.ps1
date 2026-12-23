@@ -14,7 +14,8 @@
 # log is followed until the movie ends. On a crash the crash report is kept, its frames in the project's code named from
 # the build's symbols. Everything is kept in Tests/Android/.godot/android-movie.
 # It ends as movie.ps1 does: 0 when the movie agrees as far as it was played, 1 at the first update that differs, 3
-# when every update agrees but kinds of enemy the movie met are not compared yet, and 2 on an error or a crash.
+# when a movie played to its end agrees on every update but met kinds of enemy that are not compared yet (one stopped
+# early names them and ends with 0), and 2 on an error or a crash.
 param(
     [Parameter(Mandatory)][string]$Movie,
     [Parameter(Mandatory)][string]$Device,

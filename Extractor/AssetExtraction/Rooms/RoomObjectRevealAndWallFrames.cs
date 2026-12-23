@@ -34,6 +34,7 @@ public static partial class RoomObjectRevealAndWallFrames
         RoomObjectFrameExtractor.DrawFamily("Reveal and wall", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -68,6 +69,7 @@ public static partial class RoomObjectRevealAndWallFrames
     }
 
     /// <summary>The extracted identity of a reveal or wall frame.</summary>
+    /// <param name="draw">A bombed reveal, the cleared passage, the opened shaft wall or a frame of the rescue wall.</param>
     /// <exception cref="InvalidDataException">The draw is not a reveal or wall frame.</exception>
     internal static string VisualId(RoomObjectDraw draw) => draw switch
     {
@@ -85,6 +87,9 @@ public static partial class RoomObjectRevealAndWallFrames
 
 
     /// <summary>The block shape a frame's own family describes.</summary>
+    /// <param name="draw">The frame's draw, for the error.</param>
+    /// <param name="described">Whether the family found the frame's shape.</param>
+    /// <param name="shape">The shape it found, or null.</param>
     /// <exception cref="InvalidOperationException">The family does not describe the frame.</exception>
     private static RoomBlockShape Required(RoomObjectDraw draw, bool described, RoomBlockShape? shape) =>
         described && shape is not null ? shape : throw new InvalidOperationException($"Reveal and wall frame {draw} has no block shape.");

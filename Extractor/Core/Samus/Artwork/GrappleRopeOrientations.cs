@@ -17,6 +17,7 @@ public static partial class GrappleRopeOrientations
     /// every half turn, so the angle is carried a quarter turn on into the first half turn, where upright lies at its
     /// middle and the horizontal at its two ends.
     /// </summary>
+    /// <param name="angle">The angle the grapple's rope lies at, whose fraction of a step is dropped.</param>
     public static GrappleRopeOrientation For(RotationAngle angle)
     {
         TrigonometryAngle across = (angle.ToTrigonometryAngle() + TrigonometryAngle.QuarterTurn).InFirstHalfTurn();
@@ -29,6 +30,8 @@ public static partial class GrappleRopeOrientations
     /// Whether <paramref name="across"/>, carried into the first half turn with upright at its middle, lies within
     /// <paramref name="reach"/> before upright or short of <paramref name="reach"/> after it.
     /// </summary>
+    /// <param name="across">The rope's angle in the first half turn, where a quarter turn is upright.</param>
+    /// <param name="reach">How far from upright still counts; the near end is included and the far end is not.</param>
     private static bool Within(TrigonometryAngle across, TrigonometryAngle reach) =>
         across >= TrigonometryAngle.QuarterTurn - reach && across < TrigonometryAngle.QuarterTurn + reach;
 }

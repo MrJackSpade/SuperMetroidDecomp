@@ -19,6 +19,7 @@ public static partial class SamusHurtColorExtractor
         CartridgeColours.RowAsShown(bus, Address(SamusHurtColorVariant.Intro), SamusHurtColorFormat.ColorsPerPalette));
 
     /// <summary>Where the cartridge holds <paramref name="variant"/>'s sixteen colours: its colour zero's word.</summary>
+    /// <param name="variant">Gameplay's flash, at $9B:A380, or the one the intro uses, at $9B:A3A0.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="variant"/> is no flash palette.</exception>
     internal static int Address(SamusHurtColorVariant variant) => variant switch
     {

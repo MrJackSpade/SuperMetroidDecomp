@@ -17,10 +17,10 @@ public static partial class RebirthAssets
     /// <paramref name="progress"/> how far it has come each time that changes. The ROM is read and never changed.
     /// </summary>
     /// <remarks>
-    /// The folder holds all of the assets or is not touched: they are written into a folder beside it, named as it is
-    /// with <c>.making</c> after, which takes its place only once every file is written. It is removed whatever happens,
-    /// and one left by a run that was cut short is removed first; it lies beside the assets so that it is on the same
-    /// storage, which on a handheld is the one place the game may write this much.
+    /// What the folder held is removed first, and the assets are written straight into it: a making that fails or is cut
+    /// short leaves a part of them there, and whoever asked for them keeps note of whether they were finished. They are
+    /// never written elsewhere and moved into place: Windows refuses to move a folder while any program, a virus scanner
+    /// say, has a file in it open.
     /// </remarks>
     /// <param name="rom">The ROM file.</param>
     /// <param name="assets">The folder the game reads its assets from.</param>
@@ -35,20 +35,11 @@ public static partial class RebirthAssets
         ArgumentException.ThrowIfNullOrWhiteSpace(assets);
         ArgumentNullException.ThrowIfNull(progress);
         assets = Path.TrimEndingDirectorySeparator(Path.GetFullPath(assets));
-        string making = assets + ".making";
-        Remove(making);
+        if (Directory.Exists(assets))
+            Directory.Delete(assets, recursive: true);
         var tally = new Tally(progress);
-        try
-        {
-            using (new InvariantCulture())
-                EngineAssetWriter.Write(rom, making, tally, tally.Step, tally.Wrote, refuseCopies);
-            Remove(assets);
-            Directory.Move(making, assets);
-        }
-        finally
-        {
-            Remove(making);
-        }
+        using (new InvariantCulture())
+            EngineAssetWriter.Write(rom, assets, tally, tally.Step, tally.Wrote, refuseCopies);
     }
 
     /// <summary>
@@ -67,6 +58,7 @@ public static partial class RebirthAssets
     }
 
     /// <summary>The name, among the setup's words (<see cref="SetupWords"/>), of the words that say why <paramref name="refusal"/> refused the file.</summary>
+    /// <param name="refusal">The error the ROM was turned away with, which says what was wrong with it.</param>
     public static string RefusalWords(Cartridge.UnsupportedCartridgeException refusal)
     {
         using var culture = new InvariantCulture();
@@ -105,13 +97,6 @@ public static partial class RebirthAssets
         return Convert.ToHexStringLower(hash.Finish());
     }
 
-    /// <summary>Removes a folder and all in it, if it is there.</summary>
-    private static void Remove(string folder)
-    {
-        if (Directory.Exists(folder))
-            Directory.Delete(folder, recursive: true);
-    }
-
     /// <summary>
     /// The invariant culture as the current one while it is held, the caller's put back after, as it is held behind every
     /// door that runs the extractor's code. What the extractor writes is read by the game in the invariant culture, so a
@@ -121,6 +106,7 @@ public static partial class RebirthAssets
     /// </summary>
     private readonly ref struct InvariantCulture : IDisposable
     {
+        /// <summary>The culture that was current before, put back when this is let go.</summary>
         private readonly CultureInfo _caller;
 
         /// <summary>Makes the invariant culture the current one.</summary>
@@ -138,15 +124,20 @@ public static partial class RebirthAssets
     /// Keeps how far a making has come and tells its watcher each time that changes, one report at a time however
     /// many threads are at work. It is the listener the writing names its parts to.
     /// </summary>
+    /// <param name="progress">The watcher, told from whichever thread made the change.</param>
     private sealed partial class Tally(IProgress<RebirthAssetsProgress> progress) : IProgress<string>
     {
         /// <summary>Taken around each change and its report.</summary>
         private readonly Lock _gate = new();
+        /// <summary>The name of the part begun last; empty until the first is.</summary>
         private string _doing = "";
+        /// <summary>How many parts and steps have begun.</summary>
         private int _part;
+        /// <summary>The most files said to have been written so far.</summary>
         private int _files;
 
         /// <summary>Takes the part of the writing now starting.</summary>
+        /// <param name="value">The part's name.</param>
         public void Report(string value)
         {
             lock (_gate)
@@ -170,6 +161,7 @@ public static partial class RebirthAssets
         }
 
         /// <summary>Takes how many files have been written.</summary>
+        /// <param name="files">The count as it stood when it was given, which may come after a later one.</param>
         internal void Wrote(int files)
         {
             lock (_gate)
@@ -180,6 +172,7 @@ public static partial class RebirthAssets
             }
         }
 
+        /// <summary>Tells the watcher how far the making has come; called with the gate held.</summary>
         private void Tell() => progress.Report(new RebirthAssetsProgress { Doing = _doing, Part = _part, Parts = EngineAssetWriter.PartCount, Files = _files });
     }
 }

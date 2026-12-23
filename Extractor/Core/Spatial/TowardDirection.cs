@@ -12,6 +12,9 @@ public static partial class TowardDirection
     /// <paramref name="amount"/> taken toward <paramref name="direction"/>: as it is rightward, toward increasing X, and
     /// reversed leftward.
     /// </summary>
+    /// <typeparam name="T">Any quantity that can be negated: a plain number or a fixed-point speed.</typeparam>
+    /// <param name="amount">The quantity as it is when taken rightward.</param>
+    /// <param name="direction">The side it is taken toward.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="direction"/> is not left or right.</exception>
     public static T Toward<T>(this T amount, HorizontalDirection direction) where T : IUnaryNegationOperators<T, T> => direction switch
     {

@@ -9,6 +9,7 @@ public static class SaveMapFile
     public const string Name = "menus/save_map.json";
 
     /// <summary>The map's data, read from its file.</summary>
+    /// <param name="content">The game's content <see cref="Name"/> is read from, any mods laid over it.</param>
     public static SaveMapData Read(ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -17,5 +18,7 @@ public static class SaveMapFile
     }
 
     /// <summary>Whether the map marks <paramref name="entryPoint"/> as a place games are saved at.</summary>
+    /// <param name="content">The game's content the map's data is read from.</param>
+    /// <param name="entryPoint">The entry point a game saved at the place resumes at.</param>
     public static bool Marks(ContentLibrary content, string entryPoint) => Read(content).Stations.ContainsKey(entryPoint);
 }

@@ -11,5 +11,6 @@ namespace SuperMetroid.Core.Fx.ColourEffects;
 public static partial class ColourEffectHeatAnimations
 {
     /// <summary>The heat pulse the shimmer for <paramref name="suit"/> plays, in whose frames it shows.</summary>
+    /// <param name="suit">The suit whose colours shimmer; each has a pulse of its own.</param>
     internal static ColourEffectId Pulse(ColourEffectHeatSuit suit) => ColourEffectAnimations.HeatPulses[suit];
 }

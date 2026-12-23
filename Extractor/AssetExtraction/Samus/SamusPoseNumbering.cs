@@ -16,6 +16,7 @@ internal static partial class SamusPoseNumbering
     internal const int RecordCount = 253;
 
     /// <summary>Whether <paramref name="number"/> names a pose: a record some gameplay path gives Samus.</summary>
+    /// <param name="number">A record number of the pose tables, 0 through 255; those from 253 up have no record.</param>
     /// <exception cref="ArgumentOutOfRangeException">The number is outside a byte.</exception>
     internal static bool NamesPose(int number) =>
         (uint)number <= byte.MaxValue
@@ -23,6 +24,7 @@ internal static partial class SamusPoseNumbering
             : throw new ArgumentOutOfRangeException(nameof(number), number, "A pose number is one byte.");
 
     /// <summary>The pose a number names.</summary>
+    /// <param name="number">A record number for which <see cref="NamesPose"/> is true.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The number is outside a byte, or is a record no gameplay path gives Samus or a number past the records, which name
     /// no pose.
@@ -38,6 +40,7 @@ internal static partial class SamusPoseNumbering
     /// The animation the record numbered <paramref name="number"/> plays when no pose names the record but a read past an
     /// earlier animation reaches the record's animation (#2048); null for any other number.
     /// </summary>
+    /// <param name="number">A record number of the pose tables; no number throws.</param>
     internal static SamusAnimationName? AnimationWithoutPose(int number) =>
         SamusPoseNumberDefinitions.AnimationsOfRecordsWithoutPose.TryGetValue(number, out SamusAnimationName animation) ? animation : null;
 }

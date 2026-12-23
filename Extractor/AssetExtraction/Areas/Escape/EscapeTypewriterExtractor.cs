@@ -22,6 +22,8 @@ public static partial class EscapeTypewriterExtractor
     }
 
     /// <summary>Parses one native warning stream, requiring its delay header and at most sixteen destination-prefixed text lines.</summary>
+    /// <param name="bus">The cartridge the program's words and characters are read from.</param>
+    /// <param name="id">The warning whose program is parsed, which says where it lies and which tilemap its lines start in.</param>
     private static ImmutableArray<EscapeTypewriterLine> ReadProgram(
         ISnesAddressSpace bus,
         EscapeTypewriterMessageId id)
@@ -77,6 +79,7 @@ public static partial class EscapeTypewriterExtractor
     /// (#1514, #1601): the tilemap counts its eight-pixel cells row by row through the left screen and then through the
     /// right one.
     /// </summary>
+    /// <param name="cell">The cell, from 0 at the left screen's top left; the right screen's follow the left's 1024.</param>
     private static Position16<PlanePixels> StartOf(int cell)
     {
         int screen = cell / TilemapScreenGeometry.CellCount, within = cell % TilemapScreenGeometry.CellCount;
@@ -88,6 +91,7 @@ public static partial class EscapeTypewriterExtractor
     /// The VRAM word of the tilemap <paramref name="id"/>'s program types over: the Ceres warning types over BG1, the Zebes
     /// warning over BG2.
     /// </summary>
+    /// <param name="id">The warning, Ceres' or Zebes'; any other throws.</param>
     private static int TilemapWordOf(EscapeTypewriterMessageId id) => TilemapWords.TryGetValue(id, out int word)
         ? word
         : throw new ArgumentOutOfRangeException(nameof(id), id, "No native escape text source exists.");

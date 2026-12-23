@@ -16,6 +16,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The opening of the title, for the title's data file; its pictures go under <paramref name="folder"/>.</summary>
+    /// <param name="folder">The folder of the title's own pictures and letterings in the asset tree.</param>
     private TitleOpeningData TitleOpening(string folder)
     {
         // A title sprite drawn at a place, by where its corner then lies.
@@ -95,6 +96,38 @@ public sealed partial class EngineAssetWriter
             };
         }
 
+        // The copyright is all words (#5395): it has no picture, its words are in a file of their own, and its fade brings up
+        // the colour of their letters, white, which the cartridge's shades rest them in, in place of the black its sprite holds.
+        TitleFadingData CopyrightFading()
+        {
+            const string frame = "Title.NintendoCopyright";
+            (RgbaPixel[] pixels, int width, _) = _sheets.SpritePixels(SpriteSheetId.Title, frame);
+            var lettering = new PlacedLettering($"{folder}/copyright_letters.json");
+            PlacedWordsData words = lettering.Take(pixels, width, new PlacedLetters(
+                lettering, Words("title_copyright", "©1994 Nintendo"), "©1994 Nintendo", 0, Cell, Black,
+                [(0, 8), (10, 2), (13, 4), (18, 4), (23, 4), (32, 7), (40, 2), (43, 6), (49, 4), (53, 6), (60, 6), (67, 6), (74, 6)]), frame);
+            RequireClear(pixels, frame);
+            string letters = lettering.Write(_tree, White);
+            _tree.WriteData($"{folder}/copyright.json", words.Serialize());
+
+            var places = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [letters] = [EngineSheets.SheetOf(SpriteSheetId.Title)] };
+            ColourStepsData fade = ColourSteps(TitleSequenceDefinitions.Fades.Copyright,
+                shade => ShadeChange($"{TitleShades.Drawn(TitleSequenceDefinitions.Sprites.CopyrightColouring).Key}+{shade}", EngineSheets.SpriteFamily, places));
+            foreach (ColourStepData step in fade.Steps)
+            {
+                if (step.Colours.Count != 1 || step.Colours[letters].Count != 1 || !step.Colours[letters].TryGetValue(Written(Black), out string? shown))
+                    throw new InvalidDataException("A step of the copyright's fade does not change the one colour its letters are drawn in.");
+                step.Colours[letters] = new Dictionary<string, string>(StringComparer.Ordinal) { [Written(White)] = shown };
+            }
+
+            if (fade.Steps[^1].Colours[letters][Written(White)] != Written(White))
+                throw new InvalidDataException("The copyright's fade does not end on white, the colour its letters are written in.");
+            (int x, int y) = Corner(frame, TitleSequenceDefinitions.Sprites.CopyrightOrigin);
+            return new TitleFadingData { X = x, Y = y, Fade = fade };
+
+            static string Written(RgbaPixel colour) => $"{colour.R:x2}{colour.G:x2}{colour.B:x2}";
+        }
+
         return new TitleOpeningData
         {
             Music = MusicName(TitleSequenceDefinitions.Music.OpeningTrack),
@@ -106,9 +139,7 @@ public sealed partial class EngineAssetWriter
                 "Title.SuperMetroidLogo", TitleSequenceDefinitions.Sprites.LogoOrigin, TitleSequenceDefinitions.Sprites.LogoColouring,
                 TitleSequenceDefinitions.Fades.Logo, "logo"),
             LogoHold = TitleSequenceDefinitions.Timing.LogoHoldFrames,
-            Copyright = Fading(
-                "Title.NintendoCopyright", TitleSequenceDefinitions.Sprites.CopyrightOrigin, TitleSequenceDefinitions.Sprites.CopyrightColouring,
-                TitleSequenceDefinitions.Fades.Copyright, "copyright"),
+            Copyright = CopyrightFading(),
             CopyrightHold = TitleSequenceDefinitions.Timing.CopyrightHoldFrames,
             // The screen's brightness goes from full to black in fifteen steps: skipping the opening takes them some at
             // a time, an update each, the last step short; leaving the title takes them one every so many updates.
@@ -140,6 +171,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The larva in its tube on the title's backdrop: where it lies on the backdrop, and its pulsing and crying.</summary>
+    /// <param name="folder">The folder its pictures are written in.</param>
     private TitleBabyData TitleBaby(string folder)
     {
         (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.TitleFloor, TitleFloors.BabyFrameName(TitleBabyPose.Closed));

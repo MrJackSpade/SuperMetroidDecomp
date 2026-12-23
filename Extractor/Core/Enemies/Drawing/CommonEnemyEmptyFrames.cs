@@ -9,8 +9,10 @@ namespace SuperMetroid.Core.Enemies.Drawing;
 internal static partial class CommonEnemyEmptyFrames
 {
     /// <summary>Whether an actor showing <paramref name="frame"/> draws nothing: no frame yet, or the empty frame.</summary>
+    /// <param name="frame">The frame it shows, or null before its first.</param>
     internal static bool DrawsNothing(EnemyFrameId? frame) => frame is not { } shown || IsEmpty(shown);
 
     /// <summary>Whether <paramref name="frame"/> is an empty frame, which draws nothing.</summary>
+    /// <param name="frame">Any enemy frame, looked for among the listed empty ones.</param>
     internal static bool IsEmpty(EnemyFrameId frame) => CommonEnemyEmptyFrameDefinitions.EmptyFrames.Contains(frame);
 }

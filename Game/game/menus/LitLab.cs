@@ -27,6 +27,11 @@ public static class LitLab
     /// screens' cases; and the light, from none to full, as red from the larva, green from the top lamp, blue from the
     /// bottom one, the last byte full.
     /// </summary>
+    /// <param name="rgba">The floor's picture, its rows from the top down.</param>
+    /// <param name="width">How many pixels wide it is.</param>
+    /// <param name="height">How many pixels high it is.</param>
+    /// <param name="cornerX">How far across the floor the picture's top left corner lies.</param>
+    /// <param name="cornerY">How far down the floor it lies.</param>
     public static (byte[] Parts, byte[] Light) Of(ReadOnlySpan<byte> rgba, int width, int height, int cornerX, int cornerY)
     {
         if (rgba.Length != width * height * 4)
@@ -93,6 +98,15 @@ public static class LitLab
     /// what stands at points along the way to it, from a few points out so that an edge facing the light keeps a thin skin
     /// of it, is added up, and the light is gone once enough stands between.
     /// </summary>
+    /// <param name="x">The point across, in the lab's points.</param>
+    /// <param name="y">The point down.</param>
+    /// <param name="source">Where the light comes from, in the lab's points.</param>
+    /// <param name="screens">For each pixel of the picture, 1 where a screen's glass or case stands and 0 where none does.</param>
+    /// <param name="width">How many pixels wide the picture is.</param>
+    /// <param name="height">How many pixels high it is; what lies off it stands in no light's way.</param>
+    /// <param name="cornerX">How far across the floor the picture's top left corner lies.</param>
+    /// <param name="cornerY">How far down the floor it lies.</param>
+    /// <returns>The share of the light, from 0 to 1; all of it close by the source.</returns>
     private static float Reaches(float x, float y, (float X, float Y) source, byte[] screens, int width, int height, int cornerX, int cornerY)
     {
         float dx = source.X - x, dy = source.Y - y;
@@ -123,6 +137,11 @@ public static class LitLab
     private const int WritingReach = 12;
 
     /// <summary>Whether bright glass lies within <see cref="WritingReach"/> of the pixel at (<paramref name="x"/>, <paramref name="y"/>) to its left and right and above and below it.</summary>
+    /// <param name="bright">For each pixel of the picture, whether it is a screen's bright glass.</param>
+    /// <param name="width">How many pixels wide the picture is.</param>
+    /// <param name="height">How many pixels high it is.</param>
+    /// <param name="x">The pixel's column in the picture.</param>
+    /// <param name="y">The pixel's row in it.</param>
     private static bool Enclosed(bool[] bright, int width, int height, int x, int y)
     {
         bool Any(int dx, int dy)
@@ -143,14 +162,36 @@ public static class LitLab
     }
 
     /// <summary>Whether a pixel is a screen's green glass: bright green, about the two screens.</summary>
+    /// <param name="x">Where it lies across, in the lab's points.</param>
+    /// <param name="y">Where it lies down.</param>
+    /// <param name="r">Its red, 0 to 255.</param>
+    /// <param name="g">Its green, 0 to 255.</param>
+    /// <param name="b">Its blue, 0 to 255.</param>
     public static bool IsGlass(int x, int y, int r, int g, int b) => In(x, y, 80, 130, 245, 175) && g > 170 && b < 140 && r < 230;
 
     /// <summary>Whether a pixel is one of the capsule's lamps: hot red and orange, above and below the larva.</summary>
+    /// <param name="x">Where it lies across, in the lab's points.</param>
+    /// <param name="y">Where it lies down.</param>
+    /// <param name="r">Its red, 0 to 255.</param>
+    /// <param name="g">Its green, 0 to 255.</param>
+    /// <param name="b">Its blue, 0 to 255.</param>
     public static bool IsLamp(int x, int y, int r, int g, int b) => In(x, y, 140, 100, 180, 175) && r > 150 && b < 90 && r > g;
 
     /// <summary>Whether a pixel is a screen's case: whatever is not dark about either screen, but its glass and the column.</summary>
+    /// <param name="x">Where it lies across, in the lab's points; the column is what stands between 120 and 200.</param>
+    /// <param name="y">Where it lies down.</param>
+    /// <param name="r">Its red, 0 to 255; not dark is any of the three at 64 or more.</param>
+    /// <param name="g">Its green, 0 to 255.</param>
+    /// <param name="b">Its blue, 0 to 255.</param>
     public static bool IsCase(int x, int y, int r, int g, int b) =>
         (In(x, y, 82, 133, 130, 192) || In(x, y, 190, 133, 240, 192)) && !In(x, y, 120, 0, 200, 224) && !IsGlass(x, y, r, g, b) && Math.Max(r, Math.Max(g, b)) >= 64;
 
+    /// <summary>Whether a point lies in a rectangle, all in the lab's points.</summary>
+    /// <param name="x">The point across.</param>
+    /// <param name="y">The point down.</param>
+    /// <param name="left">The first column within.</param>
+    /// <param name="top">The first row within.</param>
+    /// <param name="right">The first column past it.</param>
+    /// <param name="bottom">The first row past it.</param>
     private static bool In(int x, int y, int left, int top, int right, int bottom) => x >= left && x < right && y >= top && y < bottom;
 }

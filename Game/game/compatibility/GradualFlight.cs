@@ -37,6 +37,8 @@ public static class GradualFlight
     }
 
     /// <summary>Whether a flier at <paramref name="at"/> has strayed well out of view, or out of the room's top or left.</summary>
+    /// <param name="at">Where it is in the room.</param>
+    /// <param name="view">What the camera shows, in the room's pixels.</param>
     public static bool IsOutOfView(PixelPosition at, PixelRect view)
     {
         int across = at.X.Whole, down = at.Y.Whole;
@@ -51,6 +53,13 @@ public static class GradualFlight
     /// One way's speed after this update's steps. Whether it is out of view is asked only when it is going the wrong
     /// way, as the cartridge asks it; out of view, the raise is a 256th of a pixel more than the matching lowering.
     /// </summary>
+    /// <param name="speed">Its speed this way.</param>
+    /// <param name="at">Where it is this way, in whole pixels.</param>
+    /// <param name="target">Where it is drawn to this way, in whole pixels.</param>
+    /// <param name="gentleness">What the distance is divided by for the step: 1 the hardest, 16 the gentlest.</param>
+    /// <param name="most">The top speed this way.</param>
+    /// <param name="outOfView">Whether it has strayed well out of view.</param>
+    /// <param name="kick">What more turns it about when it has.</param>
     private static Pixels Seek(Pixels speed, int at, int target, int gentleness, Pixels most, Func<bool> outOfView, Pixels kick)
     {
         int fromTarget = SeekingSteps.ShortWay(at, target);

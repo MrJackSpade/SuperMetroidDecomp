@@ -21,7 +21,7 @@ public sealed class TerrainShadowChecks
         // Rock drawn as a real room's rock is: a glitch room's own solid tiles show nothing, and cast no shadows.
         var room = new GlitchRoom("shadow_hole", [.. Enumerable.Range(0, 16).Select(row => new string(row >= 12 ? 'r' : '.', 32))])
         {
-            Tiles = new Dictionary<char, Dictionary<string, object>> { ['r'] = new() { ["kind"] = "solid", ["picture"] = "tiles/lower_crateria/128.png" } },
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['r'] = new() { ["kind"] = "solid", ["picture"] = "tiles/shared/black_behind.png" } },
             Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Opened] = (8, 12, ["....", "...."]) },
         };
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(400, 150), Facing.Right);
@@ -52,7 +52,7 @@ public sealed class TerrainShadowChecks
     [Check]
     public void AnOpenTileWhosePictureIsNotRockWhenOpenIsNoFalseWall()
     {
-        const string Brick = "tiles/lower_crateria/128.png";
+        const string Brick = "tiles/shared/black_behind.png";
         var room = new GlitchRoom("not_rock_when_open", [.. Enumerable.Range(0, 16).Select(row => row == 8 ? new string('.', 5) + "f" + new string('.', 26) : new string(row >= 12 ? 'r' : '.', 32))])
         {
             Tiles = new Dictionary<char, Dictionary<string, object>>
@@ -73,6 +73,33 @@ public sealed class TerrainShadowChecks
     }
 
     /// <summary>
+    /// A picture the room says outright is not rock is none wherever it is shown, whatever the room's pictures tell of
+    /// it: neither the open tile showing it nor the solid one casts a shadow (#5423).
+    /// </summary>
+    [Check]
+    public void APictureSaidOutrightNotToBeRockIsNoneWhereverItIsShown()
+    {
+        const string Brick = "tiles/shared/black_behind.png";
+        var room = new GlitchRoom("not_rock_outright", [.. Enumerable.Range(0, 16).Select(row => row == 8 ? new string('.', 5) + "f" + new string('.', 26) : new string(row >= 12 ? 'r' : '.', 32))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>>
+            {
+                ['r'] = new() { ["kind"] = "solid", ["picture"] = Brick },
+                ['f'] = new() { ["kind"] = "empty", ["picture"] = Brick },
+            },
+        };
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(400, 150), Facing.Right);
+        play.Step();
+        Terrain terrain = play.Room.Terrain;
+        Expect.True(terrain.CastsShadow(12, 5), "the solid tile showing a picture of rock casts a shadow");
+
+        terrain.NotRock = [Brick];
+
+        Expect.True(!terrain.CastsShadow(8, 5), "the open tile showing it casts none");
+        Expect.True(!terrain.CastsShadow(12, 5), "the solid tile showing it casts none");
+    }
+
+    /// <summary>
     /// An unseen wall a patch raises over the open, drawn as the open, stops no light going on past it, as Crocomire's
     /// room's wall that holds Samus while his skeleton rises (#5340): showing the open's picture, or what the open tile
     /// showed there. A solid tile of the layout showing the open's picture is lit as the open but stops light going on past
@@ -81,8 +108,8 @@ public sealed class TerrainShadowChecks
     [Check]
     public void AnUnseenWallAPatchRaisesStopsNoLightGoingOnPastIt()
     {
-        const string Open = "tiles/lower_crateria/128.png";
-        const string OtherOpen = "tiles/lower_crateria/129.png";
+        const string Open = "tiles/shared/black_behind.png";
+        const string OtherOpen = "tiles/shared/black_in_front.png";
         var room = new GlitchRoom("unseen_wall", [.. Enumerable.Range(0, 16).Select(row => row switch
         {
             >= 12 => new string('r', 32),
@@ -255,24 +282,26 @@ public sealed class TerrainShadowChecks
             ['r'] = new() { ["kind"] = "solid", ["picture"] = Rock },
             ['p'] = new()
             {
-                ["kind"] = "empty", ["updates"] = SpikeUpdates,
+                ["kind"] = "empty", ["updates"] = SpikeUpdates, ["turn"] = 2,
                 ["pictures"] = new[]
                 {
-                    "tiles/heated_norfair/86_v_vertical_spikes_idle_0.png", "tiles/heated_norfair/86_v_vertical_spikes_idle_1.png",
-                    "tiles/heated_norfair/86_v_vertical_spikes_idle_2.png", "tiles/heated_norfair/86_v_vertical_spikes_idle_3.png",
+                    "tiles/shared/spikes_pink_upright_0.png", "tiles/shared/spikes_pink_upright_1.png",
+                    "tiles/shared/spikes_pink_upright_2.png", "tiles/shared/spikes_pink_upright_1.png",
                 },
             },
         },
     };
 
     /// <summary>Every outline the shadows cast, its corners and the side it casts on, in a fixed order.</summary>
+    /// <param name="shadows">The shadows of a room's terrain, as they are now.</param>
+    /// <returns>A line to each outline, so that two sets of shadows can be held against each other.</returns>
     private static string Outlines(TerrainShadows shadows) =>
         string.Join('\n', shadows.GetChildren().OfType<LightOccluder2D>()
             .Select(occluder => $"{occluder.Occluder.CullMode}: {string.Join(" ", occluder.Occluder.Polygon)}")
             .Order(StringComparer.Ordinal));
 
-    /// <summary>A picture of Crateria's rock, drawn on 147 of its 256 pixels.</summary>
-    private const string Rock = "tiles/lower_crateria/100_h.png";
+    /// <summary>A picture of the blocks the Bowling Alley's Chozo is made of, taken for rock here, drawn on 147 of its 256 pixels.</summary>
+    private const string Rock = "tiles/shared/bowling_alley_chozo_middle_left.png";
 
     /// <summary>
     /// A half-tile slope of the Kronic Boost Room's small platforms (#4574) and a spike block of the Spiky Platforms
@@ -302,7 +331,7 @@ public sealed class TerrainShadowChecks
                 ['k'] = new()
                 {
                     ["kind"] = "block", ["block"] = "blocks/spike_block_heavy_spike.json", ["updates"] = 8,
-                    ["pictures"] = new[] { "tiles/heated_norfair/86_vertical_spikes_idle_0.png", "tiles/heated_norfair/86_vertical_spikes_idle_1.png" },
+                    ["pictures"] = new[] { "tiles/shared/spikes_pink_upright_0.png", "tiles/shared/spikes_pink_upright_1.png" },
                 },
             },
         };
@@ -351,7 +380,7 @@ public sealed class TerrainShadowChecks
                 ['w'] = new() { ["kind"] = "empty", ["picture"] = Rock },
                 // The room's own rock, so the wall's picture is told from it: a room with no picture of rock tells its rock
                 // by its solid tiles alone (Ceres Ridley's).
-                ['f'] = new() { ["kind"] = "solid", ["picture"] = "tiles/lower_crateria/128.png" },
+                ['f'] = new() { ["kind"] = "solid", ["picture"] = "tiles/shared/black_behind.png" },
             },
         };
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(400, 150), Facing.Right);

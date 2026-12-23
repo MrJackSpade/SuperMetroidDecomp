@@ -18,30 +18,20 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/east_tunnel_in_sandless_maridia.json"
   },
-  "ToCrabHole": {
-   "kind": "door",
-   "at": [1008, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/crab_hole.room",
-   "leads_to_exit": "ToEastTunnel",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToWarehouseEntrance"
   },
-  "ToGlassTunnel": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/glass_tunnel.room",
-   "leads_to_exit": "ToEastTunnel",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 96],
+   "doorway_of": "ToCrabHole"
   },
-  "ToWarehouseEntrance": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/warehouse_entrance.room",
-   "leads_to_exit": "ToEastTunnel",
-   "arrival_offset": [-24, 40]
+  "Doorway3": {
+   "definition": "objects/tunnel_doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToGlassTunnel"
   },
   "Boyon": {
    "definition": "enemies/boyon.json",
@@ -109,29 +99,47 @@
   },
   "Gate": {
    "definition": "objects/gate.json",
-   "at": [352, 80]
-  },
-  "GateSwitch": {
-   "definition": "objects/gate_switch_green_right.json",
    "at": [352, 80],
-   "comes_back": "at_once",
-   "tells_when_opened": ["Gate"],
-   "tells_what": "toggle"
+   "switch_colour": "green",
+   "switch_side": "right"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 96],
-   "closes_behind_entry": "ToCrabHole"
+  "DoorToCrabHole": {
+   "kind": "standard_door",
+   "at": [1008, 96],
+   "facing": "left",
+   "way_out": "ToCrabHole",
+   "leads_to_room": "rooms/maridia/crab_hole.room",
+   "leads_to_exit": "ToEastTunnel",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToGlassTunnel"
+  "DoorToGlassTunnel": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToGlassTunnel",
+   "leads_to_room": "rooms/maridia/glass_tunnel.room",
+   "leads_to_exit": "ToEastTunnel",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 352],
-   "closes_behind_entry": "ToWarehouseEntrance"
+  "DoorToWarehouseEntrance": {
+   "kind": "standard_door",
+   "at": [240, 352],
+   "facing": "left",
+   "way_out": "ToWarehouseEntrance",
+   "leads_to_room": "rooms/brinstar/warehouse_entrance.room",
+   "leads_to_exit": "ToEastTunnel",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",

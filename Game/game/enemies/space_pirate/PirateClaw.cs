@@ -13,22 +13,18 @@ namespace Game.Enemies;
 /// leaves it outside the enemies' view, which only its flight asks, so one thrown from outside the view lasts the turn
 /// after it is thrown.
 /// </summary>
-public partial class PirateClaw : Projectile
+public partial class PirateClaw : ValuedProjectile<PirateClawValues>
 {
-    private PirateClawValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public PirateClawValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     /// <summary>The speeds a returning claw counts through before it starts again from rest.</summary>
     private static readonly Pixels SpeedSpan = Pixels.FromWhole(256);
 
+    /// <summary>The way it was thrown.</summary>
     private Facing _thrown;
+
+    /// <summary>How fast it goes across, out or back, in pixels an update, of which it moves only the whole ones.</summary>
     private Pixels _speed;
+
+    /// <summary>Whether it has slowed to a stop and comes back.</summary>
     private bool _comingBack;
 
     /// <summary>Whether its timeline has thrown it: it flies from its next move.</summary>
@@ -37,7 +33,6 @@ public partial class PirateClaw : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         _thrown = Velocity.X.IsNegative ? Facing.Left : Facing.Right;
         _speed = Velocity.X.Abs();
         // It moves itself, by whole pixels; its settings' own travel has nothing to add.
@@ -49,6 +44,8 @@ public partial class PirateClaw : Projectile
     {
         if (cue == "throw")
             _flying = true;
+        else
+            base.OnCue(room, cue);
     }
 
     /// <inheritdoc/>
@@ -77,14 +74,7 @@ public partial class PirateClaw : Projectile
         }
 
         Position += PixelOffset.FromWhole(_thrown == Facing.Left ? -pixels : pixels, Values.Sink);
-        if (!Compatibility.EnemyView.ContainsBeforeFarEdges(room, Position.X.Whole, Position.Y.Whole))
+        if (!room.Session.ThingsView.Contains(Position.X.Whole, Position.Y.Whole))
             Leave(room);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        PirateClawValues values = content.Data<PirateClawValues>(DataFile);
-        _values = values;
     }
 }

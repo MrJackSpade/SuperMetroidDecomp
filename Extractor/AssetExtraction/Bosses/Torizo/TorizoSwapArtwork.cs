@@ -13,6 +13,7 @@ public sealed partial class TorizoSwapArtwork
     internal readonly Dictionary<TorizoTilePage, RoomCharacterAtlas> pages;
 
     /// <summary>Copies and validates one extracted character atlas for every required Torizo upload page.</summary>
+    /// <param name="pages">The characters of every page, each as long as its upload.</param>
     /// <exception cref="InvalidDataException">A page is missing, extra or of the wrong size.</exception>
     internal TorizoSwapArtwork(IReadOnlyDictionary<TorizoTilePage, RoomCharacterAtlas> pages)
     {
@@ -29,11 +30,15 @@ public sealed partial class TorizoSwapArtwork
     }
 
     /// <summary>The <paramref name="byteCount"/> extracted characters of <paramref name="page"/> from byte <paramref name="pageByte"/>.</summary>
+    /// <param name="page">The characters one of the Torizo's instructions uploads, which the range is cut from.</param>
+    /// <param name="pageByte">The first byte wanted, counted from the page's start.</param>
+    /// <param name="byteCount">How many bytes, 32 to a character.</param>
     /// <exception cref="ArgumentOutOfRangeException">The range leaves the page.</exception>
     internal ReadOnlyMemory<byte> Characters(TorizoTilePage page, int pageByte, int byteCount) =>
         Page(page).Characters.Slice(pageByte, byteCount);
 
     /// <summary>The extracted atlas of <paramref name="page"/>, found by its tile sheet's identity.</summary>
+    /// <param name="page">The upload whose characters are wanted.</param>
     /// <exception cref="ArgumentOutOfRangeException">No such page is extracted.</exception>
     private RoomCharacterAtlas Page(TorizoTilePage page) =>
         pages.TryGetValue(page, out RoomCharacterAtlas? atlas) ? atlas : throw new ArgumentOutOfRangeException(nameof(page), page, "Undefined Torizo tile page.");

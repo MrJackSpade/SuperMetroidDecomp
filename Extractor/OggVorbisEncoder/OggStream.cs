@@ -7,10 +7,15 @@ namespace OggVorbisEncoder;
 /// </summary>
 public class OggStream
 {
+    /// <summary>How many segments there is room for at first; there is room for sixteen times as many bytes.</summary>
     private const int LacingSize = 1024;
 
     #region CHECKSUM
 
+    /// <summary>
+    ///     What each value of a byte does to a page's checksum, a CRC of 32 bits taken from the highest bit down by the
+    ///     polynomial 0x04c11db7.
+    /// </summary>
     private static readonly uint[] Checksum = new uint[]
     {
         0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9,
@@ -81,25 +86,40 @@ public class OggStream
 
     #endregion
 
+    /// <summary>The number every page carries, by which a stream is told from others in one file.</summary>
     private readonly int _serialNumber;
+    /// <summary>The bytes of the packets put in, one after another; room is added as it is needed.</summary>
     private byte[] _bodyData = new byte[LacingSize * 16];
+    /// <summary>How many of those bytes are packets', those already laid in a page among them.</summary>
     private int _bodyFill;
 
+    /// <summary>How many of the first of those bytes the pages already hold, dropped when the next packet comes.</summary>
     private int _bodyReturned;
+    /// <summary>The granule position of the packet put in last.</summary>
     private long _granulePosition;
+    /// <summary>For each waiting segment, the granule position of its packet where it ends one, and of the packet before elsewhere.</summary>
     private long[] _granuleValues = new long[LacingSize];
+    /// <summary>How many segments wait to be laid in a page.</summary>
     private int _lacingFill;
+    /// <summary>How long each waiting segment is, in bytes, 255 for one its packet goes on after; bit 8 marks a packet's first.</summary>
     private int[] _lacingValues = new int[LacingSize];
+    /// <summary>The number of the next page, from 0.</summary>
     private int _pageNumber;
+    /// <summary>Whether the first page, of the first header packet alone, has been given out.</summary>
     private bool _writesHaveStarted;
 
+    /// <summary>A stream with nothing in it yet.</summary>
+    /// <param name="serialNumber">The number that tells it from other streams in one file.</param>
     public OggStream(int serialNumber)
     {
         _serialNumber = serialNumber;
     }
 
+    /// <summary>Whether the stream's last packet has been put in; pages may still wait.</summary>
     public bool Finished { get; private set; }
 
+    /// <summary>Puts a packet in, cut into segments of 255 bytes and a last shorter one, to be laid in pages.</summary>
+    /// <param name="packet">The packet, whose bytes are copied; null is passed over.</param>
     public void PacketIn(OggPacket packet)
     {
         if (packet == null)
@@ -138,6 +158,7 @@ public class OggStream
             Finished = true;
     }
 
+    /// <summary>Drops the bytes the pages already hold, moving the rest to the front.</summary>
     private void ClearReturnedBody()
     {
         if (_bodyReturned != 0)
@@ -152,6 +173,9 @@ public class OggStream
         }
     }
 
+    /// <summary>Makes room for more segments, and some to spare, where there is too little.</summary>
+    /// <param name="needed">How many are to be added.</param>
+    /// <exception cref="InvalidOperationException">There would be more than an array can hold.</exception>
     private void ExpandLacing(int needed)
     {
         if (_lacingFill + needed < _lacingValues.Length)
@@ -173,6 +197,9 @@ public class OggStream
         _granuleValues = granuleValues;
     }
 
+    /// <summary>Makes room for more bytes of packets, and some to spare, where there is too little.</summary>
+    /// <param name="needed">How many bytes are to be added.</param>
+    /// <exception cref="InvalidOperationException">There would be more than an array can hold.</exception>
     private void ExpandBody(int needed)
     {
         if (_bodyFill + needed < _bodyData.Length)

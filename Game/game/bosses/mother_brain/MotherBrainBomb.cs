@@ -18,20 +18,17 @@ namespace Game.Enemies;
 /// Its data names the shot of its "flare", the fire it leaves, the "flame_damage" that fire's flames deal, and the
 /// effects of its "dust_effect" and "explosion_effect". Its settings say what it may leave when destroyed.
 /// </remarks>
-public partial class MotherBrainBomb : Projectile
+public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
 {
-    private MotherBrainBombValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public MotherBrainBombValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private static readonly Pixels FallAcceleration = Pixels.FromNumber(7 / 256.0);
+
+    /// <summary>The speed across it loses each update of its first fall.</summary>
     private static readonly Pixels FallDrag = Pixels.FromNumber(1 / 128.0);
+
+    /// <summary>The speed down each bounce starts with, which is up.</summary>
     private static readonly Pixels BounceRise = Pixels.FromWhole(-2);
+
+    /// <summary>The speed across of every bounce, whichever way it goes.</summary>
     private static readonly Pixels BounceSpeed = Pixels.FromNumber(7 / 16.0);
 
     /// <summary>How hard each bounce in turn is pulled back down.</summary>
@@ -41,7 +38,10 @@ public partial class MotherBrainBomb : Projectile
         Pixels.FromNumber(11 / 16.0), Pixels.FromNumber(15 / 16.0), Pixels.FromNumber(19 / 16.0), Pixels.FromNumber(23 / 16.0),
     ];
 
+    /// <summary>How fast it moves, across and down, begun at the velocity it was launched with.</summary>
     private PixelVelocity _speed;
+
+    /// <summary>The number in <see cref="BounceGravities"/> of the bounce it is in; -1 in its first fall, and past the last when it bursts.</summary>
     private int _bounce = -1;
 
     /// <summary>How many flames follow one another each way from its burst.</summary>
@@ -66,7 +66,6 @@ public partial class MotherBrainBomb : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
     }
@@ -105,6 +104,7 @@ public partial class MotherBrainBomb : Projectile
     }
 
     /// <summary>Bursts where it is, and sends its fire along the floor.</summary>
+    /// <param name="room">The room it is in, which its fire and its explosion are left in.</param>
     private void Burst(Room room)
     {
         // It is gone before its fire and its explosion are left, which may so take the place it held; the explosion
@@ -122,12 +122,5 @@ public partial class MotherBrainBomb : Projectile
             room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.ExplosionEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Values.ExplosionSound.Length > 0)
             room.Session.Sounds.Request(Values.ExplosionSound, priority: SoundPriority.Low, from: this);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        MotherBrainBombValues values = content.Data<MotherBrainBombValues>(DataFile);
-        _values = values;
     }
 }

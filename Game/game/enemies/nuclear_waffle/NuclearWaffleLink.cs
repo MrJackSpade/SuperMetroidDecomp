@@ -10,5 +10,6 @@ namespace Game.Enemies;
 public partial class NuclearWaffleLink : DudShot
 {
     /// <summary>Puts it at <paramref name="at"/>.</summary>
+    /// <param name="at">Where in the room its middle goes, as the Waffle's sweep has it on this update.</param>
     public void Place(PixelPosition at) => Position = at;
 }

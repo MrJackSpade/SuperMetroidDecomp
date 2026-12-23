@@ -106,16 +106,21 @@ internal static partial class EyeDoorSequenceDefinitions
     };
 
     /// <summary>The whole of <paramref name="segment"/>, once.</summary>
+    /// <param name="segment">A run of the eye's own.</param>
     private static Animation<EyeDoorSegment> Once(EyeDoorSegment segment) => new([Segments.Whole(segment)], AnimationEnd.Stops);
 
     /// <summary>The whole of the part's <paramref name="segment"/>, once.</summary>
+    /// <param name="segment">The pulse of the body and the bottom, at its facing's pace.</param>
     private static Animation<EyeDoorPartSegment> Once(EyeDoorPartSegment segment) => new([PartSegments.Whole(segment)], AnimationEnd.Stops);
 
     /// <summary>Draws the part in <paramref name="pose"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="pose">How swollen the part is, which the body and the bottom each picture.</param>
+    /// <param name="updates">How long before the next beat plays.</param>
     private static AnimationBeat<EyeDoorPartPose, NoAnimationCue> Pose(EyeDoorPartPose pose, int updates) =>
         new AnimationBeat<EyeDoorPartPose, NoAnimationCue>.Frame(pose, updates);
 
     /// <summary>One pulse of the body: resting, swelling, swollen and swelling again, each pose for <paramref name="poseUpdates"/>, as its facing paces it.</summary>
+    /// <param name="poseUpdates">A quarter of the pulse.</param>
     private static AnimationBeat<EyeDoorPartPose, NoAnimationCue>[] PulseBeats(int poseUpdates) =>
     [
         Pose(EyeDoorPartPose.Resting, poseUpdates), Pose(EyeDoorPartPose.Swelling, poseUpdates), Pose(EyeDoorPartPose.Swollen, poseUpdates),
@@ -123,10 +128,13 @@ internal static partial class EyeDoorSequenceDefinitions
     ];
 
     /// <summary>Draws <paramref name="frame"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="frame">The eye as it is at this beat.</param>
+    /// <param name="updates">How long before the next beat plays.</param>
     private static AnimationBeat<EyeDoorObjectFrame, EyeDoorAction> Show(EyeDoorObjectFrame frame, int updates) =>
         new AnimationBeat<EyeDoorObjectFrame, EyeDoorAction>.Frame(frame, updates);
 
     /// <summary>Takes <paramref name="action"/> just before the picture after it draws.</summary>
+    /// <param name="action">What the door's object does as the beat passes, which takes no update itself.</param>
     private static AnimationBeat<EyeDoorObjectFrame, EyeDoorAction> Act(EyeDoorAction action) =>
         new AnimationBeat<EyeDoorObjectFrame, EyeDoorAction>.Event(action);
 }

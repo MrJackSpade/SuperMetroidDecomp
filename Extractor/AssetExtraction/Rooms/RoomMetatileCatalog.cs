@@ -10,6 +10,8 @@ public sealed partial class RoomMetatileCatalog
     internal readonly Dictionary<RoomBlockSet, RoomMetatileAtlas> byRoomBlockSet;
 
     /// <summary>Copies the lookup and requires an entry for every retail graphics set's block table.</summary>
+    /// <param name="cre">The common room elements' blocks.</param>
+    /// <param name="atlases">Each block set's blocks.</param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">A graphics set's block table is missing or null.</exception>
     public RoomMetatileCatalog(RoomMetatileAtlas cre,
@@ -30,6 +32,7 @@ public sealed partial class RoomMetatileCatalog
     public RoomMetatileAtlas Cre { get; }
 
     /// <summary>The extracted RoomMetatileAtlas for <paramref name="set"/>.</summary>
+    /// <param name="set">The block set.</param>
     /// <exception cref="InvalidDataException">None is extracted for <paramref name="set"/>.</exception>
     public RoomMetatileAtlas Get(RoomBlockSet set) =>
         byRoomBlockSet.TryGetValue(set, out RoomMetatileAtlas? value)

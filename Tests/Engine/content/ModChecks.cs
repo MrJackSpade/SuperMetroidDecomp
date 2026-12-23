@@ -12,6 +12,7 @@ namespace Engine.Tests.Content;
 /// </summary>
 public sealed class ModChecks
 {
+    /// <summary>Two layers laid have the first's value for the key both give, and the second's for the one it alone gives.</summary>
     [Check]
     public void AKeyALayerLeavesOutIsTheNextLayersAndOneItGivesIsItsOwn()
     {
@@ -19,6 +20,7 @@ public sealed class ModChecks
         Expect.Equal("{\"a\":1,\"b\":2}", merged);
     }
 
+    /// <summary>A layer that names one value two objects deep changes that one, and leaves its neighbours at every depth.</summary>
     [Check]
     public void AnObjectIsLaidKeyByKeySoThatALayerChangesOnlyWhatItNames()
     {
@@ -34,6 +36,7 @@ public sealed class ModChecks
         Expect.Equal("{\"a\":null,\"b\":1}", merged);
     }
 
+    /// <summary>Of three layers, a key is the first's that gives it, whether that is the first of all or the second.</summary>
     [Check]
     public void TheFirstLayerToGiveAKeyGivesIt()
     {
@@ -41,6 +44,7 @@ public sealed class ModChecks
         Expect.Equal("{\"a\":2}", JsonLayers.Merge(["{}", "{\"a\": 2}", "{\"a\": 3}"]));
     }
 
+    /// <summary>A layer's list stands in place of the next's and is not added to it, and a number written 1.50 stays so.</summary>
     [Check]
     public void AnArrayOrAValueIsTakenWholeAndANumberKeepsItsText()
     {
@@ -56,6 +60,7 @@ public sealed class ModChecks
         Expect.Equal("{\"a\":1,\"b\":2}", merged);
     }
 
+    /// <summary>A layer whose text breaks off throws, and is not passed over.</summary>
     [Check]
     public void ALayerThatIsNotJsonIsAnError() =>
         Expect.Throws<JsonReadException>(() => JsonLayers.Merge(["{\"a\": ", "{}"]));
@@ -172,6 +177,10 @@ public sealed class ModChecks
         Expect.True(read.Contains('2', StringComparison.Ordinal), $"the new version's data is read, not {read}");
     }
 
+    /// <summary>
+    /// Two mods installed are listed in that order and both laid; one moved up and switched off is so in the list as it is read
+    /// again from its folder, with the source added; and one uninstalled is out of the list and its folder gone.
+    /// </summary>
     [Check]
     public void AModIsInstalledSwitchedOrderedAndTakenAway()
     {
@@ -257,6 +266,7 @@ public sealed class ModChecks
         Expect.True(File.Exists(Path.Combine(updated.Folder, "y.txt")));
     }
 
+    /// <summary>An archive whose every file is in one folder of it is installed without that folder.</summary>
     [Check]
     public void AnArchiveWithItsModInOneFolderIsInstalled()
     {
@@ -385,6 +395,7 @@ public sealed class ModChecks
         }
     }
 
+    /// <summary>The mods of a game that keeps none are empty, lay nothing, and throw when one is installed.</summary>
     [Check]
     public void NoModsAreKeptWhereNoneCanBeInstalled()
     {
@@ -393,19 +404,25 @@ public sealed class ModChecks
         Expect.Throws<InvalidOperationException>(() => InstalledMods.None.Install(folder => InstalledMods.Unpack(Archive(Manifest("a")), folder)));
     }
 
+    /// <summary>The ids of the mods installed, in their order, with a space between.</summary>
+    /// <param name="mods">Every mod installed, those that are off among them.</param>
     private static string Ids(InstalledMods mods) => string.Join(" ", mods.All.Select(mod => mod.Id));
 
     /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/>, naming no maker, as a mod need not.</summary>
+    /// <param name="id">The mod's id, which is its name too.</param>
     private static (string Name, byte[] Bytes) Manifest(string id) =>
         (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes($"{{\"id\": \"{id}\", \"name\": \"{id}\"}}"));
 
     /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/> with <paramref name="options"/>, each on or off as it is installed.</summary>
+    /// <param name="id">The mod's id, which is its name too.</param>
+    /// <param name="options">The options, in the order the manifest gives them.</param>
     private static (string Name, byte[] Bytes) OptionsManifest(string id, params (string Id, bool On)[] options) =>
         (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes(
             $"{{\"id\": \"{id}\", \"name\": \"{id}\", \"author\": \"\", \"options\": [{string.Join(", ", options.Select(option =>
                 $"{{\"id\": \"{option.Id}\", \"name\": \"{option.Id}\", \"on\": {(option.On ? "true" : "false")}}}"))}]}}"));
 
     /// <summary>A zip of <paramref name="files"/>, each by its name in it, open to be read.</summary>
+    /// <param name="files">The files, whose names may hold folders.</param>
     private static ZipArchive Archive(params (string Name, byte[] Bytes)[] files)
     {
         var bytes = new MemoryStream();
@@ -424,10 +441,16 @@ public sealed class ModChecks
     /// <summary>A throwaway folder of a mod's files, as laid over a library.</summary>
     private sealed class ModFolder : IDisposable
     {
+        /// <summary>The folder, an absolute path no other check has.</summary>
         public string Folder { get; } = Path.Combine(Path.GetTempPath(), "engine-checks", "mod-" + Guid.NewGuid().ToString("N"));
 
+        /// <summary>Makes the folder, with nothing in it.</summary>
         public ModFolder() => Directory.CreateDirectory(Folder);
 
+        /// <summary>Writes a file in it, over any of its name.</summary>
+        /// <param name="path">The file's path in the folder.</param>
+        /// <param name="text">What it holds.</param>
+        /// <returns>This, for the next.</returns>
         public ModFolder With(string path, string text)
         {
             string file = Path.Combine(Folder, path);
@@ -436,18 +459,24 @@ public sealed class ModChecks
             return this;
         }
 
+        /// <summary>Deletes the folder and everything in it.</summary>
         public void Dispose() => Directory.Delete(Folder, recursive: true);
     }
 
     /// <summary>A throwaway folder the mods are installed in, every file of a mod look or sound unless <paramref name="isLookOrSound"/> says otherwise.</summary>
+    /// <param name="isLookOrSound">Whether a file of a mod's, by its path in the mod, is look or sound and changes no play; null for all.</param>
     private sealed class ModStore(Func<string, bool>? isLookOrSound = null) : IDisposable
     {
+        /// <summary>The folder, an absolute path no other check has, made as the first mod is installed.</summary>
         public string Folder { get; } = Path.Combine(Path.GetTempPath(), "engine-checks", "mods-" + Guid.NewGuid().ToString("N"));
 
+        /// <summary>The mods, once they have been asked for.</summary>
         private InstalledMods? _mods;
 
+        /// <summary>The mods installed in it, read from the folder the first time they are asked for.</summary>
         public InstalledMods Mods => _mods ??= new InstalledMods(Folder, isLookOrSound ?? (_ => true));
 
+        /// <summary>Deletes the folder and everything in it, where a mod was installed.</summary>
         public void Dispose()
         {
             if (Directory.Exists(Folder))

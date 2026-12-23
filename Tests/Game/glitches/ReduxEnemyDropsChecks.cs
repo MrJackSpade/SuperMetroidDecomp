@@ -139,6 +139,7 @@ public sealed class ReduxEnemyDropsChecks
     /// What a silver walking Space Pirate leaves as it dies, with <paramref name="mod"/> laid: the amount its pickup
     /// adds to, or empty when it leaves nothing.
     /// </summary>
+    /// <param name="mod">The Redux mod, with ENEMY DROPS on or off.</param>
     private static string DropOfASilverPirate(ProjectMod mod)
     {
         GlitchRoom room = Open() with
@@ -176,6 +177,9 @@ public sealed class ReduxEnemyDropsChecks
     private static GlitchRoom Open() => GlitchRoom.Open("redux_enemy_drops", 32, 16, (_, row) => row >= 12);
 
     /// <summary>The drop table at <paramref name="path"/> in <paramref name="file"/>, as laid.</summary>
+    /// <param name="play">The play whose mods are laid over the game's assets.</param>
+    /// <param name="file">The enemy's data file.</param>
+    /// <param name="path">The keys that lead to the table within it, the outermost first.</param>
     private static JsonElement TableIn(GlitchPlay play, string file, string[] path)
     {
         string text = play.Session.Content.Read(file, static read => read);
@@ -189,6 +193,7 @@ public sealed class ReduxEnemyDropsChecks
     /// A table's six chances in the cartridge's order: small energy, big energy, Missile, nothing, Super Missile, Power
     /// Bomb.
     /// </summary>
+    /// <param name="table">The drop table, whose pickups are in two groups; one it has none of is 0.</param>
     private static int[] Chances(JsonElement table)
     {
         var byPickup = new Dictionary<string, int>(StringComparer.Ordinal);

@@ -35,8 +35,10 @@ public sealed partial class SamusDeathSteps
     }
 
     /// <summary>The death shade explosion picture <paramref name="frame"/> shows her suit and suitless body in.</summary>
+    /// <param name="frame">The picture of the explosion showing over her.</param>
     public SamusDeathShade ExplosionShade(SamusDeathExplosionFrame frame) => explosionShades[frame];
 
     /// <summary>The colour the room and every other sprite whiten to under <paramref name="shade"/>.</summary>
+    /// <param name="shade">How far the whiteout has brightened.</param>
     public RgbColor WhiteoutColour(SamusWhiteoutShade shade) => whiteout[shade];
 }

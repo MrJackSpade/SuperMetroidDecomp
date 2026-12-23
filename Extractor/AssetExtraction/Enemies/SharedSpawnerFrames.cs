@@ -14,12 +14,14 @@ internal sealed partial class SharedSpawnerFrames
     private readonly Dictionary<string, List<EnemyDefinitionId>> spawnersOf;
 
     /// <summary>Holds the spawners <paramref name="spawnersOf"/> names for each frame.</summary>
+    /// <param name="spawnersOf">Each frame's spawners, by the frame's sheet name; kept, not copied.</param>
     internal SharedSpawnerFrames(Dictionary<string, List<EnemyDefinitionId>> spawnersOf) => this.spawnersOf = Ensure.NotNull(spawnersOf);
 
     /// <summary>A sheet no enemy spawns onto with the room's graphics: every sheet but a set's shared one.</summary>
     internal static SharedSpawnerFrames None { get; } = new(new Dictionary<string, List<EnemyDefinitionId>>(StringComparer.Ordinal));
 
     /// <summary>The enemies that spawn the frame named <paramref name="frame"/> onto the sheet; none when no enemy does.</summary>
+    /// <param name="frame">The frame's sheet name.</param>
     internal List<EnemyDefinitionId> SpawnersOf(string frame) =>
         spawnersOf.TryGetValue(Ensure.NotNull(frame), out List<EnemyDefinitionId>? spawners) ? [.. spawners] : [];
 }

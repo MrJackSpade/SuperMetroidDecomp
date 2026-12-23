@@ -22,26 +22,31 @@ internal static partial class PaletteFxRecords
     private static readonly FrozenDictionary<ColourEffectFrame, PaletteFxRecord> ByFrame = Index();
 
     /// <summary>The frame that shows <paramref name="record"/>.</summary>
+    /// <param name="record">A palette-effect record; the frame is of the animation whose run holds it, not of one that borrows it.</param>
     /// <exception cref="ArgumentOutOfRangeException">No animation shows the record.</exception>
     internal static ColourEffectFrame FrameOf(PaletteFxRecord record) => Placed(record).Frame;
 
     /// <summary>How <paramref name="record"/> writes its colours: its run's layout.</summary>
+    /// <param name="record">A palette-effect record, laid out as every other of its run is.</param>
     /// <exception cref="ArgumentOutOfRangeException">No animation shows the record.</exception>
     internal static IReadOnlyList<PaletteFxRecordPart> Layout(PaletteFxRecord record) => Placed(record).Layout;
 
     /// <summary>The run record at <paramref name="record"/>'s place.</summary>
+    /// <param name="record">The record, by its place in the cartridge's order.</param>
     /// <exception cref="ArgumentOutOfRangeException">No animation shows the record.</exception>
     private static RunRecord Placed(PaletteFxRecord record) => (uint)record.Record < (uint)Records.Length
         ? Records[record.Record]
         : throw new ArgumentOutOfRangeException(nameof(record), record, $"The colour effects' animations show {Records.Length} records.");
 
     /// <summary>The record <paramref name="frame"/> shows.</summary>
+    /// <param name="frame">The effect and its frame.</param>
     /// <exception cref="ArgumentOutOfRangeException">The frame is not one its animation shows.</exception>
     internal static PaletteFxRecord Of(ColourEffectFrame frame) => ByFrame.TryGetValue(frame, out PaletteFxRecord record)
         ? record
         : throw new ArgumentOutOfRangeException(nameof(frame), frame, "The frame is not one its animation shows.");
 
     /// <summary>The number of frames <paramref name="effect"/> shows.</summary>
+    /// <param name="effect">The colour effect.</param>
     internal static int FrameCount(ColourEffectId effect) =>
         ColourEffectShownFrames.Steps(effect).Count(beat => beat is AnimationBeat<int, ColourEffectCue>.Frame);
 

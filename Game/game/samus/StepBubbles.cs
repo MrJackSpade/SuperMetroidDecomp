@@ -15,8 +15,15 @@ namespace Game;
 /// the room where the foot came down, and goes once its bubbles have faded (#4740). Presentation alone: nothing of play
 /// reads it.
 /// </summary>
+/// <remarks>
+/// Each burst is one of the game's own things only looked at, made through the room's looks (#5311): a mod's look takes its
+/// place by <c>load_step_bubbles</c>, handed her as a look sees her, and calls <c>draw_base()</c> to have it made too.
+/// </remarks>
 public sealed class StepBubbles
 {
+    /// <summary>The name a look takes a burst's place by, after <c>load_</c>.</summary>
+    public const string LookName = "step_bubbles";
+
     /// <summary>The pictures of her stride, counted from nought, on which a foot comes down ahead of her.</summary>
     private static readonly int[] Footfalls = [3, 8];
 
@@ -33,6 +40,7 @@ public sealed class StepBubbles
     private readonly Dictionary<(Texture2D Picture, bool Right), Vector2I> _toes = [];
 
     /// <summary>Lets bubbles rise from where a foot of hers has just come down, if it came down under water. Called as she is shown each update.</summary>
+    /// <param name="samus">Samus, by the picture of her stride and where her picture is drawn.</param>
     public void Show(Samus samus)
     {
         int? was = _stride;
@@ -52,24 +60,42 @@ public sealed class StepBubbles
         // Where the toe is in the room: her place, and the toe about her as her picture is drawn, whatever the room and
         // her node were last put at on the display. Its bubbles are drawn from the update it is made on (#4751), never
         // a seed of Godot's own, so the same play shows the same bubbles every time.
+        Vector2 place = samus.Position.ToDisplay() + samus.ToLocal(shown.ToGlobal(at));
+        uint seed = unchecked((uint)samus.Room.Session.UpdateNumber);
+        Engine.World.Room room = samus.Room;
+        // A look of the burst is handed where it rises from, her toe.
+        room.LoadLook(LookName, (Room: room, Samus: samus, Place: place, Seed: seed),
+            static of => new Engine.Looks.SeenPosition(of.Samus, new Engine.Shared.PixelPosition(Rebirth.Shared.Pixels.FromNumber(of.Place.X), Rebirth.Shared.Pixels.FromNumber(of.Place.Y))),
+            static of => Burst(of.Room, of.Place, of.Seed));
+    }
+
+    /// <summary>A burst of bubbles rising from <paramref name="place"/> in <paramref name="room"/>, drawn from <paramref name="seed"/>, which goes once they have faded.</summary>
+    /// <param name="room">The room the bubbles are laid in and stay in.</param>
+    /// <param name="place">Where her toe came down, in the room's pixels.</param>
+    /// <param name="seed">What chance's draws for them come from, so that the same play shows the same bubbles.</param>
+    private static void Burst(Engine.World.Room room, Vector2 place, uint seed)
+    {
         var burst = new CpuParticles2D
         {
             Name = "StepBubbles", Emitting = false, OneShot = true, Amount = 3, Lifetime = 0.9, Explosiveness = 0.6f,
-            UseFixedSeed = true, Seed = unchecked((uint)samus.Room.Session.UpdateNumber),
+            UseFixedSeed = true, Seed = seed,
             LocalCoords = true, Texture = Bubble, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle, EmissionRectExtents = new Vector2(3, 0),
             Direction = new Vector2(0, -1), Spread = 25, Gravity = new Vector2(0, -20), InitialVelocityMin = 6, InitialVelocityMax = 14,
             DampingMin = 4, DampingMax = 8, ScaleAmountMin = 1, ScaleAmountMax = 1,
             ColorRamp = new Gradient { Colors = [new Color(0.85f, 0.95f, 1f, 0.55f), new Color(0.85f, 0.95f, 1f, 0f)] },
-            Position = samus.Position.ToDisplay() + samus.ToLocal(shown.ToGlobal(at)),
+            Position = place,
             ZIndex = Engine.World.RoomDepth.JustBehindPlayer, ZAsRelative = false,
         };
         burst.Finished += burst.QueueFree;
-        samus.Room.AddChild(burst);
+        room.AddChild(burst);
         burst.Emitting = true;
     }
 
     /// <summary>The lowest of a picture's pixels the furthest ahead, ahead being rightwards where <paramref name="right"/>: where its foot comes down.</summary>
+    /// <param name="picture">The picture of her stride; one with nothing drawn on it throws.</param>
+    /// <param name="right">Whether ahead is rightwards in the picture's own pixels, before any mirroring.</param>
+    /// <returns>The pixel's column and row in the picture.</returns>
     private Vector2I ToeOf(Texture2D picture, bool right)
     {
         if (_toes.TryGetValue((picture, right), out Vector2I known))

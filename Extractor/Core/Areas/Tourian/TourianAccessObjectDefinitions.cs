@@ -18,6 +18,7 @@ internal static partial class TourianAccessObjectDefinitions
     private static readonly Offset16<RoomBlocks> NextRow = new(0, 1);
 
     /// <summary>One row's crumble, three breakup images and then the empty row, the first drawn after <paramref name="moveBefore"/>.</summary>
+    /// <param name="moveBefore">The blocks the crumble moves before it draws: none for the first row, one down for each later one.</param>
     private static TerrainChangeFrame[] CrumbleRow(Offset16<RoomBlocks> moveBefore) =>
     [
         new(TourianAccessDraws.Crumble(BlockBreakupStage.Rock), CrumbleFrameDuration, moveBefore),

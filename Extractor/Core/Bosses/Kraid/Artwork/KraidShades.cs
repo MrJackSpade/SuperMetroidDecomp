@@ -12,6 +12,7 @@ public static partial class KraidShades
     /// Kraid's colours for health band <paramref name="band"/>: his body's on the background and his sprite parts' (#1512),
     /// named by the band (#2297).
     /// </summary>
+    /// <param name="band">The band his remaining health lies in, whose key ends the shade's name.</param>
     public static PictureShade Health(KraidHealthBand band) => new($"kraid-health-{Ensure.NotNull(band).Key}", 0);
 
     /// <summary>His hurt flash's colours, on his body and his sprite parts, which cover his band's (#2297).</summary>

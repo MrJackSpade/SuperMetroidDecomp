@@ -24,21 +24,25 @@ public sealed partial class EngineAssetWriter
         [MapSpriteId.ElevatorMaridia] = ["MARIDIA"],
     };
 
-    /// <summary>The outline and the words of each elevator's destination, by the outline's path: drawn once, however many elevators lead there.</summary>
-    private readonly Dictionary<string, (string Picture, List<PlacedWordsData> Words)> _elevatorLabels = new(StringComparer.Ordinal);
+    /// <summary>
+    /// The picture and the words of each elevator's destination, by its sprite and the screen whose colours it is in: cut
+    /// once, however many elevators lead there. The two screens' maps are written side by side.
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(MapSpriteId Sprite, MapSpriteScreen Screen), Lazy<(string Picture, List<PlacedWordsData> Words)>> _elevatorLabels = new();
 
     /// <summary>
     /// The labels of <paramref name="area"/>'s map. A boss's sign shows once the area's map is had, as
     /// <paramref name="revealedBy"/> records, until the boss is beaten; then its cross and its sign in other colours
-    /// show. An elevator's destination shows once the map is had.
+    /// show. An elevator's destination shows once the map is had. The pause screen's map and the map of a saved game show the
+    /// same pictures (#5558).
     /// </summary>
     /// <param name="screens">The extracted screens.</param>
     /// <param name="area">The area.</param>
     /// <param name="revealedBy">The fact that the area's map is had.</param>
     /// <param name="screen">The screen the map is shown on, whose colours the labels are in.</param>
-    /// <param name="folder">The folder the labels' pictures are written under.</param>
-    private List<AreaLabelData> AreaMapLabels(ScreenContent screens, AreaId area, string revealedBy, MapSpriteScreen screen, string folder)
+    private List<AreaLabelData> AreaMapLabels(ScreenContent screens, AreaId area, string revealedBy, MapSpriteScreen screen)
     {
+        const string folder = "areas/labels";
         MapLandmarkPositions places = screens.Maps.Landmarks;
         var labels = new List<AreaLabelData>();
 
@@ -47,9 +51,8 @@ public sealed partial class EngineAssetWriter
         {
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            string picture = _sheets.WriteSprite(
-                _tree, SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}_{Named(colouring)}.png",
-                MapSpriteShades.Drawn(screen, colouring).Key);
+            string picture = SharedSprite(
+                SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}_{Named(colouring)}.png", MapSpriteShades.Drawn(screen, colouring).Key);
             return new AreaLabelData { X = at.X - originX, Y = at.Y - originY, Picture = picture };
         }
 
@@ -73,19 +76,18 @@ public sealed partial class EngineAssetWriter
         if (!AreaIds.IsZebes(area, out ZebesArea zebes))
             return labels;
         // An elevator's destination is its words, coloured letters in a dark outline: the outline is the picture, the
-        // letters are written over it (#4829), each name in a lettering of its own, which lays it out as the outline is.
+        // letters are written over it (#4829), each name in a lettering of its own, which lays it out as the outline is. The
+        // letters take their outline with them, and what is left of every name of one line is one picture.
         foreach (MapElevatorLabel elevator in MapLandmarks.Elevators(zebes))
         {
             MapSpriteId sprite = MapLandmarks.ElevatorPicture(elevator.Destination);
             string frame = MapSpriteDefinitions.Names[sprite];
             (int width, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            string path = $"{folder}/{EngineSheets.FileName(frame)}_{Named(MapSpriteColouring.Labels)}.png";
-            if (!_elevatorLabels.TryGetValue(path, out (string Picture, List<PlacedWordsData> Words) label))
-            {
-                _elevatorLabels[path] = label = CutWords(SpriteSheetId.MapSprites, frame, path,
+            string path = $"{folder}/{(ElevatorWords[sprite].Length == 1 ? "elevator" : EngineSheets.FileName(frame))}_{Named(MapSpriteColouring.Labels)}.png";
+            (string Picture, List<PlacedWordsData> Words) label = _elevatorLabels.GetOrAdd((sprite, screen), _ => new Lazy<(string, List<PlacedWordsData>)>(() =>
+                CutWords(SpriteSheetId.MapSprites, frame, path,
                     [.. ElevatorWords[sprite].Select((line, row) => new WordArt(0, row, width / Cell, 1, line, LetterInk.AllButDarkest, $"map_{Slug(line)}", $"map_label_{Slug(line)}", ClearUnder: true))],
-                    MapSpriteShades.Drawn(screen, MapSpriteColouring.Labels).Key);
-            }
+                    MapSpriteShades.Drawn(screen, MapSpriteColouring.Labels).Key))).Value;
 
             Position16<MapPixels> at = places.Get(elevator.Id);
             labels.Add(new AreaLabelData { X = at.X - originX, Y = at.Y - originY, Picture = label.Picture, Words = label.Words, When = revealedBy });

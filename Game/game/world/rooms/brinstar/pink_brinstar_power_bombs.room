@@ -17,21 +17,15 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/pink_brinstar_power_bombs_in_green_blue_brinstar.json"
   },
-  "ToBigPinkLower": {
-   "kind": "door",
-   "at": [496, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink.room",
-   "leads_to_exit": "ToPinkBrinstarPowerBombsLower",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToBigPinkUpper"
   },
-  "ToBigPinkUpper": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink.room",
-   "leads_to_exit": "ToPinkBrinstarPowerBombsUpper",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 352],
+   "doorway_of": "ToBigPinkLower"
   },
   "ShutterShootable": {
    "definition": "enemies/shutter_shootable.json",
@@ -60,15 +54,23 @@
    "at": [104, 100],
    "on_ceiling": true
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [480, 96],
-   "held_shut_by": {
-    "enemies_killed": "2"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToBigPinkUpper",
-   "remembered_as": "pink_brinstar_power_bombs_grey_door_facing_left"
+  "DoorToBigPinkUpper": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToBigPinkUpper",
+   "leads_to_room": "rooms/brinstar/big_pink.room",
+   "leads_to_exit": "ToPinkBrinstarPowerBombsUpper",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "2"
+     },
+     "remembered_as": "pink_brinstar_power_bombs_grey_door_facing_left"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",
@@ -85,10 +87,18 @@
    "at": [104, 376],
    "remembered_as": "pink_brinstar_power_bombs_exposed_power_bomb_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 352],
-   "closes_behind_entry": "ToBigPinkLower"
+  "DoorToBigPinkLower": {
+   "kind": "standard_door",
+   "at": [496, 352],
+   "facing": "left",
+   "way_out": "ToBigPinkLower",
+   "leads_to_room": "rooms/brinstar/big_pink.room",
+   "leads_to_exit": "ToPinkBrinstarPowerBombsLower",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",

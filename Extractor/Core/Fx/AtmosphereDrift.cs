@@ -4,6 +4,7 @@ namespace SuperMetroid.Core.Fx;
 public static partial class AtmosphereDrift
 {
     /// <summary>The rain's sideways velocity a frame under <paramref name="wind"/>: negative blows it left.</summary>
+    /// <param name="wind">Strong or gentle, blowing left or right; an undefined one throws.</param>
     public static SignedEightEight RainHorizontalVelocity(RainWind wind) => wind switch
     {
         RainWind.StrongLeft => -AtmosphereDriftDefinitions.StrongWindSpeed,

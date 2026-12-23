@@ -1386,6 +1386,8 @@ public sealed class MovementChecks
             (variant, left, column, row) => row is >= 8 and < 16 && column is >= 1 and < 15 && !(row >= 13 && (left ? column > 4 : column < 11)) ? SandOf(variant) : null);
 
     /// <summary>The sand of a sand capture's variant: the surface sand for the first two, the submerging for the rest.</summary>
+    /// <param name="variant">The capture's number for the case's sand, 0 to 3; of each kind the odd one has the Gravity Suit.</param>
+    /// <returns>The block's data file.</returns>
     private static string SandOf(int variant) => variant < 2 ? "blocks/air_quicksand_surface.json" : "blocks/air_submerging_quicksand.json";
 
     /// <summary>
@@ -1395,6 +1397,11 @@ public sealed class MovementChecks
     /// every update. Each case's third key names its variant, which <paramref name="variantOf"/> turns into the
     /// room's liquid, whether the Gravity Suit is worn, and her energy and its capacity.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases it must hold.</param>
+    /// <param name="variantColumn">The name of the column that holds each case's variant.</param>
+    /// <param name="variantOf">Given the variant, the liquid with its surface in pixels (null for none), whether the suit is worn, her energy and the most she can hold.</param>
     /// <param name="sandAt">The block, if any, a case's variant puts at a column and row of the room, for her side.</param>
     private static void RunSparkEnclosed(string zip, string entry, int cases, string variantColumn,
         Func<int, ((string TypeFile, int Surface)? Liquid, bool Gravity, int Energy, int Capacity)> variantOf,
@@ -1439,11 +1446,6 @@ public sealed class MovementChecks
         }, ("health", samus => Hex(samus.Inventory.Amount(Amounts.Energy))));
     }
 
-    /// <summary>
-    /// Plays one of Classic's shinespark captures in an open room: the probe stored the shine on update 20 by the cartridge's
-    /// own store, as the game's <see cref="Samus.StoreShine"/> stores one, and the check plays the input it recorded.
-    /// The room is the probe's, 16 blocks by 32 with a floor along row 16, and water from pixel 8 down in its media.
-    /// </summary>
     /// <summary>
     /// A shine stored by crouching at full boost lasts as on the cartridge, its sound heard on the update the cartridge
     /// asks for it, and crouching one stage short of full boost, or with none, stores none: Classic's shinespark storage
@@ -1668,6 +1670,15 @@ public sealed class MovementChecks
             ("enemyY", _ => Place(Platform().Position.Y)));
     }
 
+    /// <summary>
+    /// Plays one of Classic's captures of how long a stored shine may be sparked from: on a floor along row 16 in air (medium
+    /// 0), in water (1) or in water with the Gravity Suit (2), the shine stored on update 20 and the input the probe
+    /// recorded, her place compared on every update. The probe stored the shine by the cartridge's own store, as the game's
+    /// <see cref="Samus.StoreShine"/> stores one. The room is the probe's, open, 16 blocks by 32, its water from pixel 8 down.
+    /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases it must hold.</param>
     private static void RunSparkWindow(string zip, string entry, int cases)
     {
         RunPositionMatrix(zip, entry, cases, ["medium", "left", "offset"], (key, recorded) =>
@@ -1975,6 +1986,9 @@ public sealed class MovementChecks
     /// the probe ran his fatal callback (<c>$A5:960D</c>). Her place and her body's contact power are compared on
     /// every update.
     /// </summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="cases">How many cases it must hold.</param>
+    /// <param name="diesAfter">Given the case's mode, the update he dies after.</param>
     private static void RunDraygonDeathBlueSuit(string entry, int cases, Func<int, int> diesAfter)
     {
         Game.Enemies.Draygon? draygon = null;
@@ -2065,6 +2079,8 @@ public sealed class MovementChecks
     public void CrystalSparksFromEachHeightMatchTheCartridge() => RunCrystalSparks("heights.csv", 48);
 
     /// <summary>Plays one of Classic's Crystal Spark captures (#427, <c>crystal-spark-427.zip</c>) as <see cref="CrystalSparksMatchTheCartridge"/> says.</summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="cases">How many cases it must hold.</param>
     private static void RunCrystalSparks(string entry, int cases)
     {
         GlitchRoom room = GlitchRoom.Open("crystal_spark", 144, 80, (_, row) => row == 32);
@@ -2138,7 +2154,7 @@ public sealed class MovementChecks
             ["ceres-ridley"] = (typeof(ShovedState), (play, samus) => samus.ChangeState(new ShovedState())),
             ["elevator-command"] = (typeof(RidingElevatorState), (play, samus) =>
             {
-                ElevatorJourney.Of(play.Session).NoteStand();
+                play.Session.Service<ElevatorJourney>().NoteStand();
                 play.Step([GameAction.Down]);
             }),
             ["xray-teardown"] = (typeof(StandingState), (play, samus) =>
@@ -2465,6 +2481,8 @@ public sealed class MovementChecks
     /// five in her reserves while she looks through it: the refill lets her go at rest, time running, and the beam,
     /// closed as Run is let go on the refill's last update, is left stranded open: Reserve Mode.
     /// </summary>
+    /// <param name="play">The play, stepped through all of it.</param>
+    /// <param name="samus">She who does it, given the scope, a reserve tank and the most she can hold of each energy.</param>
     private static void StrandTheScopeByARefill(GlitchPlay play, Samus samus)
     {
         samus.Inventory.Grant(Equipment.XrayScope);
@@ -2491,6 +2509,8 @@ public sealed class MovementChecks
     }
 
     /// <summary>Holds Run until she looks through the X-ray scope.</summary>
+    /// <param name="play">The play stepped, at most 60 updates.</param>
+    /// <param name="samus">She who takes it up, standing, with the scope chosen.</param>
     private static void TakeUpTheScope(GlitchPlay play, Samus samus)
     {
         for (int update = 0; samus.Xray is not { IsLooking: true }; update++)
@@ -2502,6 +2522,8 @@ public sealed class MovementChecks
     }
 
     /// <summary>Lets Run go until the scope's beam has closed and taken its last step.</summary>
+    /// <param name="play">The play stepped, at most 60 updates.</param>
+    /// <param name="samus">She whose scope it is; a beam already stranded open is left so.</param>
     private static void CloseTheScope(GlitchPlay play, Samus samus)
     {
         for (int update = 0; samus.Xray is { IsOpen: true, IsStranded: false }; update++)
@@ -2549,10 +2571,95 @@ public sealed class MovementChecks
         (mode & 3) switch { 0 => 0, 1 => 8, 2 => -8, _ => 13 });
 
     /// <summary>
+    /// A suit collected while a bomb of hers throws her (#5601): the throw goes on beneath the front view the suit's light
+    /// lets her go in. She faces either way, as the ball or standing, the bomb beneath her or four pixels to either side;
+    /// the suit is collected on the update the throw begins (phase 0, and 3 under a ceiling she meets), five updates on
+    /// (1), or once the throw has given her input back (2); the light holds her over the floor, resting on it or three
+    /// pixels into it; and nothing, left or right is held from then on. Her place, to the part of a pixel, and the pose she
+    /// is in match the original CPU's every update until 90 after the light: capture <c>suit-throw-5601.zip</c>, entry
+    /// <c>throw.csv</c>, 432 cases, with the probe that made it. The probe called the suit's routine at once; the game's
+    /// collection, as play's, holds her two updates longer, so those are played before the probe's next.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void SuitsCollectedInABombsThrowMatchTheCartridge()
+    {
+        string[] lines = Lines("suit-throw-5601.zip", "throw.csv");
+        var groups = lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(6))).ToList();
+        Expect.Equal(432, groups.Count);
+        GlitchRoom open = GlitchRoom.Open("suit_throw", 64, 48, (_, row) => row == 32);
+        GlitchRoom ceiled = GlitchRoom.Open("suit_throw_ceiling", 64, 48, (_, row) => row is 25 or 32);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach ((var group, int caseIndex) in groups.Select((group, at) => (group, at)))
+        {
+            if (!Engine.Tests.CheckShard.Takes(caseIndex))
+                continue;
+            int[] set = [.. group.Key.Split(',').Select(int.Parse)];
+            (bool left, bool ball, int across, int phase, int top, int way) = (set[0] == 1, set[1] == 1, set[2], set[3], set[4], set[5]);
+            using var play = new GlitchPlay(phase == 3 ? ceiled : open, PixelPosition.FromWhole(200, 491), left ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.Bombs);
+            // Rolled up where she stands, on the floor.
+            if (ball)
+                samus.ChangeState(new CrawlingState());
+
+            // Her bomb, laid so that its fuse asks for its throw on update 20.
+            WeaponStats bombs = samus.Weapons.Named(Arsenal.Bomb);
+            ProjectileSettings fuse = bombs.ShotsFor(samus.Inventory, charged: false)[0].Projectile;
+            samus.Weapons.Launch(samus, bombs, PixelPosition.FromWhole(200 + across, ball ? 505 : 491), PixelVelocity.Zero,
+                fuse with { LastsUpdates = 21 + samus.Values.BombJumpFuseLeft });
+            GameAction[] held = way switch { 1 => [GameAction.Left], 2 => [GameAction.Right], _ => [] };
+            bool collected = false;
+            foreach (string[] fields in group)
+            {
+                play.Step(collected ? held : []);
+                if (!collected && fields[7] == "1")
+                {
+                    play.Session.Camera.MoveTo(160, top);
+                    samus.Inventory.Grant(Equipment.VariaSuit);
+                    samus.OnItemCollected();
+                    samus.OnItemPickupEnded();
+                    collected = true;
+                    play.Step(held);
+                    play.Step(held);
+                }
+
+                // The state her pose is, from the light's end on: as the light goes out the game has named what follows it an
+                // update before the cartridge's next moves her.
+                string pose = !collected || fields[7] == "1" ? samus.State.GetType().Name : fields[10] switch
+                {
+                    "00" or "9B" => nameof(StandingForwardState),
+                    "25" or "26" => nameof(TurningState),
+                    "29" or "2A" => nameof(FallingState),
+                    "87" or "88" => nameof(AirTurningState),
+                    "01" or "02" or "A4" or "A5" => nameof(StandingState),
+                    "09" or "0A" => nameof(RunningState),
+                    _ => throw new CheckFailedException($"{group.Key}: no state is known for pose {fields[10]}."),
+                };
+                string expected = $"{fields[8]},{fields[9]},{pose}";
+                string actual = $"{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)},{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)},{samus.State.GetType().Name}";
+                if (actual == expected)
+                    continue;
+                failures.Add($"{group.Key} update {fields[6]}: expected {expected}, got {actual}");
+                break;
+            }
+        }
+
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ (left,ball,across,phase,top,held): {string.Join("; ", failures.Take(12))}.");
+    }
+
+    /// <summary>
     /// Plays one of Classic's captures of a suit collected in a spark's windup (#427, <c>suit-spark-427.zip</c>) as
     /// <see cref="SuitsCollectedInASparksWindupMatchTheCartridge"/> says, with a bomb <paramref name="bombAcross"/> gives,
     /// from where she is, or none.
     /// </summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="expectedCases">How many cases it must hold.</param>
+    /// <param name="xray">Whether she has the X-ray Scope.</param>
+    /// <param name="ceiling">Whether the room has a ceiling along block row 16.</param>
+    /// <param name="bombAcross">Given the case's mode, how many pixels to her right the bomb lies, less than nothing for her left; null for no bomb.</param>
     private static void RunSuitsInAWindup(string entry, int expectedCases, bool xray, bool ceiling, Func<int, int?> bombAcross)
     {
         string[] lines = Lines("suit-spark-427.zip", entry);
@@ -2846,6 +2953,10 @@ public sealed class MovementChecks
     /// <paramref name="springBall"/> says so for the mode; <paramref name="equip"/> makes the probe's switches of
     /// equipment before the update it names.
     /// </summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="cases">How many cases it must hold.</param>
+    /// <param name="springBall">Whether she has the Spring Ball, given the case's mode.</param>
+    /// <param name="equip">Switches her equipment before each update, given her, the case's mode and the update; null for nothing.</param>
     private static void RunTemporaryBlueSuit(string entry, int cases, Func<int, bool> springBall, Action<Samus, int, int>? equip = null)
     {
         GlitchRoom room = GlitchRoom.Open("temporary_blue_crouch", 144, 80, (_, row) => row == 32);
@@ -3039,6 +3150,9 @@ public sealed class MovementChecks
     /// <paramref name="room"/> with an exposed missile tank, remembered as <see cref="RemoteTank"/>, on the block in
     /// <paramref name="column"/> of <paramref name="row"/>, as the probes' item blocks.
     /// </summary>
+    /// <param name="room">The room copied, whose own furnishing the tank takes the place of.</param>
+    /// <param name="column">The block's column, from 0 at the left.</param>
+    /// <param name="row">Its row, from 0 at the top.</param>
     private static GlitchRoom WithMissileTank(GlitchRoom room, int column, int row) => room with
     {
         Furnishing = () =>
@@ -3477,6 +3591,8 @@ public sealed class MovementChecks
             {
                 room = rooms[(kind, left)] = GlitchRoom.Open($"station_probe_{kind}_{left}", 16, 16, (_, down) => down == 10) with
                 {
+                    // The graphics of a room of the game with such a station.
+                    Graphics = scenes[kind] == "map_station" ? "map_statues" : "blue_refill",
                     Furnishing = () =>
                     {
                         var station = ResourceLoader.Load<PackedScene>($"res://game/objects/station/{scenes[kind]}.tscn").Instantiate<Engine.World.Objects.Station>();
@@ -3561,6 +3677,7 @@ public sealed class MovementChecks
         using var assets = new GlitchAssets();
         GlitchRoom room = GlitchRoom.Open("save_probe", 16, 16, (_, down) => down == 10) with
         {
+            Graphics = "save_station",
             Furnishing = () =>
             {
                 var station = ResourceLoader.Load<PackedScene>("res://game/objects/station/save_station.tscn").Instantiate<Engine.World.Objects.Station>();
@@ -3728,6 +3845,12 @@ public sealed class MovementChecks
     /// 8 (<c>Samus_WallJumpCheck</c> with <c>$90:9E9F</c>), so the other distances are not reached. The room is the
     /// probes', 16 blocks square.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="what">What stands on the block, for the room's name and a failure's words.</param>
+    /// <param name="column">The capture's column that is not nought where the check reached it.</param>
+    /// <param name="furnish">Puts the thing in the room, given the room and the block's column.</param>
+    /// <param name="reached">Whether she has met or taken it, read after the update.</param>
     private static void RunWallCheckReach(string zip, string entry, string what, string column, Func<GlitchRoom, int, GlitchRoom> furnish, Func<Samus, bool> reached)
     {
         string[] lines = Lines(zip, entry);
@@ -3757,12 +3880,16 @@ public sealed class MovementChecks
     }
 
     /// <summary>The column of the wall check probes' block: 6 to her left, 9 to her right.</summary>
+    /// <param name="left">Whether she faces left.</param>
     private static int WallCheckColumn(bool left) => left ? 6 : 9;
 
     /// <summary>
     /// The wall check probes' room, 16 blocks square, with a solid block over the probes' block (<paramref name="blocker"/>
     /// 1), under it (2) or neither (0).
     /// </summary>
+    /// <param name="name">What the room's name begins with, the side and the blocker following it.</param>
+    /// <param name="left">Whether she faces left, by which the block's column goes.</param>
+    /// <param name="blocker">Where the solid block is.</param>
     private static GlitchRoom WallCheckRoom(string name, bool left, int blocker) =>
         GlitchRoom.Open($"{name}_{left}_{blocker}", 16, 16, (across, down) =>
             blocker != 0 && across == WallCheckColumn(left) && down == (blocker == 1 ? 7 : 9));
@@ -3774,6 +3901,12 @@ public sealed class MovementChecks
     /// 0), half (1) or all but one 65536th (2), at height 136 and 0x3456 of a pixel; then the way away from the block is
     /// held for one update, on which the spin feels toward it for a wall. The play is the caller's to read and dispose of.
     /// </summary>
+    /// <param name="room">The probes' room with what stands on the block in it.</param>
+    /// <param name="assets">The folder the room's layout is written into, shared by the cases.</param>
+    /// <param name="left">Whether she faces left, the block to that side of her.</param>
+    /// <param name="gap">How many pixels the probe had between her and the block.</param>
+    /// <param name="fraction">Which of the three parts of a pixel she stands at across.</param>
+    /// <param name="earlierUpdates">How many updates of the room are played before, for what in it needs them.</param>
     private static GlitchPlay FeelTowardTheBlock(GlitchRoom room, GlitchAssets assets, bool left, int gap, int fraction, int earlierUpdates = 0)
     {
         var at = new PixelPosition(Pixels.FromParts(left ? 117 + gap : 139 - gap, fraction == 0 ? 0 : fraction == 1 ? 0x8000 : 0xFFFF),
@@ -3812,6 +3945,12 @@ public sealed class MovementChecks
     /// With her run's <paramref name="momentum"/> the extra speed goes on as her dash beside the slowing speed; without,
     /// it slows with it.
     /// </summary>
+    /// <param name="play">The play, told what counts as held already.</param>
+    /// <param name="samus">She who is set spinning.</param>
+    /// <param name="at">Her middle, in the room's pixels.</param>
+    /// <param name="left">Whether she goes left, the way she faces.</param>
+    /// <param name="speed">The capture's number for the extra speed, half as many as its pixels an update.</param>
+    /// <param name="momentum">Whether she keeps her run's momentum.</param>
     private static void SeedMovingSpin(GlitchPlay play, Samus samus, PixelPosition at, bool left, int speed, bool momentum)
     {
         samus.Inventory.Grant(Equipment.MorphBall);
@@ -3833,6 +3972,10 @@ public sealed class MovementChecks
     /// <paramref name="room"/> with a door on <paramref name="width"/> blocks from <paramref name="column"/> in
     /// <paramref name="row"/>, as the probes' door blocks: it leads back into the room, which no check plays on to.
     /// </summary>
+    /// <param name="room">The room copied, whose own furnishing the door takes the place of.</param>
+    /// <param name="column">The door's first column of blocks, from 0 at the left.</param>
+    /// <param name="row">Its row of blocks, from 0 at the top; it is one block high.</param>
+    /// <param name="width">How many blocks across it is.</param>
     private static GlitchRoom WithDoor(GlitchRoom room, int column, int row, int width) => room with
     {
         Furnishing = () => [new Door
@@ -4036,6 +4179,9 @@ public sealed class MovementChecks
     /// the game's ball, asked nothing, would stop, so the way ahead is held. The game's boost is full or not: the
     /// probe's boost three stages on is played as none. A tile is broken when the probe's level word lost its kind.
     /// </summary>
+    /// <param name="capture">The capture's name within the archive.</param>
+    /// <param name="played">How many of its rows must be played, those of tiles the game has not left out.</param>
+    /// <param name="tiles">The tile of each index in the capture's "bts" column.</param>
     private static void RunSpeedballContacts(string capture, int played, string?[] tiles)
     {
         string[] lines = Lines("speedball-block-470.zip", capture);
@@ -4102,6 +4248,7 @@ public sealed class MovementChecks
     }
 
     /// <summary>Her body's attack as the cartridge's contact word writes it: the speed boost's is 1, none 0.</summary>
+    /// <param name="samus">She whose body's one attack at work is asked after; one that is neither the boost nor a spark's (2) fails the check.</param>
     private static string BoostContact(Samus samus) =>
         samus.BodyPowers.Where(power => power.IsActive).Select(power => power.Name).SingleOrDefault() switch
         {
@@ -4201,6 +4348,8 @@ public sealed class MovementChecks
     /// Plays one of Classic's bomb traversal captures: the ball at rest at (128, 249) with the Morph Ball and Bombs, the
     /// input the probe recorded, in the probe's room, 144 blocks by 80 with a ceiling along row 12 and a floor along row 16.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it, of two cases, one to each side.</param>
     private static void RunBombTraversal(string zip, string entry)
     {
         GlitchRoom room = GlitchRoom.Open("bomb_traversal", 144, 80, (column, row) => row is 12 or 16);
@@ -4489,6 +4638,13 @@ public sealed class MovementChecks
     /// as where they lie, in no order, as the cartridge's places are its slots and the game's burst is a projectile of its
     /// own.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases it must hold.</param>
+    /// <param name="keyColumns">The columns that tell one case from another, the first being 1 where she faces left.</param>
+    /// <param name="room">The case's room, given its numbers in those columns.</param>
+    /// <param name="equip">Equips her for the case, given its numbers and her.</param>
+    /// <param name="more">Further columns compared, each with what of her is written as the capture writes it.</param>
     private static void RunBombSpreads(string zip, string entry, int cases, string[] keyColumns, Func<int[], GlitchRoom> room,
         Action<int[], Samus> equip, params (string Column, Func<Samus, string> Actual)[] more) =>
         RunBombSpreads(zip, entry, cases, keyColumns, room, equip, 8, (_, _, _) => { }, more);
@@ -4498,6 +4654,15 @@ public sealed class MovementChecks
     /// does, compared from <paramref name="firstFrame"/>, with <paramref name="beforeUpdate"/> done to the play before each
     /// update the probe recorded, as where it held her.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases it must hold.</param>
+    /// <param name="keyColumns">The columns that tell one case from another, the first being 1 where she faces left.</param>
+    /// <param name="room">The case's room, given its numbers in those columns.</param>
+    /// <param name="equip">Equips her for the case, given its numbers and her.</param>
+    /// <param name="firstFrame">The first update compared; those before it are only played.</param>
+    /// <param name="beforeUpdate">What is done before each update, given the case's numbers, the play and the update.</param>
+    /// <param name="more">Further columns compared, each with what of her is written as the capture writes it.</param>
     private static void RunBombSpreads(string zip, string entry, int cases, string[] keyColumns, Func<int[], GlitchRoom> room,
         Action<int[], Samus> equip, int firstFrame, Action<int[], GlitchPlay, int> beforeUpdate, params (string Column, Func<Samus, string> Actual)[] more)
     {
@@ -4554,6 +4719,8 @@ public sealed class MovementChecks
     /// Plays one release setting's capture of <see cref="DamageBoostsMatchTheCartridge"/>, in air (medium 0), or with
     /// water (1) or lava (2) from pixel 8 down as the probe's room had.
     /// </summary>
+    /// <param name="entry">The capture's name within its archive, of 384 cases.</param>
+    /// <param name="medium">What fills the room: 0 for air, 1 for water, 2 for lava.</param>
     private static void RunDamageBoost(string entry, int medium)
     {
         GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)) with
@@ -4939,6 +5106,7 @@ public sealed class MovementChecks
     }
 
     /// <summary>Plays the forward captures of the probe's contact <paramref name="contact"/> in each medium and release setting.</summary>
+    /// <param name="contact">The probe's number for what hurts her, 1 to 7.</param>
     private static void RunForwardContacts(int contact)
     {
         for (int medium = 0; medium < 3; medium++)
@@ -4954,6 +5122,8 @@ public sealed class MovementChecks
     /// 3, a floor of heavy spikes, or light from the other side; 4, a Ripper beside her; 5 and 6, that Ripper as she
     /// spins carrying a dash of 2, or of 7 with the Speed Booster; 7, a floor of the turret's spikes.
     /// </summary>
+    /// <param name="contact">The probe's number for it.</param>
+    /// <exception cref="ArgumentOutOfRangeException">It is none of 1 to 7.</exception>
     private static DamageBoostContact DamageBoostContactOf(int contact) => contact switch
     {
         1 => DamageBoostContact.InTheAir((play, fromLeft) => frame =>
@@ -4980,6 +5150,9 @@ public sealed class MovementChecks
     };
 
     /// <summary>The probe's Ripper, beside her at 120 or 136, 160.</summary>
+    /// <param name="play">The play whose room it is put in, held where it is.</param>
+    /// <param name="fromLeft">Whether it is to her left, at 120.</param>
+    /// <returns>What does nothing as each update begins, the Ripper being there already.</returns>
     private static Action<int> PlaceRipper(GlitchPlay play, bool fromLeft)
     {
         // Where the probe's stood, from the set-up, so that it takes its turns from the first update.
@@ -4996,6 +5169,12 @@ public sealed class MovementChecks
     /// begins, as the probe met none on its set-up update: until then <paramref name="before"/> stands there, air or
     /// a plain floor where she stands on them.
     /// </summary>
+    /// <param name="room">The room copied.</param>
+    /// <param name="column">The first of the blocks' columns, from 0 at the left.</param>
+    /// <param name="row">Their row, from 0 at the top.</param>
+    /// <param name="width">How many there are.</param>
+    /// <param name="before">The letter of the tile that stands in their places until the patch is laid.</param>
+    /// <param name="block">The blocks' kind, by its data file's name without folder or ending.</param>
     private static GlitchRoom WithContact(GlitchRoom room, int column, int row, int width, char before, string block)
     {
         const char Mark = 'S';
@@ -5011,6 +5190,9 @@ public sealed class MovementChecks
     private const string ContactPatch = "contact";
 
     /// <summary>Readies blocks the room lays by its <see cref="ContactPatch"/>: they are laid as her first update begins.</summary>
+    /// <param name="play">The play whose room has the patch.</param>
+    /// <param name="fromLeft">Not looked at: the room was made with the blocks to the side wanted.</param>
+    /// <returns>What lays the patch, called with each update as it begins.</returns>
     private static Action<int> LayContact(GlitchPlay play, bool fromLeft) => frame =>
     {
         if (frame == 0)
@@ -5035,9 +5217,11 @@ public sealed class MovementChecks
         public int? CarriedDash { get; init; }
 
         /// <summary>A contact she meets standing in the air: what <paramref name="ready"/> readies, in the medium's room.</summary>
+        /// <param name="ready">Readies it, given the play and whether it is to her left, and gives what it does as each update begins.</param>
         public static DamageBoostContact InTheAir(Func<GlitchPlay, bool, Action<int>> ready) => new((room, _) => room, ready, OnFloor: false);
 
         /// <summary>A floor she stands on in the room <paramref name="room"/> gives, laid by its patch, which hurts her.</summary>
+        /// <param name="room">Makes the room with the floor, given the medium's room and the side of the source.</param>
         public static DamageBoostContact OnAFloor(Func<GlitchRoom, bool, GlitchRoom> room) => new(room, LayContact, OnFloor: true);
     }
 
@@ -5055,6 +5239,9 @@ public sealed class MovementChecks
     /// it counted held on the next; what it moved her is undone as the next begins, her place and her speed down set to
     /// the cartridge's, and she is compared from that next update on.
     /// </summary>
+    /// <param name="entry">The capture's name within its archive, of 192 cases.</param>
+    /// <param name="medium">What fills the room: 0 for air, 1 for water, 2 for lava.</param>
+    /// <param name="contact">What hurts her, and where she is as it does.</param>
     private static void RunDamageBoostContact(string entry, int medium, DamageBoostContact contact)
     {
         GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)) with
@@ -5376,6 +5563,9 @@ public sealed class MovementChecks
     /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
     /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.
     /// </summary>
+    /// <param name="zip">The archive's file name among the fixtures.</param>
+    /// <param name="entry">The capture's name within it.</param>
+    /// <param name="cases">How many cases it must hold.</param>
     private static void RunBombChain(string zip, string entry, int cases)
     {
         GlitchRoom open = GlitchRoom.Open("bomb_chain_open", 16, 32, (column, row) => row == 16 || (row < 16 && column is 0 or 15));
@@ -5392,9 +5582,12 @@ public sealed class MovementChecks
 
 
     /// <summary>A 16.16 word pair as pixels.</summary>
+    /// <param name="value">The whole pixels in its upper sixteen bits, the 65536ths of one in its lower.</param>
     private static Pixels Parts(uint value) => Pixels.FromParts((int)(value >> 16), (int)(value & 0xFFFF));
 
     /// <summary>A speed across, leftward when <paramref name="left"/>.</summary>
+    /// <param name="speed">How fast, in pixels an update, whichever way.</param>
+    /// <param name="left">Whether it is to be less than nothing.</param>
     private static Pixels Signed(Pixels speed, bool left) => left ? -speed : speed;
 
 }

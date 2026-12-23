@@ -17,5 +17,6 @@ public sealed partial class MotherBrainSpecialSpriteArtworkCatalog
         this.sheets = MotherBrainSpecialSprites.Validated(sheets);
 
     /// <summary>Returns the validated extracted characters of <paramref name="sheet"/>.</summary>
+    /// <param name="sheet">One of the four sheets.</param>
     public RoomCharacterAtlas Get(MotherBrainSpriteSheet sheet) => MotherBrainSpecialSprites.Get(sheets, sheet);
 }

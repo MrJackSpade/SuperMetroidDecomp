@@ -20,9 +20,24 @@ public sealed partial class EngineAssetWriter
         new Dictionary<string, string>(StringComparer.Ordinal) { ["YES"] = "message_yes", ["NO"] = "message_no" };
 
     /// <summary>
+    /// The name of the box of a message of a station's or of the gunship's, without its words: one box for those that differ
+    /// in their words alone (#5558), the three that say a station's work is done and the two that ask whether to save.
+    /// </summary>
+    /// <param name="id">The message.</param>
+    private static string NoticeBox(GameplayMessageId id) => id switch
+    {
+        GameplayMessageId.EnergyRechargeCompleted or GameplayMessageId.MissileRechargeCompleted or GameplayMessageId.MapDataAccessCompleted => "station_completed",
+        GameplayMessageId.GunshipSaveConfirmation => MessageName(GameplayMessageId.SaveConfirmation),
+        _ => MessageName(id),
+    };
+
+    /// <summary>
     /// Writes each form of every message the game does not write itself: its box without its words, and how its words
     /// lie on it. Every set of graphics draws them alike (which this checks), so one box serves them all.
     /// </summary>
+    /// <param name="family">The family of the messages' sheets.</param>
+    /// <param name="graphicsSets">The name of every set of graphics that has such a sheet.</param>
+    /// <returns>Each form of a message, by the name the game asks for it by.</returns>
     /// <exception cref="InvalidDataException">A message is not one the box's words can be read from, or the sets of graphics draw it otherwise.</exception>
     private Dictionary<string, NoticeData> WriteNotices(string family, IReadOnlyList<string> graphicsSets)
     {
@@ -49,7 +64,7 @@ public sealed partial class EngineAssetWriter
             foreach (SaveChoice? choice in choices)
             {
                 var form = new ShownMessage(id, null, choice);
-                string name = MessageName(id) + choice switch { SaveChoice.Yes => "_yes", SaveChoice.No => "_no", _ => "" };
+                string chosen = choice switch { SaveChoice.Yes => "_yes", SaveChoice.No => "_no", _ => "" }, name = MessageName(id) + chosen;
                 (RgbaPixel[] pixels, int width, int height) = _sheets.PictureOf(family, "Messages." + graphicsSets[0], form.FrameName);
                 foreach (string other in graphicsSets.Skip(1))
                 {
@@ -86,8 +101,7 @@ public sealed partial class EngineAssetWriter
                 var answers = runs.Where(run => choice is not null && AnswerWords.ContainsKey(run.Words.ToString())).ToList();
                 if (lines.Count == 0 || lines.Select(line => line.Ink).Distinct().Count() != 1 || (choice is not null && answers.Count != AnswerWords.Count))
                     throw new InvalidDataException($"The message {form.FrameName} spells {runs.Count} runs of words, not lines in one ink and, for a question, each of its answers once.");
-                string picture = $"messages/{name}.png";
-                _tree.WritePicture(picture, width, height, box, PictureSource.Made($"the box of the message {form.FrameName}, its words taken out"));
+                string picture = SharedPicture($"messages/{NoticeBox(id)}{chosen}.png", box, width, height, PictureSource.Made($"the box of the message {form.FrameName}, its words taken out"));
                 notices[name] = new NoticeData
                 {
                     Picture = picture,
@@ -113,6 +127,13 @@ public sealed partial class EngineAssetWriter
     /// <paramref name="column"/> and <paramref name="row"/>: its letter's pixels take the colour of the cell's others.
     /// Gives back the letter's ink.
     /// </summary>
+    /// <param name="picture">The box's picture, row by row, which is changed.</param>
+    /// <param name="width">How many pixels a row of it has.</param>
+    /// <param name="column">The cell's column, counted in cells.</param>
+    /// <param name="row">The cell's row, counted in cells.</param>
+    /// <param name="tile">The character's number among the HUD's, each 16 bytes of two planes in the cartridge.</param>
+    /// <param name="letterInk">Which of the character's four values, 0 through 3, its letter is drawn in.</param>
+    /// <param name="what">The message, named in a failure.</param>
     /// <exception cref="InvalidDataException">The cell does not show the character as a letter of one ink on one colour.</exception>
     private RgbaPixel Unletter(RgbaPixel[] picture, int width, int column, int row, int tile, int letterInk, string what)
     {

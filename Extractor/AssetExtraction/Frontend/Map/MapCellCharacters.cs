@@ -33,6 +33,7 @@ internal static partial class MapCellCharacters
     /// colour it as the retail maps do (any row for the empty cell, which paints nothing; the unexplored row, or for a cell
     /// the maps store explored, the explored row, for any other) and to leave the priority clear.
     /// </summary>
+    /// <param name="word">The word, laid out as a background tilemap's.</param>
     /// <exception cref="InvalidDataException">The word names an unclassified character or mirroring, a colour row the maps never store the cell in, or the priority.</exception>
     internal static MapCell Decode(MapTileWord word)
     {
@@ -54,6 +55,8 @@ internal static partial class MapCellCharacters
     }
 
     /// <summary>The cell map character <paramref name="character"/> pictures, mirrored by <paramref name="mirroring"/>.</summary>
+    /// <param name="character">The character's number in the map's tiles.</param>
+    /// <param name="mirroring">How the word turns it over.</param>
     /// <exception cref="InvalidDataException">The character, so mirrored, is not one the retail maps draw a cell with.</exception>
     internal static MapCell Picture(int character, PictureFlip mirroring) =>
         CellsBySource.TryGetValue(new MapCellSource(character, mirroring), out MapCell cell)
@@ -61,20 +64,25 @@ internal static partial class MapCellCharacters
             : throw new InvalidDataException($"Map character {character} mirrored {mirroring} is not one the retail maps draw a cell with.");
 
     /// <summary>The character and mirroring the extractor pictures <paramref name="cell"/> from.</summary>
+    /// <param name="cell">What the map shows of a square: its walls, doors and marks, whatever its shade.</param>
     /// <exception cref="InvalidDataException">No map character pictures the cell.</exception>
     internal static MapCellSource Source(MapCell cell) => SourcesByCell.TryGetValue(cell, out MapCellSource source)
         ? source
         : throw new InvalidDataException($"No map character pictures the map cell {cell.Name}.");
 
     /// <summary>The colour row the map screens show a cell in under <paramref name="shade"/>.</summary>
+    /// <param name="shade">Explored or not.</param>
+    /// <returns>The background palette, 0 through 7.</returns>
     internal static int Row(MapCellShade shade) => MapCellCharacterDefinitions.ShadeRows.TryGetValue(shade, out int row)
         ? row
         : throw new ArgumentOutOfRangeException(nameof(shade), shade, "Undefined map cell shade.");
 
     /// <summary>The shade colour row <paramref name="row"/> shows a cell in, or none for a row no shade shows.</summary>
+    /// <param name="row">The background palette, 0 through 7.</param>
     private static MapCellShade? ShadeIn(int row) => ShadesByRow.TryGetValue(row, out MapCellShade shade) ? shade : null;
 
     /// <summary>The tile the map screens' sheets picture <paramref name="shown"/> from: its cell's source in its shade's row.</summary>
+    /// <param name="shown">The cell and its shade.</param>
     /// <exception cref="InvalidDataException">No map character pictures the cell.</exception>
     internal static BackgroundTile Tile(ShownMapCell shown)
     {
@@ -87,6 +95,7 @@ internal static partial class MapCellCharacters
     /// <paramref name="characters"/>, so picturing a cell once, from its first source, shows every map word that names it
     /// as that word draws (a character the artwork does not place paints nothing, as the sheets paint it).
     /// </summary>
+    /// <param name="characters">The map's characters.</param>
     /// <exception cref="InvalidDataException">Two sources of one cell paint different pixels.</exception>
     internal static void RequireOnePicturePerCell(ScreenCharacters characters)
     {
@@ -105,6 +114,8 @@ internal static partial class MapCellCharacters
     /// Requires each cell a retail map stores in the explored row (<see cref="MapCellCharacterDefinitions.StoredExplored"/>)
     /// to show the same in either row of <paramref name="colours"/>, so showing it by its exploration changes nothing.
     /// </summary>
+    /// <param name="characters">The map's characters.</param>
+    /// <param name="colours">The colours of the screen the map is shown on.</param>
     /// <exception cref="InvalidDataException">Such a cell shows differently in the two rows.</exception>
     internal static void RequireStoredExploredCellsShowAlike(ScreenCharacters characters, ReadOnlySpan<RgbColor> colours)
     {
@@ -124,6 +135,10 @@ internal static partial class MapCellCharacters
     }
 
     /// <summary>The inks one cell shows, <paramref name="source"/> painted over <paramref name="characters"/> in <paramref name="row"/>.</summary>
+    /// <param name="characters">The map's characters; a source they lack paints nothing.</param>
+    /// <param name="source">The character and its mirroring.</param>
+    /// <param name="row">The background palette, 0 through 7.</param>
+    /// <returns>The cell's 64 inks, row by row.</returns>
     private static ComposedInk[] Paint(ScreenCharacters characters, MapCellSource source, int row)
     {
         var canvas = RoomTileCanvas.OfCharacters(1, 1);

@@ -1,7 +1,7 @@
 namespace SuperMetroid.Core.Enemies.Nuclear;
 
 /// <summary>
-/// The Nuclear Waffle's body animation (#641).
+/// The animation of the Nuclear Waffle's fireballs, the links of its body that are enemy projectiles (#641).
 /// Their steps are <see cref="NuclearWaffleProjectileAnimations"/>.
 /// </summary>
 internal enum NuclearWaffleProjectileSegment

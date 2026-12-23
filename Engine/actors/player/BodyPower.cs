@@ -9,6 +9,9 @@ namespace Engine.Actors;
 public sealed class BodyPower
 {
     /// <summary>A power of the given name, damage and kinds, not yet active.</summary>
+    /// <param name="name">What the game knows it by.</param>
+    /// <param name="damage">The damage its hit does.</param>
+    /// <param name="kinds">Every kind its hit carries, which what it touches reacts to.</param>
     public BodyPower(string name, int damage, params HitKind[] kinds)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -50,5 +53,6 @@ public sealed class BodyPower
         set => _clearsWay = value;
     }
 
+    /// <summary>What the game set <see cref="ClearsWay"/> to by itself, whether or not the power is active.</summary>
     private bool _clearsWay;
 }

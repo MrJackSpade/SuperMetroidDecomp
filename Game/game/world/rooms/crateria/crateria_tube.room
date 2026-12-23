@@ -14,24 +14,33 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/crateria/crateria_tube_in_upper_crateria.json"
+   "layout_file": "rooms/crateria/crateria_tube_in_upper_crateria.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToCrateriaKihunter": {
-   "kind": "door",
+  "TunnelLength": {
+   "definition": "objects/crateria_tunnel_length.json",
+   "at": [0, 96]
+  },
+  "TunnelLength2": {
+   "definition": "objects/crateria_tunnel_length.json",
+   "at": [128, 96]
+  },
+  "DoorToCrateriaKihunter": {
+   "kind": "standard_door",
    "at": [240, 96],
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "facing": "left",
+   "way_out": "ToCrateriaKihunter",
    "leads_to_room": "rooms/crateria/crateria_kihunter.room",
-   "leads_to_exit": "ToCrateriaTube",
-   "arrival_offset": [-24, 40]
+   "leads_to_exit": "ToCrateriaTube"
   },
-  "ToLandingSite": {
-   "kind": "door",
+  "DoorToLandingSite": {
+   "kind": "standard_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "way_out": "ToLandingSite",
    "leads_to_room": "rooms/crateria/landing_site.room",
-   "leads_to_exit": "ToCrateriaTube",
-   "arrival_offset": [40, 40]
+   "leads_to_exit": "ToCrateriaTube"
   },
   "Backdrop": {
    "kind": "backdrop",

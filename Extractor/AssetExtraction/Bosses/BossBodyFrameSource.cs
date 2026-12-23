@@ -32,6 +32,9 @@ internal sealed partial record BossBodyFrameSource(string Name, SortedDictionary
     internal Offset16<BackgroundPixels> PictureShift { get; init; }
 
     /// <summary>The frame writing <paramref name="tiles"/> from layer cell <paramref name="firstCell"/> onward.</summary>
+    /// <param name="name">The frame's name in the boss's body sheet.</param>
+    /// <param name="firstCell">The layer cell, in reading order, the first tile is written at.</param>
+    /// <param name="tiles">The tiles, one for each cell from there on.</param>
     internal static BossBodyFrameSource Written(string name, int firstCell, ReadOnlySpan<BackgroundTile> tiles)
     {
         var cells = new SortedDictionary<int, BackgroundTile>();

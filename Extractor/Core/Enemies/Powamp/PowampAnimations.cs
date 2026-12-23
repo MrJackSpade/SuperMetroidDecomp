@@ -81,10 +81,15 @@ internal static partial class PowampAnimations
     });
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The body's picture, or the balloon's pose, at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
+    /// <typeparam name="TFrame">What the part shows: an enemy frame for the body, a pose for the balloon.</typeparam>
     private static AnimationBeat<TFrame, NoAnimationCue> Show<TFrame>(TFrame frame, int duration)
         where TFrame : struct => new AnimationBeat<TFrame, NoAnimationCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">What it rests on; it must be the segment's last beat.</param>
+    /// <typeparam name="TFrame">What the part shows; only the balloon rests, on a pose.</typeparam>
     private static AnimationBeat<TFrame, NoAnimationCue> Hold<TFrame>(TFrame frame)
         where TFrame : struct => new AnimationBeat<TFrame, NoAnimationCue>.HeldFrame(frame);
 }

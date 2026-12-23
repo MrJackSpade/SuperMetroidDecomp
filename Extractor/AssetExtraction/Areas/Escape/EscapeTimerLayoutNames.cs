@@ -10,6 +10,7 @@ namespace SuperMetroid.AssetExtraction.Areas.Escape;
 public static partial class EscapeTimerLayoutNames
 {
     /// <summary>The decimal value a digit glyph draws.</summary>
+    /// <param name="glyph">One of the ten digit glyphs.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="glyph"/> is the label.</exception>
     public static int DigitValue(EscapeTimerGlyph glyph) => Ensure.Listed(EscapeTimerLayoutDefinitions.DigitValues, glyph);
 

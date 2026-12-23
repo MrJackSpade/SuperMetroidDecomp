@@ -23,6 +23,7 @@ public static partial class SpcAudioAssetExtractor
     }
 
     /// <summary>Decodes validated SPC streams, decoded programs, and deduplicated PCM samples from a supplied reader, in memory.</summary>
+    /// <param name="readStream">Gives an upload stream's whole bytes, called once for each stream in cartridge order.</param>
     internal static ExtractedAudioAssets Decode(Func<AudioUploadAssetDefinition, byte[]> readStream)
     {
         List<AudioUploadManifestEntry> uploads = [];
@@ -80,6 +81,11 @@ public static partial class SpcAudioAssetExtractor
     }
 
     /// <summary>Decodes one uploaded bank's track pointers, instrument records, and BRR sample directory.</summary>
+    /// <param name="definition">The upload the bank is: its name, data index and cartridge address.</param>
+    /// <param name="ram">The 64 KB of audio RAM with the common upload in it and, for a music bank, its own over that.</param>
+    /// <param name="written">For each byte of audio RAM, whether an upload wrote it.</param>
+    /// <param name="canonicalSamples">The samples of every bank, each kept once, which this bank's are added to.</param>
+    /// <param name="includeTrackPointers">Whether the bank has songs: false for the common upload, whose lists are left empty.</param>
     private static AudioBankMetadata ExtractBankMetadata(
         AudioUploadAssetDefinition definition,
         byte[] ram,
@@ -179,6 +185,10 @@ public static partial class SpcAudioAssetExtractor
     }
 
     /// <summary>Resolves common-RAM sound commands to reusable channel programs across three libraries.</summary>
+    /// <param name="commonRam">The 64 KB of audio RAM with the common upload alone in it.</param>
+    /// <param name="commonWritten">For each byte of audio RAM, whether that upload wrote it.</param>
+    /// <param name="programs">Every channel program an effect names, once each, in the order of their addresses.</param>
+    /// <returns>The libraries in number order, each with its effects in command order.</returns>
     private static List<AudioSoundLibraryMetadata> ExtractSoundLibraries(
         byte[] commonRam,
         bool[] commonWritten,
@@ -241,6 +251,17 @@ public static partial class SpcAudioAssetExtractor
     }
 
     /// <summary>Builds an exact finite PCM prefix and recurring loop from BRR predictor states.</summary>
+    /// <param name="ram">The 64 KB of audio RAM the blocks lie in: nine bytes each, a header and sixteen four-bit samples.</param>
+    /// <param name="written">For each byte of audio RAM, whether an upload wrote it.</param>
+    /// <param name="start">The audio-RAM address of the sample's first block.</param>
+    /// <param name="loop">The audio-RAM address of the block it goes back to, read only where its last block says it loops.</param>
+    /// <param name="pcm">The decoded samples, through the end of the first round of the loop that repeats exactly; empty on failure.</param>
+    /// <param name="loopSampleIndex">The sample the loop goes back to; null for a sample that ends, and on failure.</param>
+    /// <returns>
+    /// Whether it is a whole sample: false where its blocks leave what was uploaded or the address space, never end, or
+    /// loop to a block that is not one of them.
+    /// </returns>
+    /// <exception cref="InvalidDataException">The loop does not come back to a decoder state it was in within the limit of samples.</exception>
     internal static bool TryDecodeBrr(
         byte[] ram,
         bool[] written,
@@ -339,6 +360,9 @@ public static partial class SpcAudioAssetExtractor
     }
 
     /// <summary>Rejects malformed SPC upload records before publishing a raw stream asset.</summary>
+    /// <param name="stream">The stream's whole bytes, applied to memory that is thrown away.</param>
+    /// <param name="name">The stream's asset name, for the error.</param>
+    /// <exception cref="InvalidDataException">A record is cut short or leaves audio RAM, or the stream does not end where it says.</exception>
     private static void ValidateUploadStream(ReadOnlySpan<byte> stream, string name)
     {
         byte[] scratch = new byte[SpcDriverDefinitions.ApuRamSize];
@@ -354,6 +378,12 @@ public static partial class SpcAudioAssetExtractor
     }
 
     /// <summary>Copies upload records into APU RAM and marks each byte populated for later decoding.</summary>
+    /// <param name="ram">The 64 KB of audio RAM written to.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it; those this one writes are set.</param>
+    /// <param name="stream">
+    /// Records of a length word, a destination word and that many bytes, ended by a zero length word, with the driver's
+    /// execution address after it or nothing.
+    /// </param>
     private static void ApplyUpload(byte[] ram, bool[] written, ReadOnlySpan<byte> stream)
     {
         int offset = 0;
@@ -387,6 +417,8 @@ public static partial class SpcAudioAssetExtractor
     }
 
     /// <summary>Reads an SPC pointer from two little-endian RAM bytes.</summary>
+    /// <param name="bytes">Audio RAM.</param>
+    /// <param name="address">The address of the low byte; the high byte follows it.</param>
     private static ushort ReadWord(byte[] bytes, int address) =>
         unchecked(LittleEndianBytes.Word(bytes[address], bytes[address + 1]));
 
@@ -412,6 +444,11 @@ public static partial class SpcAudioAssetExtractor
         internal IReadOnlyDictionary<string, short[]> Samples => samples;
 
         /// <summary>Reuses a matching waveform or keeps it under a stable ID, at the path its WAV is written to.</summary>
+        /// <param name="dataIndex">The data index of the bank it was met in, which names it where it is new.</param>
+        /// <param name="source">Its number in that bank's sample directory, which names it where it is new.</param>
+        /// <param name="pcm">The decoded samples, kept as they are where it is new.</param>
+        /// <param name="loopSampleIndex">The sample its loop goes back to, or null for one that ends.</param>
+        /// <returns>The sample's identity, this one's or that of the one that is the same.</returns>
         internal string Add(int dataIndex, int source, short[] pcm, int? loopSampleIndex)
         {
             byte[] pcmBytes = new byte[checked(pcm.Length * sizeof(short))];

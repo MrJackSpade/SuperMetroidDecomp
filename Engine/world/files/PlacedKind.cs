@@ -17,6 +17,8 @@ namespace Engine.World;
 public sealed record PlacedKind(string Name, string Script, Func<Node> Make, Func<ExitRef, PlacedValues, IReadOnlyList<PlacedBarrier>, AuthoredExit>? Exit = null)
 {
     /// <summary>The kind that is the class <typeparamref name="T"/>.</summary>
+    /// <typeparam name="T">A node's class with a script of its own, which its name in files and its making come from.</typeparam>
+    /// <exception cref="InvalidOperationException">The class has no script.</exception>
     public static PlacedKind Of<T>()
         where T : Node, new() =>
         new(SnakeCase(typeof(T).Name),
@@ -31,13 +33,15 @@ public sealed record PlacedKind(string Name, string Script, Func<Node> Make, Fun
     [
         Group, Of<Terrain>(), Of<Backdrop>(), Of<BandedBackdrop>(), Of<BackdropWaveEffect>(), Of<TurningFloor>(),
         Of<EntryPoint>(), Of<Trigger>(), Of<Relay>(), Of<Liquid>(), Of<ColourEffect>(), Of<OverlayEffect>(),
-        Of<CameraZone>(), Of<ViewFloor>(), Of<ScreenClosedToDisplay>(), Of<ScreenShownToDisplay>(), Of<ScreenShownFromTop>(),
-        Of<Objects.BossEncounter>(), Of<Objects.HiddenArea>(), Of<Objects.TilesBeside>(),
+        Of<CameraZone>(), Of<ViewFloor>(), Of<RoomWatch>(), Of<SetupPatch>(),
+        Of<LiquidBubbling>(), Of<ChasingLiquid>(), Of<TypedWords>(),
+        Of<Objects.BossEncounter>(), Of<Objects.HiddenArea>(),
         Of<Actors.Components.ActorVisual>(), Of<Actors.Components.SurfaceEmission>(),
         Of<Mods.ScriptedSequence>(),
     ];
 
     /// <summary><paramref name="name"/>, a name as code writes one, in lower-case words joined by underscores, as files write them.</summary>
+    /// <param name="name">As "BossEncounter" or "HUDPage"; a run of capitals is one word, its last beginning the next where a small letter follows.</param>
     public static string SnakeCase(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -53,6 +57,7 @@ public sealed record PlacedKind(string Name, string Script, Func<Node> Make, Fun
     }
 
     /// <summary>The name of a thing written in lower-case words joined by underscores, as code writes one.</summary>
+    /// <param name="words">As "boss_encounter", each word of which begins with a capital in what is given back.</param>
     public static string PascalCase(string words)
     {
         ArgumentNullException.ThrowIfNull(words);

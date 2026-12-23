@@ -43,6 +43,8 @@ public sealed partial class UnauthoredBeamSounds<TBeams, TSound>
     }
 
     /// <summary>The sound a shot of <paramref name="beams"/> fires with, charged when <paramref name="charged"/>, or none.</summary>
+    /// <param name="beams">A combination with both Spazer and Plasma; any other has sounds of its own and throws.</param>
+    /// <param name="charged">Whether the shot was charged, two of the four then making no sound.</param>
     /// <exception cref="ArgumentOutOfRangeException">The beam sound lists author the combination's sounds.</exception>
     public TSound? Sound(TBeams beams, bool charged) =>
         (charged ? _charged : _uncharged).TryGetValue(beams, out TSound? sound)

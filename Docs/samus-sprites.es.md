@@ -22,6 +22,8 @@ como PNG.
   juego original con la hoja aplicada.
 - La importación crea su cuerpo. Una imagen que la hoja no dibuja sigue siendo la del juego, igual que su cañón, el rayo
   de enganche, sus disparos y su muerte.
+- Rodando como Morfosfera, muestra las imágenes de la hoja de la bola rodando, girada tanto como ha rodado, en lugar
+  de la bola del juego. Una hoja que deja alguna sin dibujar conserva la bola del juego.
 - En la página del mod en **INSTALLED**, **ENABLED** lo activa y desactiva. Mientras está desactivado, Samus es la del
   juego.
 - Importar de nuevo una hoja con el mismo nombre de archivo sustituye al mod instalado, conservando su lugar en el orden
@@ -54,6 +56,10 @@ my-samus/
 Muchos de sus nombres muestran un mismo dibujo, tal cual o girado: una pose que se mantiene varios fotogramas, o mirando
 a la izquierda y a la derecha. Para dibujar una imagen así una sola vez para todos los nombres que la muestran, da al mod
 un `pictures.json` y el archivo guardado ([Imágenes](modding.es.md#imágenes)).
+
+Al columpiarse con el grapple beam se muestran dieciséis imágenes por lado para las treinta y dos formas en que cuelga:
+`grapple_swing_right_pose_main_0.png` a `..._main_15.png`, y lo mismo para `left`. Las otras dieciséis son esas mismas,
+giradas media vuelta por el juego.
 
 Una imagen puede dibujarse más grande que su tamaño en el juego: se muestra a ese tamaño, así que una imagen de 288 por
 288 muestra cuatro veces más detalle.

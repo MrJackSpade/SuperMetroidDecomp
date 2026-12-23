@@ -21,6 +21,8 @@ public sealed partial class SnesCgram : IPaletteColors
     public ReadOnlySpan<RgbColor> Colors => _colors;
 
     /// <summary>Writes one color.</summary>
+    /// <param name="index">The colour slot, 0 through 255; any other throws.</param>
+    /// <param name="color">What the slot holds from now on.</param>
     public void SetColor(int index, RgbColor color)
     {
         if ((uint)index >= ColorCount)

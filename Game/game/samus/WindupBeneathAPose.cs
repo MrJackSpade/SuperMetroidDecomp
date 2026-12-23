@@ -12,6 +12,7 @@ namespace Game;
 /// <param name="left">What is left of the windup.</param>
 public sealed class WindupBeneathAPose(Countdown left) : IMovesInStead
 {
+    /// <summary>The updates of the windup still to come, the last of which launches her.</summary>
     private Countdown _left = left;
 
     /// <inheritdoc/>

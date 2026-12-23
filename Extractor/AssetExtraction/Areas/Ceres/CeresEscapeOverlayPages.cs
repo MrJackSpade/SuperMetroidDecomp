@@ -51,10 +51,12 @@ internal static partial class CeresEscapeOverlayPages
     private sealed partial record OverlayWording(string Text, int GlyphRows);
 
     /// <summary>The authored wording one page spells: the title, or a subtitle line.</summary>
+    /// <param name="page">The page, one of <see cref="All"/>.</param>
     /// <exception cref="KeyNotFoundException"><paramref name="page"/> is not one of the overlays.</exception>
     internal static string Text(CeresEscapeWarningPicture page) => Wordings[page].Text;
 
     /// <summary>The words of a Ceres warning page: rows of words, each one word per character of its wording.</summary>
+    /// <param name="page">The page measured, one of <see cref="All"/>; any other throws.</param>
     extension(CeresEscapeWarningPicture page)
     {
         /// <summary>The words across each of the page's rows, one per character of its wording.</summary>

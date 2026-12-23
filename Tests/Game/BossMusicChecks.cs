@@ -37,6 +37,11 @@ public sealed class BossMusicChecks
     }
 
     /// <summary>The one <typeparamref name="T"/> of the room at <paramref name="scene"/>.</summary>
+    /// <typeparam name="T">The class of the thing wanted, a boss among them.</typeparam>
+    /// <param name="scene">The room's scene, as the project makes rooms by it.</param>
+    /// <param name="room">The room made, which holds the thing and which the check frees.</param>
+    /// <returns>The first of its children that is one.</returns>
+    /// <exception cref="InvalidOperationException">The room places none.</exception>
     private static T Placed<T>(string scene, out Node room) where T : Node
     {
         room = ProjectDefinition.Loaded.CreateRoom(scene, Engine.Content.ContentLibrary.ForProject());

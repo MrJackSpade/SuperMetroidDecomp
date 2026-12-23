@@ -42,6 +42,7 @@ internal static partial class GrappleSheetComposer
 
 
     /// <summary>What the grapple sheet composes.</summary>
+    /// <param name="inputs">The extracted artwork, of which the grapple's and the standard sprites' are read.</param>
     /// <exception cref="InvalidDataException">The endpoint names a rope character, or a rope segment the endpoint's.</exception>
     internal static SpriteSheetSources Sources(SamusSheetInputs inputs)
     {

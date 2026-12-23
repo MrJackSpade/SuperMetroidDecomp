@@ -7,12 +7,22 @@ namespace MapMaker;
 /// <summary>The numbers a model was trained to, read by name from a file of them (safetensors: its header's length, its header, and the numbers).</summary>
 internal sealed class Weights : IDisposable
 {
+    /// <summary>The file, open while this is, each name's numbers being read as they are asked for.</summary>
     private readonly FileStream _file;
+
+    /// <summary>The file's header: of each name, the kind and shape of its numbers and where they are.</summary>
     private readonly JsonDocument _header;
+
+    /// <summary>Where in the file the numbers begin, in bytes, which the header counts from.</summary>
     private readonly long _start;
+
+    /// <summary>Where the numbers are put as they are read.</summary>
     private readonly Device _device;
 
     /// <summary>Opens a file, its numbers to be held on <paramref name="device"/>.</summary>
+    /// <param name="path">The file's path.</param>
+    /// <param name="device">Where the model reckons.</param>
+    /// <exception cref="InvalidDataException">The file is of another format than this was written to.</exception>
     public Weights(string path, Device device)
     {
         _file = File.OpenRead(path);
@@ -29,6 +39,8 @@ internal sealed class Weights : IDisposable
     }
 
     /// <summary>The numbers of a name, as they are kept: whole, halved (bfloat16) or as yes and no.</summary>
+    /// <param name="name">The name in the file, as "ema_model.door_output.weight"; one it does not hold is an error.</param>
+    /// <exception cref="InvalidDataException">They are kept as some other kind of number.</exception>
     public Tensor this[string name]
     {
         get
@@ -67,6 +79,7 @@ internal sealed class Weights : IDisposable
         }
     }
 
+    /// <summary>Closes the file; the numbers read from it stay.</summary>
     public void Dispose()
     {
         _header.Dispose();

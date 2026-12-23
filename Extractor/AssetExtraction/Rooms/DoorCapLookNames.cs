@@ -6,6 +6,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class DoorCapLookNames
 {
     /// <summary>The look's words in a cap's editable visual identity.</summary>
+    /// <param name="look">A closed or sliding cap; a cleared or solid one throws.</param>
     internal static string VisualName(DoorCapLook look) => look switch
     {
         DoorCapLook.Closed => "closed",
@@ -20,6 +21,7 @@ internal static partial class DoorCapLookNames
     /// The position of a closed or sliding cap among its facing's four records in the cartridge's cap tables: closed, then
     /// each step aside in order.
     /// </summary>
+    /// <param name="look">A closed or sliding cap; a cleared or solid one throws.</param>
     internal static int TableIndex(DoorCapLook look) => look switch
     {
         DoorCapLook.Closed => 0,

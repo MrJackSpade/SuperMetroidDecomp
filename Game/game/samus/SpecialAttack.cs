@@ -39,6 +39,7 @@ public partial class SpecialAttack : Projectile
     /// place of her shots, lives: the ice and plasma attacks start nothing while a light of their own kind is there, as
     /// the cartridge's routines for them look at that place's step. The wave and spazer attacks take the places over.
     /// </summary>
+    /// <param name="first">The light that holds that place; null where a shot of another sort holds it, or nothing.</param>
     public bool RefusedBy(SpecialAttack? first) => Kind is Kinds.Ice or Kinds.Plasma && first?.Kind == Kind;
 
     /// <summary>The sound of the attack coming to its end, by name: the ice lights flying out, the spazer lights meeting, the wave lights going.</summary>
@@ -49,11 +50,19 @@ public partial class SpecialAttack : Projectile
     [Export]
     public string PulseSound { get; set; } = "";
 
+    /// <summary>How far the light has got, of the steps its kind goes through; a wave light stays at the first.</summary>
     private enum Stage
     {
+        /// <summary>An ice light circles her, a plasma one swells out, and a spazer one wheels half-way round her.</summary>
         First,
+
+        /// <summary>An ice light flies outward, a plasma one draws in, and a spazer one wheels in toward a point overhead.</summary>
         Second,
+
+        /// <summary>A plasma light bursts away, and a spazer one wheels out again from that point.</summary>
         Third,
+
+        /// <summary>A spazer light falls.</summary>
         Last,
     }
 
@@ -66,14 +75,31 @@ public partial class SpecialAttack : Projectile
     /// <summary>Where each wave light starts, from her.</summary>
     private static readonly (int X, int Y)[] WaveStarts = [(128, 128), (128, -128), (-128, -128), (-128, 128)];
 
+    /// <summary>Which of the attack's four lights it is, from 0, which is also the place it holds among her shots.</summary>
     private int _part;
+
+    /// <summary>The way it lies from her, clockwise from straight up in 256ths of a turn; not used by a wave light.</summary>
     private int _angle;
+
+    /// <summary>How far that angle turns each update, less than nothing for anticlockwise.</summary>
     private int _turn;
+
+    /// <summary>How far from her, or from the point above her, it lies, in pixels.</summary>
     private int _radius;
+
+    /// <summary>How many updates it has been out.</summary>
     private int _age;
+
+    /// <summary>How long an ice light holds her from firing on each update it circles.</summary>
     private int _circleHold = HoldUpdates;
+
+    /// <summary>How far the light has got.</summary>
     private Stage _stage;
+
+    /// <summary>The speed a wave light swings at, which it moves by itself; nothing for any other.</summary>
     private PixelVelocity _swing;
+
+    /// <summary>The other spazer light that wheels the same way, which goes with this one; null for another kind.</summary>
     private SpecialAttack? _partner;
 
     /// <summary>
@@ -81,6 +107,10 @@ public partial class SpecialAttack : Projectile
     /// is paired with the other of <paramref name="lights"/> that wheels its way. An ice light circles her as far and
     /// holds her as long as her <paramref name="values"/> give.
     /// </summary>
+    /// <param name="part">Which of the four it is, from 0 to 3.</param>
+    /// <param name="facingRight">Whether Samus faces right, when the ice and plasma lights turn clockwise.</param>
+    /// <param name="lights">The attack's four lights, this one among them, in order.</param>
+    /// <param name="values">Her values, for the ice attack's circle.</param>
     public void Begin(int part, bool facingRight, IReadOnlyList<SpecialAttack> lights, SamusValues values)
     {
         ArgumentNullException.ThrowIfNull(lights);
@@ -119,6 +149,9 @@ public partial class SpecialAttack : Projectile
     /// carry the spazer uncharged. It holds the light's place among her shots, and the light is gone as one that
     /// has ended: its partner, spent later, empties that place whatever holds it, as on the cartridge.
     /// </summary>
+    /// <param name="player">Samus, among whose shots the beam takes its place.</param>
+    /// <param name="across">The way it is turned across: -1 for left, 1 for right, 0 for neither.</param>
+    /// <param name="down">The way it is turned down: -1 for up, 1 for down, 0 for neither.</param>
     protected override void OnTurned(Player player, int across, int down)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -174,6 +207,9 @@ public partial class SpecialAttack : Projectile
         samus.Weapons.DropCharge();
     }
 
+    /// <summary>Plays one update of an ice light: it circles her for its lifetime, then flies outward until it leaves the view.</summary>
+    /// <param name="room">The room, whose view it leaves.</param>
+    /// <param name="samus">Samus, whom it stays about wherever she goes.</param>
     private void StepIce(Room room, Player samus)
     {
         Place(samus, 0);
@@ -199,6 +235,9 @@ public partial class SpecialAttack : Projectile
         GrowRing(8);
     }
 
+    /// <summary>Plays one update of a plasma light, turning about her: its ring swells, draws in, and bursts away out of the view.</summary>
+    /// <param name="room">The room, whose view it leaves.</param>
+    /// <param name="samus">Samus, whom it stays about wherever she goes.</param>
     private void StepPlasma(Room room, Player samus)
     {
         Place(samus, 0);
@@ -228,8 +267,15 @@ public partial class SpecialAttack : Projectile
     /// Widens an ice or plasma ring. The cartridge holds a ring's reach in one byte, so a ring still on screen as
     /// its reach passes 255 falls back onto Samus and grows outward again from what lies past it.
     /// </summary>
+    /// <param name="step">How many pixels wider it grows each way.</param>
     private void GrowRing(int step) => _radius = (_radius + step) % 256;
 
+    /// <summary>
+    /// Plays one update of a spazer light: it wheels half-way round her, meets the others overhead, wheels out and
+    /// falls; one that comes near the view's top falls at once.
+    /// </summary>
+    /// <param name="room">The room, by whose view it falls and is gone.</param>
+    /// <param name="samus">Samus, whom it stays about until it falls.</param>
     private void StepSpazer(Room room, Player samus)
     {
         switch (_stage)
@@ -288,6 +334,7 @@ public partial class SpecialAttack : Projectile
     /// A spazer light spent before it falls takes its partner with it; and with its partner already gone it empties
     /// the partner's place among her shots all the same, whatever shot of hers has taken that place since.
     /// </summary>
+    /// <param name="room">The room it was spent in, which its partner leaves too.</param>
     protected override void OnEnded(Room room)
     {
         // A wave light that is spent, and an ice light spent while it still circles, are heard going as they are
@@ -310,6 +357,7 @@ public partial class SpecialAttack : Projectile
     /// </summary>
     public ShotType? FallsAs { get; set; }
 
+    /// <summary>Has a spazer light fall from where it is, the leading pair stepping right and the trailing pair left, as the shot it falls as.</summary>
     private void BeginFall()
     {
         Position += PixelOffset.FromWhole(_part < 2 ? 16 : -16, 0);
@@ -320,6 +368,12 @@ public partial class SpecialAttack : Projectile
             RestartTrail();
     }
 
+    /// <summary>
+    /// Plays one update of a wave light, which swings through her and back for its lifetime. The last of the four is
+    /// heard each time its swing across turns about.
+    /// </summary>
+    /// <param name="room">The room it is heard in and leaves.</param>
+    /// <param name="samus">Samus, toward whose whole pixel it is drawn.</param>
     private void StepWave(Room room, Player samus)
     {
         if (_age >= Lifetime)
@@ -340,6 +394,8 @@ public partial class SpecialAttack : Projectile
     }
 
     /// <summary>A speed drawn a little further toward where she is, up to its limit.</summary>
+    /// <param name="speed">The speed along one axis, less than nothing for left or up.</param>
+    /// <param name="toward">How far she is along it, in whole pixels: less than nothing for left or up of it.</param>
     private static Pixels Drawn(Pixels speed, int toward)
     {
         Pixels limit = Pixels.FromWhole(8), gain = Pixels.FromNumber(0.25);
@@ -349,6 +405,8 @@ public partial class SpecialAttack : Projectile
     }
 
     /// <summary>Puts the light at its angle and distance from her, or from a point above her.</summary>
+    /// <param name="samus">Samus, by the whole pixel she is at.</param>
+    /// <param name="above">How many pixels above her the point is; none for her own place.</param>
     private void Place(Player samus, int above)
     {
         // Each way it lies from her is the radius times the cartridge's own sine, cut toward nothing.
@@ -357,12 +415,17 @@ public partial class SpecialAttack : Projectile
             samus.Position.Y.Whole + Compatibility.CartridgeAngles.ReachCutShort(_angle - Turns.PerTurn / 4, _radius) - above);
     }
 
+    /// <summary>Whether it lies past the view: more than 32 pixels beyond either side, or above its sixteenth row or below its last.</summary>
+    /// <param name="room">The room, by where the game's view of it is.</param>
     private bool HasLeftView(Room room)
     {
         int x = Position.X.Whole - room.Session.Camera.Left, y = Position.Y.Whole - room.Session.Camera.Top;
         return x < -32 || x >= 288 || y < 16 || y >= 256;
     }
 
+    /// <summary>Asks for one of the attack's sounds, on the weapons' channel.</summary>
+    /// <param name="room">The room whose game it is heard in.</param>
+    /// <param name="sound">The sound's name; empty for none.</param>
     private static void Sound(Room room, string sound)
     {
         if (sound.Length > 0)

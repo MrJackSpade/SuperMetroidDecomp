@@ -47,6 +47,8 @@ public static partial class SpritePartFrames
     /// The shared frame of one small piece at its own offset, keyed by the piece itself (#2556): every sheet frame that shows
     /// it names it for what it shows, so its own name only says what kind of frame it is.
     /// </summary>
+    /// <param name="alone">The piece, small and already at the offset it is to be drawn at.</param>
+    /// <param name="firstCharacter">Sheet character of the bound artwork's character 0.</param>
     private static SpriteFrame SmallObjectFrame(SpritePart alone, int firstCharacter)
     {
         return SmallObjects.GetOrAdd(new SmallObjectKey(alone, firstCharacter), key => new SpriteFrame(

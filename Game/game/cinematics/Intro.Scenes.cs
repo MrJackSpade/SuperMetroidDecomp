@@ -24,17 +24,29 @@ public partial class Intro
     /// <summary>How near the egg Samus runs before she stops to look.</summary>
     private const int DiscoveryStopX = 178;
 
+    /// <summary>The room of the flashback that is up; null with none.</summary>
     private Room? _room;
+
+    /// <summary>The input Samus plays the flashback by; null with none up.</summary>
     private RecordedInputSource? _recording;
+
+    /// <summary>Whether she has run near enough to the egg, and looks at it by the second recording.</summary>
     private bool _looking;
 
     /// <summary>Whether Samus has stopped for the rest of the scene, and takes no part in its room's updates.</summary>
     private bool _samusStopped;
+
+    /// <summary>The picture of the laboratory scene that is up; null with none.</summary>
     private Sprite2D? _laboratory;
+
+    /// <summary>The larva in its jar over that picture; null with none, and once it has gone as the page comes back.</summary>
     private CinematicSprite? _larva;
+
+    /// <summary>Whether the larva's timeline has said that the scene has run its course.</summary>
     private bool _larvaWantsNextPage;
 
     /// <summary>Sets a scene up, unseen, for the crossfade that brings it in.</summary>
+    /// <param name="scene">The scene's name: "mother_brain", "discovery", "delivery" or "examination"; any other throws.</param>
     private void BeginScene(string scene)
     {
         _scene = scene;
@@ -66,6 +78,7 @@ public partial class Intro
     }
 
     /// <summary>Plays one update of the scene that is up.</summary>
+    /// <param name="comingIn">Whether the crossfade that brings it in is under way: a laboratory's picture slides into place through it.</param>
     private void StepScene(bool comingIn)
     {
         switch (_scene)
@@ -168,7 +181,7 @@ public partial class Intro
             Session.Player.Visible = true;
             ((IShownByScenes)Session.Player).IsShownByScene = false;
             (_sceneRoot ?? throw NotEntered()).Grade([]);
-            Session.Light.ShowsCartridgeOnly = false;
+            Session.Light.HoldsLooksOff = false;
             room.Teardown();
             room.QueueFree();
         }
@@ -178,11 +191,8 @@ public partial class Intro
         (_room, _recording, _laboratory, _larva, _scene) = (null, null, null, null, "");
     }
 
-    /// <summary>
-    /// Sets up the room a recording is played in, with Samus carrying what the recording says. Where she keeps the
-    /// parts of a pixel she had, only the whole pixels of her place are those of the recording's way in, a marker.
-    /// </summary>
     /// <summary>The flashback in the file at <paramref name="file"/>: its recording, and what Samus has as it plays.</summary>
+    /// <param name="file">The file's path in the assets tree.</param>
     /// <exception cref="ContentException">The file is not a usable flashback.</exception>
     private (DemoRecording Recording, FlashbackDemoData Data) ReadFlashback(string file)
     {
@@ -190,13 +200,19 @@ public partial class Intro
         return (ContentLibrary.Made(file, () => DemoRecording.From(data)), data);
     }
 
+    /// <summary>
+    /// Puts up the room a flashback is played in, in the opening's own colours and the cartridge's look alone, with Samus
+    /// in it carrying what the flashback says and its recording begun.
+    /// </summary>
+    /// <param name="file">The flashback's data file.</param>
+    /// <param name="keepsFraction">Whether Samus comes to it with the parts of a pixel she had, only the whole pixels of her place being those of its way in, a marker.</param>
     private void BeginFlashback(string file, bool keepsFraction)
     {
         (_flashbackFrame ?? throw NotEntered()).Visible = true;
 
         // A flashback is the cartridge's own pictures and lighting alone: nothing of the looks laid over the cartridge's,
         // no lights, glows or what is drawn in depth (#4545). Its room comes up so, and is let go as the scene ends.
-        Session.Light.ShowsCartridgeOnly = true;
+        Session.Light.HoldsLooksOff = true;
         (DemoRecording recording, FlashbackDemoData data) = ReadFlashback(file);
         Room room = Session.Definition.CreateRoom(recording.Room, Session.Content);
         (_sceneRoot ?? throw NotEntered()).Stage.AddChild(room);
@@ -227,6 +243,8 @@ public partial class Intro
         Record(recording);
     }
 
+    /// <summary>Has Samus play by a recording from its beginning.</summary>
+    /// <param name="recording">The recording, in place of any she was playing by.</param>
     private void Record(DemoRecording recording)
     {
         _recording = new RecordedInputSource(recording);
@@ -241,6 +259,10 @@ public partial class Intro
         _roomOpenedUpdate = true;
     }
 
+    /// <summary>Puts up a scene in the laboratory: its picture, and the larva over it.</summary>
+    /// <param name="picture">The picture's path in the assets tree.</param>
+    /// <param name="larva">The name the data has the larva's timeline and place under.</param>
+    /// <param name="startsAt">Where the picture's corner is before it slides into place, in pixels.</param>
     private void BeginLaboratory(string picture, string larva, Vector2 startsAt)
     {
         Node2D root = (_sceneRoot ?? throw NotEntered()).Stage;
@@ -254,5 +276,6 @@ public partial class Intro
         _larvaWantsNextPage = false;
     }
 
+    /// <summary>The room of the flashback that is up, asked for only while one is.</summary>
     private Room RoomNow() => _room ?? throw NotEntered();
 }

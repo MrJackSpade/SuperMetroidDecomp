@@ -8,9 +8,12 @@ namespace Engine.World;
 /// </summary>
 public static class RoomCells
 {
+    /// <summary>What each character of the text means: a cell the room takes, one it does not, and the end of a row before the next.</summary>
     private const char Taken = '#', Free = '.', RowEnd = '/';
 
     /// <summary>The cells <paramref name="written"/> writes, row by row.</summary>
+    /// <param name="written">The rows from the room's top, as "##/#."; each may be of another length.</param>
+    /// <returns>The cells taken, by column and row from the room's top-left one.</returns>
     /// <exception cref="InvalidDataException">It writes no cell taken, or holds anything but cells and the ends of rows.</exception>
     public static IReadOnlyList<Vector2I> Read(string written)
     {
@@ -32,6 +35,7 @@ public static class RoomCells
     }
 
     /// <summary><paramref name="cells"/> written, none of them left of or above the room's top-left one.</summary>
+    /// <param name="cells">The cells the room takes, by column and row from its top-left one, in any order; at least one.</param>
     public static string Written(IReadOnlyList<Vector2I> cells)
     {
         ArgumentNullException.ThrowIfNull(cells);

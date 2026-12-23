@@ -24,26 +24,44 @@ public sealed partial class EngineAssetWriter
     /// <summary>The updates from one trail to the next of a super missile.</summary>
     private const int SuperMissileTrailInterval = 2;
 
+    /// <summary>The data file of the timeline of the smoke missiles and super missiles leave.</summary>
+    private const string MissileSmokeFile = $"{TrailFolder}/power/sparkle_missile.json";
+
     /// <summary>The sparkles' timelines written, each by its file, with what it shows.</summary>
     private readonly Dictionary<string, string> _sparkles = new(StringComparer.Ordinal);
 
     /// <summary>The two sparkles a beam's shot leaves.</summary>
+    /// <param name="beams">The beams the shot is fired with.</param>
+    /// <param name="charged">Whether it is a charged shot.</param>
+    /// <returns>The left sparkle's animation and the right one's.</returns>
     private static ProjectileTrailAnimations SparklesOf(SamusBeamCombination beams, bool charged) =>
         (charged ? ProjectileTrailDefinitions.ChargedBeamTrails : ProjectileTrailDefinitions.UnchargedBeamTrails)[beams];
 
-    /// <summary>The frames of the trails the shots on the sheet of <paramref name="beams"/> leave: her missiles' are on the Power Beam's.</summary>
+    /// <summary>The frames of the trails the shots on the sheet of <paramref name="beams"/> leave.</summary>
+    /// <param name="beams">The set of beams the sheet is of; the Spazer's holds the spazer attack's trail too.</param>
+    /// <returns>The frames' names on the sheet.</returns>
     private static HashSet<string> TrailFramesOn(SamusBeamCombination beams)
     {
         List<ProjectileTrailAnimations> left = [SparklesOf(beams, charged: false), SparklesOf(beams, charged: true)];
-        if (beams == SamusBeamCombination.Power)
-            left.Add(ProjectileTrailDefinitions.MissileTrail);
         if (beams == SamusBeamCombination.Spazer)
             left.Add(ProjectileTrailDefinitions.SpazerAttackTrail);
-        return [.. left.SelectMany(pair => new[] { pair.Left, pair.Right }).SelectMany(ProjectileTrailSparkleAnimations.PlayedBeats)
-            .OfType<SparkleBeat.Frame>().Select(beat => ProjectileSheetFrames.TrailFrame(beat.Shown))];
+        return TrailFramesOf(left);
     }
 
+    /// <summary>The frames of sparkles and smoke that <paramref name="left"/> show.</summary>
+    /// <param name="left">The animations left on the left and on the right, pair by pair.</param>
+    /// <returns>The frames' names on a sheet of her shots.</returns>
+    private static HashSet<string> TrailFramesOf(IEnumerable<ProjectileTrailAnimations> left) =>
+        [.. left.SelectMany(pair => new[] { pair.Left, pair.Right }).SelectMany(ProjectileTrailSparkleAnimations.PlayedBeats)
+            .OfType<SparkleBeat.Frame>().Select(beat => ProjectileSheetFrames.TrailFrame(beat.Shown))];
+
     /// <summary>The trail of a beam's shot that flies each way <paramref name="animation"/> gives it an animation for; null for one that leaves none.</summary>
+    /// <param name="beams">The beams the shot is fired with, which say how it trails.</param>
+    /// <param name="pictured">The beams on whose sheet its pictures are.</param>
+    /// <param name="charged">Whether it is a charged shot.</param>
+    /// <param name="name">The trail's name within the folder of <paramref name="pictured"/>.</param>
+    /// <param name="animation">Gives the shot's animation flying each way.</param>
+    /// <returns>The trail's path, with <c>{direction}</c> in it where each way has a file of its own.</returns>
     private string? BeamTrail(SamusBeamCombination beams, SamusBeamCombination pictured, bool charged, string name, Func<SamusProjectileDirection, Segment> animation)
     {
         ProjectileTrailFamilyGroup group = charged ? ProjectileTrailFamilyGroup.Charged : ProjectileTrailFamilyGroup.Uncharged;
@@ -53,18 +71,30 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The trail of a missile or a super missile.</summary>
-    private string MissileTrail(bool super, string name, SamusBeamCombination pictured, Func<SamusProjectileDirection, Segment> animation) =>
-        WriteTrail(name, pictured, ProjectileTrailDefinitions.MissileTrail, super ? SuperMissileTrailInterval : TrailInterval, ShotDirections, animation,
+    /// <param name="super">Whether it is a super missile, which trails twice as often.</param>
+    /// <param name="name">The trail's name within the trails' folder.</param>
+    /// <param name="animation">Gives the missile's animation flying each way.</param>
+    /// <returns>The trail's path, with <c>{direction}</c> in it where each way has a file of its own.</returns>
+    private string MissileTrail(bool super, string name, Func<SamusProjectileDirection, Segment> animation) =>
+        WriteTrail(name, SamusBeamCombination.Power, ProjectileTrailDefinitions.MissileTrail, super ? SuperMissileTrailInterval : TrailInterval, ShotDirections, animation,
             direction => ProjectileTrailPlacements.List(ProjectileTrailFamilyGroup.Uncharged, SamusBeamCombination.Power, direction))
         ?? throw new InvalidDataException($"Samus's {name} leaves no trail, which the old game's does.");
 
     /// <summary>The trail of a special attack's lights, which the old game reads as charged shots of its beam fired straight up.</summary>
+    /// <param name="name">The trail's name within the trails' folder.</param>
+    /// <param name="beams">The attack's beam, on whose sheet its pictures are.</param>
+    /// <param name="segment">The animation the lights play.</param>
+    /// <returns>The trail's path.</returns>
     private string SpecialAttackTrail(string name, SamusBeamCombination beams, Segment segment) =>
         WriteTrail(name, beams, SparklesOf(beams, charged: true), TrailInterval, [("up", SamusProjectileDirection.UpFacingRight, null)], _ => segment,
             direction => ProjectileTrailPlacements.List(ProjectileTrailFamilyGroup.Charged, beams, direction))
         ?? throw new InvalidDataException($"The lights of {name} leave no trail, which the old game's do.");
 
     /// <summary>The trail of the spazer special attack's trailing pair, which differs by whether they rise to meet or not.</summary>
+    /// <param name="name">The trail's name within the trails' folder.</param>
+    /// <param name="pictured">The beams on whose sheet its pictures are.</param>
+    /// <param name="segment">The animation the pair plays.</param>
+    /// <returns>The trail's path, with <c>{direction}</c> in it where rising and falling have a file each.</returns>
     private string SpazerAttackTrail(string name, SamusBeamCombination pictured, Segment segment) =>
         WriteTrail(name, pictured, ProjectileTrailDefinitions.SpazerAttackTrail, TrailInterval,
             [("up", SamusProjectileDirection.UpFacingRight, null), ("down", SamusProjectileDirection.DownFacingLeft, null)], _ => segment,
@@ -76,6 +106,16 @@ public sealed partial class EngineAssetWriter
     /// every way leaves the same, and otherwise one for each, with the way's place in the path. Null, and nothing written,
     /// for a shot that leaves nothing whichever way it flies.
     /// </summary>
+    /// <param name="name">The trail's name within the trails' folder.</param>
+    /// <param name="pictured">The beams on whose sheet the sparkles' pictures are.</param>
+    /// <param name="pair">The left sparkle's animation and the right one's.</param>
+    /// <param name="every">The updates from one trail to the next.</param>
+    /// <param name="ways">
+    /// Each way it flies, by name, with the old direction; and where fired straight up or down has another direction for
+    /// facing left, that one too, which must leave the same.
+    /// </param>
+    /// <param name="animation">Gives the shot's animation flying each way.</param>
+    /// <param name="placements">Gives where the sparkles are left flying each way, by the picture shown; null where they are not.</param>
     private string? WriteTrail(string name, SamusBeamCombination pictured, ProjectileTrailAnimations pair, int every,
         IReadOnlyList<(string Name, SamusProjectileDirection Direction, SamusProjectileDirection? Twin)> ways,
         Func<SamusProjectileDirection, Segment> animation, Func<SamusProjectileDirection, ProjectileTrailPlacementList?> placements)
@@ -126,31 +166,41 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// Writes, once for each sheet, the timeline of the sparkle on one side of <paramref name="pair"/> in the pictures of
-    /// <paramref name="pictured"/>, and gives its path; null for a side nothing is left on.
+    /// <paramref name="pictured"/>, or a missile's smoke in those of the dust Samus raises, which it is drawn as (#5528), and
+    /// gives its path; null for a side nothing is left on.
     /// </summary>
+    /// <param name="pictured">The beams on whose sheet the sparkle's pictures are.</param>
+    /// <param name="pair">The left sparkle's animation and the right one's.</param>
+    /// <param name="onLeft">Whether the left one is written rather than the right.</param>
     private string? SparkleFile(SamusBeamCombination pictured, ProjectileTrailAnimations pair, bool onLeft)
     {
         ProjectileTrailSegment sparkle = onLeft ? pair.Left : pair.Right;
         if (sparkle == ProjectileTrailSegment.EndsWithoutSparkle)
             return null;
-        EngineSheetPictures pictures = ShotPictures(pictured);
-        var steps = new List<TimelineStepData>();
-        foreach ((ProjectileTrailFrame frame, int below) in SparkleUpdates(pair, onLeft))
-        {
-            string picture = pictures.Of(ProjectileSheetFrames.TrailFrame(frame));
-            if (steps.Count > 0 && steps[^1].Picture == picture && (steps[^1].Offset?.Y ?? 0) == below)
-                steps[^1].Updates++;
-            else
-                steps.Add(new TimelineStepData { Picture = picture, Updates = 1, Offset = below == 0 ? null : new() { Y = below } });
-        }
-
-        string timeline = new TimelineData { Steps = steps, Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY } }.Serialize();
 
         // An ice sparkle falls alike on either side, but for the spazer attack's pair, which both play the left one's.
         string kind = pair == ProjectileTrailDefinitions.SpazerAttackTrail ? onLeft ? "attack_left" : "attack_right"
             : sparkle is ProjectileTrailSegment.LeftIce or ProjectileTrailSegment.RightIce ? "ice"
             : EngineSheets.FileName(sparkle.ToString());
         string file = $"{TrailFolder}/{BeamsName(pictured)}/sparkle_{kind}.json";
+        // One folder keeps all the pictures of a sparkle; the smoke's are the dust's, found below by the frames' names.
+        EngineSheetPictures? cut = null;
+        var steps = new List<TimelineStepData>();
+        foreach ((ProjectileTrailFrame frame, int below) in SparkleUpdates(pair, onLeft))
+        {
+            string picture = ProjectileSheetFrames.TrailFrame(frame);
+            if (file != MissileSmokeFile)
+                (picture, cut) = ShotPictureOf(pictured, picture);
+            if (steps.Count > 0 && steps[^1].Picture == picture && (steps[^1].Offset?.Y ?? 0) == below)
+                steps[^1].Updates++;
+            else
+                steps.Add(new TimelineStepData { Picture = picture, Updates = 1, Offset = below == 0 ? null : new() { Y = below } });
+        }
+
+        TimelineData shown = cut is null
+            ? ShowingPicturesOf(ShowsPicturesOf[file], file, new TimelineData { Steps = steps }, SharedShotDrawing)
+            : new TimelineData { Steps = steps, Offset = new() { X = cut.OffsetX, Y = cut.OffsetY } };
+        string timeline = shown.Serialize();
         if (_sparkles.TryGetValue(file, out string? before))
             return before == timeline ? file : throw new InvalidDataException($"Two of her shots' sparkles written to {file} differ.");
         _tree.WriteData(file, timeline);
@@ -163,6 +213,8 @@ public sealed partial class EngineAssetWriter
     /// it was left. The old game plays the left sparkle and then the right, and a fall moves the sparkle its cue names,
     /// whichever side plays it: of two that both play the left one's animation, the left falls for both and the right never.
     /// </summary>
+    /// <param name="pair">The left sparkle's animation and the right one's, both of which may move it.</param>
+    /// <param name="onLeft">Whether the left one is followed rather than the right.</param>
     private static IEnumerable<(ProjectileTrailFrame Frame, int Below)> SparkleUpdates(ProjectileTrailAnimations pair, bool onLeft)
     {
         List<(ProjectileTrailFrame Frame, List<ProjectileTrailCue> Falls)> left = PlayedUpdates(pair.Left), right = PlayedUpdates(pair.Right), own = onLeft ? left : right;
@@ -179,6 +231,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A sparkle's animation, update by update: the frame it shows, and the falls it makes as it comes to it.</summary>
+    /// <param name="sparkle">Which sparkle's animation; falls after its last frame are left out.</param>
     private static List<(ProjectileTrailFrame Frame, List<ProjectileTrailCue> Falls)> PlayedUpdates(ProjectileTrailSegment sparkle)
     {
         var updates = new List<(ProjectileTrailFrame Frame, List<ProjectileTrailCue> Falls)>();

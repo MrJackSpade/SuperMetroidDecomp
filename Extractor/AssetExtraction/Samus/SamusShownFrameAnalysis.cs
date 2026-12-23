@@ -119,6 +119,7 @@ internal sealed partial class SamusShownFrameAnalysis
     /// Follows every pose's starts and authored paths through its animation to find its own playback and its picture
     /// frames, then the unauthored paths, until no further frame shows; and maps every shown frame to its picture frame.
     /// </summary>
+    /// <param name="layout">The cartridge's layout of the animations, kept to read each frame's step by.</param>
     /// <exception cref="InvalidDataException">A shown frame has no picture frame of its pose at or before it.</exception>
     internal SamusShownFrameAnalysis(SamusAnimationLayout layout)
     {
@@ -156,9 +157,13 @@ internal sealed partial class SamusShownFrameAnalysis
     }));
 
     /// <summary>The place <paramref name="place"/> takes in the game's layout of its own animation, which it lands at in any other.</summary>
+    /// <param name="place">A frame with the animation it is named in, which need not be the pose's it is written to.</param>
     private static int Number(SamusAnimationPlace place) => SamusAnimationLayout.Offset(place);
 
     /// <summary>The step <paramref name="pose"/>'s animation reads at <paramref name="frame"/> places into its layout.</summary>
+    /// <param name="pose">The pose whose animation is read.</param>
+    /// <param name="frame">Frames from that animation's start, which may lie past its end.</param>
+    /// <returns>The step, or null where the game's animation fails.</returns>
     private SamusPoseAnimationStep? StepAt(SamusPoseId pose, int frame) => layout.Read(SamusAnimationDelays.AnimationForPose(pose), frame)?.Step;
 
     /// <summary>
@@ -166,6 +171,9 @@ internal sealed partial class SamusShownFrameAnalysis
     /// until no further frame shows. A publication can depend on the frames a pose shows, which publications add to, so
     /// they are applied until none is new.
     /// </summary>
+    /// <param name="pending">The frames newly shown and not yet followed on; emptied by the end.</param>
+    /// <param name="published">The publications already applied, added to so that none is applied twice.</param>
+    /// <param name="publications">The frames the outside paths write for a pose, given what it shows so far.</param>
     private void Follow(Queue<PoseFrame> pending, HashSet<PosePublication> published,
         Func<SamusPoseId, List<SamusPublishedFrame>> publications)
     {
@@ -189,6 +197,9 @@ internal sealed partial class SamusShownFrameAnalysis
     }
 
     /// <summary>Shows <paramref name="frame"/> of <paramref name="pose"/>, following it on through the animation when it is new.</summary>
+    /// <param name="pose">The pose whose shown frames the frame joins.</param>
+    /// <param name="frame">Frames from the start of the pose's animation.</param>
+    /// <param name="pending">The queue a new frame is put in to be followed on; one already shown is not.</param>
     private void Show(SamusPoseId pose, int frame, Queue<PoseFrame> pending)
     {
         if (shown[pose].Add(frame))
@@ -199,6 +210,9 @@ internal sealed partial class SamusShownFrameAnalysis
     /// Shows a frame an outside path publishes: the frame itself when it is drawn as written, or the frames the animation
     /// advances it to first. Either starts the pose from whatever Samus showed before.
     /// </summary>
+    /// <param name="pose">The pose the path writes the frame for.</param>
+    /// <param name="publication">The frame written, and whether the animation advances it before it is drawn.</param>
+    /// <param name="pending">The queue the frames shown are put in to be followed on.</param>
     private void Publish(SamusPoseId pose, SamusPublishedFrame publication, Queue<PoseFrame> pending)
     {
         int[] started = publication.Drawing == PublishedFrameDrawing.AfterAdvancing ? Next(pose, publication.Frame) : [publication.Frame];
@@ -210,6 +224,8 @@ internal sealed partial class SamusShownFrameAnalysis
     /// The picture frame <paramref name="frame"/> of <paramref name="pose"/> draws: the pose's greatest picture frame at or
     /// before it.
     /// </summary>
+    /// <param name="pose">The pose, whose picture frames are already found.</param>
+    /// <param name="frame">A frame the pose shows, counted from its animation's start.</param>
     /// <exception cref="InvalidDataException">The pose has no picture frame at or before the frame.</exception>
     private int NearestPicture(SamusPoseId pose, int frame)
     {
@@ -221,10 +237,14 @@ internal sealed partial class SamusShownFrameAnalysis
     }
 
     /// <summary>Whether <paramref name="frame"/> is a delay or a hold of <paramref name="pose"/>'s own animation.</summary>
+    /// <param name="pose">The pose, of whose animation only its own steps count, not one laid out after it.</param>
+    /// <param name="frame">Frames from that animation's start.</param>
     private static bool IsPicture(SamusPoseId pose, int frame) =>
         SamusAnimationLayout.OwnStepAt(SamusAnimationDelays.AnimationForPose(pose), frame) is SamusAnimationDelay or SamusAnimationHold;
 
     /// <summary>The frames the animation can show after <paramref name="frame"/> of <paramref name="pose"/> when its delay runs out.</summary>
+    /// <param name="pose">The pose whose animation runs on.</param>
+    /// <param name="frame">The frame shown now, counted from the animation's start.</param>
     private int[] Next(SamusPoseId pose, int frame) => Reach(pose, frame + 1, FrameReach.Advancing);
 
     /// <summary>
@@ -232,6 +252,9 @@ internal sealed partial class SamusShownFrameAnalysis
     /// delay, or a hold reached by advancing; the delays a cue there selects; or none where the animation fails or
     /// the pose ends. <paramref name="reach"/> says whether a cue selected the frame, which must then be a delay.
     /// </summary>
+    /// <param name="pose">The pose whose animation reaches the frame.</param>
+    /// <param name="frame">The frame reached, counted from the animation's start.</param>
+    /// <param name="reach">Whether a delay ran out before it or a cue selected it.</param>
     /// <exception cref="InvalidDataException">An animation holds a step its playback cannot play.</exception>
     private int[] Reach(SamusPoseId pose, int frame, FrameReach reach)
     {
@@ -264,6 +287,8 @@ internal sealed partial class SamusShownFrameAnalysis
     /// The frames the drained fall's handover at <paramref name="frame"/> of <paramref name="pose"/> moves on to, noting a
     /// pose other than the drained crouches that reaches it.
     /// </summary>
+    /// <param name="pose">The pose whose animation reached the handover, remembered when it is no drained crouch.</param>
+    /// <param name="frame">Where the handover lies, counted from the animation's start.</param>
     private int[] InstallDrainedFall(SamusPoseId pose, int frame)
     {
         if (!SamusPoseTraits.IsIn(pose, SamusPoseFamily.DrainedCrouch))
@@ -276,6 +301,7 @@ internal sealed partial class SamusShownFrameAnalysis
     /// <c>SamusDrainedState</c> or the spin's wall contact writes it. Their frames are the pose's own animation; a
     /// frame they write on a cue's place or past the animation draws the pose's nearest picture frame before it.
     /// </summary>
+    /// <param name="pose">The pose, whose family, movement type and shown frames say which paths meet it.</param>
     private List<SamusPublishedFrame> AuthoredPublications(SamusPoseId pose)
     {
         SortedSet<int> frames = shown[pose];
@@ -315,6 +341,7 @@ internal sealed partial class SamusShownFrameAnalysis
     /// without Samus, or nothing. Each draws the pose's nearest picture frame at or before it, the picture its own
     /// animation last showed.
     /// </summary>
+    /// <param name="pose">The pose the drained get-up, the Baby Metroid or the wall contact may meet by accident.</param>
     private List<SamusPublishedFrame> UnauthoredPublications(SamusPoseId pose)
     {
         var publications = new List<SamusPublishedFrame>();
@@ -341,11 +368,13 @@ internal sealed partial class SamusShownFrameAnalysis
     }
 
     /// <summary>Whether <paramref name="frames"/> holds a frame from which the drained crouch accepts Up while she cannot stand.</summary>
+    /// <param name="frames">The frames a pose shows, counted from its animation's start; the check is of the numbers alone, whatever the pose.</param>
     private static bool ShowsUnableToStandFrame(SortedSet<int> frames) =>
         frames.GetViewBetween(Number(SamusDrainedAnimationDefinitions.UnableToStandFirstFrame),
             Number(SamusDrainedAnimationDefinitions.UnableToStandLastFrame)).Count > 0;
 
     /// <summary>The frame the wall contact rewinds <paramref name="pose"/> to: the Screw Attack's longer run, or the spin's.</summary>
+    /// <param name="pose">The pose that touches the wall; only whether it is a Screw Attack's matters.</param>
     private static int WallContactRewindFrame(SamusPoseId pose) =>
         Number(SamusPoseMetadata.IsScrewAttackPose(pose)
             ? SamusWallContactAnimationDefinitions.ScrewAttackRewindFrame
@@ -356,6 +385,7 @@ internal sealed partial class SamusShownFrameAnalysis
     /// drained poses, which the drained controllers write without initializing the pose, so her movement stays that of
     /// whichever pose she was last initialized in (<see cref="InitializedMovementTypes"/>).
     /// </summary>
+    /// <param name="pose">The pose drawn, which for a drained one does not settle the movement.</param>
     private static SamusMovementType[] MovementTypesHeldIn(SamusPoseId pose) =>
         SamusPoseMetadata.IsDrainedPose(pose) ? InitializedMovementTypes : [SamusPoseMetadata.ReadMovementType(pose)];
 
@@ -367,6 +397,7 @@ internal sealed partial class SamusShownFrameAnalysis
     /// crouch's own movement: no wall contact rewinds it into the get-up's frames. Once the Baby's drain ends, Samus
     /// takes her ordinary poses for the rest of the fight, each of which the get-up can meet.
     /// </summary>
+    /// <param name="pose">The pose tested; only the drained standing poses and the right-facing drained ones are never met.</param>
     private static bool UnableToStandMeets(SamusPoseId pose) =>
         !(SamusPoseMetadata.IsDrainedPose(pose) &&
             (SamusPoseTraits.IsIn(pose, SamusPoseFamily.DrainedStanding) || !SamusPoseMetadata.IsFacingLeft(pose)));
@@ -376,6 +407,7 @@ internal sealed partial class SamusShownFrameAnalysis
     /// of: any pose but the drained crouches, which the freeze and stop are made for, and the death poses, since enemy AI,
     /// which runs the Baby's freeze and stop, stops while Samus dies.
     /// </summary>
+    /// <param name="pose">The pose tested, by its family alone.</param>
     private static bool BabyFreezeAndStopMeetFree(SamusPoseId pose) =>
         !SamusPoseTraits.IsIn(pose, SamusPoseFamily.DrainedCrouch) && !SamusPoseTraits.IsIn(pose, SamusPoseFamily.DeathSequence);
 
@@ -383,6 +415,8 @@ internal sealed partial class SamusShownFrameAnalysis
     /// The picture frames <paramref name="pose"/>'s animation starts on: the frames any pose animating by its animation starts
     /// on, since a pose write that keeps the animation running moves the frame between them.
     /// </summary>
+    /// <param name="pose">The pose, whose starts are gathered from every pose that shares its animation.</param>
+    /// <returns>The frames in rising order, counted from the animation's start.</returns>
     private static int[] Starts(SamusPoseId pose)
     {
         SamusPoseAnimation animation = SamusAnimationDelays.AnimationForPose(pose);
@@ -395,6 +429,8 @@ internal sealed partial class SamusShownFrameAnalysis
     /// and the frames the Crystal Flash, X-ray, death, fast-fall, drained-crouch, Zebes-start and grapple-swing paths start
     /// it on.
     /// </summary>
+    /// <param name="pose">The pose started, whose family says which of those paths start it.</param>
+    /// <returns>The frames, counted from the animation's start, some perhaps more than once.</returns>
     private static IEnumerable<int> InitialFrames(SamusPoseId pose)
     {
         SamusPoseAnimation animation = SamusAnimationDelays.AnimationForPose(pose);

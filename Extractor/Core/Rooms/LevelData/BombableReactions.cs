@@ -9,6 +9,7 @@ public static partial class BombableReactions
     /// Whether <paramref name="reaction"/> is one of the bomb-block breaks: a reaction whose block Samus's breaking contact
     /// sets off as a collision bomb block (<see cref="BlockReactionChangeDefinitions.CollisionBomb"/>); no reaction is none.
     /// </summary>
+    /// <param name="reaction">The bomb block's reaction, or null when it has none.</param>
     public static bool IsBreak(BombableReaction? reaction) =>
         reaction is { } read && BlockReactionChangeDefinitions.CollisionBomb.ContainsKey(read);
 }

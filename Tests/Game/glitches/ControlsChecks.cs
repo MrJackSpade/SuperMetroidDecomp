@@ -22,6 +22,8 @@ public sealed class ControlsChecks
     private static GlitchRoom Floor() => GlitchRoom.Open("controls_floor", 32, 16, (_, row) => row >= 14);
 
     /// <summary>A play on the floor with TAS SYNC off, Samus with Missiles and Super Missiles, and the style <paramref name="style"/>.</summary>
+    /// <param name="room">The room she stands in, its floor along block row 14.</param>
+    /// <param name="style">The control style, by the name the setting keeps.</param>
     private static GlitchPlay Standing(GlitchRoom room, string style)
     {
         var play = new GlitchPlay(room, PixelPosition.FromWhole(256, 176), Facing.Right);
@@ -37,6 +39,7 @@ public sealed class ControlsChecks
         return play;
     }
 
+    /// <summary>The run is held for her from the update after AUTO RUN is turned on, and no more once TAS SYNC is on, though AUTO RUN still is.</summary>
     [Check]
     public void AutoRunHoldsTheRunButNotUnderTasSync()
     {
@@ -53,6 +56,7 @@ public sealed class ControlsChecks
         Expect.False(play.Samus.DashIsHeld, "under TAS SYNC AUTO RUN is set aside");
     }
 
+    /// <summary>With the CLASSIC style an item's own button chooses it, in place of any other chosen, and puts it away when it is chosen already; that of an item she has none of does nothing.</summary>
     [Check]
     public void ClassicItemButtonsToggleTheirItem()
     {
@@ -71,6 +75,10 @@ public sealed class ControlsChecks
         Expect.Equal("", play.Samus.Selected, "the button of an item she has not does nothing");
     }
 
+    /// <summary>
+    /// With the MODERN style an item's button has it in hand and fires it once while held, and the X-ray's holds the run;
+    /// item select and cancel do nothing and are none of its inputs; and under TAS SYNC an item's button does nothing.
+    /// </summary>
     [Check]
     public void ModernItemButtonsUseTheirItemAtOnce()
     {
@@ -101,6 +109,7 @@ public sealed class ControlsChecks
         Expect.Equal("", play.Samus.Selected, "under TAS SYNC an item button selects nothing");
     }
 
+    /// <summary>The mapping names a face button kept by its number as nothing, one kept by where it lies by its letter, any other by its number, and a key as it always did.</summary>
     [Check]
     public void AFaceButtonBoundBeforeIsNamedNothingUntilItIsBoundAgain()
     {
@@ -115,6 +124,7 @@ public sealed class ControlsChecks
         Expect.Equal("PAD 9", ButtonMapping.NameOf(options, text, options.ButtonsOf(GameAction.Jump.Name), onController: true), "any other button is named by its number");
     }
 
+    /// <summary>The Grapple Beam's message draws one button where its input is on a shoulder button, and none where it is on a face button kept by its number.</summary>
     [Check]
     public void AnItemsMessageDrawsNothingForAFaceButtonBoundBefore()
     {
@@ -152,7 +162,7 @@ public sealed class ControlsChecks
         MessageLettering lettering = MessageBoxStyle.Read(session.Content, session.Definition.MessageBoxFile).Lettering;
         WrittenMessage written = ItemMessages.Write(session, "morph_ball", lettering) ?? throw new InvalidOperationException("The Morph Ball has no written message.");
         Expect.Equal("PRESS DOWN TWICE TO ROLL UP.", string.Concat(written.Lines[^1].Select(piece => piece.Words)), "in the cartridge's box");
-        Expect.True(written.Lines[^1].All(piece => piece.Picture.Length == 0), "in the box no arrow is drawn");
+        Expect.True(written.Lines[^1].All(piece => piece.Picture.Length == 0 && piece.Drawn is null), "in the box no arrow is drawn");
         lettering.Lay(written, session.Content).Free();
 
         BandMessage onVisor = ItemMessages.ForBand(session, "morph_ball", lettering, VisorBand.DataOf(session.Content))
@@ -163,6 +173,7 @@ public sealed class ControlsChecks
         arrow.Free();
     }
 
+    /// <summary>On a controller labelled as a PlayStation's, the reserve tank's message draws the cross, though an old options file has confirming on a button's number.</summary>
     [Check]
     public void TheReserveTanksMessageDrawsTheButtonTheMenusConfirmOn()
     {
@@ -180,8 +191,9 @@ public sealed class ControlsChecks
         {
             WrittenMessage written = ItemMessages.Write(session, "reserve_tank", lettering)
                 ?? throw new InvalidOperationException("The reserve tank has no written message.");
-            Expect.True(written.Lines.Any(line => line.Any(piece => piece.Picture.Length > 0 && piece.Picture == lettering.GlyphOf("cross"))),
+            Expect.True(written.Lines.Any(line => line.Any(piece => piece.Drawn is ButtonPicture button && button.Picture == lettering.GlyphOf("cross"))),
                 "the message draws the cross, which the menus confirm on");
+            lettering.Lay(written, session.Content).Free();
         }
         finally
         {
@@ -189,20 +201,25 @@ public sealed class ControlsChecks
         }
     }
 
+    /// <summary>
+    /// On the mapping's page two of the cartridge's controls change places, an item's input takes a button from whatever had
+    /// it, Start's is taken by none, a direction takes the stick while the menus keep their own buttons, and resetting puts
+    /// all of it back.
+    /// </summary>
     [Check]
     public void MappingBindsSwapsAndResets()
     {
         GlitchRoom room = Floor();
         using GlitchPlay play = Standing(room, "CLASSIC");
         Options options = play.Session.Options;
-        var mapping = new ButtonMapping(play.Session, () => play.Session.Schemes.Play, keepsMenuDirections: false);
+        var mapping = new CartridgeMapping(play.Session, () => play.Session.Schemes.Play, keepsMenuDirections: false);
         try
         {
             // A button of another of the cartridge's controls swaps the two actions, as on the cartridge's page.
-            string jumpControl = options.ControlOf(GameAction.Jump.Name), shotControl = options.ControlOf(GameAction.Attack.Name);
+            string jumpControl = CartridgeControls.ControlOf(options, GameAction.Jump.Name), shotControl = CartridgeControls.ControlOf(options, GameAction.Attack.Name);
             Expect.True(mapping.Bind(GameAction.Attack.Name, options.Bindings[jumpControl][0]), "the shot takes the jump's button");
-            Expect.Equal(jumpControl, options.ControlOf(GameAction.Attack.Name), "the shot is on the jump's control");
-            Expect.Equal(shotControl, options.ControlOf(GameAction.Jump.Name), "and the jump on the one the shot left");
+            Expect.Equal(jumpControl, CartridgeControls.ControlOf(options, GameAction.Attack.Name), "the shot is on the jump's control");
+            Expect.Equal(shotControl, CartridgeControls.ControlOf(options, GameAction.Jump.Name), "and the jump on the one the shot left");
 
             // Start keeps its button.
             Expect.False(mapping.Bind(GameAction.Jump.Name, options.ButtonsOf(GameAction.Pause.Name)[0]), "no row takes Start's button");
@@ -212,7 +229,7 @@ public sealed class ControlsChecks
             Expect.True(mapping.Bind(PlayInputs.Xray, "pad:11"), "an item button takes the D-pad's up");
             Expect.False(options.ButtonsOf(GameAction.Up.Name).Contains("pad:11"), "the player's up gives it up");
             Expect.True(options.ButtonsOf(GameAction.MenuUp.Name).Contains("pad:11"), "the menus' up keeps it");
-            Expect.False(new ButtonMapping(play.Session, () => InstalledSchemes.Of(play.Session).Classic(play.Session), keepsMenuDirections: true).Bind(GameAction.Jump.Name, "pad:12"), "the cartridge's page takes no button of the menus' directions");
+            Expect.False(new CartridgeMapping(play.Session, () => play.Session.Service<SamusSchemes>().Classic(play.Session), keepsMenuDirections: true).Bind(GameAction.Jump.Name, "pad:12"), "the cartridge's page takes no button of the menus' directions");
 
             // A direction takes the stick alone, and the menus' direction has the stick as well as its own buttons.
             Expect.True(mapping.Bind(GameAction.Left.Name, "axis:0-"), "the player's left takes the stick");
@@ -230,7 +247,7 @@ public sealed class ControlsChecks
             Expect.Equal("NONE", mapping.ButtonOf(PlayInputs.Missile), "which is left with none");
 
             mapping.Reset();
-            Expect.Equal(play.Session.Definition.StandardControls[GameAction.Attack.Name], options.ControlOf(GameAction.Attack.Name), "reset puts the shot back");
+            Expect.Equal(Actions.StandardControls[GameAction.Attack.Name], CartridgeControls.ControlOf(options, GameAction.Attack.Name), "reset puts the shot back");
             Expect.Equal("NONE", mapping.ButtonOf(PlayInputs.Grapple), "and the item buttons back to none");
             Expect.True(options.ButtonsOf(GameAction.Left.Name).SequenceEqual(Options.StandardBindings[GameAction.Left.Name]), "and the directions back to all of theirs");
         }

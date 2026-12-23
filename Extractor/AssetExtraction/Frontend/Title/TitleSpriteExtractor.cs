@@ -15,6 +15,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Title;
 internal static partial class TitleSpriteExtractor
 {
     /// <summary>Decodes the logo's and the copyright's ordered OAM parts, keyed by their semantic names.</summary>
+    /// <param name="bus">The cartridge the two spritemaps are found in and read from.</param>
     public static TitleSpriteFrame[] Extract(ISnesAddressSpace bus)
     {
         TitleSpritemaps spritemaps = MapSprites(bus);
@@ -26,6 +27,7 @@ internal static partial class TitleSpriteExtractor
     }
 
     /// <summary>Decodes each card typing step's ordered OAM parts, keyed by its card and the letters it has typed (#1979).</summary>
+    /// <param name="bus">The cartridge, whose text lists give each step its spritemap.</param>
     public static TitleCardFrame[] ExtractCards(ISnesAddressSpace bus)
     {
         TitleSpritemaps spritemaps = MapSprites(bus);
@@ -43,6 +45,7 @@ internal static partial class TitleSpriteExtractor
     /// no spritemap, and the list must end with a command where the typed card does. The logo comes from the title's
     /// logo pointer and the copyright from its fixed spritemap.
     /// </summary>
+    /// <param name="bus">The cartridge the text lists' words and the logo's pointer are read from, but no spritemap.</param>
     /// <exception cref="InvalidDataException">A native list disagrees with its typed card, or two compositions share a spritemap.</exception>
     internal static TitleSpritemaps MapSprites(ISnesAddressSpace bus)
     {
@@ -94,6 +97,8 @@ internal static partial class TitleSpriteExtractor
     }
 
     /// <summary>Decodes one bank-$8C title spritemap into bounded offsets, tile positions, and flip attributes.</summary>
+    /// <param name="bus">The cartridge, which holds a word of parts there and then five bytes a part.</param>
+    /// <param name="pointer">The spritemap's address within bank $8C.</param>
     private static SpriteVisualPart[] ReadParts(ISnesAddressSpace bus, int pointer)
     {
         int address = ((int)SnesAddress.InBank(FrontendSourceDefinitions.TitleSpritemapBank, pointer));

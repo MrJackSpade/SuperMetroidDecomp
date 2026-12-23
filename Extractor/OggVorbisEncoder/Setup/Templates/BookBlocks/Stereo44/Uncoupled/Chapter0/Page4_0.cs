@@ -1,9 +1,15 @@
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo44.Uncoupled.Chapter0;
 
+/// <summary>
+///     Writes the third stage of class 4 for channels each by itself at 26 to 200 kilohertz, at quality 0 to 0.1. An entry
+///     is four values from -2 to 2; 621 of the 625 have a codeword.
+/// </summary>
 public class Page4_0 : IStaticCodeBook
 {
+    /// <inheritdoc/>
     public int Dimensions { get; } = 4;
 
+    /// <inheritdoc/>
     public byte[] LengthList { get; } = {
          4, 5, 5, 9, 9, 5, 6, 6, 9, 9, 5, 6, 6, 9, 9, 9,
         10, 9,12,12, 9, 9,10,12,12, 5, 7, 7,10,10, 7, 7,
@@ -47,12 +53,22 @@ public class Page4_0 : IStaticCodeBook
         12,
     };
 
+    /// <summary>An entry is any choice from <see cref="QuantList"/> for each of its values.</summary>
     public CodeBookMapType MapType { get; } = (CodeBookMapType)1;
+
+    /// <summary>The least value, -2, as a packed float.</summary>
     public int QuantMin { get; } = -533725184;
+
+    /// <summary>The step between values, 1, as a packed float.</summary>
     public int QuantDelta { get; } = 1611661312;
+
+    /// <inheritdoc/>
     public int Quant { get; } = 3;
+
+    /// <inheritdoc/>
     public int QuantSequenceP { get; } = 0;
 
+    /// <inheritdoc/>
     public int[] QuantList { get; } = {
         2,
         1,

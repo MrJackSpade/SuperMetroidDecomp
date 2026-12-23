@@ -58,6 +58,8 @@ public static partial class CeresRidleyGetawayBoostDelayExtractor
     /// Where in the floor update queue the unauthored cadence's first delay lies: its stream word names a bank-$91 place
     /// below the cartridge half, which shows the queue.
     /// </summary>
+    /// <param name="cartridge">The cartridge the stream word is read from.</param>
+    /// <returns>The delay's byte, counted from the queue's start.</returns>
     /// <exception cref="InvalidDataException">The stream word names no place whose ten delays lie in the queue.</exception>
     private static int FirstQueueByte(ICartridgeSource cartridge)
     {
@@ -69,6 +71,9 @@ public static partial class CeresRidleyGetawayBoostDelayExtractor
     }
 
     /// <summary>Requires <paramref name="list"/> to hold exactly <paramref name="runs"/> descriptors before its end.</summary>
+    /// <param name="cartridge">The cartridge the list's control bytes are read from.</param>
+    /// <param name="list">Where the floor update list starts; its descriptors follow one another, then a zero byte.</param>
+    /// <param name="runs">How many descriptors it must hold.</param>
     /// <exception cref="InvalidDataException">The list ends early or holds more.</exception>
     private static void RequireRuns(ICartridgeSource cartridge, SnesAddress list, int runs)
     {

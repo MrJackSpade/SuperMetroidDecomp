@@ -18,6 +18,8 @@ internal sealed partial class InkedPicture : IEquatable<InkedPicture>
     private readonly int hash;
 
     /// <summary>The picture of <paramref name="size"/> whose pixels are painted in <paramref name="inks"/>, which it keeps.</summary>
+    /// <param name="size">The width and height, in pixels.</param>
+    /// <param name="inks">Each pixel's ink, row by row from the top. The array is not copied, so it must not change after.</param>
     /// <exception cref="ArgumentException">The inks are not one for each pixel.</exception>
     internal InkedPicture(Extent16<ImagePixels> size, ComposedInk[] inks)
     {

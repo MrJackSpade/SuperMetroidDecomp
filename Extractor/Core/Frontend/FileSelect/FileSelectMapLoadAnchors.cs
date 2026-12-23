@@ -9,6 +9,8 @@ namespace SuperMetroid.Core.Frontend.FileSelect;
 public static partial class FileSelectMapLoadAnchors
 {
     /// <summary>Projects a valid saved station from its placement and the room definitions.</summary>
+    /// <param name="station">A station the save map marks; any other throws.</param>
+    /// <returns>The top-left pixel, on the area's map, of the map square Samus loads in.</returns>
     /// <remarks>
     /// Take the whole room screens of Samus's placement at the station, add the room's map
     /// cell and scale by a map square's pixels. A map square and a room's screens are small

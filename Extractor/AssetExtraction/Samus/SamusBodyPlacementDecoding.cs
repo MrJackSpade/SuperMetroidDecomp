@@ -64,6 +64,13 @@ public static partial class SamusBodyPlacementDecoding
     /// The rise of each of <paramref name="pose"/>'s animation frames, for a pose whose frames are not all placed by its art
     /// origin; null for a pose whose frames all are.
     /// </summary>
+    /// <param name="pose">The pose, whose movement type and family choose the table or the fixed rise.</param>
+    /// <param name="number">The pose's number on the cartridge, which gives its row in the landing or posture table.</param>
+    /// <param name="origin">The pose's art origin, which the frames before a pinned one keep.</param>
+    /// <param name="landingOffsets">The sixteen bytes at $90:8D28, unsigned rises, four to a landing pose.</param>
+    /// <param name="postureOffsets">The 24 bytes at $90:8D80, signed offsets downwards, two to a transition pose.</param>
+    /// <param name="drainedOffsets">The 32 bytes at $90:8DEF, signed offsets downwards, one to a drained crouch frame.</param>
+    /// <returns>Pixels above the drawn point, by animation frame, running on into the rows after the pose's own; or null.</returns>
     private static int[]? FrameRises(SamusPoseId pose, int number, int origin, IReadOnlyList<int> landingOffsets,
         IReadOnlyList<int> postureOffsets, IReadOnlyList<int> drainedOffsets)
     {
@@ -87,6 +94,9 @@ public static partial class SamusBodyPlacementDecoding
     /// Every animation frame the body sheets cover placed by <paramref name="origin"/> before
     /// <paramref name="firstPinnedFrame"/> and by <paramref name="pinnedRise"/> from it.
     /// </summary>
+    /// <param name="origin">The pose's art origin, in pixels above the drawn point.</param>
+    /// <param name="firstPinnedFrame">The first animation frame the fixed rise takes over at.</param>
+    /// <param name="pinnedRise">The fixed rise, in pixels above the drawn point.</param>
     private static int[] Pinned(int origin, int firstPinnedFrame, int pinnedRise) =>
         [.. Enumerable.Range(0, SamusBodySheetDefinitions.AnimationFrames).Select(frame => frame >= firstPinnedFrame ? pinnedRise : origin)];
 }

@@ -33,7 +33,10 @@ public partial class Fune : Enemy
     [Export]
     public double LaunchSpeed { get; set; } = 2;
 
+    /// <summary>For one that spits on a beat: the updates left before its next spit, which count only while it is not spitting.</summary>
     private Countdown _cooldown;
+
+    /// <summary>Whether a spit is under way: from its start until its timeline's cue "done".</summary>
     private bool _spitting;
 
     /// <inheritdoc/>
@@ -55,6 +58,8 @@ public partial class Fune : Enemy
             _spitting = false;
             Play(Named("idle"), restart: true);
         }
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>
@@ -69,7 +74,7 @@ public partial class Fune : Enemy
                 return;
             _cooldown = Countdown.Of(Math.Max(1, CooldownUpdates));
         }
-        else if (Math.Abs(Target.Y.Whole - Position.Y.Whole) >= LevelDistance)
+        else if (!PlayerWithinDown(LevelDistance))
         {
             return;
         }
@@ -79,5 +84,5 @@ public partial class Fune : Enemy
     }
 
     /// <summary>The name of one of its timelines for the way it faces.</summary>
-    private string Named(string timeline) => Facing == Facing.Left ? $"{timeline}_left" : $"{timeline}_right";
+    private string Named(string timeline) => Facing.Sided(timeline);
 }

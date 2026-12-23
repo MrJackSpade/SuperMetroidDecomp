@@ -45,27 +45,54 @@ public partial class Yard : Enemy
     [Export]
     public double CrawlSpeed { get; set; } = 0.5;
 
+    /// <summary>What has been done to it, which decides how it answers Samus.</summary>
     private enum Mood
     {
+        /// <summary>It goes about its crawl, and hides when Samus looks its way.</summary>
         Calm,
+
+        /// <summary>It has landed from a kick or a shot, and comes after Samus until it has touched her.</summary>
         Angry,
+
+        /// <summary>It hides in its shell, because Samus looks its way.</summary>
         Hiding,
+
+        /// <summary>It has come off what it clung to, and falls straight down.</summary>
         Dropped,
+
+        /// <summary>Samus ran into it, and it flies.</summary>
         Kicked,
+
+        /// <summary>A shot has knocked it into the air.</summary>
         Launched,
     }
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It stays where it is: turning at a corner, or in its shell where it landed.</summary>
         Still,
+
+        /// <summary>It stays where it is in its shell, and falls if what it clings to is gone.</summary>
         Hiding,
+
+        /// <summary>It goes along the surface it clings to, round its corners.</summary>
         Crawling,
+
+        /// <summary>It is in the air.</summary>
         Airborne,
     }
 
+    /// <summary>What moves it along the surface it clings to, and knows which that is.</summary>
     private readonly SurfaceCrawl _crawl = new();
+
+    /// <summary>The speeds down a kick may give it, less than nothing for up, by the whole pixels an update Samus was moving across.</summary>
     private readonly List<Pixels> _kicks = [];
+
+    /// <summary>What has been done to it.</summary>
     private Mood _mood;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
 
     /// <summary>The speed it next takes up crawling at.</summary>
@@ -89,6 +116,7 @@ public partial class Yard : Enemy
     /// </summary>
     private bool _feelsAcross = true;
 
+    /// <summary>The updates left after a turn for which, along a floor or a ceiling, it goes round a corner without stopping to turn.</summary>
     private Countdown _turnRest;
 
     /// <summary>
@@ -137,6 +165,8 @@ public partial class Yard : Enemy
     private string Way => WayOf(_crawl.Side, Clockwise);
 
     /// <summary>The name of crawling on a surface one way round.</summary>
+    /// <param name="side">The side of it the surface is on.</param>
+    /// <param name="clockwise">Whether it goes clockwise round what it clings to.</param>
     private static string WayOf(SurfaceCrawl.Clings side, bool clockwise) => side switch
     {
         SurfaceCrawl.Clings.Below => clockwise ? "floor_right" : "floor_left",
@@ -151,6 +181,9 @@ public partial class Yard : Enemy
     /// table of ways gives two of them the other's: going up a wall on its left begins as going leftward under a
     /// ceiling, and that as this.
     /// </summary>
+    /// <param name="side">The side of it the surface it is turned round on is on.</param>
+    /// <param name="clockwise">Whether it goes clockwise once turned.</param>
+    /// <returns>The other surface, or null for a way that begins by its own rule.</returns>
     private static SurfaceCrawl.Clings? BegunAs(SurfaceCrawl.Clings side, bool clockwise) => (side, clockwise) switch
     {
         (SurfaceCrawl.Clings.Left, false) => SurfaceCrawl.Clings.Above,
@@ -162,6 +195,7 @@ public partial class Yard : Enemy
     /// Whether a hit is a shot, which only knocks its shell into the air, striking it without an impact as the cartridge
     /// does, so that a plasma beam flies on: bombs alone do it harm.
     /// </summary>
+    /// <param name="hit">The hit, told by its kinds.</param>
     private static bool KnocksShell(Hit hit) =>
         hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
 
@@ -179,7 +213,7 @@ public partial class Yard : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "crawl":
@@ -209,7 +243,7 @@ public partial class Yard : Enemy
                     Play($"shell_{Way}", restart: true);
                 break;
             case "move":
-                Position += new PixelOffset(Pixels.FromWhole(int.Parse(parts[1])), Pixels.FromWhole(int.Parse(parts[2])));
+                Position += new PixelOffset(Pixels.FromWhole(parts.Whole(1)), Pixels.FromWhole(parts.Whole(2)));
                 break;
             default:
                 throw new InvalidOperationException($"The Yard \"{Name}\" does not know the cue \"{cue}\".");
@@ -327,6 +361,7 @@ public partial class Yard : Enemy
     /// Shuts it in its shell while Samus is level with it, or below, and looking its way: by the side her pose is on,
     /// so that a moonwalk toward it, which looks away from it, is watching it, and one away from it is not.
     /// </summary>
+    /// <param name="samus">The room's player, whose place and pose say whether it is watched.</param>
     private void WatchSamus(Player samus)
     {
         if (_mood is not (Mood.Calm or Mood.Hiding))
@@ -397,7 +432,7 @@ public partial class Yard : Enemy
     {
         _doing = Doing.Airborne;
         _settlesAs = null;
-        string side = _faces == Facing.Left ? "left" : "right";
+        string side = _faces.Word();
         _landing = $"landed_{side}";
         _hide = _landing;
         Play($"airborne_{side}", restart: true);
@@ -420,6 +455,7 @@ public partial class Yard : Enemy
     }
 
     /// <summary>A speed turned back, as the original turns it: its whole pixels and its fraction each negated on their own.</summary>
+    /// <param name="speed">The speed along one axis, in pixels an update.</param>
     private static Pixels Reversed(Pixels speed) =>
         Pixels.FromParts(-speed.Whole, (Pixels.FractionsPerPixel - speed.Fraction) % Pixels.FractionsPerPixel);
 
@@ -427,6 +463,7 @@ public partial class Yard : Enemy
     /// Its speed across after an update of drag. The original never lets the whole pixels of it reach nought: there
     /// the drag changes only the fraction.
     /// </summary>
+    /// <param name="speed">Its speed across, in pixels an update; less than nothing for left.</param>
     private Pixels Slowed(Pixels speed)
     {
         Pixels drag = Pixels.FromNumber(Values.AirDrag);
@@ -438,6 +475,7 @@ public partial class Yard : Enemy
     /// Its falling speed after an update of gravity. The original never lets the whole pixels of it reach the limit:
     /// there gravity changes only the fraction.
     /// </summary>
+    /// <param name="speed">Its speed down, in pixels an update; less than nothing for up.</param>
     private Pixels Fallen(Pixels speed)
     {
         Pixels faster = speed + Pixels.FromNumber(Values.Gravity);
@@ -449,7 +487,7 @@ public partial class Yard : Enemy
     {
         if (_mood != Mood.Dropped)
         {
-            if (Room.Mover.MoveAcross(MovingBody(), _flight.X, FliesAcross).Blocked)
+            if (MoveAcrossBy(_flight.X, FliesAcross).Blocked)
             {
                 _flight = _flight.WithX(Reversed(_flight.X));
                 Sound(Values.BounceSound);
@@ -460,7 +498,7 @@ public partial class Yard : Enemy
             }
         }
 
-        if (!Room.Mover.MoveDown(MovingBody(), _flight.Y, Flies).Blocked)
+        if (!MoveDownBy(_flight.Y, Flies).Blocked)
         {
             _flight = _flight.WithY(Fallen(_flight.Y));
             return;
@@ -501,7 +539,7 @@ public partial class Yard : Enemy
                 _crawledClockwise = !_crawledClockwise;
                 _faces = _crawledClockwise ? Facing.Right : Facing.Left;
             }
-            string side = _faces == Facing.Left ? "left" : "right";
+            string side = _faces.Word();
             _landing = $"landed_{side}";
             _hide = _landing;
         }
@@ -528,7 +566,4 @@ public partial class Yard : Enemy
     /// solid ground found there, no slope.
     /// </summary>
     private static readonly MoveOptions Feels = MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.Ignore };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Yard \"{Name}\" has no body collider.");
 }

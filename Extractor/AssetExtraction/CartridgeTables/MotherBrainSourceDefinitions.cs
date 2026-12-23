@@ -5,8 +5,8 @@ using SuperMetroid.AssetExtraction.Bosses.MotherBrain.Artwork;
 namespace SuperMetroid.AssetExtraction.CartridgeTables;
 
 /// <summary>
-/// Where the cartridge keeps the Tourian encounter's tables extraction reads (#1413): Mother Brain, the Baby Metroid and
-/// the Baby Metroid. The extractor's private knowledge of the cartridge, decoded once into the extracted colour
+/// Where the cartridge keeps the Tourian encounter's tables extraction reads (#1413): Mother Brain, the Baby Metroid met
+/// in Tourian and the one of the fight's cutscene. The extractor's private knowledge of the cartridge, decoded once into the extracted colour
 /// documents and definitions.
 /// </summary>
 internal static partial class MotherBrainSourceDefinitions
@@ -28,6 +28,7 @@ internal static partial class MotherBrainSourceDefinitions
         /// fourteen-colour strides; the last image is entirely black. The cartridge selects these images from one, its
         /// image zero unused.
         /// </summary>
+        /// <param name="step">The step, not checked.</param>
         internal static int FadeColors(int step) =>
             FirstFadeColors + step * BabyMetroidCutsceneColorFormat.FadeColorCount * ColorWordBytes;
     }
@@ -95,6 +96,7 @@ internal static partial class MotherBrainSourceDefinitions
         internal const int RecoveryLightsImageBytes = 2 * MotherBrainRoomColorGeometry.RecoveryLightsSliceColors * ColorWordBytes;
 
         /// <summary>The source of room-light image <paramref name="index"/> (0..6): $AD:F3D3 minus the index's images.</summary>
+        /// <param name="index">The image in the order they show, not checked.</param>
         internal static int RecoveryLightsColors(int index) => RecoveryLightsFirstColors - index * RecoveryLightsImageBytes;
     }
 
@@ -109,10 +111,12 @@ internal static partial class MotherBrainSourceDefinitions
 
 
         /// <summary>The source of body-and-leg fade image <paramref name="frame"/> (0..15).</summary>
+        /// <param name="frame">The image's place in the fade, not checked.</param>
         internal static int BodyFadeColors(int frame) =>
             FirstBodyFadeColors + frame * 2 * MotherBrainDeathColorFormat.BodyColorCount * ColorWordBytes;
 
         /// <summary>The source of corpse-head fade image <paramref name="frame"/> (0..7).</summary>
+        /// <param name="frame">The image's place in the fade, not checked.</param>
         internal static int CorpseFadeColors(int frame) =>
             FirstCorpseFadeColors + frame * MotherBrainDeathColorFormat.CorpseColorCount * ColorWordBytes;
     }

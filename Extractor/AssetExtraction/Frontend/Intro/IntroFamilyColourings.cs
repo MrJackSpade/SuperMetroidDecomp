@@ -26,6 +26,7 @@ internal static partial class IntroFamilyColourings
     };
 
     /// <summary>The colouring the opening draws <paramref name="family"/> in.</summary>
+    /// <param name="family">One of the opening's sprite families.</param>
     /// <exception cref="ArgumentOutOfRangeException">The family is not one the opening draws.</exception>
     internal static IntroSpriteColouring Of(CinematicSpriteFamily family) => Colourings.TryGetValue(family, out IntroSpriteColouring colouring)
         ? colouring

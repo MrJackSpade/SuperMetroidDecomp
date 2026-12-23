@@ -21,22 +21,15 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/grapple_tutorial2_in_unheated_norfair.json"
   },
-  "ToGrappleTutorial1": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/grapple_tutorial1.room",
-   "leads_to_exit": "ToGrappleTutorial2",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToGrappleTutorial3"
   },
-  "ToGrappleTutorial3": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/grapple_tutorial3.room",
-   "leads_to_exit": "ToGrappleTutorial2",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToGrappleTutorial1"
   },
   "Fune": {
    "definition": "enemies/fune.json",
@@ -54,15 +47,30 @@
    "at": [240, 528],
    "cooldown_updates": 32
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToGrappleTutorial3"
+  "DoorToGrappleTutorial3": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToGrappleTutorial3",
+   "leads_to_room": "rooms/norfair/grapple_tutorial3.room",
+   "leads_to_exit": "ToGrappleTutorial2",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToGrappleTutorial1"
+  "DoorToGrappleTutorial1": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToGrappleTutorial1",
+   "leads_to_room": "rooms/norfair/grapple_tutorial1.room",
+   "leads_to_exit": "ToGrappleTutorial2",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

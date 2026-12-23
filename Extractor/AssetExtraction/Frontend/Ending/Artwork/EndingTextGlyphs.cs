@@ -72,6 +72,8 @@ public static partial class EndingTextGlyphs
     }
 
     /// <summary>Maps A-Z into the split large-font tile ranges and optionally selects the bottom half.</summary>
+    /// <param name="letter">The letter's place in the alphabet, from 0 for A.</param>
+    /// <param name="bottom">Whether the lower half is wanted.</param>
     private static int LargeTile(int letter, bool bottom)
     {
         int tile = letter < LargeSecondGroupFirstLetter

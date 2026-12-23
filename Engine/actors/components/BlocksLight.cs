@@ -26,6 +26,7 @@ public partial class BlocksLight : LightOccluder2D
     /// </summary>
     public const int OwnGlowMask = 256;
 
+    /// <summary>One that stops every light of the room but its own thing's glow (<see cref="Mask"/>), until it is given another mask.</summary>
     public BlocksLight()
     {
         OccluderLightMask = Mask;
@@ -42,10 +43,13 @@ public partial class BlocksLight : LightOccluder2D
     [Export]
     public NodePath Blocking { get; set; } = "../Solid";
 
+    /// <summary>The collider <see cref="Blocking"/> names, found as it joins the tree; null until then.</summary>
     private Collider? _of;
 
     /// <summary>The rectangle it blocks light over, in its thing's pixels.</summary>
     internal PixelRect Covers => (_of ?? throw new InvalidOperationException($"\"{Name}\" blocks light over no collider yet.")).Rect;
+
+    /// <summary>The rectangle its occluder was last shaped to: it is shaped again only once the collider's differs.</summary>
     private PixelRect _shaped;
 
     /// <inheritdoc/>

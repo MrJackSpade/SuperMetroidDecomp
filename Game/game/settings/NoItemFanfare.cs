@@ -50,9 +50,12 @@ public static class NoItemFanfare
     };
 
     /// <summary>Whether the option holds for <paramref name="session"/> now.</summary>
+    /// <param name="session">The game, by its player's settings and whether its play is held to the cartridge's.</param>
     private static bool Holds(GameSession session) => CartridgePlay.Allows(session, session.Configuration.Get<Game.Settings.PlaySettings>().NoItemFanfare);
 
     /// <summary>How <paramref name="type"/>'s collection is announced in <paramref name="session"/>.</summary>
+    /// <param name="session">The game, by whether the option holds in it.</param>
+    /// <param name="type">The item's type; with the option, one the patch has no sound for throws.</param>
     public static ItemAnnouncement Announces(GameSession session, ItemType type)
     {
         if (!Holds(session))
@@ -63,5 +66,6 @@ public static class NoItemFanfare
     }
 
     /// <summary>Whether a message box cuts off the sounds playing as it opens: not with the option (the patch's <c>$85:8089</c>).</summary>
+    /// <param name="session">The game, by whether the option holds in it.</param>
     public static bool MessagesCutSoundsOff(GameSession session) => !Holds(session);
 }

@@ -27,6 +27,7 @@ public sealed partial class EndingTypewriterText
     }
 
     /// <summary>The characters <paramref name="sequence"/> types, in typing order.</summary>
+    /// <param name="sequence">The item-percentage labels or the final message.</param>
     /// <exception cref="ArgumentOutOfRangeException">The selector is not a supported ending text sequence.</exception>
     public ReadOnlySpan<EndingTextCharacter> CharactersOf(EndingTextSequence sequence) => sequence switch
     {

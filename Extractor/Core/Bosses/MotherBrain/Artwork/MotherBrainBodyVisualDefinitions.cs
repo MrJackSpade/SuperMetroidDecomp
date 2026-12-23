@@ -36,5 +36,6 @@ internal static partial class MotherBrainBodyVisualDefinitions
     /// The sheet frame showing her far leg as <paramref name="frame"/> shows it (#2633, #2634): every body frame shows it as a
     /// picture of its own beside the frame's, which the game draws behind the room's front tiles and her body.
     /// </summary>
+    /// <param name="frame">One of <see cref="AnimationFrames"/>, whose sheet name follows the leg's.</param>
     internal static string SecondPictureName(EnemyFrameId frame) => $"FarLeg.{EnemySheetDefinitions.FrameName(frame)}";
 }

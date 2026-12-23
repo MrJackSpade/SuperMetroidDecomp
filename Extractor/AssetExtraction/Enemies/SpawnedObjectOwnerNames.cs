@@ -16,6 +16,7 @@ internal static partial class SpawnedObjectOwnerNames
     internal const string TankGlassName = "MotherBrainTankGlass";
 
     /// <summary>The manifest name of <paramref name="owner"/>.</summary>
+    /// <param name="owner">The owner: the room's shared sheet, the tank glass, or one spawner.</param>
     internal static string Name(SpawnedObjectOwner owner) => owner.IsMotherBrainTankGlass ? TankGlassName
         : owner.Spawner is { } spawner ? EnemyDefinitionIdKeys.Written.Of(spawner) : SharedName;
 }

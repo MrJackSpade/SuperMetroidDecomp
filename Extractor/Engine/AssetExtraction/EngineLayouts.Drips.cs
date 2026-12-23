@@ -23,6 +23,8 @@ internal sealed partial class EngineLayouts
     };
 
     /// <summary>Whether <paramref name="block"/> of <paramref name="tileset"/> is drawn as nothing but drips.</summary>
+    /// <param name="tileset">The set of graphics, by the old game's name for it.</param>
+    /// <param name="block">The block's number in the set.</param>
     private static bool IsDrip(string tileset, int block) =>
         DripBlocks.TryGetValue(EngineSheets.FileName(tileset), out int[]? blocks) && blocks.Contains(block);
 
@@ -40,6 +42,12 @@ internal sealed partial class EngineLayouts
     /// each run of columns its drawn pixels fill is one drip, hanging at the block's top edge in the column of its lowest
     /// drawn pixel, its tip.
     /// </summary>
+    /// <param name="layout">The layout, which is given the drips' tips and the block itself.</param>
+    /// <param name="tileset">The set of graphics, by the old game's name for it.</param>
+    /// <param name="appearance">The drip block as the level shows it, with its mirroring.</param>
+    /// <param name="x">The block's column in the level.</param>
+    /// <param name="y">The block's row, from the level's top.</param>
+    /// <param name="path">Where the layout is written, for the errors.</param>
     /// <exception cref="InvalidDataException">The block draws nothing.</exception>
     private void DripTips(Layout layout, string tileset, RoomBlockAppearance appearance, int x, int y, string path)
     {
@@ -80,11 +88,12 @@ internal sealed partial class EngineLayouts
 
         if (!drew)
             throw new InvalidDataException($"The drip block {appearance.Block} at {x}, {y} of the layout {path} draws nothing.");
-        string picture = Picture(tileset, appearance.Block, appearance.Mirroring)
+        TilePicture picture = Picture(tileset, appearance.Block, appearance.Mirroring)
             ?? throw new InvalidDataException($"The drip block {appearance.Block} at {x}, {y} of the layout {path} has no picture.");
-        layout.DripBlocks.Add(new DripBlockData { X = x * Block, Y = y * Block, Picture = picture });
+        layout.DripBlocks.Add(new DripBlockData { X = x * Block, Y = y * Block, Picture = picture.Shown });
     }
 
     /// <summary>The path the drips of the layout at <paramref name="path"/> are written at, beside it.</summary>
+    /// <param name="path">The layout's own path in the asset tree.</param>
     internal static string DripsPath(string path) => Path.ChangeExtension(path, ".drips.json");
 }

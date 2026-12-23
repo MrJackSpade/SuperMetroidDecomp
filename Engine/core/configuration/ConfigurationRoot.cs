@@ -7,9 +7,11 @@ public static class ConfigurationPath
     public const string KeyDelimiter = ":";
 
     /// <summary>The path of <paramref name="names"/>, one beneath the other.</summary>
+    /// <param name="names">The names, or paths of names, from the root down; an empty one is passed over.</param>
     public static string Combine(params string[] names) => string.Join(KeyDelimiter, names.Where(name => name.Length > 0));
 
     /// <summary>The last name of <paramref name="path"/>.</summary>
+    /// <param name="path">The path; one of a single name is that name.</param>
     public static string GetSectionKey(string path) => path[(path.LastIndexOf(':') + 1)..];
 }
 
@@ -20,7 +22,10 @@ public static class ConfigurationPath
 /// </summary>
 public sealed class ConfigurationRoot : IConfiguration
 {
+    /// <summary>The values by their paths: the options' own dictionary, written to where it is.</summary>
     private readonly Dictionary<string, string> _values;
+
+    /// <summary>The groups of settings read since a value was last set, by their class.</summary>
     private readonly Dictionary<Type, object> _bound = [];
 
     /// <summary>
@@ -28,6 +33,8 @@ public sealed class ConfigurationRoot : IConfiguration
     /// and its value as <paramref name="formerly"/> is given them) is kept from then on as <paramref name="formerly"/>
     /// answers, a key and a value, or taken away where it answers none; one it answers as it is stays as it is.
     /// </summary>
+    /// <param name="values">The values by their paths, which it reads and writes from then on.</param>
+    /// <param name="formerly">Asked of each value once, here; a value already kept where it answers is not written over.</param>
     public ConfigurationRoot(Dictionary<string, string> values, Func<string, string, (string Key, string Value)?> formerly)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -66,6 +73,7 @@ public sealed class ConfigurationRoot : IConfiguration
     public IEnumerable<IConfigurationSection> GetChildren() => ChildrenOf("");
 
     /// <summary>The sections directly beneath <paramref name="path"/>, empty for the root.</summary>
+    /// <param name="path">The path from the root.</param>
     internal IEnumerable<IConfigurationSection> ChildrenOf(string path)
     {
         string prefix = path.Length == 0 ? "" : path + ConfigurationPath.KeyDelimiter;
@@ -79,6 +87,8 @@ public sealed class ConfigurationRoot : IConfiguration
     }
 
     /// <summary>The group of type <typeparamref name="T"/> as last read, or <paramref name="read"/>'s, kept until a value is set.</summary>
+    /// <typeparam name="T">The group's class, which it is kept by.</typeparam>
+    /// <param name="read">Reads the group from the values; called only where none is kept.</param>
     internal T Bound<T>(Func<T> read)
         where T : class
     {
@@ -91,6 +101,8 @@ public sealed class ConfigurationRoot : IConfiguration
 }
 
 /// <summary>The section of a configuration at a path.</summary>
+/// <param name="root">The configuration it is a section of, which holds its values.</param>
+/// <param name="path">Its path from the root.</param>
 internal sealed class ConfigurationSection(ConfigurationRoot root, string path) : IConfigurationSection
 {
     /// <inheritdoc/>

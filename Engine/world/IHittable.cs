@@ -7,9 +7,12 @@ namespace Engine.World;
 public interface IHittable
 {
     /// <summary>Whether hits from <paramref name="side"/> can land on it at all.</summary>
+    /// <param name="side">Whose hits they are.</param>
     bool IsHitBy(HitSide side);
 
     /// <summary>Takes a hit that landed on <paramref name="part"/>, one of its hurtboxes, and says what it did.</summary>
+    /// <param name="hit">The hit, of a side whose hits can land on it.</param>
+    /// <param name="part">The hurtbox it landed on.</param>
     HitResult TakeHit(Hit hit, Collider part);
 
     /// <summary>
@@ -17,6 +20,8 @@ public interface IHittable
     /// it, stops on it instead: a shot that goes on through what it hurts ends on this as a shot that does not. No,
     /// unless it says so.
     /// </summary>
+    /// <param name="hit">What landed: its kinds and its damage, and who sent it.</param>
+    /// <param name="part">The hurtbox it landed on.</param>
     bool Stops(Hit hit, Collider part) => false;
 
     /// <summary>

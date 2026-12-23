@@ -12,6 +12,8 @@ public static partial class RoomFxAtmosphereTilemapDefinitions
     public const ushort FogCalculatedMask = 0x3c00;
 
     /// <summary>Selects the independently converted field mask for rain or fog only.</summary>
+    /// <param name="type">Rain or fog; any other throws.</param>
+    /// <returns>The bits of a background tilemap word that are calculated rather than read.</returns>
     public static ushort CalculatedMask(RoomFxType type) => type switch
     {
         RoomFxType.Rain => RainCalculatedMask,
@@ -35,6 +37,8 @@ public static partial class RoomFxAtmosphereTilemapDefinitions
     /// remaining rows palette 6; fog uses palette 6 and clear priority throughout. Values cover only the selected
     /// mask; the other fields are the page's own content (<see cref="RoomFxLayer3TilemapFormat"/>).
     /// </summary>
+    /// <param name="type">Rain or fog; any other throws.</param>
+    /// <param name="index">The cell, counted row by row from 0; one off the page throws.</param>
     public static ushort CalculatedFields(RoomFxType type, int index)
     {
         _ = CalculatedMask(type);

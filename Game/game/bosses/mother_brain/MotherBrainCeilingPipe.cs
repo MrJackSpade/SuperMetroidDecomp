@@ -11,24 +11,13 @@ namespace Game.Enemies;
 /// cartridge's is. It falls itself through everything, faster each update, and ends in its smoke at the floor it
 /// falls to. Its touch knocks Samus back for no damage, and it goes on.
 /// </summary>
-public partial class MotherBrainCeilingPipe : Projectile
+public partial class MotherBrainCeilingPipe : ValuedProjectile<MotherBrainCeilingPipeValues>
 {
-    private MotherBrainCeilingPipeValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public MotherBrainCeilingPipeValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private Pixels _fall;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
-
         // It moves itself, faster each update, from rest.
         Velocity = PixelVelocity.Zero;
         _fall = Pixels.Zero;
@@ -41,12 +30,5 @@ public partial class MotherBrainCeilingPipe : Projectile
         Position += new PixelOffset(Pixels.Zero, _fall);
         if (Position.Y.Whole >= Values.Floor)
             End(room);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        MotherBrainCeilingPipeValues values = content.Data<MotherBrainCeilingPipeValues>(DataFile);
-        _values = values;
     }
 }

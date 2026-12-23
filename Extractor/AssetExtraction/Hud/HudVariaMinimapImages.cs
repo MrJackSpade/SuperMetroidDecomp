@@ -5,6 +5,8 @@ using SuperMetroid.Core.Map;
 namespace SuperMetroid.AssetExtraction.Hud;
 
 /// <summary>A tile of VARIA's map as the HUD's map draws it (#3032), in the colours of a cell explored, not yet, or where Samus is.</summary>
+/// <param name="Tile">The tile, with how it is turned over.</param>
+/// <param name="Shade">Which of the three colourings it shows in.</param>
 internal sealed partial record HudVariaMinimapCellImage(VariaMapTile Tile, MinimapShade Shade) : HudImage
 {
     /// <inheritdoc/>
@@ -12,6 +14,7 @@ internal sealed partial record HudVariaMinimapCellImage(VariaMapTile Tile, Minim
 }
 
 /// <summary>An item mark as the HUD's map draws it over a cell (#3041), in the colours of an explored cell.</summary>
+/// <param name="Mark">What the mark says of the cell's items.</param>
 internal sealed partial record HudVariaMinimapMarkImage(VariaMapMark Mark) : HudImage
 {
     /// <inheritdoc/>

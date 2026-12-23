@@ -10,12 +10,14 @@ public sealed partial class KraidHeadTilemapAtlas
     /// <summary>Owned 32-column BG2 tiles the Kraid head-copy operation places.</summary>
     private readonly BackgroundTile[] tiles;
     /// <summary>Keeps the frame's tiles.</summary>
+    /// <param name="tiles">The frame's 352 tiles, row by row; kept, not copied.</param>
     private KraidHeadTilemapAtlas(BackgroundTile[] tiles) => this.tiles = tiles;
 
     /// <summary>Read-only view of all 352 placed BG2 tiles in 32-column row-major order, with each tile's colour variant, priority and mirroring, for the head-copy operation at $A7:AF3D.</summary>
     public ReadOnlyMemory<BackgroundTile> Tiles => tiles;
 
     /// <summary>The head frame of <paramref name="tilemap"/>: 352 little-endian tilemap entries in 32-column row-major order.</summary>
+    /// <param name="tilemap">The bytes as the cartridge stores them, two for each entry.</param>
     /// <exception cref="InvalidDataException">The source length is incorrect.</exception>
     internal static KraidHeadTilemapAtlas Decode(ReadOnlySpan<byte> tilemap) =>
         tilemap.Length == KraidWorkingMapDefinitions.HeadImageCells * sizeof(ushort)

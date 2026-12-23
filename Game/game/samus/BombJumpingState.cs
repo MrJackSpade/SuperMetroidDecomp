@@ -17,7 +17,7 @@ namespace Game;
 /// rising, at the speed the throw had. Near the top her input is asked again, and input that asks her for another
 /// pose ends the throw too: nothing moves her on that update, and from the next she is what it asked for.
 /// </summary>
-public sealed class BombJumpingState : PlayerState, ISamusLook
+public sealed class BombJumpingState : PlayerState, IPlayerLook, IGoesOnBeneathASuit
 {
     /// <summary>The pose a bomb throws her in.</summary>
     public enum ThrowPose
@@ -41,11 +41,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <summary>The name, in each medium's speeds, of the upward speed a bomb jump starts with.</summary>
     public const string Speed = "bomb_jump";
 
-    /// <summary>The way the ball is thrown across: -1 left, 1 right, 0 straight up.</summary>
-    private readonly int _across;
-
-    /// <summary>Whether the throw has yet to set the ball rising.</summary>
-    private bool _starting = true;
+    /// <summary>The throw, which moves her.</summary>
+    private readonly BombThrow _throw;
 
     /// <summary>Whether this update's move set the rise, and so moved her nowhere.</summary>
     private bool _setRise;
@@ -68,6 +65,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// (<see cref="Player.LockInputFromState"/>) until something gives it back: the cartridge's bomb jump takes her
     /// input handler as it begins, and a knockback that cuts it short leaves it so until the knockback's end.
     /// </summary>
+    /// <param name="owner">Samus, whose input is locked where the throw was cut short.</param>
     public override void Exit(Player owner)
     {
         if (!_inputBack)
@@ -111,9 +109,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// says the ball was moving as one in the air when it was thrown, which it goes on counting as: the cartridge
     /// throws the ball in the pose it had.
     /// </summary>
+    /// <param name="across">Which side she is thrown to, by its sign: less than nothing for left, more for right, nothing for straight up.</param>
+    /// <param name="pose">The pose she is thrown in.</param>
+    /// <param name="ballWasAirborne">Whether the ball counted as one in the air; a throw in a jump's pose always does.</param>
     /// <param name="ball">The low form the ball was in as it was thrown, which it goes back into where the top of its rise or a ceiling ends the throw of a ball thrown from the ground.</param>
     public BombJumpingState(int across, ThrowPose pose = ThrowPose.Ball, bool ballWasAirborne = false, CrawlingState? ball = null) =>
-        (_across, Pose, MovesAsAirborne, Ball) = (Math.Sign(across), pose, pose == ThrowPose.Jump || ballWasAirborne, ball);
+        (_throw, Pose, MovesAsAirborne, Ball) = (new BombThrow(Math.Sign(across)), pose, pose == ThrowPose.Jump || ballWasAirborne, ball);
 
     /// <summary>The low form the ball was in as it was thrown; none for a throw of her upright.</summary>
     public CrawlingState? Ball { get; }
@@ -126,6 +127,20 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
     /// <summary>The pose she is thrown in.</summary>
     public ThrowPose Pose { get; }
+
+    /// <summary>Whether the throw still has her: not once it is over and she is only to be set down after it.</summary>
+    public bool GoesOnBeneathASuit => !_settingDown;
+
+    /// <summary>
+    /// The throw goes on beneath the front view the suit left her in (<see cref="BombThrowBeneathAPose"/>), at rest and
+    /// heading neither up nor down, her input still the throw's where it had not given it back (<see cref="Exit"/>).
+    /// </summary>
+    public PlayerState? GoOnFromSuit(Samus samus)
+    {
+        samus.Drift();
+        samus.MovedInsteadBy = new BombThrowBeneathAPose(_throw);
+        return new StandingForwardState(turns: false);
+    }
 
     /// <summary>Whether she is thrown upright, in a jump's pose.</summary>
     private bool Upright => Pose == ThrowPose.Jump;
@@ -163,6 +178,9 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// comes after her input is read, so a throw asked on the update her input asks another pose outranks that pose,
     /// as the cartridge's bomb jump does the pose her input named. The ball's is never turned down.
     /// </summary>
+    /// <param name="owner">Samus, in whatever she is doing by now.</param>
+    /// <param name="waited">How many updates the throw has waited to be taken; none on the one it was asked for on.</param>
+    /// <param name="asked">What this update's input asks her to do; null where it asks nothing.</param>
     public override bool StillInterrupts(Player owner, int waited, PlayerState? asked) => Pose switch
     {
         ThrowPose.Jump => owner is Samus { TakesUprightBombJump: true } samus && (waited == 0 || !samus.AsksAnotherPose(asked)),
@@ -176,6 +194,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// that meets, as the cartridge's bomb request waits behind the knockback's in its hit handling and is taken once
     /// that is over. The same updates' input may still turn it down (<see cref="StillInterrupts"/>).
     /// </summary>
+    /// <param name="owner">Samus, by whether a hurt's throw still carries her or has run out on this update.</param>
+    /// <param name="from">What she is doing as the throw is asked for.</param>
     public override bool WaitsOut(Player owner, PlayerState from) =>
         Pose == ThrowPose.Hurt && from is KnockedBackState && (owner.Thrown is not null || owner.ThrowRanOut);
 
@@ -185,6 +205,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// cartridge sets the size of the jump pose it throws her in as it puts her in it. The ball, and she in the
     /// knockback's pose, are thrown as they are.
     /// </summary>
+    /// <param name="owner">Samus, whose jumping form is asked for.</param>
+    /// <returns>The jump's body for an upright throw; null for one that keeps the body she has.</returns>
     public override FormAsked? EntersIn(Player owner) =>
         Upright ? new FormAsked(owner.FormOr(Player.Jumping), AroundMiddle: true, AtOnce: true) : null;
 
@@ -215,6 +237,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// on that update then finds no throw and moves her nowhere (<see cref="Move"/>), and she is what was asked for.
     /// Until her input is asked again nothing ends it so.
     /// </summary>
+    /// <param name="owner">Samus, for what she is asked on this update and which way she faces.</param>
+    /// <returns>What the input makes of her, or the throw itself where it goes on.</returns>
     public override PlayerState? Asked(Player owner)
     {
         (_endedByInput, _ballCarriesOn, _unasked, _setRise, _uprightUnasked, _hurtUnasked) = (false, false, false, false, false, false);
@@ -236,6 +260,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// the arm level keeps itself. Anything else asks for what that jump pose names for it: the turn in the air, where
     /// the input asks the jump for one, and otherwise the jump she was thrown in; null where the pose is kept.
     /// </summary>
+    /// <param name="owner">Samus, who takes the aim her input asks where the throw ends in a jump.</param>
     private PlayerState? AskedUpright(Player owner)
     {
         GameInput input = owner.Input;
@@ -266,10 +291,11 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// off in a damage boost, the knockback long over, as the cartridge's knockback pose names the boost's; anything
     /// else keeps the pose. Null where the pose is kept.
     /// </summary>
+    /// <param name="owner">Samus, by what is held and which way she faces.</param>
     private PlayerState? AskedInHurtPose(Player owner)
     {
         GameInput input = owner.Input;
-        bool behind = input.IsHeld(owner.Facing == Facing.Right ? GameAction.Left : GameAction.Right);
+        bool behind = input.IsHeld(owner.ActionBehind);
         if (behind && input.IsHeld(GameAction.Jump))
             return new DamageBoostState(owner.Facing.Opposite(), knockbackLeft: 0);
         _hurtUnasked = true;
@@ -284,6 +310,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// form it was in, off the ground as where the top of the rise ends its throw, unless it jumps. Null where
     /// nothing asks for another pose.
     /// </summary>
+    /// <param name="owner">Samus, whose input the low form she was thrown in reads.</param>
     private PlayerState? AskedOfBall(Player owner)
     {
         if (Ball is not { } ball)
@@ -319,6 +346,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// own; one her input ends puts her in the pose it asks for, whose setup steers her afresh. In the knockback's
     /// pose she stays as she is, to be set down on her next update.
     /// </summary>
+    /// <param name="poseKept">Whether her movement ended the throw, leaving her in its pose, and not her input.</param>
     private PlayerState Thrown(bool poseKept)
     {
         _inputBack = true;
@@ -349,21 +377,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             return null;
         }
 
-        if (_starting)
-        {
-            // The start sets the rise and moves the ball nowhere.
-            owner.Rise(owner.Medium.Speed(Speed));
-            (_starting, _setRise) = (false, true);
+        _setRise = _throw.SetsRise(owner);
+        if (_setRise)
             return null;
-        }
-
-        if (_across != 0)
-        {
-            Facing toward = _across > 0 ? Facing.Right : Facing.Left;
-            owner.Steer(owner.Moves(Moves));
-            owner.Velocity = owner.Velocity.WithX(toward.Toward(owner.Velocity.X.Abs()));
-            owner.MoveAcross();
-        }
+        _throw.MoveAcross(owner);
 
         // Asked nothing, the ball answers once the throw has moved it (AnswerNothingAsked), unless a ceiling met ends
         // the throw: the meeting outranks the answer, as the cartridge's pose taken from a collision does its pose for
@@ -401,14 +418,13 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         {
             if (answers)
                 AnswerNothingAsked(owner, answersInAir);
-            if (_across != 0)
-                owner.Steering = Steering.Unsteered;
+            _throw.LeaveAtTop(owner);
             return RiseEnded(owner);
         }
 
         // Her input is asked again from the next update once her rise, before this update's move, is slower than a
         // pixel an update.
-        if (owner.IsRising && owner.Velocity.Y.Abs().Whole == 0)
+        if (BombThrow.GivesInputBack(owner))
             _inputBack = true;
         if (!owner.IsRising)
         {
@@ -445,6 +461,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// across; in the air's it does what the low form does there when asked nothing, whose change of steering slows
     /// the throw's speed across from the next update. The pose is the one it had as the update began.
     /// </summary>
+    /// <param name="owner">Samus, whose speed across it stops or steers.</param>
+    /// <param name="inAir">Whether the ball counted as one in the air as the update began.</param>
     private void AnswerNothingAsked(Player owner, bool inAir)
     {
         if (inAir)
@@ -460,6 +478,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// into the low form it was in, off the ground. Anything else is what any throw's end leaves. A throw a bomb
     /// asked for on this update, before she moved, is lost with the throw's end (<see cref="Samus.WithdrawBombThrow"/>).
     /// </summary>
+    /// <param name="owner">Samus, who gives up a throw another bomb asked for on this update.</param>
     private PlayerState RiseEnded(Player owner)
     {
         _inputBack = true;

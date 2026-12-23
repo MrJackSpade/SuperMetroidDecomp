@@ -25,15 +25,6 @@
    "kind": "terrain",
    "layout_file": "rooms/ceres/ceres_elevator_in_blue_ceres_elevator.json"
   },
-  "ToFallingTile": {
-   "kind": "door",
-   "at": [240, 608],
-   "samus_step": 0.78125,
-   "shows_tiles_through": false,
-   "leads_to_room": "rooms/ceres/falling_tile.room",
-   "leads_to_exit": "ToCeresElevator",
-   "arrival_offset": [-24, 40]
-  },
   "ElevatorDoor": {
    "definition": "objects/ceres_elevator_door.json",
    "at": [232, 631],
@@ -41,17 +32,22 @@
    "platform_pictures": ["backdrops/{graphics}/ceres_elevator_light.png", "backdrops/{graphics}/ceres_elevator_dark.png"],
    "turns_with_enemies": true
   },
-  "CeresDoor": {
-   "definition": "objects/ceres_door_left.json",
-   "at": [224, 639],
-   "present_when": {
+  "DoorToFallingTile": {
+   "kind": "ceres_door",
+   "at": [240, 608],
+   "sliding_door": "CeresDoor",
+   "sliding_door_present_when": {
     "none": [
      {
       "fact_recorded": "ceres_ridley_defeated"
      }
     ]
    },
-   "turns_with_enemies": true
+   "facing": "left",
+   "way_out": "ToFallingTile",
+   "leads_to_room": "rooms/ceres/falling_tile.room",
+   "leads_to_exit": "ToCeresElevator",
+   "shows_tiles_through": false
   },
   "Shaking": {
    "kind": "ceres_shaking",

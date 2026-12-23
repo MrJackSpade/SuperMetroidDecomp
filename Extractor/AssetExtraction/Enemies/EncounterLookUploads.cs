@@ -154,6 +154,7 @@ internal static partial class EncounterLookUploads
     /// The encounters the records of graphics set <paramref name="set"/> play, in encounter order: its members' and its
     /// artwork's for no one enemy.
     /// </summary>
+    /// <param name="set">The set's records.</param>
     internal static IReadOnlyList<ComposedEncounter> Of(RoomEnemyGraphicsSetMembers set)
     {
         RoomEnemyGraphicsSetMember[] records = Ensure.NotNull(set).Records.ToArray();
@@ -170,6 +171,8 @@ internal static partial class EncounterLookUploads
     /// places an enemy that plays the encounter, or one that shows the look its set's artwork readies (#1989); a room whose
     /// state shows no look of an encounter keeps its load there.
     /// </summary>
+    /// <param name="encounter">The encounter looked for among the placed enemies.</param>
+    /// <param name="state">The room state, of which the enemies placed are read.</param>
     internal static bool ShownIn(ComposedEncounter encounter, RoomStateSettings state)
     {
         foreach (RoomEnemyPlacement record in Ensure.NotNull(state).EnemyPopulation.Placements.Span)
@@ -186,6 +189,7 @@ internal static partial class EncounterLookUploads
     /// The encounter gameplay shows <paramref name="encounter"/>'s looks as, or none for an encounter whose looks gameplay
     /// never shows: each of its frames is drawn in one look only, which is its one finished picture.
     /// </summary>
+    /// <param name="encounter">The encounter as the extractor composes it.</param>
     /// <exception cref="InvalidDataException">The encounter is not one the extractor composes.</exception>
     internal static EncounterArtwork? ShownAs(ComposedEncounter encounter) => encounter switch
     {
@@ -201,6 +205,7 @@ internal static partial class EncounterLookUploads
     };
 
     /// <summary><paramref name="encounter"/>'s looks in the order it shows them, its room's load first.</summary>
+    /// <param name="encounter">The encounter whose looks are listed, at least its room's load.</param>
     /// <exception cref="InvalidDataException">The encounter is not one the extractor composes.</exception>
     internal static IReadOnlyList<ComposedLook> Looks(ComposedEncounter encounter) =>
         [ComposedLook.Loaded(encounter), .. Authored(encounter).Select(look => look.Look)];
@@ -209,6 +214,7 @@ internal static partial class EncounterLookUploads
     /// <paramref name="encounter"/>'s looks after its room's load, in the order it shows them, each with what it copies: a
     /// Torizo's look is the authored artwork look it shows, and Mother Brain's the sheet whose pages it copies.
     /// </summary>
+    /// <param name="encounter">The encounter, whose looks are the ones its fight or scene copies new characters for.</param>
     /// <exception cref="InvalidDataException">The encounter is not one the extractor composes.</exception>
     private static IReadOnlyList<AuthoredLook> Authored(ComposedEncounter encounter) => encounter switch
     {
@@ -246,15 +252,19 @@ internal static partial class EncounterLookUploads
     /// <paramref name="statue"/>'s eye looks (#2625): each of its eye pictures, which its animation copies whole over the
     /// statue's sprite characters, so each look shows its own picture whichever showed before it.
     /// </summary>
+    /// <param name="statue">Ridley's or Phantoon's statue, whose eyes are sprites.</param>
     private static IEnumerable<AuthoredLook> StatueEyeLooks(TourianSpriteStatue statue) =>
         RoomFxBlockAnimationPictures.TourianStatuePictures.Select(picture => new AuthoredLook(
             new ComposedLook(StatueEyeEncounter(statue), TourianSpriteStatueEyeLookDefinitions.LookNames[picture]),
             installed => [new EncounterArtworkUpload(StatueEyesFirstCharacter[statue], installed.AnimatedTiles.TourianStatuePicture(StatueOf[statue], picture))]));
 
     /// <summary>The statue-eye encounter of <paramref name="statue"/>.</summary>
+    /// <param name="statue">Ridley's or Phantoon's statue.</param>
     private static ComposedEncounter StatueEyeEncounter(TourianSpriteStatue statue) => StatueEyes.Single(entry => entry.Value == statue).Key;
 
     /// <summary>The turn of <paramref name="look"/> in <paramref name="encounter"/>'s authored sequence of looks, zero for the room's load.</summary>
+    /// <param name="encounter">The encounter whose sequence the look is found in; a look of another throws.</param>
+    /// <param name="look">One of its looks.</param>
     /// <exception cref="InvalidDataException">The look is none of the encounter's.</exception>
     internal static int IndexOf(ComposedEncounter encounter, ComposedLook look)
     {
@@ -263,7 +273,9 @@ internal static partial class EncounterLookUploads
         return index >= 0 ? index : throw new InvalidDataException($"{encounter} has no look {look}.");
     }
 
-    /// <summary>What each of <paramref name="encounter"/>'s looks copies, resolved against <paramref name="extracted"/>: nothing for the room's load.</summary>
+    /// <summary>What each of <paramref name="encounter"/>'s looks copies, resolved against <paramref name="installed"/>: nothing for the room's load.</summary>
+    /// <param name="encounter">The encounter, whose looks are given in the order it shows them.</param>
+    /// <param name="installed">The extracted artwork the looks' characters are taken from.</param>
     /// <exception cref="InvalidDataException">The extracted artwork lacks a look's characters.</exception>
     internal static EncounterLookSteps Steps(ComposedEncounter encounter, IEncounterArtwork installed)
     {
@@ -273,6 +285,8 @@ internal static partial class EncounterLookUploads
     }
 
     /// <summary>What Torizo artwork look <paramref name="look"/> copies, in the order its copies land, each where the cartridge copies it.</summary>
+    /// <param name="look">The artwork look.</param>
+    /// <param name="installed">The extracted artwork, which holds the Torizos' upload pages.</param>
     private static EncounterArtworkUpload[] Torizo(TorizoArtworkLook look, IBossSpriteCharacterArtwork installed)
     {
         TorizoSwapArtwork artwork = installed.BossTiles.TorizoSwaps;
@@ -281,11 +295,15 @@ internal static partial class EncounterLookUploads
     }
 
     /// <summary>Escape timer page <paramref name="page"/>, where the cartridge copies it.</summary>
+    /// <param name="page">The first or the second of the timer's pages.</param>
+    /// <param name="installed">The extracted artwork, which holds the page's characters.</param>
     private static EncounterArtworkUpload Timer(EscapeTimerTilePage page, IArtworkContent installed) =>
         new(EscapeTimerTilePageTransfers.FirstCharacterOf(page),
             Whole(installed.Resolve(EscapeTimerTilePages.AssetOf(page)), EscapeTimerTilePageTransfers.ByteCountOf(page), $"escape timer page {page}"));
 
     /// <summary>Ceres warning page <paramref name="page"/>, where the cartridge copies it.</summary>
+    /// <param name="page">The page, from 0 to below <see cref="CeresWarningTextPageDefinitions.PageCount"/>.</param>
+    /// <param name="installed">The extracted artwork, which holds the warning's text.</param>
     private static EncounterArtworkUpload Warning(int page, IAreaSpriteCharacterArtwork installed) =>
         new(CeresWarningGlyphDefinitions.WarningFirstCharacter + CeresWarningTextPages.ByteOffset(page) / SpriteCharacterTableLayout.CharacterByteCount,
             installed.AreaTiles.CeresEscapeTiles
@@ -295,6 +313,8 @@ internal static partial class EncounterLookUploads
                 : throw new InvalidDataException($"Decoded Ceres escape warning text has no characters for warning page {page}."));
 
     /// <summary>Every page of Mother Brain's <paramref name="sheet"/>, in order, each where the cartridge copies it.</summary>
+    /// <param name="sheet">Her corpse, the escape's timer or text, or one of her four special sheets.</param>
+    /// <param name="installed">The extracted artwork, which holds the sheets.</param>
     /// <exception cref="InvalidDataException">The extracted artwork lacks the sheet.</exception>
     private static IReadOnlyList<EncounterArtworkUpload> MotherBrainPages(MotherBrainSpriteSheet sheet, IEncounterArtwork installed)
     {
@@ -325,12 +345,16 @@ internal static partial class EncounterLookUploads
     }
 
     /// <summary>The first <paramref name="byteCount"/> bytes of <paramref name="characters"/>, which the cartridge copies.</summary>
+    /// <param name="characters">The extracted characters.</param>
+    /// <param name="byteCount">The bytes the cartridge copies.</param>
+    /// <param name="what">What the characters are, in words, for the error.</param>
     /// <exception cref="InvalidDataException">The extracted characters are fewer.</exception>
     private static ReadOnlyMemory<byte> Whole(ReadOnlyMemory<byte> characters, int byteCount, string what) =>
         characters.Length >= byteCount ? characters[..byteCount]
             : throw new InvalidDataException($"Decoded {what} hold {characters.Length} bytes; the cartridge copies {byteCount}.");
 
     /// <summary>The character skeleton chunk <paramref name="chunk"/> begins at: rows of the first region, then of the second.</summary>
+    /// <param name="chunk">The upload's place in the skeleton's sequence, from 0.</param>
     private static int SkeletonFirstCharacter(int chunk) => chunk < EncounterCharacterPlacementDefinitions.SkeletonFirstRegionRows
         ? EncounterCharacterPlacementDefinitions.SkeletonFirstRegionCharacter + chunk * EncounterCharacterPlacementDefinitions.SkeletonCharactersPerRow
         : EncounterCharacterPlacementDefinitions.SkeletonSecondRegionCharacter + (chunk - EncounterCharacterPlacementDefinitions.SkeletonFirstRegionRows) * EncounterCharacterPlacementDefinitions.SkeletonCharactersPerRow;

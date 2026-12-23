@@ -12,5 +12,6 @@ public static partial class PauseReserveArrowShades
     public static PictureShade Solid { get; } = new("PauseReserveArrowSolid", 0);
 
     /// <summary>The arrow's bevels at frame <paramref name="frame"/> of the pulse shown while AUTO is selected.</summary>
+    /// <param name="frame">The place in the pulse, which is the shade's step.</param>
     public static PictureShade Pulse(PauseReserveArrowPulseFrame frame) => new("PauseReserveArrowPulse", frame.Frame);
 }

@@ -19,7 +19,34 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/norfair/three_musketeers_in_heated_norfair.json"
+   "layout_file": "rooms/norfair/three_musketeers_in_heated_norfair.json",
+   "lit_through": ["tiles/clear.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 608],
+   "doorway_of": "ToLowerNorfairSpringBallMaze"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [288, 96],
+   "doorway_of": "ToSingleChamber"
+  },
+  "DemonHeadPost": {
+   "definition": "objects/demon_head_post.json",
+   "at": [656, 624]
+  },
+  "DemonHeadPost2": {
+   "definition": "objects/demon_head_post.json",
+   "at": [816, 624]
+  },
+  "Claw": {
+   "definition": "objects/norfair_claw.json",
+   "at": [448, 64]
+  },
+  "MirroredClaw": {
+   "definition": "objects/norfair_claw_mirrored.json",
+   "at": [320, 64]
   },
   "ShownToDisplay2x0": {
    "kind": "screen_shown_to_display",
@@ -28,23 +55,6 @@
   "ShownToDisplay2x1": {
    "kind": "screen_shown_to_display",
    "at": [512, 256]
-  },
-  "ToLowerNorfairSpringBallMaze": {
-   "kind": "door",
-   "at": [1008, 608],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/lower_norfair_spring_ball_maze.room",
-   "leads_to_exit": "ToThreeMusketeers",
-   "arrival_offset": [-24, 40]
-  },
-  "ToSingleChamber": {
-   "kind": "door",
-   "at": [256, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/single_chamber.room",
-   "leads_to_exit": "ToThreeMusketeers",
-   "arrival_offset": [40, 40]
   },
   "Hibashi": {
    "definition": "enemies/hibashi.json",
@@ -97,15 +107,30 @@
    "at": [136, 664],
    "remembered_as": "three_musketeers_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [272, 96],
-   "closes_behind_entry": "ToSingleChamber"
+  "DoorToSingleChamber": {
+   "kind": "standard_door",
+   "at": [256, 96],
+   "way_out": "ToSingleChamber",
+   "leads_to_room": "rooms/norfair/single_chamber.room",
+   "leads_to_exit": "ToThreeMusketeers",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 608],
-   "closes_behind_entry": "ToLowerNorfairSpringBallMaze"
+  "DoorToLowerNorfairSpringBallMaze": {
+   "kind": "standard_door",
+   "at": [1008, 608],
+   "facing": "left",
+   "way_out": "ToLowerNorfairSpringBallMaze",
+   "leads_to_room": "rooms/norfair/lower_norfair_spring_ball_maze.room",
+   "leads_to_exit": "ToThreeMusketeers",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -174,7 +199,8 @@
    "acts_by_room_object": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
    "type_file": "liquids/acid.json",
    "low_surface": 720,
    "high_surface": 720,
@@ -182,44 +208,10 @@
    "tide_turn_above": 0.5,
    "tide_turn_below": 0.875
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer"
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase"
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow"
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow"
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow"
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"]
+  "RoomHeat": {
+   "kind": "room_heat",
+   "phase_on_things": ["Claw", "MirroredClaw"],
+   "purple_on_things": ["DemonHeadPost", "DemonHeadPost2"]
   },
   "Backdrop": {
    "kind": "backdrop",

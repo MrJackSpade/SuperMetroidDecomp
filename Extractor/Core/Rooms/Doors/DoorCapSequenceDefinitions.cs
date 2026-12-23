@@ -68,12 +68,15 @@ internal static partial class DoorCapSequenceDefinitions
     internal static Animation<DoorCapSegment> BlueClosed => Closed;
 
     /// <summary>The whole of <paramref name="segment"/>, once.</summary>
+    /// <param name="segment">The run it plays, after which the animation is over.</param>
     internal static Animation<DoorCapSegment> Once(DoorCapSegment segment) => new([Segments.Whole(segment)], AnimationEnd.Stops);
 
     /// <summary>
     /// A cap opening: its sound, then its ajar, half-open and nearly open images for <paramref name="imageUpdates"/> each and
     /// its cleared image for <paramref name="clearedUpdates"/>.
     /// </summary>
+    /// <param name="imageUpdates">The opening's pace: a third of it.</param>
+    /// <param name="clearedUpdates">The wait on the cleared opening, which ends the run.</param>
     private static AnimationBeat<DoorCapShown, SoundEffectId>[] Opening(int imageUpdates, int clearedUpdates) =>
         [Sound(OpenSound), Show(L.Ajar, imageUpdates), Show(L.HalfOpen, imageUpdates), Show(L.NearlyOpen, imageUpdates), Show(ClearedOpening, clearedUpdates)];
 
@@ -81,22 +84,30 @@ internal static partial class DoorCapSequenceDefinitions
     /// A cap closing: its cleared image for <paramref name="clearedUpdates"/>, then its nearly open, half-open and ajar images
     /// for two updates each, its sound after the first <paramref name="imagesBeforeSound"/> of them.
     /// </summary>
+    /// <param name="clearedUpdates">The wait before the cap starts to show.</param>
+    /// <param name="imagesBeforeSound">0 through 4, the cleared image counted as the first.</param>
     private static AnimationBeat<DoorCapShown, SoundEffectId>[] Closing(int clearedUpdates, int imagesBeforeSound) =>
         [.. ClosingImages(clearedUpdates)[..imagesBeforeSound], Sound(CloseSound), .. ClosingImages(clearedUpdates)[imagesBeforeSound..]];
 
     /// <summary>A cap's closing images: its cleared image for <paramref name="clearedUpdates"/>, then its nearly open, half-open and ajar images for two updates each.</summary>
+    /// <param name="clearedUpdates">The wait before the cap starts to show.</param>
     private static AnimationBeat<DoorCapShown, SoundEffectId>[] ClosingImages(int clearedUpdates) =>
         [Show(ClearedOpening, clearedUpdates), Show(L.NearlyOpen, 2), Show(L.HalfOpen, 2), Show(L.Ajar, 2)];
 
-    /// <summary>Draws <paramref name="frame"/> for <paramref name="updates"/> updates.</summary>
+    /// <summary>Draws <paramref name="shown"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="shown">How far open the cap is, and which paint it is in.</param>
+    /// <param name="updates">How long before the next beat plays.</param>
     private static AnimationBeat<DoorCapShown, SoundEffectId> Show(DoorCapShown shown, int updates) =>
         new AnimationBeat<DoorCapShown, SoundEffectId>.Frame(shown, updates);
 
     /// <summary>A beat showing <paramref name="look"/> in the cap's own paint for <paramref name="updates"/> updates.</summary>
+    /// <param name="look">How far open the cap is.</param>
+    /// <param name="updates">How long before the next beat plays.</param>
     private static AnimationBeat<DoorCapShown, SoundEffectId> Show(DoorCapLook look, int updates) =>
         Show(new DoorCapShown(look, DoorCapShownPaint.Own), updates);
 
     /// <summary>Requests <paramref name="sound"/> as the picture after it draws.</summary>
+    /// <param name="sound">The cap's hit, opening or closing.</param>
     private static AnimationBeat<DoorCapShown, SoundEffectId> Sound(SoundEffectId sound) =>
         new AnimationBeat<DoorCapShown, SoundEffectId>.Event(sound);
 }

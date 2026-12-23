@@ -69,6 +69,7 @@ public partial class ChargeFlarePlacements
     /// Every placement <paramref name="source"/> holds: each direction's muzzle in both movement modes, and for the
     /// standing beam flare each turning placement too; Grapple never fires while turning.
     /// </summary>
+    /// <param name="source">Whether the flare is the charging beam's or the grapple's.</param>
     internal static IEnumerable<ChargeFlarePlacement> Placements(ChargeFlareSource source)
     {
         foreach (bool running in (bool[])[false, true])

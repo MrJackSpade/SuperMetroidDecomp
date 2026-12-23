@@ -39,6 +39,9 @@ internal sealed partial class SetCharacters
     /// The table as the room load leaves it, the encounters the set's members play, and the corpses that rot in the set's
     /// rooms.
     /// </summary>
+    /// <param name="table">The OBJ character table, 32 bytes a character; kept, not copied.</param>
+    /// <param name="Encounters">The encounters, with what each look copies.</param>
+    /// <param name="corpses">The corpses, with the characters each rots.</param>
     internal SetCharacters(byte[] table, IReadOnlyList<EncounterLookSteps> Encounters, IReadOnlyList<RottingCorpseCells> corpses)
     {
         this.table = Ensure.NotNull(table);
@@ -148,6 +151,8 @@ internal sealed partial class SetCharacters
     /// Every combination of the looks <paramref name="parts"/> picture the frame in, one look of each part, by part: a
     /// part that leaves the frame alike in all its looks pictures it in one.
     /// </summary>
+    /// <param name="parts">The frame's parts, one an encounter it is drawn in.</param>
+    /// <returns>The combinations, the last part's look changing first; one empty combination where there are no parts.</returns>
     private static IEnumerable<PartLook[]> Combinations(IReadOnlyList<FrameLookPart> parts)
     {
         IEnumerable<PartLook[]> combinations = [[]];
@@ -157,6 +162,8 @@ internal sealed partial class SetCharacters
     }
 
     /// <summary>Whether <paramref name="copies"/> copy over any character whose first table byte <paramref name="read"/> names.</summary>
+    /// <param name="copies">What a look copies.</param>
+    /// <param name="read">The first table byte of each character a frame reads.</param>
     private static bool Writes(IReadOnlyList<EncounterArtworkUpload> copies, int[] read)
     {
         foreach (EncounterArtworkUpload upload in copies)
@@ -169,6 +176,8 @@ internal sealed partial class SetCharacters
     }
 
     /// <summary>Whether every character <paramref name="read"/> names holds only blank bytes in <paramref name="characters"/>.</summary>
+    /// <param name="characters">A character table.</param>
+    /// <param name="read">The first table byte of each character a frame reads.</param>
     private static bool ShowsNothing(byte[] characters, int[] read)
     {
         foreach (int first in read)
@@ -180,6 +189,8 @@ internal sealed partial class SetCharacters
     }
 
     /// <summary>The characters with every look of each part up to the one <paramref name="combination"/> names copied in order.</summary>
+    /// <param name="combination">Each part of a frame with the look it shows.</param>
+    /// <returns>The page, built once for each combination of looks.</returns>
     internal SpriteArtwork Page(PartLook[] combination)
     {
         var key = new EncounterLookCombination(combination.Select(choice => choice.Look));
@@ -195,6 +206,7 @@ internal sealed partial class SetCharacters
     /// The character table <see cref="Page"/> shows for <paramref name="combination"/>, built once: the loaded table where
     /// every part shows its room's load.
     /// </summary>
+    /// <param name="combination">Each part of a frame with the look it shows.</param>
     private byte[] Characters(PartLook[] combination)
     {
         if (combination.All(choice => choice.Look.IsLoaded))
@@ -213,10 +225,13 @@ internal sealed partial class SetCharacters
     }
 
     /// <summary>The bytes of <paramref name="characters"/>'s characters <paramref name="read"/> names, spelled for comparing.</summary>
+    /// <param name="characters">A character table.</param>
+    /// <param name="read">The first table byte of each character a frame reads.</param>
     private static string Shown(byte[] characters, int[] read) =>
         Convert.ToBase64String(read.SelectMany(first => characters.AsSpan(first, SpriteArtwork.CharacterByteCount).ToArray()).ToArray());
 
     /// <summary>The first table byte of each character <paramref name="part"/> reads that lies in the table; one past it reads the page's blank overhang.</summary>
+    /// <param name="part">One part of a frame, its size in pixels.</param>
     private static IEnumerable<int> Read(SpriteFramePart part)
     {
         for (int row = 0; row < part.Size.Y / SpriteArtwork.CharacterPixels; row++)

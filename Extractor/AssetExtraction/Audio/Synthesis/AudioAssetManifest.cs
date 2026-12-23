@@ -1,6 +1,12 @@
 namespace SuperMetroid.AssetExtraction.Audio.Synthesis;
 
 /// <summary>Serializable root of the inspectable extracted-audio catalog.</summary>
+/// <param name="FormatVersion">The schema the manifest is written in (<see cref="CurrentFormatVersion"/>).</param>
+/// <param name="Uploads">Every upload stream, the common one first, by its cartridge address.</param>
+/// <param name="CanonicalSamples">Every distinct instrument sample of all the banks, once each.</param>
+/// <param name="Banks">The common upload's contents, then each music bank's as it lies over them.</param>
+/// <param name="SoundPrograms">Every sound-effect channel program, which effects may share.</param>
+/// <param name="SoundLibraries">The three sound-effect libraries, in number order.</param>
 public sealed partial record AudioAssetManifest(
     int FormatVersion,
     IReadOnlyList<AudioUploadManifestEntry> Uploads,

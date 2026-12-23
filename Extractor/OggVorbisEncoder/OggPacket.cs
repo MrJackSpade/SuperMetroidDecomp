@@ -5,6 +5,11 @@ namespace OggVorbisEncoder;
 /// </summary>
 public class OggPacket
 {
+    /// <summary>A packet, ready to be laid in a page.</summary>
+    /// <param name="packetData">Its bytes, kept and not copied.</param>
+    /// <param name="endOfStream">Whether it is the stream's last.</param>
+    /// <param name="granulePosition">How many samples of each channel can be decoded once it is; 0 for a header.</param>
+    /// <param name="packetNumber">Its place in the stream, the three headers being 0 to 2.</param>
     public OggPacket(
         byte[] packetData,
         bool endOfStream,

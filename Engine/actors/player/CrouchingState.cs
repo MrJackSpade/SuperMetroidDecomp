@@ -9,7 +9,7 @@ namespace Engine.Actors;
 /// stand asked for where there is no room to stand is refused, and the player stays as they are: it was asked all
 /// the same, so nothing else is asked that update and their momentum is not ended.
 /// </summary>
-public sealed class CrouchingState : PlayerState
+public class CrouchingState : PlayerState
 {
     /// <summary>A throw that goes on carrying the player once they crouch carries them by the move values they crouch by.</summary>
     public override string? MovesWhenThrown => CrouchingMoves;
@@ -36,17 +36,17 @@ public sealed class CrouchingState : PlayerState
 
         // A turn is made aiming as the player aimed before it: what is held with the way behind aims nothing. Asked to
         // face the way behind without moving (#4814), the player turns crouched, as for that way pressed.
-        if (!up && (input.WasPressed(owner.Facing == Facing.Right ? GameAction.Left : GameAction.Right)
+        if (!up && (input.WasPressed(owner.ActionBehind)
             || (owner.AsksToFaceBehind && input.WasPressed(owner.Facing == Facing.Right ? GameAction.FaceLeft : GameAction.FaceRight))))
             return new TurningState(crouched: true);
         owner.AimFromInput();
         if (up)
             return owner.CanTakeForm(Player.Standing) ? owner.StandUp() : PlainCrouch(owner);
-        if (owner.MayCrawl && input.WasPressed(GameAction.Morph))
+        if (owner.MayCrawl && input.WasPressed(GameAction.Crawl))
             return owner.TakeLowForm();
         if (owner.JumpPressed)
             return owner.CanTakeForm(owner.FormOr(Player.Jumping), aroundMiddle: true) ? new JumpingState() : PlainCrouch(owner);
-        if (input.IsHeld(owner.Facing == Facing.Right ? GameAction.Right : GameAction.Left))
+        if (input.IsHeld(owner.ActionAhead))
             return owner.CanTakeForm(Player.Standing) ? new StandingState() : PlainCrouch(owner);
         return owner.Aim == Aim.Forward ? null : this;
     }
@@ -56,6 +56,8 @@ public sealed class CrouchingState : PlayerState
     /// aim level for the update, whatever aim the input asked for, as the cartridge picks the taller pose and falls
     /// back to its plain crouching pose.
     /// </summary>
+    /// <param name="owner">The crouched player.</param>
+    /// <returns>This state, to carry on in.</returns>
     private PlayerState PlainCrouch(Player owner)
     {
         owner.Aim = Aim.Forward;
@@ -96,6 +98,7 @@ public sealed class CrouchingState : PlayerState
     }
 
     /// <summary>With nothing asked, the momentum a crouch was still holding ends.</summary>
+    /// <param name="owner">The crouched player, who is steered from here on.</param>
     public override PlayerState? Unasked(Player owner)
     {
         owner.Steering = Steering.Steered;
@@ -104,5 +107,6 @@ public sealed class CrouchingState : PlayerState
     }
 
     /// <summary>Left and right held together are read as the way ahead, which stands the player up.</summary>
+    /// <param name="owner">The crouched player, whose facing says which way is ahead.</param>
     public override int ReadsBothAcross(Player owner) => Forward(owner);
 }

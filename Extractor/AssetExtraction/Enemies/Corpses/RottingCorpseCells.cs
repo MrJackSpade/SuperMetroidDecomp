@@ -20,6 +20,8 @@ internal sealed partial class RottingCorpseCells
     private readonly Dictionary<int, int> bandOf;
 
     /// <summary>A corpse's characters, from runs of the table it uploads its rows into, each run within one row of the table.</summary>
+    /// <param name="name">The corpse, for messages.</param>
+    /// <param name="runs">The runs, in any order; the topmost holds the corpse's first band.</param>
     /// <exception cref="InvalidDataException">A run is empty or crosses a row of the table.</exception>
     private RottingCorpseCells(string name, IEnumerable<CorpseCharacterRun> runs)
     {
@@ -43,9 +45,12 @@ internal sealed partial class RottingCorpseCells
     internal string Name { get; }
 
     /// <summary>Whether <paramref name="character"/> is one the corpse's rows show in.</summary>
+    /// <param name="character">A character of the sprite character table, from 0.</param>
     internal bool Holds(int character) => bandOf.ContainsKey(character);
 
     /// <summary>The band of the corpse's rows <paramref name="character"/> holds.</summary>
+    /// <param name="character">A character the corpse's rows show in.</param>
+    /// <returns>The band, eight pixel rows deep, from 0 at the corpse's top.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The corpse's rows do not show in the character.</exception>
     internal int Band(int character) => bandOf.TryGetValue(character, out int band) ? band
         : throw new ArgumentOutOfRangeException(nameof(character), character, $"{Name}'s rows do not show in character {character}.");
@@ -54,14 +59,18 @@ internal sealed partial class RottingCorpseCells
     /// Whether frame <paramref name="frame"/>, drawn by <paramref name="enemy"/> or its encounter, is one the game shows a
     /// rotting corpse in: any frame of a dead monster's or the dead Torizo's, and Mother Brain's dead brain.
     /// </summary>
+    /// <param name="enemy">The enemy that draws the frame, or whose encounter does; any that leaves no rotting corpse gives false.</param>
+    /// <param name="frame">The frame; it is not checked to be one of the enemy's.</param>
     internal static bool Shows(EnemyDefinitionId enemy, EnemyFrameId frame) =>
         Showings.TryGetValue(enemy, out CorpseShowing? showing) && showing.ShowsIn(frame);
 
     /// <summary>Whether encounter frame <paramref name="frame"/> is one the game shows a rotting corpse in: the dead Torizo's hook.</summary>
+    /// <param name="frame">A frame an encounter draws itself.</param>
     internal static bool ShowsInEncounter(EnemyFrameId frame) =>
         EncounterFrameDefinitions.ByEnemy.Any(encounter => encounter.Value.Contains(frame) && Shows(encounter.Key, frame));
 
     /// <summary>The rotting corpses among <paramref name="drawn"/>: each dead monster's variants, the dead Torizo's body and sand, and Mother Brain's corpse.</summary>
+    /// <param name="drawn">The enemies drawn under a graphics set.</param>
     internal static IReadOnlyList<RottingCorpseCells> Of(IEnumerable<EnemyDefinitionId> drawn)
     {
         var corpses = new List<RottingCorpseCells>();
@@ -105,6 +114,7 @@ internal sealed partial class RottingCorpseCells
     }
 
     /// <summary>The dead monster whose rows <paramref name="list"/> uploads.</summary>
+    /// <param name="list">The row upload list, whose name the corpse takes.</param>
     private static RottingCorpseCells DeadMonster(CorpseRowUploadList list) =>
         new(list.ToString(), DeadMonsterRowUploadDefinitions.ForList(list).Select(Run));
 
@@ -125,6 +135,7 @@ internal sealed partial class RottingCorpseCells
         [.. MotherBrainCorpseSheet.RotRows.Select(row => new CorpseCharacterRun(MotherBrainCorpseSheet.RotRowFirstCharacter(row), row.ColumnCount))]);
 
     /// <summary>The characters <paramref name="upload"/> uploads a row into.</summary>
+    /// <param name="upload">One entry of a row upload list.</param>
     private static CorpseCharacterRun Run(CorpseRowUpload upload) =>
         new(upload.FirstTableByte / SpriteArtwork.CharacterByteCount, upload.SizeInBytes / SpriteArtwork.CharacterByteCount);
 

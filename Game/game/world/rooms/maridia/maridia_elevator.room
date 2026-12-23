@@ -18,38 +18,29 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/maridia_elevator_in_sandless_maridia.json"
   },
-  "ToForgottenHighwayElevator": {
-   "kind": "door",
-   "at": [112, 0],
-   "travel": "up",
-   "size": [32, 16],
-   "leads_to_room": "rooms/crateria/forgotten_highway_elevator.room",
-   "leads_to_exit": "ToMaridiaElevator",
-   "arrival_offset": [16, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1120],
+   "doorway_of": "ToForgottenHighwaySave"
   },
-  "ToForgottenHighwaySave": {
-   "kind": "door",
-   "at": [240, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/forgotten_highway_save.room",
-   "leads_to_exit": "ToMaridiaElevator",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1376],
+   "doorway_of": "ToThreadTheNeedle"
   },
-  "ToThreadTheNeedle": {
-   "kind": "door",
-   "at": [0, 1376],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/thread_the_needle.room",
-   "leads_to_exit": "ToMaridiaElevator",
-   "arrival_offset": [40, 40]
+  "ElevatorFrame": {
+   "definition": "objects/elevator_frame.json",
+   "at": [96, 704]
   },
   "Elevator": {
    "definition": "objects/elevator.json",
    "at": [128, 704],
+   "way_out": "ToForgottenHighwayElevator",
+   "leads_to_room": "rooms/crateria/forgotten_highway_elevator.room",
+   "leads_to_exit": "ToMaridiaElevator",
+   "begins_at": "AtMaridiaElevator",
    "arrives_at_y": 24,
-   "rests_on": [112, 704, 32, 16],
-   "turns_with_enemies": true
+   "rests_on": [112, 704, 32, 16]
   },
   "Ripper": {
    "definition": "enemies/ripper.json",
@@ -88,44 +79,47 @@
    "underground_wait": 128,
    "speed": 0.25
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [224, 1120],
-   "remembered": "plain",
-   "closes_behind_entry": "ToForgottenHighwaySave",
-   "remembered_as": "maridia_elevator_red_door_facing_left"
+  "DoorToForgottenHighwaySave": {
+   "kind": "standard_door",
+   "at": [240, 1120],
+   "facing": "left",
+   "way_out": "ToForgottenHighwaySave",
+   "leads_to_room": "rooms/maridia/forgotten_highway_save.room",
+   "leads_to_exit": "ToMaridiaElevator",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "maridia_elevator_red_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 1376],
-   "closes_behind_entry": "ToThreadTheNeedle"
+  "DoorToThreadTheNeedle": {
+   "kind": "standard_door",
+   "at": [0, 1376],
+   "way_out": "ToThreadTheNeedle",
+   "leads_to_room": "rooms/maridia/thread_the_needle.room",
+   "leads_to_exit": "ToMaridiaElevator",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_indigo.json",
    "low_surface": 1461,
    "high_surface": 1461,
    "tide_reach": 8,
    "drifts": true
   },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
-  },
   "Backdrop": {
    "kind": "backdrop",
    "picture": "backdrops/{graphics}/level_maridia_elevator.png",
    "scroll_share": [1, 0.75]
-  },
-  "AtMaridiaElevator": {
-   "kind": "entry_point",
-   "at": [128, 680],
-   "places_view": true,
-   "view_at": [0, 512]
   }
  }
 }

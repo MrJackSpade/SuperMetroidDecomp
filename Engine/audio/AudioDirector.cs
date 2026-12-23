@@ -24,17 +24,29 @@ namespace Engine.Audio;
 /// </summary>
 public partial class AudioDirector : Node
 {
+    /// <summary>The session whose requests are played, and whose definition says where the sounds are and how loud.</summary>
     private readonly GameSession _session;
+
+    /// <summary>Where they are played.</summary>
     private readonly ISoundOutput _output;
+
+    /// <summary>The players the director made for itself, and frees; null where it was given an output.</summary>
     private readonly SoundPlayers? _players;
+
+    /// <summary>The sounds loaded so far, by their paths.</summary>
     private readonly Dictionary<string, AudioStream> _loaded = new(StringComparer.Ordinal);
 
     /// <summary>The music loaded so far, by its path and whether it loops.</summary>
     private readonly Dictionary<(string Path, bool Loops), AudioStream> _loadedMusic = [];
+
+    /// <summary>What each channel's last sound is heard from, by the channel.</summary>
     private readonly Dictionary<string, HeardFrom> _heardFrom = new(StringComparer.Ordinal);
+
+    /// <summary>The music playing and the sound effects heard in it, by name; empty for none.</summary>
     private string _musicPlaying = "", _musicSoundEffectsPlaying = "";
 
     /// <summary>A director playing what <paramref name="session"/> asks to hear through Godot's players, beneath itself.</summary>
+    /// <param name="session">The session to play for.</param>
     public AudioDirector(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -45,6 +57,8 @@ public partial class AudioDirector : Node
     }
 
     /// <summary>A director playing what <paramref name="session"/> asks to hear into <paramref name="output"/>.</summary>
+    /// <param name="session">The session to play for.</param>
+    /// <param name="output">Where to play it, as a recording's mix; it stays its maker's to dispose of.</param>
     public AudioDirector(GameSession session, ISoundOutput output)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -58,6 +72,7 @@ public partial class AudioDirector : Node
     public override void _PhysicsProcess(double delta) => Step();
 
     /// <summary>The players the director made for itself give their buses back as it is freed.</summary>
+    /// <param name="what">Godot's number for what is happening to the node; only its being freed is acted on.</param>
     public override void _Notification(int what)
     {
         if (what == NotificationPredelete)
@@ -84,12 +99,12 @@ public partial class AudioDirector : Node
             _output.SetPan(channel, placed ? heard.PanAcross(shown, _session.RoomInPlay) : 0);
         foreach (AcceptedSound sound in accepted)
             _output.Play(sound.Channel, Load($"{_session.Definition.SoundFolder}/{sound.Sound}.ogg"));
-        foreach ((string channel, AudioStream? made, bool madeMusic, float gain, double from) in _session.Sounds.TakeMade())
+        foreach ((string channel, AudioStream? made, bool madeMusic, float gain, double from, float pitch) in _session.Sounds.TakeMade())
         {
             if (made is null)
                 _output.StopChannel(channel);
             else
-                _output.Play(channel, made, madeMusic, gain, from);
+                _output.Play(channel, made, madeMusic, gain, from, pitch);
         }
 
         foreach ((string channel, float gain) in _session.Sounds.TakeMadeGains())
@@ -106,6 +121,8 @@ public partial class AudioDirector : Node
     }
 
     /// <summary>The music at a path in the assets tree, looping or not as the game says, loaded once each way.</summary>
+    /// <param name="path">The file's path in the assets tree.</param>
+    /// <param name="loops">Whether it begins again as it ends.</param>
     private AudioStream LoadMusic(string path, bool loops)
     {
         if (!_loadedMusic.TryGetValue((path, loops), out AudioStream? stream))
@@ -118,6 +135,7 @@ public partial class AudioDirector : Node
     }
 
     /// <summary>The sound at a path in the assets tree, loaded once.</summary>
+    /// <param name="path">The file's path in the assets tree.</param>
     private AudioStream Load(string path)
     {
         if (!_loaded.TryGetValue(path, out AudioStream? stream))
@@ -133,14 +151,20 @@ public partial class AudioDirector : Node
     /// Where a channel's sound is heard from: what made it, if anything, in the room it was asked for in, and the pan
     /// it was last heard at.
     /// </summary>
+    /// <param name="source">What made the sound; null for a sound from nothing in particular.</param>
+    /// <param name="room">The room in play as it was accepted; null for none.</param>
     private sealed class HeardFrom(ISoundSource? source, Room? room)
     {
+        /// <summary>The pan last worked out, from -1 at the left to 1 at the right; the middle until one is.</summary>
         private float _pan;
 
         /// <summary>
         /// The pan of the sound with <paramref name="shown"/> on the display: from where its maker stands while
         /// <paramref name="roomInPlay"/> is still the room it was asked for in, and otherwise as it was last.
         /// </summary>
+        /// <param name="shown">The part of the room on the display, in room pixels.</param>
+        /// <param name="roomInPlay">The room in play now; null for none.</param>
+        /// <returns>From -1 at the display's left edge or past it to 1 at its right.</returns>
         public float PanAcross(PixelRect shown, Room? roomInPlay)
         {
             if (source is not null && roomInPlay == room)

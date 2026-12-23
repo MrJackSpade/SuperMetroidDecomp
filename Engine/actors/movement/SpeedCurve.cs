@@ -15,9 +15,11 @@ public sealed class SpeedCurve
     /// <summary>How many parts a mark is divided into.</summary>
     public const int PartsPerMark = 256;
 
+    /// <summary>The speed at each mark, in pixels an update.</summary>
     private readonly IReadOnlyList<Pixels> _speeds;
 
     /// <summary>A curve with the given speed at each mark.</summary>
+    /// <param name="speeds">The speeds, in pixels an update, from the curve's start; at least one.</param>
     public SpeedCurve(IReadOnlyList<Pixels> speeds)
     {
         if (speeds.Count == 0)
@@ -28,8 +30,9 @@ public sealed class SpeedCurve
     /// <summary>How many marks the curve has.</summary>
     public int Marks => _speeds.Count;
 
-    /// <summary>Reads a curve from its data file.</summary>
     /// <summary>The speed curve the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The game's content, the mods played with laid over it.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static SpeedCurve Read(ContentLibrary content, string path)
     {
@@ -39,6 +42,7 @@ public sealed class SpeedCurve
     }
 
     /// <summary>The speed curve <paramref name="data"/> writes.</summary>
+    /// <param name="data">The curve as its file writes it.</param>
     public static SpeedCurve From(SpeedCurveData data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -46,6 +50,7 @@ public sealed class SpeedCurve
     }
 
     /// <summary>The speed at a place on the curve, given in 256ths of a mark.</summary>
+    /// <param name="place">The place; what of it is less than a whole mark is passed over.</param>
     /// <exception cref="ArgumentOutOfRangeException">The place lies before the curve's start or past its last mark.</exception>
     public Pixels SpeedAt(int place)
     {
@@ -60,6 +65,8 @@ public sealed class SpeedCurve
     /// <paramref name="step"/> each update until it reaches the start: the first place from which the speeds passed
     /// through, each cut off to a 256th of a pixel, add up to the height.
     /// </summary>
+    /// <param name="height">How far the climb is to go, in pixels; one the whole curve does not reach is an error.</param>
+    /// <param name="step">How far back along the curve each update goes, in 256ths of a mark, at least 1.</param>
     public int PlaceForClimb(Pixels height, int step)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(step);

@@ -48,12 +48,13 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// <summary>The name its glow's colours are asked under on its visual.</summary>
     private const string GlowColours = "face_block_glow";
 
+    /// <summary>The levels of its glow, in the order it goes through them and round again, read from its data; at least one.</summary>
     private ColourChange[] _glowLevels = [];
 
-    /// <summary>Whether it glows yet, the level of its glow it shows, and the updates that level has left.</summary>
-    private bool _glowing;
-    private int _glowAt;
-    private int _glowLeft;
+    /// <summary>Its glow going round its levels; none before it is in a room, and not begun until it glows.</summary>
+    private ColourSteps? _glow;
+
+    /// <summary>Whether it has turned its eyes to Samus, which it does once and for as long as she is in the room.</summary>
     private bool _looked;
 
     /// <summary>How strongly its light falls about it at the glow's brightest level.</summary>
@@ -97,7 +98,8 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     protected override void OnEnterRoom()
     {
         Play("looking_ahead");
-        (_looked, _glowing) = (false, false);
+        _looked = false;
+        _glow = ColourSteps.Round(_glowLevels, Values.GlowUpdates, GlowColours);
         if (_light.GetParent() is null)
         {
             AddChild(_light);
@@ -120,14 +122,9 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         Glow();
         if (_looked)
             return;
-        if (Math.Abs(Target.Y.Whole - Position.Y.Whole) >= TriggerDistance)
+        if (!PlayerWithinDown(TriggerDistance) || !PlayerAheadWithin(TriggerDistance))
             return;
-        int across = Target.X.Whole - Position.X.Whole;
-        if (Math.Abs(across) >= TriggerDistance)
-            return;
-        Facing side = across < 0 ? Facing.Left : Facing.Right;
-        if (side != Facing)
-            return;
+        Facing side = Facing;
         Play(side == Facing.Left ? "samus_left" : "samus_right", restart: true);
         _looked = true;
     }
@@ -140,20 +137,17 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     {
         if (Visual is not { } visual)
             return;
-        if (!_glowing)
-            (_glowing, _glowAt, _glowLeft) = (true, 0, Values.GlowUpdates);
-        else if (--_glowLeft > 0)
-            return;
-        else
-            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, Values.GlowUpdates);
-        _glowLevels[_glowAt].ShowOn(visual, GlowColours);
+        ColourSteps glow = _glow ?? throw new InvalidOperationException($"The face block \"{Name}\" is in no room.");
+        glow.Step();
+        if (glow.BeganStepNow)
+            glow.Now.ShowOn(visual, GlowColours);
     }
 
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
         base._Process(delta);
-        if (!_glowing || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture
+        if (_glow is not { HasBegun: true } glow || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture
             || !Room.Session.Light.Shows(Engine.World.Look.Lighting))
         {
             _light.Enabled = false;
@@ -164,7 +158,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
 
         // Its light: shaped from what of the picture shown now the glow recolours, coloured and as strong as the level
         // shown now, against the brightest of its levels.
-        IReadOnlyList<ColourSwap> level = _glowLevels[_glowAt].On(visual);
+        IReadOnlyList<ColourSwap> level = glow.Now.On(visual);
         float brightest = _glowLevels.Max(each => Brightness(each.On(visual)));
         float now = Brightness(level);
         if (now <= 0 || brightest <= 0)
@@ -204,6 +198,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     }
 
     /// <summary>How bright a level of the glow is: the brightest channel of the brightest colour it shows.</summary>
+    /// <param name="level">The level's colour swaps, as they fall on its picture; none at all is no brightness.</param>
     private static float Brightness(IReadOnlyList<ColourSwap> level) =>
         level.Count == 0 ? 0 : level.Max(swap => Math.Max(swap.To.R, Math.Max(swap.To.G, swap.To.B)));
 
@@ -212,6 +207,8 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// glow changes, in the region the change names (as the picture's map of regions numbers it) or anywhere for one
     /// that names none; clear elsewhere. Made once a picture.
     /// </summary>
+    /// <param name="picture">The picture shown, with its colours and, where it has one, its map of regions; one without colours is an error.</param>
+    /// <param name="visual">The visual that shows it, which the glow's changes are turned into colour swaps for.</param>
     private ImageTexture MaskOf(Texture2D picture, ActorVisual visual)
     {
         if (GlowMasks.TryGetValue(picture, out ImageTexture? made))

@@ -1,7 +1,9 @@
 namespace OggVorbisEncoder;
 
+/// <summary>The windows a block's samples are faded in and out by before they are transformed, where it overlaps its neighbours.</summary>
 public static class Block
 {
+    /// <summary>The rising half of the window of a block of 64 samples: 32 values from nearly 0 to nearly 1.</summary>
     private static readonly float[] Win64 =
     {
         0.0009460463F, 0.0085006468F, 0.0235352254F, 0.0458950567F,
@@ -14,6 +16,7 @@ public static class Block
         0.9989462667F, 0.9997230082F, 0.9999638688F, 0.9999995525F
     };
 
+    /// <summary>The rising half of the window of a block of 128 samples: 64 values.</summary>
     private static readonly float[] Win128 =
     {
         0.0002365472F, 0.0021280687F, 0.0059065254F, 0.0115626550F,
@@ -34,6 +37,7 @@ public static class Block
         0.9999331503F, 0.9999825563F, 0.9999977357F, 0.9999999720F
     };
 
+    /// <summary>The rising half of the window of a block of 256 samples: 128 values.</summary>
     private static readonly float[] Win256 =
     {
         0.0000591390F, 0.0005321979F, 0.0014780301F, 0.0028960636F,
@@ -70,6 +74,7 @@ public static class Block
         0.9999958064F, 0.9999989077F, 0.9999998584F, 0.9999999983F
     };
 
+    /// <summary>The rising half of the window of a block of 512 samples: 256 values.</summary>
     private static readonly float[] Win512 =
     {
         0.0000147849F, 0.0001330607F, 0.0003695946F, 0.0007243509F,
@@ -138,6 +143,7 @@ public static class Block
         0.9999997377F, 0.9999999317F, 0.9999999911F, 0.9999999999F
     };
 
+    /// <summary>The rising half of the window of a block of 1024 samples: 512 values.</summary>
     private static readonly float[] Win1024 =
     {
         0.0000036962F, 0.0000332659F, 0.0000924041F, 0.0001811086F,
@@ -270,7 +276,8 @@ public static class Block
         0.9999999836F, 0.9999999957F, 0.9999999994F, 1.0000000000F
     };
 
-    private static readonly float[] Win2038 =
+    /// <summary>The rising half of the window of a block of 2048 samples: 1024 values.</summary>
+    private static readonly float[] Win2048 =
     {
         0.0000009241F, 0.0000083165F, 0.0000231014F, 0.0000452785F,
         0.0000748476F, 0.0001118085F, 0.0001561608F, 0.0002079041F,
@@ -530,6 +537,7 @@ public static class Block
         0.9999999990F, 0.9999999997F, 1.0000000000F, 1.0000000000F
     };
 
+    /// <summary>The rising half of the window of a block of 4096 samples: 2048 values.</summary>
     private static readonly float[] Win4096 =
     {
         0.0000002310F, 0.0000020791F, 0.0000057754F, 0.0000113197F,
@@ -1046,6 +1054,7 @@ public static class Block
         0.9999999999F, 1.0000000000F, 1.0000000000F, 1.0000000000F
     };
 
+    /// <summary>The rising half of the window of a block of 8192 samples: 4096 values.</summary>
     private static readonly float[] Win8192 =
     {
         0.0000000578F, 0.0000005198F, 0.0000014438F, 0.0000028299F,
@@ -2074,6 +2083,10 @@ public static class Block
         1.0000000000F, 1.0000000000F, 1.0000000000F, 1.0000000000F
     };
 
+    /// <summary>
+    ///     The windows by the size of block, each size twice the one before, from 64 samples to 8192. The falling half is the
+    ///     same values read backwards.
+    /// </summary>
     public static readonly float[][] Windows = new[]
     {
         Win64,
@@ -2081,7 +2094,7 @@ public static class Block
         Win256,
         Win512,
         Win1024,
-        Win2038,
+        Win2048,
         Win4096,
         Win8192
     };

@@ -36,16 +36,21 @@ public sealed partial class ManagedSpcAudioBackend
     internal ManagedSpcPlayer Player { get; }
 
     /// <summary>Renders the update into native 32.04-kHz PCM, the offline clip renderer's output (#1305).</summary>
+    /// <param name="frame">The update's audio events, in the order the session published them.</param>
+    /// <param name="native">Takes the update's 534 stereo frames, left before right.</param>
     /// <exception cref="InvalidDataException">An event is malformed or out of order, or the driver cannot synthesize it.</exception>
     internal void RenderNative(in AudioFrameEvents frame, Span<short> native) =>
         Player.GenerateNativeFrame(Schedule(frame), native);
 
     /// <summary>Applies the update to the driver without clocking the DSP; driver state evolves exactly as in <see cref="RenderNative"/> (#1305).</summary>
+    /// <param name="frame">The update's audio events, in the order the session published them.</param>
     /// <exception cref="InvalidDataException">An event is malformed or out of order.</exception>
     internal void AdvanceSequencer(in AudioFrameEvents frame) =>
         Player.AdvanceSequencer(Schedule(frame));
 
     /// <summary>Applies the update's bank loads and music commands, and builds its driver schedule with each sound-effect start at its poll.</summary>
+    /// <param name="frame">The update's events: loads and music commands first, then ticks, each start after its tick.</param>
+    /// <returns>The update's ticks in order, in a buffer the next update writes over.</returns>
     private ReadOnlySpan<SoundClockStep<SoundEffectLibrary, byte>> Schedule(in AudioFrameEvents frame)
     {
         IReadOnlyList<AudioEvent> events = Ensure.NotNull(frame.Events);
@@ -96,6 +101,7 @@ public sealed partial class ManagedSpcAudioBackend
     private RenderFootprint? footprint;
 
     /// <summary>Keeps in <paramref name="kept"/> what the render reads once the next frame's loads are done.</summary>
+    /// <param name="kept">The footprint filled as the render reads, one not yet begun.</param>
     /// <exception cref="InvalidOperationException">A footprint is already being kept.</exception>
     internal void KeepFootprint(RenderFootprint kept)
     {
@@ -108,6 +114,7 @@ public sealed partial class ManagedSpcAudioBackend
     /// Loads <paramref name="dataSet"/>'s bank, or the shared sounds' upload for none, and makes it the loaded set, as a
     /// bank-load event does.
     /// </summary>
+    /// <param name="dataSet">The music data set, or null for the shared sounds alone.</param>
     /// <exception cref="InvalidOperationException">The render keeping a footprint has begun: what it read no longer holds.</exception>
     internal void Install(MusicDataSet? dataSet)
     {
@@ -118,6 +125,7 @@ public sealed partial class ManagedSpcAudioBackend
     }
 
     /// <summary>Installs one bank's upload and its decoded definitions, as the cartridge upload does.</summary>
+    /// <param name="bank">The upload, written over what audio RAM holds.</param>
     private void LoadBank(AudioBank bank)
     {
         Player.Uploads.Upload(assets.GetUpload(bank).Span);
@@ -128,6 +136,8 @@ public sealed partial class ManagedSpcAudioBackend
     }
 
     /// <summary>Bank loads and music commands precede the update's cycles; one after a tick is malformed.</summary>
+    /// <param name="ticks">The ticks the update's events have held so far; any at all throws.</param>
+    /// <param name="audioEvent">The load or music command, for the error.</param>
     private static void RequireBeforeTicks(int ticks, AudioEvent audioEvent)
     {
         if (ticks != 0)
@@ -135,6 +145,10 @@ public sealed partial class ManagedSpcAudioBackend
     }
 
     /// <summary>Marks <paramref name="soundEffect"/>'s library as acting on a changed request at <paramref name="tick"/>'s poll.</summary>
+    /// <param name="tick">The tick that polls the libraries.</param>
+    /// <param name="polled">What its poll found so far; the other libraries' keep as they are.</param>
+    /// <param name="soundEffect">The sound started, which names its library.</param>
+    /// <returns>The tick with that library's check replaced.</returns>
     private static SoundClockStep<SoundEffectLibrary, byte> StartAt(SoundClockStep<SoundEffectLibrary, byte> tick,
         SoundRequestChecks<SoundEffectLibrary, byte> polled, SoundEffectId soundEffect)
     {

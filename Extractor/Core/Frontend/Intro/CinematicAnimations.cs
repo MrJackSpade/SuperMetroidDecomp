@@ -26,6 +26,8 @@ internal sealed partial class CinematicAnimations<TAnimation, TFrame, TCue>
     /// <paramref name="startingAt"/> writes, in the family's plays, the animation an actor starting each of them plays (#2358):
     /// each phase a whole segment, its length read from the segment's beats.
     /// </summary>
+    /// <param name="segments">Segments with no hidden stretch, by the animation each is named for.</param>
+    /// <param name="startingAt">Called once, here; an animation that no actor starts is left out of what it returns.</param>
     /// <exception cref="ArgumentException">An animation plays a segment the family does not hold.</exception>
     internal CinematicAnimations(IReadOnlyDictionary<TAnimation, AnimationBeat<TFrame, TCue>[]> segments,
         Func<CinematicPlays<TAnimation, TFrame, TCue>, IReadOnlyDictionary<TAnimation, Animation<TAnimation>>> startingAt)
@@ -38,6 +40,8 @@ internal sealed partial class CinematicAnimations<TAnimation, TFrame, TCue>
     /// each segment plays, hidden stretches among them, and <paramref name="startingAt"/> writes the animation an actor
     /// starting each of them plays, as the other constructor's does.
     /// </summary>
+    /// <param name="segments">Segments that may hide the actor, by the animation each is named for.</param>
+    /// <param name="startingAt">Called once, here; every segment its animations play is checked to be held.</param>
     /// <exception cref="ArgumentException">An animation plays a segment the family does not hold.</exception>
     internal CinematicAnimations(IReadOnlyDictionary<TAnimation, IHidingAnimationBeat<TFrame, TCue>[]> segments,
         Func<CinematicPlays<TAnimation, TFrame, TCue>, IReadOnlyDictionary<TAnimation, Animation<TAnimation>>> startingAt)
@@ -63,6 +67,9 @@ internal sealed partial class CinematicAnimations<TAnimation, TFrame, TCue>
     /// does, with <paramref name="stills"/> besides (#2557): each a segment that shows its one picture for good, and the still
     /// animation an actor starting it plays, so a family of still pictures lists each picture once.
     /// </summary>
+    /// <param name="stills">The one picture of each still animation.</param>
+    /// <param name="segments">The other segments, which may hide the actor.</param>
+    /// <param name="startingAt">Writes the starts of the other animations; the stills' are added to them.</param>
     /// <exception cref="ArgumentException">A still is also one of <paramref name="segments"/> or of the animations <paramref name="startingAt"/> writes.</exception>
     internal CinematicAnimations(IReadOnlyDictionary<TAnimation, TFrame> stills,
         IReadOnlyDictionary<TAnimation, IHidingAnimationBeat<TFrame, TCue>[]> segments,
@@ -72,6 +79,9 @@ internal sealed partial class CinematicAnimations<TAnimation, TFrame, TCue>
     }
 
     /// <summary>The family of still and authored segments, the authored ones none of which hides the actor.</summary>
+    /// <param name="stills">The one picture of each still animation.</param>
+    /// <param name="segments">The other segments, with no hidden stretch.</param>
+    /// <param name="startingAt">Writes the starts of the other animations; the stills' are added to them.</param>
     /// <exception cref="ArgumentException">A still is also one of <paramref name="segments"/> or of the animations <paramref name="startingAt"/> writes.</exception>
     internal CinematicAnimations(IReadOnlyDictionary<TAnimation, TFrame> stills,
         IReadOnlyDictionary<TAnimation, AnimationBeat<TFrame, TCue>[]> segments,
@@ -84,12 +94,15 @@ internal sealed partial class CinematicAnimations<TAnimation, TFrame, TCue>
     internal HidingAnimationSegments<TAnimation, TFrame, TCue> Segments { get; }
 
     /// <summary>The animation an actor starting <paramref name="animation"/> plays.</summary>
+    /// <param name="animation">The animation the actor's spawn names, which may play segments of others too.</param>
     /// <exception cref="ArgumentOutOfRangeException">No actor of the family starts <paramref name="animation"/>.</exception>
     internal Animation<TAnimation> StartingWith(TAnimation animation) => starts.TryGetValue(animation, out Animation<TAnimation>? started)
         ? started
         : throw new ArgumentOutOfRangeException(nameof(animation), animation, "No actor of this cinematic family starts this animation.");
 
     /// <summary><paramref name="segments"/> with each of <paramref name="stills"/> as a segment holding its one picture for good.</summary>
+    /// <param name="stills">The one picture of each still animation.</param>
+    /// <param name="segments">The other segments, copied; one that a still also names throws.</param>
     private static Dictionary<TAnimation, IHidingAnimationBeat<TFrame, TCue>[]> WithStills(IReadOnlyDictionary<TAnimation, TFrame> stills,
         IReadOnlyDictionary<TAnimation, IHidingAnimationBeat<TFrame, TCue>[]> segments)
     {
@@ -100,6 +113,9 @@ internal sealed partial class CinematicAnimations<TAnimation, TFrame, TCue>
     }
 
     /// <summary><paramref name="starting"/> with each of <paramref name="stills"/> started as its still animation.</summary>
+    /// <param name="stills">The still animations, of which only the names are read.</param>
+    /// <param name="plays">The family's plays, over segments that already hold the stills.</param>
+    /// <param name="starting">The other animations' starts, copied; one that a still also names throws.</param>
     private static Dictionary<TAnimation, Animation<TAnimation>> WithStillStarts(IReadOnlyDictionary<TAnimation, TFrame> stills,
         CinematicPlays<TAnimation, TFrame, TCue> plays, IReadOnlyDictionary<TAnimation, Animation<TAnimation>> starting)
     {

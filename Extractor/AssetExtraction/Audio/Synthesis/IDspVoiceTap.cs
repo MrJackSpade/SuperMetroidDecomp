@@ -18,11 +18,15 @@ internal interface IDspVoiceTap
     void Cycled(int voice, PlayedSamples played, double position, double step, int envelope, int volumeLeft, int volumeRight, bool dry);
 
     /// <summary>The cycle ended with the given master volumes and mute flag.</summary>
+    /// <param name="masterLeft">The signed left master volume, 128 being whole.</param>
+    /// <param name="masterRight">The signed right master volume, 128 being whole.</param>
+    /// <param name="mute">Whether the DSP's output is muted this cycle.</param>
     void CycleEnded(int masterLeft, int masterRight, bool mute);
 
     /// <summary>
     /// A frame of native output was copied out: <paramref name="side"/> is its echo and noise-voice output alone,
     /// interleaved stereo at the native rate, which the tap's own render of the sample voices leaves to the DSP.
     /// </summary>
+    /// <param name="side">One update's 534 stereo frames; the DSP writes over them in the next, so they are copied to be kept.</param>
     void FrameEnded(ReadOnlySpan<short> side);
 }

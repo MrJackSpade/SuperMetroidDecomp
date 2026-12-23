@@ -11,6 +11,7 @@ public sealed partial class RoomFxBlockAnimationAtlas
     internal readonly byte[] characters;
 
     /// <summary>Accepts the compiled character strip only when its length matches the atlas's ordered frame and statue strip.</summary>
+    /// <param name="characters">The strip's bytes; kept, not copied.</param>
     internal RoomFxBlockAnimationAtlas(byte[] characters)
     {
         this.characters = characters;

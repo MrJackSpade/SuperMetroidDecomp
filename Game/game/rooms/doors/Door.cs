@@ -46,6 +46,7 @@ public partial class Door : RoomExit
     [Export]
     public bool ShowsTilesThrough { get; set; } = ShowsTilesUnlessTold;
 
+    /// <summary>Whether a door whose scene says nothing of it shows its room's tiles through a passage's scroll.</summary>
     private const bool ShowsTilesUnlessTold = true;
 
     /// <summary>
@@ -61,6 +62,9 @@ public partial class Door : RoomExit
 
     /// <summary>The door <paramref name="door"/> as authored, apart from its room, whose file gives it <paramref name="values"/> and which has <paramref name="barriers"/>.</summary>
     /// <exception cref="Rebirth.Json.JsonReadException">It names a room to lead to and no exit there, or an exit and no room.</exception>
+    /// <param name="door">The room's file and the door's name in it.</param>
+    /// <param name="values">What the room's file sets on the door's node, its place among them.</param>
+    /// <param name="barriers">Every barrier the room's file places, of which the caps that stand at the door are picked out.</param>
     public static AuthoredDoor Authored(ExitRef door, PlacedValues values, IReadOnlyList<PlacedBarrier> barriers)
     {
         AuthoredExit exit = Authored(door, values);
@@ -70,5 +74,25 @@ public partial class Door : RoomExit
             values.Flag("shows_tiles_through", missing: ShowsTilesUnlessTold), PixelPosition.FromWhole(Mathf.RoundToInt(at.X), Mathf.RoundToInt(at.Y)),
             new Vector2I(doorway.Width, doorway.Height),
             [.. HeadsOf(door.Exit, doorway, barriers, static barrier => barrier, TileSize).Select(cap => cap.DataFile)]);
+    }
+
+    /// <summary>The door as authored, apart from its room, where it is not the room's file that places it but a thing of the room that lays it (<see cref="Rooms.ILaysThings"/>).</summary>
+    /// <param name="room">The room's file, by its path in the assets tree.</param>
+    /// <returns>The door as <see cref="Authored(ExitRef, PlacedValues, IReadOnlyList{PlacedBarrier})"/> gives one placed, with no caps, which <see cref="CapsAt"/> tells.</returns>
+    public AuthoredDoor AuthoredIn(string room)
+    {
+        PixelRect doorway = Area;
+        return new AuthoredDoor(new ExitRef(room, Name), LeadsToRoom.Length == 0 ? null : new ExitRef(LeadsToRoom, LeadsToExit), ArrivalPoint,
+            Travel, SamusStep, ShowsTilesThrough, PixelPosition.FromWhole(doorway.Left, doorway.Top), Size, []);
+    }
+
+    /// <summary>The data files of the caps of <paramref name="barriers"/> that stand at <paramref name="door"/>, in their order.</summary>
+    /// <param name="door">The door as authored, whose own caps are not looked at.</param>
+    /// <param name="barriers">Every barrier of its room.</param>
+    public static IReadOnlyList<string> CapsAt(AuthoredDoor door, IReadOnlyList<PlacedBarrier> barriers)
+    {
+        ArgumentNullException.ThrowIfNull(door);
+        var doorway = new PixelRect(door.At.X.Whole, door.At.Y.Whole, door.Size.X, door.Size.Y);
+        return [.. HeadsOf(door.Ref.Exit, doorway, barriers, static barrier => barrier, TileSize).Select(cap => cap.DataFile)];
     }
 }

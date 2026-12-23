@@ -31,6 +31,7 @@ internal static partial class MapSpriteSheetComposer
     private const int SpriteColours = 128;
 
     /// <summary>What the map sprite sheet composes from the map sprites of <paramref name="maps"/>, coloured with its menus.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
     internal static SpriteSheetSources Sources(DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(maps);
@@ -80,6 +81,10 @@ internal static partial class MapSpriteSheetComposer
     /// The shade that shows the sprites drawn in the colouring held in sprite set <paramref name="set"/> in that set's
     /// colours of <paramref name="sprites"/>, over the sets <paramref name="pictured"/> holds.
     /// </summary>
+    /// <param name="shade">The shade's identity.</param>
+    /// <param name="sprites">A map screen's sprite colours, sixteen a set.</param>
+    /// <param name="set">The sprite set the colouring draws in, 0 through 7.</param>
+    /// <param name="pictured">The sprite sets the sprites drawn in it are pictured in.</param>
     private static SheetShade Drawn(PictureShade shade, RgbColor[] sprites, int set, SortedSet<int> pictured) =>
         SheetShade.DrawnOver(shade, set, pictured, sprites.AsSpan(set * GroupColours, GroupColours));
 }

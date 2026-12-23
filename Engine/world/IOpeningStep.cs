@@ -9,5 +9,6 @@ namespace Engine.World;
 public interface IOpeningStep
 {
     /// <summary>Plays its part of the opening of one update of <paramref name="room"/>.</summary>
+    /// <param name="room">The room it is in.</param>
     void StepOpening(Room room);
 }

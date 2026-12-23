@@ -15,6 +15,7 @@ public static partial class CreditsRollLines
     public static int FinishingScroll => CreditsRollDefinitions.Length + CreditsRollDefinitions.ScrollPastEnd;
 
     /// <summary>The height of a line of <paramref name="style"/>, in pixels.</summary>
+    /// <param name="style">Small for headings, large for names.</param>
     /// <exception cref="ArgumentOutOfRangeException">The style is undefined.</exception>
     public static int HeightOf(CreditsLineStyle style) => style switch
     {

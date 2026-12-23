@@ -54,6 +54,8 @@ public static partial class TitleSequenceDefinitions
         public static readonly IReadOnlyList<TitleTextSequenceDefinition> All = [Year, Nintendo, Presents, MetroidThree];
 
         /// <summary><paramref name="phase"/> typing <paramref name="card"/>, drawn at the cards' origin in the text colouring.</summary>
+        /// <param name="phase">The part of the title sequence the card fills.</param>
+        /// <param name="card">The text it types.</param>
         private static TitleTextSequenceDefinition Card(TitleSequencePhase phase, TitleCardDefinition card) => new(phase, card, CardOrigin, TitleSpriteColouring.Text);
     }
 

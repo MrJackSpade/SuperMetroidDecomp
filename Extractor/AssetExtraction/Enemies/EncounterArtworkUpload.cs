@@ -21,6 +21,7 @@ internal sealed partial record EncounterArtworkUpload(int FirstCharacter, ReadOn
     internal int FirstByte => FirstCharacter * SpriteCharacterTableLayout.CharacterByteCount;
 
     /// <summary>Copies the characters over <paramref name="table"/>, as far as the table reaches.</summary>
+    /// <param name="table">The sprite characters, 32 bytes each from character 0; written in place.</param>
     internal void ApplyTo(byte[] table)
     {
         Ensure.NotNull(table);

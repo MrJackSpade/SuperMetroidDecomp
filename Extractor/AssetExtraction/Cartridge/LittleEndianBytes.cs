@@ -20,23 +20,31 @@ public static partial class LittleEndianBytes
     public const int BitsPerByte = 8;
 
     /// <summary>The 16-bit word whose low byte is <paramref name="low"/> and high byte is <paramref name="high"/>.</summary>
+    /// <param name="low">The byte stored first.</param>
+    /// <param name="high">The byte stored second.</param>
     public static ushort Word(byte low, byte high) => (ushort)(low | high << BitsPerByte);
 
     /// <summary>The byte stored first (at the word's address): a packed word's low byte field.</summary>
+    /// <param name="word">The word split.</param>
     public static byte LowByte(ushort word) => unchecked((byte)word);
 
     /// <summary>The low byte field of a packed word held as an int, 0 through 65535; other values are rejected.</summary>
+    /// <param name="word">The word split.</param>
     public static byte LowByte(int word) => LowByte(RequireWord(word));
 
     /// <summary>A packed word's high byte field kept in place, the low byte cleared.</summary>
+    /// <param name="word">The word, whose bits 8-15 are kept.</param>
     public static int HighByteInPlace(ushort word) => word & 0xff00;
 
     /// <summary>The byte stored second (at the word's address + 1).</summary>
+    /// <param name="word">The word split.</param>
     public static byte HighByte(ushort word) => unchecked((byte)(word >> BitsPerByte));
 
     /// <summary>The high byte field of a packed word held as an int, 0 through 65535; other values are rejected.</summary>
+    /// <param name="word">The word split.</param>
     public static byte HighByte(int word) => HighByte(RequireWord(word));
 
     /// <summary>A word held as an int, checked to lie in 0 through 65535.</summary>
+    /// <param name="word">The value checked; one outside that range throws.</param>
     private static ushort RequireWord(int word) => checked((ushort)Ensure.BetweenInclusive(0, ushort.MaxValue, word));
 }

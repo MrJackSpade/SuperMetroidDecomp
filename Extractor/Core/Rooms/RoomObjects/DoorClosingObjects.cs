@@ -9,6 +9,7 @@ public static partial class DoorClosingObjects
     /// The closer for <paramref name="orientation"/>: none for a door that does not close, the blue cap facing the travel
     /// direction, or the escape gate (whatever the direction).
     /// </summary>
+    /// <param name="orientation">The way the door just taken leads and what, if anything, closes behind her.</param>
     internal static DoorClosingObjectDefinition? GetDefinition(DoorOrientation orientation) => orientation.Closing switch
     {
         DoorClosingBehavior.None => null,

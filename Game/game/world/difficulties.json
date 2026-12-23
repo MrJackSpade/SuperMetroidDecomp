@@ -1,0 +1,14 @@
+{
+ "difficulties": {
+  "hard": {
+   "fact": "hard mode",
+   "damage_taken": { "times": 2 },
+   "damage_dealt": { "times": 1, "over": 2, "rounds_up": true },
+   "damage_dealt_by": ["beam", "missile", "super_missile", "bomb"],
+   "drops": {
+    "energy": { "times": 0 },
+    "missiles": { "times": 1, "over": 2 }
+   }
+  }
+ }
+}

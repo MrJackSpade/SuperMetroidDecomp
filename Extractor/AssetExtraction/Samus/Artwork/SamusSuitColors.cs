@@ -47,6 +47,8 @@ public sealed partial class SamusSuitColors
     }
 
     /// <summary>Copies <paramref name="colours"/>, rejecting a suit without every colour.</summary>
+    /// <param name="colours">One suit's colours, of which there must be sixteen.</param>
+    /// <param name="name">The suit's name in an exception's message.</param>
     private static RgbColor[] Complete(RgbColor[] colours, string name)
     {
         if (colours.Length != SamusSuitColorFormat.ColorsPerSuit)

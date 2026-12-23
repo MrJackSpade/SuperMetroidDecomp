@@ -15,9 +15,12 @@ internal static partial class EnemyProjectileFrames
         EnemyProjectileSpritemapDefinitions.FrameNames.Select(Identity).ToHashSet();
 
     /// <summary>The frame whose document name is extracted frame <paramref name="name"/> (#2370), never its identity's name.</summary>
+    /// <param name="name">The name the artwork document keys the frame under.</param>
     internal static EnemyProjectileFrameId Identity(string name) => EnemyProjectileFrameSheetKeys.Named(name);
 
     /// <summary>The parts <paramref name="frame"/> draws from extracted projectile <paramref name="artwork"/>.</summary>
+    /// <param name="artwork">The extracted compositions and program frames.</param>
+    /// <param name="frame">The frame; one not extracted throws.</param>
     internal static ReadOnlyMemory<SpritePart> Parts(EnemyProjectileSpritemapCatalog artwork, EnemyProjectileFrameId frame) =>
         Compositions.Contains(frame) ? artwork.Get(frame) : artwork.GetProgramFrame(frame);
 }

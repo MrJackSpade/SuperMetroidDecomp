@@ -21,6 +21,7 @@ public sealed class TempAssets : IDisposable
     /// <summary>Each picture's name that shows its file turned, with the turn (<see cref="PictureTurn"/>).</summary>
     private readonly Dictionary<string, PictureTurn> _turns = new(StringComparer.Ordinal);
 
+    /// <summary>The library made; null before it is asked for, and again once a file is written.</summary>
     private ContentLibrary? _library;
 
     /// <summary>
@@ -42,6 +43,10 @@ public sealed class TempAssets : IDisposable
     public ContentLibrary Library => _library ??= new ContentLibrary(Folder);
 
     /// <summary>Writes a text file at <paramref name="path"/> within the folder.</summary>
+    /// <param name="path">The file's path in the folder, whose own folders are made.</param>
+    /// <param name="text">What it holds.</param>
+    /// <returns>This, for the next.</returns>
+    /// <exception cref="ArgumentException">The path is a picture's.</exception>
     public TempAssets With(string path, string text)
     {
         if (path.EndsWith(".png", StringComparison.Ordinal))
@@ -58,6 +63,9 @@ public sealed class TempAssets : IDisposable
     /// its name listed, as the extractor does.
     /// </summary>
     /// <exception cref="InvalidOperationException">A picture is given once the library has been made, which would not read it.</exception>
+    /// <param name="path">The file's path in the folder; a picture's name, by which the game asks for it.</param>
+    /// <param name="bytes">What it holds.</param>
+    /// <returns>This, for the next.</returns>
     public TempAssets WithBytes(string path, byte[] bytes)
     {
         if (path.EndsWith(".png", StringComparison.Ordinal))
@@ -78,6 +86,8 @@ public sealed class TempAssets : IDisposable
     }
 
     /// <summary>Writes <paramref name="bytes"/> at <paramref name="path"/> within the folder.</summary>
+    /// <param name="path">The file's path in the folder, whose own folders are made.</param>
+    /// <param name="bytes">What it holds.</param>
     private void Write(string path, byte[] bytes)
     {
         string file = Path.Combine(Folder, path);
@@ -91,6 +101,10 @@ public sealed class TempAssets : IDisposable
     /// <paramref name="turn"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The library has been made, which would not read the name.</exception>
+    /// <param name="name">The further name.</param>
+    /// <param name="of">The name the picture was given under.</param>
+    /// <param name="turn">How the further name shows it.</param>
+    /// <returns>This, for the next.</returns>
     public TempAssets WithTurned(string name, string of, PictureTurn turn)
     {
         if (_library is not null)
@@ -102,6 +116,7 @@ public sealed class TempAssets : IDisposable
     }
 
     /// <summary>The file, a full path, the picture named <paramref name="name"/> is stored in.</summary>
+    /// <param name="name">A name it was given under, or shown turned under.</param>
     public string FileOf(string name) => Path.Combine(Folder, _pictures[name]);
 
     /// <summary>Writes the list of the pictures' names as it now is.</summary>

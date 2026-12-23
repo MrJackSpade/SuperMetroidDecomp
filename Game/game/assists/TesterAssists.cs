@@ -51,7 +51,7 @@ public sealed partial class AssistSettings
 /// and outside the game's options, and what each of them does that is not one line where it is asked. The title's
 /// demos and the opening's scenes of play are played unassisted, whatever is set.
 /// </summary>
-public sealed class TesterAssists : ISessionService
+public sealed class TesterAssists : PlayAssists
 {
     /// <summary>The energy, the reserve and the ammunition a full inventory holds.</summary>
     private static readonly (string Amount, int Most)[] FullAmounts =
@@ -80,10 +80,11 @@ public sealed class TesterAssists : ISessionService
     /// <summary>The least an escape's countdown is left at while it is held, in hundredths of a second.</summary>
     public const int CountdownHeldAt = 100;
 
+    /// <summary>Settings with everything off, which hold while a demo or the opening is played.</summary>
     private static readonly AssistSettings Unassisted = new();
+
+    /// <summary>The file the settings are kept in, on the device and not with the game.</summary>
     private readonly string _file = PlayerFiles.PathOf("debug.json");
-    private readonly List<string> _lent = [];
-    private bool _lending;
 
     /// <summary>The assists, with the settings last kept, or with everything off when none were.</summary>
     /// <exception cref="InvalidDataException">The file of settings cannot be read.</exception>
@@ -98,7 +99,11 @@ public sealed class TesterAssists : ISessionService
     /// </summary>
     public static TesterAssists Off() => new(readsKept: false);
 
+    /// <summary>The assists, with the settings kept or with everything off.</summary>
+    /// <param name="readsKept">Whether the settings last kept are read, where there is a file of them.</param>
+    /// <exception cref="InvalidDataException">The file of settings cannot be read.</exception>
     private TesterAssists(bool readsKept)
+        : base(Ammunition)
     {
         if (!readsKept || !File.Exists(_file))
             return;
@@ -115,17 +120,11 @@ public sealed class TesterAssists : ISessionService
     /// <summary>What the tester has set, which the menu changes.</summary>
     public AssistSettings Settings { get; } = new();
 
-    /// <summary>The session's assists.</summary>
-    public static TesterAssists Of(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        return session.Service<TesterAssists>();
-    }
-
     /// <summary>
     /// What holds now: the tester's settings, or nothing at all while one of the title's demos or the opening is
     /// played, which are played unassisted.
     /// </summary>
+    /// <param name="session">The session asked whether it plays a recording.</param>
     public AssistSettings Now(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -143,6 +142,7 @@ public sealed class TesterAssists : ISessionService
     /// Gives Samus everything there is to collect, full, and counts every item's place as taken, so that nothing of it
     /// lies in the rooms to be taken twice.
     /// </summary>
+    /// <param name="session">The session whose player is given it and whose progress counts the places taken.</param>
     public static void GrantEquipment(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -164,6 +164,7 @@ public sealed class TesterAssists : ISessionService
     }
 
     /// <summary>What a game newly begun is given: the full inventory, when that is asked.</summary>
+    /// <param name="session">The session the game has just begun in.</param>
     public void AfterNewGame(GameSession session)
     {
         if (Settings.GrantsAllEquipment)
@@ -174,6 +175,7 @@ public sealed class TesterAssists : ISessionService
     /// What a saved game just loaded is given, before any room is made from it: its bosses back, when that is asked,
     /// and the full inventory, when that is.
     /// </summary>
+    /// <param name="session">The session the game was loaded into, whose progress the bosses are forgotten from.</param>
     public void AfterLoad(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -195,79 +197,9 @@ public sealed class TesterAssists : ISessionService
             GrantEquipment(session);
     }
 
-    /// <summary>
-    /// As Samus's update begins, keeps her ammunition from being found at none within it: a kind she can hold that
-    /// stands at none is put at one, and a kind at one is lent a second, so that firing her last does not put the
-    /// item away. What was lent is taken back as her update ends (<see cref="TakeAmmoBack"/>).
-    /// </summary>
-    public void LendAmmo(GameSession session)
-    {
-        // Whatever an update that did not end as usual left lent is taken back first.
-        TakeAmmoBack(session);
-        _lending = Now(session).AmmoNeverRunsOut;
-        if (!_lending)
-            return;
-        Inventory inventory = session.Player.Inventory;
-        foreach (string ammo in Ammunition)
-        {
-            if (inventory.Capacity(ammo) == 0)
-                continue;
-            if (inventory.Amount(ammo) == 0)
-            {
-                inventory.Restore(ammo, 1);
-            }
-            else if (inventory.Amount(ammo) == 1)
-            {
-                inventory.Restore(ammo, 2);
-                _lent.Add(ammo);
-            }
-        }
-    }
-
-    /// <summary>As Samus's update ends, takes back what was lent as it began, and leaves no kind she can hold at none.</summary>
-    public void TakeAmmoBack(GameSession session)
-    {
-        if (!_lending)
-            return;
-        _lending = false;
-        Inventory inventory = session.Player.Inventory;
-        foreach (string ammo in _lent)
-            inventory.Lose(ammo, 1);
-        _lent.Clear();
-        foreach (string ammo in Ammunition)
-        {
-            if (inventory.Capacity(ammo) > 0 && inventory.Amount(ammo) == 0)
-                inventory.Restore(ammo, 1);
-        }
-    }
-
-    /// <summary>The settings last the program: nothing of them begins again with a game.</summary>
-    public void BeginAgain()
-    {
-    }
-
-    /// <summary>
-    /// Invincible, energy that the update has taken to nothing is left at one, before it is asked whether she is saved
-    /// or dies.
-    /// </summary>
-    public void Step(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        if (!Now(session).Invincible)
-            return;
-        Player samus = session.Player;
-        if (!samus.IsDying && samus.Inventory.Amount(Amounts.Energy) == 0)
-            samus.Inventory.Restore(Amounts.Energy, 1);
-    }
+    /// <inheritdoc/>
+    protected override bool KeepsEnergy(GameSession session) => Now(session).Invincible;
 
     /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
+    protected override bool KeepsAmmo(GameSession session) => Now(session).AmmoNeverRunsOut;
 }
-
-/// <summary>
-/// The JSON of the tester's settings, its choices by name, generated when the game is built rather than found by
-/// reflection as it runs: the Android game is compiled ahead of time (#4778).
-/// </summary>

@@ -16,6 +16,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 internal sealed partial record EncodedSound(string Name, int Frames, OggPacket Info, OggPacket Books, IReadOnlyList<OggPacket> Packets)
 {
     /// <summary>The bytes of the sound's file, which says it loops back to the frame <paramref name="loopStart"/> from its end, or nothing for a sound played once.</summary>
+    /// <param name="loopStart">The frame it goes back to, from 0, or null for a sound that ends.</param>
     /// <exception cref="ArgumentException">The loop starts outside the sound.</exception>
     internal byte[] File(long? loopStart)
     {

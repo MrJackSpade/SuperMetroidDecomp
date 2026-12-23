@@ -46,6 +46,7 @@ internal static partial class ChozoStatueObjectDrawDefinitions
     };
 
     /// <summary>The slope access's blocks, each run colliding as <paramref name="collision"/> picks from its two states.</summary>
+    /// <param name="collision">Reads a run's collision with the access opened, or with it closed.</param>
     private static RoomBlockShape SlopeAccess(Func<ChozoSlopeAccessRun, RoomCollisionType> collision) =>
         RoomBlockShapes.Joined([.. SlopeAccessRuns.Select(run => RoomBlockShapes.Moved(RoomBlockShapes.Row(run.Length, collision(run)), run.From))]);
 }

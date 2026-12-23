@@ -1,3 +1,4 @@
+using Engine.World.Effects;
 using Engine.Configuration;
 using Game.Settings;
 using System.Reflection;
@@ -11,9 +12,10 @@ using Godot;
 
 namespace Game.Tests;
 
-/// <summary>A one-off for #3999: screenshots of rooms with the lighting and effects. Not committed.</summary>
+/// <summary>A one-off for #3999: screenshots of rooms with the lighting and effects.</summary>
 public partial class FxShotsDefinition : SuperMetroid, Movies.IPlaysMovie
 {
+    /// <summary>Makes the mode the row's game begins in; null until the row gives it.</summary>
     public Func<GameMode>? First { get; set; }
 
     /// <summary>The language a row's words are in from its first update, where it names one ("_lang-&lt;language&gt;").</summary>
@@ -22,10 +24,14 @@ public partial class FxShotsDefinition : SuperMetroid, Movies.IPlaysMovie
     /// <summary>Whether a row is shown as in a movie, where it names one ("_movie").</summary>
     public bool Movie { get; set; }
 
+    /// <summary>What tells the game it is played as a movie: <see cref="Movie"/>, as the row set it.</summary>
     public bool PlaysMovie => Movie;
 
+    /// <summary>The mode <see cref="First"/> makes, which throws where the row gave none.</summary>
     public override GameMode CreateFirstMode() => (First ?? throw new InvalidOperationException("No first mode."))();
 
+    /// <summary>The row's language (<see cref="Words"/>), or else the one the settings choose.</summary>
+    /// <param name="settings">The row's settings, asked only where it names no language.</param>
     public override string Language(IConfiguration settings) => Words ?? base.Language(settings);
 }
 
@@ -33,30 +39,42 @@ public partial class FxShotsDefinition : SuperMetroid, Movies.IPlaysMovie
 /// Input that taps actions on given updates, each for two updates, and presses buttons (<paramref name="buttons"/>, as
 /// "key:Z") on given updates, each for one.
 /// </summary>
+/// <param name="taps">The action tapped on each update that begins a tap, the first update being 1.</param>
+/// <param name="buttons">The button pressed on each update that has one, counted the same; null for none.</param>
 public sealed class TapsInput(Dictionary<int, GameAction> taps, Dictionary<int, string>? buttons = null) : IInputSource
 {
+    /// <summary>How many updates have asked for input, the present one among them.</summary>
     private int _calls;
 
+    /// <summary>Counts the update, and gives the actions whose taps began on it or on the one before.</summary>
+    /// <param name="schemes">Not looked at: the taps are actions already, by their names.</param>
     public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
     {
         _calls++;
         return taps.Where(tap => _calls >= tap.Key && _calls < tap.Key + 2).Select(tap => tap.Value.Name).ToHashSet();
     }
 
+    /// <summary>The button of the update last counted, or none.</summary>
     public IReadOnlyList<string> TakeButtonsPressed() => buttons?.GetValueOrDefault(_calls) is { } button ? [button] : [];
 }
 
 /// <summary>
 /// The player's devices, read as the game reads them (#4627, #4814), with mouse events given to the window on the updates
-/// a row names ("_mouse<update>x<x>y<y>", where the display's pixel x, y is, and after it "p" for a press, "b" for the
-/// right button, "u" and "d" for the wheel up and down), and fingers on a touch screen ("_touch<from>to<until>x<x>y<y>",
+/// a row names ("_mouse&lt;update&gt;x&lt;x&gt;y&lt;y&gt;", where the display's pixel x, y is, and after it "p" for a press, "b" for the
+/// right button, "u" and "d" for the wheel up and down), and fingers on a touch screen ("_touch&lt;from&gt;to&lt;until&gt;x&lt;x&gt;y&lt;y&gt;",
 /// a finger down at x, y on the first update and up on the second), as the system gives them, in the window's own pixels.
 /// </summary>
+/// <param name="devices">What reads the devices, in the shots' window, which the made-up events are given to.</param>
+/// <param name="script">What the mouse does: on which update, at which of the display's pixels, and what beside moving there; an empty word for nothing.</param>
+/// <param name="fingers">Each finger's first and last update, and where it touches and lets go, in the display's pixels.</param>
 public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Update, Vector2I At, string Does)> script,
     IReadOnlyList<(int From, int Until, Vector2I At, Vector2I To)> fingers) : IInputSource
 {
+    /// <summary>How many updates have asked for input, the present one among them.</summary>
     private int _calls;
 
+    /// <summary>Counts the update, sends the window what the fingers and the mouse do on it, and gives the inputs the devices' buttons down give.</summary>
+    /// <param name="schemes">What says which inputs the buttons down give.</param>
     public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
     {
         _calls++;
@@ -92,16 +110,22 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
         return schemes.InputsGivenBy(devices.TakeButtonsDown());
     }
 
+    /// <summary>The buttons the devices saw go down, the mouse's of the script among them.</summary>
     public IReadOnlyList<string> TakeButtonsPressed() => devices.TakeButtonsPressed();
 
+    /// <summary>The pointer as the devices have it, moved and pressed by the script.</summary>
     public Engine.Input.Pointer TakePointer() => devices.TakePointer();
 
+    /// <summary>The fingers as the devices have them, put down by the script.</summary>
     public IReadOnlyList<Touch> TakeTouches() => devices.TakeTouches();
 
     /// <summary>
     /// The fingers a row's name gives: each touching on one update and letting go on another, where it touched
-    /// ("_touch<from>to<until>x<x>y<y>"), or dragged so far a way ("_swipe<from>to<until>x<x>y<y><up|down|left|right><far>").
+    /// ("_touch&lt;from&gt;to&lt;until&gt;x&lt;x&gt;y&lt;y&gt;"), or dragged so far a way
+    /// ("_swipe&lt;from&gt;to&lt;until&gt;x&lt;x&gt;y&lt;y&gt;&lt;up|down|left|right&gt;&lt;far&gt;").
     /// </summary>
+    /// <param name="name">The row's whole name, of which any part may give a finger.</param>
+    /// <returns>The fingers in the order the name gives them; none for a name with none.</returns>
     public static IReadOnlyList<(int From, int Until, Vector2I At, Vector2I To)> FingersOf(string name) =>
         [.. System.Text.RegularExpressions.Regex.Matches(name, "_(touch|swipe)([0-9]+)to([0-9]+)x([0-9]+)y([0-9]+)(?:(up|down|left|right)([0-9]+))?")
             .Select(step =>
@@ -113,6 +137,8 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
             })];
 
     /// <summary>The mouse's script a row's name gives.</summary>
+    /// <param name="name">The row's whole name, of which each "_mouse" part is one thing the mouse does.</param>
+    /// <returns>Each update, place and letter of what is pressed there, the letter empty for a move alone.</returns>
     public static IReadOnlyList<(int Update, Vector2I At, string Does)> ScriptOf(string name) =>
         [.. System.Text.RegularExpressions.Regex.Matches(name, "_mouse([0-9]+)x([0-9]+)y([0-9]+)([pbud]?)")
             .Select(step => (int.Parse(step.Groups[1].Value), new Vector2I(int.Parse(step.Groups[2].Value), int.Parse(step.Groups[3].Value)), step.Groups[4].Value))];
@@ -121,8 +147,11 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
 /// <summary>Input for a spin jump to the right: right held from the fifth update, jump held from the sixtieth, once she has landed and is running.</summary>
 public sealed class SpinInput : IInputSource
 {
+    /// <summary>How many updates have asked for input, the present one among them.</summary>
     private int _calls;
 
+    /// <summary>Counts the update, and gives right and jump once each has begun.</summary>
+    /// <param name="schemes">Not looked at: the actions are given by their names.</param>
     public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
     {
         var down = new HashSet<string>();
@@ -133,6 +162,7 @@ public sealed class SpinInput : IInputSource
         return down;
     }
 
+    /// <summary>None: it gives actions alone.</summary>
     public IReadOnlyList<string> TakeButtonsPressed() => [];
 }
 
@@ -140,10 +170,14 @@ public sealed class SpinInput : IInputSource
 /// Input jumping over and over: the jump held for 30 updates of every 60 from the twentieth, and a way held throughout from
 /// the fifth where one is given (#5346, #5349).
 /// </summary>
+/// <param name="way">The way held, left or right; null to jump on the spot.</param>
 public sealed class JumpsInput(GameAction? way) : IInputSource
 {
+    /// <summary>How many updates have asked for input, the present one among them.</summary>
     private int _calls;
 
+    /// <summary>Counts the update, and gives the way and, in the first half of each second, the jump.</summary>
+    /// <param name="schemes">Not looked at: the actions are given by their names.</param>
     public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
     {
         var down = new HashSet<string>();
@@ -154,35 +188,54 @@ public sealed class JumpsInput(GameAction? way) : IInputSource
         return down;
     }
 
+    /// <summary>None: it gives actions alone.</summary>
     public IReadOnlyList<string> TakeButtonsPressed() => [];
 }
 
 /// <summary>Input walking right for so many updates and left for as many, over and over, from the fifth (#5347).</summary>
+/// <param name="length">How many updates each way is held before the other, one at least.</param>
 public sealed class PaceInput(int length) : IInputSource
 {
+    /// <summary>How many updates have asked for input, the present one among them.</summary>
     private int _calls;
 
+    /// <summary>Counts the update, and gives the way walked on it, or nothing before the fifth.</summary>
+    /// <param name="schemes">Not looked at: the actions are given by their names.</param>
     public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes) =>
         ++_calls < 5 ? [] : new HashSet<string> { ((_calls - 5) / length % 2 == 0 ? GameAction.Right : GameAction.Left).Name };
 
+    /// <summary>None: it gives actions alone.</summary>
     public IReadOnlyList<string> TakeButtonsPressed() => [];
 }
 
 /// <summary>Input holding every one of a set of actions from an update on.</summary>
+/// <param name="from">The first update they are held on, counted from 1.</param>
+/// <param name="held">The actions, held together and never let go.</param>
 public sealed class HoldsInput(int from, params GameAction[] held) : IInputSource
 {
+    /// <summary>How many updates have asked for input, the present one among them.</summary>
     private int _calls;
 
+    /// <summary>Counts the update, and gives all the actions once it is time, and none before.</summary>
+    /// <param name="schemes">Not looked at: the actions are given by their names.</param>
     public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes) => ++_calls >= from ? held.Select(action => action.Name).ToHashSet() : [];
 
+    /// <summary>None: it gives actions alone.</summary>
     public IReadOnlyList<string> TakeButtonsPressed() => [];
 }
 
 /// <summary>Input for a shot: nothing, or the weapon held down to charge.</summary>
+/// <param name="charge">Whether the weapon is held from the tenth update.</param>
+/// <param name="hold">An action held besides from the fifth update, such as a way to walk; null for none.</param>
+/// <param name="fires">Whether the weapon is tapped every eight updates from the tenth.</param>
+/// <param name="firesUntil">The update from which the weapon is neither held nor tapped any more.</param>
 public sealed class FxInput(bool charge, GameAction? hold = null, bool fires = false, int firesUntil = int.MaxValue) : IInputSource
 {
+    /// <summary>How many updates have asked for input, the present one among them.</summary>
     private int _calls;
 
+    /// <summary>Counts the update, and gives what is held on it, the weapon as it is charged or tapped.</summary>
+    /// <param name="schemes">Not looked at: the actions are given by their names.</param>
     // Charging holds the weapon from the tenth update on; a capture about shots (fires) taps it every eight updates from
     // the tenth; any other fires nothing, so no shot's light is in it.
     // A held action is held from the fifth.
@@ -196,14 +249,23 @@ public sealed class FxInput(bool charge, GameAction? hold = null, bool fires = f
         return down;
     }
 
+    /// <summary>None: it gives actions alone.</summary>
     public IReadOnlyList<string> TakeButtonsPressed() => [];
 }
 
 /// <summary>For a probe: records a fact on its first update, then hands over to the mode it is given.</summary>
+/// <param name="fact">The fact's name, as progress records it.</param>
+/// <param name="next">Makes the mode handed over to, once the fact is recorded.</param>
 public partial class FactThen(string fact, Func<GameMode> next) : GameMode
 {
+    /// <summary>One with nothing to hand over to, for Godot, which makes its classes with nothing given.</summary>
     public FactThen() : this("", () => throw new InvalidOperationException("No next mode.")) { }
 
+    /// <summary>
+    /// Records the fact and hands over. With Ridley's leaving Ceres it records him beaten and the station's end begun too, and
+    /// starts the escape's count.
+    /// </summary>
+    /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input)
     {
         Session.Progress.Record(fact);
@@ -219,6 +281,8 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
 }
 
 /// <summary>For a capture: lays the world out as authored with <paramref name="objectives"/> for its game's, then hands over to the mode it is given.</summary>
+/// <param name="objectives">What the layout holds as the game's objectives, in the order the game lists them.</param>
+/// <param name="next">Makes the mode handed over to, once the world is laid.</param>
 public partial class ObjectivesThen(IReadOnlyList<Engine.World.LayoutObjective> objectives, Func<GameMode> next) : GameMode
 {
     /// <summary>The four bosses, as the Randomizer mod lays them for OBJECTIVES' BOSSES; their words are the mod's, which a row shows with "_randomizer".</summary>
@@ -230,8 +294,11 @@ public partial class ObjectivesThen(IReadOnlyList<Engine.World.LayoutObjective> 
         new("ridley_defeated", "objective_ridley", "objectives_bosses", "rooms/norfair/ridley.room", [new(0, 0), new(0, 1)]),
     ];
 
+    /// <summary>One with nothing to hand over to, for Godot, which makes its classes with nothing given.</summary>
     public ObjectivesThen() : this([], () => throw new InvalidOperationException("No next mode.")) { }
 
+    /// <summary>Has the session use the authored world with the objectives, and hands over.</summary>
+    /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input)
     {
         Engine.World.WorldIndex index = Session.WorldIndex;
@@ -244,10 +311,17 @@ public partial class ObjectivesThen(IReadOnlyList<Engine.World.LayoutObjective> 
 /// For a probe: lays the world out as authored, every item one or every cap one where asked, with every area's map
 /// revealed where asked, then hands over to the mode it is given.
 /// </summary>
+/// <param name="revealAll">Whether every area's map is recorded as given by its map station.</param>
+/// <param name="next">Makes the mode handed over to, once all of it is done.</param>
+/// <param name="everyItem">The data file of the item every place holds; null for the authored items.</param>
+/// <param name="everyDoor">The colour of every cap, as the caps' files name it; null for the authored caps, and where both are given this layout takes the items' place.</param>
 public partial class MapWorldThen(bool revealAll, Func<GameMode> next, string? everyItem = null, string? everyDoor = null) : GameMode
 {
+    /// <summary>One with nothing to hand over to, for Godot, which makes its classes with nothing given.</summary>
     public MapWorldThen() : this(false, () => throw new InvalidOperationException("No next mode.")) { }
 
+    /// <summary>Lays the world and reveals the maps as asked, and hands over.</summary>
+    /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input)
     {
         Engine.World.WorldIndex index = Session.WorldIndex;
@@ -278,25 +352,33 @@ public partial class MapWorldThen(bool revealAll, Func<GameMode> next, string? e
     }
 }
 
-/// <summary>For a probe: grants every piece of equipment on its first update, then hands over to the mode it is given.</summary>
-/// <summary>Shows the map of the saved game in the session's slot.</summary>
 /// <summary>A new game begun at the gunship, as a randomizer game's is (#4925), in the world as the scenes give it: every item there, and the way into Tourian open.</summary>
 public partial class GunshipStartThen : GameMode
 {
+    /// <summary>Begins the new game, aboard the gunship at its landing.</summary>
+    /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input) =>
         Game.Menus.GameLoad.OfNewGameIn(Game.Data.Gunship.Room, Game.Data.Gunship.EntryPoint, [Game.Data.StoryEvents.AllItemsSpawn, Game.Data.StoryEvents.TourianUnlocked], static _ => { });
 }
 
+/// <summary>Hands over at once to the map the game shows of a saved game before it is loaded, for the first slot's.</summary>
 public partial class SaveMapThen : GameMode
 {
+    /// <summary>Makes the saved game's map, which throws where the slot holds none the map marks.</summary>
+    /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input) =>
         Game.Menus.SaveMapMode.Of(Session) ?? throw new InvalidOperationException("The first slot holds no game the map marks.");
 }
 
+/// <summary>For a capture: gives Samus all the equipment the tester's assists do, then hands over to the mode it is given.</summary>
+/// <param name="next">Makes the mode handed over to, once she has it.</param>
 public partial class EquipThen(Func<GameMode> next) : GameMode
 {
+    /// <summary>One with nothing to hand over to, for Godot, which makes its classes with nothing given.</summary>
     public EquipThen() : this(() => throw new InvalidOperationException("No next mode.")) { }
 
+    /// <summary>Grants the equipment and hands over.</summary>
+    /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input)
     {
         Game.Assists.TesterAssists.GrantEquipment(Session);
@@ -304,10 +386,15 @@ public partial class EquipThen(Func<GameMode> next) : GameMode
     }
 }
 
+/// <summary>For a capture: gives Samus all the equipment and the Hyper Beam, then hands over to the mode it is given.</summary>
+/// <param name="next">Makes the mode handed over to, once she has them.</param>
 public partial class HyperThen(Func<GameMode> next) : GameMode
 {
+    /// <summary>One with nothing to hand over to, for Godot, which makes its classes with nothing given.</summary>
     public HyperThen() : this(() => throw new InvalidOperationException("No next mode.")) { }
 
+    /// <summary>Grants the equipment and the beam and hands over.</summary>
+    /// <param name="input">Not looked at.</param>
     public override GameMode Step(GameInput input)
     {
         Game.Assists.TesterAssists.GrantEquipment(Session);
@@ -316,12 +403,17 @@ public partial class HyperThen(Func<GameMode> next) : GameMode
     }
 }
 
+/// <summary>
+/// The capture scene: plays each row of its table of rooms (<see cref="Rooms"/>) in a game of its own, saves what the
+/// display shows after so many updates, and goes on to the next. What a row's name holds says what else is done in it.
+/// </summary>
 public partial class FxShots : Node
 {
     /// <summary>
     /// Hands the focus back to the window it was taken from as the shots' window opened, and sends the shots' window
     /// below every other, where it goes on drawing: a run of shots does not take over the desktop.
     /// </summary>
+    /// <param name="size">How large the shots' window is made, in the screen's pixels. Nothing is done on another system than Windows.</param>
     private static void StepAside(Vector2I size)
     {
         if (!OperatingSystem.IsWindows())
@@ -341,38 +433,181 @@ public partial class FxShots : Node
             SetForegroundWindow(before);
     }
 
+    /// <summary>For <see cref="GetWindow"/>: the window next below another (GW_HWNDNEXT).</summary>
     private const uint NextBelow = 2;
+
+    /// <summary>For <see cref="SetWindowPos"/>: the size and the place given are not looked at (SWP_NOSIZE and SWP_NOMOVE).</summary>
     private const uint KeepPlaceAndSize = 0x0001 | 0x0002;
+
+    /// <summary>For <see cref="SetWindowPos"/>: the window is not given the focus (SWP_NOACTIVATE).</summary>
     private const uint KeepFocus = 0x0010;
+
+    /// <summary>For <see cref="SetWindowPos"/>: in place of a window, below every other (HWND_BOTTOM).</summary>
     private static readonly nint Bottom = 1;
 
+    /// <summary>Windows' own: another window by how it stands to one.</summary>
+    /// <param name="window">The window it is found from.</param>
+    /// <param name="relation">How it stands to that one, here always <see cref="NextBelow"/>.</param>
+    /// <returns>Its handle; 0 for none.</returns>
     [DllImport("user32.dll")]
     private static extern nint GetWindow(nint window, uint relation);
 
+    /// <summary>Windows' own: whether a window is shown, though others may cover it.</summary>
+    /// <param name="window">The handle of the window asked about, here one below the shots' own that may be given the focus back.</param>
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(nint window);
 
+    /// <summary>Windows' own: whether a window is minimised.</summary>
+    /// <param name="window">The handle of the window asked about; a minimised one is passed over for the next below.</param>
     [DllImport("user32.dll")]
     private static extern bool IsIconic(nint window);
 
+    /// <summary>Windows' own: how many characters a window's title has, 0 for the windows that are no program's to be worked in.</summary>
+    /// <param name="window">The handle of the window whose title is measured.</param>
     [DllImport("user32.dll")]
     private static extern int GetWindowTextLength(nint window);
 
+    /// <summary>Windows' own: moves a window, sizes it and puts it above or below others.</summary>
+    /// <param name="window">The handle of the window moved, here the shots' own.</param>
+    /// <param name="after">The window it is put just below, or <see cref="Bottom"/>.</param>
+    /// <param name="x">Its left edge on the screen, unless the flags keep its place.</param>
+    /// <param name="y">Its top edge on the screen, likewise.</param>
+    /// <param name="width">How wide it is made, unless the flags keep its size.</param>
+    /// <param name="height">How high it is made, likewise.</param>
+    /// <param name="flags">What is left as it is.</param>
+    /// <returns>Whether it was done; the error is kept for <see cref="Marshal.GetLastWin32Error"/>.</returns>
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
+    /// <summary>Windows' own: brings a window to the front and gives it the focus.</summary>
+    /// <param name="window">The handle of the window brought forward, here the one found below the shots' own.</param>
+    /// <returns>Whether it was brought there.</returns>
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint window);
 
     /// <summary>The assets the checkout it runs in extracted, beside its scenes, so each checkout shows its own; or the folder "--assets=" names.</summary>
     private static readonly string Assets = ContentLibrary.ProjectFolder;
     // Where the shots go: "--out=<folder>" after "--" on the command line, or the looks folder.
+    /// <summary>The folder the shots are saved in, made if it is not there.</summary>
     private static string Out = @"C:/Users/Service Account/Videos/ticket-shots/looks";
 
+    /// <summary>The Landing Site's scene, for the rows that play there.</summary>
     private const string Landing = "rooms/crateria/landing_site.room";
 
+    /// <summary>
+    /// The rows, one shot to each or more as its name says: the name, which the shot's file has too; the room's scene; the
+    /// entry Samus comes in by, "-" for the first its scene has; where she stands in the room's pixels, less than nothing
+    /// across for the entry's own place; the way she faces; whether she charges; and how many updates are played before it
+    /// is taken.
+    /// </summary>
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // One drawing shown each way (2.2's sprite set): an eye door's eye facing right (#5573), door caps facing up and
+        // down (#5504), the standing figure as a fixture (#5539), the entrance hall's whole statues (#5570) and a cannon's
+        // housing in Draygon's room (#5549).
+        ("v22_eye_precious", "rooms/maridia/the_precious.room", "ToDraygon", -1, -1, Facing.Left, false, 120),
+        ("v22_eye_farming", "rooms/norfair/lower_norfair_farming.room", "ToRidley", -1, -1, Facing.Left, false, 120),
+        ("v22_caps_kraid_refill", "rooms/brinstar/kraid_refill.room", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 90),
+        ("v22_caps_climb", "rooms/crateria/climb.room", "ToParlor", -1, -1, Facing.Right, false, 90),
+        ("v22_chozo", "rooms/wrecked_ship/wrecked_ship_energy_tank.room", "ToElectricDeath", -1, -1, Facing.Left, false, 90),
+        ("v22_statues", "rooms/crateria/statues.room", "ToStatuesHallway", -1, -1, Facing.Right, false, 120),
+        ("v22_cannon", "rooms/maridia/draygon.room", "ToThePrecious", -1, -1, Facing.Left, false, 90),
+        // Things the walls' tiles drew that are fixtures now, under the light of her charge: a sign of Ceres (#5585), Bubble
+        // Mountain's posts (#5584), a giant mushroom (#5582), the broken tank (#5599) and the escape's gate (#5551).
+        ("v22_sign", "rooms/ceres/ceres_ridley_hallway.room", "ToDeadScientist", -1, -1, Facing.Left, true, 150),
+        ("v22_posts", "rooms/norfair/bubble_mountain.room", "ToRisingTide", -1, -1, Facing.Right, true, 150),
+        ("v22_mushroom", "rooms/crateria/lower_mushrooms.room", "ToGreenBrinstarElevator", -1, -1, Facing.Right, true, 150),
+        ("v22_tank", "rooms/crateria/pit.room", "ToClimb", -1, -1, Facing.Left, true, 150),
+        ("v22_gate", "rooms/tourian/tourian_escape1.room", "ToMotherBrain", -1, -1, Facing.Right, true, 150),
+        // More of them: a seated statue facing right (#5534), posts and claws in the heat (#5584), the hanging pods (#5580),
+        // a map station (#5510), the attic's insulators (#5586) and the statues' hallway's lamps (#5579).
+        ("v22_seated", "rooms/brinstar/first_missile.room", "ToConstructionZone", -1, -1, Facing.Left, true, 150),
+        ("v22_hot_posts", "rooms/norfair/lower_norfair_elevator.room", "ToLowerNorfairElevatorSave", -1, -1, Facing.Right, true, 150),
+        ("v22_claws", "rooms/norfair/fast_pillars_setup.room", "ToMickeyMouse", -1, -1, Facing.Left, true, 150),
+        ("v22_pods", "rooms/norfair/metal_pirates.room", "ToPlowerhouse", -1, -1, Facing.Right, true, 150),
+        ("v22_map_station", "rooms/crateria/crateria_map.room", "ToPreMapFlyway", -1, -1, Facing.Right, true, 150),
+        ("v22_attic", "rooms/wrecked_ship/attic.room", "ToWestOcean", -1, -1, Facing.Right, true, 150),
+        // The newest fixtures and the gates (#5579, #5511, #5593, #5591, #5581, #5499, #5509).
+        ("v22_dragon", "rooms/norfair/lava_dive.room", "ToLowerNorfairElevator", -1, -1, Facing.Right, true, 150),
+        ("v22_soldier", "rooms/brinstar/kraid_eye_door.room", "ToKraid", -1, -1, Facing.Left, true, 150),
+        ("v22_idol", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", 120, 310, Facing.Left, true, 150),
+        ("v22_gate_left", "rooms/norfair/kronic_boost.room", "ToSpikyAcidSnakesTunnel", -1, -1, Facing.Right, true, 150),
+        ("v22_gate_right", "rooms/brinstar/pink_brinstar_hoppers.room", "ToHopperEnergyTank", 328, 120, Facing.Left, true, 150),
+        ("v22_gate_left_opengate", "rooms/norfair/kronic_boost.room", "ToSpikyAcidSnakesTunnel", -1, -1, Facing.Right, false, 60),
+        ("v22_gate_right_opengate", "rooms/brinstar/pink_brinstar_hoppers.room", "ToHopperEnergyTank", 328, 120, Facing.Left, false, 60),
+        ("v22_lamps", "rooms/crateria/statues_hallway.room", "ToGreenPiratesShaft", -1, -1, Facing.Right, true, 150),
+        // The two lengths of the Crateria Tube's glass tunnel (#5600).
+        ("v22_tunnel", "rooms/crateria/crateria_tube.room", "ToLandingSite", 128, 139, Facing.Right, true, 150),
+        // The domes of the Wrecked Ship's Atomics and the columns they are set in, two with the Atomic in them, and one that stands
+        // empty; and those that hang and those of the main shaft, before the power is back and after (#5594).
+        ("v22_atomics", "rooms/wrecked_ship/wrecked_ship_east_super.room", "ToWreckedShipMainShaft", 904, 139, Facing.Right, true, 150),
+        ("v22_empty_dome", "rooms/wrecked_ship/attic.room", "ToWestOcean", 256, 203, Facing.Right, true, 150),
+        ("v22_atomics_powered", "rooms/wrecked_ship/wrecked_ship_east_super.room", "ToWreckedShipMainShaft", 904, 139, Facing.Right, true, 150),
+        ("v22_empty_dome_powered", "rooms/wrecked_ship/attic.room", "ToWestOcean", 256, 203, Facing.Right, true, 150),
+        ("v22_hanging_domes", "rooms/wrecked_ship/wrecked_ship_east_super.room", "ToWreckedShipMainShaft", -1, -1, Facing.Right, true, 150),
+        ("v22_hanging_domes_powered", "rooms/wrecked_ship/wrecked_ship_east_super.room", "ToWreckedShipMainShaft", -1, -1, Facing.Right, true, 150),
+        ("v22_shaft_domes", "rooms/wrecked_ship/wrecked_ship_main_shaft.room", "ToBasement", -1, -1, Facing.Right, true, 150),
+        ("v22_shaft_domes_powered", "rooms/wrecked_ship/wrecked_ship_main_shaft.room", "ToBasement", -1, -1, Facing.Right, true, 150),
+        // The glass of Maridia's tube and the mouths of the pipe at its ends; and the mouths torn, once it is broken (#5578).
+        ("v22_glass_tube", "rooms/maridia/glass_tunnel.room", "ToWestTunnel", 128, 395, Facing.Right, true, 150),
+        ("v22_glass_tube_tubebroken", "rooms/maridia/glass_tunnel.room", "ToWestTunnel", -1, -1, Facing.Right, true, 150),
+        // The frames of Ceres's doors (#5511), on the left and mirrored on the right.
+        ("v22_ceres_frame", "rooms/ceres/falling_tile.room", "ToCeresElevator", -1, -1, Facing.Right, true, 150),
+        ("v22_ceres_frame_mirrored", "rooms/ceres/magnet_stairs.room", "ToDeadScientist", -1, -1, Facing.Left, true, 150),
+        // The sparks of her charge facing left, in her beam's colours, and facing right (#5602).
+        ("sparks_left", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 600, 155, Facing.Left, true, 150),
+        ("sparks_right", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 600, 155, Facing.Right, true, 150),
+        // The glows that go round by the engine's colour steps (#5437): a face block and the Morph Ball eye, awake with
+        // the Morph Ball given on frame 4; Magdollites; and the Ceres elevator's room.
+        ("glow_faceblock", "rooms/brinstar/morph_ball.room", "ToGreenHillZone", 1200, 590, Facing.Right, false, 90),
+        ("glow_magdollite", "rooms/norfair/magdollite_tunnel.room", "ToKronicBoost", -1, -1, Facing.Left, false, 90),
+        ("glow_cereselevator", "rooms/ceres/ceres_elevator.room", "ToFallingTile", -1, -1, Facing.Right, false, 90),
+        // What fades, flickers and leaves afterimages by the engine's members (#5453): Phantoon coming, a Covern
+        // appearing by Samus as she stands, and the Dachora shooting up past its echoes.
+        ("fade_phantoon_520", "rooms/wrecked_ship/phantoon.room", "ToBasement", -1, -1, Facing.Right, false, 520),
+        ("fade_phantoon_560", "rooms/wrecked_ship/phantoon.room", "ToBasement", -1, -1, Facing.Right, false, 560),
+        ("fade_phantoon_600", "rooms/wrecked_ship/phantoon.room", "ToBasement", -1, -1, Facing.Right, false, 600),
+        ("fade_phantoon_640", "rooms/wrecked_ship/phantoon.room", "ToBasement", -1, -1, Facing.Right, false, 640),
+        ("fade_phantoon_680", "rooms/wrecked_ship/phantoon.room", "ToBasement", -1, -1, Facing.Right, false, 680),
+        ("fade_covern_300", "rooms/wrecked_ship/attic.room", "ToWestOcean", 640, 152, Facing.Right, false, 300),
+        ("fade_covern_340", "rooms/wrecked_ship/attic.room", "ToWestOcean", 640, 152, Facing.Right, false, 340),
+        ("fade_covern_360", "rooms/wrecked_ship/attic.room", "ToWestOcean", 640, 152, Facing.Right, false, 360),
+        ("fade_covern_380", "rooms/wrecked_ship/attic.room", "ToWestOcean", 640, 152, Facing.Right, false, 380),
+        ("fade_covern_400", "rooms/wrecked_ship/attic.room", "ToWestOcean", 640, 152, Facing.Right, false, 400),
+        ("fade_covern_420", "rooms/wrecked_ship/attic.room", "ToWestOcean", 640, 152, Facing.Right, false, 420),
+        ("fade_dachora_384", "rooms/brinstar/dachora.room", "ToDachoraEnergyRefill", 1090, 1704, Facing.Right, false, 384),
+        ("fade_dachora_388", "rooms/brinstar/dachora.room", "ToDachoraEnergyRefill", 1090, 1704, Facing.Right, false, 388),
+        ("fade_dachora_392", "rooms/brinstar/dachora.room", "ToDachoraEnergyRefill", 1090, 1704, Facing.Right, false, 392),
+        ("fade_dachora_396", "rooms/brinstar/dachora.room", "ToDachoraEnergyRefill", 1090, 1704, Facing.Right, false, 396),
+        // What the lighting makes of this game's art (#5423): light passing the glass of Maridia's tube and the Wrecked
+        // Ship's attic, statues lit through, a Torizo's body, Metroids, an item, and the Warehouse's statue.
+        ("lit_glasstunnel", "rooms/maridia/glass_tunnel.room", "ToMainStreet", -1, -1, Facing.Right, false, 60),
+        ("lit_spazer", "rooms/brinstar/spazer.room", "ToBelowSpazer", -1, -1, Facing.Right, false, 60),
+        ("lit_bombtorizo", "rooms/crateria/bomb_torizo.room", "ToFlyway", -1, -1, Facing.Right, false, 60),
+        ("lit_goldentorizo", "rooms/norfair/golden_torizo.room", "ToAcidStatue", -1, -1, Facing.Right, false, 60),
+        ("lit_attic", "rooms/wrecked_ship/attic.room", "ToWestOcean", -1, -1, Facing.Right, false, 60),
+        ("lit_metroids", "rooms/tourian/metroids1.room", "ToMetroids2", -1, -1, Facing.Right, false, 60),
+        ("lit_icebeam", "rooms/norfair/ice_beam.room", "ToIceBeamSnake", -1, -1, Facing.Right, false, 60),
+        ("lit_warehouse", "rooms/brinstar/warehouse_entrance.room", "ToBusinessCenter", -1, -1, Facing.Right, false, 60),
+        // The rooms that say how a wide display shows them (#5422), each by a way in that its rule shows on: Big Pink against
+        // its right edge and its priority screens, Kraid's and Spore Spawn Super's hidden rows, the Landing Site against
+        // its bottom, West Ocean and the Fish Tank read from the middle row, the Pillar Room and The Precious against the
+        // left, Parlor's and Crocomire's priority screens, the Morph Ball Room's closed screen, the Warehouse Kihunter
+        // Room shown from its top, and The Toilet's tiles beside it.
+        ("wide_bigpink_farming", "rooms/brinstar/big_pink.room", "ToSporeSpawnFarming", -1, -1, Facing.Left, false, 60),
+        ("wide_bigpink_save", "rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom", -1, -1, Facing.Right, false, 60),
+        ("wide_kraid", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 60),
+        ("wide_landing_parlor", "rooms/crateria/landing_site.room", "ToParlor", -1, -1, Facing.Right, false, 60),
+        ("wide_westocean", "rooms/crateria/west_ocean.room", "ToMoat", -1, -1, Facing.Left, false, 60),
+        ("wide_fishtank", "rooms/maridia/fish_tank.room", "ToMainStreet", -1, -1, Facing.Right, false, 60),
+        ("wide_pillar", "rooms/norfair/pillar.room", "ToFastPillarsSetup", -1, -1, Facing.Right, false, 60),
+        ("wide_precious", "rooms/maridia/the_precious.room", "ToColosseum", -1, -1, Facing.Right, false, 60),
+        ("wide_parlor", "rooms/crateria/parlor.room", "ToClimb", -1, -1, Facing.Right, false, 60),
+        ("wide_crocomire", "rooms/norfair/crocomire.room", "ToCrocomireSpeedway", -1, -1, Facing.Right, false, 60),
+        ("wide_morphball", "rooms/brinstar/morph_ball.room", "ToGreenHillZone", -1, -1, Facing.Right, false, 60),
+        ("wide_kihunter", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseSave", 330, 176, Facing.Left, false, 60),
+        ("wide_toilet", "rooms/maridia/toilet.room", "ToOasis", -1, -1, Facing.Right, false, 60),
+        ("wide_sss", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 330, 160, Facing.Right, false, 60),
         // Big Pink by the Charge Beam's way in (#5310), Samus in the passage left of the block that is broken to get in, and
         // just past it: the shaft beyond the block.
         ("bigpink_chargeblock", "rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom", 664, 1676, Facing.Right, false, 90),
@@ -440,8 +675,31 @@ public partial class FxShots : Node
         ("mask_earlysupers_mid_shoot-672-272-", "rooms/brinstar/early_supers.room", "ToBrinstarReserveTank", 700, 340, Facing.Left, false, 60),
         ("mask_earlysupers_mid_hide-HiddenArea-", "rooms/brinstar/early_supers.room", "ToBrinstarReserveTank", 700, 340, Facing.Left, false, 60),
         ("mask_earlysupers_mid_shoot-672-272-_before", "rooms/brinstar/early_supers.room", "ToBrinstarReserveTank", 700, 340, Facing.Left, false, 60),
+        // #5364-#5378: the batch of 2026-12-20's rooms.
+        ("jumps_cam_mainstreet_log", "rooms/maridia/main_street.room", "ToGlassTunnel", 384, 1980, Facing.Right, false, 200),
+        ("jumps_cam_fishtank_log", "rooms/maridia/fish_tank.room", "ToMainStreet", 420, 670, Facing.Right, false, 200),
+        ("jumps_camshot_mainstreet_20", "rooms/maridia/main_street.room", "ToGlassTunnel", 384, 1980, Facing.Right, false, 20),
+        ("jumps_camshot_mainstreet_60", "rooms/maridia/main_street.room", "ToGlassTunnel", 384, 1980, Facing.Right, false, 60),
+        ("jumps_camshot_fishtank_20", "rooms/maridia/fish_tank.room", "ToMainStreet", 420, 670, Facing.Right, false, 20),
+        ("jumps_camshot_fishtank_105", "rooms/maridia/fish_tank.room", "ToMainStreet", 420, 670, Facing.Right, false, 105),
+        ("fall_camshot_precious_113", "rooms/maridia/the_precious.room", "ToColosseum", 88, 232, Facing.Left, false, 113),
+        ("fall_cam_precious_b_log", "rooms/maridia/the_precious.room", "ToColosseum", 88, 232, Facing.Left, false, 240),
+        ("fall_cam_precious_log", "rooms/maridia/the_precious.room", "ToColosseum", 72, 250, Facing.Left, false, 240),
+        ("fall_cam_wasteland_log", "rooms/norfair/wasteland.room", "ToRedKihunterShaft", 384, 230, Facing.Left, false, 160),
+        ("pillar_enter_log", "rooms/norfair/pillar.room", "ToFastPillarsSetup", -1, -1, Facing.Right, false, 40),
+        ("mask_nwbug_door", "rooms/maridia/northwest_maridia_bug.room", "ToPseudoPlasmaSpark", -1, -1, Facing.Left, false, 40),
+        ("mask_nwbug_mid", "rooms/maridia/northwest_maridia_bug.room", "ToPseudoPlasmaSpark", 600, 380, Facing.Left, false, 40),
+        ("precious_top", "rooms/maridia/the_precious.room", "ToColosseum", -1, -1, Facing.Right, false, 40),
+        ("plasma_topleft", "rooms/maridia/plasma_spark.room", "ToKassiuz", 400, 140, Facing.Left, false, 40),
+        ("mask_worst_under", "rooms/norfair/worst_room_in_the_game.room", "ToPillar", 128, 340, Facing.Left, false, 40),
+        ("mask_worst_blocks", "rooms/norfair/worst_room_in_the_game.room", "ToPillar", 180, 400, Facing.Left, false, 40),
+        ("mask_rks_bottom", "rooms/norfair/red_kihunter_shaft.room", "ToLowerNorfairSave", 150, 1040, Facing.Left, false, 40),
+        ("mask_wasteland_corridor", "rooms/norfair/wasteland.room", "ToRedKihunterShaft", 300, 150, Facing.Left, false, 40),
         ("hud_switchhud-Classic-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("hud_switchhud-Visor-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("hud_classichud_switchhud-Floating-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("hud_classichud_switchhud-Visor-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("hud_switchhud-Classic-_thenhud-Floating-", Landing, "AtGunship", -1, -1, Facing.Right, false, 70),
         ("hud_floating", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("landing_ceiling", "rooms/crateria/landing_site.room", "ToGauntletEntrance", 420, 640, Facing.Left, false, 40),
         ("landing_ceiling_before", "rooms/crateria/landing_site.room", "ToGauntletEntrance", 420, 640, Facing.Left, false, 40),
@@ -499,6 +757,15 @@ public partial class FxShots : Node
         ("light_croc_patch-skeleton_wall-_r", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 720, 150, Facing.Right, false, 40),
         ("light_croc_patch-bridge_wall-_r", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 1200, 150, Facing.Right, false, 40),
         // #5335: Ceres Ridley's eyes, from Samus's coming in.
+        // #5379: Norfair Ridley before he shows himself, in the visor's light.
+        ("nridley_enter_60_dark100", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", -1, -1, Facing.Left, false, 60),
+        ("nridley_near", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", 190, 420, Facing.Left, false, 60),
+        ("nridley_left_dark100", "rooms/norfair/ridley.room", "ToRidleyEnergyTank", -1, -1, Facing.Right, false, 60),
+        ("nridley_left", "rooms/norfair/ridley.room", "ToRidleyEnergyTank", -1, -1, Facing.Right, false, 60),
+        ("rks_top_log", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", -1, -1, Facing.Right, false, 40),
+        ("rks_tube", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", 128, 230, Facing.Right, false, 40),
+        ("nridley_near_dark100", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", 190, 420, Facing.Left, false, 60),
+        ("nridley_enter_60", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", -1, -1, Facing.Left, false, 60),
         ("ridley_enter_30", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 30),
         ("ridley_visor_dark100", "rooms/ceres/ceres_ridley.room", "CeresRidley", 130, 180, Facing.Right, false, 30),
         ("ridley_visor", "rooms/ceres/ceres_ridley.room", "CeresRidley", 130, 180, Facing.Right, false, 30),
@@ -529,12 +796,63 @@ public partial class FxShots : Node
         // screen's graphics tab.
         ("optionsmenu_pagenamed-menu_graphics", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
         ("optionsmenu_pagenamed-menu_hud", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
+        // The gameplay page with the cursor on TURN AIMING DOWN (#5401), and as TAS SYNC holds it.
+        ("optionsmenu_pagenamed-menu_gameplay_row11", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
+        ("optionsmenu_tassync_pagenamed-menu_gameplay_row11", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
         ("pauseoptsgfx_hud", Landing, "AtGunship", -1, -1, Facing.Right, false, 240),
         // The FLOATING HUD with MODERN WEAPON SELECTOR on, by default, its readout at the bottom right, and off, the strip's
         // items in the top row (#5308), Samus with power bombs; and the graphics page.
         ("selector_on_powerbombs", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
         ("selector_off_noselector_powerbombs", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
         ("pauseoptsgfx_selector", Landing, "AtGunship", -1, -1, Facing.Right, false, 240),
+        // The screens whose words are written in the extractor's font files (#5395): the title at rest, the file select,
+        // the game over screen and the save station's map.
+        ("title_fonts", Landing, "AtGunship", -1, -1, Facing.Right, false, 120),
+        ("fileselect_fonts", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
+        ("gameover_fonts", Landing, "AtGunship", -1, -1, Facing.Right, false, 120),
+        ("savemap_fonts", Landing, "AtGunship", -1, -1, Facing.Right, false, 120),
+        // The CLASSIC strip written in font files, a gate with its one switch, and the visor's map of a saved game (#5395, #5490, #5456).
+        ("v22g_strip_classichud", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
+        ("v22g_strip_classichud_lang-french", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
+        ("v22g_gate", "rooms/norfair/kronic_boost.room", "ToMagdolliteTunnel", 140, 379, Facing.Left, false, 60),
+        ("savemap_v22g_visorhud_planet", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("savemap_v22g_visorhud_area", Landing, "AtGunship", -1, -1, Facing.Right, false, 200),
+        // Zebes coming clear after Ceres, a vent's steam in the escape, and the flare of the Spazer with the Ice Beam (#5565, #5512, #5516).
+        ("ceresdestruction_v22g_600", Landing, "AtGunship", -1, -1, Facing.Right, false, 600),
+        ("ceresdestruction_v22g_750", Landing, "AtGunship", -1, -1, Facing.Right, false, 750),
+        ("ceresdestruction_v22g_900", Landing, "AtGunship", -1, -1, Facing.Right, false, 900),
+        ("ceresdestruction_v22g_1050", Landing, "AtGunship", -1, -1, Facing.Right, false, 1050),
+        ("ceresdestruction_v22g_1200", Landing, "AtGunship", -1, -1, Facing.Right, false, 1200),
+        ("escape_v22g_steam_150", "rooms/ceres/falling_tile.room", "ToCeresElevator", -1, -1, Facing.Right, false, 150),
+        ("escape_v22g_steam_158", "rooms/ceres/falling_tile.room", "ToCeresElevator", -1, -1, Facing.Right, false, 158),
+        ("escape_v22g_steam_166", "rooms/ceres/falling_tile.room", "ToCeresElevator", -1, -1, Facing.Right, false, 166),
+        ("escape_v22g_steam_174", "rooms/ceres/falling_tile.room", "ToCeresElevator", -1, -1, Facing.Right, false, 174),
+        ("v22g_flare_equip_beams-spazer-ice", Landing, "AtGunship", -1, -1, Facing.Right, true, 150),
+        // Doorways as fixtures (#5504) and a room of turned shared tiles (#5553).
+        ("v22_doorway_belowspazer", "rooms/brinstar/below_spazer.room", "ToSpazer", -1, -1, Facing.Right, false, 60),
+        ("v22_doorway_bluehopper", "rooms/tourian/blue_hopper.room", "ToMetroids4", -1, -1, Facing.Right, false, 60),
+        ("v22_doorway_phantoon", "rooms/wrecked_ship/phantoon.room", "ToBasement", -1, -1, Facing.Right, false, 60),
+        ("v22_doorway_westtunnel", "rooms/maridia/west_tunnel.room", "ToGlassTunnel", -1, -1, Facing.Right, false, 60),
+        ("v22_turned_singlechamber", "rooms/norfair/single_chamber.room", "ToBubbleMountain", -1, -1, Facing.Right, false, 60),
+        // The idols the Red Ki-Hunter Shaft's walls cut (#5581), a station room's pipes (#5583) and the doorway down into
+        // Crocomire's room (#5504).
+        ("v22b_idol_walled", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", 120, 960, Facing.Right, false, 8),
+        ("v22b_idol_left", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", 120, 816, Facing.Left, false, 8),
+        ("v22b_idol_right", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", 120, 1104, Facing.Right, false, 8),
+        ("v22b_pipes_save", "rooms/crateria/crateria_save.room", "ToParlor", -1, -1, Facing.Right, false, 60),
+        ("v22b_pipes_draygon", "rooms/maridia/draygon_save.room", "ToColosseum", -1, -1, Facing.Right, false, 60),
+        ("v22b_doorway_crocomire", "rooms/norfair/crocomire.room", "ToCrocomireSpeedway", -1, -1, Facing.Right, false, 30),
+        // A refill room's collar and half joint (#5583), and liquids that make their own hot look (#5493).
+        ("v22c_collar", "rooms/maridia/maridia_energy_refill.room", "ToDraygonSave", -1, -1, Facing.Right, false, 60),
+        ("v22c_lava", "rooms/norfair/rising_tide.room", "ToCathedral", -1, -1, Facing.Right, false, 90),
+        // The growing shutters' housings (#5589), an elevator's frame (#5538), Mother Brain's tank and tubes (#5543, #5547) and the Samus Eaters (#5542).
+        ("v22e_housing", "rooms/brinstar/early_supers.room", "ToBrinstarReserveTank", 552, 360, Facing.Right, false, 60),
+        ("v22e_housing_ice", "rooms/norfair/ice_beam_gate.room", "ToBusinessCenter", 1544, 660, Facing.Left, false, 60),
+        ("v22e_frame", "rooms/norfair/business_center.room", "ToNorfairMap", 200, 680, Facing.Left, false, 60),
+        ("v22e_frame_caterpillar", "rooms/brinstar/caterpillar.room", "ToHellway", 200, 680, Facing.Left, false, 60),
+        ("v22e_mother_brain", "rooms/tourian/mother_brain.room", "ToRinkaShaft", 260, 195, Facing.Left, false, 30),
+        ("v22e_plant", "rooms/brinstar/beta_power_bomb.room", "ToCaterpillar", 150, 190, Facing.Left, false, 60),
+        ("v22e_plants_hellway", "rooms/brinstar/hellway.room", "ToRedTower", -1, -1, Facing.Right, false, 60),
         // The Blue Brinstar energy tank room, Samus on the floor of its left half (#5307): the top of its play area.
         ("bluetank_left", "rooms/brinstar/blue_brinstar_energy_tank.room", "ToConstructionZone", 200, 700, Facing.Right, false, 90),
         ("bluetank_mid", "rooms/brinstar/blue_brinstar_energy_tank.room", "ToConstructionZone", 330, 700, Facing.Right, false, 90),
@@ -546,8 +864,13 @@ public partial class FxShots : Node
     /// <summary>The update a row "titlemods" presses the game's own L on at the title's rest, which opens the page of mods.</summary>
     private const int ModsAt = 116;
 
+    /// <summary>Which of <see cref="Rooms"/> is being played; -1 before the first.</summary>
     private int _index = -1;
+
+    /// <summary>The parts of names asked for by "--only=": a row whose name holds none of them is passed over. One empty part takes every row.</summary>
     private string[] _only = [""];
+
+    /// <summary>How many frames, each an update of play, the row has been shown for.</summary>
     private int _frames;
 
     /// <summary>How many hits a "ceresridley_killed" row has given Ridley.</summary>
@@ -555,21 +878,38 @@ public partial class FxShots : Node
 
     /// <summary>The state a "tubebreak" row last printed.</summary>
     private string _tubeBreakState = "";
+
+    /// <summary>The frame a row that saves shots of a moment saw it begin on, a fireball of Ridley's or Phantoon's death; -1 until then.</summary>
     private int _burstAt = -1;
+
+    /// <summary>When the thirty frames a "_perf" row is timing began, in microseconds since the engine started.</summary>
     private ulong _perfFrom;
+
+    /// <summary>When a "_perf" row's last frame was, in the same.</summary>
     private ulong _perfLast;
 
     /// <summary>The updates a row "_sweepfilters" draws each preset for, and the presets it goes through, once read.</summary>
     private const int SweepFrames = 8;
+
+    /// <summary>Every filter preset installed, which a "_sweepfilters" row draws one after another; null until its first is due.</summary>
     private IReadOnlyList<string>? _sweep;
+
+    /// <summary>The updates a row "_shootfilters" draws each preset for before it is shot.</summary>
     private const int ShootFrames = 90;
+
+    /// <summary>The presets a "_shootfilters" row shoots, the lines of <c>Tests/TestTemp/shaders/shoot.txt</c>; null until the first is due.</summary>
     private IReadOnlyList<string>? _shoot;
+
+    /// <summary>The game the row is played in, a new one for each row; null before the first and once all are done.</summary>
     private GameLoop? _loop;
 
     /// <summary>The player's options the row plays with, for a row that changes them in play.</summary>
     private Options? _options;
+
+    /// <summary>Whether a "_killph" row has dealt Phantoon his death, which is done once in the whole run.</summary>
     private bool _phantoonKilled;
 
+    /// <summary>Reads the command line, puts the window behind the others and begins the first row; a failure ends the run.</summary>
     public override void _Ready()
     {
         try
@@ -603,6 +943,10 @@ public partial class FxShots : Node
         }
     }
 
+    /// <summary>
+    /// Frees the last row's game and begins the next's, its first mode, settings, saved games, mods and input as the row's
+    /// name asks; with no row left it quits.
+    /// </summary>
     private void Next()
     {
         if (_loop is not null)
@@ -732,7 +1076,6 @@ public partial class FxShots : Node
                     return new MapWorldThen(false, play, everyDoor: everyDoor.Groups[1].Value);
                 if (room.Name.Contains("_revealall", StringComparison.Ordinal))
                     return new MapWorldThen(true, play);
-                // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
                 // A row "_powerbombs" enters its room carrying every piece of equipment, power bombs among them.
                 if (room.Name.Contains("_powerbombs", StringComparison.Ordinal))
                     return new EquipThen(play);
@@ -752,6 +1095,10 @@ public partial class FxShots : Node
                 // A row "_defeated-<boss>" plays with that boss beaten.
                 if (System.Text.RegularExpressions.Regex.Match(room.Name, "_defeated-([a-z_]+?)(?:_|$)") is { Success: true } beaten)
                     return new FactThen(Game.Data.Bosses.Defeated(beaten.Groups[1].Value), play);
+                // A row "_tubebroken" plays with Maridia's glass tube broken already.
+                if (room.Name.Contains("_tubebroken", StringComparison.Ordinal))
+                    return new FactThen(Game.Data.StoryEvents.MaridiaTubeBroken, play);
+                // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
                 if (room.Name.Contains("_powered", StringComparison.Ordinal))
                     return new FactThen(Game.Data.Bosses.Defeated(Game.Data.Bosses.Phantoon), play);
                 return room.Name.StartsWith("escape", StringComparison.Ordinal) ? new FactThen(Game.Data.StoryEvents.CeresRidleyEscaped, play) : play();
@@ -771,7 +1118,6 @@ public partial class FxShots : Node
         string temp = Path.Combine(Path.GetTempPath(), "fx-shots", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(temp, "saves"));
         Options options = Options.Load(Path.Combine(temp, "options.json"), probe.StandardBindings);
-        options.AddMissingControls(probe.StandardControls);
         _options = options;
 
         // A row "savemap" shows the map of a game saved at the ship, in the first slot, with the Big Pink save room
@@ -818,9 +1164,11 @@ public partial class FxShots : Node
         if (room.Name.Contains("_no3d", StringComparison.Ordinal))
             options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { Effects3D = false });
 
-        // A row "_visorhud" shows with the VISOR HUD, and "_nobanners" with MODERN BANNERS off (#5306).
+        // A row "_visorhud" shows with the project's mod Visor HUD, its style chosen, and "_nobanners" with MODERN BANNERS off (#5306).
         if (room.Name.Contains("_visorhud", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Game.Settings.HudStyle.Visor });
+            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Looks.VisorModChecks.Visor });
+        if (room.Name.Contains("_classichud", StringComparison.Ordinal))
+            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Game.Settings.HudStyles.Classic });
         if (room.Name.Contains("_nobanners", StringComparison.Ordinal))
             options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { ModernBanners = false });
 
@@ -853,7 +1201,7 @@ public partial class FxShots : Node
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_chargefrom([0-9]+)to([0-9]+)") is { Success: true } chargeSpan ? new TapsInput(Enumerable.Range(int.Parse(chargeSpan.Groups[1].Value), int.Parse(chargeSpan.Groups[2].Value) - int.Parse(chargeSpan.Groups[1].Value)).ToDictionary(i => i, _ => GameAction.Attack)) : System.Text.RegularExpressions.Regex.Match(room.Name, "_shootfrom([0-9]+)to([0-9]+)") is { Success: true } shootSpan ? new TapsInput(Enumerable.Range(0, (int.Parse(shootSpan.Groups[2].Value) - int.Parse(shootSpan.Groups[1].Value)) / 12).ToDictionary(i => int.Parse(shootSpan.Groups[1].Value) + i * 12, _ => GameAction.Attack)) : room.Name.Contains("_tapfire", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(0, 30).ToDictionary(i => 30 + i * 15, _ => GameAction.Attack)) : room.Name.StartsWith("titleupdatedown", StringComparison.Ordinal) ? new TapsInput(new() { [150] = GameAction.MenuDown, [160] = GameAction.MenuDown }) : room.Name.StartsWith("tubebreak", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(75, 125).ToDictionary(i => i * 2, _ => GameAction.Right)) : room.Name.StartsWith("savetap", StringComparison.Ordinal) ? new TapsInput(new() { [60] = GameAction.Confirm, [90] = GameAction.Confirm, [120] = GameAction.Confirm }) : room.Name.Contains("_shootwalk", StringComparison.Ordinal) ? new HoldsInput(10, GameAction.Right, GameAction.Attack) : room.Name.Contains("_xray", StringComparison.Ordinal) ? new HoldsInput(10, Game.Data.Actions.Run) : room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.Contains("_tapdown", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Down }) : room.Name.Contains("_tapright", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Right }) : room.Name.Contains("_tapconfirm", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Confirm }) : room.Name.StartsWith("titledown", StringComparison.Ordinal) ? new TapsInput(new() { [40] = GameAction.MenuDown }) : room.Name.StartsWith("fileselectpick", StringComparison.Ordinal) ? new TapsInput(new() { [70] = GameAction.Confirm }) : room.Name.StartsWith("pauseequip", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageRight))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseselect", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Pause, [110] = Game.Data.Actions.MenuOther }) : room.Name.StartsWith("pauseoptsquit", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft)).Concat(Enumerable.Range(0, 8).Select(i => KeyValuePair.Create(196 + 4 * i, GameAction.MenuRight)))) { [20] = GameAction.Pause, [240] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [220] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsgfx", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [170] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsturn", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [230] = Game.Data.Actions.MenuPageLeft }) : room.Name.StartsWith("pauseoptsdisplay", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft)).Concat(Enumerable.Range(0, 9).Select(i => KeyValuePair.Create(160 + 4 * i, GameAction.MenuDown)))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsdown", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [160] = GameAction.MenuDown, [164] = GameAction.MenuDown, [168] = GameAction.MenuDown }): room.Name.StartsWith("pauseoptsup", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [170] = GameAction.MenuDown, [180] = GameAction.MenuUp }) : room.Name.StartsWith("pauseoptsmap", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause, [150] = GameAction.MenuRight, [154] = GameAction.MenuDown, [158] = GameAction.MenuDown, [190] = GameAction.Confirm }) : room.Name.StartsWith("pauseopts", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.MenuPageLeft))) { [20] = GameAction.Pause }) : System.Text.RegularExpressions.Regex.Match(room.Name, "_holdfire([0-9]+)(?:from([0-9]+))?") is { Success: true } holdFire ? new TapsInput(Enumerable.Range(holdFire.Groups[2].Success ? int.Parse(holdFire.Groups[2].Value) : 10, int.Parse(holdFire.Groups[1].Value) - 1).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("endingstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(2400, 900).Select(i => KeyValuePair.Create(i, GameAction.Attack)).Concat(Enumerable.Range(0, 300).Select(i => KeyValuePair.Create(3600 + i * 30, GameAction.Pause))))) : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("pausemap", StringComparison.Ordinal) ? new TapsInput(room.Name.Contains("_switch", StringComparison.Ordinal) ? new Dictionary<int, GameAction>(Enumerable.Range(110, 6).Select(i => KeyValuePair.Create(i, GameAction.Confirm))) { [20] = GameAction.Pause } : new() { [20] = GameAction.Pause }) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollleft([0-9]+)") is { Success: true } rollLeft ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(rollLeft.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Left))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^bomb_roll([0-9]+)") is { Success: true } bombRoll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(bombRoll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [int.Parse(bombRoll.Groups[1].Value) + 4] = GameAction.Attack }) : room.Name.StartsWith("jumps", StringComparison.Ordinal) ? new JumpsInput(room.Name.Contains("_wr", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_wl", StringComparison.Ordinal) ? GameAction.Left : null) : System.Text.RegularExpressions.Regex.Match(room.Name, "^pace([0-9]*)") is { Success: true } pace ? new PaceInput(pace.Groups[1].Length > 0 ? int.Parse(pace.Groups[1].Value) : 60) : room.Name.StartsWith("boost_", StringComparison.Ordinal) ? new HoldsInput(14, GameAction.Jump, GameAction.Left) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets, OwnFiles.All), ShotMods(room.Name, temp), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);
         // Samus cannot die in a shot: a room's enemies or its lava would end her before it is taken.
-        Game.Assists.TesterAssists.Of(_loop.Session).Settings.Invincible = true;
+        _loop.Session.Service<Game.Assists.TesterAssists>().Settings.Invincible = true;
         if (room.Name.StartsWith("blastlog", StringComparison.Ordinal))
         {
             RenderingServer.FramePreDraw += () =>
@@ -867,6 +1215,11 @@ public partial class FxShots : Node
         _loop.FitToWindow();
     }
 
+    /// <summary>
+    /// Does what the row's name asks on this frame, prints what the row is watched for, saves the shots due, and once the
+    /// row's frames are played saves its last and goes on to the next. A failure ends the run.
+    /// </summary>
+    /// <param name="delta">Not looked at: the row goes by frames.</param>
     public override void _Process(double delta)
     {
         try
@@ -1078,7 +1431,7 @@ public partial class FxShots : Node
 
             if (name.Contains("glowx"))
             {
-                foreach (Game.Effects.HeatGlow glow in Everything(_loop).OfType<Game.Effects.HeatGlow>())
+                foreach (Engine.World.Effects.HeatGlow glow in Everything(_loop).OfType<Engine.World.Effects.HeatGlow>())
                     foreach (Node child in glow.GetChildren())
                     {
                         if (child is Sprite2D shine) shine.Visible = false;
@@ -1109,7 +1462,7 @@ public partial class FxShots : Node
 
             if (_frames == 30 && name.StartsWith("cathedral", StringComparison.Ordinal))
             {
-                foreach (Game.Effects.HeatGlow glow in Everything(_loop).OfType<Game.Effects.HeatGlow>())
+                foreach (Engine.World.Effects.HeatGlow glow in Everything(_loop).OfType<Engine.World.Effects.HeatGlow>())
                 {
                     GD.Print($"[glow] {glow.Name} visible {glow.IsVisibleInTree()} children {glow.GetChildCount()} z {glow.ZIndex}");
                     foreach (Sprite2D shine in glow.GetChildren().OfType<Sprite2D>())
@@ -1309,7 +1662,10 @@ public partial class FxShots : Node
 
             // A row "_switchhud-<Style>-" switches the HUD to that style on update 20, in play, as the options do.
             if (_frames == 20 && System.Text.RegularExpressions.Regex.Match(name, "_switchhud-([A-Za-z]+)-") is { Success: true } switchRow && _options is { } switched)
-                switched.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Enum.Parse<Game.Settings.HudStyle>(switchRow.Groups[1].Value) });
+                switched.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = StyleNamed(switchRow.Groups[1].Value) });
+            // And "_thenhud-<Style>-" switches it again on update 40 (#5358).
+            if (_frames == 40 && System.Text.RegularExpressions.Regex.Match(name, "_thenhud-([A-Za-z]+)-") is { Success: true } thenRow && _options is { } switchedAgain)
+                switchedAgain.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = StyleNamed(thenRow.Groups[1].Value) });
 
             // A row "_shoot-X-Y-" shoots the block at a place on frame 2, a beam's hit, breaking a shot block there (#5355).
             if (_frames == 2 && System.Text.RegularExpressions.Regex.Match(name, "_shoot-([0-9]+)-([0-9]+)-") is { Success: true } shootRow)
@@ -1351,6 +1707,13 @@ public partial class FxShots : Node
                     GD.Print($"[tubebreak] f{_frames} {state}");
                 _tubeBreakState = state;
             }
+
+            // The Dachora starts though Samus stands where it shoots up, far from where it waits.
+            if (name.StartsWith("fade_dachora", StringComparison.Ordinal) && _frames == 4)
+                Everything(_loop).OfType<Game.Objects.Dachora>().First().StartsWithin = new Vector2I(4096, 4096);
+
+            if (name.StartsWith("glow_faceblock", StringComparison.Ordinal) && _frames == 4)
+                Everything(_loop).OfType<Game.Samus>().First().Inventory.Grant(Game.Data.Equipment.MorphBall);
 
             if (name.StartsWith("grapple", StringComparison.Ordinal) && _frames == 4)
             {
@@ -1609,7 +1972,7 @@ public partial class FxShots : Node
 
             if (name.Contains("steamlog", StringComparison.Ordinal))
             {
-                foreach (Game.Effects.SteamJet steam in Everything(_loop).OfType<Game.Effects.SteamJet>())
+                foreach (Engine.World.Effects.SteamJet steam in Everything(_loop).OfType<Engine.World.Effects.SteamJet>())
                 {
                     var jet = steam.GetChildren().OfType<CpuParticles2D>().First();
                     var seen = steam.GetParent().GetChildren().OfType<Engine.Actors.Components.ActorVisual>().First();
@@ -1660,9 +2023,9 @@ public partial class FxShots : Node
                 // A spores row moves Samus: down the room four pixels an update after the tenth.
                 if (_frames >= 10 && name.Contains("_move", StringComparison.Ordinal))
                     s2.Player.Position = Engine.Shared.PixelPosition.FromWhole(760, Math.Min(150 + (_frames - 10) * 6, 1500));
-                foreach (Game.Effects.FallingSpores spores in Everything(_loop).OfType<Game.Effects.FallingSpores>())
+                foreach (Engine.World.Effects.FallingSpores spores in Everything(_loop).OfType<Engine.World.Effects.FallingSpores>())
                 {
-                    var field = typeof(Game.Effects.FallingSpores).GetField("_petals", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    var field = typeof(Engine.World.Effects.FallingSpores).GetField("_petals", BindingFlags.NonPublic | BindingFlags.Instance)!;
                     var petals = (System.Collections.IList)field.GetValue(spores)!;
                     Engine.Shared.PixelRect shownRect = s2.Shown.RectOf(s2.Camera);
                     int[] quarters = new int[4];
@@ -1771,7 +2134,7 @@ public partial class FxShots : Node
             }
 
             // Every hot liquid's lamp marked where it stands, while it is on: a magenta square over it.
-            foreach (PointLight2D lamp in Everything(_loop).OfType<Game.Effects.BoilingLiquid>().Where(_ => name.Contains("_lamps", StringComparison.Ordinal)).SelectMany(b => b.GetChildren().OfType<PointLight2D>()))
+            foreach (PointLight2D lamp in Everything(_loop).OfType<Engine.World.Effects.BoilingLiquid>().Where(_ => name.Contains("_lamps", StringComparison.Ordinal)).SelectMany(b => b.GetChildren().OfType<PointLight2D>()))
             {
                 if (lamp.GetNodeOrNull<ColorRect>("Marker") is not { } marker)
                 {
@@ -1897,7 +2260,7 @@ public partial class FxShots : Node
             // preset is chosen, so that whatever Godot says of its shaders as they are first drawn lies between its lines.
             if (name.Contains("_sweepfilters", StringComparison.Ordinal) && _frames >= 30 && (_frames - 30) % SweepFrames == 0)
             {
-                _sweep ??= Game.Filters.FilterPresets.All(_loop.Session.Content);
+                _sweep ??= Engine.Filters.FilterPresets.All(_loop.Session.Content);
                 int at = (_frames - 30) / SweepFrames;
                 Game.Settings.ShownSettings shown = _loop.Session.Service<Game.Settings.ShownSettings>();
                 if (at > 0 && at <= _sweep.Count)
@@ -1945,7 +2308,7 @@ public partial class FxShots : Node
                     // "_passpictures" saves each picture the filter's passes drew into as well.
                     if (name.Contains("_passpictures", StringComparison.Ordinal))
                     {
-                        foreach (SubViewport drawn in Everything(_loop).OfType<SubViewport>().Where(each => each.GetParent() is Game.Filters.RetroArchFilter))
+                        foreach (SubViewport drawn in Everything(_loop).OfType<SubViewport>().Where(each => each.GetParent() is Engine.Filters.RetroArchFilter))
                         {
                             Image picture = drawn.GetTexture().GetImage();
                             picture.Convert(Image.Format.Rgba8);
@@ -2036,7 +2399,7 @@ public partial class FxShots : Node
             {
                 Engine.World.Room halfwayRoom = Everything(_loop).OfType<Engine.World.Room>().First();
                 for (int column = 64; column <= 72; column++)
-                    halfwayRoom.Terrain.TakeHitHalfway(new Hit(1, HitSide.Player, new HitKind(Game.Data.HitKinds.Beam)), column, 1);
+                    halfwayRoom.Terrain.TakeHitOnSecondBlock(new Hit(1, HitSide.Player, new HitKind(Game.Data.HitKinds.Beam)), column, 1);
             }
 
             // A row "importsave..._srm-<file>" has IMPORT's page read the issue-307 fixture's cartridge memory ("smsrm", its
@@ -2066,15 +2429,15 @@ public partial class FxShots : Node
             {
                 Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
                 int row = page.Groups[3].Success ? int.Parse(page.Groups[3].Value) - 1 : 0;
-                typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [int.Parse(page.Groups[2].Value), row]);
+                ((Engine.Ui.OptionsBook)typeof(Game.Menus.OptionsMenuMode).GetField("_book", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).Show(int.Parse(page.Groups[2].Value), row);
             }
 
-            // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927).
-            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_pagenamed-(.+)$") is { Success: true } named && _frames == 1)
+            // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927), its row "_row<M>" (from 1).
+            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_pagenamed-(.+?)(?:_row([0-9]+))?$") is { Success: true } named && _frames == 1)
             {
                 Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
-                object at = typeof(Game.Menus.OptionsMenuMode).GetMethod("PageNamed", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [named.Groups[1].Value])!;
-                typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [(int)at, 0]);
+                Engine.Ui.OptionsBook book = ((Engine.Ui.OptionsBook)typeof(Game.Menus.OptionsMenuMode).GetField("_book", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!);
+                book.Show(book.Named(named.Groups[1].Value), named.Groups[2].Success ? int.Parse(named.Groups[2].Value) - 1 : 0);
             }
 
             // A row "optionsmenu..._search-<letters>" asks for the Filter page's search on its 10th update and types the
@@ -2100,10 +2463,10 @@ public partial class FxShots : Node
                 // "_pick" then presses the first preset listed on its 40th update, as confirm does, and shows what it set.
                 if (name.Contains("_pick", StringComparison.Ordinal) && _frames == 40)
                 {
-                    var rows = (Game.Menus.OptionsRow[])typeof(Game.Menus.OptionsMenuMode).GetProperty("Rows", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!;
+                    Engine.Ui.OptionsRow[] rows = ((Engine.Ui.OptionsBook)typeof(Game.Menus.OptionsMenuMode).GetField("_book", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).Rows;
                     rows[1].Changes!(1);
                     Game.Settings.ShownSettings.Apply(_loop.Session);
-                    ((Game.Menus.IOptionsLook)typeof(Game.Menus.OptionsMenuMode).GetField("_look", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).ShowValues();
+                    ((Engine.Ui.IOptionsLook)typeof(Game.Menus.OptionsMenuMode).GetField("_look", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(menu)!).ShowValues();
                 }
             }
 
@@ -2266,6 +2629,7 @@ public partial class FxShots : Node
     }
 
     /// <summary>Saves what the display shows now as the shot <paramref name="file"/>.</summary>
+    /// <param name="file">The shot's name without its ending. A display under 1000 pixels wide is saved four times as large.</param>
     private void SaveShot(string file)
     {
         Image image = GetViewport().GetTexture().GetImage();
@@ -2282,6 +2646,8 @@ public partial class FxShots : Node
         }
     }
 
+    /// <summary>Every node under one, at any depth, those Godot keeps to itself among them, each before what is under it.</summary>
+    /// <param name="from">The node looked under, which is not itself among them.</param>
     private static IEnumerable<Node> Everything(Node from)
     {
         foreach (Node child in from.GetChildren(includeInternal: true))
@@ -2292,6 +2658,8 @@ public partial class FxShots : Node
         }
     }
 
+    /// <summary>Writes the whole failure to the standard error and ends the run with the exit code 1.</summary>
+    /// <param name="exception">What went wrong in one of Godot's calls, from which it may not escape.</param>
     private void Fail(Exception exception)
     {
         Console.Error.WriteLine(exception.ToString());
@@ -2299,14 +2667,11 @@ public partial class FxShots : Node
     }
 
     /// <summary>
-    /// The taps of a row "titlemods": SETTINGS taken on the title by the game's own X (pressed by the row's input), MODS
-    /// chosen, the row above BACK at the foot of the settings' first page, and once its page is shown, for a row "_then_&lt;taps&gt;",
-    /// each letter in turn, 30 updates apart: 'd' down, 'c' confirm, and 'w' a wait of 120 more, while a repository is read.
-    /// </summary>
-    /// <summary>
     /// The presses of a row "_menutaps-&lt;taps&gt;": from its 40th update, each letter in turn, 15 updates apart: 'd' down, 'u' up,
     /// 'l' left, 'r' right, 'c' confirm, and 'w' a wait of 120 more.
     /// </summary>
+    /// <param name="letters">The taps, one letter to each.</param>
+    /// <returns>The action pressed on each update that has one.</returns>
     private static Dictionary<int, GameAction> MenuTaps(string letters)
     {
         var taps = new Dictionary<int, GameAction>();
@@ -2321,6 +2686,12 @@ public partial class FxShots : Node
         return taps;
     }
 
+    /// <summary>
+    /// The presses of a row "titlemods" once the page of mods is shown: none, or for "_then_&lt;taps&gt;" each letter in turn
+    /// from the 200th update, 30 apart: 'd' down, 'c' confirm, and 'w' a wait of 120 more, while a repository is read.
+    /// </summary>
+    /// <param name="row">The row's whole name.</param>
+    /// <returns>The action pressed on each update that has one.</returns>
     private static Dictionary<int, GameAction> ModsTaps(string row)
     {
         var taps = new Dictionary<int, GameAction>();
@@ -2340,6 +2711,11 @@ public partial class FxShots : Node
         return taps;
     }
 
+    /// <summary>The HUD's style a row names: Visor, the project's mod Visor HUD's, and any other one of the game's own.</summary>
+    /// <param name="named">The style as the row's name writes it, its capitals as the game's.</param>
+    /// <returns>The style as the setting keeps it.</returns>
+    private static string StyleNamed(string named) => named == "Visor" ? Looks.VisorModChecks.Visor : named;
+
     /// <summary>
     /// The mods a row plays with: for a row "_mods", two installed in a folder of the shot's own (#4860), one of look alone
     /// and one that changes play; for a row "_oldexample", the project's example mod at an older version, from the project's
@@ -2349,8 +2725,12 @@ public partial class FxShots : Node
     /// screen and one the whole (#4859); for a row "_randomizer", the project's Randomizer (#4882); for a row "_unreadmod", a
     /// mod whose manifest is gone (#5113); for every other, none.
     /// </summary>
+    /// <param name="row">The row's whole name; the first of the parts it is looked through for settles it.</param>
+    /// <param name="temp">The shot's own folder, in which the mods are installed.</param>
     private static InstalledMods ShotMods(string row, string temp)
     {
+        if (row.Contains("_visorhud", StringComparison.Ordinal) || row.Contains("hud-Visor-", StringComparison.Ordinal))
+            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("visor", "station_bar_tells", "dark_corners")]);
         if (row.Contains("_randomizer", StringComparison.Ordinal))
             return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("randomizer")]);
         // A row "_shaderimport" has what is in the checkout's Tests/TestTemp/shaders imported as the MODS page's IMPORT makes it
@@ -2367,9 +2747,9 @@ public partial class FxShots : Node
             {
                 using FileStream bytes = File.OpenRead(file);
                 if (file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfPack(new System.IO.Compression.ZipArchive(bytes), Path.GetFileNameWithoutExtension(file), folder));
-                else if (Game.Filters.ShaderImport.IsShader(file))
-                    imported.Install(folder => Game.Filters.ShaderImport.MakeOfShader(File.ReadAllBytes(file), Path.GetFileName(file), folder));
+                    imported.Install(folder => Engine.Filters.ShaderImport.MakeOfPack(new System.IO.Compression.ZipArchive(bytes), Path.GetFileNameWithoutExtension(file), folder));
+                else if (Engine.Filters.ShaderImport.IsShader(file))
+                    imported.Install(folder => Engine.Filters.ShaderImport.MakeOfShader(File.ReadAllBytes(file), Path.GetFileName(file), folder));
             }
 
             foreach (string file in spriteImport ? Downloaded("sprites").Where(file => file.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) : [])

@@ -33,6 +33,8 @@ public sealed partial class TourianStatuePalettes
 
 
     /// <summary>Gets eye colour 0–3 of <paramref name="statue"/>'s eye glow.</summary>
+    /// <param name="statue">The boss statue whose eyes glow.</param>
+    /// <param name="color">The glow's colour, 0 through 3, which takes the place of base-decoration colour 9 through 12.</param>
     /// <exception cref="ArgumentOutOfRangeException">The statue is undefined or the colour lies past the glow's four.</exception>
     public RgbColor ResolveEye(TourianStatue statue, int color)
     {
@@ -42,12 +44,15 @@ public sealed partial class TourianStatuePalettes
     }
 
     /// <summary>Base-decoration colour <paramref name="color"/>, 0–15.</summary>
+    /// <param name="color">The colour's place in the band; one the band does not hold throws.</param>
     public RgbColor BaseColor(int color) => baseColors.Read(color);
 
     /// <summary>Statue-body colour <paramref name="color"/>, 0–15.</summary>
+    /// <param name="color">The colour's place in the band; one the band does not hold throws.</param>
     public RgbColor StatueColor(int color) => statueColors.Read(color);
 
     /// <summary>Grey colour <paramref name="color"/>, 0–7, which a released statue takes.</summary>
+    /// <param name="color">The colour's place in the band; one the band does not hold throws.</param>
     public RgbColor GreyColor(int color) => greyColors.Read(color);
 
     /// <summary>One extracted band of colours, held whole as the player may have edited them.</summary>
@@ -59,6 +64,7 @@ public sealed partial class TourianStatuePalettes
         /// <param name="colors">The band's extracted colours, in palette order.</param>
         internal PaletteBand(RgbColor[] colors) => this.colors = [.. colors];
         /// <summary>Extracted colour <paramref name="color"/> of the band.</summary>
+        /// <param name="color">The colour's place in the band, from 0.</param>
         /// <exception cref="ArgumentOutOfRangeException">The band has no such colour.</exception>
         internal RgbColor Read(int color) => (uint)color < (uint)colors.Length
             ? colors[color]

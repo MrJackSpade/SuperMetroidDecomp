@@ -14,6 +14,7 @@ namespace Game.Saves;
 public sealed record CartridgeFileSettings(string Language, bool Moonwalk, bool IconCancel)
 {
     /// <summary>These settings as the player's configuration has them.</summary>
+    /// <param name="configuration">The player's settings, read and not changed.</param>
     public static CartridgeFileSettings Of(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
@@ -21,6 +22,7 @@ public sealed record CartridgeFileSettings(string Language, bool Moonwalk, bool 
     }
 
     /// <summary>Makes these settings the player's in <paramref name="configuration"/>.</summary>
+    /// <param name="configuration">The player's settings, of which only these three are changed.</param>
     public void ApplyTo(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);

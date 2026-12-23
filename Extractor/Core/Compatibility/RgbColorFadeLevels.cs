@@ -10,6 +10,7 @@ namespace SuperMetroid.Core.Compatibility;
 public static partial class RgbColorFadeLevels
 {
     /// <summary>A plain colour's steps.</summary>
+    /// <param name="colour">The colour read, each channel 0-255 and on one of the thirty-two steps.</param>
     extension(RgbColor colour)
     {
         /// <summary>

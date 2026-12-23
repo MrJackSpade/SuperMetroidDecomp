@@ -41,9 +41,12 @@ internal static partial class IntroEyeAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The blinking that loops, or the closing on the last page.</param>
     internal static Animation<IntroEyeSegment> StartingWith(IntroEyeSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How far shut the portrait's eyes are at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<IntroEyeFrame, NoAnimationCue> Show(IntroEyeFrame frame, int duration) =>
         new AnimationBeat<IntroEyeFrame, NoAnimationCue>.Frame(frame, duration);
 }

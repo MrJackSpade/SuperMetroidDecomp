@@ -21,14 +21,28 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class Intro
 {
+    /// <summary>The parts of the flight, in order.</summary>
     private enum Flight
     {
+        /// <summary>Its music is asked for, in the dark.</summary>
         AskingForMusic,
+
+        /// <summary>It is dark until the music has come.</summary>
         WaitingForMusic,
+
+        /// <summary>The gunship rushes at the view from in front.</summary>
         FlyingIntoCamera,
+
+        /// <summary>Seen from behind, it shrinks away toward the station.</summary>
         FlyingTowardCeres,
+
+        /// <summary>The colony's name is typed out and held.</summary>
         Caption,
+
+        /// <summary>The screen fades out.</summary>
         FadingOut,
+
+        /// <summary>The flight is over.</summary>
         Finished,
     }
 
@@ -47,6 +61,7 @@ public partial class Intro
     /// <summary>How wide the loop is that what drifts round one drifts round.</summary>
     private const int DriftLoopWidth = 512;
 
+    /// <summary>What is seen from behind the gunship, the farthest first; empty until the view turns.</summary>
     private readonly List<CinematicSprite> _rearView = [];
 
     /// <summary>The stars seen from behind the gunship, which those beyond the standard screen's sides move with.</summary>
@@ -58,20 +73,49 @@ public partial class Intro
     /// <summary>The stars the ones beyond the standard screen's sides move with, and where those lay when they began to.</summary>
     private CinematicSprite? _spaceStars;
 
+    /// <summary>Where <see cref="_spaceStars"/> lay when the ones beyond the sides began to move with them, in pixels.</summary>
     private Vector2 _spaceStarsFrom;
+
+    /// <summary>The part of the flight it is in.</summary>
     private Flight _flight;
+
+    /// <summary>The gunship, a picture that turns and draws near or away; null until the flight begins.</summary>
     private TurningFloor? _gunship;
+
+    /// <summary>The stars it rushes through, seen from in front; null until the flight begins.</summary>
     private CinematicSprite? _stars;
+
+    /// <summary>What holds everything seen behind the gunship; null until the flight begins.</summary>
     private Node2D? _flightSprites;
+
+    /// <summary>The flash of white the view turns in; null until the flight begins.</summary>
     private ScreenFade? _flash;
+
+    /// <summary>The colony's name; null until the flight begins.</summary>
     private PixelText? _caption;
+
+    /// <summary>The name's second wording, for the languages that have one; null until the flight begins.</summary>
     private Sprite2D? _captionSecond;
+
+    /// <summary>The corner of the view on the gunship's picture, across and down, in pixels.</summary>
     private double _flightScrollX, _flightScrollY;
+
+    /// <summary>How fast the stars rush right and down, and the gunship's view with them, in pixels an update; the other way, where less than nothing.</summary>
     private double _starsSpeed;
+
+    /// <summary>How far off the gunship is seen: how many 256ths of a pixel of its picture each pixel of the screen shows, so that less is nearer.</summary>
     private int _flightSize;
+
+    /// <summary>How far the gunship's picture is turned, in 256ths of a turn.</summary>
     private int _flightAngle;
+
+    /// <summary>How many characters of the colony's name are shown.</summary>
     private int _captionShown;
+
+    /// <summary>How many more updates until its next letter, or until its hold is over.</summary>
     private int _captionWait;
+
+    /// <summary>Whether the name is typed out and held.</summary>
     private bool _captionHeld;
 
     /// <summary>Sets up the flight, in the dark; it asks for its music on its first update.</summary>
@@ -95,7 +139,7 @@ public partial class Intro
         PlaceData captionAt = Place("caption");
         _caption = new PixelText
         {
-            Name = "Caption", Font = PixelFont.Read(Session.Content, Data().CaptionFont), Position = new Vector2(captionAt.X, captionAt.Y),
+            Name = "Caption", Font = LetterFont.Read(Session.Content, Data().CaptionFont), Position = new Vector2(captionAt.X, captionAt.Y),
             Text = Session.Text.Get(Data().Caption), VisibleCharacters = 0, Visible = false,
         };
         layer.AddChild(_caption);
@@ -207,6 +251,7 @@ public partial class Intro
     }
 
     /// <summary>The stars beyond the standard screen's sides move from now on as <paramref name="stars"/> do, from where they lie now.</summary>
+    /// <param name="stars">The stars within the standard screen that are seen now.</param>
     private void FollowInSpace(CinematicSprite stars)
     {
         (_spaceStars, _spaceStarsFrom) = (stars, stars.Position);
@@ -214,6 +259,7 @@ public partial class Intro
     }
 
     /// <summary>The stars rush past, faster and faster, and the gunship with them.</summary>
+    /// <param name="stars">The stars it rushes through.</param>
     private void Rush(CinematicSprite stars)
     {
         _starsSpeed += 0.5;
@@ -274,6 +320,7 @@ public partial class Intro
     /// One update of the caption: each letter shows its while before the next; the last one's while past, the second
     /// wording shows a moment, where the language has one, and the whole caption is held before the screen fades.
     /// </summary>
+    /// <param name="fade">The fade of the whole screen, begun once the hold is over.</param>
     private void StepCaption(ScreenFade fade)
     {
         if (--_captionWait > 0)

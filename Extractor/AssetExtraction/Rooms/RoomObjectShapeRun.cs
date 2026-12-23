@@ -14,12 +14,17 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal readonly partial record struct RoomObjectShapeRun(Offset16<RoomBlocks> Start, RoomObjectRunDirection Direction, int Count)
 {
     /// <summary>A run writing <paramref name="count"/> cells along a row from <paramref name="start"/>.</summary>
+    /// <param name="start">The leftmost cell, in blocks from the frame's origin.</param>
+    /// <param name="count">How many cells.</param>
     internal static RoomObjectShapeRun Row(Offset16<RoomBlocks> start, int count) => new(start, RoomObjectRunDirection.Horizontal, count);
 
     /// <summary>A run writing <paramref name="count"/> cells down a column from <paramref name="start"/>.</summary>
+    /// <param name="start">The topmost cell, in blocks from the frame's origin.</param>
+    /// <param name="count">How many cells.</param>
     internal static RoomObjectShapeRun Column(Offset16<RoomBlocks> start, int count) => new(start, RoomObjectRunDirection.Vertical, count);
 
     /// <summary>Where the run's cell <paramref name="cell"/> lies, in blocks from the frame's origin.</summary>
+    /// <param name="cell">The cell, counted from 0 in write order; it is not checked.</param>
     internal Offset16<RoomBlocks> CellAt(int cell) =>
         Start + (Direction == RoomObjectRunDirection.Vertical ? new Offset16<RoomBlocks>(0, cell) : new Offset16<RoomBlocks>(cell, 0));
 
@@ -71,6 +76,7 @@ internal readonly partial record struct RoomObjectShapeRun(Offset16<RoomBlocks> 
     /// The runs the cartridge writes a shot block's or a linked restoration's <paramref name="layout"/> in: one row, the
     /// stacked pair as one column, or the square as two rows.
     /// </summary>
+    /// <param name="layout">One block, two side by side, two stacked, or four in a square.</param>
     internal static RoomObjectShapeRun[] Arrangement(BlockArrangement layout) => layout switch
     {
         BlockArrangement.Single => [Row(new(0, 0), 1)],
@@ -84,6 +90,8 @@ internal readonly partial record struct RoomObjectShapeRun(Offset16<RoomBlocks> 
     /// The one run the cartridge writes a line-shaped frame in: the shape's cells along <paramref name="axis"/>, down its
     /// column or along its row (#2560).
     /// </summary>
+    /// <param name="axis">The way the line lies.</param>
+    /// <param name="shape">The block shape the game draws the frame as, of which only the cells' count is read.</param>
     internal static RoomObjectShapeRun Line(Axis axis, RoomBlockShape shape) => axis switch
     {
         Axis.Vertical => Column(new(0, 0), shape.Cells.Count),

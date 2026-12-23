@@ -4,10 +4,12 @@ namespace SuperMetroid.Core.Rooms.LevelData;
 public static partial class BlockReactionFamilies
 {
     /// <summary>The family <paramref name="kind"/> reads its block's reaction from, or null for a kind that reads none.</summary>
+    /// <param name="kind">How the block collides.</param>
     /// <exception cref="InvalidOperationException"><paramref name="kind"/> is undefined.</exception>
     public static BlockReactionFamily? Of(RoomCollisionType kind) => RoomCollisionTypes.Of(kind).Reactions;
 
     /// <summary>Every reaction of <paramref name="family"/>, in the family's written-out order (its keys' listed order, #2567).</summary>
+    /// <param name="family">Shootable, bombable, special, special air, spike or grapple.</param>
     /// <exception cref="InvalidOperationException"><paramref name="family"/> is undefined.</exception>
     public static IReadOnlyList<BlockReaction> Reactions(BlockReactionFamily family) => family switch
     {
@@ -24,6 +26,7 @@ public static partial class BlockReactionFamilies
     /// The reactions <paramref name="kind"/> distinguishes: every reaction of its family, or none for a kind that reads no
     /// reaction (#2558), a case those reading it state themselves.
     /// </summary>
+    /// <param name="kind">How the block collides; kinds of one family answer alike.</param>
     public static IReadOnlyList<BlockReaction> ReadingsOf(RoomCollisionType kind) =>
         Of(kind) is { } family ? [.. Reactions(family)] : [];
 }

@@ -10,6 +10,7 @@ namespace SuperMetroid.AssetExtraction.Audio.Synthesis;
 internal interface ISpcDriverObserver
 {
     /// <summary>Called before the driver services <paramref name="tick"/>.</summary>
+    /// <param name="tick">The tick: its sample in the update, and the sound requests it checks, if it checks any.</param>
     void TickStarting(SoundClockStep<SoundEffectLibrary, byte> tick);
 
     /// <summary>Called when the music sequencer is about to read its next top-level record (the native NextPhrase).</summary>
@@ -22,5 +23,7 @@ internal interface ISpcDriverObserver
     void PhraseRecordRead();
 
     /// <summary>Called as the tick publishes its pending key-off and key-on voice masks to the DSP.</summary>
+    /// <param name="keyOn">The voices started, a bit for each of the eight.</param>
+    /// <param name="keyOff">The voices released, a bit for each of the eight.</param>
     void KeysPublished(int keyOn, int keyOff);
 }

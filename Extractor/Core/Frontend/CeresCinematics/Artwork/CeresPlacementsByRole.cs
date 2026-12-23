@@ -10,6 +10,8 @@ internal static partial class CeresPlacementsByRole
     /// <param name="placements">The extracted placements, in any order.</param>
     /// <param name="roleOf">The role a placement places.</param>
     /// <param name="scene">The scene the layout belongs to, named in the failure.</param>
+    /// <typeparam name="TRole">The scene's roles, every one of which must be placed.</typeparam>
+    /// <typeparam name="TPlacement">What the scene keeps of an actor's start.</typeparam>
     /// <exception cref="InvalidDataException">A placement is missing, names a role twice or names no role of the scene.</exception>
     internal static Dictionary<TRole, TPlacement> Index<TRole, TPlacement>(IEnumerable<TPlacement> placements,
         Func<TPlacement, TRole> roleOf, string scene)
@@ -36,6 +38,10 @@ internal static partial class CeresPlacementsByRole
     }
 
     /// <summary>The placement of <paramref name="role"/>.</summary>
+    /// <param name="placements">A scene's placements as <see cref="Index"/> keyed them.</param>
+    /// <param name="role">The actor asked for.</param>
+    /// <typeparam name="TRole">The scene's roles.</typeparam>
+    /// <typeparam name="TPlacement">What the scene keeps of an actor's start.</typeparam>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="role"/> is not a role of the scene.</exception>
     internal static TPlacement Of<TRole, TPlacement>(IReadOnlyDictionary<TRole, TPlacement> placements, TRole role)
         where TRole : struct, Enum

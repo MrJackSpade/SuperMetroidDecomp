@@ -21,7 +21,7 @@ Two things hold throughout:
 
 - **It can be changed by people who did not write it.** Its assets are open files, its values are data, and a mod changes
   the game by the same means the game itself is made of. (Section 6.)
-- **It is fast everywhere it ships.** Windows, Linux and Android, each compiled ahead of time to native code.
+- **It is fast everywhere it ships.** Windows, Linux, macOS and Android, each compiled ahead of time to native code.
 
 ## 2. The layers
 
@@ -35,8 +35,6 @@ Two things hold throughout:
 
 - The engine knows nothing of the game. The test for what belongs in it: **would a different metroidvania built on it want
   this, unchanged?** If not, it is the game's.
-- The engine holds nothing that nothing uses. A base, a setting or a default that neither the game nor a mod reaches is
-  removed.
 - The asset maker (`extractor/`) is a separate program that reads the ROM. The Android game alone carries it inside, since a
   handheld has no computer beside it to make the assets on.
 - Behaviour and structure are code. Anything that can be data is data: art, sound, layouts, numbers and words.
@@ -90,7 +88,8 @@ filters and values, and it adds to it ([Adding to the game](modding-new-things.m
 
 - **The game is made of the parts a mod is made of.** Those parts are the **definition** (the data file that says what a thing is), the
   **placement** (what stands where in a room), the **ability** (what a piece of equipment grants), the **decision** (a named
-  question with a default answer) and the **moment** (a named point in the update where something has happened).
+  question with a default answer), the **moment** (a named point in the update where something has happened) and the **look**
+  (how something is drawn: it sees the game, and changes nothing of how it plays).
 - **Mods are for building in what the game has not.** Something may be added for mods that the game itself does not use. It
   is looked at far harder than what the game uses, since playing the game does not show whether it works.
 - **A mod is held to less than the game is.** A player chooses to install it, and whoever makes it answers for its being

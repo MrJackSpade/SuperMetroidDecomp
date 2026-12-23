@@ -19,6 +19,7 @@ public sealed partial class BeamPaletteSet
     private readonly IReadOnlyDictionary<SamusBeamCombination, RgbColor[]> palettes;
 
     /// <summary>Keeps each selection's colours.</summary>
+    /// <param name="palettes">Sixteen colours for each of <see cref="Selections"/> and nothing else; copied.</param>
     /// <exception cref="ArgumentException">A selection has no colours, or not sixteen.</exception>
     internal BeamPaletteSet(IReadOnlyDictionary<SamusBeamCombination, RgbColor[]> palettes)
     {
@@ -30,6 +31,8 @@ public sealed partial class BeamPaletteSet
     }
 
     /// <summary>One colour of <paramref name="selection"/>'s palette.</summary>
+    /// <param name="selection">One of <see cref="Selections"/>.</param>
+    /// <param name="color">The colour within the palette, 0 through 15.</param>
     /// <exception cref="ArgumentOutOfRangeException">The selection has no palette, or the colour lies past the sixteen.</exception>
     public RgbColor ColourOf(SamusBeamCombination selection, int color)
     {
@@ -38,6 +41,7 @@ public sealed partial class BeamPaletteSet
     }
 
     /// <summary>All sixteen colours of <paramref name="selection"/>'s palette.</summary>
+    /// <param name="selection">One of <see cref="Selections"/>; the caller gets a copy of its colours.</param>
     /// <exception cref="ArgumentOutOfRangeException">The selection has no palette.</exception>
     public RgbColor[] Colours(SamusBeamCombination selection)
     {

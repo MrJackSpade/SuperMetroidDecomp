@@ -9,7 +9,7 @@ namespace Engine.Actors;
 /// player says when a wall has been found to jump from, and enters it. The jump's taller body is fitted as the
 /// state is entered, as any taller form is.
 /// </summary>
-public sealed class WallJumpingState : PlayerState
+public class WallJumpingState : PlayerState
 {
     /// <inheritdoc/>
     public override bool MayLandStill(Player owner) => true;
@@ -26,9 +26,16 @@ public sealed class WallJumpingState : PlayerState
         // The player keeps the way they face and whatever dash carries them; their own speed starts from rest.
         owner.ComeToRest();
         owner.Rise(owner.LaunchSpeed(offWall: true, owner.Form));
+        // The wall is behind the way they face: the looks are told of the pixel just past their body on that side.
+        if (!owner.Room.TellsLooks)
+            return;
+        PixelRect body = owner.BodyRect;
+        int wallSide = owner.Facing == Rebirth.Shared.Facing.Right ? body.Left - 1 : body.Left + body.Width;
+        owner.Room.Signal(Engine.Looks.LookSignals.PlayerWallJumped, PixelPosition.FromWhole(wallSide, owner.Feet.Y.Whole), new Engine.Looks.WallJumpFacts(Engine.Looks.LookRect.Of(body)));
     }
 
     /// <summary>It lasts while the jump is held.</summary>
+    /// <param name="owner">The jumping player, of whose input only the jump counts.</param>
     public override PlayerState? Asked(Player owner) => owner.Input.IsHeld(GameAction.Jump) ? this : null;
 
     /// <inheritdoc/>
@@ -56,5 +63,6 @@ public sealed class WallJumpingState : PlayerState
     }
 
     /// <summary>Left and right held together are read as the way behind.</summary>
+    /// <param name="owner">The jumping player, whose facing says which way is behind.</param>
     public override int ReadsBothAcross(Player owner) => -Forward(owner);
 }

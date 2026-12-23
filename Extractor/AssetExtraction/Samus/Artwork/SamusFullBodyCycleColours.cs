@@ -41,6 +41,7 @@ public sealed partial class SamusFullBodyCycleColours
     }
 
     /// <summary>The suit colours of <paramref name="palette"/>.</summary>
+    /// <param name="palette">The family, suit and shade; one not among <see cref="Palettes"/> throws.</param>
     private ImmutableArray<RgbColor> Palette(SamusFullBodyCycleShade palette) =>
         palettes.TryGetValue(palette, out ImmutableArray<RgbColor> colours)
             ? colours

@@ -39,9 +39,11 @@ internal static partial class SheetConversion
     /// How many pixels wide the rows are that a sheet's pictures are read in to number its colours' regions: 1024 for sprites
     /// and 512, thirty-two blocks of a room, for every other sheet.
     /// </summary>
+    /// <param name="palette">How the sheet is coloured, which tells sprites from the rest.</param>
     private static int RowWidth(SpriteImageColours palette) => palette == SpriteImageColours.Sprite ? 1024 : 512;
 
     /// <summary><paramref name="sheet"/>, converted.</summary>
+    /// <param name="sheet">The composed sheet: its manifest, and its pictures in the order they are read to number regions.</param>
     /// <exception cref="InvalidDataException">
     /// The composed manifest names the wrong number of colours, or a pixel, the backdrop or a shade names an index past them.
     /// </exception>
@@ -137,6 +139,14 @@ internal static partial class SheetConversion
     /// notes in <paramref name="firstRead"/> where each index its opaque pixels are painted in is read before anywhere noted
     /// yet, and gives the indices all its pixels are painted in, each once.
     /// </summary>
+    /// <param name="picture">The picture; it is not empty.</param>
+    /// <param name="palette">How the sheet is coloured, which says what index an ink is and which are opaque.</param>
+    /// <param name="firstRead">
+    /// By index, where an opaque pixel of it was first read: its row in the high 32 bits and its column in the low, so that
+    /// the lesser is the earlier read; null for one not yet met. Updated here.
+    /// </param>
+    /// <param name="left">The column the picture is set at, in pixels.</param>
+    /// <param name="top">The row the picture is set at, in pixels.</param>
     /// <exception cref="InvalidDataException">A pixel names an index past the sheet's colours.</exception>
     private static int[] Read(InkedPicture picture, SpriteImageColours palette, long?[] firstRead, int left, int top)
     {
@@ -166,6 +176,8 @@ internal static partial class SheetConversion
     /// group's first colour is clear, keeping that colour of its own (#1408). A sprite sheet's pixel of a sprite set that
     /// takes part in colour math blends.
     /// </summary>
+    /// <param name="palette">How the sheet is coloured.</param>
+    /// <param name="index">The pixel's composed palette index, its place in the sheet's list of colours.</param>
     internal static ComposedPixelKind KindOf(SpriteImageColours palette, int index) =>
         palette == SpriteImageColours.TwoBppBackground
             ? index % TwoBppGroupColours == 0 ? ComposedPixelKind.Clear : ComposedPixelKind.Opaque
@@ -175,6 +187,8 @@ internal static partial class SheetConversion
                 : ComposedPixelKind.Opaque;
 
     /// <summary>Whether a pixel of a <paramref name="palette"/> sheet composed as <paramref name="index"/> is opaque (<see cref="KindOf"/>).</summary>
+    /// <param name="palette">How the sheet is coloured.</param>
+    /// <param name="index">The pixel's composed palette index; one that blends counts as opaque.</param>
     private static bool IsOpaque(SpriteImageColours palette, int index) =>
         KindOf(palette, index) is ComposedPixelKind.Opaque or ComposedPixelKind.Blending;
 
@@ -182,6 +196,9 @@ internal static partial class SheetConversion
     /// The colour word shade <paramref name="key"/> writes over each of the sheet's <paramref name="groups"/> composed
     /// indices, or null where it writes none.
     /// </summary>
+    /// <param name="key">The shade's name, for a rejection.</param>
+    /// <param name="shade">The composed shade, which lists the colour of each index it writes.</param>
+    /// <param name="groups">How many colours the sheet has.</param>
     /// <exception cref="InvalidDataException">The shade names no colours, or an index past the sheet's colours.</exception>
     private static RgbColor?[] WrittenBy(string key, SpriteSheetShadeDocument shade, int groups)
     {
@@ -199,6 +216,9 @@ internal static partial class SheetConversion
     }
 
     /// <summary>Whether every shade writes groups <paramref name="left"/> and <paramref name="right"/> alike.</summary>
+    /// <param name="written">By shade, then by composed index, the colour the shade writes, or null (<see cref="WrittenBy"/>).</param>
+    /// <param name="left">One composed index.</param>
+    /// <param name="right">The composed index it is compared with.</param>
     private static bool WrittenAlike(RgbColor?[][] written, int left, int right) =>
         written.All(shade => shade[left] == shade[right]);
 
@@ -207,6 +227,10 @@ internal static partial class SheetConversion
     /// in the keys' order, including writes of a key's own colour, which restore it over an earlier shade. An index only
     /// clear pixels use has no key, so a shade's write of it installs nothing.
     /// </summary>
+    /// <param name="shade">The composed shade, which says whether what it shows blends.</param>
+    /// <param name="written">By composed index, the colour the shade writes, or null.</param>
+    /// <param name="keys">The sheet's colour keys, in the order they are numbered.</param>
+    /// <param name="keyGroups">For each key, one composed index that shows it; every other index of the key is written alike.</param>
     private static ConvertedSheetShadeDocument ConvertedShade(SpriteSheetShadeDocument shade, RgbColor?[] written, List<ColourKey> keys, List<int> keyGroups)
     {
         var substitutions = new List<ColourSubstitutionDocument>();

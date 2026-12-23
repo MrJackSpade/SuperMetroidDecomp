@@ -24,7 +24,7 @@ namespace Game.Enemies;
 /// <para>What shots and Samus meet of it are the boxes of the picture it shows: its data's "poses"
 /// (<see cref="ColliderPoses"/>) place its hurtboxes "Part1" to "Part3" and its hitboxes "Part1Touch" to "Part3Touch"
 /// by picture, and each step of its timelines begins with the cue "pose:" and the picture's name. A pose says what
-/// each part does: under "shots", "shell" for one that swallows a shot and "soft" for one its reactions answer; under
+/// each part does: under "shots", "shell" for one that swallows a shot and "soft" for one its reactions answer, which are answers of its data ("answers"); under
 /// "touches", "hurts" for one that hurts Samus and shoves her, and "shoves" for one that only shoves her.</para>
 /// </remarks>
 public partial class Oum : Enemy
@@ -35,25 +35,51 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override OumValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It bounces to rest where it was placed, then sits until Samus comes close across.</summary>
         Idle,
+
+        /// <summary>It rolls back and forth, and lunges when it may.</summary>
         Rolling,
+
+        /// <summary>It lunges, until its timeline's cue "attack_done".</summary>
         Attacking,
+
+        /// <summary>Its lunge is over, and it rolls again from its next turn.</summary>
         AttackDone,
     }
 
+    /// <summary>The curve its bounces fall and rise by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The way it rolls across, which may be backward from the way it faces.</summary>
     private Facing _heading = Facing.Right;
+
+    /// <summary>The updates of rolling left before it may lunge; those on which Samus's lean held it do not count.</summary>
     private Countdown _cooldown;
+
+    /// <summary>How many more times it lands before it is at rest; none when it is.</summary>
     private int _bouncesLeft;
+
+    /// <summary>Where on its curve its bounce is, in 256ths of a mark: the speed there is how far it moves.</summary>
     private int _place;
+
+    /// <summary>Whether its bounce is on its way up.</summary>
     private bool _rising;
+
+    /// <summary>Whether it rolls backward, turned round by a wall without turning its picture.</summary>
     private bool _rollsBackward;
+
+    /// <summary>Whether its roll is in a part it may lunge from, as its timeline's cues "can_attack" and "cannot_attack" last said.</summary>
     private bool _mayAttack;
+
+    /// <summary>Whether Samus's lean stopped it on the last update, which holds its roll on this one.</summary>
     private bool _stopped;
-    private ColliderPoses? _poses;
 
     /// <summary>
     /// Whether it still shows the left-facing idle it is placed with, which counts as its right-facing one: as on the
@@ -62,16 +88,12 @@ public partial class Oum : Enemy
     /// </summary>
     private bool _showsPlacedIdle;
 
-    /// <summary>What each of its parts does with a shot and with Samus's touch, by its pose and the part's name.</summary>
-    private readonly Dictionary<(string Pose, string Part), (string Shot, string Touch)> _parts = [];
-
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
     {
         base.ReadValues(content);
-        _poses = ColliderPoses.From(Values.Poses, this);
-        _parts.Clear();
-        foreach ((string name, OumPoseData pose) in Values.Poses)
+        PoseColliders = ColliderPoses.From(Values.Poses, this);
+        foreach ((string name, ColliderPoseData pose) in Values.Poses)
         {
             // A picture the cartridge gives no boxes is a pose with no parts, and says nothing of them.
             if (pose.Shots is not { } shots)
@@ -84,7 +106,6 @@ public partial class Oum : Enemy
                     throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers shots as \"{shot}\", which is not \"shell\" or \"soft\".");
                 if (touch is not ("hurts" or "shoves"))
                     throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers touches as \"{touch}\", which is not \"hurts\" or \"shoves\".");
-                _parts[(name, part)] = (shot, touch);
             }
         }
     }
@@ -101,6 +122,7 @@ public partial class Oum : Enemy
     }
 
     /// <summary>Starts the timeline named <paramref name="name"/> unless it is the one showing, or its placed idle stands for it.</summary>
+    /// <param name="name">The timeline, by its name among the definition's <c>timelines</c>.</param>
     private void Start(string name)
     {
         if (!_showsPlacedIdle)
@@ -115,37 +137,15 @@ public partial class Oum : Enemy
         Play(name, restart: true);
     }
 
-    /// <summary>What the part of it a shot or Samus has met does, in the pose it is in.</summary>
-    private (string Shot, string Touch) PartMet(Collider part)
-    {
-        // A part is a hurtbox, which a shot meets, and a hitbox named for it with "Touch" after, which Samus meets.
-        string pose = _poses?.Current ?? "", name = part.Name.ToString();
-        if (name.EndsWith("Touch", StringComparison.Ordinal))
-            name = name[..^"Touch".Length];
-        return _parts.TryGetValue((pose, name), out (string Shot, string Touch) met)
-            ? met
-            : throw new InvalidOperationException($"The Oum \"{Name}\"'s pose \"{pose}\" does not say what its part \"{part.Name}\" does.");
-    }
-
-    /// <summary>
-    /// A beam, missile or super missile that meets its shell does nothing to it and shows nothing, and is spent on it,
-    /// but a plasma beam flies on; a bomb's blast there takes no notice of it. Anything else, and anything that meets
-    /// its soft part, is answered as its reactions say.
-    /// </summary>
-    public override HitResult TakeHit(Hit hit, Collider part)
-    {
-        ArgumentNullException.ThrowIfNull(hit);
-        ArgumentNullException.ThrowIfNull(part);
-        if (IsDead || PartMet(part).Shot != "shell")
-            return base.TakeHit(hit, part);
-        if (hit.Carries(new HitKind(HitKinds.Bomb)) || hit.Carries(new HitKind(HitKinds.Plasma)))
-            return HitResult.Ignored;
-        if (hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]))
-            return HitResult.Dud;
-        return base.TakeHit(hit, part);
-    }
+    /// <summary>What the part of it Samus has met does at her touch, in the pose it is in.</summary>
+    private string TouchOf(Collider part) =>
+        TouchAnswer(part) is { Length: > 0 } touch
+            ? touch
+            : throw new InvalidOperationException($"The Oum \"{Name}\"'s pose \"{PoseName}\" does not say what its part \"{part.Name}\" does.");
 
     /// <summary>A beam, missile, super missile or bomb its soft part takes no harm from is answered with a dud's sound of its own besides.</summary>
+    /// <param name="hit">The harmless hit, whose kinds say whether it is heard.</param>
+    /// <param name="part">The hurtbox it met, which makes no difference here.</param>
     protected override void OnAbsorbed(Hit hit, Collider part)
     {
         if (hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile), new HitKind(HitKinds.Bomb)]))
@@ -155,13 +155,6 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        const string pose = "pose:";
-        if (cue.StartsWith(pose, StringComparison.Ordinal))
-        {
-            (_poses ?? throw new InvalidOperationException($"The data of the Oum \"{Name}\" has not been read.")).Take(cue[pose.Length..]);
-            return;
-        }
-
         switch (cue)
         {
             case "attack_done":
@@ -175,6 +168,9 @@ public partial class Oum : Enemy
             case "cannot_attack":
                 _mayAttack = false;
                 break;
+            default:
+                base.OnCue(cue);
+                break;
         }
     }
 
@@ -182,7 +178,7 @@ public partial class Oum : Enemy
     protected override void Touch(Collider part)
     {
         // The boxes of its jet hurt her and then shove her, as every other box only does.
-        if (PartMet(part).Touch == "hurts")
+        if (TouchOf(part) == "hurts")
             base.Touch(part);
         if (!IsRiddenByPlayer(Riding.FeetAbove))
             ShiftPlayer(PixelOffset.FromWhole(Target.X.Whole < Position.X.Whole ? -Values.ShoveDistance : Values.ShoveDistance, 0));
@@ -192,7 +188,7 @@ public partial class Oum : Enemy
     protected override void Behave()
     {
         Facing samusSide = TowardPlayer;
-        bool near = Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.PushingReachDown && Math.Abs(Target.X.Whole - Position.X.Whole) < Values.PushingReachAcross;
+        bool near = PlayerWithin(Values.PushingReachAcross, Values.PushingReachDown);
         int beforeX = Position.X.Whole;
         bool wasStopped = _stopped;
         _stopped = false;
@@ -209,7 +205,7 @@ public partial class Oum : Enemy
                 if (Facing == Facing.Left)
                     _heading = Facing.Left;
                 Start(Facing == Facing.Left ? "idle_left" : "idle_right");
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.PushingReachAcross)
+                if (!PlayerWithinAcross(Values.PushingReachAcross))
                     break;
                 StartRolling();
                 break;
@@ -230,7 +226,7 @@ public partial class Oum : Enemy
                 if (wasStopped)
                     break;
                 _cooldown = _cooldown.Stepped();
-                if (_cooldown.IsOver && Math.Abs(Target.X.Whole - Position.X.Whole) < Values.AttackReach && _mayAttack && _bouncesLeft == 0)
+                if (_cooldown.IsOver && PlayerWithinAcross(Values.AttackReach) && _mayAttack && _bouncesLeft == 0)
                 {
                     _heading = samusSide;
                     _cooldown = Countdown.Of(Values.AttackCooldown);
@@ -282,7 +278,7 @@ public partial class Oum : Enemy
     }
 
     /// <summary>The name of its rolling timeline for the way it faces and rolls.</summary>
-    private string RollTimeline => $"roll_{(_rollsBackward ? "backward" : "forward")}_{(Facing == Facing.Left ? "left" : "right")}";
+    private string RollTimeline => $"roll_{(_rollsBackward ? "backward" : "forward")}_{Facing.Word()}";
 
     /// <summary>Sets it rolling forward.</summary>
     private void StartRolling()
@@ -297,10 +293,11 @@ public partial class Oum : Enemy
     /// against the wall. Rolling toward Samus near it, it feels for a wall as much further ahead as its push reach and
     /// draws back by as much after, as the cartridge does: a wall that near turns it, and it ends that far short of it.
     /// </summary>
+    /// <param name="pushSide">The side of it Samus is on, when she is near enough to be pushed; null when she is not.</param>
     private bool Roll(Facing? pushSide)
     {
         Pixels reach = Pixels.FromWhole(_heading == pushSide ? Values.PushReach : 0);
-        bool blocked = Room.Mover.MoveAcross(MovingBody(), _heading.Toward(Pixels.FromWhole(Values.RollSpeed) + reach), MovesAcross).Blocked;
+        bool blocked = MoveAcrossBy(_heading.Toward(Pixels.FromWhole(Values.RollSpeed) + reach), RollsAcross).Blocked;
         Position -= new PixelOffset(_heading.Toward(reach), Pixels.Zero);
         return blocked;
     }
@@ -335,29 +332,17 @@ public partial class Oum : Enemy
     }
 
     /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>
     /// How its roll is tried: as its other moves, but such sloped ground in the column it rolls into is a whole wall
     /// to it, whatever the slope's shape, as the cartridge's Oum alone takes slopes for walls.
     /// </summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.WallMiddleHeld };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Oum \"{Name}\" has no body collider.");
+    private static readonly MoveOptions RollsAcross = Compatibility.CartridgeMoves.Enemy with { Slopes = SlopeTreatment.WallMiddleHeld };
 
     /// <summary>Moves it down, or up, as far as terrain lets it, takes whoever stands on it along, and returns whether something stopped it.</summary>
+    /// <param name="distance">How far down, in pixels; up when less than nothing.</param>
     private bool MoveDownWithRider(Pixels distance)
     {
-        bool ridden = IsRiddenByPlayer(Riding.FeetAbove);
-        int before = Position.Y.Whole;
-        bool stopped = Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-        if (ridden)
-            ShiftPlayer(PixelOffset.FromWhole(0, Position.Y.Whole - before));
+        bool stopped = false;
+        MoveWithRider(Riding.FeetAbove, () => stopped = MoveDownBy(distance).Blocked);
         return stopped;
     }
 }

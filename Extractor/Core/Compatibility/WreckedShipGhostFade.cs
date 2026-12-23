@@ -50,6 +50,11 @@ public readonly partial struct WreckedShipGhostFade
     private readonly Effect fade;
 
     /// <summary>Holds the colours, the fade's target and the effects that move and last changed them.</summary>
+    /// <param name="shown">The sixteen colours as they are now, colour zero first.</param>
+    /// <param name="target">The sixteen colours a fade step moves them toward.</param>
+    /// <param name="fade">The effect such a step counts as.</param>
+    /// <param name="changedBy">The effect that last changed the colours.</param>
+    /// <param name="stepsChanged">How many of its steps have changed them.</param>
     private WreckedShipGhostFade(
         ImmutableArray<FadeLevelColour> shown, ImmutableArray<FadeLevelColour> target, Effect fade, Effect changedBy, int stepsChanged)
     {
@@ -116,6 +121,7 @@ public readonly partial struct WreckedShipGhostFade
     }
 
     /// <summary>The fade toward <paramref name="ownColours"/>, the ghost's own colours, begun; it materializes the ghost.</summary>
+    /// <param name="ownColours">The colours the ghost has once solid, colour zero first.</param>
     /// <exception cref="ArgumentException">The colours are not <see cref="ColourCount"/>, or one lies off the fade scale.</exception>
     public WreckedShipGhostFade Materializing(IReadOnlyList<RgbColor> ownColours)
     {
@@ -159,6 +165,9 @@ public readonly partial struct WreckedShipGhostFade
     /// The step that leaves <paramref name="next"/> after <paramref name="changes"/> changes by <paramref name="change"/>:
     /// a step that changed the colours counts as one more of that effect's, its first if another effect changed them last.
     /// </summary>
+    /// <param name="next">The sixteen colours after the step.</param>
+    /// <param name="changes">Colours or channels the step changed; none leaves the fade as it is and ends the effect.</param>
+    /// <param name="change">The effect whose step it was.</param>
     private WreckedShipGhostFadeStep Stepped(ImmutableArray<FadeLevelColour> next, int changes, Effect change)
     {
         if (changes == 0)
@@ -174,6 +183,7 @@ public readonly partial struct WreckedShipGhostFade
     /// <paramref name="colour"/> one level brighter in each channel, a channel passing full wrapping to zero and adding
     /// one level to the next, the last channel's overflow lost.
     /// </summary>
+    /// <param name="colour">A colour whose red is below full, though its green or blue may be full.</param>
     private static FadeLevelColour RaisedOneLevel(FadeLevelColour colour)
     {
         const int levels = FadeLevelColour.FullLevel + 1;

@@ -30,9 +30,11 @@ public sealed class ChosenFolder
     /// <summary>What is kept in the folder: the saves and the mods, each a folder in it, and the options' file.</summary>
     private static readonly string[] Kept = [PlayerFiles.SavesFolder, Content.InstalledMods.Folder, PlayerFiles.OptionsFile];
 
+    /// <summary>The paths of the record of the choice and of the mark that the player asked to choose again.</summary>
     private readonly string _record, _ask;
 
     /// <summary>The choice recorded in <paramref name="game"/>, the game's own folder.</summary>
+    /// <param name="game">The folder's path; nothing in it is read until it is asked about.</param>
     public ChosenFolder(string game)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(game);
@@ -63,6 +65,8 @@ public sealed class ChosenFolder
     public void GoWithout() => Record("");
 
     /// <summary>What <paramref name="folder"/> holds, for what is now in <paramref name="from"/> to be moved into it.</summary>
+    /// <param name="folder">The folder the player picked.</param>
+    /// <param name="from">The folder the saves, the mods and the options are in now.</param>
     public static FolderHolds Holds(string folder, string from)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
@@ -75,6 +79,7 @@ public sealed class ChosenFolder
     }
 
     /// <summary>Whether <paramref name="from"/> holds saves, mods or options.</summary>
+    /// <param name="from">The folder looked in; an empty folder of saves is none.</param>
     public static bool HoldsAny(string from) => Kept.Any(name => IsThere(Path.Combine(from, name)));
 
     /// <summary>
@@ -83,6 +88,9 @@ public sealed class ChosenFolder
     /// with its own, and the others are kept in the folder under another name. All of it is copied before the choice is
     /// recorded, and taken away from <paramref name="from"/> only after, so that a move cut short loses nothing.
     /// </summary>
+    /// <param name="folder">The folder the player picked, which holds nothing of another program's.</param>
+    /// <param name="from">The folder the saves, the mods and the options are in now.</param>
+    /// <param name="withTheirs">Whether what the folder holds is gone on with, and what is moved is set aside there; otherwise the other way round.</param>
     /// <exception cref="IOException">A file could not be read, written or removed.</exception>
     /// <exception cref="UnauthorizedAccessException">The game has no access to the folder.</exception>
     public void MoveInto(string folder, string from, bool withTheirs)
@@ -108,6 +116,8 @@ public sealed class ChosenFolder
             PlayerFiles.Delete(Path.Combine(from, name));
     }
 
+    /// <summary>Records the player's answer, which is asked for no more until they ask to choose again.</summary>
+    /// <param name="folder">The folder chosen, an absolute path; empty for the game's own.</param>
     private void Record(string folder)
     {
         File.WriteAllText(_record, folder);
@@ -115,6 +125,7 @@ public sealed class ChosenFolder
     }
 
     /// <summary>The first name free for what is at <paramref name="place"/> to be set aside under.</summary>
+    /// <param name="place">The path of a file or a folder, there or not.</param>
     private static string Aside(string place)
     {
         string aside = place + SetAside;
@@ -124,8 +135,10 @@ public sealed class ChosenFolder
     }
 
     /// <summary>Whether there is a file at <paramref name="place"/>, or a folder with files in it.</summary>
+    /// <param name="place">The path looked at.</param>
     private static bool IsThere(string place) => File.Exists(place) || (Directory.Exists(place) && Directory.EnumerateFiles(place, "*", SearchOption.AllDirectories).Any());
 
     /// <summary>Whether what is at <paramref name="place"/> is the game's saves, its mods or its options, by what it holds.</summary>
+    /// <param name="place">The path of a file or a folder.</param>
     private static bool IsOurs(string place) => SaveFile.IsSaves(place) || Content.InstalledMods.IsMods(place) || Options.IsOptions(place);
 }

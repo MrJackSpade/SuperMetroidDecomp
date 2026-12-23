@@ -14,3 +14,4 @@ RM0006 | Mods | Error | A data file's form does not say where it lies
 RM0007 | Mods | Error | A data class is neither told of nor said to be none of a mod's
 RM0008 | Mods | Error | A list of names is neither told of nor said to be none of a mod's
 RM0009 | Mods | Error | The comments of the shared core are not given to the generator
+RM0010 | Mods | Error | A member marked for mods joins a look's kind and one of play

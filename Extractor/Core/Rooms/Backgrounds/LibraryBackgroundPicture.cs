@@ -17,6 +17,7 @@ public abstract partial record LibraryBackgroundPicture
     public static LibraryBackgroundPicture Ordinary { get; } = new OrdinaryPicture();
 
     /// <summary>The picture of <paramref name="door"/>, an entry door that shows its own picture of the background.</summary>
+    /// <param name="door">The door Samus came in by; whether it has such a picture is not checked.</param>
     public static LibraryBackgroundPicture Of(DoorDefinition door) => new DoorPicture(Ensure.NotNull(door));
 
     /// <summary>The background's ordinary picture.</summary>

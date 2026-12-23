@@ -24,7 +24,8 @@ namespace Game;
 /// middle does not. Then it reads as the cartridge's horizontal scan does (its $94:A2CA; Classic's WaveScanRead): from
 /// the strip's top row, taken within the 256 rows of the count, one row further for each step, its place counted in
 /// halves of a block within 65,536, the room's width added twice a step and once more a half when the first addition
-/// ran past the count. A place on a block's second half reads halfway through that block (<see cref="Terrain.TakeHitHalfway"/>),
+/// ran past the count. A place on a block's second half reads halfway through that block, and lands on what the room's layout gives as the
+/// tile's second block (<see cref="Terrain.TakeHitOnSecondBlock"/>),
 /// which in a room's right half is where the scan lands from the row above the ceiling on: the Speedless Speedway's
 /// ceiling, which sets off a reaction on every update a shot reads it and so fills the room's object places (#4123).
 /// </para>
@@ -92,6 +93,8 @@ public partial class WaveShot : Projectile
     /// cartridge's horizontal scan reads: a block itself where its place falls on the block's first half, and halfway
     /// through it where it falls on the second.
     /// </summary>
+    /// <param name="room">The room whose blocks, and things standing on them, are struck.</param>
+    /// <param name="edge">The strip at the shot's leading side, in the room's pixels.</param>
     private void StrikePastTheCeiling(Room room, PixelRect edge)
     {
         Terrain terrain = room.Terrain;
@@ -121,7 +124,7 @@ public partial class WaveShot : Projectile
             if (place % 2 != 0)
             {
                 if (StrikesTerrainNow)
-                    terrain.TakeHitHalfway(Hit, column, row);
+                    terrain.TakeHitOnSecondBlock(Hit, column, row);
                 continue;
             }
 
@@ -133,8 +136,10 @@ public partial class WaveShot : Projectile
     }
 
     /// <summary><paramref name="pixel"/> as the cartridge counts it, within <see cref="CoordinateCycle"/>.</summary>
+    /// <param name="pixel">A place across or down the room; one before its edge comes near the end of the count.</param>
     private static int Counted(int pixel) => (pixel % CoordinateCycle + CoordinateCycle) % CoordinateCycle;
 
     /// <summary>How many screens a room <paramref name="pixels"/> long covers.</summary>
+    /// <param name="pixels">The room's width or height; a part of a screen counts as one.</param>
     private static int Screens(int pixels) => (pixels + ScreenPixels - 1) / ScreenPixels;
 }

@@ -46,7 +46,7 @@ public sealed class ElevatorChecks
             using var play = new GlitchPlay(scene, PixelPosition.FromWhole(64, 64), Facing.Right);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Game.Data.Equipment.VariaSuit);
-            var journey = ElevatorJourney.Of(play.Session);
+            var journey = play.Session.Service<ElevatorJourney>();
             journey.Begin(goesDown: true);
             journey.PassDoor();
             samus.ChangeState(new RidingElevatorState());
@@ -88,6 +88,47 @@ public sealed class ElevatorChecks
     }
 
     /// <summary>
+    /// A ride up from Blue Brinstar's Morph Ball room: from the press that starts it, the elevator that carries Samus
+    /// is shown at one height on the display, update after update, though the camera holds still and then catches up
+    /// as the cartridge's does (#5405). Tried over the ride's first 150 updates, before the room's top is reached. It
+    /// is the elevator's height that is tried: she is a pixel higher over it while she passes through the shaft's
+    /// solid rows, which stop her own step down, as on the cartridge.
+    /// </summary>
+    [Check]
+    public void ARideLeavingIsShownAtOneHeight()
+    {
+        using var play = new GlitchPlay("rooms/brinstar/morph_ball.room", PixelPosition.FromWhole(64, 64), Facing.Right);
+        Elevator elevator = play.Room.Objects.OfType<Elevator>().Single();
+        int x = elevator.RestsOn.Position.X + elevator.RestsOn.Size.X / 2;
+        play.Restart(PixelPosition.FromWhole(x, elevator.RestsOn.Position.Y - play.Samus.HalfHeightOf(Player.Standing)), Facing.Right);
+        elevator = play.Room.Objects.OfType<Elevator>().Single();
+        play.Steps(4);
+        play.Step(GameAction.Up);
+        var journey = play.Session.Service<ElevatorJourney>();
+        Expect.Equal(ElevatorJourney.Stage.Leaving, journey.Status, "the press of up on the elevator begins the ride");
+
+        Samus samus = play.Samus;
+        int Height() => elevator.Position.Y.Whole - play.Session.Shown.CornerOf(play.Session.Camera).Y;
+        int Seen() => samus.Position.Y.Whole - play.Session.Camera.Top;
+        int first = Height(), seenFirst = Seen();
+        bool cameraFellBehind = false;
+        var changes = new List<string>();
+        int last = first;
+        for (int update = 0; update < 150; update++)
+        {
+            play.Step(GameAction.Up);
+            if (Height() != last)
+                changes.Add($"update {update}: {last} to {Height()}, the elevator at {elevator.Position.Y.Whole}, the view's top {play.Session.Camera.Top}");
+            last = Height();
+            cameraFellBehind |= Seen() != seenFirst;
+        }
+
+        Expect.Equal(0, changes.Count, $"how far below the display's top the elevator is shown changed, from {first}: {string.Join("; ", changes)}");
+
+        Expect.True(cameraFellBehind, "the camera, which play goes by, holds still as the ride begins, as the cartridge's does");
+    }
+
+    /// <summary>
     /// The heat of Lower Norfair's main hall over an elevator's arrival there, Samus with no heat suit and 99 energy,
     /// nothing held: her energy on every update of the ride and the ten after it lets her go matches the original CPU's
     /// (#4366, <c>elevator-spinjump-474.zip</c>, entry <c>elevator-heat-4366.csv</c>). The heat gathers through the
@@ -104,7 +145,7 @@ public sealed class ElevatorChecks
         Samus samus = play.Samus;
         samus.Inventory.SetCapacity(Game.Data.Amounts.Energy, 99);
         samus.Inventory.Fill(Game.Data.Amounts.Energy);
-        var journey = ElevatorJourney.Of(play.Session);
+        var journey = play.Session.Service<ElevatorJourney>();
         journey.Begin(goesDown: true);
         journey.PassDoor();
         samus.ChangeState(new RidingElevatorState());

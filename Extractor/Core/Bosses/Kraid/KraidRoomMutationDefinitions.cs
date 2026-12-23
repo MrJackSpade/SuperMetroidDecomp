@@ -15,12 +15,16 @@ internal static partial class KraidRoomMutationDefinitions
     private static readonly Offset16<RoomBlocks> NextColumn = new(1, 0);
 
     /// <summary>One stage of a crumbling block or the picture it leaves, shown for the crumble's frame duration.</summary>
+    /// <param name="draw">The blocks it sets and the picture of them.</param>
     private static TerrainChangeFrame Shown(RoomObjectDraw draw) => new(draw, CrumbleFrameDuration);
 
     /// <summary>The picture a crumbled block leaves, shown for the crumble's frame duration.</summary>
+    /// <param name="draw">Which of the room's own pictures: ceiling background or spike background.</param>
     private static TerrainChangeFrame Shown(KraidRoomDraw draw) => Shown(KraidRoomObjectDraws.Family.Of(draw));
 
     /// <summary>The rock, pieces and dust of a crumbling block and then <paramref name="final"/>, the rock drawn after <paramref name="moveBefore"/>.</summary>
+    /// <param name="final">The background left where the block was.</param>
+    /// <param name="moveBefore">The blocks the crumble moves before it draws: none for a first block, one right for each later one.</param>
     private static TerrainChangeFrame[] CrumbleInto(KraidRoomDraw final, Offset16<RoomBlocks> moveBefore) =>
     [
         Shown(KraidRoomObjectDraws.Crumble(BlockBreakupStage.Rock)) with { MoveBefore = moveBefore },

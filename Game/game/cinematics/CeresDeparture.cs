@@ -23,10 +23,14 @@ public partial class CeresDeparture : GameMode
     /// </summary>
     private static readonly PlayTerms BeneathTheDeparture = new() { PlayerMayDie = false, PlayerMayBeSaved = false, MayPause = false, ServicesMayTakeOver = false };
 
+    /// <summary>The play that goes on beneath it.</summary>
     private readonly PlayingMode _playing;
+
+    /// <summary>How many updates it has gone on for.</summary>
     private int _elapsed;
 
     /// <summary>Samus leaving from <paramref name="playing"/>.</summary>
+    /// <param name="playing">The play in the shaft, stepped by this mode until the screen is black.</param>
     public CeresDeparture(PlayingMode playing)
     {
         ArgumentNullException.ThrowIfNull(playing);

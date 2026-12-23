@@ -21,9 +21,16 @@ namespace Engine.World;
 /// </remarks>
 public sealed class ViewReach
 {
+    /// <summary>The terrain the player finds a way through, asked which of its tiles a body could pass.</summary>
     private readonly Terrain _terrain;
+
+    /// <summary>The room's name, for what is said when the reach is found wrong.</summary>
     private readonly string _room;
+
+    /// <summary>Whether the player can get to each of the room's tiles, row by row, as last found.</summary>
     private bool[] _reached = [];
+
+    /// <summary>The cells reached whose neighbours have yet to be looked at, by their places row by row; empty but while the reach is being found.</summary>
     private readonly Queue<int> _waiting = new();
 
     /// <summary>
@@ -32,11 +39,23 @@ public sealed class ViewReach
     /// column of the room for each (#4439). A row or column with none reached has its first past its last.
     /// </summary>
     private (int First, int Last)[] _rowSpans = [], _columnSpans = [];
+
+    /// <summary>How many tiles lie across the room.</summary>
     private int _columns;
+
+    /// <summary>How many tiles lie down the room.</summary>
     private int _rows;
+
+    /// <summary>The width and height of a tile, in pixels.</summary>
     private int _size;
+
+    /// <summary>How many pixels from the view's left edge the camera keeps the player, as they face right and as they face left.</summary>
     private (int Right, int Left) _places;
+
+    /// <summary>How many pixels below the view's top the camera keeps the player, as they rise and at any other time.</summary>
     private (int Rising, int Otherwise) _above;
+
+    /// <summary>Where the player stood when it was last brought up to date, for what is said when it is found wrong.</summary>
     private PixelPosition _player;
 
     /// <summary>Whether the reach has been found wrong for the room, and allows everything.</summary>
@@ -47,10 +66,16 @@ public sealed class ViewReach
     /// (<see cref="Terrain.TileChanges"/>); and whether each of its blocks could be passed then, in its order.
     /// </summary>
     private int _start = -1;
+
+    /// <summary>How often the terrain's tiles had changed when the reach was last found (<see cref="Terrain.TileChanges"/>).</summary>
     private int _tileChanges;
+
+    /// <summary>Whether a body could pass each of the terrain's blocks when last asked, in the terrain's order of them.</summary>
     private bool[] _blocksPassable = [];
 
     /// <summary>A reach over <paramref name="terrain"/>, the terrain of the room named <paramref name="room"/>.</summary>
+    /// <param name="terrain">What the player's way is found through, its layout loaded.</param>
+    /// <param name="room">What the room is called where the reach is said to be wrong for it.</param>
     public ViewReach(Terrain terrain, string room)
     {
         ArgumentNullException.ThrowIfNull(terrain);
@@ -62,6 +87,11 @@ public sealed class ViewReach
     /// <paramref name="placeFacingRight"/> or <paramref name="placeFacingLeft"/> across its view and
     /// <paramref name="aboveRising"/> or <paramref name="aboveOtherwise"/> below its top.
     /// </summary>
+    /// <param name="player">Where the player stands; past the room's edges, the nearest tile of it is begun from.</param>
+    /// <param name="placeFacingRight">How many pixels from the view's left edge they are kept while they face right.</param>
+    /// <param name="placeFacingLeft">How many pixels from the view's left edge they are kept while they face left.</param>
+    /// <param name="aboveRising">How many pixels below the view's top they are kept while they rise.</param>
+    /// <param name="aboveOtherwise">How many pixels below the view's top they are kept at any other time.</param>
     public void Update(PixelPosition player, int placeFacingRight, int placeFacingLeft, int aboveRising, int aboveOtherwise)
     {
         (_player, _places, _above) = (player, (placeFacingRight, placeFacingLeft), (aboveRising, aboveOtherwise));
@@ -98,15 +128,20 @@ public sealed class ViewReach
     /// How far across the camera could show, at the height of a camera's view at <paramref name="view"/>, from where
     /// the player can get: from one pixel to just short of another. Null where the reach has been found wrong.
     /// </summary>
+    /// <param name="view">The camera's view, in the room's pixels, of which only its height and width and its place down count.</param>
     public (int Start, int End)? Across(PixelRect view) => Along(view, across: true);
 
     /// <summary>The same, down, at where across the camera's view is.</summary>
+    /// <param name="view">The camera's view, in the room's pixels, of which only its height and width and its place across count.</param>
     public (int Start, int End)? Down(PixelRect view) => Along(view, across: false);
 
     /// <summary>
     /// How far one way the camera could show from the tiles the player can get to whose camera's view would meet
     /// <paramref name="view"/> the other way: from each, the camera keeps the player at its place in the view.
     /// </summary>
+    /// <param name="view">The camera's view, in the room's pixels.</param>
+    /// <param name="across">Whether the way asked about is across, not down.</param>
+    /// <returns>The first pixel and the one just past the last; null where the reach is wrong, or no tile's view would meet this one.</returns>
     private (int Start, int End)? Along(PixelRect view, bool across)
     {
         if (_wrong)
@@ -136,6 +171,9 @@ public sealed class ViewReach
     }
 
     /// <summary>What a camera showing the player in the tile at <paramref name="tile"/> one way could show that way.</summary>
+    /// <param name="tile">The tile's column, or its row where the way is down.</param>
+    /// <param name="places">The furthest and the nearest the camera keeps the player from its view's start, in pixels.</param>
+    /// <param name="length">How many pixels the camera's view spans that way.</param>
     private (int From, int To) Shows(int tile, (int Most, int Least) places, int length) =>
         (tile * _size - places.Most, (tile + 1) * _size - places.Least + length);
 
@@ -143,6 +181,7 @@ public sealed class ViewReach
     /// Checks the camera's view at <paramref name="view"/> against the reach: one that shows more of the room than the
     /// reach allows means the reach is wrong for the room, which is said in full, and the reach allows everything until the room is left.
     /// </summary>
+    /// <param name="view">The camera's view, in the room's pixels; what of it lies past the room's edges is passed over.</param>
     public void Check(PixelRect view)
     {
         // Only what the camera shows of the room itself can be past the reach: past the room's edges is no part of it.
@@ -165,6 +204,7 @@ public sealed class ViewReach
     /// where that one could be passed, one reached from it, which reaches all it reaches. Found afresh every update, it
     /// read every tile the player could get to, an eighth of an update's work (#4439).
     /// </summary>
+    /// <param name="start">The cell the player is in now, by its place row by row.</param>
     private bool StillReaches(int start)
     {
         IReadOnlyList<Block> blocks = _terrain.Blocks;
@@ -182,6 +222,9 @@ public sealed class ViewReach
         return same && (start == _start || (_reached[start] && _terrain.IsPassable(_start % _columns, _start / _columns)));
     }
 
+    /// <summary>Takes a tile as one the player can get to, its neighbours to be looked at in their turn; one already reached is passed over.</summary>
+    /// <param name="column">The tile's column, which its row's span is widened to.</param>
+    /// <param name="row">The tile's row, which its column's span is widened to.</param>
     private void Reach(int column, int row)
     {
         int cell = row * _columns + column;

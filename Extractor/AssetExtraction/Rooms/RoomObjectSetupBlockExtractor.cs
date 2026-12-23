@@ -28,6 +28,7 @@ internal static partial class RoomObjectSetupBlockExtractor
     ]);
 
     /// <summary>Every setup block's picture, decoded from the level words its setups write.</summary>
+    /// <param name="bus">The cartridge, whose setup code holds the level words.</param>
     /// <exception cref="InvalidDataException">A setup's word collides differently, two setups of one block disagree, or a block that keeps the struck block's mirroring is mirrored.</exception>
     internal static RoomObjectSetupBlocks Decode(ISnesAddressSpace bus)
     {
@@ -40,10 +41,12 @@ internal static partial class RoomObjectSetupBlockExtractor
     /// collision; every other setup combines the block it substitutes with the struck block's collision, so its word
     /// carries none of its own.
     /// </summary>
+    /// <param name="block">The setup block.</param>
     private static RoomCollisionType WordCollision(RoomObjectSetupBlock block) =>
         Ensure.Listed(RoomObjectSetupBlockDefinitions.Blocks, block).WordCollision;
 
     /// <summary>Whether the game shows <paramref name="block"/> with the struck block's own mirroring, so its picture names a block only.</summary>
+    /// <param name="block">The setup block.</param>
     private static bool KeepsStruckMirroring(RoomObjectSetupBlock block) =>
         Ensure.Listed(RoomObjectSetupBlockDefinitions.Blocks, block).KeepsStruckMirroring;
 
@@ -51,6 +54,8 @@ internal static partial class RoomObjectSetupBlockExtractor
     /// Reads every level word that holds <paramref name="block"/>, checks each carries the collision the game gives it
     /// and that they agree, and pictures what the block shows.
     /// </summary>
+    /// <param name="bus">The cartridge the block's words, one or several, are read from.</param>
+    /// <param name="block">The setup block.</param>
     /// <exception cref="InvalidDataException">A word collides differently, the words disagree, or the block is mirrored where it may not be.</exception>
     private static RoomBlockAppearance Picture(ISnesAddressSpace bus, RoomObjectSetupBlock block)
     {

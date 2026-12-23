@@ -46,6 +46,7 @@ public sealed partial class EngineAssetWriter
         WriteCorpses();
         WriteGlowingEnemies();
         WriteBarriersAndFakeKraid();
+        WriteMouthCreature();
     }
 
     /// <summary>The Atomic: its four ways of spinning.</summary>
@@ -262,27 +263,32 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static readonly SoundEffectId ShutterMovingSound = RoomSound.GateMoving;
 
-    /// <summary>The shutters: three that slide, each one picture, and the one that grows a section at a time.</summary>
+    /// <summary>
+    /// The shutters: two that slide and the one that grows a section at a time, which are one slab with one picture of
+    /// itself, and the Kamer, which slides as they do and has a picture of its own. The cartridge pictures the growing
+    /// one at each of its lengths; the game shows the middle of the full slab, as much of it as has grown (#5575).
+    /// </summary>
     private void WriteShutters()
     {
-        foreach ((string file, EnemyDefinitionId id, ShutterSegment look) in new[]
+        EngineEnemy<TValues> Slab<TValues>(string file, EnemyDefinitionId id) where TValues : EnemyValues, new() =>
+            EnemySharingPictures<TValues>(file, id, "enemies/shutter", EnemyDefinitionId.ShutterShootable);
+
+        foreach ((EngineEnemy<ShutterValues> shutter, ShutterSegment look) in new[]
                  {
-                     ("shutter_shootable", EnemyDefinitionId.ShutterShootable, ShutterSegment.FullyGrown),
-                     ("shutter_destroyable", EnemyDefinitionId.ShutterDestroyable, ShutterSegment.FullyGrown),
-                     ("kamer", EnemyDefinitionId.Kamer, ShutterSegment.KamerPlatform),
+                     (Slab<ShutterValues>("enemies/shutter_shootable.json", EnemyDefinitionId.ShutterShootable), ShutterSegment.FullyGrown),
+                     (Slab<ShutterValues>("enemies/shutter_destroyable.json", EnemyDefinitionId.ShutterDestroyable), ShutterSegment.FullyGrown),
+                     (Enemy<ShutterValues>("enemies/kamer.json", EnemyDefinitionId.Kamer), ShutterSegment.KamerPlatform),
                  })
         {
-            Enemy<ShutterValues>($"enemies/{file}.json", id).BodyColliders("Body", "Hurtbox", "Solid")
+            shutter.BodyColliders("Body", "Hurtbox", "Solid")
                 .With(v => v.ActivationSound = EngineNames.Sound(ShutterMovingSound))
                 .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith, ("idle", look))
                 .Write();
         }
 
-        Enemy<GrowingShutterValues>("enemies/shutter_growing.json", EnemyDefinitionId.ShutterGrowing).BodyColliders("Body", "Hurtbox", "Solid")
+        Slab<GrowingShutterValues>("enemies/shutter_growing.json", EnemyDefinitionId.ShutterGrowing).BodyColliders("Body", "Hurtbox", "Solid")
             .With(v => v.ActivationSound = EngineNames.Sound(ShutterMovingSound))
-            .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith,
-                ("quarter", ShutterSegment.QuarterGrown), ("half", ShutterSegment.HalfGrown),
-                ("three_quarters", ShutterSegment.ThreeQuartersGrown), ("full", ShutterSegment.FullyGrown))
+            .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith, ("idle", ShutterSegment.FullyGrown))
             .Write();
     }
 }

@@ -4,6 +4,7 @@ using Engine.Shared;
 
 namespace Engine.Actors;
 
+/// <summary>What stands between the player's own members and mods' code: what they carry, hold and do, asked and ordered plainly.</summary>
 /// <content>What mods' code is offered of the player that is no member as it stands.</content>
 public abstract partial class Player
 {

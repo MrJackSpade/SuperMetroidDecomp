@@ -18,38 +18,25 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/green_pirates_shaft_in_lower_crateria.json"
   },
-  "ToGauntletEnergyTank": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/gauntlet_energy_tank.room",
-   "leads_to_exit": "ToGreenPiratesShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToGauntletEnergyTank"
   },
-  "ToLowerMushrooms": {
-   "kind": "door",
-   "at": [0, 1632],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/lower_mushrooms.room",
-   "leads_to_exit": "ToGreenPiratesShaft",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1120],
+   "doorway_of": "ToTerminator"
   },
-  "ToStatuesHallway": {
-   "kind": "door",
-   "at": [240, 1632],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/statues_hallway.room",
-   "leads_to_exit": "ToGreenPiratesShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1632],
+   "doorway_of": "ToStatuesHallway"
   },
-  "ToTerminator": {
-   "kind": "door",
-   "at": [240, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/terminator.room",
-   "leads_to_exit": "ToGreenPiratesShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1632],
+   "doorway_of": "ToLowerMushrooms"
   },
   "PirateGreenWalking": {
    "definition": "enemies/walking_pirate_green.json",
@@ -106,27 +93,58 @@
    "at": [40, 440],
    "remembered_as": "green_pirates_shaft_exposed_missile_tank_at2x27"
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [224, 1632],
-   "remembered": "plain",
-   "closes_behind_entry": "ToStatuesHallway",
-   "remembered_as": "green_pirates_shaft_red_door_facing_left"
+  "DoorToStatuesHallway": {
+   "kind": "standard_door",
+   "at": [240, 1632],
+   "facing": "left",
+   "way_out": "ToStatuesHallway",
+   "leads_to_room": "rooms/crateria/statues_hallway.room",
+   "leads_to_exit": "ToGreenPiratesShaft",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "green_pirates_shaft_red_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToGauntletEnergyTank"
+  "DoorToGauntletEnergyTank": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToGauntletEnergyTank",
+   "leads_to_room": "rooms/crateria/gauntlet_energy_tank.room",
+   "leads_to_exit": "ToGreenPiratesShaft",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 1120],
-   "closes_behind_entry": "ToTerminator"
+  "DoorToTerminator": {
+   "kind": "standard_door",
+   "at": [240, 1120],
+   "facing": "left",
+   "way_out": "ToTerminator",
+   "leads_to_room": "rooms/crateria/terminator.room",
+   "leads_to_exit": "ToGreenPiratesShaft",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 1632],
-   "closes_behind_entry": "ToLowerMushrooms"
+  "DoorToLowerMushrooms": {
+   "kind": "standard_door",
+   "at": [0, 1632],
+   "way_out": "ToLowerMushrooms",
+   "leads_to_room": "rooms/crateria/lower_mushrooms.room",
+   "leads_to_exit": "ToGreenPiratesShaft",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "HiddenShaftTop": {
    "kind": "hidden_area",

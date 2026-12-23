@@ -7,7 +7,7 @@ Each section is something a data file is written as, named as the game's source 
 
 ## ControlSchemeData
 
-A way to play with the controls that is a mod's code: which inputs it has, and the file of code that turns what they are doing into what the player wants. It is offered beside the game's own CLASSIC and MODERN by its file's name.
+A way to play with the controls that is a mod's code: which inputs it has, and the file of code that turns what they are doing into what the player wants. It is offered beside the game's own by its file's name.
 
 | Value | Written as | What it is |
 | --- | --- | --- |

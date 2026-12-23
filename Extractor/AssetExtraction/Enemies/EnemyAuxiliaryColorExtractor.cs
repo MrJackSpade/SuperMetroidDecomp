@@ -8,10 +8,10 @@ using SuperMetroid.AssetExtraction.Enemies.Artwork;
 
 namespace SuperMetroid.AssetExtraction.Enemies;
 
-/// <summary>Reads the four enemy colour animations the sheets are pre-coloured from.</summary>
+/// <summary>Reads the five enemy colour animations the sheets are pre-coloured from.</summary>
 internal static partial class EnemyAuxiliaryColorExtractor
 {
-    /// <summary>The face-block glow's, the drained sidehopper's and the Golden Torizo body's and belly's colour rows.</summary>
+    /// <summary>The face-block glow's, the drained sidehopper's, the Golden Torizo body's and belly's and the Reflec glow's colour rows.</summary>
     /// <param name="bus">The cartridge.</param>
     /// <remarks>Reads each family's native row stride, including the sidehopper's fifteen supplied colors per sixteen-word row. Runtime AI retains frame selection and cadence.</remarks>
     internal static EnemyAuxiliaryColorCatalog Decode(ISnesAddressSpace bus)

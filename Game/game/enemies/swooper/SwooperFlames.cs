@@ -24,10 +24,6 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class SwooperFlames : Enemy, IReachedByBlast
 {
-    /// <summary>The swooper they are the flames of.</summary>
-    [Export]
-    public NodePath Leader { get; set; } = new();
-
     private Swooper? _swooper;
 
     /// <summary>Their data file is their swooper's, read as the swooper reads it.</summary>
@@ -37,9 +33,11 @@ public partial class SwooperFlames : Enemy, IReachedByBlast
     public bool IsReachedByBlast => !IsDead;
 
     /// <summary>No shot meets them.</summary>
+    /// <param name="side">Whose shot it is, which makes no difference.</param>
     public override bool IsHitBy(HitSide side) => false;
 
     /// <summary>They touch nothing.</summary>
+    /// <param name="part">Their collider that meets Samus, which does nothing.</param>
     protected override void Touch(Collider part)
     {
     }
@@ -47,7 +45,7 @@ public partial class SwooperFlames : Enemy, IReachedByBlast
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _swooper = GetNodeOrNull<Swooper>(Leader)
+        _swooper = GroupMembersOf<Swooper>().FirstOrDefault()
             ?? throw new InvalidOperationException($"The flames \"{Name}\" name no swooper they are the flames of.");
         Show(false);
     }
@@ -75,6 +73,8 @@ public partial class SwooperFlames : Enemy, IReachedByBlast
         Show(true);
     }
 
+    /// <summary>Has all their pictures seen, or none.</summary>
+    /// <param name="shown">True to have them seen, false to put them out of sight.</param>
     private void Show(bool shown)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())

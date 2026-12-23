@@ -13,6 +13,7 @@ namespace SuperMetroid.AssetExtraction;
 internal static partial class StandardObjectArtworkDecoder
 {
     /// <summary>The standard OBJ page of <paramref name="bus"/>.</summary>
+    /// <param name="bus">The cartridge, read at the page's fixed address without crossing its bank.</param>
     internal static RoomCharacterAtlas Decode(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);

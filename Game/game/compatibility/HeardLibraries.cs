@@ -19,16 +19,33 @@ internal sealed class HeardLibraries
     /// <summary>The update a hold that lasts while its sound sounds holds through.</summary>
     private const long WhileSounding = long.MaxValue;
 
+    /// <summary>The sounds that hold their library for a time, and for how many updates after they start.</summary>
     private readonly Dictionary<string, int> _holdsFor = new(StringComparer.Ordinal);
+
+    /// <summary>The sounds that hold their library until another is heard over them.</summary>
     private readonly HashSet<string> _holdsWhileSounding;
+
+    /// <summary>The sounds heard though their library is held.</summary>
     private readonly HashSet<string> _heardOverHolds;
+
+    /// <summary>The sounds that put their library in low-health mode.</summary>
     private readonly HashSet<string> _enteringLowHealth;
+
+    /// <summary>The sounds that take their library out of it.</summary>
     private readonly HashSet<string> _clearingLowHealth;
+
+    /// <summary>The sounds heard while their library is in it.</summary>
     private readonly HashSet<string> _heardThroughLowHealth;
+
+    /// <summary>What each library is held by now, by the library's name.</summary>
     private readonly Dictionary<string, Library> _libraries;
+
+    /// <summary>How many updates have ended, by which the holds are counted.</summary>
     private long _update;
 
     /// <summary>The libraries named, each holding nothing and in no mode, by the rules <paramref name="data"/> gives.</summary>
+    /// <param name="data">Which sounds hold their library, are heard over holds, and enter, clear and are heard through low-health mode.</param>
+    /// <param name="libraries">The libraries' names.</param>
     internal HeardLibraries(SoundHearingData data, IEnumerable<string> libraries)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -47,6 +64,8 @@ internal sealed class HeardLibraries
     /// Whether <paramref name="sound"/>, asked of <paramref name="library"/> now, is heard; one that is takes the
     /// library over.
     /// </summary>
+    /// <param name="sound">The sound's name.</param>
+    /// <param name="library">Its library's name, one of those it was made with.</param>
     internal bool Hears(string sound, string library)
     {
         Library heard = _libraries[library];
@@ -74,12 +93,17 @@ internal sealed class HeardLibraries
             (library.HeldThrough, library.LowHealth) = (-1, false);
     }
 
+    /// <summary>A list of the data's names as a set, told apart letter by letter.</summary>
+    /// <param name="names">The sounds' names as the data lists them; one given twice counts once.</param>
     private static HashSet<string> Names(List<string> names) => new(names, StringComparer.Ordinal);
 
     /// <summary>One library: the last update its hold turns sounds away on, before any for none, and whether it is in low-health mode.</summary>
     private sealed class Library
     {
+        /// <summary>The number of the last update its hold turns sounds away on; -1 for no hold.</summary>
         public long HeldThrough = -1;
+
+        /// <summary>Whether it is in low-health mode.</summary>
         public bool LowHealth;
     }
 }

@@ -22,12 +22,14 @@ namespace Fonts;
 /// </remarks>
 internal static class AddAccents
 {
+    /// <summary>The fonts added to, by their paths in the repository.</summary>
     private static readonly string[] Fonts =
     [
         "Game/game/fonts/super-metroid-snes/super-metroid-snes.ttf",
         "Game/game/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf",
     ];
 
+    /// <summary>The accented capitals added: the letter each is made of, and its mark, by its name among <see cref="Marks"/>.</summary>
     private static readonly (char Accented, char Letter, string Mark)[] Accented =
     [
         ('À', 'A', "grave"), ('Á', 'A', "acute"), ('Â', 'A', "circumflex"), ('Ã', 'A', "tilde"), ('Ä', 'A', "diaeresis"),
@@ -51,9 +53,13 @@ internal static class AddAccents
         ["cedilla"] = ([(0, 0), (-1, 1)], [(0, 0)]),
     };
 
+    /// <summary>The letters a font's brick and stroke are measured from, which each font must have.</summary>
     private const string Capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     /// <summary>Which rows keep a letter <paramref name="height"/> rows high: as the extractor's Shape.Rows chooses them.</summary>
+    /// <param name="rows">The letter's rows from its top, "#" for each pixel drawn.</param>
+    /// <param name="height">How many rows it is to have; one with no more keeps all.</param>
+    /// <returns>The rows kept, by their places, in order: those let go are nearest the middle, one like the row above it first.</returns>
     private static List<int> KeptRows(List<string> rows, int height)
     {
         List<int> kept = [.. Enumerable.Range(0, rows.Count)];
@@ -67,8 +73,13 @@ internal static class AddAccents
         return kept;
     }
 
+    /// <summary>A division rounded down, under 0 as well.</summary>
+    /// <param name="a">What is divided.</param>
+    /// <param name="b">What it is divided by.</param>
     private static int FloorDivide(int a, int b) => (int)Math.Floor((double)a / b);
 
+    /// <summary>Adds to each font what it lacks, and writes it back over itself.</summary>
+    /// <param name="root">The repository's folder.</param>
     public static void Run(string root)
     {
         foreach (string path in Fonts)

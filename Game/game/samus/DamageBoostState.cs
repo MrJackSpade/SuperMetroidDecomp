@@ -16,11 +16,12 @@ namespace Game;
 /// the jump with right, each keeping the boost when it is the way the boost carries her and otherwise leaving it for a
 /// jump in the stance of steering the way she faced; anything else leaves it for a jump with her arm at rest.
 /// </remarks>
-public sealed class DamageBoostState : PlayerState, ISamusLook
+public sealed class DamageBoostState : PlayerState, IPlayerLook
 {
     /// <summary>The name of the move values a damage boost goes by.</summary>
     public const string Moves = "damage_boost";
 
+    /// <summary>The way the boost carries her and she faces in it: behind her as the knockback had her.</summary>
     private readonly Facing _toward;
 
     /// <summary>The updates of the knockback still to come.</summary>
@@ -30,6 +31,8 @@ public sealed class DamageBoostState : PlayerState, ISamusLook
     public bool KnockbackRuns => _knockbackLeft.IsRunning;
 
     /// <summary>A damage boost carrying her <paramref name="toward"/>, out of a knockback with <paramref name="knockbackLeft"/> updates still to come.</summary>
+    /// <param name="toward">The way it carries her, which she is turned to face.</param>
+    /// <param name="knockbackLeft">How many updates of the knockback are to come; none where it is over already.</param>
     public DamageBoostState(Facing toward, int knockbackLeft)
     {
         _toward = toward;
@@ -49,6 +52,7 @@ public sealed class DamageBoostState : PlayerState, ISamusLook
     /// The jump's body, taken where she is with no feeling for room and hers at once, as the cartridge sets the boost's
     /// pose and its size outright out of the knockback's.
     /// </summary>
+    /// <param name="owner">Samus, whose jumping form is asked for.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(owner.FormOr(Player.Jumping), Unfitted: true, AtOnce: true);
 
     /// <inheritdoc/>
@@ -58,9 +62,11 @@ public sealed class DamageBoostState : PlayerState, ISamusLook
     /// Gives the knockback she left for the boost a hit's time to run out in: a hit taken in the boost starts no
     /// knockback while that one is unfinished, and its time is counted from her next update.
     /// </summary>
+    /// <param name="updates">How many updates a hit's knockback lasts.</param>
     public void RenewKnockbackTime(int updates) => _knockbackLeft = Countdown.Of(updates);
 
     /// <summary>Leaves the knockback she left for the boost no more than <paramref name="updates"/> updates still to come.</summary>
+    /// <param name="updates">The most it may have left; one with fewer is left as it is.</param>
     public void EndKnockbackWithin(int updates)
     {
         if (_knockbackLeft.Remaining > updates)
@@ -68,12 +74,15 @@ public sealed class DamageBoostState : PlayerState, ISamusLook
     }
 
     /// <summary>The boost lasts while the jump and the way it carries her are the first of its chords held.</summary>
+    /// <param name="owner">Samus, by what she holds.</param>
+    /// <returns>The boost where it goes on; null where it was let go.</returns>
     public override PlayerState? Asked(Player owner) => FirstChord(owner) == _toward ? this : null;
 
     /// <summary>
     /// Let go, she faces the way she did before the boost and jumps on, aiming level: steering that way where the
     /// jump was held with it, and otherwise with her arm at rest.
     /// </summary>
+    /// <param name="owner">Samus, turned back about, who carries on what is left of the knockback.</param>
     public override PlayerState? Unasked(Player owner)
     {
         Facing before = _toward.Opposite();
@@ -85,6 +94,7 @@ public sealed class DamageBoostState : PlayerState, ISamusLook
     }
 
     /// <summary>The direction of the first chord held, the jump with left before the jump with right; null when neither is.</summary>
+    /// <param name="owner">Samus, whose held actions are looked at.</param>
     private static Facing? FirstChord(Player owner)
     {
         if (!owner.Input.IsHeld(GameAction.Jump))

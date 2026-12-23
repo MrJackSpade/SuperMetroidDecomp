@@ -19,33 +19,55 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/norfair/upper_norfair_farming_in_heated_norfair.json"
+   "layout_file": "rooms/norfair/upper_norfair_farming_in_heated_norfair.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBubbleMountain": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/bubble_mountain.room",
-   "leads_to_exit": "ToUpperNorfairFarming",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToBubbleMountain"
   },
-  "ToFrogSpeedway": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/frog_speedway.room",
-   "leads_to_exit": "ToUpperNorfairFarming",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToFrogSpeedway"
   },
-  "ToRedPirateShaft": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/red_pirate_shaft.room",
-   "leads_to_exit": "ToUpperNorfairFarming",
-   "arrival_offset": [40, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToRedPirateShaft"
+  },
+  "DemonHeadPost": {
+   "definition": "objects/demon_head_post.json",
+   "at": [32, 416]
+  },
+  "DemonHeadPost2": {
+   "definition": "objects/demon_head_post.json",
+   "at": [80, 416]
+  },
+  "DemonHeadPost3": {
+   "definition": "objects/demon_head_post.json",
+   "at": [128, 416]
+  },
+  "DemonHeadPost4": {
+   "definition": "objects/demon_head_post.json",
+   "at": [176, 416]
+  },
+  "DemonHeadPost5": {
+   "definition": "objects/demon_head_post.json",
+   "at": [320, 416]
+  },
+  "DemonHeadPost6": {
+   "definition": "objects/demon_head_post.json",
+   "at": [368, 416]
+  },
+  "DemonHeadPost7": {
+   "definition": "objects/demon_head_post.json",
+   "at": [416, 416]
+  },
+  "DemonHeadPost8": {
+   "definition": "objects/demon_head_post.json",
+   "at": [464, 416]
   },
   "Fune": {
    "definition": "enemies/fune.json",
@@ -56,122 +78,60 @@
    "definition": "enemies/gamet.json",
    "at": [304, 448],
    "trigger_width": 80,
-   "speed": 4,
-   "always_active": true
-  },
-  "Gamet2": {
-   "definition": "enemies/gamet.json",
-   "at": [304, 448],
-   "leader": "Gamet",
-   "speed": 4,
-   "spread_down": -16,
-   "departure_wait": 96,
-   "always_active": true
-  },
-  "Gamet3": {
-   "definition": "enemies/gamet.json",
-   "at": [304, 448],
-   "leader": "Gamet",
-   "speed": 4,
-   "spread_down": -32,
-   "departure_wait": 88,
-   "always_active": true
-  },
-  "Gamet4": {
-   "definition": "enemies/gamet.json",
-   "at": [304, 448],
-   "leader": "Gamet",
-   "speed": 4,
-   "spread_down": 16,
-   "departure_wait": 112,
-   "always_active": true
-  },
-  "Gamet5": {
-   "definition": "enemies/gamet.json",
-   "at": [304, 448],
-   "leader": "Gamet",
-   "speed": 4,
-   "spread_down": 32,
-   "departure_wait": 120,
-   "always_active": true
+   "speed": 4
   },
   "Gate": {
    "definition": "objects/gate.json",
    "at": [96, 336]
   },
-  "GateSwitch": {
-   "definition": "objects/gate_switch_blue_left.json",
-   "at": [96, 336],
-   "comes_back": "at_once",
-   "tells_when_opened": ["Gate"],
-   "tells_what": "toggle"
+  "DoorToFrogSpeedway": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToFrogSpeedway",
+   "leads_to_room": "rooms/norfair/frog_speedway.room",
+   "leads_to_exit": "ToUpperNorfairFarming",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToFrogSpeedway"
+  "DoorToBubbleMountain": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToBubbleMountain",
+   "leads_to_room": "rooms/norfair/bubble_mountain.room",
+   "leads_to_exit": "ToUpperNorfairFarming",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToBubbleMountain"
-  },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToRedPirateShaft"
+  "DoorToRedPirateShaft": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToRedPirateShaft",
+   "leads_to_room": "rooms/norfair/red_pirate_shaft.room",
+   "leads_to_exit": "ToUpperNorfairFarming",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "bubbles": true,
    "type_file": "liquids/lava.json",
    "low_surface": 448,
    "high_surface": 448
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer"
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase"
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow"
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow"
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow"
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"]
-  },
-  "LavaBubbling": {
-   "kind": "lava_bubbling",
-   "sounds": ["enemy_lava_bubbling_burst", "enemy_lava_bubbling_falling", "enemy_lava_bubbling_rising"],
-   "starts_when": {
-    "all": []
-   }
+  "RoomHeat": {
+   "kind": "room_heat",
+   "purple_on_things": ["DemonHeadPost", "DemonHeadPost2", "DemonHeadPost3", "DemonHeadPost4", "DemonHeadPost5", "DemonHeadPost6", "DemonHeadPost7", "DemonHeadPost8"]
   },
   "Backdrop": {
    "kind": "backdrop",

@@ -54,11 +54,15 @@ internal static partial class MetroidAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Chasing Samus or draining her; a cry only follows a chase's pulses.</param>
     internal static Animation<MetroidSegment> StartingWith(MetroidSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How bright its nuclei are at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, MetroidCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, MetroidCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">The sound the beat plays as it passes: the draining, or a cry picked at random.</param>
     private static AnimationBeat<EnemyFrameId, MetroidCue> Cue(MetroidCue cue) => new AnimationBeat<EnemyFrameId, MetroidCue>.Event(cue);
 }

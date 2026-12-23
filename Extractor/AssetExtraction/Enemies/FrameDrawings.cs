@@ -21,20 +21,25 @@ internal sealed partial class FrameDrawings
     private readonly EncounterArtworkDrawing[] listed;
 
     /// <summary>A frame the entries <paramref name="listed"/> list.</summary>
+    /// <param name="listed">The entries, of any encounters; empty for a frame none lists.</param>
     private FrameDrawings(EncounterArtworkDrawing[] listed) => this.listed = listed;
 
     /// <summary>A frame no encounter draws in a look of its own, which shows only its room's load.</summary>
     internal static FrameDrawings None { get; } = new([]);
 
     /// <summary>When enemy frame <paramref name="frame"/> is drawn, on whichever sheet holds it.</summary>
+    /// <param name="frame">The frame; one that is an effect actor's is found by the actors an entry lists.</param>
     internal static FrameDrawings Of(EnemyFrameId frame) =>
         new([.. Entries.Where(entry => entry.Frames.Contains(frame)).Select(entry => entry.Drawing)]);
 
     /// <summary>When projectile frame <paramref name="frame"/> is drawn.</summary>
+    /// <param name="frame">The projectile frame; one no entry lists is drawn in no look of its own.</param>
     internal static FrameDrawings Of(EnemyProjectileFrameId frame) =>
         new([.. Entries.Where(entry => entry.Projectiles.Contains(frame)).Select(entry => entry.Drawing)]);
 
     /// <summary>The looks of <paramref name="encounter"/> the frame is drawn in, or none when no entry lists it for the encounter.</summary>
+    /// <param name="encounter">The encounter whose looks are wanted; entries for others are passed over.</param>
+    /// <returns>The looks in the order the encounter shows them, or null.</returns>
     /// <exception cref="InvalidDataException">The entries disagree on whether the frame's artwork is its look's own, or name a look the encounter lacks.</exception>
     internal FrameDrawnLooks? For(ComposedEncounter encounter)
     {

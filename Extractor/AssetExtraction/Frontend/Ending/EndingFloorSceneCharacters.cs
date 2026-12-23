@@ -21,6 +21,8 @@ public sealed partial class EndingFloorSceneCharacters : EndingFloorSceneArtwork
     public ReadOnlyMemory<byte> Characters { get; }
 
     /// <summary>A floor scene's 128x64 map and its Mode-7 characters.</summary>
+    /// <param name="map">A tile number a cell, row by row; any other length than 128x64 throws.</param>
+    /// <param name="characters">The characters, a byte a pixel, 64 bytes each; any length but $4000 bytes throws.</param>
     internal static EndingFloorSceneCharacters Of(byte[] map, byte[] characters)
     {
         if (Ensure.NotNull(map).Length != EndingFloorArtworkFormat.MapByteCount ||

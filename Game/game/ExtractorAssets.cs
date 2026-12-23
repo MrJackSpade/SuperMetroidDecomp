@@ -27,6 +27,7 @@ public abstract class ExtractorAssets : AssetsMaker
     /// The setup's words in the language the player chose, or before they have chosen one, in the language whose locale
     /// is nearest the device's, English when none is near it.
     /// </summary>
+    /// <param name="settings">The player's configuration, whose chosen language is asked.</param>
     /// <exception cref="InvalidOperationException">The language the player chose is not one the extractor makes.</exception>
     public override GameText Words(IConfiguration settings)
     {
@@ -41,6 +42,7 @@ public abstract class ExtractorAssets : AssetsMaker
     }
 
     /// <summary>The language of <paramref name="languages"/> whose locale is nearest the device's: the first of the nearest, English when none is near.</summary>
+    /// <param name="languages">The setup's words in each language, by the language's name, the locale among the words.</param>
     private static string NearestTheDevice(IReadOnlyDictionary<string, GameText> languages)
     {
         string device = OS.GetLocale();
@@ -63,12 +65,18 @@ public abstract class ExtractorAssets : AssetsMaker
     /// extractor reports one at a time: the name of the words that say what it is doing, how many parts of the writing
     /// have started of how many there are, and how many files are written.
     /// </summary>
+    /// <param name="words">The setup's words, in the language they are shown in.</param>
+    /// <param name="steps">What each report is passed on to: the setup screen, or the launcher's setup step.</param>
     protected sealed class Bar(GameText words, IProgress<MakingProgress> steps)
     {
         /// <summary>The name of the words that count the files written, <c>{files}</c> in them.</summary>
         private const string FilesWritten = "assets_files_written";
 
         /// <summary>Shows one of the extractor's reports.</summary>
+        /// <param name="doing">The name among the setup's words of those that say what the extractor is doing.</param>
+        /// <param name="part">How many parts of the writing have started, the one under way among them; none before the first.</param>
+        /// <param name="parts">How many parts the writing has in all.</param>
+        /// <param name="files">How many files are written so far.</param>
         public void Report(string doing, int part, int parts, int files)
         {
             // A part of the writing is counted done as the next starts; a step of the sounds and the music, a part later.

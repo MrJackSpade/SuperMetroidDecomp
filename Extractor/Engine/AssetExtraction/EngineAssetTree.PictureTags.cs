@@ -13,7 +13,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// The tree learns each tag as it is given what the tag is of: a name's kind as the picture, map or map of regions is
 /// given (<see cref="NoteKind"/>), and what draws a picture as each data file is (<see cref="NoteDrawn"/>), by every
 /// string of it that names a picture, the place of that string within the file and the offset it is drawn at; and it
-/// writes them with the names (<see cref="WritePictureTags"/>).
+/// writes them with the names (<see cref="WritePictureTags"/>). A name drawn from other pictures (<see cref="WriteDrawnFrom"/>)
+/// has no stored file and so no tags; those pictures are tagged as drawn by the list of names, which says where each lies.
 /// </remarks>
 internal sealed partial class EngineAssetTree
 {
@@ -52,6 +53,9 @@ internal sealed partial class EngineAssetTree
     private readonly HashSet<string> _dataNoted = new(StringComparer.Ordinal);
 
     /// <summary>Notes that the name <paramref name="path"/> is a picture, a map or a map of regions, and where it comes from.</summary>
+    /// <param name="path">The name, which a second note replaces.</param>
+    /// <param name="kind">Which of the three it was given as.</param>
+    /// <param name="source">The frame it was cut from, or how it was made.</param>
     private void NoteKind(string path, PictureKind kind, PictureSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -65,6 +69,8 @@ internal sealed partial class EngineAssetTree
     /// nearest <c>offset</c> of <c>x</c> and <c>y</c> given by the object that holds it or one that holds that. A string
     /// that names no picture is let be once the names are known.
     /// </summary>
+    /// <param name="path">The file's path within the tree; one that is not a <c>.json</c> file is let be, and one noted before is not noted again.</param>
+    /// <param name="json">The file's whole text.</param>
     /// <exception cref="JsonException">The data file is not JSON.</exception>
     private void NoteDrawn(string path, string json)
     {
@@ -87,6 +93,10 @@ internal sealed partial class EngineAssetTree
     }
 
     /// <summary>Walks <paramref name="element"/>, at <paramref name="at"/>, drawn at <paramref name="offset"/>, adding each string that may name a picture to <paramref name="found"/>.</summary>
+    /// <param name="element">The part of the data file walked, with everything within it.</param>
+    /// <param name="at">The names and numbers that lead to it, with slashes between; empty for the whole file.</param>
+    /// <param name="offset">The nearest offset given around it, or null where none is; its own replaces it.</param>
+    /// <param name="found">Given each string that ends in <c>.png</c>, the place it stands at and its offset.</param>
     private static void Walk(JsonElement element, string at, (double X, double Y)? offset, List<(string, string, (double, double)?)> found)
     {
         switch (element.ValueKind)
@@ -228,6 +238,8 @@ internal sealed partial class EngineAssetTree
     }
 
     /// <summary>What <paramref name="name"/> was given as.</summary>
+    /// <param name="kinds">What each name given so far is (<see cref="_kinds"/>).</param>
+    /// <param name="name">A name the tree stores a picture for.</param>
     /// <exception cref="InvalidOperationException">It was given as none: a name the tree stores is given as one of them.</exception>
     private static PictureKind Kind(Dictionary<string, (PictureKind Kind, PictureSource Source)> kinds, string name) =>
         kinds.TryGetValue(name, out var kind) ? kind.Kind : throw new InvalidOperationException($"The picture {name} was stored but never given as a picture or a map.");
@@ -240,6 +252,12 @@ internal sealed partial class EngineAssetTree
 /// </summary>
 internal sealed record PictureSource
 {
+    /// <summary>A source of either sort, which <see cref="Cut"/> and <see cref="Made"/> check and make: the first three, or the last.</summary>
+    /// <param name="family">The family of sheets it is cut from, or null for a picture made.</param>
+    /// <param name="sheet">The sheet it is cut from, or null for a picture made.</param>
+    /// <param name="frame">The frame of the sheet, or null for a picture made.</param>
+    /// <param name="shades">The shades it is shown in, empty for the sheet's own colours or a picture made.</param>
+    /// <param name="made">How the extractor made it, or null for a picture cut.</param>
     private PictureSource(string? family, string? sheet, string? frame, IReadOnlyList<string> shades, string? made) =>
         (Family, Sheet, Frame, Shades, MadeBy) = (family, sheet, frame, shades, made);
 
@@ -259,6 +277,10 @@ internal sealed record PictureSource
     public string? MadeBy { get; }
 
     /// <summary>A picture cut from the frame <paramref name="frame"/> of the sheet <paramref name="sheet"/> of <paramref name="family"/>, in <paramref name="shades"/>.</summary>
+    /// <param name="family">The family the sheet belongs to; not blank.</param>
+    /// <param name="sheet">The sheet's name within the family; not blank.</param>
+    /// <param name="frame">The frame's name within the sheet; not blank.</param>
+    /// <param name="shades">The shades laid over the sheet's colours, in order, or null for none.</param>
     public static PictureSource Cut(string family, string sheet, string frame, IReadOnlyList<string>? shades = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(family);
@@ -268,6 +290,7 @@ internal sealed record PictureSource
     }
 
     /// <summary>A picture the extractor made, as <paramref name="how"/> says.</summary>
+    /// <param name="how">What it was made from and how, in words for whoever edits the picture; not blank.</param>
     public static PictureSource Made(string how)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(how);
@@ -275,6 +298,7 @@ internal sealed record PictureSource
     }
 
     /// <summary>Writes it as the tag <c>source</c>.</summary>
+    /// <param name="json">The sidecar's writer, standing within the object of the picture's name.</param>
     public void Write(Utf8JsonWriter json)
     {
         ArgumentNullException.ThrowIfNull(json);

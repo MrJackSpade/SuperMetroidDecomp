@@ -20,6 +20,9 @@ internal sealed partial class ConvertedPicture
     private readonly int[] places;
 
     /// <summary>The picture <paramref name="picture"/>, painted at <paramref name="places"/> of <paramref name="colours"/>.</summary>
+    /// <param name="picture">The picture's size and inks, as composed.</param>
+    /// <param name="colours">What each place in the sheet's list of colours shows, shared by all the sheet's pictures.</param>
+    /// <param name="places">Every place some pixel of the picture is painted at, each once.</param>
     internal ConvertedPicture(InkedPicture picture, ConvertedColours colours, int[] places)
     {
         this.picture = Ensure.NotNull(picture);
@@ -44,6 +47,10 @@ internal sealed partial class ConvertedPicture
     /// The picture's pixels as <see cref="Pixels()"/> gives them, each opaque one whose colour, in the region it lies in,
     /// <paramref name="recoloured"/> lists shown in the colour it lists.
     /// </summary>
+    /// <param name="recoloured">
+    /// By a colour, as red, green and blue in one number (<c>$RRGGBB</c>), and its recolour region, the colour shown in its
+    /// stead. The pixel keeps its own alpha.
+    /// </param>
     internal RgbaPixel[] Pixels(IReadOnlyDictionary<(int Colour, int Region), RgbaPixel> recoloured)
     {
         Ensure.NotNull(recoloured);
@@ -102,6 +109,7 @@ internal sealed partial class ConvertedPicture
     }
 
     /// <summary>The picture's pixels, each as <paramref name="shown"/> shows the place it is painted at.</summary>
+    /// <param name="shown">The pixel painted at each place in the sheet's list of colours.</param>
     private RgbaPixel[] Pixels(RgbaPixel[] shown)
     {
         ReadOnlySpan<ComposedInk> inks = picture.Inks;
@@ -112,5 +120,6 @@ internal sealed partial class ConvertedPicture
     }
 
     /// <summary>A pixel's colour as red, green and blue in one number.</summary>
+    /// <param name="pixel">The pixel, whose alpha is left out.</param>
     private static int ColourOf(RgbaPixel pixel) => (pixel.R << 16) | (pixel.G << 8) | pixel.B;
 }

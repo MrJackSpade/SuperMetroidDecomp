@@ -7,19 +7,25 @@ using System.Text;
 
 return Instrument.Start(args);
 
+/// <summary>The program: patches Snes9x's source so that the capture is told of the cartridge's own boundaries as it runs.</summary>
 internal static class Instrument
 {
+    /// <summary>The hook as first installed: C++ that tells of the main loop's two ends, the controller read's two and the wait for a frame.</summary>
     private const string BoundaryHookV1 =
         "        if ((Registers.PB == 0x82 && (Registers.PCw == 0x8948 || Registers.PCw == 0x897a)) ||\n"
         + "            (Registers.PB == 0x80 && (Registers.PCw == 0x9496 || Registers.PCw == 0x9459 || Registers.PCw == 0x8338)))\n"
         + "            RidleyObserveBoundary(Registers.PBPC);\n";
+    /// <summary>The C++ condition that the processor is entering the cartridge's message box routine.</summary>
     private const string MessageBoxCondition = "(Registers.PB == 0x85 && Registers.PCw == 0x8080)";
+    /// <summary>The hook's second form, which tells of a message box opening as well.</summary>
     private const string BoundaryHookV2 =
         "        if ((Registers.PB == 0x82 && (Registers.PCw == 0x8948 || Registers.PCw == 0x897a)) ||\n"
         + "            (Registers.PB == 0x80 && (Registers.PCw == 0x9496 || Registers.PCw == 0x9459 || Registers.PCw == 0x8338)) ||\n"
         + "            " + MessageBoxCondition + ")\n"
         + "            RidleyObserveBoundary(Registers.PBPC);\n";
+    /// <summary>The C++ condition that the processor is leaving the message box routine.</summary>
     private const string MessageBoxReturnCondition = "(Registers.PB == 0x85 && Registers.PCw == 0x80ba)";
+    /// <summary>The hook as it is installed now, its third form, which tells of a message box closing too.</summary>
     private const string BoundaryHook =
         "        if ((Registers.PB == 0x82 && (Registers.PCw == 0x8948 || Registers.PCw == 0x897a)) ||\n"
         + "            (Registers.PB == 0x80 && (Registers.PCw == 0x9496 || Registers.PCw == 0x9459 || Registers.PCw == 0x8338)) ||\n"
@@ -27,9 +33,13 @@ internal static class Instrument
         + "            " + MessageBoxReturnCondition + ")\n"
         + "            RidleyObserveBoundary(Registers.PBPC);\n";
 
+    /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="mode">Bits for the failures Windows is to say nothing of: 1 critical errors, 2 crashes, 0x8000 files not found.</param>
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);
 
+    /// <summary>Patches the source and gives the exit code: 0, or 1 for an error, which is printed whole.</summary>
+    /// <param name="args">The folder of the Snes9x source, and nothing else.</param>
     public static int Start(string[] args)
     {
         if (OperatingSystem.IsWindows())
@@ -49,11 +59,17 @@ internal static class Instrument
     }
 
     /// <summary>A source file's text, every end of line "\n"; its bytes kept as they are.</summary>
+    /// <param name="path">The file, read a byte a character, so that writing it back changes none it did not mean to.</param>
     private static string Read(string path) => File.ReadAllText(path, Encoding.Latin1).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 
     /// <summary>A source file written with the system's own ends of line.</summary>
+    /// <param name="path">The file, written over.</param>
+    /// <param name="text">Its text as <see cref="Read"/> gave it and it was changed, every end of line "\n".</param>
     private static void Write(string path, string text) => File.WriteAllText(path, text.Replace("\n", Environment.NewLine, StringComparison.Ordinal), Encoding.Latin1);
 
+    /// <summary>How many times a part stands in a text, none overlapping another: a patch is made only where there is one.</summary>
+    /// <param name="text">The text looked through.</param>
+    /// <param name="part">What is looked for, letter for letter; not empty.</param>
     private static int Count(string text, string part)
     {
         int count = 0;
@@ -62,6 +78,11 @@ internal static class Instrument
         return count;
     }
 
+    /// <summary>
+    /// Brings the source to the hook's present form from whichever it has, or from none, adds the trace of instructions, and
+    /// mends what the present compiler refuses. Run again on a source so patched it changes nothing.
+    /// </summary>
+    /// <param name="source">The folder of a clone of Snes9x at the one revision the patches are for; any other is an error.</param>
     private static void Install(string source)
     {
         var start = new ProcessStartInfo("git") { UseShellExecute = false, RedirectStandardOutput = true };

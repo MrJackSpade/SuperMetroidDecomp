@@ -14,6 +14,7 @@ internal static class DecodeTrace
     /// <summary>The playthrough layout ("movie-desync"), as Tests/Tools/ReplayTraceCompactor/layouts.json gives it: where each run starts, and how long it is.</summary>
     private static readonly (int Start, int Length)[] Ranges = BuildRanges();
 
+    /// <summary>The layout's runs, each said for what it holds, put in ascending order of address.</summary>
     private static (int Start, int Length)[] BuildRanges()
     {
         List<(int Start, int Length)> ranges =
@@ -57,6 +58,7 @@ internal static class DecodeTrace
     /// <summary>How many bytes of the cartridge's memory a record holds.</summary>
     private static readonly int Payload = Ranges.Sum(range => range.Length);
 
+    /// <summary>Where in a payload each run begins, by the address it starts at, the runs lying one after another.</summary>
     private static Dictionary<int, int> BuildOffsets()
     {
         var offsets = new Dictionary<int, int>();
@@ -69,6 +71,8 @@ internal static class DecodeTrace
         return offsets;
     }
 
+    /// <summary>Where in a payload one byte of the cartridge's memory lies.</summary>
+    /// <param name="address">The byte's address; one the layout does not keep is an error.</param>
     private static int OffsetOf(int address)
     {
         foreach ((int start, int length) in Ranges)
@@ -79,12 +83,20 @@ internal static class DecodeTrace
         throw new KeyNotFoundException($"0x{address:x}");
     }
 
+    /// <summary>A 16-bit cell of the cartridge's memory in a record.</summary>
+    /// <param name="payload">The record's bytes, its differences already undone.</param>
+    /// <param name="address">The address of the cell's low byte.</param>
     private static int Word(byte[] payload, int address)
     {
         int at = OffsetOf(address);
         return payload[at] | (payload[at + 1] << 8);
     }
 
+    /// <summary>
+    /// The trace's records in order, each with its number, the movie's frame, where the cartridge's processor stood and its bytes
+    /// whole. A trace of another size than the layout or its own manifest says is an error.
+    /// </summary>
+    /// <param name="folder">The trace's folder.</param>
     private static IEnumerable<(int Index, uint Frame, uint ProgramCounter, byte[] Payload)> Records(string folder)
     {
         JsonNode manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "compact-manifest.json")))!;
@@ -115,8 +127,13 @@ internal static class DecodeTrace
         }
     }
 
+    /// <summary>A number in hexadecimal, <c>0x</c> before it, as the tool prints one.</summary>
+    /// <param name="value">What is written: a word of the cartridge's memory, or an update's buttons.</param>
+    /// <param name="digits">The fewest digits to write it in, noughts before it.</param>
     private static string Hex(int value, int digits) => "0x" + value.ToString("x" + digits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 
+    /// <summary>Prints a line for each update asked for that has a record: its buttons and the cartridge's state, room and Samus. Gives 0.</summary>
+    /// <param name="args">The trace's folder, then perhaps the first update, 0 unless told, and how many, 12 unless told.</param>
     public static int Run(string[] args)
     {
         if (args.Length is < 1 or > 3)

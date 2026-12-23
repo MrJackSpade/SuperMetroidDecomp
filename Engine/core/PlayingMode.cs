@@ -14,10 +14,19 @@ namespace Engine.Core;
 /// </summary>
 public partial class PlayingMode : GameMode, IRoomPlay
 {
+    /// <summary>The file of the room play starts in, by its path in the assets tree.</summary>
     private readonly string _firstRoom;
+
+    /// <summary>The name of the entry point play starts at there.</summary>
     private readonly string _firstEntryPoint;
+
+    /// <summary>How the player arrives there; null to stand at the entry point, still and facing right.</summary>
     private readonly RoomEntry? _firstEntry;
+
+    /// <summary>The room being played; null until the mode takes control.</summary>
     private Room? _room;
+
+    /// <summary>The file of the room being played, by its path in the assets tree; empty until the mode takes control.</summary>
     private string _roomScene = "";
 
     /// <summary>
@@ -27,6 +36,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     private (string Scene, Room Room)? _prepared;
 
     /// <summary>Play starting in <paramref name="room"/> at <paramref name="entryPoint"/>, as a new game begins or after loading a save.</summary>
+    /// <param name="room">The room's file, by its path in the assets tree.</param>
+    /// <param name="entryPoint">The entry point's name.</param>
     public PlayingMode(string room, string entryPoint)
     {
         _firstRoom = room;
@@ -34,6 +45,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     }
 
     /// <summary>Play starting in <paramref name="room"/> with the player arriving as <paramref name="entry"/> says.</summary>
+    /// <param name="room">The room's file, by its path in the assets tree.</param>
+    /// <param name="entry">Where they arrive, how they are moving and which way they face.</param>
     public PlayingMode(string room, RoomEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -42,6 +55,7 @@ public partial class PlayingMode : GameMode, IRoomPlay
         _firstEntry = entry;
     }
 
+    /// <summary>What is shown over play; null until the mode takes control, and for a game that shows nothing.</summary>
     private GameHud? _hud;
 
     /// <summary>The notice shown over play, where one is (<see cref="GameSession.RequestNotice"/>).</summary>
@@ -82,6 +96,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     /// entered, on the same update as ever, and one whose version comes out other by then loads its terrain again as it
     /// is set up.
     /// </summary>
+    /// <param name="scene">The room's file, by its path in the assets tree.</param>
+    /// <param name="entryPoint">The name of the entry point it will be arrived in at.</param>
     public void PrepareRoom(string scene, string entryPoint)
     {
         DropPrepared();
@@ -107,6 +123,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     }
 
     /// <summary>Leaves the room being played, if any, and sets up the room at <paramref name="scene"/> for the player's arrival: the one made ready for it, if one is.</summary>
+    /// <param name="scene">The room's file, by its path in the assets tree.</param>
+    /// <param name="entry">Where the player arrives there, how they are moving and which way they face.</param>
     public void ChangeRoom(string scene, RoomEntry entry)
     {
         if (_room is not null)
@@ -159,6 +177,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
 
     /// <summary>The terms the update being played is played on, and its input.</summary>
     private PlayTerms _terms = PlayTerms.Usual;
+
+    /// <summary>What <see cref="UpdateInput"/> says; nothing held before the first update.</summary>
     private GameInput _input = GameInput.None;
 
     /// <summary>
@@ -177,6 +197,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     /// Plays one whole update of play for a mode laid over it, on <paramref name="terms"/>. Returns the mode play
     /// hands over to, which takes control in place of the mode laid over it, or null when play goes on beneath.
     /// </summary>
+    /// <param name="input">What the player wants on this update.</param>
+    /// <param name="terms">What of an update of play goes on beneath that mode.</param>
     public GameMode? PlayBeneath(GameInput input, PlayTerms terms)
     {
         ArgumentNullException.ThrowIfNull(terms);
@@ -185,6 +207,7 @@ public partial class PlayingMode : GameMode, IRoomPlay
     }
 
     /// <summary>Whatever lasts beyond the room and runs beside it plays its update: the session's services.</summary>
+    /// <param name="room">The room being played, its view having just followed the player.</param>
     void IRoomPlay.AfterView(Room room)
     {
         foreach (ISessionService service in Session.Services)
@@ -196,6 +219,7 @@ public partial class PlayingMode : GameMode, IRoomPlay
     /// service wants control or the pause is asked for, as the room itself holds it off for an exit entered. Play
     /// beneath another mode holds off what its terms say.
     /// </summary>
+    /// <param name="room">The room being played, about to settle the player's energy.</param>
     (bool MayDie, bool MayBeSaved) IRoomPlay.EmptyEnergyTerms(Room room)
     {
         _leadsElsewhere = (_terms.ServicesMayTakeOver && Session.Services.Any(service => service.WantsToTakeOver)) || PauseIsAsked();
@@ -215,12 +239,15 @@ public partial class PlayingMode : GameMode, IRoomPlay
     /// whatever takes control from play takes it away, as play beneath stops and it would stay up, still, under what
     /// covers it.
     /// </summary>
+    /// <param name="input">What the player wants on this update.</param>
+    /// <param name="terms">What of an update of play goes on.</param>
     private GameMode Play(GameInput input, PlayTerms terms)
     {
         return KeepingNotice(PlayUpdate(input, terms));
     }
 
     /// <summary>Hands on <paramref name="next"/>, taking the notice away where it takes control from play.</summary>
+    /// <param name="next">The mode in control next: this one while play goes on.</param>
     private GameMode KeepingNotice(GameMode next)
     {
         if (!ReferenceEquals(next, this))
@@ -229,6 +256,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     }
 
     /// <summary>Plays one update of play on the terms given, and returns the mode in control next.</summary>
+    /// <param name="input">What the player wants on this update, before the controls on the screen are added to it.</param>
+    /// <param name="terms">What of an update of play goes on.</param>
     private GameMode PlayUpdate(GameInput input, PlayTerms terms)
     {
         _handedToMessage = false;
@@ -264,6 +293,7 @@ public partial class PlayingMode : GameMode, IRoomPlay
     /// left of the suspended update waits for it too; with none waiting, the player asks again for the sounds the
     /// messages cut off, if they did, and the rest of the suspended update is played now, with the input it began with.
     /// </summary>
+    /// <param name="input">The input of the update the message hands back on, against which a next message takes a press as new.</param>
     public override GameMode TakeBack(GameInput input)
     {
         if (NextMessage(input, followsAnother: true) is { } next)
@@ -281,6 +311,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     public override void StepBeneath() => Room.OpenUpdate(movesLiquid: true, opensProjectiles: true, opensSession: false);
 
     /// <summary>The message box for the next question or message waiting, or null when none is.</summary>
+    /// <param name="input">The input of this update, against which a question takes a press as new.</param>
+    /// <param name="followsAnother">Whether it opens as another message hands back, with play still covered.</param>
     private MessageBoxMode? NextMessage(GameInput input, bool followsAnother)
     {
         MessageBoxMode? box = null;
@@ -315,6 +347,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     }
 
     /// <summary>What play does of an update once the room has played all of its own.</summary>
+    /// <param name="input">The input the update began with, which a message suspending it may have come after.</param>
+    /// <returns>The mode in control next.</returns>
     private GameMode AfterRoom(GameInput input)
     {
         // An update that withheld what follows from the player's energy running out does not count toward the play time.

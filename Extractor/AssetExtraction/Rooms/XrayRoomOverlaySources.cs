@@ -9,6 +9,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 public static partial class XrayRoomOverlaySources
 {
     /// <summary>The bank-$8F pointer of <paramref name="overlay"/>'s list.</summary>
+    /// <param name="overlay">The overlay, looked up by reference: a copy is not found.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="overlay"/> is not a retail overlay.</exception>
     public static ushort PointerOf(XrayRoomOverlayDefinition overlay)
     {

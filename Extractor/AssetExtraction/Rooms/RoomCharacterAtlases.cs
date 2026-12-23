@@ -14,6 +14,8 @@ public sealed partial class RoomCharacterAtlases
     internal readonly Dictionary<RoomCharacterSet, RoomCharacterAtlas> byRoomCharacterSet;
 
     /// <summary>Copies the lookup and requires an entry for every retail graphics set's character sheet.</summary>
+    /// <param name="cre">The common room elements' characters.</param>
+    /// <param name="sheets">Each character set's characters.</param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">A graphics set's character sheet is missing or null.</exception>
     public RoomCharacterAtlases(RoomCharacterAtlas cre,
@@ -34,6 +36,7 @@ public sealed partial class RoomCharacterAtlases
     public RoomCharacterAtlas Cre { get; }
 
     /// <summary>The extracted RoomCharacterAtlas for <paramref name="set"/>.</summary>
+    /// <param name="set">The character set.</param>
     /// <exception cref="InvalidDataException">None is extracted for <paramref name="set"/>.</exception>
     public RoomCharacterAtlas Get(RoomCharacterSet set) =>
         byRoomCharacterSet.TryGetValue(set, out RoomCharacterAtlas? value)

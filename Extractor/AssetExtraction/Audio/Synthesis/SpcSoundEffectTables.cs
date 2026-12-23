@@ -9,6 +9,7 @@ namespace SuperMetroid.AssetExtraction.Audio.Synthesis;
 internal static partial class SpcSoundEffectTables
 {
     /// <summary>Number of defined one-based commands in <paramref name="library"/>.</summary>
+    /// <param name="library">The sound library.</param>
     internal static int CommandCount(SoundEffectLibrary library) => library switch
     {
         SoundEffectLibrary.Samus => SpcSoundEffectDefinitions.Library1.Length,
@@ -18,6 +19,9 @@ internal static partial class SpcSoundEffectTables
     };
 
     /// <summary>Selects the native instruction-list set for a one-based sound command.</summary>
+    /// <param name="library">The sound library.</param>
+    /// <param name="command">The request byte, from 1; one past the library's effects throws.</param>
+    /// <returns>The audio-RAM address of the effect's table of channel program pointers.</returns>
     internal static int StreamPointer(SoundEffectLibrary library, int command) => library switch
     {
         SoundEffectLibrary.Samus => Effect(SpcSoundEffectDefinitions.Library1, command).Stream,
@@ -30,6 +34,8 @@ internal static partial class SpcSoundEffectTables
     /// The written key of the voice-allocation policy a one-based <paramref name="command"/> takes in
     /// <paramref name="library"/>, as the extracted audio manifest names it (<see cref="SpcSoundPolicyCodec"/>).
     /// </summary>
+    /// <param name="library">The sound library, whose own policies the key is one of.</param>
+    /// <param name="command">The request byte, from 1; one past the library's effects throws.</param>
     internal static string PolicyKey(SoundEffectLibrary library, int command) => library switch
     {
         SoundEffectLibrary.Samus => SpcSoundPolicyCodec.Library1Keys.Of(Effect(SpcSoundEffectDefinitions.Library1, command).Policy),
@@ -39,6 +45,8 @@ internal static partial class SpcSoundEffectTables
     };
 
     /// <summary>How <paramref name="library"/>'s handler admits a changed request for one-based <paramref name="command"/>.</summary>
+    /// <param name="library">The sound library.</param>
+    /// <param name="command">The request byte, from 1; one past the library's effects is admitted by priority.</param>
     internal static SpcSoundRequestAdmission Admission(SoundEffectLibrary library, int command) => library switch
     {
         SoundEffectLibrary.Samus => AdmissionIn(SpcSoundEffectDefinitions.Library1, command),
@@ -48,6 +56,7 @@ internal static partial class SpcSoundEffectTables
     };
 
     /// <summary>Whether <paramref name="library"/> keeps the low-health mode, which refuses its requests but the clearing one.</summary>
+    /// <param name="library">The sound library; only the rooms' keeps it.</param>
     internal static bool HasLowHealthMode(SoundEffectLibrary library) => library switch
     {
         SoundEffectLibrary.Samus or SoundEffectLibrary.Enemies => false,
@@ -60,11 +69,17 @@ internal static partial class SpcSoundEffectTables
     /// and by priority for a command beyond the library's effects, as the driver admits every command it does not exempt;
     /// such a command's start then finds no effect.
     /// </summary>
+    /// <typeparam name="TPolicy">The library's voice-allocation policies.</typeparam>
+    /// <param name="library">The library's effects, in command order from 1.</param>
+    /// <param name="command">The request byte.</param>
     private static SpcSoundRequestAdmission AdmissionIn<TPolicy>(SpcSoundEffectDefinition<TPolicy>[] library, int command)
         where TPolicy : struct, Enum =>
         (uint)(command - 1) < (uint)library.Length ? library[command - 1].Admission : SpcSoundRequestAdmission.ByPriority;
 
     /// <summary>The effect a one-based <paramref name="command"/> selects in <paramref name="library"/>.</summary>
+    /// <typeparam name="TPolicy">The library's voice-allocation policies.</typeparam>
+    /// <param name="library">The library's effects, in command order from 1.</param>
+    /// <param name="command">The request byte; one that selects no effect throws.</param>
     internal static SpcSoundEffectDefinition<TPolicy> Effect<TPolicy>(SpcSoundEffectDefinition<TPolicy>[] library, int command)
         where TPolicy : struct, Enum =>
         (uint)(command - 1) < (uint)library.Length ? library[command - 1] : throw new ArgumentOutOfRangeException(nameof(command));
@@ -73,6 +88,8 @@ internal static partial class SpcSoundEffectTables
     /// The SPC RAM address of one library's allocation field: contiguous per-channel bitsets and masks, then one
     /// intervening byte before the per-channel voice indices.
     /// </summary>
+    /// <param name="library">The sound library.</param>
+    /// <param name="field">Which of the per-channel bytes; the address is that of channel 0's.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="library"/> is not a sound library.</exception>
     internal static ushort AllocationStateAddress(SoundEffectLibrary library, SpcAllocationField field)
     {
@@ -88,6 +105,7 @@ internal static partial class SpcSoundEffectTables
     }
 
     /// <summary>Where <paramref name="library"/>'s allocation state starts in SPC RAM, and how many channels it has.</summary>
+    /// <param name="library">The sound library.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="library"/> is not a sound library.</exception>
     internal static SoundLibraryAllocation Allocation(SoundEffectLibrary library) =>
         SpcSoundEffectDefinitions.Allocations.TryGetValue(library, out SoundLibraryAllocation allocation)
@@ -95,6 +113,8 @@ internal static partial class SpcSoundEffectTables
             : throw new ArgumentOutOfRangeException(nameof(library), library, "Undefined sound library.");
 
     /// <summary>Number of channel programs the policy <paramref name="policyKey"/> names in <paramref name="library"/> requires.</summary>
+    /// <param name="library">The sound library.</param>
+    /// <param name="policyKey">The policy's written key among that library's.</param>
     /// <remarks>#1165: matches the voice-count writes in the handlers catalogued by
     /// SpcLibrary1Policy/SpcLibrary2Policy/SpcLibrary3Policy. Library-three cancellation
     /// and low-health mode both allocate one voice. Unknown written keys are rejected.</remarks>
@@ -107,6 +127,7 @@ internal static partial class SpcSoundEffectTables
     };
 
     /// <summary>Number of channel programs a library-one policy requires.</summary>
+    /// <param name="policy">The policy of one of Samus's sounds, which take up to four voices.</param>
     internal static int VoiceCount(SpcLibrary1Policy policy) => policy switch
     {
         SpcLibrary1Policy.OneVoiceLowPriority or SpcLibrary1Policy.OneVoiceHighPriority => 1,
@@ -117,6 +138,7 @@ internal static partial class SpcSoundEffectTables
     };
 
     /// <summary>Number of channel programs a library-two policy requires.</summary>
+    /// <param name="policy">The policy of one of the enemies' sounds, which take one voice or two.</param>
     internal static int VoiceCount(SpcLibrary2Policy policy) => policy switch
     {
         SpcLibrary2Policy.OneVoiceLowPriority or SpcLibrary2Policy.OneVoiceHighPriority => 1,
@@ -125,6 +147,7 @@ internal static partial class SpcSoundEffectTables
     };
 
     /// <summary>Number of channel programs a library-three policy requires.</summary>
+    /// <param name="policy">The policy of one of the rooms' sounds, which take one voice or two.</param>
     internal static int VoiceCount(SpcLibrary3Policy policy) => policy switch
     {
         SpcLibrary3Policy.CancelAndClearLowHealthMode or SpcLibrary3Policy.LowHealthModePreservePriority or

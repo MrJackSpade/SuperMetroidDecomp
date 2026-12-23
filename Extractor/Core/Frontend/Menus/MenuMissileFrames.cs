@@ -4,6 +4,7 @@ namespace SuperMetroid.Core.Frontend.Menus;
 public static partial class MenuMissileFrames
 {
     /// <summary>The name the missile's picture <paramref name="frame"/> is written under.</summary>
+    /// <param name="frame">One picture of the missile's animation beside the chosen row.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is not one of the missile's pictures.</exception>
     internal static string Name(MenuMissileFrame frame) => MenuMissileAnimationDefinitions.FrameNames[frame];
 

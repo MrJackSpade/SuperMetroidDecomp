@@ -8,6 +8,7 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class GunshipLiftoffArtwork
 {
     /// <summary>A copy of five complete native-size atlases, each keyed by the takeoff transfer that uploads it.</summary>
+    /// <param name="frames">The characters of each takeoff transfer, by its asset.</param>
     /// <exception cref="InvalidDataException">The frames are not one complete character frame for each takeoff transfer.</exception>
     internal static Dictionary<ArtworkId, RoomCharacterAtlas> Validated(IReadOnlyDictionary<ArtworkId, RoomCharacterAtlas> frames)
     {
@@ -26,6 +27,8 @@ internal static partial class GunshipLiftoffArtwork
     }
 
     /// <summary>Returns the current editable characters for a typed pending VRAM transfer.</summary>
+    /// <param name="frames">The frames, by the transfer that uploads each.</param>
+    /// <param name="asset">The transfer's asset.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="asset"/> is not a takeoff transfer.</exception>
     internal static ReadOnlyMemory<byte> Resolve(IReadOnlyDictionary<ArtworkId, RoomCharacterAtlas> frames, ArtworkId asset) =>
         frames.TryGetValue(asset, out RoomCharacterAtlas? frame)

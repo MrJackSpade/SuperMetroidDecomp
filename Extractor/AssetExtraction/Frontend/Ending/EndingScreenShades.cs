@@ -107,6 +107,8 @@ internal static partial class EndingScreenShades
     /// pictures or floor one sheet holds: a floor's inks are the screen's colours, so each covers the floor's colours it
     /// writes.
     /// </summary>
+    /// <param name="screen">The ending's screen shades, their inks the screen's colours.</param>
+    /// <param name="scenery">What the sheet pictures.</param>
     /// <exception cref="InvalidDataException">A screen shade is of no colour effect the ending shows.</exception>
     internal static IReadOnlyList<SheetShade> Scenery(IReadOnlyList<SheetShade> screen, IReadOnlyCollection<EndingScenery> scenery)
     {
@@ -118,6 +120,8 @@ internal static partial class EndingScreenShades
     /// The part of each of <paramref name="screen"/> authored for any of <paramref name="scenery"/> (#1544), the pictures one
     /// sheet holds, that falls on a picture's background colours, whose inks are the screen's.
     /// </summary>
+    /// <param name="screen">The ending's screen shades, their inks the screen's colours.</param>
+    /// <param name="scenery">What the sheet pictures.</param>
     /// <exception cref="InvalidDataException">A screen shade is of no colour effect the ending shows.</exception>
     internal static IReadOnlyList<SheetShade> Pictures(IReadOnlyList<SheetShade> screen, IReadOnlyCollection<EndingScenery> scenery) =>
         [.. Scenery(screen, scenery).Select(shade => Within(shade, 0, EndingScreenInks.SpriteFirst, 0))];
@@ -172,6 +176,8 @@ internal static partial class EndingScreenShades
     }
 
     /// <summary>The shade <paramref name="shade"/> recolouring every ink of <paramref name="parts"/>, each once, in rising order.</summary>
+    /// <param name="shade">The identity the merged shade takes.</param>
+    /// <param name="parts">The shades merged, whose own identities are dropped.</param>
     /// <exception cref="InvalidDataException">Two parts give one ink different colours.</exception>
     private static SheetShade Merged(PictureShade shade, SheetShade[] parts) => SheetShade.Combined(shade, parts);
 
@@ -186,6 +192,10 @@ internal static partial class EndingScreenShades
     ];
 
     /// <summary>The part of <paramref name="shade"/> on screen colours from <paramref name="first"/> to before <paramref name="end"/>, each moved by <paramref name="shift"/>.</summary>
+    /// <param name="shade">A shade whose inks are the screen's colours.</param>
+    /// <param name="first">The first ink kept.</param>
+    /// <param name="end">The ink after the last kept.</param>
+    /// <param name="shift">What is added to each ink kept, which places it among a sheet's inks.</param>
     private static SheetShade Within(SheetShade shade, int first, int end, int shift)
     {
         return SheetShade.Of(shade.Shade, shade.InkColours.Where(entry => entry.Key >= first && entry.Key < end)
@@ -193,6 +203,8 @@ internal static partial class EndingScreenShades
     }
 
     /// <summary>The shade of <paramref name="load"/>, its colours those of the whole screen <paramref name="colours"/> it writes.</summary>
+    /// <param name="load">The colour load the shade is named for, which says which inks it covers.</param>
+    /// <param name="colours">All 256 of the screen's colours.</param>
     private static SheetShade Loaded(EndingColourLoad load, RgbColor[] colours)
     {
         return SheetShade.Of(EndingShades.Loaded(load), EndingScreenInks.Load(load), ink => colours[ink]);
@@ -202,6 +214,8 @@ internal static partial class EndingScreenShades
     /// The shade of <paramref name="load"/>, which writes one run of screen colours: each ink shows the colour of
     /// <paramref name="palette"/>'s run as far in as the ink is past the load's first.
     /// </summary>
+    /// <param name="load">A load whose inks follow one another without a gap.</param>
+    /// <param name="palette">The resource it writes from.</param>
     /// <exception cref="InvalidDataException">The palette's run holds fewer colours than the load writes.</exception>
     private static SheetShade LoadedRun(EndingColourLoad load, EndingPalette palette)
     {
@@ -212,6 +226,9 @@ internal static partial class EndingScreenShades
     }
 
     /// <summary>Adds the shades of <paramref name="colours"/> at every level, scaling the whole screen <paramref name="source"/>'s colours.</summary>
+    /// <param name="shades">The shades so far, added to.</param>
+    /// <param name="colours">The fade, which says which inks it scales.</param>
+    /// <param name="source">All 256 of the screen's colours, unfaded.</param>
     private static void AddFade(List<SheetShade> shades, EndingFade colours, RgbColor[] source)
     {
         int[] inks = EndingScreenInks.Fade(colours);
@@ -223,11 +240,14 @@ internal static partial class EndingScreenShades
     }
 
     /// <summary>The screen colours of a whole screen's resource.</summary>
+    /// <param name="palette">The resource; one that is not a whole screen's throws.</param>
     private static RgbColor[] Whole(EndingPalette palette) => palette.IsScreen
         ? [.. palette.Colours]
         : throw new InvalidDataException("An ending screen palette is not a whole screen's colours.");
 
     /// <summary>The first <paramref name="count"/> colours of a run.</summary>
+    /// <param name="palette">The resource; one with fewer colours throws.</param>
+    /// <param name="count">How many colours.</param>
     private static RgbColor[] Run(EndingPalette palette, int count) => palette.Colours.Length >= count
         ? [.. palette.Colours.Take(count)]
         : throw new InvalidDataException($"An ending colour run holds fewer than {count} colours.");

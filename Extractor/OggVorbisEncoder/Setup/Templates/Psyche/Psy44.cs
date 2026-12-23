@@ -1,12 +1,19 @@
 ﻿namespace OggVorbisEncoder.Setup.Templates.Psyche;
 
+/// <summary>
+///     How a setup at 40 to 200 kilohertz judges what is heard, in eleven steps of quality; those at 26 to 40 share most of
+///     it. A table of twelve values has one for each quality, -0.1, 0, 0.1 and on to 1, and one of eleven a value for each
+///     step between them.
+/// </summary>
 internal static class Psy44
 {
+    /// <summary>The frequency, in kilohertz, past which nothing is written, at each quality; from 0.7 up it is past every line there is.</summary>
     internal static readonly double[] Lowpass =
     {
         13.9, 15.1, 15.8, 16.5, 17.2, 18.9, 20.1, 48, 999, 999, 999, 999
     };
 
+    /// <summary>How much tones mask at each quality, less the higher it is.</summary>
     internal static readonly Att3[] ToneMasterAtt =
     {
         new Att3(new[] {35, 21, 9}, 0, 0), /* -1 */
@@ -23,6 +30,10 @@ internal static class Psy44
         new Att3(new[] {12, -2, -20}, 0, 0) /* 10 */
     };
 
+    /// <summary>
+    ///     How many lines about each the noise is measured over, for the four kinds of block and not by quality: the first two
+    ///     for short blocks, the last two for long ones.
+    /// </summary>
     internal static readonly NoiseGuard[] NoiseGuards =
     {
         new NoiseGuard(3, 3, 15),
@@ -31,6 +42,10 @@ internal static class Psy44
         new NoiseGuard(10, 10, 100)
     };
 
+    /// <summary>
+    ///     The tables of how noise masks by its spread, a value for each decibel from 0 to 39: three for short blocks, from the
+    ///     lowest quality's to the highest's, and then three for long ones.
+    /// </summary>
     internal static readonly CompandBlock[] Compand =
     {
         /* sub-mode Z short */
@@ -89,8 +104,13 @@ internal static class Psy44
         })
     };
 
+    /// <summary>Which of <see cref="Global"/> each quality goes by; between two, the thresholds of a jump are mixed.</summary>
     internal static readonly double[] GlobalMapping = { 0, 1, 1, 1.5, 2, 2, 2.5, 2.7, 3.0, 3.7, 4, 4 };
 
+    /// <summary>
+    ///     The settings all kinds of block share, for setups of every sample rate: the further on, the smaller a jump of the
+    ///     sound short blocks are used for. Their coupling is filled in as a stream is set up.
+    /// </summary>
     internal static readonly PsyGlobal[] Global =
     {
         new PsyGlobal(
@@ -151,6 +171,10 @@ internal static class Psy44
         )
     };
 
+    /// <summary>
+    ///     How two channels are coupled at each quality, the column's number above each being its bit rate's: the higher the
+    ///     quality, the less loud a line need be to be coupled without loss, and from 0.9 up every line is.
+    /// </summary>
     internal static readonly AdjStereo[] StereoModes =
     {
         /*  0   1   2   3   4   5   6   7   8   9  10  11  12  13  14         -1  */
@@ -226,37 +250,64 @@ internal static class Psy44
             new[] {99f, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99})
     };
 
+    /// <summary>About how many bits a second each of two coupled channels takes at each quality, at 40 to 50 kilohertz.</summary>
     internal static readonly double[] RateMap_Coupled =
     {
         22500, 32000, 40000, 48000, 56000, 64000, 80000,
         96000, 112000, 128000, 160000, 250001
     };
 
+    /// <summary>About how many bits a second a channel by itself takes at each quality, at 40 to 50 kilohertz.</summary>
     internal static readonly double[] RateMap_Uncoupled =
     {
         32000, 48000, 60000, 70000, 80000, 86000,
         96000, 110000, 120000, 140000, 160000, 240001
     };
 
+    /// <summary>The qualities the tables' values are for: where each of the eleven steps begins, and where the last ends.</summary>
     internal static readonly double[] QualityMapping = { -.1, .0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0 };
+
+    /// <summary>How many samples a short block has in each step of quality: twice as many in the lowest.</summary>
     internal static readonly int[] BlockSizeShort = { 512, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256 };
 
+    /// <summary>How many samples a long block has in each step of quality: twice as many in the lowest.</summary>
     internal static readonly int[] BlockSizeLong =
     {
         4096, 2048, 2048, 2048, 2048, 2048, 2048, 2048, 2048, 2048,
         2048
     };
 
+    /// <summary>The line of a short block from which up lost noise is made up for, in each step of quality; from 0.4 up it is past every line, so never.</summary>
     internal static readonly int[] NoiseStartShort = { 32, 16, 16, 16, 32, 9999, 9999, 9999, 9999, 9999, 9999 };
+
+    /// <summary>The same of a long block.</summary>
     internal static readonly int[] NoiseStartLong = { 256, 128, 128, 256, 512, 9999, 9999, 9999, 9999, 9999, 9999 };
+
+    /// <summary>How many lines of a short block at a time lost noise is made up for, the same in every step of quality.</summary>
     internal static readonly int[] NoisePartShort = { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 };
+
+    /// <summary>How many lines of a long block at a time lost noise is made up for, the same in every step of quality.</summary>
     internal static readonly int[] NoisePartLong = { 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32 };
+
+    /// <summary>How much must have been lost, of a line's least height, for a line to be raised to it, in each step of quality; from 0.4 up, more than ever is.</summary>
     internal static readonly double[] NoiseThresh = { .2, .2, .2, .4, .6, 9999, 9999, 9999, 9999, 9999, 9999 };
+
+    /// <summary>The same for the setups under 9 kilohertz, in their two steps of quality.</summary>
     internal static readonly double[] NoiseThresh5Only = { 0.5, 0.5 };
 
+    /// <summary>
+    ///     Which of <see cref="SharedFloors.Floor"/> a short block has in each step of quality: that of 256 lines in the
+    ///     lowest, and above it those of 128, with more posts the higher the quality.
+    /// </summary>
     internal static readonly int[] FloorMappingA = { 1, 0, 0, 2, 2, 4, 5, 5, 5, 5, 5 };
+
+    /// <summary>
+    ///     Which of <see cref="SharedFloors.Floor"/> a long block has in each step of quality: that of 2048 lines in the
+    ///     lowest, and that of 1024 in all others.
+    /// </summary>
     internal static readonly int[] FloorMappingB = { 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7 };
     //internal static readonly int[] FloorMappingC ={10,10,10,10,10,10,10,10,10,10,10};
+    /// <summary>The floors of each size of block, short then long.</summary>
     internal static readonly int[][] FloorMapping =
     {
         FloorMappingA,
@@ -264,6 +315,7 @@ internal static class Psy44
         //FloorMappingC, 
     };
 
+    /// <summary>How the tones' masking curves are changed by the band at each quality, in a long block between long ones.</summary>
     internal static readonly AdjBlock[] VpToneMaskAdjLongBlock =
     {
         new AdjBlock(new[] {-3, -8, -13, -15, -10, -10, -10, -10, -10, -10, -10, 0, 0, 0, 0, 0, 0}), /* -1 */
@@ -280,6 +332,7 @@ internal static class Psy44
         new AdjBlock(new[] {-16, -16, -16, -16, -16, -16, -16, -15, -14, -14, -14, -12, -9, -4, -2, -2, 0}) /* 10 */
     };
 
+    /// <summary>The same in every other kind of block.</summary>
     internal static readonly AdjBlock[] VpToneMaskAdjOtherBlock =
     {
         new AdjBlock(new[] {-3, -8, -13, -15, -10, -10, -9, -9, -9, -9, -9, 1, 1, 1, 1, 1, 1}), /* -1 */

@@ -11,7 +11,7 @@ namespace Engine.Actors;
 /// (<see cref="Core.GameDefinition.CreateDeathMode"/>), which is handed play on the update the player begins to die
 /// and says what comes after.
 /// </summary>
-public sealed class DyingState : PlayerState
+public class DyingState : PlayerState
 {
     /// <summary>The throw that was carrying the player as they began to die, if one was.</summary>
     private readonly Throw? _thrown;
@@ -23,6 +23,8 @@ public sealed class DyingState : PlayerState
     /// Dying, carried on by <paramref name="thrown"/> if a throw had them, or moved on by
     /// <paramref name="movement"/>, the state they were in, if its movement goes on.
     /// </summary>
+    /// <param name="thrown">The throw that had them, with the time it has left; null for none.</param>
+    /// <param name="movement">The state whose <see cref="PlayerState.Move"/> goes on being played; null for none.</param>
     public DyingState(Throw? thrown = null, PlayerState? movement = null) => (_thrown, _movement) = (thrown, movement);
 
     /// <summary>Ends whatever movement was still moving the dying player: the game playing the death says when.</summary>
@@ -59,6 +61,8 @@ public sealed class DyingState : PlayerState
     /// The movement that went on beneath the death moves the player; the update it would have handed over to another
     /// state, it is over, and nothing moves them from then.
     /// </summary>
+    /// <param name="owner">The dying player.</param>
+    /// <returns>Null always: nothing met takes them out of dying.</returns>
     public override PlayerState? Move(Player owner)
     {
         if (_movement is { } moving && moving.Move(owner) is not null)

@@ -16,6 +16,8 @@ public sealed partial class ZebetiteColorCatalog
         ZebetiteColorFormat.FrameCount, ZebetiteColorFormat.ColorsPerFrame, "Zebetite pulse");
 
     /// <summary>The extracted colour <paramref name="color"/> of pulse frame <paramref name="frame"/>.</summary>
+    /// <param name="frame">The pulse's frame, from 0.</param>
+    /// <param name="color">The colour among those the pulse recolours, from 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The frame or colour is outside the pulse.</exception>
     public RgbColor Resolve(int frame, int color) => frames.Colour(frame, color);
 }

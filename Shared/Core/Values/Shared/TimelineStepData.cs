@@ -17,6 +17,16 @@ public sealed partial class TimelineStepData
     /// Where the picture lies from the timeline's own offset, for a picture that moves about as the timeline plays.
     /// </summary>
     public Point? Offset { get; set; }
+
+    /// <summary>
+    /// How the step is shown turned about the place of the thing shown, as the number of a turn's flags (1 flipped left
+    /// for right, 2 top for bottom, 4 its rows made its columns, done in the order 4, 2, 1); none, the timeline's.
+    /// </summary>
+    public int? Turn { get; set; }
+
+    /// <summary>The pieces shown together in place of one picture, the first the furthest beneath: one sprite shown several times, or several.</summary>
+    public List<TimelinePieceData>? Pieces { get; set; }
+
     /// <summary>The pictures of the parts of a thing drawn in parts, in place of one picture.</summary>
     public List<string>? Pictures { get; set; }
 }

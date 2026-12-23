@@ -14,6 +14,8 @@ internal static partial class IntroCinematicSpriteCompiler
     internal const int MaximumParts = 128;
 
     /// <summary>Validates visual bounds and compiles editable parts into SNES OAM words, preserving inherited palettes.</summary>
+    /// <param name="visual">The parts, at most 128; one without a palette takes its actor's.</param>
+    /// <param name="name">The frame's name, for the errors.</param>
     internal static SpriteComposition Compile(SpriteVisualPart[] visual, string name)
     {
         if (visual.Length > MaximumParts)

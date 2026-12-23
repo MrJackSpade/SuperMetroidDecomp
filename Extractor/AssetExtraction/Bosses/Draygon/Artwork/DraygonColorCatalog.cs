@@ -40,15 +40,21 @@ public sealed partial class DraygonColorCatalog
     }
 
     /// <summary>Gets one of the 25 extracted colours of Draygon's opening palette.</summary>
+    /// <param name="color">The colour, 0 through 24: a whole sprite row's and the next row's first nine.</param>
     public RgbColor ResolveIntro(int color) => intro.Colour(color);
     /// <summary>Gets one of the 16 extracted normal background colors.</summary>
+    /// <param name="color">The colour's place in the body layer's tile palette, 0 through 15.</param>
     public RgbColor ResolveBackground(int color) => background.Colour(color);
     /// <summary>Gets one of the 16 extracted normal sprite colors.</summary>
+    /// <param name="color">The colour's place in his sprite palette, 0 through 15.</param>
     public RgbColor ResolveSprite(int color) => sprite.Colour(color);
     /// <summary>Gets one of the 16 extracted white-flash colors, including transparent entry zero.</summary>
+    /// <param name="color">The colour's place, 0 through 15, in the palette both his body and his sprites flash with.</param>
     public RgbColor ResolveWhiteFlash(int color) => whiteFlash.Colour(color);
 
     /// <summary>Gets one of the four extracted colors of one of Draygon's eight health bands.</summary>
+    /// <param name="band">The band of health he is in.</param>
+    /// <param name="color">The colour, 0 through 3, which takes the place of the body layer's colour 9 through 12.</param>
     public RgbColor ResolveHealthBand(DraygonHealthBand band, int color) =>
         healthBands.Colour(band, color);
 }

@@ -4,10 +4,13 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 /// <summary>The graphics sets of the Crateria room-header region, in table order. It opens with the set Draygon and Mother Brain share.</summary>
 internal static partial class CrateriaRoomEnemyGraphicsSetDefinitions
 {
-    /// <summary>The members of every set here that loads a face block and Stoke, in record order.</summary>
+    /// <summary>
+    /// The members of every set here that loads a face block and Stoke, in record order. No room places Stoke (#5472), but
+    /// its colours fill the row the face blocks and the room's explosions and drops draw in, so those show them.
+    /// </summary>
     private static readonly RoomEnemyGraphicsSetMember[] FaceBlockAndStoke =
     [
-        new(EnemyDefinitionId.FaceBlock, row: 7), new(UnplacedEnemyArtwork.Stoke, row: 7),
+        new(EnemyDefinitionId.FaceBlock, row: 7), new(EnemyDefinitionId.Stoke, row: 7),
     ];
 
     /// <summary>The members of every set here that loads Sbugs and a face block, in record order.</summary>

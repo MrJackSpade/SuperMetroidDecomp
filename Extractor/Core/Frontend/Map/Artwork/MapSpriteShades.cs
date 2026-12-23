@@ -34,6 +34,8 @@ public static partial class MapSpriteShades
         });
 
     /// <summary>A map sprite's recolourable parts drawn in <paramref name="colouring"/> on <paramref name="screen"/>.</summary>
+    /// <param name="screen">The pause map or the file-select maps, which colour the same sprites differently.</param>
+    /// <param name="colouring">The set of colours the sprite's draw names.</param>
     /// <exception cref="ArgumentOutOfRangeException">The screen or the colouring has no written name.</exception>
     public static PictureShade Drawn(MapSpriteScreen screen, MapSpriteColouring colouring) =>
         new($"MapSprite{ScreenKeys[screen]}{ColouringKeys[colouring]}", 0);
@@ -42,5 +44,6 @@ public static partial class MapSpriteShades
     /// A map sprite's recolourable parts drawn in the highlight colours, at frame <paramref name="frame"/> of the
     /// highlight cycle: the scroll arrows on both map screens.
     /// </summary>
+    /// <param name="frame">The step of the cycle, which is the shade's step.</param>
     public static PictureShade Highlight(MapHighlightFrame frame) => new("MapHighlight", frame.Frame);
 }

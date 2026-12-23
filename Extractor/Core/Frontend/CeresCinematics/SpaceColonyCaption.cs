@@ -7,10 +7,13 @@ namespace SuperMetroid.Core.Frontend.CeresCinematics;
 public static partial class SpaceColonyCaption
 {
     /// <summary>The pixel column of visible letter <paramref name="index"/>'s left edge, the space's width skipped.</summary>
+    /// <param name="index">From 0 at the left, the space not counted.</param>
     public static int Left(int index) =>
         SpaceColonyCaptionDefinitions.FirstLetterLeft + TextIndex(index) * SpaceColonyCaptionDefinitions.LetterAdvance;
 
     /// <summary>Where visible letter <paramref name="index"/> lies in the caption's text.</summary>
+    /// <param name="index">From 0 at the left, the space not counted.</param>
+    /// <returns>The index with the space counted: one more for the second word's letters.</returns>
     /// <exception cref="ArgumentOutOfRangeException">No visible letter has the index.</exception>
     internal static int TextIndex(int index)
     {

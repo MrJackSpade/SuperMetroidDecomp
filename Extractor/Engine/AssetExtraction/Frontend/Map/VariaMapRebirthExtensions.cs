@@ -8,9 +8,12 @@ namespace SuperMetroid.AssetExtraction.Frontend.Map;
 /// <summary>The members of <see cref="VariaMap"/> only the Godot game's assets use.</summary>
 internal static partial class VariaMapRebirthExtensions
 {
+    /// <summary>Which cells a map station reveals, and the pictures of VARIA's map tiles, marks and doors.</summary>
     extension(VariaMap)
     {
         /// <summary>Whether <paramref name="area"/>'s map station reveals the cell at <paramref name="place"/>.</summary>
+        /// <param name="area">The area, whose file of revealed cells is read, a bit a cell.</param>
+        /// <param name="place">The cell's column and row on the area's whole map, whose pages lie side by side.</param>
         internal static bool IsRevealed(AreaId area, Position16<MapTiles> place)
         {
             byte[] bits = VariaMap.Resource(VariaMap.FileOf(area) + "_data.bin");
@@ -19,6 +22,8 @@ internal static partial class VariaMapRebirthExtensions
         }
 
         /// <summary>A tile as the pause screen draws it: explored or not yet, as VARIA colours it; nothing shows clear.</summary>
+        /// <param name="tile">The tile's number among VARIA's pause tiles, and which ways it is flipped.</param>
+        /// <param name="explored">Whether Samus has been in the cell.</param>
         internal static RgbaPixel[] PausePixels(VariaMapTile tile, bool explored)
         {
             ushort[] colours = explored ? VariaMap.ExploredColours : VariaMap.UnexploredColours;
@@ -37,12 +42,15 @@ internal static partial class VariaMapRebirthExtensions
         /// Where a tile as the pause screen draws it shows its fill, its first colour: opaque white there, clear elsewhere.
         /// The map colours a cell's fill alone with it, as it draws a heated room red and a secret green (#4524, #4525).
         /// </summary>
+        /// <param name="tile">The tile's number among VARIA's pause tiles, and which ways it is flipped.</param>
         internal static RgbaPixel[] PauseFillPixels(VariaMapTile tile) => VariaMap.FillOf(VariaMap.PauseIndices(tile));
 
         /// <summary>Where a tile as the HUD's map draws it shows its fill, its first colour, as <c>PauseFillPixels</c>.</summary>
+        /// <param name="tile">The tile's number among VARIA's HUD map tiles, and which ways it is flipped.</param>
         internal static RgbaPixel[] MinimapFillPixels(VariaMapTile tile) => VariaMap.FillOf(VariaMap.MinimapIndices(tile));
 
         /// <summary>Opaque white where <paramref name="indices"/> name the fill, colour 1; clear elsewhere.</summary>
+        /// <param name="indices">The colour number of each pixel of a tile, row by row.</param>
         private static RgbaPixel[] FillOf(int[] indices)
         {
             var pixels = new RgbaPixel[VariaMap.TilePixels * VariaMap.TilePixels];
@@ -56,6 +64,8 @@ internal static partial class VariaMapRebirthExtensions
         }
 
         /// <summary>The colour index of each pixel of a tile of VARIA's pause tiles, as shown, flipped as the tile is, row by row.</summary>
+        /// <param name="tile">The tile, whose picture is kept as the SNES keeps one of four bits a pixel: two pairs of planes, two bytes a row each.</param>
+        /// <returns>Numbers from 0, which is clear, to 15.</returns>
         private static int[] PauseIndices(VariaMapTile tile)
         {
             byte[] characters = VariaMap.PauseCharacters.Value;
@@ -77,6 +87,8 @@ internal static partial class VariaMapRebirthExtensions
         }
 
         /// <summary>The colour index of each pixel of a tile of VARIA's HUD map tiles, as shown, flipped as the tile is, row by row.</summary>
+        /// <param name="tile">The tile, whose picture is kept as the SNES keeps one of two bits a pixel: a plane a byte, two bytes a row.</param>
+        /// <returns>Numbers from 0 to 3.</returns>
         private static int[] MinimapIndices(VariaMapTile tile)
         {
             byte[] characters = VariaMap.MinimapCharacters.Value;
@@ -99,6 +111,8 @@ internal static partial class VariaMapRebirthExtensions
         /// HUD's colours for such a cell: VARIA fills it with its grey (<c>!unexplored_gray</c>, which <c>Minimap.asm</c>
         /// sets as the HUD's colour for it), where the tile is drawn in its fill, its first colour.
         /// </summary>
+        /// <param name="tile">The tile's number among VARIA's HUD map tiles, and which ways it is flipped.</param>
+        /// <param name="drawn">The tile's pixels row by row, flipped as it is, which are not changed.</param>
         internal static RgbaPixel[] MinimapUnexplored(VariaMapTile tile, RgbaPixel[] drawn)
         {
             if (drawn.Length != VariaMap.TilePixels * VariaMap.TilePixels)
@@ -116,6 +130,7 @@ internal static partial class VariaMapRebirthExtensions
         }
 
         /// <summary>A mark as the pause screen draws it, over a tile: in the colour VARIA marks an explored tile's items in.</summary>
+        /// <param name="mark">Which of the marks a cell of the map may have.</param>
         internal static RgbaPixel[] PauseMarkPixels(VariaMapMark mark)
         {
             bool[,] shape = VariaMap.MarkPixels(mark);
@@ -138,15 +153,17 @@ internal static partial class VariaMapRebirthExtensions
         /// <c>DoorHalfDeep</c> pixels deep and <c>DoorHalfLong</c> long, its corner <c>DoorHalfStart</c>
         /// pixels along the wall: upright in a side wall, lying in a floor or a ceiling.
         /// </summary>
-        internal static RgbaPixel[] DoorHalf(RgbaPixel colour, bool inSideWall)
+        /// <param name="colour">The door's own colour, between its white ends.</param>
+        /// <returns>The half lying, <c>DoorHalfLong</c> across and <c>DoorHalfDeep</c> down.</returns>
+        internal static RgbaPixel[] DoorHalf(RgbaPixel colour)
         {
             var white = new RgbaPixel(255, 255, 255);
-            int width = inSideWall ? VariaMap.DoorHalfDeep : VariaMap.DoorHalfLong;
+            int width = VariaMap.DoorHalfLong;
             var pixels = new RgbaPixel[VariaMap.DoorHalfDeep * VariaMap.DoorHalfLong];
             for (int along = 0; along < VariaMap.DoorHalfLong; along++)
             for (int across = 0; across < VariaMap.DoorHalfDeep; across++)
             {
-                int x = inSideWall ? across : along, y = inSideWall ? along : across;
+                int x = along, y = across;
                 pixels[y * width + x] = along == 0 || along == VariaMap.DoorHalfLong - 1 ? white : colour;
             }
 

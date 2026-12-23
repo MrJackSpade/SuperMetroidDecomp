@@ -12,6 +12,7 @@ internal sealed partial record EncounterLookSteps(ComposedEncounter Encounter, I
     internal IEnumerable<ComposedLook> Looks => InOrder.Select(step => step.Look);
 
     /// <summary>What <paramref name="look"/> copies, in the order its copies land: nothing for the room's load.</summary>
+    /// <param name="look">The look, whose own copies alone are given.</param>
     /// <exception cref="InvalidDataException">The look is none of the encounter's.</exception>
     internal IReadOnlyList<EncounterArtworkUpload> CopiesOf(ComposedLook look)
     {
@@ -24,6 +25,7 @@ internal sealed partial record EncounterLookSteps(ComposedEncounter Encounter, I
     }
 
     /// <summary>What every look up to and including <paramref name="look"/> copies, in the order the copies land.</summary>
+    /// <param name="look">The last look to copy; checked only once the copies are enumerated.</param>
     /// <exception cref="InvalidDataException">The look is none of the encounter's.</exception>
     internal IEnumerable<EncounterArtworkUpload> CopiesThrough(ComposedLook look)
     {

@@ -1,0 +1,6 @@
+{
+  "safety_outlasts_attack": false,
+  "heavy_spikes_hurt_unpowered": false,
+  "draygon_lets_go_in_damage_boost": false,
+  "passes_frozen_enemies": false
+}

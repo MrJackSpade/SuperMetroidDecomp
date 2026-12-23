@@ -6,6 +6,7 @@ namespace SuperMetroid.AssetExtraction.Areas.Escape;
 public static partial class EscapeTimerTilePages
 {
     /// <summary>The typed tile asset extracted for the page.</summary>
+    /// <param name="page">The transfer page.</param>
     public static ArtworkId AssetOf(EscapeTimerTilePage page) => page switch
     {
         EscapeTimerTilePage.First => ArtworkId.EscapeTimerFirstTiles,
@@ -18,5 +19,8 @@ public static partial class EscapeTimerTilePages
         Enum.GetValues<EscapeTimerTilePage>().ToDictionary(AssetOf);
 
     /// <summary>The timer page <paramref name="asset"/> is extracted for, when it is one.</summary>
+    /// <param name="asset">Any artwork, the timer's or not.</param>
+    /// <param name="page">The page it is; the enum's default where it is none, which says nothing.</param>
+    /// <returns>Whether <paramref name="asset"/> is one of the timer's pages.</returns>
     public static bool TryPageOf(ArtworkId asset, out EscapeTimerTilePage page) => PagesByAsset.TryGetValue(asset, out page);
 }

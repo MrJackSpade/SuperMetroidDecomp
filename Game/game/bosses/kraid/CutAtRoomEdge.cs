@@ -39,6 +39,8 @@ public partial class CutAtRoomEdge : Node
     }
 
     /// <summary>The room <paramref name="actor"/> is in: the nearest above it.</summary>
+    /// <param name="actor">The node whose place in the tree is asked of, which is not looked at itself.</param>
+    /// <returns>The room, or null where none lies above it.</returns>
     private static Room? RoomOf(Node actor)
     {
         for (Node? node = actor.GetParent(); node is not null; node = node.GetParent())

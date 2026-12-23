@@ -16,24 +16,30 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/brinstar/spore_spawn_farming_in_green_blue_brinstar.json"
+   "layout_file": "rooms/brinstar/spore_spawn_farming_in_green_blue_brinstar.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBigPink": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink.room",
-   "leads_to_exit": "ToSporeSpawnFarming",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToSporeSpawnSuper"
   },
-  "ToSporeSpawnSuper": {
-   "kind": "door",
-   "at": [752, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/spore_spawn_super.room",
-   "leads_to_exit": "ToSporeSpawnFarming",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToBigPink"
+  },
+  "PipeOpening": {
+   "definition": "objects/pipe_opening.json",
+   "at": [208, 176]
+  },
+  "PipeOpening2": {
+   "definition": "objects/pipe_opening.json",
+   "at": [256, 176]
+  },
+  "PipeOpening3": {
+   "definition": "objects/pipe_opening.json",
+   "at": [368, 176]
   },
   "Zeb": {
    "definition": "enemies/zeb.json",
@@ -62,17 +68,32 @@
    "starts_on": "above",
    "crawl_speed": 0
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_right.json",
-   "at": [16, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToBigPink",
-   "remembered_as": "spore_spawn_farming_green_door_facing_right"
+  "DoorToBigPink": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToBigPink",
+   "leads_to_room": "rooms/brinstar/big_pink.room",
+   "leads_to_exit": "ToSporeSpawnFarming",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "spore_spawn_farming_green_door_facing_right"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToSporeSpawnSuper"
+  "DoorToSporeSpawnSuper": {
+   "kind": "standard_door",
+   "at": [752, 96],
+   "facing": "left",
+   "way_out": "ToSporeSpawnSuper",
+   "leads_to_room": "rooms/brinstar/spore_spawn_super.room",
+   "leads_to_exit": "ToSporeSpawnFarming",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Spores": {
    "kind": "falling_spores",

@@ -44,11 +44,14 @@ public readonly partial record struct PaletteFxColorFrames(int FirstRecord, int 
     }
 
     /// <summary>The record shown as frame <paramref name="frame"/>.</summary>
+    /// <param name="frame">The frame, from 0 to below <see cref="FrameCount"/>; any other throws.</param>
     public PaletteFxRecord Frame(int frame) => (uint)frame < FrameCount
         ? new(FirstRecord + frame)
         : throw new ArgumentOutOfRangeException(nameof(frame));
 
     /// <summary>Colour <paramref name="color"/> of frame <paramref name="frame"/>.</summary>
+    /// <param name="frame">The frame, from 0 to below <see cref="FrameCount"/>; any other throws.</param>
+    /// <param name="color">The colour, from 0 to below <see cref="ColorsPerFrame"/>; any other throws.</param>
     public PaletteFxColorKey Color(int frame, int color) => (uint)color < ColorsPerFrame
         ? new(Frame(frame), color)
         : throw new ArgumentOutOfRangeException(nameof(color));

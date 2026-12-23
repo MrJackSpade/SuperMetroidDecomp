@@ -33,6 +33,8 @@ public sealed partial class EngineAssetWriter
     private readonly Lock _wordsGate = new();
 
     /// <summary>Gives the words the Godot game asks for by <paramref name="name"/>, and gives the name back.</summary>
+    /// <param name="name">The name, the same in every language.</param>
+    /// <param name="words">The words in English.</param>
     /// <exception cref="InvalidOperationException">Other words were already given under the name.</exception>
     private string Words(string name, string words)
     {
@@ -49,6 +51,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Gives the Japanese words the Godot game asks for by <paramref name="name"/> in Japanese, and gives the name back.</summary>
+    /// <param name="name">The name the English of them is given under too.</param>
+    /// <param name="words">The words as the cartridge's Japanese has them.</param>
     /// <exception cref="InvalidOperationException">Other Japanese words were already given under the name.</exception>
     private string JapaneseWords(string name, string words)
     {
@@ -113,6 +117,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Reads a translation's file: one object of words by name.</summary>
+    /// <param name="resource">The name of the resource it is, for the error.</param>
+    /// <param name="json">What the file holds.</param>
     /// <exception cref="InvalidDataException">It is not one object of words by name, or gives a name twice.</exception>
     private static SortedDictionary<string, string> ReadTranslation(string resource, string json)
     {
@@ -138,6 +144,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes a language's file: one object of its words by name, which the game reads as it is.</summary>
+    /// <param name="language">The language's name in lower case, which the file is named for.</param>
+    /// <param name="words">Its words by name, written in the names' order.</param>
     private void WriteLanguage(string language, SortedDictionary<string, string> words)
     {
         var data = new Rebirth.Json.JsonWriter();

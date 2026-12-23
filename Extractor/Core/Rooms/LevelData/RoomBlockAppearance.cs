@@ -16,6 +16,10 @@ public readonly partial record struct RoomBlockAppearance
     private readonly CollectiblePairBlock pairBlock;
 
     /// <summary>Keeps what is shown and how it is mirrored.</summary>
+    /// <param name="block">The block's number in the tileset's block set, read only when a block shows.</param>
+    /// <param name="pairBlock">The block under a collectible, read only when that shows.</param>
+    /// <param name="shows">Which of the two, or nothing, or no picture at all.</param>
+    /// <param name="mirroring">How the block is turned over; not checked here.</param>
     private RoomBlockAppearance(int block, CollectiblePairBlock pairBlock, RoomBlockShown shows, BlockMirroring mirroring)
     {
         this.block = block;
@@ -65,10 +69,12 @@ public readonly partial record struct RoomBlockAppearance
         new(Ensure.AtLeastZero(block), default, RoomBlockShown.Block, Validate(mirroring));
 
     /// <summary>The appearance of the pair block <paramref name="pairBlock"/> a collectible writes under its picture, unmirrored.</summary>
+    /// <param name="pairBlock">Which of the blocks a collectible writes, for one of its looks.</param>
     public static RoomBlockAppearance Of(CollectiblePairBlock pairBlock) =>
         new(0, pairBlock, RoomBlockShown.CollectiblePairBlock, BlockMirroring.None);
 
     /// <summary>This block mirrored by <paramref name="mirroring"/> instead.</summary>
+    /// <param name="mirroring">What replaces this one's mirroring, rather than being added to it.</param>
     public RoomBlockAppearance WithMirroring(BlockMirroring mirroring) => this with { Mirroring = mirroring };
 
     /// <summary>What the block shows, for diagnostics.</summary>
@@ -86,6 +92,7 @@ public readonly partial record struct RoomBlockAppearance
     }
 
     /// <summary>Rejects mirroring outside the two reflections.</summary>
+    /// <param name="mirroring">None, either reflection or both; returned unchanged.</param>
     private static BlockMirroring Validate(BlockMirroring mirroring) =>
         mirroring is BlockMirroring.None or BlockMirroring.Horizontal or BlockMirroring.Vertical or BlockMirroring.Both
             ? mirroring

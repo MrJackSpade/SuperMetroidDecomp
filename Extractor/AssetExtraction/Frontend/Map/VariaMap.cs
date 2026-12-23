@@ -76,10 +76,17 @@ internal static partial class VariaMap
     internal static readonly ushort[] ExploredColours =
         [0x0000, 0x48FB, 0x7FFF, 0x7392, 0x0000, 0x4A52, 0x318C, 0x5EF7, 0x1CE7, 0x2870, 0x1CE7, 0x4A52, 0x4408, 0x7FFF, 0x5EF7, 0x318C];
 
+    /// <summary>
+    /// The pause screen's colours for a tile the map station revealed and Samus has not explored (<c>$B6:F040</c>): sixteen
+    /// BGR555 words, as <see cref="ExploredColours"/> are.
+    /// </summary>
     internal static readonly ushort[] UnexploredColours =
         [0x2003, 0x318C, 0x6B5A, 0x4E73, 0x0000, 0x7FFF, 0x0156, 0x001F, 0x2413, 0x559D, 0x0000, 0x02DF, 0x4408, 0x7FFF, 0x5EF7, 0x318C];
 
+    /// <summary>The pause screen's map tiles, <see cref="PauseTileBytes"/> each, read when first asked for.</summary>
     internal static readonly Lazy<byte[]> PauseCharacters = new(() => Resource("pause.gfx"));
+
+    /// <summary>The same tiles as the HUD's map draws them, <see cref="MinimapTileBytes"/> each, read when first asked for.</summary>
     internal static readonly Lazy<byte[]> MinimapCharacters = new(() => Resource("minimap.gfx"));
 
     /// <summary>The HUD's map tiles, VARIA's, with the two marks after them as tiles of their own, <see cref="MarkTile"/>.</summary>
@@ -109,6 +116,8 @@ internal static partial class VariaMap
     }
 
     /// <summary>The HUD tile <paramref name="mark"/> is, after VARIA's own.</summary>
+    /// <param name="mark">Whether the cell's items are still to be taken or all taken.</param>
+    /// <returns>The tile's number among <see cref="MinimapCharactersWithMarks"/>.</returns>
     internal static int MarkTile(VariaMapMark mark) => MinimapCharacters.Value.Length / MinimapTileBytes + (int)mark;
 
     /// <summary>Every tile any area's map shows, each once.</summary>
@@ -118,6 +127,7 @@ internal static partial class VariaMap
     /// <summary>
     /// The cells of <paramref name="area"/>'s map that show something, each with its tile, every item's mark taken away.
     /// </summary>
+    /// <param name="area">The area whose map is read from VARIA's file of it, two pages of 32 by 32 tiles side by side.</param>
     /// <exception cref="InvalidDataException">A tile is in colours this does not draw, or keeps an item's mark.</exception>
     internal static IReadOnlyDictionary<Position16<MapTiles>, VariaMapTile> Cells(AreaId area)
     {
@@ -175,6 +185,8 @@ internal static partial class VariaMap
     /// items still to be taken, or its dot, which marks a minor item and here items all taken. Each is a shape kept with
     /// VARIA's files, white on clear (#5135).
     /// </summary>
+    /// <param name="mark">The mark for items still to be taken, the circle, or for items all taken, the dot.</param>
+    /// <returns>Whether each pixel is drawn, by column then row.</returns>
     internal static bool[,] MarkPixels(VariaMapMark mark)
     {
         (RgbaPixel[] shape, _, _) = RgbaPng.Decode(Resource(mark == VariaMapMark.Remaining ? "mark_remaining.png" : "mark_found.png"));
@@ -186,6 +198,8 @@ internal static partial class VariaMap
     }
 
     /// <summary>The changes VARIA's list makes to <paramref name="area"/>'s tiles, one for each item it marks there.</summary>
+    /// <param name="area">The area whose changes are picked out of the one list; others' are passed over.</param>
+    /// <returns>Each tile changed and what its number moves by, from -2 to 2.</returns>
     private static IEnumerable<(Position16<MapTiles> Place, int Change)> Changes(AreaId area)
     {
         foreach (ushort change in ItemTileChanges.Where(change => change != 0))
@@ -201,6 +215,7 @@ internal static partial class VariaMap
     }
 
     /// <summary>The name VARIA's files give <paramref name="area"/>.</summary>
+    /// <param name="area">One of the six areas of Zebes, or Ceres; any other throws.</param>
     internal static string FileOf(AreaId area) => area switch
     {
         AreaId.Crateria => "crateria",
@@ -214,6 +229,7 @@ internal static partial class VariaMap
     };
 
     /// <summary>One of VARIA's files, which the extractor carries in itself.</summary>
+    /// <param name="name">The file's name, with its extension; one the extractor does not carry throws.</param>
     internal static byte[] Resource(string name)
     {
         using Stream stream = typeof(VariaMap).Assembly.GetManifestResourceStream("Varia." + name)
@@ -225,6 +241,9 @@ internal static partial class VariaMap
 }
 
 /// <summary>A tile of VARIA's map as a cell shows it: its number among the map's tiles, and whether it is turned over.</summary>
+/// <param name="Number">The tile's number, 0 through 1023.</param>
+/// <param name="FlipHorizontally">Whether it is turned over left to right.</param>
+/// <param name="FlipVertically">Whether it is turned over top to bottom.</param>
 internal readonly partial record struct VariaMapTile(int Number, bool FlipHorizontally, bool FlipVertically)
 {
     /// <summary>The tile's name, as an area's file names the pictures of its cells.</summary>

@@ -12,8 +12,14 @@ namespace Game.Tests;
 /// </summary>
 public sealed class SettingGroupChecks
 {
+    /// <summary>The configuration of a player who has set some settings, their former names read as the present ones.</summary>
+    /// <param name="values">What is set, as text, by each setting's path or former name; a former name is taken out of it as it is read.</param>
     private static ConfigurationRoot Configuration(Dictionary<string, string> values) => new(values, SettingNames.Now);
 
+    /// <summary>
+    /// With nothing set the lights, the 3D effects, haptics and turning with down held are on, the HUD floats with the small
+    /// weapon readout, there is no filter and no ending time, and the darkness, control styles and language are the usual.
+    /// </summary>
     [Check]
     public void WithNothingSetEachSettingIsItsDefault()
     {
@@ -21,16 +27,18 @@ public sealed class SettingGroupChecks
         DisplaySettings display = none.Get<DisplaySettings>();
         Expect.True(display.Lights && display.Effects3D, "the lights and effects are on");
         Expect.Equal(DisplaySettings.DefaultDarkness, display.Darkness);
-        Expect.Equal(HudStyle.Floating, display.HudStyle);
+        Expect.Equal(HudStyles.Floating, display.HudStyle);
         Expect.Equal(ReadoutSize.Small, display.WeaponReadout);
         Expect.True(display.Filter is null, "no filter");
         Expect.True(none.Get<PlaySettings>().EndingTime is null, "the ending takes the time played");
+        Expect.True(none.Get<PlaySettings>().TurnAimingDown, "turning with down held is on");
         Expect.True(none.Get<ControlSettings>().Haptics, "haptics are on");
         Expect.Equal(Schemes.ClassicScheme.Called, none.Get<ControlSettings>().ControlStyle);
         Expect.Equal(Schemes.ModernScheme.Called, none.Get<ControlSettings>().TouchScheme);
         Expect.Equal(TextSettings.DefaultLanguage, none.Get<TextSettings>().LanguageNow);
     }
 
+    /// <summary>A darkness twice the usual level is a share of 2 with the lights on, and of 0 with them off.</summary>
     [Check]
     public void TheDarknessIsNoneWhileTheLightsAreOffAndItsShareOtherwise()
     {
@@ -39,10 +47,11 @@ public sealed class SettingGroupChecks
         Expect.Equal(0f, (display with { Lights = false }).DarknessShare);
     }
 
+    /// <summary>No renderer is chosen at first; stepping on chooses each one offered in turn and then none again, and stepping back from none chooses the last.</summary>
     [Check]
     public void TheRendererIsTheComputersOwnUntilChosenAndStepsThroughAutoAndTheRenderersOffered()
     {
-        var display = new DisplaySettings();
+        Engine.Settings.DisplaySettings display = new DisplaySettings();
         Expect.True(display.ChosenRenderer is null);
 
         // Stepped on from AUTO, each renderer this computer's game offers is chosen in turn, and then AUTO again.
@@ -57,6 +66,7 @@ public sealed class SettingGroupChecks
         Expect.Equal(Renderer.Offered[^1], display.WithRendererStepped(-1).ChosenRenderer);
     }
 
+    /// <summary>A darkness past either end, and a diagonal wider than the widest, are taken as the nearest allowed, whether set in play or read from the player's file.</summary>
     [Check]
     public void ALevelIsKeptBetweenNoneAndTheMost()
     {
@@ -68,6 +78,7 @@ public sealed class SettingGroupChecks
         Expect.Equal(DisplaySettings.FullLevel, Configuration(new() { ["DisplaySettings:Darkness"] = "250" }).Get<DisplaySettings>().Darkness);
     }
 
+    /// <summary>The game has the aspect ratios 16X9 and 8X7, and reading any other from the player's file is an error that names the setting.</summary>
     [Check]
     public void AChoiceIsOneOfItsOwnAndAnotherSaysSo()
     {
@@ -85,6 +96,7 @@ public sealed class SettingGroupChecks
         throw new CheckFailedException("an aspect ratio the game does not have is read");
     }
 
+    /// <summary>An ending time of 90 minutes is kept as 90, and set to null it is none again.</summary>
     [Check]
     public void TheEndingTimeIsSetInMinutesOrOff()
     {
@@ -95,6 +107,7 @@ public sealed class SettingGroupChecks
         Expect.True(configuration.Get<PlaySettings>().EndingTime is null);
     }
 
+    /// <summary>Each size of the weapon readout, saved to an options file, is the size read from that file again. What it is before it is set is not checked here.</summary>
     [Check]
     public void TheWeaponReadoutIsSmallUntilSetAndEachChoiceIsKeptInTheOptionsFile()
     {
@@ -110,15 +123,9 @@ public sealed class SettingGroupChecks
         }
     }
 
-    /// <summary>The visor's effects are on with the VISOR HUD alone, which is not the default; MODERN BANNERS is on by default, apart from it (#5306).</summary>
+    /// <summary>MODERN BANNERS is on by default, whatever the HUD (#5306).</summary>
     [Check]
-    public void TheVisorsEffectsAreOnWithTheVisorHudAloneAndModernBannersByDefault()
-    {
-        foreach ((HudStyle style, bool onVisor) in new[] { (HudStyle.Classic, false), (HudStyle.Floating, false), (HudStyle.Visor, true) })
-            Expect.Equal(onVisor, new DisplaySettings { HudStyle = style }.OnVisor, $"with the {style} HUD");
-        Expect.False(new DisplaySettings().OnVisor, "the visor's effects are off by default");
-        Expect.True(new DisplaySettings().ModernBanners, "MODERN BANNERS is on by default");
-    }
+    public void ModernBannersIsOnByDefault() => Expect.True(new DisplaySettings().ModernBanners, "MODERN BANNERS is on by default");
 
     /// <summary>A player's settings kept by the names they had before the configuration are read as the groups' settings, once.</summary>
     [Check]
@@ -135,8 +142,10 @@ public sealed class SettingGroupChecks
         Expect.False(display.Lights, "the lights");
         Expect.Equal(35, display.Darkness);
         Expect.Equal(DisplaySettings.CartridgeShape, display.AspectRatio);
-        Expect.Equal(HudStyle.Classic, display.HudStyle);
-        Expect.Equal(ReadoutSize.Off, display.WeaponReadout);
+        Expect.Equal(HudStyles.Classic, display.HudStyle);
+        // WEAPON OFF, no readout, is WEAPON SELECT CLASSIC now, the readout at its default size (#5363).
+        Expect.Equal(WeaponSelectStyle.Classic, display.WeaponSelect);
+        Expect.Equal(ReadoutSize.Small, display.WeaponReadout);
         Expect.True(display.Filter is null, "a filter written off is none");
         Expect.True(configuration.Get<PlaySettings>().EndingTime is null, "an ending time written off is none");
         Expect.True(configuration.Get<PlaySettings>().FastDoors, "fast doors");

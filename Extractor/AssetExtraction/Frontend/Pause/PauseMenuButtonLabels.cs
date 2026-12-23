@@ -20,6 +20,9 @@ internal static partial class PauseMenuButtonLabels
     }
 
     /// <summary>Projects a named two-row button label into the 32-column BG2 tilemap.</summary>
+    /// <param name="label">MAP on the left, EXIT in the middle or SAMUS on the right.</param>
+    /// <param name="row">0 for its upper half, 1 for its lower; any other throws.</param>
+    /// <returns>The half's first cell and how many it covers.</returns>
     /// <remarks>MAP, EXIT and SAMUS sit side by side on the button row, each lower half one tilemap row below its upper
     /// half. The center EXIT label occupies four columns; the outside labels occupy five.</remarks>
     public static PauseButtonLabelSpan ButtonLabelSpan(PauseButtonLabel label, int row)

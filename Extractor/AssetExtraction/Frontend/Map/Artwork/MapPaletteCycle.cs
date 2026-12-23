@@ -35,6 +35,7 @@ public sealed partial class MapPaletteCycle
     public MapHighlightCycle Timing { get; }
 
     /// <summary>Rejects a frame index outside the selected cycle.</summary>
+    /// <param name="frame">The frame, from 0 to below <see cref="FrameCount"/>; any other throws.</param>
     internal void CheckFrame(int frame)
     {
         if ((uint)frame >= FrameCount) throw new ArgumentOutOfRangeException(nameof(frame));
@@ -44,6 +45,7 @@ public sealed partial class MapPaletteCycle
     /// The colour the map's highlighted sprites' highlight shows during frame <paramref name="frame"/>, which the extractor
     /// pre-colours the frame's highlight shade from.
     /// </summary>
+    /// <param name="frame">The frame, from 0 to below <see cref="FrameCount"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is outside the selected cycle.</exception>
     public RgbColor Highlight(int frame)
     {

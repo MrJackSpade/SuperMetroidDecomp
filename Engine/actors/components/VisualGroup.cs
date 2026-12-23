@@ -31,9 +31,17 @@ public partial class VisualGroup : CanvasGroup
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName BlockUniform = "block";
+
+    /// <summary>Whether every pixel is shown in one colour.</summary>
     private static readonly StringName InOneColourUniform = "in_one_colour";
+
+    /// <summary>That colour, where it is.</summary>
     private static readonly StringName OneColourUniform = "one_colour";
+
+    /// <summary>How far each line of the screen is moved across, a picture one pixel wide with a row for each line.</summary>
     private static readonly StringName ShiftsUniform = "shifts";
+
+    /// <summary>How many pixels of the picture drawn into there are to each of the game's.</summary>
     private static readonly StringName ScaleUniform = "scale";
 
     /// <summary>The shader's code but for how its picture is laid over what lies behind it, which is its first line's to say.</summary>
@@ -73,25 +81,54 @@ public partial class VisualGroup : CanvasGroup
     /// <summary>The shader of a group added onto what lies behind it.</summary>
     private const string AddedOnCode = "shader_type canvas_item;\nrender_mode unshaded, blend_add;\n" + Code;
 
+    /// <summary>How far each line of the screen is moved across, by the line; null while the rows lie as they are.</summary>
     private Func<int, int>? _rowShift;
+
+    /// <summary>The side of the blocks it is shown in, in the game's pixels; 1 for none.</summary>
     private int _blockWidth = 1;
+
+    /// <summary>The colour all of it is shown in; null for its own colours.</summary>
     private Color? _oneColour;
+
+    /// <summary>Whether it is added to what lies behind it, and not laid over it.</summary>
     private bool _added;
+
+    /// <summary>What it is drawn with while anything is asked of its picture, made the first time and kept.</summary>
     private ShaderMaterial? _material;
+
+    /// <summary>The lines' shifts as pixels, one for each line of the screen, made anew when the count of lines changes.</summary>
     private Image? _shiftImage;
+
+    /// <summary>The same shifts as the shader reads them.</summary>
     private ImageTexture? _shiftTexture;
 
     /// <summary>
     /// Shows the picture with its rows moved across by whole pixels: <paramref name="acrossAtLine"/> gives, for a
     /// line of the screen, how far what lies on it is moved, to the right when positive. Null shows it as it lies.
     /// </summary>
+    /// <param name="acrossAtLine">Asked once for each line, counted from the screen's top, as this is called; the answers are kept until something else of the picture changes.</param>
     public void ShiftRows(Func<int, int>? acrossAtLine)
     {
         _rowShift = acrossAtLine;
         Apply();
     }
 
+    /// <summary>How solid the whole picture is shown, from not at all (0) to wholly (1).</summary>
+    public float Solid { get; private set; } = 1;
+
+    /// <summary>
+    /// Shows the whole picture its visuals make as solid as <paramref name="level"/>, from not at all (0) to wholly
+    /// (1): one of them covers another where it lies over it however faint the whole is. What a fade of it shows on
+    /// each of its steps (<see cref="VisualFade"/>).
+    /// </summary>
+    public void ShowSolid(float level)
+    {
+        Solid = Math.Clamp(level, 0f, 1f);
+        SelfModulate = new Color(1, 1, 1, Solid);
+    }
+
     /// <summary>Shows the picture in blocks of the screen <paramref name="width"/> of the game's pixels each way; one shows it as it is.</summary>
+    /// <param name="width">The side of a block, at least 1.</param>
     public void ShowInBlocks(int width)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
@@ -100,6 +137,7 @@ public partial class VisualGroup : CanvasGroup
     }
 
     /// <summary>Shows every pixel of the picture in <paramref name="colour"/>, keeping its shape; null shows its own colours.</summary>
+    /// <param name="colour">The colour, whose own opacity is not used.</param>
     public void ShowInOneColour(Color? colour)
     {
         if (_oneColour == colour)
@@ -112,6 +150,7 @@ public partial class VisualGroup : CanvasGroup
     /// Adds the picture's colours to those of what lies behind it, or lays it over them as any picture is laid: added,
     /// it covers nothing and brightens what it lies over, and what lies behind shows through it.
     /// </summary>
+    /// <param name="added">True to add it, false to lay it over.</param>
     public void ShowAdded(bool added)
     {
         if (_added == added)

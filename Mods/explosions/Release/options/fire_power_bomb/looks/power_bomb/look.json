@@ -1,0 +1,18 @@
+// Power bomb, with the option Fire Power Bomb, laid over the look's own data: a power bomb's blast drawn anew in every room as hot
+// gas, as benwolfram's pull request #5267 draws it with EXPLOSIONS set to FIRE, in place of the bleach: the bomb pending, its glow
+// pulsing; the room pinched in toward it long before it goes off; streaks of fire rushing in to it as its ball of energy swells;
+// and its fire filling the room, swirling, rising and cooling, leaving smoke, hot chunks of rock thrown out and embers drifting
+// after. Its pen pinch draws the pinch and the gathering, and its pen blast the fire, over what is laid over the room; its gas
+// is worked out by its pass of that name, 19 rounds an update, and the fire drawn from it by its pass fire; its code works out
+// the blast's numbers.
+{
+  "pens": {
+    "pinch": { "shader": "looks/power_bomb/gather.gdshader" },
+    "blast": { "depth": "overlay", "shader": "looks/power_bomb/fire.gdshader", "reads_solid": false }
+  },
+  "passes": {
+    "gas": { "shader": "looks/power_bomb/gas.gdshader", "width": 512, "height": 224, "covers": "view", "precise": true, "rounds": 19 },
+    "fire": { "shader": "looks/power_bomb/blur.gdshader", "width": 256, "height": 224, "covers": "view", "precise": true, "reads": ["gas"] }
+  },
+  "code": "looks/power_bomb/fire.luau"
+}

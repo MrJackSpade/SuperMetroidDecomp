@@ -17,9 +17,11 @@ internal static partial class EndingTextAnimations
     internal const EndingSpriteFamily Family = EndingSpriteFamily.EndingCompletionText;
 
     /// <summary>How many letters <paramref name="text"/> types: its spelling's letters, without its spaces.</summary>
+    /// <param name="text">The text, whose spelling is counted.</param>
     internal static int Letters(EndingTypedText text) => D.Spellings[text].Count(letter => letter != ' ');
 
     /// <summary>What <paramref name="text"/> shows as it types, in typing order: its text typed as far as each letter.</summary>
+    /// <param name="text">The text; the first step already shows its first letter.</param>
     internal static IReadOnlyList<EndingTextTyping> Typings(EndingTypedText text) =>
         [.. Enumerable.Range(1, Letters(text)).Select(letters => new EndingTextTyping(text, letters))];
 }

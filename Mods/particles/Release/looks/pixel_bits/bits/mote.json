@@ -1,0 +1,10 @@
+// A mote drawn in to her Crystal Flash, brightening as it nears her. It gives its own light, and passes over what it
+// meets.
+{
+  "palette": [[0.408, 0.157, 0.533, 1.0], [0.722, 0.345, 0.847, 1.0], [0.941, 0.659, 0.973, 1.0], [1.0, 1.0, 1.0, 1.0]],
+  "cooling": 40,
+  "step": 9,
+  "size": 1,
+  "depth": "blasts",
+  "lit": false
+}

@@ -21,15 +21,22 @@ public partial class ChosenFolderScreen : Control
     /// <summary>The names of its choices' words.</summary>
     public const string ChooseWords = "folder_choose", SkipWords = "folder_skip", KeepWords = "folder_keep", TheirsWords = "folder_theirs", MineWords = "folder_mine", BackWords = "menu_back";
 
+    /// <summary>The font size of everything the screen says.</summary>
     private const int FontSize = 8;
 
     /// <summary>The choices' ground: of the one the cursor is on, and of the others.</summary>
     private static readonly Color On = new(1, 1, 1, 0.45f), Off = new(1, 1, 1, 0.15f);
 
+    /// <summary>The words it says, given as it is made (<see cref="Of"/>).</summary>
     private GameText? _words;
+
+    /// <summary>The choice it asks for, given as it is made.</summary>
     private ChosenFolder? _choice;
+
+    /// <summary>What is gone on to once the player has answered, given as it is made.</summary>
     private Action? _answered;
 
+    /// <summary>What it says now, over its choices.</summary>
     private readonly Label _said = LabelOfWords();
 
     /// <summary>Where the screen's words stand: above its choices.</summary>
@@ -45,7 +52,10 @@ public partial class ChosenFolderScreen : Control
         return words;
     }
 
+    /// <summary>The choices shown, from the top: each one's ground, its words upon it, and what taking it does. None while the move is under way.</summary>
     private readonly List<(ColorRect Ground, Action Does)> _rows = [];
+
+    /// <summary>The choice the cursor is on, counted from 0.</summary>
     private int _row;
 
     /// <summary>Whether the folder chosen before is there to be gone on with.</summary>
@@ -53,6 +63,8 @@ public partial class ChosenFolderScreen : Control
 
     /// <summary>The folder picked, while the player is asked for access to the storage; whether the game was left for that, and come back to.</summary>
     private string? _awaiting;
+
+    /// <summary>Whether the game was left for the system to ask, and whether it has been come back to since.</summary>
     private bool _left, _back;
 
     /// <summary>Whether the system's chooser is open.</summary>
@@ -62,6 +74,7 @@ public partial class ChosenFolderScreen : Control
     private Task? _moving;
 
     /// <summary>Whether the player is to be asked as the game starts: never answered, asked to be, or the folder chosen cannot be reached.</summary>
+    /// <param name="choice">The player's choice as it is recorded.</param>
     public static bool IsDue(ChosenFolder choice)
     {
         ArgumentNullException.ThrowIfNull(choice);
@@ -69,6 +82,9 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>The screen asking for <paramref name="choice"/> in <paramref name="words"/>, going on to <paramref name="answered"/> once it has taken itself away.</summary>
+    /// <param name="words">The game's words, in the player's language.</param>
+    /// <param name="choice">The choice, which the answer is recorded in.</param>
+    /// <param name="answered">Called on the main thread once the player has answered and anything to be moved is moved.</param>
     public static ChosenFolderScreen Of(GameText words, ChosenFolder choice, Action answered)
     {
         ArgumentNullException.ThrowIfNull(words);
@@ -77,8 +93,10 @@ public partial class ChosenFolderScreen : Control
         return new ChosenFolderScreen { Name = "ChosenFolderScreen", _words = words, _choice = choice, _answered = answered };
     }
 
+    /// <summary>The words it says; an error for a screen made without <see cref="Of"/>.</summary>
     private GameText Words => _words ?? throw new InvalidOperationException("The screen was given no words.");
 
+    /// <summary>The choice it asks for; an error for a screen made without <see cref="Of"/>.</summary>
     private ChosenFolder Choice => _choice ?? throw new InvalidOperationException("The screen was given no choice.");
 
     /// <summary>Where the saves, the mods and the options now are: the folder chosen before, or the game's own.</summary>
@@ -101,9 +119,12 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>Asks for a folder, saying <paramref name="said"/>.</summary>
+    /// <param name="said">The words themselves, in the player's language.</param>
     private void Ask(string said) => Show(said, (ChooseWords, Choose), (Choice.IsAnswered && (Choice.Folder is null || _reached) ? KeepWords : SkipWords, GoOn));
 
     /// <summary>Shows <paramref name="said"/> over <paramref name="rows"/>, each by the name of its words, with the cursor on the first.</summary>
+    /// <param name="said">The words over the choices, in the player's language.</param>
+    /// <param name="rows">The choices from the top, each with what taking it does; none for a screen that asks nothing.</param>
     private void Show(string said, params (string Words, Action Does)[] rows)
     {
         const float first = 0.69f, step = 0.1f, height = 0.085f;
@@ -130,6 +151,8 @@ public partial class ChosenFolderScreen : Control
         MoveTo(0);
     }
 
+    /// <summary>Puts the cursor on a choice, whose ground is lit and the others' dimmed.</summary>
+    /// <param name="row">The choice, counted from 0.</param>
     private void MoveTo(int row)
     {
         _row = row;
@@ -138,6 +161,7 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>Up and down move the cursor; Enter, Space, a face button or Start takes the row it is on, and a click or a touch the one it is on.</summary>
+    /// <param name="event">What the player did; nothing is taken while the chooser or the system's asking is open, or nothing is asked.</param>
     public override void _Input(InputEvent @event)
     {
         if (_choosing || _awaiting is not null || _rows.Count == 0)
@@ -163,6 +187,8 @@ public partial class ChosenFolderScreen : Control
         }
     }
 
+    /// <summary>Takes the choice under a click or a touch, if there is one there.</summary>
+    /// <param name="place">Where, in the screen's own pixels.</param>
     private void TakeAt(Vector2 place)
     {
         int row = _rows.FindIndex(each => each.Ground.GetGlobalRect().HasPoint(place));
@@ -171,6 +197,7 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>Does what the choice <paramref name="row"/> does.</summary>
+    /// <param name="row">The choice, counted from 0, which the cursor moves to.</param>
     internal void Take(int row)
     {
         MoveTo(row);
@@ -195,6 +222,8 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>Takes the folder the player picked, or their leaving the chooser without one.</summary>
+    /// <param name="chose">Whether they picked, and did not leave it.</param>
+    /// <param name="folders">What they picked, each a path or an address of the system's own; the first is taken.</param>
     private void Chosen(bool chose, string[] folders)
     {
         _choosing = false;
@@ -221,6 +250,7 @@ public partial class ChosenFolderScreen : Control
     /// The system leaves the game to ask the player for access to the storage, and comes back to it with the answer, which
     /// the next frame takes: nothing can be added to the screen during a notification.
     /// </summary>
+    /// <param name="what">Godot's number for what is happening; only the game's being left and come back to are acted on.</param>
     public override void _Notification(int what)
     {
         if (what == NotificationApplicationPaused)
@@ -233,6 +263,7 @@ public partial class ChosenFolderScreen : Control
     /// Goes on with <paramref name="folder"/>, now that the game has access, or says why it cannot: what it holds is looked
     /// at before anything is written there.
     /// </summary>
+    /// <param name="folder">The folder the player picked, as a path.</param>
     internal void Picked(string folder)
     {
         if (!SharedStorage.CanKeepIn(folder))
@@ -245,6 +276,7 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>Moves what the game has into <paramref name="folder"/>, which can be written to, asking first which to go on with where both have some.</summary>
+    /// <param name="folder">The folder the player picked, as a path; the one they are in already is simply gone on with.</param>
     internal void Settle(string folder)
     {
         string from = Now;
@@ -269,6 +301,9 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>Moves what is in <paramref name="from"/> off the main thread, as mods may be large.</summary>
+    /// <param name="folder">The folder they are moved into.</param>
+    /// <param name="from">The folder they are in now.</param>
+    /// <param name="withTheirs">Whether the game goes on with what the folder holds of its own already.</param>
     private void Move(string folder, string from, bool withTheirs)
     {
         ChosenFolder choice = Choice;
@@ -306,12 +341,14 @@ public partial class ChosenFolderScreen : Control
     }
 
     /// <summary>Says what could not be done, and asks again.</summary>
+    /// <param name="why">The reason, as the failure gives it.</param>
     private void Fail(string why)
     {
         GD.PrintErr($"The folder for the saves, the mods and the options could not be used: {why}");
         Ask(Words.Get(FailedWords, ("error", why)));
     }
 
+    /// <summary>Takes the screen away and goes on to what it was given.</summary>
     private void Leave()
     {
         Action answered = _answered ?? throw new InvalidOperationException("The screen was given nothing to go on to.");

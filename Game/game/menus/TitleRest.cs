@@ -100,6 +100,8 @@ public readonly record struct TitleRest(bool Asking = false, bool YesChosen = fa
     /// What the title does with one update's press: where it stands after it, where it goes on to and the sound it
     /// makes. The settings' button wins over going back, as the two share a key on the keys.
     /// </summary>
+    /// <param name="press">What was pressed and pointed at in the update.</param>
+    /// <param name="updateOffered">Whether UPDATE is shown; while it is not, its button does nothing.</param>
     public (TitleRest Next, TitleTake Take, TitleSound Sound) After(TitlePress press, bool updateOffered)
     {
         if (!Asking)
@@ -136,6 +138,8 @@ public readonly record struct TitleRest(bool Asking = false, bool YesChosen = fa
     /// How the corner's buttons are marked: with the game's own buttons' glyphs, as play marks them, except on a phone
     /// or tablet played by touch, with no controller connected (a handheld's own controls are one).
     /// </summary>
+    /// <param name="controllerConnected">Whether any controller is connected, played on or not.</param>
+    /// <param name="mobile">Whether the game runs on a phone's or tablet's system.</param>
     public static TitleMark MarkOf(bool controllerConnected, bool mobile) =>
         controllerConnected || !mobile ? TitleMark.Glyph : TitleMark.None;
 }

@@ -12,5 +12,6 @@ public static class RepositoryFolder
     public static string Root => Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", ".."));
 
     /// <summary>The path of <paramref name="parts"/> from the repository's root.</summary>
+    /// <param name="parts">The folders on the way, and the file or folder last.</param>
     public static string Of(params string[] parts) => Path.GetFullPath(Path.Combine([Root, .. parts]));
 }

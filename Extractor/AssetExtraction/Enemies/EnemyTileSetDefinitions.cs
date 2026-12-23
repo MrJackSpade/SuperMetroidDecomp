@@ -13,6 +13,7 @@ internal static partial class EnemyTileSetDefinitions
     internal static IReadOnlyDictionary<EnemyDefinitionId, int> ByteCounts { get; } = new Dictionary<EnemyDefinitionId, int>
     {
         [EnemyDefinitionId.Boyon] = 1024,
+        [EnemyDefinitionId.Stoke] = 1024,
         [EnemyDefinitionId.MamaTurtle] = 3072,
         [EnemyDefinitionId.BabyTurtle] = 3072,
         [EnemyDefinitionId.Puyo] = 512,
@@ -58,8 +59,10 @@ internal static partial class EnemyTileSetDefinitions
         [EnemyDefinitionId.DessgeegaLarge] = 1024,
         [EnemyDefinitionId.Zoa] = 1024,
         [EnemyDefinitionId.Viola] = 1024,
+        [EnemyDefinitionId.Bang] = 4096,
         [EnemyDefinitionId.Skree] = 1024,
         [EnemyDefinitionId.Yard] = 2048,
+        [EnemyDefinitionId.Reflec] = 1536,
         [EnemyDefinitionId.OrangeZoomer] = 1536,
         [EnemyDefinitionId.Zeela] = 1536,
         [EnemyDefinitionId.Sova] = 1536,
@@ -173,7 +176,6 @@ internal static partial class EnemyTileSetDefinitions
     /// <summary>The bytes of each unplaced artwork's tile set, which its graphics sets upload into the enemy tile area.</summary>
     internal static IReadOnlyDictionary<UnplacedEnemyArtwork, int> UnplacedByteCounts { get; } = new Dictionary<UnplacedEnemyArtwork, int>
     {
-        [UnplacedEnemyArtwork.Stoke] = 1024,
         [UnplacedEnemyArtwork.DeadSidehopperLivingTiles] = 1536,
         [UnplacedEnemyArtwork.TourianStatueGhosts] = 1536,
         [UnplacedEnemyArtwork.CeresDoors] = 1536,

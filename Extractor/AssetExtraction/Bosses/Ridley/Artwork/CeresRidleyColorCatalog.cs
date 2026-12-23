@@ -58,28 +58,41 @@ public sealed partial class CeresRidleyColorCatalog
     }
 
     /// <summary>One of the fifteen extracted colours of Ridley's retreat background.</summary>
+    /// <param name="color">The colour, 0 through 14, the palette's transparent first colour not counted.</param>
     public RgbColor ResolveRetreatBg(int color) => retreatBg.Colour(color);
 
     /// <summary>One of the eight extracted colours the retreat shares with the start's first palette.</summary>
+    /// <param name="color">The colour, 0 through 7, the palette's transparent first colour not counted.</param>
     public RgbColor ResolveRetreatShared(int color) => retreatShared.Colour(color);
 
     /// <summary>One of the extracted start colours.</summary>
+    /// <param name="color">The colour's place in the run, from 0: the door's and container's row, then the Baby's.</param>
     internal RgbColor ResolveStart(int color) => start.Colour(color);
 
     /// <summary>One extracted colour of an eye-fade shade.</summary>
+    /// <param name="shade">The shade as the cartridge stores them, from 0, his eyes' own colours, to the darkest.</param>
+    /// <param name="color">The colour among his eyes', from 0.</param>
     internal RgbColor ResolveEyeFade(int shade, int color) => eyeFade.Colour(shade, color);
 
     /// <summary>One extracted colour of a body-fade shade.</summary>
+    /// <param name="shade">The fade's step, from 0 in the order they show.</param>
+    /// <param name="color">The colour, from 0, the palette's transparent first colour not counted.</param>
     internal RgbColor ResolveBodyFade(int shade, int color) => bodyFade.Colour(shade, color);
 
     /// <summary>One extracted colour of a health band.</summary>
+    /// <param name="band">How hurt he is.</param>
+    /// <param name="color">The colour, from 0, the palette's transparent first colour not counted.</param>
     internal RgbColor ResolveHealth(RidleyHealthShade band, int color) =>
         health.Colour(band, color);
 
     /// <summary>One extracted colour of an alarm step.</summary>
+    /// <param name="step">The self-destruct alarm's step, from 0.</param>
+    /// <param name="color">The colour among the warning title's, from 0, the transparent first colour not counted.</param>
     internal RgbColor ResolveAlarm(int step, int color) => alarm.Colour(step, color);
 
     /// <summary>One extracted colour of a Baby shade.</summary>
+    /// <param name="shade">The shade the Baby glows with.</param>
+    /// <param name="color">The colour, 0 through 14, the palette's transparent first colour not counted.</param>
     /// <exception cref="ArgumentOutOfRangeException">The shade is undefined or the colour is outside it.</exception>
     internal RgbColor ResolveBaby(CeresBabyShade shade, int color) => baby.TryGetValue(shade, out ColourRows? colours)
         ? colours.Colour(color)

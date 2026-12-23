@@ -21,7 +21,7 @@ namespace SuperMetroid.Core.Enemies;
 /// </param>
 /// <param name="Touch">The Samus-contact reaction that runs when Samus meets the enemy by its radius: a shared one or its species' own.</param>
 /// <param name="Shot">The projectile-hit reaction that runs when a shot or bomb meets the enemy by its radius: a shared one or its species' own.</param>
-
+///
 /// <param name="TouchHitboxScan">Whether Samus's touch is tested against the enemy's extended hitboxes or withheld.</param>
 /// <param name="ShotHitboxScan">Whether shots and bombs are tested against the enemy's extended hitboxes or withheld.</param>
 /// <param name="Drops">What the enemy's death drops: nothing, or a pickup its chances roll for.</param>

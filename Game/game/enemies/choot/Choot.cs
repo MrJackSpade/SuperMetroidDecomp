@@ -35,26 +35,58 @@ public partial class Choot : Enemy
     [Export]
     public int JumpDelay { get; set; } = 16;
 
+    /// <summary>A way of floating down, one swing of it.</summary>
+    /// <param name="LoopFall">How far one swing brings it down, in pixels.</param>
+    /// <param name="Samples">The places of the swing, each from where the swing began and held for so many updates.</param>
     private sealed record Path(int LoopFall, IReadOnlyList<(PixelOffset Offset, int Updates)> Samples);
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It rests until Samus comes near across.</summary>
         Resting,
+
+        /// <summary>It waits a moment before it springs.</summary>
         Poised,
+
+        /// <summary>It springs straight up.</summary>
         Springing,
+
+        /// <summary>It floats down, swinging, to where it rests.</summary>
         Floating,
     }
 
+    /// <summary>The ways of floating down its data lists, by name.</summary>
     private readonly Dictionary<string, Path> _paths = new(StringComparer.Ordinal);
+
+    /// <summary>The speed curve its spring follows; null until it is in a room.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates until it springs.</summary>
     private Countdown _wait;
+
+    /// <summary>Where it rests, in whole pixels.</summary>
     private PixelPosition _home;
+
+    /// <summary>Where the swing it is in began.</summary>
     private PixelPosition _swingFrom;
+
+    /// <summary>Where on the speed curve its spring starts, in the curve's parts of a mark.</summary>
     private int _launchPlace;
+
+    /// <summary>Where on the speed curve its spring is.</summary>
     private int _place;
+
+    /// <summary>The number of the swing's place it is at; past the last once the swing is done.</summary>
     private int _sample;
+
+    /// <summary>How many updates it has been held there.</summary>
     private int _heldFor;
+
+    /// <summary>How many swings it has still to finish, the one it is in among them.</summary>
     private int _swingsLeft;
 
     /// <inheritdoc/>
@@ -96,7 +128,7 @@ public partial class Choot : Enemy
         switch (_doing)
         {
             case Doing.Resting:
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
+                if (!PlayerWithinAcross(Values.Reach))
                     return;
                 _wait = Countdown.Of(JumpDelay + 1);
                 _doing = Doing.Poised;

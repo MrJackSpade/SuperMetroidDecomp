@@ -3,8 +3,8 @@ using Godot;
 namespace Engine.Ui;
 
 /// <summary>
-/// Words in a <see cref="PixelFont"/>, drawn by text nodes (#4829): a <see cref="Label"/> for each line, in the font's
-/// lettering (<see cref="PixelFont.Lettering"/>), each character in its own cell, line under line. It can show only the
+/// Words in a <see cref="LetterFont"/>, drawn by text nodes (#4829): a <see cref="Label"/> for each line and colour, in the font's
+/// lettering (<see cref="LetterFont.Layers"/>), each character in its own cell, line under line. It can show only the
 /// first so many characters, for words that are typed out. It holds no words of its own; it is given them.
 /// </summary>
 /// <remarks>
@@ -13,14 +13,23 @@ namespace Engine.Ui;
 /// </remarks>
 public partial class PixelText : Control
 {
-    private readonly List<Label> _lines = [];
-    private PixelFont? _font;
+    /// <summary>The text nodes of each line, from the top, one for each layer of the font from the lowest; none while there are no words or no font.</summary>
+    private readonly List<Label[]> _lines = [];
+
+    /// <summary>What <see cref="Font"/> gives; null until it is given one.</summary>
+    private LetterFont? _font;
+
+    /// <summary>What <see cref="Text"/> gives.</summary>
     private string _text = "";
+
+    /// <summary>What <see cref="VisibleCharacters"/> gives: all, until it is told.</summary>
     private int _visibleCharacters = -1;
+
+    /// <summary>What <see cref="HorizontalAlignment"/> gives.</summary>
     private HorizontalAlignment _alignment = HorizontalAlignment.Left;
 
     /// <summary>The font the words are drawn in.</summary>
-    public PixelFont? Font
+    public LetterFont? Font
     {
         get => _font;
         set
@@ -93,10 +102,11 @@ public partial class PixelText : Control
     /// <summary>Makes a text node for each line of the words, in the font's lettering.</summary>
     private void Refresh()
     {
-        foreach (Label line in _lines)
+        foreach (Label line in _lines.SelectMany(layers => layers))
         {
+            // Out of the tree, nothing of the engine holds it: it is freed here and now, not left until the frame ends.
             RemoveChild(line);
-            line.QueueFree();
+            line.Free();
         }
 
         _lines.Clear();
@@ -111,16 +121,23 @@ public partial class PixelText : Control
 
         foreach (string words in _text.Split((char)10))
         {
-            var line = new Label
+            // A text node for each layer the font draws, the letters' own last and so on top; it keeps the line's plain name.
+            IReadOnlyList<LabelSettings> layers = font.Layers;
+            var line = new Label[layers.Count];
+            for (int layer = 0; layer < line.Length; layer++)
             {
-                Name = $"Line{_lines.Count}",
-                Text = words,
-                LabelSettings = font.Lettering,
-                VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsBeforeShaping,
-                MouseFilter = MouseFilterEnum.Ignore,
-            };
+                line[layer] = new Label
+                {
+                    Name = layer == line.Length - 1 ? $"Line{_lines.Count}" : $"Line{_lines.Count}Under{line.Length - 1 - layer}",
+                    Text = words,
+                    LabelSettings = layers[layer],
+                    VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsBeforeShaping,
+                    MouseFilter = MouseFilterEnum.Ignore,
+                };
+                AddChild(line[layer]);
+            }
+
             _lines.Add(line);
-            AddChild(line);
         }
 
         PlaceLines();
@@ -134,7 +151,8 @@ public partial class PixelText : Control
             return;
         for (int row = 0; row < _lines.Count; row++)
         {
-            int length = _lines[row].Text.Length, width = font.WidthOf(_lines[row].Text);
+            string words = _lines[row][0].Text;
+            int length = words.Length, width = font.WidthOf(words);
             float left = _alignment switch
             {
                 HorizontalAlignment.Center when font.IsMonospaced => ((int)Size.X / font.Cell.X - length) / 2 * font.Cell.X,
@@ -142,7 +160,8 @@ public partial class PixelText : Control
                 HorizontalAlignment.Right => Size.X - width,
                 _ => 0,
             };
-            _lines[row].Position = new Vector2(left, row * font.LineHeight);
+            foreach (Label layer in _lines[row])
+                layer.Position = new Vector2(left, row * font.LineHeight);
         }
     }
 
@@ -150,10 +169,11 @@ public partial class PixelText : Control
     private void ShowCharacters()
     {
         int left = _visibleCharacters < 0 ? int.MaxValue : _visibleCharacters;
-        foreach (Label line in _lines)
+        foreach (Label[] line in _lines)
         {
-            int length = line.Text.Length;
-            line.VisibleCharacters = left >= length ? -1 : Math.Max(0, left);
+            int length = line[0].Text.Length;
+            foreach (Label layer in line)
+                layer.VisibleCharacters = left >= length ? -1 : Math.Max(0, left);
             // The line feed that ended the line is a character too.
             left = left == int.MaxValue ? left : left - length - 1;
         }

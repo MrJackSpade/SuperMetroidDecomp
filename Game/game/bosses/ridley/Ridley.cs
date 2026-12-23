@@ -40,7 +40,7 @@ namespace Game.Enemies;
 /// "Part1" and on, which shots meet, and "Part1Touch" and on, which hurt. "flight_bounds" gives the least and
 /// greatest places its middle may be ("left", "top", "right", "bottom"), in the room's pixels.</para>
 /// </remarks>
-public partial class Ridley : Enemy
+public partial class Ridley : Boss
 {
     /// <inheritdoc/>
     public override RidleyValues Values => (RidleyValues)base.Values;
@@ -52,14 +52,12 @@ public partial class Ridley : Enemy
     /// A plasma beam stops on it in Norfair, as the cartridge's does there: it is one of the few a beam does not pass
     /// through. Aboard Ceres the cartridge's own answer to its shots lets a plasma beam fly on.
     /// </summary>
+    /// <param name="hit">The shot's hit, whose kinds tell a beam.</param>
+    /// <param name="part">The part of it the shot met, which makes no difference.</param>
     public override bool Stops(Hit hit, Collider part) => !OnCeres && hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
     /// <summary>Whether this is its fight aboard Ceres station, not the one in Norfair: his definition there gives him colours of his own.</summary>
     public bool OnCeres => Values.Colours.Own is not null;
-
-    /// <summary>The music of the fight, by name.</summary>
-    [Export]
-    public string FightMusic { get; set; } = "";
 
     /// <summary>The least and greatest places its middle may be, in the room's pixels.</summary>
     private Rect2I FlightBounds { get; set; }
@@ -67,29 +65,57 @@ public partial class Ridley : Enemy
     /// <summary>The steps of its showing itself.</summary>
     private enum Reveal
     {
+        /// <summary>It waits unseen in the dark, from when Samus has come through the door.</summary>
         Delay,
+
+        /// <summary>Its eyes come out of the dark, and glow there alone a while.</summary>
         FadeInEyes,
+
+        /// <summary>The rest of it comes out of the dark, and the fight's music begins at the end of it.</summary>
         FadeInBody,
+
+        /// <summary>It stands a moment before it roars.</summary>
         WaitBeforeRoar,
+
+        /// <summary>It has begun to roar, and waits until its fight lets it take off.</summary>
         WaitBeforeLiftoff,
+
+        /// <summary>It plays its taking off, until its timeline lifts it from the ground.</summary>
         TakingOff,
+
+        /// <summary>It is in the air, and its fight has begun.</summary>
         Done,
     }
 
     /// <summary>How its claws hang: they reach lower the further its legs are out.</summary>
     private enum Claws
     {
+        /// <summary>Its legs are drawn up under it, or it stands.</summary>
         Standing,
+
+        /// <summary>Its legs are half out.</summary>
         Half,
+
+        /// <summary>Its legs are all the way out.</summary>
         Extended,
     }
 
+    /// <summary>How much its wings' count runs down an update as it climbs, for each quarter of a pixel an update it flies, the last for every speed beyond; half of it as it does not climb.</summary>
     private static readonly int[] WingPaces = [12, 14, 16, 18, 28, 32, 40, 48];
+
+    /// <summary>The fastest it flies toward a place, each way.</summary>
     private static readonly Pixels MostSpeed = Pixels.FromWhole(5);
 
+    /// <summary>The pictures its wings go through as they beat; "{side}" in a path stands for the way it faces.</summary>
     private readonly List<string> _wingPictures = [];
+
+    /// <summary>The picture of each link of its tail but the tip, from the base.</summary>
     private readonly List<string> _tailPictures = [];
+
+    /// <summary>The pictures of its tail's tip for the ways it may point, shared out evenly round the turn.</summary>
     private readonly List<string> _tailTipPictures = [];
+
+    /// <summary>The parts of it that can be touched and shot in each picture of its body, by the picture's path, each from its place.</summary>
     private readonly Dictionary<string, List<PixelRect>> _poseBoxes = new(StringComparer.Ordinal);
 
     /// <summary>The name the colours it is in are changed under on its visuals.</summary>
@@ -97,7 +123,11 @@ public partial class Ridley : Enemy
 
     /// <summary>Its colours in the dark it waits in, and at each step of its eyes' and then its body's coming out of it.</summary>
     private ColourChange _hiddenColours = ColourChange.None;
+
+    /// <summary>Its colours at each step of its eyes' coming out of the dark, in order.</summary>
     private readonly List<ColourChange> _eyeColours = [];
+
+    /// <summary>Its colours at each step of the rest of it coming out of the dark but the last, which is its own colours.</summary>
     private readonly List<ColourChange> _bodyColours = [];
 
     /// <summary>The colours of its showing itself, until it has shown itself.</summary>
@@ -106,12 +136,25 @@ public partial class Ridley : Enemy
     /// <summary>For each of its visuals, the colours last shown on it.</summary>
     private readonly Dictionary<ActorVisual, ColourChange> _shownColours = [];
 
+    /// <summary>The picture its body shows.</summary>
     private string _pose = "";
+
+    /// <summary>The picture its parts were last placed for (<see cref="PlacePose"/>).</summary>
     private string _posed = "";
+
+    /// <summary>The number in <see cref="_wingPictures"/> of the picture its wings show.</summary>
     private int _wingPose;
+
+    /// <summary>The count that runs down as it flies, at the end of which its wings go on to their next picture.</summary>
     private int _wingCount = 32;
+
+    /// <summary>How many more updates it waits, before it comes out of the dark and before it roars.</summary>
     private int _wait;
+
+    /// <summary>How many updates its eyes, or the rest of it, have been coming out of the dark.</summary>
     private int _fade;
+
+    /// <summary>How fast its next fireball flies across and down, as it last aimed.</summary>
     private PixelVelocity _fireballSpeed;
 
     /// <summary>Its tail.</summary>
@@ -142,10 +185,10 @@ public partial class Ridley : Enemy
     private bool IsIntangible { get; set; } = true;
 
     /// <summary>Whether it carries Samus in its claws.</summary>
-    private bool CarriesSamus => !OnCeres && _holdsSamus;
+    private bool CarriesSamus => !OnCeres && _hold.Holds;
 
     /// <summary>The way it faces, as its timelines name it.</summary>
-    private string Side => Facing == Facing.Right ? "right" : "left";
+    private string Side => Facing.Word();
 
     /// <summary>Where its claws are.</summary>
     private PixelPosition ClawPosition => Position + PixelOffset.FromWhole(
@@ -253,6 +296,8 @@ public partial class Ridley : Enemy
     /// he acts, as any enemy does, and the armour once his tail has moved (<see cref="MeetShotsWithTailArmour"/>),
     /// where it stops one shot a turn.
     /// </summary>
+    /// <param name="hit">What struck him: its kinds and its damage.</param>
+    /// <param name="part">The part of him it met, which says at which of the two moments it is answered.</param>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         if (OnCeres)
@@ -287,16 +332,18 @@ public partial class Ridley : Enemy
     {
         Reaction reaction = base.ReactionTo(hit, part);
         // The tip of its tail and the joint behind it are armoured: they stop what hits them.
-        return IsTailArmour(part) ? reaction with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never } : reaction;
+        return IsTailArmour(part) ? reaction.TakingNothing() : reaction;
     }
 
     /// <summary>Whether a part of it is one of the armoured places of its tail.</summary>
+    /// <param name="part">Any collider of its own, told by its name.</param>
     private static bool IsTailArmour(Collider part) => part.Name == "TailTip" || part.Name == "TailJoint";
 
     /// <summary>
     /// Its body hurts Samus by touch whenever it is not intangible, while it carries her too, as the cartridge's body
     /// contact asks only her safety and the overlap; only the tip of its tail spares her while it carries her.
     /// </summary>
+    /// <param name="part">The part of it that touches her; the armour of its tail does nothing here.</param>
     protected override void Touch(Collider part)
     {
         if (!IsIntangible && !IsTailArmour(part))
@@ -306,30 +353,21 @@ public partial class Ridley : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
+        BindTail();
         AlwaysActive = true;
         Revealing = Reveal.Delay;
         _wait = Values.RevealDelay;
         Play($"standing_{Side}", restart: true);
-        // The map is hidden for as long as his room lasts, and nothing of it is explored there.
-        Room.MapShown = false;
         if (OnCeres)
             EnterCeres();
         else
             EnterNorfair();
 
-        // It arrives unseen: every colour of it shown wholly see-through, in Norfair its outline alone catching the light
-        // (#4550). Aboard Ceres nothing of it catches the light until it shows itself: the baby Metroid is to look alone in
-        // the room (#5335, the owner's, 2026-12-20).
+        // It arrives unseen: every colour of it shown wholly see-through, and nothing of it catches the light until it shows
+        // itself, aboard Ceres (#5335) and in Norfair (#5379), the owner's, 2026-12-20; its outline caught the light
+        // before (#4550).
         _fadeColours = _hiddenColours;
         ShowColours();
-        OutlineCatchesLight(!OnCeres);
-    }
-
-    /// <summary>Whether the lights falling on its visuals catch their outlines: while it is unseen in the dark.</summary>
-    private void OutlineCatchesLight(bool catches)
-    {
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
-            visual.OutlineCatchesLight = catches;
     }
 
     /// <summary>It glows faintly only once it has come out of the dark: unseen, or its eyes alone seen, it gives off none (#4527).</summary>
@@ -345,6 +383,7 @@ public partial class Ridley : Enemy
     protected override void WhileHurt() => BehaveAs(hurt: true);
 
     /// <summary>One update of it, in its hurt or out of it.</summary>
+    /// <param name="hurt">Whether it is in its hurt, which tells in Norfair alone.</param>
     private void BehaveAs(bool hurt)
     {
         if (OnCeres)
@@ -416,12 +455,10 @@ public partial class Ridley : Enemy
 
                 _fadeColours = null;
                 GlowFaintly();
-                OutlineCatchesLight(false);
                 IsIntangible = false;
                 Revealing = Reveal.WaitBeforeRoar;
                 _wait = Values.BeforeRoarUpdates;
-                if (FightMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(FightMusic);
+                AskFightMusic();
                 break;
 
             case Reveal.WaitBeforeRoar:
@@ -455,7 +492,7 @@ public partial class Ridley : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "roar":
@@ -489,8 +526,8 @@ public partial class Ridley : Enemy
 
             case "move":
                 Position += PixelOffset.FromWhole(
-                    int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture),
-                    int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture));
+                    parts.Whole(1),
+                    parts.Whole(2));
                 break;
 
             case "aim":
@@ -520,8 +557,8 @@ public partial class Ridley : Enemy
     }
 
     /// <summary>Called for a cue that is not one both fights share.</summary>
-    private void OnOwnCue(string[] cue) =>
-        throw new InvalidOperationException($"Ridley's timeline \"{Playing}\" gives it the cue \"{string.Join(':', cue)}\", which it does not know.");
+    private void OnOwnCue(Cue cue) =>
+        throw new InvalidOperationException($"Ridley's timeline \"{Playing}\" gives it the cue \"{cue.Text}\", which it does not know.");
 
     /// <summary>Where its fireballs leave its mouth.</summary>
     private PixelPosition Muzzle => Position + PixelOffset.FromWhole(Facing == Facing.Left ? -25 : 25, -43);
@@ -546,23 +583,27 @@ public partial class Ridley : Enemy
     /// A speed in 256ths of a pixel split along a heading from straight down toward the right, as the cartridge splits
     /// it: across by the heading's sine, down by the sine a quarter turn on.
     /// </summary>
+    /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
+    /// <param name="heading">The heading, in 256ths of a turn.</param>
     private static PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
-        From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
-        From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
+        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
+        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
 
     /// <summary>A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.</summary>
+    /// <param name="distance">The distance, or a speed an update.</param>
     private static int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
 
-    /// <summary>A distance from a count of 256ths of a pixel.</summary>
-    private static Pixels From256ths(int count) => Pixels.FromParts(count >> 8, (count & 255) * 256);
-
     /// <summary>Starts it on a timeline that has one for each way it faces.</summary>
+    /// <param name="timeline">The timeline's name without its "_left" or "_right".</param>
     private void PlayFacing(string timeline) => Play($"{timeline}_{Side}", restart: true);
 
     /// <summary>
     /// Pulls its speed toward a place, each way by a step that grows with the distance, the smaller the divisor the
     /// harder; a speed carrying it away from the place is checked first.
     /// </summary>
+    /// <param name="target">The place in the room, whose whole pixels are asked.</param>
+    /// <param name="divisor">What the distance is divided by, held between 1 and 16: the step is a 256th of a pixel for each pixel that gives.</param>
+    /// <param name="reversalBoost">What more is taken off a speed carrying it away from the place; none unless given.</param>
     private void FlyToward(PixelPosition target, int divisor, Pixels reversalBoost = default)
     {
         divisor = Math.Clamp(divisor, 1, 16);
@@ -571,6 +612,15 @@ public partial class Ridley : Enemy
             Seek(Velocity.Y, Position.Y.Whole, target.Y.Whole, divisor, reversalBoost));
     }
 
+    /// <summary>
+    /// Its speed one way after this update's pull toward a place: a step toward it, and for a speed carrying it away
+    /// another, a check of a thirty-second of a pixel and the boost besides, up to its fastest.
+    /// </summary>
+    /// <param name="speed">Its speed that way now.</param>
+    /// <param name="at">Where it is that way, in whole pixels.</param>
+    /// <param name="target">Where the place is that way, in whole pixels; already there, its speed stays as it is.</param>
+    /// <param name="divisor">What the distance is divided by to give the step, in 256ths of a pixel.</param>
+    /// <param name="reversalBoost">What more is taken off a speed carrying it away.</param>
     /// <remarks>
     /// The cartridge adds the steps one at a time (<see cref="SeekingSteps.Raise"/>, <see cref="SeekingSteps.Lower"/>); the reversal's boost and
     /// its check each start afresh, dropping any unit owed before them.
@@ -615,6 +665,8 @@ public partial class Ridley : Enemy
     /// Pulls its speed toward a place as <see cref="FlyToward"/> does, but more simply: a speed carrying it away from
     /// the place is checked by three steps and no more.
     /// </summary>
+    /// <param name="target">The place in the room, whose whole pixels are asked.</param>
+    /// <param name="divisor">What the distance is divided by, held between 1 and 16: the step is a 256th of a pixel for each pixel that gives.</param>
     private void FlyPlainlyToward(PixelPosition target, int divisor)
     {
         divisor = Math.Clamp(divisor, 1, 16);
@@ -623,6 +675,11 @@ public partial class Ridley : Enemy
             SeekPlainly(Velocity.Y, Position.Y.Whole, target.Y.Whole, divisor));
     }
 
+    /// <summary>Its speed one way after this update's plain pull toward a place: a step toward it, or three where its speed carries it away, up to its fastest.</summary>
+    /// <param name="speed">Its speed that way now.</param>
+    /// <param name="at">Where it is that way, in whole pixels.</param>
+    /// <param name="target">Where the place is that way, in whole pixels; already there, its speed stays as it is.</param>
+    /// <param name="divisor">What the distance is divided by to give the step, in 256ths of a pixel.</param>
     /// <remarks>The cartridge adds the steps one at a time, as <see cref="Seek"/> does, with nothing starting afresh.</remarks>
     private static Pixels SeekPlainly(Pixels speed, int at, int target, int divisor)
     {
@@ -657,6 +714,10 @@ public partial class Ridley : Enemy
     /// Sets its speed along a heading that turns toward a target and stops there, with its speed moving toward a speed.
     /// Headings are in 256ths of a 256th of a turn, from straight down toward the right.
     /// </summary>
+    /// <param name="turn">How far its heading turns this update.</param>
+    /// <param name="clockwise">Whether it turns from straight down toward the left, or toward the right.</param>
+    /// <param name="target">The heading it turns no further than.</param>
+    /// <param name="speed">The speed it moves toward, by an eighth of a pixel an update.</param>
     private void SetSwoopSpeed(int turn, bool clockwise, int target, Pixels speed)
     {
         Pixels step = Pixels.FromNumber(0.125);
@@ -675,9 +736,13 @@ public partial class Ridley : Enemy
     /// <summary>The heading of its swoop.</summary>
     private int SwoopHeading { get; set; }
 
+    /// <summary>How fast it goes along its swoop's heading, kept from one swoop to the next.</summary>
     private Pixels _swoopSpeed;
 
     /// <summary>Whether its middle is within a reach of a place, allowing for its own size.</summary>
+    /// <param name="place">The place in the room.</param>
+    /// <param name="reachAcross">How far past half its body's width the place may lie across, in pixels.</param>
+    /// <param name="reachDown">How far past half its body's height the place may lie up or down, in pixels.</param>
     private bool IsNear(PixelPosition place, int reachAcross, int reachDown)
     {
         PixelRect body = Body?.Rect ?? default;
@@ -718,6 +783,7 @@ public partial class Ridley : Enemy
     }
 
     /// <summary>Called as it is about to move to a place, before the edges of where it may fly have stopped it.</summary>
+    /// <param name="proposed">Where its speed would take it, were nothing to stop it.</param>
     private void OnMoving(PixelPosition proposed)
     {
         if (OnCeres)
@@ -798,6 +864,7 @@ public partial class Ridley : Enemy
     private bool TailMayWhip => OnCeres ? _fighting : _mode != Mode.NotFighting;
 
     /// <summary>Aims a lash of its tail at Samus, or at a missile of hers that is close to its tip.</summary>
+    /// <param name="turnsBeyond">How many whole turns the lash goes round beyond the way straight to its aim: none, or -1 for one less.</param>
     private void AimTailWhip(int turnsBeyond)
     {
         if (IsTurning || !TailMayWhip)
@@ -823,21 +890,12 @@ public partial class Ridley : Enemy
         SteerTail();
         PixelPosition hip = Position + PixelOffset.FromWhole(IsTurning ? 0 : Facing == Facing.Left ? 32 : -32, 16);
         Tail.Place(hip, IsTurning, Position.X.Whole);
-        for (int index = 0; index < Tail.Links.Count; index++)
-        {
-            RidleyTail.Link link = Tail.Links[index];
-            if (GetNodeOrNull<ActorVisual>($"Tail{index}") is not { } visual)
-                continue;
-            PixelOffset from = link.Position - Position;
-            visual.Position = new Vector2(from.X.Whole, from.Y.Whole);
-            visual.Show(index < _tailPictures.Count ? _tailPictures[index] : _tailTipPictures[TailTipPicture]);
-            // Its tail flashes with its body.
-            if (Visual is { } shown)
-                visual.Tint(shown.Modulate);
-        }
-
-        PlaceArmour("TailTip", Tail.Tip.Position, 14);
-        PlaceArmour("TailJoint", Tail.InnerJoint.Position, 10);
+        Tail.Chain.Settle(Position);
+        foreach (ChainLink link in Tail.Chain.Links)
+            link.Visual?.Show(link.Index < _tailPictures.Count ? _tailPictures[link.Index] : _tailTipPictures[TailTipPicture]);
+        // Its tail flashes with its body.
+        if (Visual is { } shown)
+            Tail.Chain.Tint(shown.Modulate);
         Player samus = Room.Player;
         if (CarriesSamus || samus.IsInvincible || IsIntangible || !IsInMotion)
             return;
@@ -855,12 +913,17 @@ public partial class Ridley : Enemy
     /// <summary>Which of its tail tip's pictures shows, by the way the tip points.</summary>
     private int TailTipPicture => Turns.Wrap(Tail.Tip.Pointing - Values.TailTipArcStart) * _tailTipPictures.Count / Turns.PerTurn;
 
-    /// <summary>Puts one of the armoured places of its tail where the tail is.</summary>
-    private void PlaceArmour(string name, PixelPosition at, int reach)
+    /// <summary>
+    /// Gives each link of its tail the visual that shows it, and its tip and the link before the tip the armoured
+    /// places that stop shots there.
+    /// </summary>
+    private void BindTail()
     {
-        if (GetNodeOrNull<Collider>(name) is not { } collider)
-            return;
-        PixelOffset from = at - Position;
-        collider.Rect = new PixelRect(from.X.Whole - reach, from.Y.Whole - reach, reach * 2, reach * 2);
+        foreach (ChainLink link in Tail.Chain.Links)
+            link.Visual = GetNodeOrNull<ActorVisual>($"Tail{link.Index}");
+        if (GetNodeOrNull<Collider>("TailTip") is { } tip)
+            Tail.Chain.Links[^1].Meet(tip, 14);
+        if (GetNodeOrNull<Collider>("TailJoint") is { } joint)
+            Tail.Chain.Links[^2].Meet(joint, 10);
     }
 }

@@ -26,15 +26,22 @@ public sealed class Progress
     public IReadOnlyCollection<(string Area, int Column, int Row)> Explored => _explored;
 
     /// <summary>Records that a map cell has been explored.</summary>
+    /// <param name="area">The area's name.</param>
+    /// <param name="column">The cell's column on the area's map.</param>
+    /// <param name="row">The cell's row on the area's map.</param>
     public void MarkExplored(string area, int column, int row) => _explored.Add((RequireName(area), column, row));
 
     /// <summary>Whether a map cell has been explored.</summary>
+    /// <param name="area">The area's name.</param>
+    /// <param name="column">The cell's column on the area's map.</param>
+    /// <param name="row">The cell's row on the area's map.</param>
     public bool IsExplored(string area, int column, int row) => _explored.Contains((area, column, row));
 
     /// <summary>
     /// Counts one more update of play, unless <paramref name="most"/> have been counted already, when the play time
     /// stays where it is; no limit when <paramref name="most"/> is nothing.
     /// </summary>
+    /// <param name="most">The most updates the play time counts to; 0 or less for no limit.</param>
     public void CountPlayUpdate(long most)
     {
         if (most <= 0 || PlayUpdates < most)
@@ -42,6 +49,7 @@ public sealed class Progress
     }
 
     /// <summary>Sets how many updates of play have been recorded, as loading a save does.</summary>
+    /// <param name="updates">The count (<see cref="PlayUpdates"/>), not less than nothing.</param>
     public void RestorePlayUpdates(long updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);
@@ -52,6 +60,7 @@ public sealed class Progress
     public void CountGameUpdate() => GameUpdates++;
 
     /// <summary>Sets how many updates the game has been under way, as loading a save does.</summary>
+    /// <param name="updates">The count (<see cref="GameUpdates"/>), not less than nothing.</param>
     public void RestoreGameUpdates(long updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);
@@ -62,15 +71,20 @@ public sealed class Progress
     public IReadOnlyCollection<string> Facts => _facts;
 
     /// <summary>Whether the named fact has been recorded.</summary>
+    /// <param name="fact">The fact's name, told apart by the case of its letters; a blank one is an error.</param>
     public bool Has(string fact) => _facts.Contains(RequireName(fact));
 
     /// <summary>Records the named fact. Recording a fact already recorded changes nothing.</summary>
+    /// <param name="fact">The fact's name; a blank one is an error.</param>
     public void Record(string fact) => _facts.Add(RequireName(fact));
 
     /// <summary>Takes the named fact back, as though it had never been recorded. Taking back one that is not recorded changes nothing.</summary>
+    /// <param name="fact">The fact's name; a blank one is an error.</param>
     public void Forget(string fact) => _facts.Remove(RequireName(fact));
 
     /// <summary>The name, which must say something.</summary>
+    /// <param name="fact">The name of a fact, or of an area whose cell is marked.</param>
+    /// <returns>The same name.</returns>
     private static string RequireName(string fact)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fact);

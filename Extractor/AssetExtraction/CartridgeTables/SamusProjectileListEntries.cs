@@ -6,6 +6,7 @@ namespace SuperMetroid.AssetExtraction.CartridgeTables;
 internal static partial class SamusProjectileListEntries
 {
     /// <summary>Reads the word just before every list and the timed records each stores, and lays the lists out.</summary>
+    /// <param name="cartridge">The cartridge, whose bank $93 holds the lists.</param>
     internal static SamusProjectileListLayout Read(ICartridgeSource cartridge) => new(SamusProjectileListEntryDefinitions.Entries.ToDictionary(
         entry => entry.Key,
         entry => new SamusProjectileListLayout.ListPosition(entry.Value, Word(cartridge, entry.Value - sizeof(ushort)), RecordCount(cartridge, entry.Value))));
@@ -14,6 +15,8 @@ internal static partial class SamusProjectileListEntries
     /// The timed records the list at <paramref name="entry"/> stores: records, each opened by its duration, which
     /// <see cref="OpensTimedRecord"/> tells from an instruction, until a goto or delete instruction, or until the next list's entry where the list runs on into it.
     /// </summary>
+    /// <param name="cartridge">The cartridge the list is walked through, eight bytes a record.</param>
+    /// <param name="entry">The list's first address in bank $93.</param>
     private static int RecordCount(ICartridgeSource cartridge, int entry)
     {
         var entries = SamusProjectileListEntryDefinitions.Entries.Values.ToHashSet();
@@ -25,9 +28,12 @@ internal static partial class SamusProjectileListEntries
     }
 
     /// <summary>Whether <paramref name="word"/> opens a timed record, a duration, rather than a list's goto or delete instruction.</summary>
+    /// <param name="word">The word at a list's place where a record or an instruction starts.</param>
     private static bool OpensTimedRecord(int word) => !SamusProjectileListEntryDefinitions.EndInstructions.Contains(word);
 
     /// <summary>The bank-$93 word at <paramref name="address"/>.</summary>
+    /// <param name="cartridge">The cartridge, of which only bank $93, the projectiles' data, is read.</param>
+    /// <param name="address">The address within the bank, of which the low sixteen bits are used.</param>
     private static ushort Word(ICartridgeSource cartridge, int address) =>
         cartridge.ReadCartridgeWord(SamusSourceDefinitions.ProjectileDataBank.Value | unchecked((ushort)address));
 }

@@ -60,9 +60,30 @@ public partial class PlayerValues
     public string JumpWhileCrawlingNeeds { get; set; } = "";
 
     /// <summary>
-    /// How near a wall must be, in pixels, for the player to jump off it: the game's player finds the wall.
+    /// How near a wall must be, in pixels, for the player to jump off it. A game's player may find the wall its own way.
     /// </summary>
     public int WallJumpReach { get; set; } = 1;
+
+    /// <summary>For how many updates a dash at its full speed, once stored, is kept to launch the player; none for a player who stores no dash.</summary>
+    public int? StoredDashUpdates { get; set; }
+
+    /// <summary>The speed a stored dash launches the player at, in pixels an update.</summary>
+    public double? StoredDashLaunchSpeed { get; set; }
+
+    /// <summary>For how many updates a blast of the player's own throws them, as a knockback throws them, without hurting; none for not at all.</summary>
+    public int? OwnBlastThrowUpdates { get; set; }
+
+    /// <summary>Whether the player, in the air with a wall within <see cref="WallJumpReach"/>, jumps off it as the jump is pressed.</summary>
+    public bool? CanWallJump { get; set; }
+
+    /// <summary>What the player must be able to do to jump off a wall, by its name in the inventory; none for nothing.</summary>
+    public string? WallJumpNeeds { get; set; }
+
+    /// <summary>How many times the player may jump again in the air before they next stand on the ground; none for never.</summary>
+    public int? AirJumps { get; set; }
+
+    /// <summary>What the player must be able to do to jump again in the air, by its name in the inventory; none for nothing.</summary>
+    public string? AirJumpNeeds { get; set; }
 
     /// <summary>How many updates each picture of crouching down is held, in order; none crouches at once.</summary>
     public int[] CrouchPictures { get; set; } = [];
@@ -149,6 +170,34 @@ public partial class PlayerValues
     /// its time out. The way held still keeps it reversing, as in any turn.
     /// </summary>
     public List<Aim> JumplessTurnAims { get; set; } = [];
+
+    /// <summary>
+    /// The timelines the player is shown by, each by its name: a look's, then the way faced, then the aim
+    /// ("standing_right_up"), or with less of that where there is none so exact, and those passed through from one look to
+    /// another ("falling_to_standing_right").
+    /// </summary>
+    public Dictionary<string, TimelineData>? Timelines { get; set; }
+
+    /// <summary>
+    /// Where the player's shots leave them, from their own place, by stance, facing and aim; a shot for which none is
+    /// given leaves from the edge of the body. The plain player's stances are "standing" and "running".
+    /// </summary>
+    public Dictionary<string, Dictionary<string, Dictionary<string, Point>>>? Muzzles { get; set; }
+
+    /// <summary>
+    /// The player's armours, the strongest first: the first whose ability they have divides the damage of a hit and of
+    /// what goes on hurting them. None for a player without armour.
+    /// </summary>
+    public List<ArmourData>? Armours { get; set; }
+
+    /// <summary>The energy at or below which the player is low on it, and is warned.</summary>
+    public int LowEnergy { get; set; }
+
+    /// <summary>
+    /// The amount that is the player's reserve: with their energy gone and any of it left, it is poured into their
+    /// energy and they live. None for a player with none.
+    /// </summary>
+    public string? ReserveAmount { get; set; }
 
     /// <summary>For each source of ongoing damage, the equipment any of which, switched on, cancels it.</summary>
     public Dictionary<string, List<string>>? OngoingDamageCancelledBy { get; set; }

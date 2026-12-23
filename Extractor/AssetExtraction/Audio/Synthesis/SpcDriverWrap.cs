@@ -16,8 +16,10 @@ internal static partial class SpcDriverWrap
     private const int WordRange = 0x10000;
 
     /// <summary><paramref name="value"/> as the driver's 8-bit byte holds it, 0 through 255.</summary>
+    /// <param name="value">An arithmetic result, which may be below zero or past a byte.</param>
     public static int Byte(int value) => value & (ByteRange - 1);
 
     /// <summary><paramref name="value"/> as the driver's 16-bit word holds it, 0 through 65535.</summary>
+    /// <param name="value">An arithmetic result, which may be below zero or past a word.</param>
     public static int Word(int value) => value & (WordRange - 1);
 }

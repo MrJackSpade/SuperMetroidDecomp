@@ -18,6 +18,9 @@ internal static partial class ScreenPictureSheetComposer
     private const int TilePixels = RoomTileCanvas.CharacterPixels;
 
     /// <summary>Composes the sheet picturing <paramref name="subjects"/> over <paramref name="characters"/> under <paramref name="palette"/>.</summary>
+    /// <param name="subjects">What the sheet pictures, a frame each; those that paint alike share one picture.</param>
+    /// <param name="characters">The characters their tiles name; a tile with none there paints nothing.</param>
+    /// <param name="palette">The screen's colours, of which the first half, the background's, are used.</param>
     /// <exception cref="InvalidDataException">Two subjects share a name.</exception>
     internal static ComposedSpriteSheet Compose(IReadOnlyList<ScreenPictureSubject> subjects, ScreenCharacters characters, ReadOnlySpan<RgbColor> palette)
     {
@@ -51,6 +54,9 @@ internal static partial class ScreenPictureSheetComposer
     /// nothing for it (#1513). Whether a subject shows anything follows from the extracted page data and characters, so
     /// the extractor decides it here.
     /// </summary>
+    /// <param name="subjects">What the sheet is to hold; one that paints no pixel is only listed as blank.</param>
+    /// <param name="characters">The characters their tiles name; a tile with none there paints nothing.</param>
+    /// <param name="palette">The screen's colours, of which the first half, the background's, are used.</param>
     /// <exception cref="InvalidDataException">Two subjects share a name.</exception>
     internal static ComposedSpriteSheet ComposeHoldingBlanks(IReadOnlyList<ScreenPictureSubject> subjects, ScreenCharacters characters,
         ReadOnlySpan<RgbColor> palette)
@@ -71,6 +77,8 @@ internal static partial class ScreenPictureSheetComposer
     }
 
     /// <summary>Whether any cell of <paramref name="subject"/> paints a pixel other than colour zero over <paramref name="characters"/>.</summary>
+    /// <param name="subject">The tiles to be pictured, some of which may be none.</param>
+    /// <param name="characters">The characters its tiles name.</param>
     internal static bool ShowsAnything(ScreenPictureSubject subject, ScreenCharacters characters)
     {
         foreach (BackgroundTile? cell in subject.Tiles)

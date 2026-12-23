@@ -11,6 +11,8 @@ public readonly record struct RandomDraw(uint Number)
     /// The value of <paramref name="width"/> binary digits of the number, starting <paramref name="from"/> digits up
     /// from its lowest: 0 up to, not including, two to the power of the width.
     /// </summary>
+    /// <param name="from">How many of the number's lowest digits are passed over, 0 for none.</param>
+    /// <param name="width">How many digits are taken, 1 or more, none past the number's 32.</param>
     public int Part(int from, int width)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(from);
@@ -20,6 +22,7 @@ public readonly record struct RandomDraw(uint Number)
     }
 
     /// <summary>A number from 0 up to, not including, <paramref name="count"/>, from the whole draw.</summary>
+    /// <param name="count">How many numbers it may be, 1 or more.</param>
     public int Below(int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);

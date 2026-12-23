@@ -19,41 +19,38 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/statues_in_map_statues.json"
   },
-  "ToStatuesHallway": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/statues_hallway.room",
-   "leads_to_exit": "ToStatues",
-   "arrival_offset": [40, 40]
-  },
-  "ToTourianFirst": {
-   "kind": "door",
-   "at": [112, 496],
-   "travel": "down",
-   "size": [32, 16],
-   "leads_to_room": "rooms/tourian/tourian_first.room",
-   "leads_to_exit": "ToStatues",
-   "arrival_offset": [16, -24]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToStatuesHallway"
   },
   "Elevator": {
    "definition": "objects/elevator.json",
    "at": [128, 432],
    "goes_down": true,
+   "way_out": "ToTourianFirst",
+   "leads_to_room": "rooms/tourian/tourian_first.room",
+   "leads_to_exit": "ToStatues",
+   "begins_at": "AtStatuesElevator",
    "arrives_at_y": 576,
-   "rests_on": [112, 432, 32, 16],
-   "turns_with_enemies": true
+   "rests_on": [112, 432, 32, 16]
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "placed_thing_gone": "StatueHall"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToStatuesHallway",
-   "remembered_as": "statues_grey_door_facing_right"
+  "DoorToStatuesHallway": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToStatuesHallway",
+   "leads_to_room": "rooms/crateria/statues_hallway.room",
+   "leads_to_exit": "ToStatues",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "placed_thing_gone": "StatueHall"
+     },
+     "remembered_as": "statues_grey_door_facing_right"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",
@@ -76,18 +73,15 @@
    "at_entry": "ToTourianFirst"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water.json",
    "low_surface": 176,
    "high_surface": 176,
    "drifts": true
   },
-  "WaterLook": {
-   "kind": "real_water"
-  },
   "Backdrop": {
    "kind": "backdrop",
-   "picture": "backdrops/{graphics}/tourian_statues.png",
    "scroll_share": [0.5, 1]
   },
   "Statue": {
@@ -157,12 +151,6 @@
    "starts_when": {
     "all": []
    }
-  },
-  "AtStatuesElevator": {
-   "kind": "entry_point",
-   "at": [128, 408],
-   "places_view": true,
-   "view_at": [0, 256]
   }
  }
 }

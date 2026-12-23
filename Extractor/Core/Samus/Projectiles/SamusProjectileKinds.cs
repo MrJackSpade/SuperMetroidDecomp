@@ -6,6 +6,9 @@ namespace SuperMetroid.Core.Samus.Projectiles;
 internal static partial class SamusProjectileKinds
 {
     /// <summary>The animation a shot of the directional <paramref name="kind"/> fired in <paramref name="direction"/> starts.</summary>
+    /// <param name="kind">A kind that looks different by direction.</param>
+    /// <param name="direction">The way the shot was fired.</param>
+    /// <returns>The segment the animation opens with.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Shots of the kind start one animation whatever their direction.</exception>
     internal static SamusProjectileSegment Animation(SamusProjectileKind kind, SamusProjectileDirection direction) =>
         DirectionalAnimations.TryGetValue(kind, out SamusProjectileDirectionMap<SamusProjectileSegment>? animations)
@@ -14,6 +17,8 @@ internal static partial class SamusProjectileKinds
                 $"Projectile kind {kind} starts one animation whatever its direction; no shot reads it by direction.");
 
     /// <summary>The one animation a shot, bomb or particle of <paramref name="kind"/> starts, whatever its direction.</summary>
+    /// <param name="kind">A kind that looks the same in every direction.</param>
+    /// <returns>The segment the animation opens with.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Shots of the kind start an animation for each direction.</exception>
     internal static SamusProjectileSegment SoleAnimation(SamusProjectileKind kind) =>
         SoleAnimations.TryGetValue(kind, out SamusProjectileSegment segment)
@@ -22,6 +27,7 @@ internal static partial class SamusProjectileKinds
                 $"Projectile kind {kind} starts an animation for each direction; no shot reads it without one.");
 
     /// <summary>Every animation a shot of <paramref name="kind"/> can start.</summary>
+    /// <param name="kind">Any kind, whether or not it looks different by direction.</param>
     /// <exception cref="ArgumentOutOfRangeException">The kind is undefined.</exception>
     internal static IEnumerable<SamusProjectileSegment> Animations(SamusProjectileKind kind) =>
         DirectionalAnimations.TryGetValue(kind, out SamusProjectileDirectionMap<SamusProjectileSegment>? animations)

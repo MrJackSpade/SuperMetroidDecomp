@@ -14,35 +14,32 @@
  "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "things": {
+  "ShownToDisplay2x7": {
+   "kind": "screen_shown_to_display",
+   "at": [512, 1792]
+  },
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/maridia/main_street_in_sandless_maridia.json"
   },
-  "ToCrabTunnel": {
-   "kind": "door",
-   "at": [496, 1888],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/crab_tunnel.room",
-   "leads_to_exit": "ToMainStreet",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToMtEverestUpper"
   },
-  "ToFishTank": {
-   "kind": "door",
-   "at": [752, 1632],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/fish_tank.room",
-   "leads_to_exit": "ToMainStreet",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 1888],
+   "doorway_of": "ToCrabTunnel"
   },
-  "ToGlassTunnel": {
-   "kind": "door",
-   "at": [352, 2032],
-   "travel": "down",
-   "samus_step": 2,
-   "size": [64, 16],
-   "leads_to_room": "rooms/maridia/glass_tunnel.room",
-   "leads_to_exit": "ToMainStreet",
-   "arrival_offset": [32, -24]
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 1632],
+   "doorway_of": "ToFishTank"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_up.json",
+   "at": [352, 2000]
   },
   "ToMtEverestLower": {
    "kind": "door",
@@ -52,14 +49,6 @@
    "leads_to_room": "rooms/maridia/mt_everest.room",
    "leads_to_exit": "ToMainStreetLower",
    "arrival_offset": [-24, -8]
-  },
-  "ToMtEverestUpper": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/mt_everest.room",
-   "leads_to_exit": "ToMainStreetUpper",
-   "arrival_offset": [-24, 40]
   },
   "Skultera": {
    "definition": "enemies/skultera.json",
@@ -139,12 +128,20 @@
    "always_active": true,
    "look": "main_street"
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [480, 1888],
-   "remembered": "plain",
-   "closes_behind_entry": "ToCrabTunnel",
-   "remembered_as": "main_street_red_door_facing_left"
+  "DoorToCrabTunnel": {
+   "kind": "standard_door",
+   "at": [496, 1888],
+   "facing": "left",
+   "way_out": "ToCrabTunnel",
+   "leads_to_room": "rooms/maridia/crab_tunnel.room",
+   "leads_to_exit": "ToMainStreet",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "main_street_red_door_facing_left"
+    }
+   }
   },
   "MissileTank": {
    "definition": "items/missile_tank.json",
@@ -156,20 +153,45 @@
    "at": [360, 648],
    "remembered_as": "main_street_exposed_super_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToMtEverestUpper"
+  "DoorToMtEverestUpper": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToMtEverestUpper",
+   "leads_to_room": "rooms/maridia/mt_everest.room",
+   "leads_to_exit": "ToMainStreetUpper",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 1632],
-   "closes_behind_entry": "ToFishTank"
+  "DoorToFishTank": {
+   "kind": "standard_door",
+   "at": [752, 1632],
+   "facing": "left",
+   "way_out": "ToFishTank",
+   "leads_to_room": "rooms/maridia/fish_tank.room",
+   "leads_to_exit": "ToMainStreet",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_up.json",
-   "at": [352, 2000],
-   "closes_behind_entry": "ToGlassTunnel"
+  "DoorToGlassTunnel": {
+   "kind": "standard_door",
+   "at": [352, 2032],
+   "facing": "up",
+   "way_out": "ToGlassTunnel",
+   "leads_to_room": "rooms/maridia/glass_tunnel.room",
+   "leads_to_exit": "ToMainStreet",
+   "samus_step": 2,
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "WidenedWayOut": {
    "kind": "widened_doorway",
@@ -228,20 +250,14 @@
    "acts_by_room_object": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_teal.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

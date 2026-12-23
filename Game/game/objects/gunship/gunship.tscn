@@ -14,23 +14,12 @@ TurnHalfWidth = 92
 [node name="Pad" type="Node2D" parent="."]
 script = ExtResource("3")
 
-[node name="Bottom" type="Node2D" parent="."]
+[node name="Hull" type="Node2D" parent="."]
 script = ExtResource("3")
 
-[node name="Top" type="Node2D" parent="."]
-script = ExtResource("3")
-
-[node name="BottomGlow" type="Node2D" parent="."]
+[node name="HullGlow" type="Node2D" parent="."]
 script = ExtResource("4")
-Visual = NodePath("../Bottom")
-Glow = 1.2
-Strength = 0.0
-GlowsByMap = true
-FollowsColours = true
-
-[node name="TopGlow" type="Node2D" parent="."]
-script = ExtResource("4")
-Visual = NodePath("../Top")
+Visual = NodePath("../Hull")
 Glow = 1.2
 Strength = 0.0
 GlowsByMap = true

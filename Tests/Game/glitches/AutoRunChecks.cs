@@ -21,6 +21,10 @@ public sealed class AutoRunChecks
     private const int Updates = 90;
 
     /// <summary>Where she is after <see cref="Updates"/> updates moving right, with <paramref name="held"/> held besides.</summary>
+    /// <param name="style">The control style she is played with, by the name the setting keeps.</param>
+    /// <param name="autoRun">Whether AUTO RUN is on.</param>
+    /// <param name="held">What is held besides right, the run button or nothing.</param>
+    /// <returns>Her place across the room, in whole pixels; she begins at 64.</returns>
     private static int MovedRight(string style, bool autoRun, params GameAction[] held)
     {
         using var play = new GlitchPlay(Floor(), PixelPosition.FromWhole(64, 176), Facing.Right);

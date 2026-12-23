@@ -10,17 +10,23 @@ namespace SuperMetroid.Core.Samus.Poses;
 internal static partial class SamusPoseMetadata
 {
     /// <summary>Reads a prospective pose's radius without publishing it to live collision state.</summary>
+    /// <param name="pose">The pose she has or may take.</param>
+    /// <returns>Half her height in the pose, in pixels.</returns>
     /// <exception cref="InvalidOperationException">The pose is undefined.</exception>
     public static int ReadPoseYRadius(SamusPoseId pose) => SamusPoseTraits.Of(pose).VerticalRadius;
 
     /// <summary>The way an arbitrary current or prospective pose faces.</summary>
+    /// <param name="pose">The pose she has or may take; an undefined one throws.</param>
     public static SamusFacingDirection ReadFacingDirection(SamusPoseId pose) => SamusPoseTraits.Of(pose).Facing;
 
     /// <summary>Left-facing query for an arbitrary pose without mutating live state.</summary>
+    /// <param name="pose">The pose asked about; a front view answers false, as one facing right does.</param>
     public static bool IsFacingLeft(SamusPoseId pose) =>
         ReadFacingDirection(pose) == SamusFacingDirection.Left;
 
     /// <summary>Whether <paramref name="pose"/>'s definition moves as <paramref name="movement"/>.</summary>
+    /// <param name="pose">The pose asked about.</param>
+    /// <param name="movement">The movement its definition is compared with.</param>
     /// <exception cref="InvalidOperationException">The pose is undefined.</exception>
     private static bool Moves(SamusPoseId pose, SamusMovementType movement) => ReadMovementType(pose) == movement;
 
@@ -28,12 +34,15 @@ internal static partial class SamusPoseMetadata
     /// Reads a prospective pose's movement type without mutating Samus.
     /// An undefined pose fails here, before it can be mistaken for a valid gameplay state downstream.
     /// </summary>
+    /// <param name="pose">The pose she has or may take.</param>
     public static SamusMovementType ReadMovementType(SamusPoseId pose) => SamusPoseTraits.Of(pose).Movement;
 
     /// <summary>What a current or prospective pose does with Samus's arm cannon.</summary>
+    /// <param name="pose">The pose she has or may take; an undefined one throws.</param>
     public static SamusPoseAim ReadAim(SamusPoseId pose) => SamusPoseTraits.Of(pose).Aim;
 
     /// <summary>True for the four drained crouching and standing bodies that Mother Brain's attack puts her in.</summary>
+    /// <param name="pose">The pose looked for in the drained family.</param>
     public static bool IsDrainedPose(SamusPoseId pose) => SamusPoseTraits.IsIn(pose, SamusPoseFamily.Drained);
 
     /// <summary>
@@ -42,14 +51,18 @@ internal static partial class SamusPoseMetadata
     /// generic outputs; the spin-jump setup can then substitute Space Jump or Screw Attack without changing the movement
     /// step.
     /// </summary>
+    /// <param name="pose">The pose whose movement is read; an undefined one throws.</param>
     public static bool IsSpinJumpPose(SamusPoseId pose) => Moves(pose, SamusMovementType.SpinJumping);
 
     /// <summary>True only for the two Screw Attack animation poses.</summary>
+    /// <param name="pose">The pose looked for: one of the pair, facing left or right.</param>
     public static bool IsScrewAttackPose(SamusPoseId pose) => SamusPoseTraits.IsIn(pose, SamusPoseFamily.ScrewAttack);
 
     /// <summary>True only for the two Space Jump animation poses.</summary>
+    /// <param name="pose">The pose looked for: one of the pair, facing left or right.</param>
     public static bool IsSpaceJumpPose(SamusPoseId pose) => SamusPoseTraits.IsIn(pose, SamusPoseFamily.SpaceJump);
 
     /// <summary>True for the four morph entry/exit poses handled by the posture-transition movement type.</summary>
+    /// <param name="pose">The pose looked for; the ball itself is not one of them.</param>
     public static bool IsMorphTransitionPose(SamusPoseId pose) => SamusPoseTraits.IsIn(pose, SamusPoseFamily.MorphTransition);
 }

@@ -22,6 +22,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The scene of a piece of Ridley's fire, which both fights use: "fireball", "flare" or "flame".</summary>
+    /// <param name="what">The piece, whose word ends the scene's name.</param>
     private static string RidleyFireScene(string what) => $"res://game/bosses/ridley/ridley_{what}.tscn";
 
     /// <summary>Writes Ridley's two fights and the fire they both use.</summary>
@@ -51,6 +52,9 @@ public sealed partial class EngineAssetWriter
     /// own hidden in black, and <paramref name="laid"/> over those, in the order the old game lays them over every
     /// picture of his.
     /// </summary>
+    /// <param name="ridley">His file, whose folder of pictures the change is of.</param>
+    /// <param name="onCeres">Whether the fight is the one aboard Ceres, whose first colours are its own.</param>
+    /// <param name="laid">The keys of the shades laid over, the last on top; none for his own colours hidden.</param>
     /// <exception cref="InvalidDataException">
     /// The change holds in one region of his pictures only, and his pictures have no map of regions; or, aboard Ceres,
     /// the Baby's shade, which the old game lays between his arrival's colours and his own hidden, changes his pictures.
@@ -87,6 +91,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Whether two changes of colours change the same colours of the same places to the same colours.</summary>
+    /// <param name="one">Either change.</param>
+    /// <param name="other">The change it is compared with, in whatever order its places and colours are kept.</param>
     private static bool SameChange(ColourChangeData one, ColourChangeData other) =>
         one.Count == other.Count && one.All(place => other.TryGetValue(place.Key, out Dictionary<string, string>? colours)
             && place.Value.Count == colours.Count
@@ -146,6 +152,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Begins the data file of one of Ridley's fights with what both fights share.</summary>
+    /// <param name="file">The file's path in the tree.</param>
+    /// <param name="id">The old enemy he is in that fight.</param>
+    /// <param name="onCeres">Whether the fight is the one aboard Ceres rather than in Norfair.</param>
     private EngineEnemy<RidleyValues> RidleyFight(string file, EnemyDefinitionId id, bool onCeres)
     {
         var ridley = Enemy<RidleyValues>(file, id);
@@ -307,6 +316,9 @@ public sealed partial class EngineAssetWriter
     private const int RidleyBodyParts = 5;
 
     /// <summary>Gives one of Ridley's fights its fireball, which does the harm of the fight's area.</summary>
+    /// <param name="ridley">The fight's file, which the fireball is added to.</param>
+    /// <param name="timeline">The path of the fireball's timeline (<see cref="WriteRidleyFire"/>).</param>
+    /// <param name="area">The area the fight is in, which chooses the damage.</param>
     private static void RidleyFireballShot(EngineEnemy<RidleyValues> ridley, string timeline, AreaId area) =>
         ridley.Shot("fireball", RoomEnemyProjectileKind.RidleyFireball, (_, shot, projectile) =>
         {
@@ -324,6 +336,7 @@ public sealed partial class EngineAssetWriter
     /// timeline, which is returned, and the flare a fireball leaves where it strikes and the flames a flare sends
     /// along the surface, each a shot of its own with its data.
     /// </summary>
+    /// <param name="ridley">The file of the fight whose pictures the fire is drawn from.</param>
     private string WriteRidleyFire(EngineEnemy<RidleyValues> ridley)
     {
         static string? Cue(RidleyFireballCue cue) => cue switch
@@ -394,6 +407,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Gives one of Ridley's fights his death: the blasts over him and the pieces he breaks into, the same in both.</summary>
+    /// <param name="ridley">The fight's file, which his death is added to.</param>
+    /// <param name="breakup">The pieces, written once for both fights (<see cref="WriteRidleyBreakup"/>).</param>
     private void RidleyDeath(EngineEnemy<RidleyValues> ridley, List<RidleyPieceData> breakup) => ridley
         .With(v => v.ExplosionEffect = DustFile(DustExplosionAnimation.SmallExplosion))
         .With(v => v.PieceEndEffect = DeathFile(EnemyDeathExplosion.Small))
@@ -403,6 +418,7 @@ public sealed partial class EngineAssetWriter
         .With(v => v.Breakup = breakup);
 
     /// <summary>Writes the pieces Ridley breaks into, in the folder of <paramref name="ridley"/>'s pictures, and returns what his data says of them.</summary>
+    /// <param name="ridley">The file of the fight whose folder the pieces' pictures go in.</param>
     private List<RidleyPieceData> WriteRidleyBreakup(EngineEnemy<RidleyValues> ridley)
     {
         const string family = AssetFamilyNames.EnemySheetDirectoryName;
@@ -466,6 +482,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Gives Ridley's fight in Norfair what only it has: its health's bands and colours, its arena, and what it leaves as it dies.</summary>
+    /// <param name="ridley">The Norfair fight's file, begun by <see cref="RidleyFight"/>.</param>
     private void WriteNorfairRidley(EngineEnemy<RidleyValues> ridley)
     {
         RidleyBandData Band(NorfairRidleyHealthBand band, int? below)
@@ -544,6 +561,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Gives Ridley's fight aboard Ceres what only it has: how it is driven off, and the capsule in its claws.</summary>
+    /// <param name="ridley">The Ceres fight's file, begun by <see cref="RidleyFight"/>.</param>
     private void WriteCeresRidley(EngineEnemy<RidleyValues> ridley)
     {
         // The capsule. The old game draws it in the hurt flash's look on every update, never in the shades its colour
@@ -585,6 +603,8 @@ public sealed partial class EngineAssetWriter
             .Timeline("baby_idle", Baby(CeresRidleyBabyScene.SilentAnimation))
             .Timeline("baby_expressive", Baby(CeresRidleyBabyScene.MovingAnimation))
             .With(v => v.HitsToDriveOff = CeresRidleyFightDefinitions.HitsToDriveOff)
+            // The game's own (#5394): three times the cartridge's, where play is not held to it.
+            .With(v => v.OwnPlayHitsTimes = 3)
             .With(v => v.SamusLowEnergy = CeresRidleyFightDefinitions.SamusLowEnergy)
             .With(v => v.RoarHoldUpdates = CeresRidleyFightDefinitions.RoarHoldUpdates)
             .With(v => v.HitFlashUpdates = CeresRidleyFightDefinitions.HurtFlash)

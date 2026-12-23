@@ -12,16 +12,26 @@ public sealed class LayoutCaptureChecks
     /// <summary>A controller as Godot gives it.</summary>
     private sealed class Pad : IPadState
     {
+        /// <summary>The buttons down, by Godot's numbers, which a check sets.</summary>
         public HashSet<int> Pressed { get; } = [];
 
+        /// <summary>Where each axis is, from -1 to 1, by Godot's numbers, which a check sets.</summary>
         public float[] Axes { get; } = new float[ControllerInput.Axes];
 
+        /// <summary>Whether a button is among those down.</summary>
+        /// <param name="button">The button's number.</param>
         public bool IsPressed(int button) => Pressed.Contains(button);
 
+        /// <summary>Where an axis is.</summary>
+        /// <param name="axis">The axis's number.</param>
         public float Axis(int axis) => Axes[axis];
     }
 
     /// <summary>Answers the control asked for now by pressing <paramref name="press"/>, then letting it go with <paramref name="release"/>.</summary>
+    /// <param name="capture">What asks for the controls.</param>
+    /// <param name="press">Presses something of the pad's.</param>
+    /// <param name="release">Lets go of it, which must answer nothing.</param>
+    /// <param name="what">What was pressed, for a failure's words.</param>
     private static void Answer(LayoutCapture capture, Action press, Action release, string what)
     {
         press();
@@ -35,6 +45,8 @@ public sealed class LayoutCaptureChecks
     /// Lets the control asked for now go unanswered until it is left out, <paramref name="waited"/> updates having gone
     /// since it was asked for: one after an answer, whose letting go is the next control's first update.
     /// </summary>
+    /// <param name="capture">What asks for the controls.</param>
+    /// <param name="waited">How many updates the control has been asked for already.</param>
     private static void Skip(LayoutCapture capture, int waited = 0)
     {
         string? control = capture.Current;
@@ -77,6 +89,7 @@ public sealed class LayoutCaptureChecks
         return (pad, capture);
     }
 
+    /// <summary>The layout has a source for each control the pad was pressed for, the button or axis Godot gave, and none for those left out.</summary>
     [Check]
     public void TheOwnersPadIsLaidOutFromWhatGodotGivesForIt()
     {
@@ -89,6 +102,7 @@ public sealed class LayoutCaptureChecks
             made);
     }
 
+    /// <summary>Read through that layout the pad's button 10 is L alone, and its axis 5 pushed past the deadzone is R and no longer a trigger.</summary>
     [Check]
     public void ThroughItsLayoutTheOwnersLIsLAndItsRIsR()
     {
@@ -111,6 +125,7 @@ public sealed class LayoutCaptureChecks
         Expect.True(read.IsPressed(0), "the bottom face button is still itself");
     }
 
+    /// <summary>A button down as the asking begins answers nothing, held or let go, and answers once it is pressed again.</summary>
     [Check]
     public void WhatIsHeldAsAControlIsAskedForAnswersItOnlyOnceLetGo()
     {
@@ -127,6 +142,7 @@ public sealed class LayoutCaptureChecks
         Expect.Equal("pad:1", capture.Layout["pad:9"].Input);
     }
 
+    /// <summary>A stick knocked before, during and after its click answers neither L3 nor the control after it: the click alone answers the one, and a press of its own the next.</summary>
     [Check]
     public void AStickClickedForL3AnswersL3AloneThoughTheStickIsKnocked()
     {
@@ -160,6 +176,7 @@ public sealed class LayoutCaptureChecks
         Expect.Equal("pad:5", capture.Layout["pad:10"].Input);
     }
 
+    /// <summary>A stick asked for is answered by no button; the axis pushed under 0 for its right reads right when so pushed, and left the other way.</summary>
     [Check]
     public void AStickIsAnsweredByAnAxisAloneAndReadTheWayItWasPushed()
     {
@@ -182,6 +199,7 @@ public sealed class LayoutCaptureChecks
         Expect.Equal(-0.5f, read.Axis(0), "and left the other way");
     }
 
+    /// <summary>A trigger whose axis rests at -1 reads 0 there, half at the axis's middle and whole at its other end.</summary>
     [Check]
     public void ATriggerIsReadFromWhereItsAxisRests()
     {
@@ -203,6 +221,7 @@ public sealed class LayoutCaptureChecks
         Expect.Equal(0f, read.Axis(4), "at rest, L2 is nothing");
     }
 
+    /// <summary>A control nothing is pressed for has its whole wait, is then passed over for the next, and is not in the layout.</summary>
     [Check]
     public void AControlIsLeftOutAfterFiveSeconds()
     {

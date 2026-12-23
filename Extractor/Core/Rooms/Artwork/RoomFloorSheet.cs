@@ -20,11 +20,14 @@ public sealed partial class RoomFloorSheet
     /// The name under which a floor's sheet marks <paramref name="frame"/> as the picture its actor rests in on the floor
     /// (#2573), the picture <paramref name="frame"/> shows.
     /// </summary>
+    /// <param name="frame">The picture shown until its actor's animation picks another.</param>
     public static string RestingNameOf(CeresFloorActorPicture frame) => $"Ceres.Resting.{CeresFloorActorPictureKeys.Written.Of(frame)}";
 
     /// <summary>The written name of <paramref name="tileset"/>'s floor.</summary>
+    /// <param name="tileset">The tileset whose rooms show the floor.</param>
     public static string NameOf(TilesetDefinition tileset) => $"Floor.{RoomBlockSheet.NameOf(tileset)}";
 
     /// <summary>The name <paramref name="frame"/>'s picture is written under in a floor's sheet.</summary>
+    /// <param name="frame">A picture of the elevator platform, the Baby's capsule or Ridley's wings.</param>
     public static string PictureNameOf(CeresFloorActorPicture frame) => $"Ceres.{CeresFloorActorPictureKeys.Written.Of(frame)}";
 }

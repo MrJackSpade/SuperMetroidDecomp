@@ -36,6 +36,11 @@ internal static partial class ZebetiteHealthPictureDefinitions
     };
 
     /// <summary>A form's pictures, most health first, each shown from the least health of its band.</summary>
+    /// <param name="intact">Shown from 800 health up.</param>
+    /// <param name="drained">Shown from 600.</param>
+    /// <param name="halfDrained">Shown from 400.</param>
+    /// <param name="mostlyDrained">Shown from 200.</param>
+    /// <param name="nearlyDrained">Shown below 200.</param>
     private static ZebetiteHealthPicture[] ByBand(EnemyFrameId intact, EnemyFrameId drained, EnemyFrameId halfDrained,
         EnemyFrameId mostlyDrained, EnemyFrameId nearlyDrained) =>
     [

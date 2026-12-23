@@ -38,6 +38,7 @@ public partial class TubeRide : RoomSequence
     [Export]
     public int LateSoundOnUpdate { get; set; } = 16;
 
+    /// <summary>How fast the ride carries her down on its next update; less than nothing for up.</summary>
     private Pixels _speed;
 
     /// <inheritdoc/>

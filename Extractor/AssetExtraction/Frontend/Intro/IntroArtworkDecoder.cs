@@ -25,6 +25,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Intro;
 internal static partial class IntroArtworkDecoder
 {
     /// <summary>Everything of the opening and the Ceres scenes the sheets are composed from.</summary>
+    /// <param name="bus">The cartridge all of it is decoded from; null throws.</param>
     internal static DecodedIntroCinematicArtwork Decode(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -43,6 +44,7 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>The opening's 256 colours.</summary>
+    /// <param name="bus">The cartridge, which holds them as 512 bytes of BGR555 words, uncompressed.</param>
     internal static IntroCinematicPalette Palette(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -53,6 +55,7 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>The Ceres approach's 256 colours.</summary>
+    /// <param name="bus">The cartridge the approach's own palette is read from.</param>
     internal static CeresFlightPalette FlightPalette(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -61,6 +64,7 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>The rear-view actors' starts, read from the operands of their five initializers.</summary>
+    /// <param name="bus">The cartridge, whose initializer code holds each start as two immediate words.</param>
     internal static CeresFlightActorPlacements FlightActors(ISnesAddressSpace bus) => new(
         [.. CeresCinematicSourceDefinitions.RearViewPlacements.Select(source => new CeresFlightActorPlacement
         {
@@ -68,6 +72,7 @@ internal static partial class IntroArtworkDecoder
         })]);
 
     /// <summary>The Zebes reveal's seven actors' starts; the game keeps no copy of them (#1615).</summary>
+    /// <param name="bus">The cartridge the operands of the seven actors' initializers are read from.</param>
     internal static CeresRevealActorPlacements RevealActors(ISnesAddressSpace bus) => new(
         [.. CeresCinematicSourceDefinitions.ZebesPlacements.Select(source => new CeresRevealActorPlacement
         {
@@ -75,6 +80,7 @@ internal static partial class IntroArtworkDecoder
         })]);
 
     /// <summary>The destruction's three initial actors' starts; their movement and callbacks stay in code.</summary>
+    /// <param name="bus">The cartridge the starts are read from, the operands of the actors' initializers.</param>
     internal static CeresDestructionActorPlacements DestructionActors(ISnesAddressSpace bus) => new(
         [.. CeresCinematicSourceDefinitions.DestructionPlacements.Select(source => new CeresDestructionActorPlacement
         {
@@ -82,6 +88,7 @@ internal static partial class IntroArtworkDecoder
         })]);
 
     /// <summary>The opening's nine sprite families and the destruction's.</summary>
+    /// <param name="bus">The cartridge the families' spritemaps are read from.</param>
     private static IntroCinematicSprites Sprites(ISnesAddressSpace bus) => new(
         CinematicSpriteFamilyFrames.Read(bus, CinematicSpriteFamily.IntroCaret, IntroCaretSpriteDefinitions.Frames),
         CinematicSpriteFamilyFrames.Read(bus, CinematicSpriteFamily.IntroNextPageArrow, IntroNextPageArrowSpriteDefinitions.Frames),
@@ -94,6 +101,7 @@ internal static partial class IntroArtworkDecoder
         CinematicSpriteFamilyFrames.Read(bus, CinematicSpriteFamily.CeresDestruction, CeresDestructionSpriteFrameDefinitions.Frames.Select(definition => new CinematicSpriteFrameDefinition(definition.Name, definition.Pose, definition.StockPartCount))));
 
     /// <summary>The opening's BG pages, portrait and narration pages, final line, eyes, the Zebes map and the destruction's maps.</summary>
+    /// <param name="bus">The cartridge, which holds the pages and maps compressed and the final line and eyes plain.</param>
     private static IntroCinematicLayouts Layouts(ISnesAddressSpace bus)
     {
         byte[] backgroundPages = RomDataReader.Decompress(bus, IntroCinematicSourceDefinitions.BackgroundPageTilemaps,
@@ -126,6 +134,7 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>The final narration line's cells.</summary>
+    /// <param name="bus">The cartridge the line's tilemap words are read from.</param>
     private static IntroFinalLineTilemap FinalLine(ISnesAddressSpace bus)
     {
         var tiles = new BackgroundTile[IntroFinalLineTilemapFormat.CellCount];
@@ -135,6 +144,10 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>The portrait's four eye drawings, each checked against its native draw shape.</summary>
+    /// <param name="bus">
+    /// The cartridge, whose bank $8C holds each drawing: the word of its draw function, a byte of columns and one of rows,
+    /// then its tilemap words.
+    /// </param>
     private static IntroEyeTilemapPresentation Eyes(ISnesAddressSpace bus)
     {
         var frames = new Dictionary<IntroEyeFrame, BackgroundTile[]>();
@@ -156,6 +169,8 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>The opening's three character pages, the Zebes reveal's and the Ceres approach's floor and objects.</summary>
+    /// <param name="bus">The cartridge the pages are read from, all but the opening's own objects decompressed.</param>
+    /// <param name="flight">The approach's backdrop and actor placements, which its characters are kept with.</param>
     private static IntroCinematicCharacters Characters(ISnesAddressSpace bus, CeresFlightSourceArtwork flight)
     {
         byte[] ceresMaps = CeresMaps(bus);
@@ -195,6 +210,8 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>The Ceres scenes' Mode-7 maps: the approach's front and rear views, then the destruction's three.</summary>
+    /// <param name="bus">The cartridge, which holds all five as one compressed stream.</param>
+    /// <returns>A tile number a cell, each view's row by row, the views end to end.</returns>
     private static byte[] CeresMaps(ISnesAddressSpace bus)
     {
         byte[] maps = RomDataReader.Decompress(bus, CeresCinematicSourceDefinitions.CeresTilemaps,
@@ -205,10 +222,14 @@ internal static partial class IntroArtworkDecoder
     }
 
     /// <summary>A signed presentation operand of an actor's initializer.</summary>
+    /// <param name="bus">The cartridge the initializer's code is read from.</param>
+    /// <param name="operand">The operand's address within the initializers' bank.</param>
     private static int Operand(ISnesAddressSpace bus, int operand) =>
         CoordinateAxis.AsSigned(RomDataReader.ReadWordFixedBank(bus, CeresCinematicSourceDefinitions.PlacementBank | operand));
 
     /// <summary>A palette's colours, each word checked to have no unrepresentable high bit.</summary>
+    /// <param name="native">The 256 BGR555 colour words, the low byte of each first.</param>
+    /// <param name="name">The palette, in words, for the error.</param>
     private static RgbColor[] Colours(ReadOnlySpan<byte> native, string name)
     {
         var colours = new RgbColor[CgramPalettes.ColorCount];

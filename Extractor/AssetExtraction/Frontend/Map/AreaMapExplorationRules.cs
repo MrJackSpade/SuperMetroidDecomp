@@ -17,6 +17,7 @@ internal static partial class AreaMapExplorationRules
     /// Whether exploring the cell also explores the cell above it: the lower floor piece of a sloped hallway, whose hallway
     /// runs up into the cell above, as <c>$90:AAFD</c> recognises that piece's character in either mirroring.
     /// </summary>
+    /// <param name="stockCell">The extracted cell.</param>
     internal static bool RevealsCellAbove(MapCell stockCell) =>
         stockCell.Slope is MapCellSlope.RightwardFloorLow or MapCellSlope.LeftwardFloorLow;
 }

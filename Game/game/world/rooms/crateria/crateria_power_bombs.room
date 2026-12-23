@@ -17,14 +17,10 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/crateria_power_bombs_in_upper_crateria.json"
   },
-  "ToLandingSite": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/landing_site.room",
-   "leads_to_exit": "ToCrateriaPowerBombs",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToLandingSite"
   },
   "Alcoon": {
    "definition": "enemies/alcoon.json",
@@ -49,23 +45,27 @@
    "at": [472, 120],
    "remembered_as": "crateria_power_bombs_exposed_power_bomb_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToLandingSite"
+  "DoorToLandingSite": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToLandingSite",
+   "leads_to_room": "rooms/crateria/landing_site.room",
+   "leads_to_exit": "ToCrateriaPowerBombs",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
    "type_file": "liquids/acid_water.json",
    "low_surface": 192,
    "high_surface": 192,
    "tide_reach": 32,
    "tide_turn_above": 0.5,
    "tide_turn_below": 0.875
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
   },
   "HeatShimmer": {
    "kind": "heat_shimmer",

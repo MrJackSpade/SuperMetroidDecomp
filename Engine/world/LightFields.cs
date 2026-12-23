@@ -22,7 +22,7 @@ namespace Engine.World;
 /// fields. The world's light makes it (<see cref="WorldLight.Fields"/>), one for the world: the fields are of the
 /// display, not of a room.
 /// </para>
-/// The room's things (Samus, her foes, the items), the rim of what is drawn in front (<see cref="EdgeLight"/>) and the
+/// The room's things (the player, their foes, the items), the rim of what is drawn in front (<see cref="EdgeLight"/>) and the
 /// air over the tiles drawn in front (<see cref="FrontAirLight"/>) are lit by Godot still. Presentation alone: nothing
 /// of play reads it.
 /// </summary>
@@ -52,6 +52,7 @@ internal sealed partial class LightFields : Node2D
     internal static readonly Kind[] Kinds = Enum.GetValues<Kind>();
 
     /// <summary>The light mask of what reads a field of <paramref name="kind"/>: a light is in the field when it reaches that.</summary>
+    /// <param name="kind">What the field holds of its lights.</param>
     internal static int LitBy(Kind kind) => kind switch
     {
         Kind.Air => AirLight.Mask,
@@ -65,6 +66,8 @@ internal sealed partial class LightFields : Node2D
     /// enabled, shown and not the editor's alone. One that is not added on, or that lights only some depths or layers,
     /// throws: a rectangle added on, in a field read at every depth, cannot draw it.
     /// </summary>
+    /// <param name="light">A light of the world, as it stands this frame.</param>
+    /// <param name="lit">The light mask of what reads the field (<see cref="LitBy"/>).</param>
     internal static bool Reaches(PointLight2D light, int lit)
     {
         if ((light.RangeItemCullMask & lit) == 0 || !light.Enabled || !light.IsVisibleInTree() || light.EditorOnly)
@@ -82,6 +85,7 @@ internal sealed partial class LightFields : Node2D
     /// <summary>One field: its picture, and what holds its lights' rectangles.</summary>
     private sealed class Field
     {
+        /// <summary>The picture its lights are added up in, a <see cref="Divisor"/>th of the display's size each way.</summary>
         public readonly SubViewport Picture;
 
         /// <summary>No canvas item, so that the rectangles are on the field's canvas and stand where their lights do.</summary>
@@ -93,6 +97,8 @@ internal sealed partial class LightFields : Node2D
         /// <summary>Whether its picture is drawn each frame, or was drawn empty and is left so.</summary>
         public bool Drawn = true;
 
+        /// <summary>A field with no light in it yet, whose picture has no size until the display's is known (<see cref="Fit"/>).</summary>
+        /// <param name="kind">What it holds of its lights, which names its picture.</param>
         public Field(Kind kind)
         {
             // More than 8 bits a colour: many lights over one pixel add up past what 8 hold, and a faint one keeps its steps.
@@ -104,15 +110,29 @@ internal sealed partial class LightFields : Node2D
         }
     }
 
+    /// <summary>The world whose lights it adds up, and whose lighting may be switched off.</summary>
     private readonly WorldLight _world;
+
+    /// <summary>The fields, each at its kind's number.</summary>
     private readonly Field[] _fields = new Field[Kinds.Length];
+
+    /// <summary>What draws each light met so far, until the light leaves the game; null for a light of another canvas, which is in no field.</summary>
     private readonly Dictionary<PointLight2D, FieldLight?> _lights = [];
+
+    /// <summary>Which kinds of field the light being looked at is in: written anew for each light of a frame, and kept only to be used again.</summary>
     private readonly bool[] _reaches = new bool[Kinds.Length];
+
+    /// <summary><see cref="BeamIn"/>, made a delegate once and handed to every light each frame.</summary>
     private readonly Func<Kind, FieldBeam> _beamIn;
+
+    /// <summary>The size the fields' pictures have now, in pixels; zero before the first frame with the lighting on.</summary>
     private Vector2I _size;
+
+    /// <summary>Whether every light's rectangles have been put to rest because the lighting is off or the world is not shown.</summary>
     private bool _resting;
 
     /// <summary>The fields of <paramref name="world"/>'s lights; it is put under what the world is drawn under, on the main canvas.</summary>
+    /// <param name="world">The light of the world, which tells it of lights that leave and of shadows that change.</param>
     internal LightFields(WorldLight world)
     {
         _world = world;
@@ -136,6 +156,7 @@ internal sealed partial class LightFields : Node2D
     }
 
     /// <summary>The picture of the field of <paramref name="kind"/>.</summary>
+    /// <param name="kind">Which field: what it holds of its lights.</param>
     internal Texture2D Picture(Kind kind) => _fields[(int)kind].Picture.GetTexture();
 
     /// <summary>
@@ -145,6 +166,7 @@ internal sealed partial class LightFields : Node2D
     internal Vector2 PictureScale { get; private set; } = Vector2.One;
 
     /// <summary>A light that left the game takes its rectangles with it.</summary>
+    /// <param name="light">The light that left; one that is no point light was never in a field.</param>
     private void Left(Light2D light)
     {
         if (light is PointLight2D point && _lights.Remove(point, out FieldLight? followed))
@@ -152,12 +174,16 @@ internal sealed partial class LightFields : Node2D
     }
 
     /// <summary>What casts shadows changed in <paramref name="area"/> of the canvas: each row that reaches it is made again.</summary>
+    /// <param name="area">Where what casts changed, on the main canvas.</param>
     private void ShadowsChanged(Rect2 area)
     {
         foreach (FieldLight? followed in _lights.Values)
             followed?.ShadowsChanged(area);
     }
 
+    /// <summary>Makes a rectangle for a light in the field of <paramref name="kind"/>: a light asks for each the first time it needs one.</summary>
+    /// <param name="kind">The field it is drawn in.</param>
+    /// <returns>The rectangle, already on the field's canvas.</returns>
     private FieldBeam BeamIn(Kind kind)
     {
         var beam = new FieldBeam(kind);
@@ -280,11 +306,18 @@ internal sealed partial class LightFields : Node2D
         /// <summary>What a look that reads the fields declares for where on them a place on the display lies, beside its pictures.</summary>
         private static readonly StringName ScaleUniform = "light_scale";
 
+        /// <summary>The look it hands the fields to.</summary>
         private readonly ShaderMaterial _look;
+
+        /// <summary>The fields the look reads, each with the name of the uniform it reads it by.</summary>
         private readonly (StringName Uniform, Kind Kind)[] _reads;
+
+        /// <summary>The fields of the world its item stands in; null until found, and again once the item has left the game.</summary>
         private LightFields? _fields;
 
         /// <summary>A reader for <paramref name="look"/>, which reads each field of <paramref name="reads"/> under its uniform's name.</summary>
+        /// <param name="look">The look, whose shader declares the uniforms and <c>light_scale</c>.</param>
+        /// <param name="reads">Each field it reads, with its uniform's name.</param>
         internal Reader(ShaderMaterial look, params (StringName Uniform, Kind Kind)[] reads)
         {
             _look = look;
@@ -292,6 +325,7 @@ internal sealed partial class LightFields : Node2D
         }
 
         /// <summary>Hands the look what it reads this frame, for <paramref name="item"/>, whose look it is.</summary>
+        /// <param name="item">What is drawn with the look; the room above it in the scene says whose fields it reads.</param>
         internal void Follow(Node item)
         {
             if (_fields is null)

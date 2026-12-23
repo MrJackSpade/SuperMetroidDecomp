@@ -127,6 +127,7 @@ public static class Actions
     public static GameAction MenuOther { get; } = new("menu_other");
 
     /// <summary>Whether <paramref name="input"/> asks a menu for its other button's doing, but not with confirm, as one button the player put both on gives them: that press is confirm's.</summary>
+    /// <param name="input">What is asked for on this update.</param>
     public static bool AsksOtherInMenu(GameInput input) => input.WasPressed(MenuOther) && !input.WasPressed(GameAction.Confirm);
 
     /// <summary>Every one of them.</summary>

@@ -15,6 +15,10 @@ public static partial class SupportedCartridge
     public const string Description = "Super Metroid (Japan/USA, NTSC v1.0)";
 
     /// <summary>Reads bounded input, strips an optional copier header, and rejects other revisions or modifications.</summary>
+    /// <param name="source">The ROM file, read from where it stands and left open.</param>
+    /// <param name="cancellationToken">Stops the reading, between one read of the stream and the next.</param>
+    /// <returns>The image without a copier header, <see cref="RomByteCount"/> bytes.</returns>
+    /// <exception cref="UnsupportedCartridgeException">The file is of another size, or another image.</exception>
     public static byte[] Read(Stream source, CancellationToken cancellationToken = default)
     {
         Ensure.NotNull(source);

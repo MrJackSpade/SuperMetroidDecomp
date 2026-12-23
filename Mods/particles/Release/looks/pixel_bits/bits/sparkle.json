@@ -1,0 +1,12 @@
+// A sparkle off what she takes, in its colours: lit, as it is, darkened, going out as it drifts. It gives its own light,
+// and passes over what it meets.
+{
+  "palette": [[1.0, 1.0, 1.0, 1.0], [0.8, 0.8, 0.8, 1.0], [0.55, 0.55, 0.55, 1.0]],
+  "cooling": 50,
+  "step": 12,
+  "size": 1,
+  "depth": "blasts",
+  "gravity": -0.005,
+  "drag": 0.95,
+  "lit": false
+}

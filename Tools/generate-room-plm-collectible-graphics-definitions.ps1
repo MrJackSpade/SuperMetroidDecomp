@@ -25,7 +25,7 @@ try {
     $lines.Add('')
     $lines.Add('namespace SuperMetroid.AssetExtraction.Rooms;')
     $lines.Add('')
-    $lines.Add('/// <summary>Pinned bank-$89 item tiles; regenerate with tools/generate-room-plm-collectible-graphics-definitions.ps1.</summary>')
+    $lines.Add('/// <summary>Pinned bank-$89 item tiles; regenerate with Tools/generate-room-plm-collectible-graphics-definitions.ps1.</summary>')
     $lines.Add('internal static partial class RoomObjectDynamicCollectibleGraphicsDefinitions')
     $lines.Add('{')
     $lines.Add('    /// <summary>')

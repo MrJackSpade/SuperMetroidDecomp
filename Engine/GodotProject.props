@@ -40,6 +40,10 @@
     <PublishDocumentationFiles>false</PublishDocumentationFiles>
     <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
+  <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'macos' ">
+    <!-- No download carries the compiled game's symbols, which Godot's export would pack into the application (#5359). -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
   <ItemGroup>
     <!-- The files the game reads and writes are JSON, written and read by the shared core's generated code (#4793). -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Shared/Core/Rebirth.Core.csproj" />

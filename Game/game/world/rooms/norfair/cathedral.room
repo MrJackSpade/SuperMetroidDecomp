@@ -19,49 +19,45 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/cathedral_in_heated_norfair.json"
   },
-  "ToCathedralEntrance": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/cathedral_entrance.room",
-   "leads_to_exit": "ToCathedral",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 352],
+   "doorway_of": "ToRisingTide"
   },
-  "ToRisingTide": {
-   "kind": "door",
-   "at": [752, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/rising_tide.room",
-   "leads_to_exit": "ToCathedral",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToCathedralEntrance"
   },
   "Geruta": {
    "definition": "enemies/geruta.json",
-   "at": [161, 83]
+   "at": [161, 83],
+   "group": "Geruta"
   },
   "GerutaFlames": {
    "definition": "enemies/geruta_flames.json",
    "at": [161, 83],
-   "leader": "Geruta"
+   "group": "Geruta"
   },
   "Geruta2": {
    "definition": "enemies/geruta.json",
-   "at": [478, 321]
+   "at": [478, 321],
+   "group": "Geruta2"
   },
   "GerutaFlames2": {
    "definition": "enemies/geruta_flames.json",
    "at": [478, 321],
-   "leader": "Geruta2"
+   "group": "Geruta2"
   },
   "Geruta3": {
    "definition": "enemies/geruta.json",
-   "at": [548, 125]
+   "at": [548, 125],
+   "group": "Geruta3"
   },
   "GerutaFlames3": {
    "definition": "enemies/geruta_flames.json",
    "at": [548, 125],
-   "leader": "Geruta3"
+   "group": "Geruta3"
   },
   "Sova": {
    "definition": "enemies/sova.json",
@@ -92,73 +88,47 @@
    "at": [552, 456],
    "remembered_as": "cathedral_shot_block_missile_tank"
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [736, 352],
-   "remembered": "plain",
-   "closes_behind_entry": "ToRisingTide",
-   "remembered_as": "cathedral_green_door_facing_left"
+  "DoorToRisingTide": {
+   "kind": "standard_door",
+   "at": [752, 352],
+   "facing": "left",
+   "way_out": "ToRisingTide",
+   "leads_to_room": "rooms/norfair/rising_tide.room",
+   "leads_to_exit": "ToCathedral",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "cathedral_green_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToCathedralEntrance"
+  "DoorToCathedralEntrance": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToCathedralEntrance",
+   "leads_to_room": "rooms/norfair/cathedral_entrance.room",
+   "leads_to_exit": "ToCathedral",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "bubbles": true,
    "type_file": "liquids/lava.json",
    "low_surface": 433,
    "high_surface": 433
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer"
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase"
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow"
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow"
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow"
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"]
-  },
-  "LavaBubbling": {
-   "kind": "lava_bubbling",
-   "sounds": ["enemy_lava_bubbling_burst", "enemy_lava_bubbling_falling", "enemy_lava_bubbling_rising"],
-   "starts_when": {
-    "all": []
-   }
+  "RoomHeat": {
+   "kind": "room_heat"
   },
   "Backdrop": {
    "kind": "backdrop",
-   "picture": "backdrops/{graphics}/level_cathedral.png"
+   "picture": "backdrops/{graphics}/norfair_green_rocks_red_below.png"
   }
  }
 }

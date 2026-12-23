@@ -12,8 +12,8 @@ namespace Game.Enemies;
 /// straight, or zigzagging, or in short dashes with a wait after each.
 /// </summary>
 /// <remarks>
-/// Its timelines are named for the way it points: "facing_right", "facing_up_right", "facing_up", "facing_up_left",
-/// "facing_left", "facing_down_left", "facing_down" and "facing_down_right".
+/// Its timelines are named for the way it points: "facing_up", "facing_up_left", "facing_left", "facing_down_left",
+/// "facing_down", "facing_down_right", "facing_right" and "facing_up_right".
 /// </remarks>
 public partial class Sbug : Enemy
 {
@@ -52,26 +52,38 @@ public partial class Sbug : Enemy
     [Export]
     public Run Runs { get; set; }
 
+    /// <summary>Its timelines from straight up on, an eighth of a turn between each and the next, in the order <see cref="FacingOf"/> counts them.</summary>
     private static readonly string[] Facings =
-        ["facing_right", "facing_up_right", "facing_up", "facing_up_left", "facing_left", "facing_down_left", "facing_down", "facing_down_right"];
+        ["facing_up", "facing_up_left", "facing_left", "facing_down_left", "facing_down", "facing_down_right", "facing_right", "facing_up_right"];
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It sits still until Samus is near.</summary>
         Waiting,
+
+        /// <summary>It sets off, and runs from its next turn.</summary>
         SetOff,
+
+        /// <summary>It runs; one that dashes, only until its dash is over.</summary>
         Running,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>For one that dashes: the updates left of its dash.</summary>
     private Countdown _dash;
 
     /// <summary>No shot meets it.</summary>
+    /// <param name="side">Whose shot it is, which makes no difference.</param>
     public override bool IsHitBy(HitSide side) => false;
 
     /// <summary>
     /// It touches nothing: the cartridge gives it a touch that does damage, and then places every one so that it
     /// passes through Samus.
     /// </summary>
+    /// <param name="part">Its collider that meets her, which does nothing.</param>
     protected override void Touch(Collider part)
     {
     }
@@ -85,7 +97,7 @@ public partial class Sbug : Enemy
         switch (_doing)
         {
             case Doing.Waiting:
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) < ActivationDistance && Math.Abs(Position.Y.Whole - Target.Y.Whole) < ActivationDistance)
+                if (PlayerWithin(ActivationDistance, ActivationDistance))
                     _doing = Doing.SetOff;
                 return;
 
@@ -132,5 +144,6 @@ public partial class Sbug : Enemy
     }
 
     /// <summary>The name of the timeline for pointing along <paramref name="heading"/>: eight ways, each an eighth of a turn wide.</summary>
+    /// <param name="heading">The way it runs, in 256ths of a turn, counted as <see cref="Heading"/> is and round past a whole turn.</param>
     private static string FacingOf(int heading) => Facings[Turns.Wrap(heading - 48) * Facings.Length / Turns.PerTurn];
 }

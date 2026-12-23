@@ -21,22 +21,44 @@ namespace Engine.Actors;
 /// { "steps": [ { "updates": 8, "cues": ["scatter:effects/small_explosion.json:16", "sound:enemy_small_explosion"] },
 ///              { "updates": 1, "cues": ["drop"] } ] }
 /// </code>
+/// Remains whose death is played from a data file are drawn by a look that gives <c>draw_</c> and that file's name, as
+/// <c>draw_enemy_death_small</c> for <c>effects/enemy_death_small.json</c> (#5311). Whether their pictures are shown is theirs
+/// alone to write: made clear while a look draws in their place, or while the game shows the death another way, crumbling to
+/// dust (<see cref="CrumbleHides"/>).
 /// </remarks>
-public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource
+public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource, Engine.Looks.IDrawnByLook
 {
+    /// <summary>The death they play, given as they are made (<see cref="Of"/>).</summary>
     private FrameTimeline? _timeline;
+
+    /// <summary>What steps the death; null until they are in a room.</summary>
     private TimelinePlayer? _player;
+
+    /// <summary>What draws them; null until they are in a room.</summary>
     private ActorVisual? _visual;
+
+    /// <summary>The room they lie in; null until they have entered one.</summary>
     private Room? _room;
+
+    /// <summary>What is rolled for the drop.</summary>
     private DropTable _drops = DropTable.Nothing;
+
+    /// <summary>What takes the destroyed thing's place, held here until the drop is left; null where nothing does.</summary>
     private Node2D? _replacement;
+
+    /// <summary>How many updates after the drop is gone the replacement joins the room.</summary>
     private int _replacementUpdates;
+
+    /// <summary>Whether the drop has been rolled for, after which they show nothing.</summary>
     private bool _dropped;
 
     /// <summary>
     /// The remains of something destroyed at <paramref name="at"/>, whose death plays <paramref name="timeline"/> and
     /// which drops from <paramref name="drops"/>.
     /// </summary>
+    /// <param name="timeline">The death's timeline, whose cues they act on.</param>
+    /// <param name="at">Where in the room they lie, and where the drop is left.</param>
+    /// <param name="drops">What is rolled as the drop is due.</param>
     public static Remains Of(FrameTimeline timeline, PixelPosition at, DropTable drops)
     {
         ArgumentNullException.ThrowIfNull(timeline);
@@ -48,6 +70,8 @@ public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource
     /// Gives the remains what takes the destroyed thing's place: it joins the room <paramref name="updates"/> updates
     /// after the drop is gone, or after the death has played when nothing is dropped.
     /// </summary>
+    /// <param name="replacement">What takes the place, in no room yet; it is freed with the remains if the room is left first.</param>
+    /// <param name="updates">The pause before it joins the room, 0 or more.</param>
     public void ReplaceWith(Node2D replacement, int updates)
     {
         ArgumentNullException.ThrowIfNull(replacement);
@@ -70,7 +94,64 @@ public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource
         AddChild(_visual);
         _visual.Bind(room.Content);
         _visual.Show(_player.Current);
+
+        // One whose death is played from a data file is drawn by a look of that file's name where one gives it (#5311).
+        if (timeline.File.Length > 0)
+            room.JoinDrawn(this, timeline.File);
     }
+
+    /// <inheritdoc/>
+    /// <remarks>Remains' is their death's data file's name, as <c>enemy_death_small</c> for <c>effects/enemy_death_small.json</c>; none for one made in code.</remarks>
+    public string LookName => Path.GetFileNameWithoutExtension(_timeline?.File ?? "");
+
+    /// <summary>Whether their pictures are shown, not made clear for a look drawn in their place.</summary>
+    private bool _showsOwn = true;
+
+    /// <summary>Whether the game shows their death another way, crumbling to dust, so their pictures are made clear.</summary>
+    private bool _crumbles;
+
+    /// <summary>Whether their pictures are shown, rather than made clear while a look draws in their place (#5311): remains a look draws so the game's own looks pass over.</summary>
+    internal bool ShowsOwnPicture => _showsOwn;
+
+    /// <summary>Whether the game shows their death crumbling to dust in their place (<see cref="CrumbleHides"/>): for a look, which sees it.</summary>
+    internal bool Crumbles => _crumbles;
+
+    /// <summary>Their pictures are shown, or made clear, as the look that draws in their place has it (#5311).</summary>
+    /// <param name="shown">True to show them; false to make them clear while the look draws in their place.</param>
+    public void ShowOwn(bool shown)
+    {
+        if (_showsOwn == shown)
+            return;
+        _showsOwn = shown;
+        Tint();
+    }
+
+    /// <summary>
+    /// Whether the game shows their death another way, crumbling to dust, in place of their pictures, which are made clear while
+    /// it does; with the effects in depth switched off, it does not.
+    /// </summary>
+    /// <param name="hides">Whether the crumbling is drawn in their place now.</param>
+    internal void CrumbleHides(bool hides)
+    {
+        if (_crumbles == hides)
+            return;
+        _crumbles = hides;
+        Tint();
+    }
+
+    /// <summary>Their pictures shown where neither a look nor a crumbling shows the death in their place, and made clear where either does.</summary>
+    private void Tint() => _visual?.Tint(_showsOwn && !_crumbles ? Colors.White : new Color(1, 1, 1, 0));
+
+    /// <summary>What a look sees of them, once asked.</summary>
+    private Engine.Looks.SeenRemains? _seen;
+
+    /// <inheritdoc/>
+    public object Seen => _seen ??= new Engine.Looks.SeenRemains(this);
+
+    /// <summary>The middle of the picture they show now, in the room, mirrored as the picture is; their own place where they show none: for a look drawn in their place.</summary>
+    internal (double X, double Y) ShownMiddle => _visual is { ShownPicture: not null } visual
+        ? (Position.X.ToNumber() + visual.ShownMiddle.X, Position.Y.ToNumber() + visual.ShownMiddle.Y)
+        : (Position.X.ToNumber(), Position.Y.ToNumber());
 
     /// <summary>Plays one update of the death; as it ends, the drop appears and the remains are gone.</summary>
     internal void Step()
@@ -102,6 +183,7 @@ public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource
     }
 
     /// <summary>Leaves the drop, once, and hands what takes the destroyed thing's place to the room.</summary>
+    /// <param name="room">The room they lie in.</param>
     private void LeaveDrop(Room room)
     {
         if (_dropped)
@@ -109,14 +191,18 @@ public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource
         _dropped = true;
         _visual?.Show("");
 
-        // The drop is rolled wherever the remains lie, and the pickup takes the place they held. Remains in a place
-        // the game says leaves no drop have rolled for nothing.
+        // The drop is rolled wherever the remains lie, and the pickup takes the place they held. Remains the game
+        // says leave no drop have rolled for nothing.
         PickupType? drop = Pickup.Roll(room, _drops);
         Pickup? pickup = null;
-        if (drop is not null && (room.PlaceOf(this) is not { } place || room.Session.Definition.RemainsLeaveDrop(place)))
+        // The enemy they came from, where the room's looks were told its death, forgotten by them now (#5311).
+        Engine.Looks.SeenEnemy? leftBy = room.Looks?.LeftBy(this);
+        if (drop is not null && room.Session.Definition.RemainsLeaveDrop(room, this))
         {
             pickup = Pickup.Of(drop, Position);
             room.SpawnInPlaceOf(this, pickup);
+            if (room.TellsLooks)
+                pickup.TellMade(room, leftBy);
         }
         else
         {
@@ -132,6 +218,8 @@ public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource
     }
 
     /// <summary>Leaves an effect near by, as a "scatter:" cue asks.</summary>
+    /// <param name="room">The room they lie in, whose session's random numbers place the effect.</param>
+    /// <param name="asked">What follows "scatter:" in the cue: the effect's data file, a colon, and the reach in pixels, a power of two up to 128.</param>
     private void Scatter(Room room, string asked)
     {
         int split = asked.LastIndexOf(':');

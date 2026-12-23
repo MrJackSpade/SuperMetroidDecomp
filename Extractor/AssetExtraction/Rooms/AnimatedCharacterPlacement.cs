@@ -23,10 +23,17 @@ internal sealed partial record AnimatedCharacterPlacement(ArtworkFrame Frame, Bg
     internal AppearanceOption Option => new(new AnimationAppearance(Frame.Animation), AnimationAppearance.ValueOf(Frame), Placement);
 
     /// <summary>Frame <paramref name="frame"/>'s characters <paramref name="bytes"/>, painted from <paramref name="firstCharacter"/> of <paramref name="set"/>.</summary>
+    /// <param name="frame">The animation and which of its frames.</param>
+    /// <param name="set">The background characters painted over.</param>
+    /// <param name="firstCharacter">The first character of the set the frame's take the place of.</param>
+    /// <param name="bytes">The frame's planar characters.</param>
     internal static AnimatedCharacterPlacement Of(ArtworkFrame frame, BgCharacterSet set, int firstCharacter, ReadOnlyMemory<byte> bytes) =>
         new(frame, new BgCharacterUpload(BgArtworkIdentity.Frame(frame), set, firstCharacter, bytes));
 
     /// <summary>Frame <paramref name="frame"/>, whose characters the cartridge copies to <paramref name="firstWord"/>.</summary>
+    /// <param name="frame">The animation and which of its frames.</param>
+    /// <param name="firstWord">The VRAM word address of the copy, which tells the background and character it reaches.</param>
+    /// <param name="bytes">The frame's planar characters.</param>
     internal static AnimatedCharacterPlacement At(ArtworkFrame frame, int firstWord, ReadOnlyMemory<byte> bytes)
     {
         BgCharacterUpload placement = BgCharacterWords.Place(BgArtworkIdentity.Frame(frame), firstWord, bytes);

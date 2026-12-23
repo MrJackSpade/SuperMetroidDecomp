@@ -5,6 +5,9 @@ namespace Engine.World;
 /// <summary>One block in a room's terrain: where it is, what type it is, and its state right now.</summary>
 public sealed class Block : Core.ISoundSource
 {
+    /// <summary>A block standing, hidden where its type starts so.</summary>
+    /// <param name="type">The block's type.</param>
+    /// <param name="rect">The pixels it covers, in the room.</param>
     internal Block(BlockType type, PixelRect rect)
     {
         Type = type;
@@ -67,6 +70,7 @@ public sealed class Block : Core.ISoundSource
     /// Breaks the block and starts its regrowth, if it regrows. One that <paramref name="standsYet"/> goes on
     /// standing in the way until its timers are next moved on, broken as it is.
     /// </summary>
+    /// <param name="standsYet">Whether what broke it did not open it at once.</param>
     internal void Break(bool standsYet = false)
     {
         Broken = true;
@@ -82,6 +86,9 @@ public sealed class Block : Core.ISoundSource
     /// own or its type's while it stands, and while it is broken the pictures of its breaking and then, as it is about
     /// to come back, of its regrowing.
     /// </summary>
+    /// <param name="tilePicture">The picture of the tile of the room's layout there.</param>
+    /// <param name="part">The tile's place in the block, the top left being 0.</param>
+    /// <returns>The picture's name; empty for none, the block being gone.</returns>
     public string PictureNow(string tilePicture, int part)
     {
         if (!Broken)
@@ -113,10 +120,14 @@ public sealed class Block : Core.ISoundSource
     }
 
     /// <summary>The picture a timeline shows so many updates in; null once it is over.</summary>
+    /// <param name="timeline">The timeline, whose loop is not followed.</param>
+    /// <param name="updates">How many updates it has played: 0 as it begins.</param>
     private static string? PictureAt(FrameTimeline timeline, int updates) =>
         StepAt(timeline, updates) is { } step ? timeline.Steps[step].Picture : null;
 
     /// <summary>The place of the step a timeline is at so many updates in; null once it is over.</summary>
+    /// <param name="timeline">The timeline, whose loop is not followed.</param>
+    /// <param name="updates">How many updates it has played: 0 as it begins.</param>
     private static int? StepAt(FrameTimeline timeline, int updates)
     {
         for (int index = 0; index < timeline.Steps.Count; index++)
@@ -151,6 +162,8 @@ public sealed class Block : Core.ISoundSource
     /// The picture one of its tiles shows to an ability that reveals by sight (#4404): a hidden block standing, of a type
     /// sight reveals, shows what it is; null for any other, which sight sees as it is shown.
     /// </summary>
+    /// <param name="tilePicture">The picture of the tile of the room's layout there.</param>
+    /// <param name="part">The tile's place in the block, the top left being 0.</param>
     internal string? PictureSeen(string tilePicture, int part)
     {
         if (Broken || !Hidden || !Type.RevealedBySight)
@@ -171,6 +184,11 @@ public sealed class Block : Core.ISoundSource
         return StepTimers();
     }
 
+    /// <summary>
+    /// Counts an update of its giving way, which breaks it as it ends, or of its being broken, which brings it back once its
+    /// time to regrow is up.
+    /// </summary>
+    /// <returns>Whether its solidity or its look may have changed.</returns>
     private bool StepTimers()
     {
         if (_stoodOn)

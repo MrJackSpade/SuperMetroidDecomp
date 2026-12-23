@@ -16,8 +16,13 @@ public sealed class Sha256Hash
     /// <summary>The length of a digest, in bytes.</summary>
     public const int DigestLength = 32;
 
+    /// <summary>The length of the blocks the algorithm compresses, in bytes.</summary>
     private const int BlockLength = 64;
 
+    /// <summary>
+    /// The standard's constants K, one for each of a block's 64 rounds: the first 32 bits of the fractional parts of the
+    /// cube roots of the first 64 primes.
+    /// </summary>
     private static readonly uint[] RoundConstants =
     [
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -30,13 +35,26 @@ public sealed class Sha256Hash
         0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
     ];
 
+    /// <summary>
+    /// The hash of the blocks compressed so far, as the eight words the standard calls a to h; it starts as the standard's
+    /// initial value, and once finished is the digest, each word big-endian.
+    /// </summary>
     private readonly uint[] _state = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+
+    /// <summary>The bytes added that do not yet fill a block, from its start; what lies past <see cref="_pendingLength"/> is stale.</summary>
     private readonly byte[] _pending = new byte[BlockLength];
+
+    /// <summary>How many bytes of <see cref="_pending"/> wait to be compressed, always fewer than a block between calls.</summary>
     private int _pendingLength;
+
+    /// <summary>How many bytes have been added in all, which the padding records in bits.</summary>
     private ulong _length;
+
+    /// <summary>Whether the digest has been taken, after which adding more or taking it again throws.</summary>
     private bool _finished;
 
     /// <summary>The SHA-256 digest of <paramref name="data"/>.</summary>
+    /// <param name="data">The whole of what is hashed; it may be empty.</param>
     public static byte[] HashData(ReadOnlySpan<byte> data)
     {
         var hash = new Sha256Hash();
@@ -45,6 +63,7 @@ public sealed class Sha256Hash
     }
 
     /// <summary>Adds <paramref name="data"/> to what is hashed.</summary>
+    /// <param name="data">The bytes that follow those already added, of any length. They are not kept.</param>
     public void Append(ReadOnlySpan<byte> data)
     {
         if (_finished)
@@ -89,6 +108,8 @@ public sealed class Sha256Hash
     }
 
     /// <summary>Compresses whole 64-byte blocks into the state.</summary>
+    /// <param name="state">The eight words of the hash so far, replaced by the hash with the blocks in it.</param>
+    /// <param name="blocks">The blocks, end to end: a multiple of 64 bytes.</param>
     private static void Compress(uint[] state, ReadOnlySpan<byte> blocks)
     {
         if (ArmSha256.IsSupported)
@@ -97,6 +118,12 @@ public sealed class Sha256Hash
             CompressPortably(state, blocks);
     }
 
+    /// <summary>
+    /// Compresses whole blocks into the state in plain arithmetic, as the standard writes it out: each block is stretched
+    /// to a schedule of 64 words, then mixed in over 64 rounds.
+    /// </summary>
+    /// <param name="state">The eight words of the hash so far, replaced by the hash with the blocks in it.</param>
+    /// <param name="blocks">The blocks, end to end: a multiple of 64 bytes.</param>
     private static void CompressPortably(uint[] state, ReadOnlySpan<byte> blocks)
     {
         Span<uint> schedule = stackalloc uint[64];
@@ -138,6 +165,12 @@ public sealed class Sha256Hash
         }
     }
 
+    /// <summary>
+    /// Compresses whole blocks into the state with the ARMv8 SHA-256 instructions, four rounds at a time; it leaves the same
+    /// state as <see cref="CompressPortably"/>. Only for a processor that has them.
+    /// </summary>
+    /// <param name="state">The eight words of the hash so far, replaced by the hash with the blocks in it.</param>
+    /// <param name="blocks">The blocks, end to end: a multiple of 64 bytes.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void CompressWithArmInstructions(uint[] state, ReadOnlySpan<byte> blocks)
     {

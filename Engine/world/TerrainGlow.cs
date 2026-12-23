@@ -11,6 +11,7 @@ namespace Engine.World;
 /// </summary>
 public partial class TerrainGlow : Node2D
 {
+    /// <summary>A layer that adds what it draws to what is under it, whatever light falls there; its terrain gives it its pieces and its depth.</summary>
     public TerrainGlow() => Material = new CanvasItemMaterial
     {
         BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded,

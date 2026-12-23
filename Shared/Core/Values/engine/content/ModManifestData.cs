@@ -43,7 +43,7 @@ public sealed partial class ModManifestData
     public string? Source { get; set; }
 
     /// <summary>
-    /// Its revision in <see cref="Source"/> as it was installed (<see cref="RepositoryModData.Revision"/>): the repository
+    /// Its revision in <see cref="Source"/> as it was installed, which the repository's list of its mods gives: the repository
     /// holds an update of it where its revision there is later. None for a mod not installed from a repository. The game
     /// writes it with <see cref="Source"/>.
     /// </summary>

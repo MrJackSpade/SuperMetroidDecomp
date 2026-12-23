@@ -43,6 +43,7 @@ public sealed partial class PauseSelectorPresentation
     public int InitialDurationTicks { get; }
 
     /// <summary>The extracted screen-pixel anchor of <paramref name="control"/>.</summary>
+    /// <param name="control">The control, whose <see cref="PauseEquipmentControl.Anchor"/> is looked up.</param>
     /// <exception cref="InvalidDataException">The assets have no anchor for the control.</exception>
     internal Offset16<ScreenPixels> Anchor(PauseEquipmentControl control)
     {

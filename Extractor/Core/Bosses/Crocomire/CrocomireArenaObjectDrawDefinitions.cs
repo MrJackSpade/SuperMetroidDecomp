@@ -52,6 +52,8 @@ internal static partial class CrocomireArenaObjectDrawDefinitions
     /// One invisible-wall column: the eight blocks from the wall's top row down, <paramref name="column"/> blocks right of
     /// the object's block, each colliding as <paramref name="collision"/>.
     /// </summary>
+    /// <param name="column">Which of the wall's three columns, 0 through 2.</param>
+    /// <param name="collision">Air to clear the column, solid to raise it.</param>
     private static RoomBlockShapeCell[] WallColumn(int column, RoomCollisionType collision) =>
     [
         new(new(column, 0), collision), new(new(column, 1), collision), new(new(column, 2), collision), new(new(column, 3), collision),

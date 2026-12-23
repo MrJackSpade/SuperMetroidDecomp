@@ -27,6 +27,7 @@ internal sealed partial class WaitingWork<T> : IDisposable
     private volatile bool _complete;
 
     /// <summary>Work with no limit to how much may wait, or no more than <paramref name="capacity"/>.</summary>
+    /// <param name="capacity">How many pieces may wait before giving another waits for room, one at least; null for no limit.</param>
     internal WaitingWork(int? capacity = null)
     {
         if (capacity is not { } most)
@@ -37,6 +38,7 @@ internal sealed partial class WaitingWork<T> : IDisposable
 
     /// <summary>Gives <paramref name="work"/>, once there is room for it.</summary>
     /// <exception cref="InvalidOperationException">All the work has already been given.</exception>
+    /// <param name="work">One piece, which a single thread takes.</param>
     internal void Add(T work)
     {
         if (_complete)

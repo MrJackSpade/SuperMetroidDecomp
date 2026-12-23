@@ -63,6 +63,7 @@ public static partial class RoomObjectDraygonCannonFrames
         new("Draygon cannon", Layouts());
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static DraygonCannonFrames Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 

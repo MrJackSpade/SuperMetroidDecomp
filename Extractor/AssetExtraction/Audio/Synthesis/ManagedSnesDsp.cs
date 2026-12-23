@@ -85,6 +85,7 @@ public sealed partial class ManagedSnesDsp
     private int firBufferIndex;
 
     /// <summary>Creates a reset DSP bound to the supplied complete 64-KiB APU RAM image.</summary>
+    /// <param name="apuRam">Audio RAM, shared with the driver: the echo is written to it and the sample directory read from it.</param>
     internal ManagedSnesDsp(SpcRam apuRam)
     {
         this.apuRam = Ensure.NotNull(apuRam);
@@ -110,10 +111,13 @@ public sealed partial class ManagedSnesDsp
     internal Predicate<int>? HeardSources { get; set; }
 
     /// <summary>Whether voice <paramref name="index"/>, <paramref name="voice"/>, reaches the main mix.</summary>
+    /// <param name="index">The voice's number, 0 through 7, for its bit in <see cref="OutputVoices"/>.</param>
+    /// <param name="voice">The same voice's state, for the source it plays.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool Heard(int index, Voice voice) => (OutputVoices & (1 << index)) != 0 && SourceHeard(voice);
 
     /// <summary>Whether <paramref name="voice"/> plays a source that is heard (<see cref="HeardSources"/>).</summary>
+    /// <param name="voice">The voice, asked by the source its register names now.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool SourceHeard(Voice voice) => HeardSources is null || HeardSources(voice.SourceNumber);
 
@@ -166,6 +170,7 @@ public sealed partial class ManagedSnesDsp
     /// voices retain their current window; key-ons and subsequent loop-directory reads
     /// resolve through this bank.
     /// </summary>
+    /// <param name="bank">The samples of the upload just loaded, by source number.</param>
     public void SetSampleBank(ManagedPcmSampleBank bank) =>
         sampleBank = Ensure.NotNull(bank);
 
@@ -176,6 +181,7 @@ public sealed partial class ManagedSnesDsp
     internal RenderFootprint? Footprint { get; set; }
 
     /// <summary>The extracted samples, as looked up for source <paramref name="source"/>.</summary>
+    /// <param name="source">The source number about to be looked up, noted in the footprint being kept, if any.</param>
     private ManagedPcmSampleBank SamplesFor(int source)
     {
         Footprint?.LookedUp(source);
@@ -183,6 +189,12 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Applies one SPC write to the mirrored S-DSP register file.</summary>
+    /// <param name="address">
+    /// The register, $00 through $7F: the voice in the high digit, one of its registers in a low digit of 0-9, a global one
+    /// in $C or $D, and an echo filter coefficient in $F.
+    /// </param>
+    /// <param name="value">The byte written. A write to the end flags clears them, whatever it is.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The address is past the register file.</exception>
     public void WriteRegister(byte address, byte value)
     {
         if (address >= SnesDspRegisterLayout.RegisterFileSize)
@@ -370,6 +382,7 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Copies the completed frame's native 32.04-kHz interleaved stereo samples unchanged and starts the next frame.</summary>
+    /// <param name="destination">Takes the frame's 534 stereo frames, left before right; what lies past them is left alone.</param>
     /// <exception cref="InvalidDataException">The frame is incomplete.</exception>
     /// <exception cref="ArgumentException"><paramref name="destination"/> is shorter than one native frame.</exception>
     public void CopyNativeSamples(Span<short> destination)
@@ -384,6 +397,7 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Starts a PCM source at its beginning and resets the selected voice envelope.</summary>
+    /// <param name="voice">The voice, which plays the source its register names now.</param>
     private void KeyOn(Voice voice)
     {
         voice.PreviousFlags = BrrBlockEnd.None;
@@ -404,6 +418,7 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Advances one voice's pitch, decoded window, interpolation, and envelope output.</summary>
+    /// <param name="index">The voice, 0 through 7, run in order, as the one before it may modulate its pitch.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private void CycleVoice(int index)
     {
@@ -476,11 +491,14 @@ public sealed partial class ManagedSnesDsp
     /// <c>n + 1</c> and <c>n + 2</c>, which hold played frames <c>16 (k - 1) + n - 2</c> and the next after <c>k</c>
     /// windows.
     /// </summary>
+    /// <param name="voice">The voice, its pitch already advanced for the cycle.</param>
+    /// <returns>The place in <see cref="Voice.Played"/>, in frames since the key-on; below zero before its first is reached.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static double PlayedPosition(Voice voice) =>
         16 * (voice.WindowsDecoded - 1) + (voice.PitchCounter >> 12) - 2 + (voice.PitchCounter & 0xFFF) / 4096.0;
 
     /// <summary>Applies one attack, decay, sustain, gain-mode, or release envelope step.</summary>
+    /// <param name="voice">The voice, whose level the step changes, and its phase where the level passes the phase's end.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void HandleGain(Voice voice)
     {
@@ -543,6 +561,8 @@ public sealed partial class ManagedSnesDsp
     /// <c>k</c> windows. The position is the DSP's own exact state, so equal states read equal samples and loops repeat
     /// sample-exactly.
     /// </summary>
+    /// <param name="voice">The voice, its pitch already advanced for the cycle.</param>
+    /// <param name="scaledPitch">How far it advances a cycle, in 4096ths of a frame of its sample.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static short GetBandLimitedSample(Voice voice, long scaledPitch)
     {
@@ -551,6 +571,9 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Interpolates four neighboring PCM samples with the native Gaussian tap table.</summary>
+    /// <param name="voice">The voice, whose decoded window is read.</param>
+    /// <param name="sampleNumber">The first of the four in that window, 0 through 15.</param>
+    /// <param name="offset">How far past it the voice is, in 256ths of a sample, which picks the taps.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static short GetInterpolatedSample(Voice voice, int sampleNumber, int offset)
     {
@@ -564,6 +587,8 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Refills a voice's PCM window and follows live loop-directory changes at BRR end.</summary>
+    /// <param name="voiceIndex">The voice, 0 through 7.</param>
+    /// <param name="keyed">The sample it plays now, unless the last window ended it.</param>
     private void DecodePcm(int voiceIndex, ManagedPcmSample keyed)
     {
         Voice voice = voices[voiceIndex];
@@ -633,6 +658,7 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Reads a source's loop pointer from the live BRR directory in audio RAM.</summary>
+    /// <param name="source">The source number, the entry's place in the directory.</param>
     private ushort ReadLoopAddress(int source)
     {
         int directory = LittleEndianBytes.Word(0, registers[sourceDirectoryAddress]) +
@@ -645,6 +671,8 @@ public sealed partial class ManagedSnesDsp
     /// released voice. Predictor samples cannot affect output, echo or pitch modulation
     /// at zero gain; KON clears this state and starts a fully validated PCM voice.
     /// </summary>
+    /// <param name="index">The voice, 0 through 7.</param>
+    /// <param name="cursor">The audio-RAM address of the block it stands at, unless the block before ended the sample.</param>
     private void AdvanceReleasedBrr(int index, int cursor)
     {
         Voice voice = voices[index];
@@ -672,6 +700,8 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Filters echo history, mixes it into both channels, and optionally writes feedback to RAM.</summary>
+    /// <param name="outputLeft">The left mix after the master volume; the echo is added to it.</param>
+    /// <param name="outputRight">The right mix after the master volume; the echo is added to it.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private void HandleEcho(ref int outputLeft, ref int outputRight)
     {
@@ -731,10 +761,13 @@ public sealed partial class ManagedSnesDsp
     }
 
     /// <summary>Reads a wrapped little-endian DSP word from shared audio RAM.</summary>
+    /// <param name="address">The address of its low byte.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private ushort ReadWord(int address) => SpcRamWords.Read(apuRam, address);
 
     /// <summary>Writes a wrapped little-endian echo word into shared audio RAM.</summary>
+    /// <param name="address">The address of its low byte.</param>
+    /// <param name="value">The signed echo sample's bits.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteWord(int address, ushort value) => SpcRamWords.Write(apuRam, address, value);
 
@@ -742,14 +775,17 @@ public sealed partial class ManagedSnesDsp
     /// How far an exponential envelope falls in one step from <paramref name="gain"/>: a 256th of the level below it,
     /// rounded toward negative infinity, plus one, so a level of zero stays where it is.
     /// </summary>
+    /// <param name="gain">The envelope's level, 0 through $7FF.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int ExponentialDecayStep(int gain) => ((gain - 1) >> 8) + 1;
 
     /// <summary>Clamps an intermediate mix or echo sum to signed 16-bit amplitude.</summary>
+    /// <param name="value">The sum, which adding two sixteen-bit values can take past sixteen bits.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int Clamp16(int value) => Math.Clamp(value, short.MinValue, short.MaxValue);
 
     /// <summary>The stepped gain mode a GAIN register byte's mode field selects (#2560), decoded once at the write.</summary>
+    /// <param name="value">The whole GAIN byte, whose top bit, already read, says it holds a mode.</param>
     private static SteppedGainMode SteppedGainModeOf(int value) =>
         ((value & SnesDspRegisterLayout.Fields.GainModeMask) >> SnesDspRegisterLayout.Fields.GainModeShift) switch
         {
@@ -885,6 +921,8 @@ public sealed partial class ManagedSnesDsp
         /// The rate period of a timed envelope phase (#2567): each phase names its own rate, so no rate is found by the
         /// phase's place in a list.
         /// </summary>
+        /// <param name="phase">The phase the voice's envelope is in.</param>
+        /// <returns>The cycles between two steps, or zero for a phase that never steps.</returns>
         /// <exception cref="InvalidDataException">The phase is the release, which steps every cycle and has no rate.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ushort RateOf(EnvelopeState phase) => phase switch

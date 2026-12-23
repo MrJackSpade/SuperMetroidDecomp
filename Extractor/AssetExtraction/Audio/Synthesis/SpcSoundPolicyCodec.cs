@@ -42,6 +42,10 @@ internal static partial class SpcSoundPolicyCodec
     });
 
     /// <summary>The policy <paramref name="key"/> names among <paramref name="keys"/>.</summary>
+    /// <typeparam name="TPolicy">The policies of one library.</typeparam>
+    /// <param name="keys">That library's written keys.</param>
+    /// <param name="key">The key as the manifest spells it.</param>
+    /// <param name="library">The library, for the error alone.</param>
     /// <exception cref="InvalidDataException">The key names no policy of the library.</exception>
     internal static TPolicy Parse<TPolicy>(WrittenKeys<TPolicy> keys, string key, SoundEffectLibrary library)
         where TPolicy : struct, Enum =>

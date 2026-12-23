@@ -62,6 +62,9 @@ internal static partial class IntroSheetShades
     }
 
     /// <summary><paramref name="scene"/> at <paramref name="level"/> over the sprite inks it owns, coloured from <paramref name="sprites"/>.</summary>
+    /// <param name="sprites">The opening's sprite colours, unfaded.</param>
+    /// <param name="scene">The crossfaded scene, which owns the inks shaded and names the shade with the level.</param>
+    /// <param name="level">How far it has faded in, from 0, black, to below <see cref="IntroCrossfade.Levels"/>, which is full.</param>
     private static SheetShade SpriteFade(IReadOnlyList<RgbColor> sprites, IntroCrossfadeScene scene, int level)
     {
         var faded = new FadeLevel(level, IntroCrossfade.Levels);

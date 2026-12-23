@@ -10,9 +10,11 @@ namespace SuperMetroid.AssetExtraction.Frontend.FileSelect.Artwork;
 public static partial class FileSelectFieldTiles
 {
     /// <summary>The menu tile of decimal digit <paramref name="digit"/>.</summary>
+    /// <param name="digit">0 through 9; it is not checked.</param>
     internal static BackgroundTile Digit(int digit) => DigitTileBase with { Tile = DigitTileBase.Tile + digit };
 
     /// <summary>The menu tile of save slot <paramref name="slot"/>'s letter.</summary>
+    /// <param name="slot">The save slot.</param>
     internal static BackgroundTile SlotLetter(SuperMetroid.Core.Saves.SaveSlot slot) => SamusLetterTileBase with
     {
         Tile = SamusLetterTileBase.Tile + slot switch

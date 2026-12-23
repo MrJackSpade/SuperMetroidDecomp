@@ -115,6 +115,7 @@ internal static partial class StraddledTerrainDecoder
     }
 
     /// <summary><paramref name="terrain"/> with its picture named by the block number it is stored as.</summary>
+    /// <param name="terrain">The block: what it shows, its mirroring and how it collides.</param>
     private static RoomTerrainBlock Numbered(RoomTerrainBlock terrain) =>
         new(RoomLevelWordCodec.AppearanceOf(RoomLevelWordCodec.BlockNumberOf(terrain.Appearance), terrain.Appearance.Mirroring), terrain.Collision);
 }

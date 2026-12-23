@@ -28,6 +28,7 @@ public sealed class SharedFadeCount : ISessionService
     /// count stands at nothing through that, the fade takes a step and the count moves on; once it has passed it,
     /// the fade completes, taking no step, and the count is put back to nothing.
     /// </summary>
+    /// <param name="lastStep">The number of the fade's last step, the first being none.</param>
     /// <returns>Whether the fade completed on this update.</returns>
     public bool TakeStep(int lastStep)
     {
@@ -46,15 +47,4 @@ public sealed class SharedFadeCount : ISessionService
 
     /// <inheritdoc/>
     public void BeginAgain() => Count = 0;
-
-    /// <inheritdoc/>
-    public void Step(GameSession session)
-    {
-    }
-
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
 }

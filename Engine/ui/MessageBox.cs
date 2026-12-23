@@ -10,6 +10,7 @@ public partial class MessageBox : ScreenLayer
     public ShownMessage? Shown { get; private set; }
 
     /// <summary>Has <paramref name="message"/> shown in place of what was.</summary>
+    /// <param name="message">The message, which the layer keeps and frees as another takes its place.</param>
     public void Show(ShownMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);

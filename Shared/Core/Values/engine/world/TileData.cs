@@ -10,6 +10,12 @@ public sealed partial class TileData
     /// <summary>Its picture.</summary>
     public string? Picture { get; set; }
 
+    /// <summary>
+    /// How its picture, and each of its pictures in turn, is turned in itself, as a number: 1 flipped left for right, 2 top
+    /// for bottom, 4 rows made columns, added together and done in the order 4, 2, 1; not given, as it is drawn.
+    /// </summary>
+    public int? Turn { get; set; }
+
     /// <summary>For a slope, how many pixels are solid in each column of its width.</summary>
     public List<int>? Solid { get; set; }
 

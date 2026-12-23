@@ -14,6 +14,7 @@ public sealed partial class CeresEscapeTileArtwork
     private readonly Dictionary<TileSheetDefinition, RoomCharacterAtlas> pages;
 
     /// <summary>Requires both tile pages at their compiled transfer sizes and copies the supplied atlas references.</summary>
+    /// <param name="pages">The warning text's and the doors' characters, each by the page it fills; exactly those two.</param>
     /// <exception cref="InvalidDataException">A page is missing, extra or of the wrong size.</exception>
     internal CeresEscapeTileArtwork(IReadOnlyDictionary<TileSheetDefinition, RoomCharacterAtlas> pages)
     {

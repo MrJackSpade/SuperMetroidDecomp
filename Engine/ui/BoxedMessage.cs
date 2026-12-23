@@ -10,15 +10,34 @@ namespace Engine.Ui;
 /// </summary>
 public partial class BoxedMessage : ShownMessage
 {
+    /// <summary>The message shown, by name.</summary>
     private readonly string _message;
+
+    /// <summary>How the game's messages are shown, which lays the cartridge's box.</summary>
     private readonly MessageBoxStyle _style;
+
+    /// <summary>The library the box and the letterings are read from.</summary>
     private readonly ContentLibrary _content;
+
+    /// <summary>The game's words, in the player's language.</summary>
     private readonly GameText _text;
+
+    /// <summary>Whether the game wrote the message, so that no answer of it is marked.</summary>
     private readonly bool _isWritten;
+
+    /// <summary>The box with its words, as it is laid now, moved in the window as that opens.</summary>
     private Control _laid;
+
+    /// <summary>For a question, whether yes is the answer marked.</summary>
     private bool _yes = true;
 
     /// <summary>The message named <paramref name="message"/> in <paramref name="style"/>: <paramref name="written"/>, or the cartridge's for none, its yes chosen where it <paramref name="asks"/>.</summary>
+    /// <param name="message">The message's name.</param>
+    /// <param name="asks">Whether it asks yes or no.</param>
+    /// <param name="written">What the game writes for it; null for the cartridge's box.</param>
+    /// <param name="style">How the game's messages are shown.</param>
+    /// <param name="content">The library the box and the letterings are read from.</param>
+    /// <param name="text">The game's words, in the player's language.</param>
     public BoxedMessage(string message, bool asks, WrittenMessage? written, MessageBoxStyle style, ContentLibrary content, GameText text)
     {
         ArgumentNullException.ThrowIfNull(style);
@@ -29,6 +48,7 @@ public partial class BoxedMessage : ShownMessage
     }
 
     /// <summary>What a picture of a message shows: the picture, its size its own.</summary>
+    /// <param name="picture">The picture, a pixel of it drawn as one of the game's.</param>
     public static Control PictureOf(Texture2D picture)
     {
         ArgumentNullException.ThrowIfNull(picture);
@@ -39,6 +59,7 @@ public partial class BoxedMessage : ShownMessage
     }
 
     /// <summary>The box is laid again, with the other answer marked; what the game wrote marks none.</summary>
+    /// <param name="yes">Whether yes is marked, not no.</param>
     public override void Choose(bool yes)
     {
         if (_isWritten || yes == _yes)
@@ -62,6 +83,9 @@ public partial class BoxedMessage : ShownMessage
     /// <paramref name="fullRadius"/> it shows all of what is shown, whatever its height: something taller than the
     /// full window is shown in the same steps, each as much bigger as it is taller.
     /// </summary>
+    /// <param name="centreY">How far down the standard screen the window's middle line is, in pixels.</param>
+    /// <param name="radius">How far open the window is, from nothing to <paramref name="fullRadius"/>.</param>
+    /// <param name="fullRadius">How far open it is fully open, more than nothing.</param>
     /// <exception cref="InvalidOperationException">What is shown does not fit on the screen about its line.</exception>
     public override void Open(int centreY, int radius, int fullRadius)
     {

@@ -1,3 +1,4 @@
+using Engine.Actors;
 using Engine.Core;
 
 namespace Game.Compatibility;
@@ -17,7 +18,7 @@ namespace Game.Compatibility;
 /// count far past it reads as short of it. The count is the game's, and starts over with each game begun, as a new
 /// Samus's does.
 /// </remarks>
-public sealed class EscapeAndDrainCount : ISessionService
+public sealed class EscapeAndDrainCount : ISessionService, IStruggleCount
 {
     /// <summary>The largest the word holds, and the mask that wraps it.</summary>
     private const int Word = 0xFFFF;
@@ -28,14 +29,8 @@ public sealed class EscapeAndDrainCount : ISessionService
     /// <summary>The count, 0 through 65535.</summary>
     private int _count;
 
-    /// <summary>The count kept for <paramref name="session"/>.</summary>
-    public static EscapeAndDrainCount Of(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        return session.Service<EscapeAndDrainCount>();
-    }
-
     /// <summary>Starts a crystal flash's countdown of the drains left of a kind of its ammunition.</summary>
+    /// <param name="drains">How many drains there are to be, never below nought.</param>
     public void StartDrainCountdown(int drains)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(drains);
@@ -50,6 +45,7 @@ public sealed class EscapeAndDrainCount : ISessionService
     }
 
     /// <summary>Puts the count at the stage <paramref name="stage"/> of the light that puts a suit on her.</summary>
+    /// <param name="stage">The stage's number, nought once the light is done with.</param>
     public void TakeSuitLightStage(int stage)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(stage);
@@ -63,19 +59,9 @@ public sealed class EscapeAndDrainCount : ISessionService
     public void CountStruggle() => _count = (_count + 1) & Word;
 
     /// <summary>Whether the struggles have reached <paramref name="target"/>, read by the sign of their difference from it.</summary>
+    /// <param name="target">How many struggles free her.</param>
     public bool StrugglesReach(int target) => ((_count - target) & Word) < Half;
 
     /// <inheritdoc/>
     public void BeginAgain() => _count = 0;
-
-    /// <summary>It has nothing to do in play.</summary>
-    public void Step(GameSession session)
-    {
-    }
-
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
 }

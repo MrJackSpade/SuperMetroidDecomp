@@ -186,6 +186,9 @@ public sealed class DoorSoundChecks
     }
 
     /// <summary>Plays up to <paramref name="action"/> and then its update, returning what was asked for on that update.</summary>
+    /// <param name="play">The play, which is stepped through all that leads to the action.</param>
+    /// <param name="samus">She who does it, already with what it needs.</param>
+    /// <param name="action">The action, by the name the capture gives it; one the check does not know fails it.</param>
     private static IReadOnlyList<AcceptedSound> Act(GlitchPlay play, Samus samus, string action)
     {
         Inventory inventory = samus.Inventory;
@@ -304,6 +307,7 @@ public sealed class DoorSoundChecks
     }
 
     /// <summary>A library's queue with sounds 1 to <paramref name="count"/> waiting, queued as the probes queued them.</summary>
+    /// <param name="count">How many sounds, each named by its number; one the queue does not let in fails the check.</param>
     private static SoundLibraryQueue Queued(int count)
     {
         var queue = new SoundLibraryQueue();
@@ -316,11 +320,15 @@ public sealed class DoorSoundChecks
     /// The sound program as the probes answered it: a library's port reports what the game last wrote to it, as it stood
     /// <c>lag</c> updates and one before.
     /// </summary>
+    /// <param name="lag">How many updates late the sound program answers, beyond the one it always takes.</param>
     private sealed class Answers(int lag)
     {
+        /// <summary>What stood in the port after each update's turn, by the update: a sound's number, or 0 for nothing asked.</summary>
         private readonly int[] _written = new int[32];
 
         /// <summary>Plays the library's turn of <paramref name="frame"/> and says what it wrote to its port: a sound, 0 for nothing asked, or 255 for no write.</summary>
+        /// <param name="queue">The library's queue, told what its port reports.</param>
+        /// <param name="frame">The update, from 0, each played in its order; under 32.</param>
         public string Turn(SoundLibraryQueue queue, int frame)
         {
             int reported = frame > lag ? _written[frame - lag - 1] : 0;

@@ -35,6 +35,8 @@ public sealed partial class SamusArmCannonDescriptors
     private readonly byte[] drawingData;
 
     /// <summary>Holds validated descriptors and drawing data and decodes each pose's placement.</summary>
+    /// <param name="poseDescriptors">Each pose's descriptor, as a byte offset into the drawing data; copied.</param>
+    /// <param name="drawingData">The whole drawing window from $90:C9D9; copied.</param>
     private SamusArmCannonDescriptors(IReadOnlyDictionary<SamusPoseId, int> poseDescriptors, byte[] drawingData)
     {
         this.poseDescriptors = poseDescriptors.ToDictionary();
@@ -49,6 +51,8 @@ public sealed partial class SamusArmCannonDescriptors
     public SamusArmCannonArtwork Gameplay { get; }
 
     /// <summary>Validates and holds <paramref name="poseDescriptors"/> over <paramref name="drawingData"/>.</summary>
+    /// <param name="poseDescriptors">Each pose's descriptor, as a byte offset into the drawing data; null throws.</param>
+    /// <param name="drawingData">The drawing window from $90:C9D9, a byte to an element; null throws.</param>
     /// <exception cref="InvalidDataException">
     /// The descriptors do not cover exactly the poses with records, a descriptor lies outside the drawing data, the drawing
     /// data is not the whole window, or a drawing value is not a byte.
@@ -74,6 +78,7 @@ public sealed partial class SamusArmCannonDescriptors
     /// its named frame of the pose's animation. A displacement read past the pose's own descriptor is the value the game
     /// reads there.
     /// </summary>
+    /// <param name="shown">Which frames of each pose's animation draw a picture; only those get a displacement.</param>
     /// <exception cref="InvalidDataException">A shown frame's displacement lies past the drawing window.</exception>
     internal SamusArmCannonLayout ShownLayout(SamusShownFrames shown)
     {
@@ -113,6 +118,9 @@ public sealed partial class SamusArmCannonDescriptors
     /// the drawing mode the direction of every later animation frame, then the drawing mode, then one signed X and Y
     /// displacement per animation frame, each extracted by its named frame of the animation.
     /// </summary>
+    /// <param name="descriptor">Where the descriptor's direction byte lies in the drawing data.</param>
+    /// <param name="animation">The animation whose frame names the displacements are kept under.</param>
+    /// <param name="frames">The frames to read a displacement for, counted from the animation's start.</param>
     /// <exception cref="InvalidDataException">A frame's displacement lies past the drawing window.</exception>
     private SamusArmCannonPlacement Decode(int descriptor, SamusPoseAnimation animation, IEnumerable<int> frames)
     {
@@ -132,10 +140,13 @@ public sealed partial class SamusArmCannonDescriptors
     private readonly partial record struct DescriptorReading(int Descriptor, SamusPoseAnimation Animation);
 
     /// <summary>Where <paramref name="descriptor"/>'s displacements begin: after its one or two direction and mode pairs.</summary>
+    /// <param name="descriptor">Where the descriptor begins in the drawing data; the top bit of its first byte says whether it has two pairs.</param>
     private int DisplacementsStart(int descriptor) => descriptor +
         ((drawingData[descriptor] & FrameDependentDirectionFlag) != 0 ? FrameDependentHeaderBytes : SingleDirectionHeaderBytes);
 
     /// <summary>The signed X and Y displacement stored at <paramref name="at"/> for animation frame <paramref name="frame"/>.</summary>
+    /// <param name="at">The drawing-data offset of the X byte, which the Y byte follows.</param>
+    /// <param name="frame">The animation frame, which only the exception's message names.</param>
     /// <exception cref="InvalidDataException">The displacement lies past the drawing window.</exception>
     private Offset16<RoomPixels> Displacement(int at, int frame) => at + 1 < drawingData.Length
         ? Offset16<RoomPixels>.Of(unchecked((sbyte)drawingData[at]), unchecked((sbyte)drawingData[at + 1]))

@@ -11,6 +11,7 @@ public sealed partial class ProjectileSprites
     /// <summary>Compiled OAM compositions keyed by composition.</summary>
     internal readonly Dictionary<ProjectileSpriteId, SpriteComposition> frames;
     /// <summary>Keeps the compositions.</summary>
+    /// <param name="frames">Each composition's parts; kept, not copied.</param>
     internal ProjectileSprites(Dictionary<ProjectileSpriteId, SpriteComposition> frames) => this.frames = frames;
 
     /// <summary>One projectile composition as a whole frame.</summary>

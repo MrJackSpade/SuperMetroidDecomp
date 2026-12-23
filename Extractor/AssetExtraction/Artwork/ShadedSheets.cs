@@ -6,6 +6,8 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 internal static partial class ShadedSheets
 {
     /// <summary><paramref name="sheet"/>, also pre-coloured in <paramref name="shades"/>.</summary>
+    /// <param name="sheet">The composed sheet, which is not changed.</param>
+    /// <param name="shades">The shades added after the sheet's own; with none, the sheet itself is given back.</param>
     /// <exception cref="InvalidDataException">A shade's name is one the sheet already has, or its lists differ in length.</exception>
     internal static ComposedSpriteSheet With(ComposedSpriteSheet sheet, IReadOnlyList<SheetShade> shades)
     {

@@ -6,6 +6,7 @@ public sealed partial class MapStationPositions
     /// <summary>Owned screen-position lookup by stable discovery marker ID, separate from discovery cells.</summary>
     private readonly Dictionary<string, Position16<MapPixels>> points;
     /// <summary>Stores a mapping already checked for the complete marker set and bounded screen coordinates.</summary>
+    /// <param name="points">Pixels on the area's map, by the station's name; kept without copying.</param>
     internal MapStationPositions(Dictionary<string, Position16<MapPixels>> points) => this.points = points;
 
     /// <summary>Gets the screen-pixel drawing position for a named map-station marker.</summary>

@@ -15,27 +15,19 @@ namespace Game.Compatibility;
 /// </remarks>
 public sealed class LeftoverStridePace : ISessionService
 {
+    /// <summary>How many updates each picture of the stride lasts; null while no wings have been drawn.</summary>
     private int[]? _updates;
 
     /// <summary>Takes the lengths, one for each picture of the stride, that a beat of the wings leaves behind.</summary>
+    /// <param name="updates">How many updates each picture is to last, in the stride's order.</param>
     public void TakeLeftByWings(IReadOnlyList<int> updates) => _updates = [.. updates];
 
     /// <summary>How many updates the stride's picture <paramref name="picture"/> lasts at this pace: nought while no wings have been drawn.</summary>
+    /// <param name="picture">The picture's number in the stride, the first being none.</param>
     public int Updates(int picture) => _updates is null ? 0 : _updates[picture];
 
     /// <summary>Nothing of it starts over: the cartridge keeps it from power-on.</summary>
     public void BeginAgain()
     {
     }
-
-    /// <inheritdoc/>
-    public void Step(GameSession session)
-    {
-    }
-
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
 }

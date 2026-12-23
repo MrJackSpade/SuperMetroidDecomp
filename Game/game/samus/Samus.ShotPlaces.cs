@@ -5,6 +5,7 @@ using Game.Data;
 
 namespace Game;
 
+/// <summary>What the places of Samus's shots keep from one shot to the next, and how far left a beam fired left starts by it.</summary>
 /// <content>
 /// Where a beam of hers fired straight to the left starts, which on the cartridge depends on the shot that last held
 /// its place. A new beam is tried against the terrain at its muzzle before it has a speed; one fired straight left
@@ -23,6 +24,7 @@ public partial class Samus
     private int[] _shotPlaceKeeps = [];
 
     /// <summary>Each of her shot places keeps the part of a pixel across of what holds it as the room is left.</summary>
+    /// <param name="room">The room left, her shots still in it.</param>
     protected internal override void OnLeavingRoom(Room room) => KeepWhatShotPlacesHold();
 
     /// <summary>
@@ -38,7 +40,7 @@ public partial class Samus
         for (int place = 0; place < places; place++)
         {
             // A place nothing holds keeps what it was keeping.
-            if (Weapons.StandsIn(pool, place) is { } stands)
+            if (ShotPlaces.StandsIn(pool, place) is { } stands)
                 _shotPlaceKeeps[place] = stands.X.Fraction;
         }
     }
@@ -47,6 +49,8 @@ public partial class Samus
     /// Has each shot just fired use up what its place kept, and starts a beam fired straight left a pixel further
     /// left unless its place kept enough of a pixel for the move at the muzzle to stay within it.
     /// </summary>
+    /// <param name="weapon">What was fired; one whose shots hold none of these places changes nothing.</param>
+    /// <param name="shots">What the firing launched, at the muzzle still.</param>
     private void StartFromShotPlaces(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
         if (weapon.Pool != ShotsPool)
@@ -57,7 +61,7 @@ public partial class Samus
         foreach (Projectile shot in shots)
         {
             int kept = 0;
-            if (Weapons.PlaceOf(shot) is { } place && place < _shotPlaceKeeps.Length && !keptIn.TryGetValue(place, out kept))
+            if (ShotPlaces.PlaceOf(shot) is { } place && place < _shotPlaceKeeps.Length && !keptIn.TryGetValue(place, out kept))
             {
                 keptIn[place] = kept = _shotPlaceKeeps[place];
                 _shotPlaceKeeps[place] = 0;

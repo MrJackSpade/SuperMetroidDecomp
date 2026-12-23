@@ -10,6 +10,7 @@ script = ExtResource("1")
 DataFile = "objects/gate.json"
 
 [node name="Visual" type="Node2D" parent="."]
+position = Vector2(8, 0)
 script = ExtResource("2")
 
 [node name="Solid" type="Node2D" parent="."]

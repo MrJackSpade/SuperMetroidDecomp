@@ -4,6 +4,8 @@ namespace SuperMetroid.Core.Input;
 public sealed partial record DemoRecording
 {
     /// <summary>Creates a recording; every input lasts at least one update, and a loop must name one of its inputs.</summary>
+    /// <param name="inputs">The held buttons, each with the updates it lasts, in the order they play.</param>
+    /// <param name="end">What the demo does once the last input has played.</param>
     /// <exception cref="ArgumentException">An input lasts no update, or the loop names no input of the recording.</exception>
     public DemoRecording(IReadOnlyList<DemoInput> inputs, DemoRecordingEnd end)
     {

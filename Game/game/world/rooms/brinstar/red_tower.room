@@ -16,50 +16,41 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/brinstar/red_tower_in_red_brinstar_kraid.json"
+   "layout_file": "rooms/brinstar/red_tower_in_red_brinstar_kraid.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToHellway": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/hellway.room",
-   "leads_to_exit": "ToRedTower",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToHellway"
   },
-  "ToNoobBridge": {
-   "kind": "door",
-   "at": [0, 1120],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/noob_bridge.room",
-   "leads_to_exit": "ToRedTower",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 2400],
+   "doorway_of": "ToSkreeBoost"
   },
-  "ToRedBrinstarFirefleas": {
-   "kind": "door",
-   "at": [0, 1632],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_brinstar_firefleas.room",
-   "leads_to_exit": "ToRedTower",
-   "arrival_offset": [40, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1120],
+   "doorway_of": "ToNoobBridge"
   },
-  "ToRedTowerRefill": {
-   "kind": "door",
-   "at": [0, 2400],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_tower_refill.room",
-   "leads_to_exit": "ToRedTower",
-   "arrival_offset": [40, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1632],
+   "doorway_of": "ToRedBrinstarFirefleas"
   },
-  "ToSkreeBoost": {
-   "kind": "door",
-   "at": [240, 2400],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/skree_boost.room",
-   "leads_to_exit": "ToRedTower",
-   "arrival_offset": [-24, 40]
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 2400],
+   "doorway_of": "ToRedTowerRefill"
+  },
+  "PipeOpeningFacingLeft": {
+   "definition": "objects/pipe_opening_facing_left.json",
+   "at": [192, 1376]
+  },
+  "PipeOpeningFacingRight": {
+   "definition": "objects/pipe_opening_facing_right.json",
+   "at": [32, 1312]
   },
   "Ripper": {
    "definition": "enemies/ripper.json",
@@ -118,34 +109,71 @@
    "definition": "enemies/geega.json",
    "at": [200, 1360]
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_right.json",
-   "at": [16, 2400],
-   "remembered": "plain",
-   "closes_behind_entry": "ToRedTowerRefill",
-   "remembered_as": "red_tower_green_door_facing_right"
+  "DoorToRedTowerRefill": {
+   "kind": "standard_door",
+   "at": [0, 2400],
+   "way_out": "ToRedTowerRefill",
+   "leads_to_room": "rooms/brinstar/red_tower_refill.room",
+   "leads_to_exit": "ToRedTower",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "red_tower_green_door_facing_right"
+    }
+   }
   },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_right.json",
-   "at": [16, 1632],
-   "remembered": "plain",
-   "closes_behind_entry": "ToRedBrinstarFirefleas",
-   "remembered_as": "red_tower_yellow_door_facing_right"
+  "DoorToRedBrinstarFirefleas": {
+   "kind": "standard_door",
+   "at": [0, 1632],
+   "way_out": "ToRedBrinstarFirefleas",
+   "leads_to_room": "rooms/brinstar/red_brinstar_firefleas.room",
+   "leads_to_exit": "ToRedTower",
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "remembered_as": "red_tower_yellow_door_facing_right"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToHellway"
+  "DoorToHellway": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToHellway",
+   "leads_to_room": "rooms/brinstar/hellway.room",
+   "leads_to_exit": "ToRedTower",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 1120],
-   "closes_behind_entry": "ToNoobBridge"
+  "DoorToNoobBridge": {
+   "kind": "standard_door",
+   "at": [0, 1120],
+   "way_out": "ToNoobBridge",
+   "leads_to_room": "rooms/brinstar/noob_bridge.room",
+   "leads_to_exit": "ToRedTower",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 2400],
-   "closes_behind_entry": "ToSkreeBoost"
+  "DoorToSkreeBoost": {
+   "kind": "standard_door",
+   "at": [240, 2400],
+   "facing": "left",
+   "way_out": "ToSkreeBoost",
+   "leads_to_room": "rooms/brinstar/skree_boost.room",
+   "leads_to_exit": "ToRedTower",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x6": {
    "kind": "camera_zone",

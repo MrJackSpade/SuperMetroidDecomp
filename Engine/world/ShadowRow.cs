@@ -17,6 +17,8 @@ internal sealed class ShadowRow
     /// <summary>How many texels a row holds: Godot's own, four whole quarters.</summary>
     internal static readonly int Width = WidthSet();
 
+    /// <summary>The width of Godot's shadow atlas as the project sets it, which a row is as wide as.</summary>
+    /// <exception cref="InvalidOperationException">It cannot be parted into four whole quarters.</exception>
     private static int WidthSet()
     {
         int width = (int)ProjectSettings.GetSetting("rendering/2d/shadow_atlas/size");
@@ -25,9 +27,16 @@ internal sealed class ShadowRow
         return width;
     }
 
+    /// <summary>The distances as they are being worked out, one a texel, the four quarters in turn.</summary>
     private readonly float[] _depths = new float[Width];
+
+    /// <summary>The distances' bytes, as the picture is handed them; kept so that making the row again makes nothing new.</summary>
     private readonly byte[] _bytes = new byte[Width * sizeof(float)];
+
+    /// <summary>The lengths of one thing's outlines within reach, gathered for each thing in turn and kept to be used again.</summary>
     private readonly List<ShadowOutlines.Length> _near = [];
+
+    /// <summary>The picture the texture is written from; null before the row is first made.</summary>
     private Image? _picture;
 
     /// <summary>The row as a texture, one float a texel; none before it is first made.</summary>
@@ -40,6 +49,7 @@ internal sealed class ShadowRow
     /// Godot's far distance of a light whose rectangle is <paramref name="size"/> pixels: its diagonal and a tenth more
     /// (renderer_viewport.cpp).
     /// </summary>
+    /// <param name="size">The width and height of the light's rectangle, in its own pixels.</param>
     internal static float Far(Vector2 size) => size.Length() * 1.1f;
 
     /// <summary>
@@ -49,6 +59,8 @@ internal sealed class ShadowRow
     /// it: so every outline within the far distance along either axis is weighed, not those within the light's
     /// rectangle alone.
     /// </summary>
+    /// <param name="light">Where the light stands on the canvas, how it is turned and how it is scaled.</param>
+    /// <param name="size">The width and height of the light's rectangle, in its own pixels.</param>
     internal static Rect2 Reach(Transform2D light, Vector2 size)
     {
         float far = Far(size);
@@ -61,6 +73,11 @@ internal sealed class ShadowRow
     /// <paramref name="casting"/> that is shown, casts for that mask and lies within the light's far distance; the
     /// canvas shown on the display by <paramref name="toDisplay"/>. Then sends it to its texture.
     /// </summary>
+    /// <param name="light">Where the light stands on the canvas, how it is turned and how it is scaled.</param>
+    /// <param name="toDisplay">How the canvas is shown on the display.</param>
+    /// <param name="size">The width and height of the light's rectangle, in its own pixels.</param>
+    /// <param name="mask">The light's shadow mask: only outlines that share a bit of it cast.</param>
+    /// <param name="casting">The outlines of everything in the world that casts.</param>
     internal void Make(Transform2D light, Transform2D toDisplay, Vector2 size, int mask, IReadOnlyList<ShadowOutlines> casting)
     {
         float radius = size.Length(), far = Far(size);
@@ -101,6 +118,11 @@ internal sealed class ShadowRow
     /// end's place in the quarter snapped to 1/256 of a texel, a texel filled when its middle is at or past the left
     /// end and before the right, its distance worked out between the two snapped ends.
     /// </summary>
+    /// <param name="row">The row, four quarters of equal width; only ever lowered.</param>
+    /// <param name="lengths">The lengths weighed, in the pixels of the thing they are of.</param>
+    /// <param name="model">From the thing's pixels to the light's.</param>
+    /// <param name="near">The nearest distance held, in the light's pixels; a length that comes nearer is cut there.</param>
+    /// <param name="far">The farthest distance held, in the light's pixels (<see cref="Far"/>).</param>
     internal static void Weigh(float[] row, IReadOnlyList<ShadowOutlines.Length> lengths, Transform2D model, double near, float far)
     {
         int quarter = row.Length / 4;
@@ -170,6 +192,13 @@ internal sealed class ShadowRow
     }
 
     /// <summary>An end outside its quarter (its place <paramref name="x"/> before the quarter's first texel or past its last) moved along its length to the quarter's edge.</summary>
+    /// <param name="x">The end's place across the row, in texels; put on the quarter's edge where it lies outside.</param>
+    /// <param name="d">The end's distance along the quarter's axis, moved with it.</param>
+    /// <param name="s">The end's distance across the axis, moved with it.</param>
+    /// <param name="otherD">The length's other end's distance along the axis.</param>
+    /// <param name="otherS">The length's other end's distance across the axis.</param>
+    /// <param name="from">The quarter's first texel.</param>
+    /// <param name="quarter">How many texels a quarter holds.</param>
     private static void Cut(ref double x, ref double d, ref double s, double otherD, double otherS, int from, int quarter)
     {
         if (x >= from && x <= from + quarter)

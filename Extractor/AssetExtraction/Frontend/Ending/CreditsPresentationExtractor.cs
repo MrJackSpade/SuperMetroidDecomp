@@ -47,6 +47,8 @@ public static partial class CreditsPresentationExtractor
     }
 
     /// <summary>Interprets bank 8C row instructions into bounded 32-word tilemap rows.</summary>
+    /// <param name="bus">The cartridge the compressed tilemap and the instructions that pick its rows are read from.</param>
+    /// <returns>The roll's rows from the first shown, each of background tilemap words.</returns>
     internal static ushort[][] ReadNativeRows(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -116,6 +118,9 @@ public static partial class CreditsPresentationExtractor
     }
 
     /// <summary>Decodes one line's tile bounds, palette, and matching halves into its text.</summary>
+    /// <param name="rows">The roll's rows.</param>
+    /// <param name="rowIndex">The line's first row; moved past the one row, or the two of a large line.</param>
+    /// <param name="definition">What the line is and how large its letters are.</param>
     private static CreditsLine DecodeLine(ushort[][] rows, ref int rowIndex, CreditsLineDefinition definition)
     {
         string id = definition.Role;
@@ -160,6 +165,10 @@ public static partial class CreditsPresentationExtractor
     }
 
     /// <summary>Rejects tile content outside the decoded horizontal bounds of a credits line.</summary>
+    /// <param name="top">The line's first row.</param>
+    /// <param name="bottom">Its second row, or null for a line of one row.</param>
+    /// <param name="column">The column checked.</param>
+    /// <param name="identity">The line, for the error.</param>
     private static void RequireBlankColumn(
         ushort[] top, ushort[]? bottom, int column, string identity)
     {
@@ -171,6 +180,10 @@ public static partial class CreditsPresentationExtractor
     }
 
     /// <summary>Checks the authored empty-row gap before a line or after the final line.</summary>
+    /// <param name="rows">The roll's rows.</param>
+    /// <param name="start">The gap's first row.</param>
+    /// <param name="count">How many rows it has.</param>
+    /// <param name="identity">The line after the gap, or the gap itself, for the error.</param>
     private static void RequireBlankRows(ushort[][] rows, int start, int count, string identity)
     {
         if (start + count > rows.Length)
@@ -184,16 +197,21 @@ public static partial class CreditsPresentationExtractor
     }
 
     /// <summary>Recognizes the credits blank tile while ignoring its colour variant, priority and mirroring.</summary>
+    /// <param name="word">A background tilemap word.</param>
     private static bool IsBlank(int word) =>
         BackgroundTileWords.ToTile(word).Tile == CreditsPresentationDefinitions.BlankTile.Tile;
 
     /// <summary>Reads one instruction word from the credits program's native bank.</summary>
+    /// <param name="bus">The cartridge, whose bank $8C holds the credits' instructions.</param>
+    /// <param name="pointer">The word's address within the bank.</param>
     private static ushort ReadWord(ISnesAddressSpace bus, int pointer) =>
         RomDataReader.ReadWordFixedBank(
             bus,
             SnesAddress.InBank(EndingSourceDefinitions.Credits.InstructionBank, pointer));
 
     /// <summary>Advances a bank-local credits instruction pointer with native 16-bit wrapping.</summary>
+    /// <param name="pointer">The address within the bank.</param>
+    /// <param name="bytes">The bytes to move on by.</param>
     private static int Add(int pointer, int bytes) =>
         unchecked((ushort)(pointer + bytes));
 }

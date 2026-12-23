@@ -35,40 +35,79 @@ public partial class Powamp : Enemy, ILatchable
     [Export]
     public bool Untouchable { get; set; }
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It rests where it was placed, its balloon empty.</summary>
         Resting,
+
+        /// <summary>It puffs its balloon up.</summary>
         Inflating,
+
+        /// <summary>It drifts up, wobbling.</summary>
         Rising,
+
+        /// <summary>It is as high as it goes, and drifts on until its wobble is back in the middle.</summary>
         FinishingWiggle,
+
+        /// <summary>The grapple beam holds it, and it drifts up, wobbling, further than it would.</summary>
         HeldRising,
+
+        /// <summary>Held, it is as high as it goes, and drifts on until its wobble is back in the middle.</summary>
         HeldFinishingWiggle,
+
+        /// <summary>Held, it stays up until it is let go.</summary>
         HeldResting,
+
+        /// <summary>It lets the air out of its balloon where it hangs.</summary>
         Deflating,
+
+        /// <summary>It sinks back to where it rests.</summary>
         Sinking,
+
+        /// <summary>A hit has emptied its health, and on its next turn its balloon begins to swell for the last time.</summary>
         FatallyHit,
+
+        /// <summary>It waits out its last moments, and then bursts.</summary>
         Dying,
     }
 
-    /// <summary>
-    /// How its moves up and down are tried, as the cartridge moves an enemy: only where each would end, and sloped
-    /// ground that holds things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
     private readonly Dictionary<string, int> _balloonHeights = new(StringComparer.Ordinal);
+
+    /// <summary>The steps of its wobble, each how far across from where it rests, in pixels; gone through in order and round again.</summary>
     private readonly List<int> _wiggle = [];
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left of its rest, its puffing up, its letting the air out, or its last moments.</summary>
     private Countdown _wait;
+
+    /// <summary>The updates left before its wobble next takes a step.</summary>
     private Countdown _wiggleWait = Countdown.Of(1);
+
+    /// <summary>The step of its wobble it takes next, by its place among <see cref="_wiggle"/>.</summary>
     private int _wiggleStep;
+
+    /// <summary>Its speed down as it drifts up or sinks, in pixels an update; less than nothing for up.</summary>
     private Pixels _downSpeed;
+
+    /// <summary>Where it was placed, on whole pixels: where it rests, and what its climb and its wobble are measured from.</summary>
     private PixelPosition _rest;
+
+    /// <summary>What steps its balloon's timeline; null until it has entered its room.</summary>
     private TimelinePlayer? _balloon;
+
+    /// <summary>How full its balloon is, "deflated", "halfway" or "full", as its timeline last said or as it was started in.</summary>
     private string _pose = "halfway";
+
+    /// <summary>Whether its balloon is empty or emptying, and not filling: a fatal hit then has it swell again.</summary>
     private bool _balloonSinking = true;
+
+    /// <summary>Whether the grapple beam holds it.</summary>
     private bool _latched;
+
+    /// <summary>Whether Samus's own body killed it, so that it throws its spikes as it dies and not after its balloon swells.</summary>
     private bool _burstsAsItDies;
 
     /// <inheritdoc/>
@@ -87,6 +126,8 @@ public partial class Powamp : Enemy, ILatchable
     /// One untouchable, or on its way to bursting, lets every hit pass. It still counts as one that can be hit, as the
     /// cartridge's goes on heeding Samus then, so the time a hit left it unhittable for runs on.
     /// </summary>
+    /// <param name="hit">What struck it, answered as its data's reactions say while it can be touched.</param>
+    /// <param name="part">The collider it met: its body's or its balloon's.</param>
     public override HitResult TakeHit(Hit hit, Collider part) =>
         Untouchable || IsDying ? HitResult.Ignored : base.TakeHit(hit, part);
 
@@ -118,6 +159,9 @@ public partial class Powamp : Enemy, ILatchable
     /// <paramref name="wiggleStep"/> with <paramref name="wiggleWait"/> updates of that step's wait left, as play begun
     /// where a Powamp is under way meets one sinking.
     /// </summary>
+    /// <param name="downSpeed">How fast it sinks, in pixels an update.</param>
+    /// <param name="wiggleStep">The step of its wobble it takes next, counted from nought among those its data lists.</param>
+    /// <param name="wiggleWait">The updates left before it takes that step, at least 1.</param>
     internal void SinkFrom(Pixels downSpeed, int wiggleStep, int wiggleWait)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(wiggleStep);
@@ -168,7 +212,7 @@ public partial class Powamp : Enemy, ILatchable
         switch (_doing)
         {
             case Doing.Resting:
-                if (Tick())
+                if (Countdown.EndsOnStep(ref _wait))
                 {
                     StartBalloon("inflating", sinking: false, pose: "deflated");
                     _doing = Doing.Inflating;
@@ -178,7 +222,7 @@ public partial class Powamp : Enemy, ILatchable
                 break;
 
             case Doing.Inflating:
-                if (Tick())
+                if (Countdown.EndsOnStep(ref _wait))
                 {
                     _doing = Doing.Rising;
                     _downSpeed = -Pixels.FromNumber(Values.RiseSpeed);
@@ -224,7 +268,7 @@ public partial class Powamp : Enemy, ILatchable
                 break;
 
             case Doing.Deflating:
-                if (Tick())
+                if (Countdown.EndsOnStep(ref _wait))
                 {
                     _doing = Doing.Sinking;
                     _downSpeed = Pixels.FromNumber(Values.SinkSpeed);
@@ -233,7 +277,7 @@ public partial class Powamp : Enemy, ILatchable
                 break;
 
             case Doing.Sinking:
-                Drop(_downSpeed);
+                MoveDownBy(_downSpeed);
                 if (Position.Y.Whole >= _rest.Y.Whole)
                 {
                     Position = new PixelPosition(Position.X, Position.Y.WithWhole(_rest.Y.Whole));
@@ -255,7 +299,7 @@ public partial class Powamp : Enemy, ILatchable
                 break;
 
             case Doing.Dying:
-                if (Tick())
+                if (Countdown.EndsOnStep(ref _wait))
                 {
                     // It dies in the explosion the place its burst's last spike took names, as the cartridge reads
                     // the number that spike's making left behind: the second and third places name two of their own,
@@ -281,20 +325,12 @@ public partial class Powamp : Enemy, ILatchable
     /// <summary>Whether a fatal hit has landed and it is on its way to bursting.</summary>
     private bool IsDying => _doing is Doing.FatallyHit or Doing.Dying;
 
-    /// <summary>Counts one update of its wait, and returns whether that ended it.</summary>
-    private bool Tick()
-    {
-        if (_wait.IsOver)
-            return false;
-        _wait = _wait.Stepped();
-        return _wait.IsOver;
-    }
-
     /// <summary>Climbs one update, wobbling, until it is as high as it goes or something stops it.</summary>
+    /// <param name="held">Whether the grapple beam holds it, which has it climb the distance it is placed with and stay up after.</param>
     private void Rise(bool held)
     {
         Wiggle(stopWhenCentred: false);
-        bool stopped = Drop(_downSpeed);
+        bool stopped = MoveDownBy(_downSpeed).Blocked;
         bool highEnough = _rest.Y.Whole - (held ? GrappleTravelDistance : Values.RiseDistance) >= Position.Y.Whole;
         if (!stopped && !highEnough)
             return;
@@ -307,10 +343,11 @@ public partial class Powamp : Enemy, ILatchable
     }
 
     /// <summary>Carries on climbing until its wobble is back in the middle.</summary>
+    /// <param name="held">Whether the grapple beam holds it, so that it then stays up and does not let its air out.</param>
     private void FinishWiggle(bool held)
     {
         if (!Wiggle(stopWhenCentred: true))
-            Drop(_downSpeed);
+            MoveDownBy(_downSpeed);
         else if (held)
             _doing = Doing.HeldResting;
         else
@@ -321,6 +358,7 @@ public partial class Powamp : Enemy, ILatchable
     /// Moves its wobble on when the step it is on has lasted long enough. Asked to stop when centred, it returns true
     /// once it has come to a step in the middle, and stays there.
     /// </summary>
+    /// <param name="stopWhenCentred">Whether it is to stop at a step in the middle; otherwise it wobbles on and false is returned.</param>
     private bool Wiggle(bool stopWhenCentred)
     {
         if (_wiggleWait.IsOver)
@@ -345,6 +383,9 @@ public partial class Powamp : Enemy, ILatchable
     }
 
     /// <summary>Starts the balloon on one of its timelines, in the pose it has until the timeline says otherwise.</summary>
+    /// <param name="timeline">The timeline, by its name among the definition's <c>timelines</c>.</param>
+    /// <param name="sinking">Whether the balloon is empty or emptying on it, and not filling.</param>
+    /// <param name="pose">How full it is at first: "deflated", "halfway" or "full".</param>
     private void StartBalloon(string timeline, bool sinking, string pose)
     {
         _balloon = new TimelinePlayer(Timelines.Get(timeline));
@@ -361,6 +402,8 @@ public partial class Powamp : Enemy, ILatchable
         {
             if (cue.StartsWith("pose:", StringComparison.Ordinal))
                 _pose = cue["pose:".Length..];
+            else
+                throw Cue.Unknown(cue, $"The Powamp \"{Name}\"'s balloon");
         }
 
         if (!_balloonHeights.TryGetValue(_pose, out int height))
@@ -370,12 +413,6 @@ public partial class Powamp : Enemy, ILatchable
         if (GetNodeOrNull<Collider>("BalloonHurtbox") is { } hurtbox)
             hurtbox.Rect = new PixelRect(-hurtbox.Size.X / 2, height - hurtbox.Size.Y / 2, hurtbox.Size.X, hurtbox.Size.Y);
     }
-
-    /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool Drop(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Powamp \"{Name}\" has no body collider.");
 
     /// <summary>
     /// Throws its eight spikes out, one each way, and returns the place the last of them took among the room's places
@@ -389,7 +426,7 @@ public partial class Powamp : Enemy, ILatchable
         PixelPosition from = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         int? last = null;
         foreach ((int across, int down) in ways)
-            last = Room.PlaceOf(Fire("spike", from, new PixelVelocity(push * across, push * down)));
+            last = Compatibility.CartridgeEnemySlots.Of(Room).PlaceOf(Fire("spike", from, new PixelVelocity(push * across, push * down)));
         return last;
     }
 }

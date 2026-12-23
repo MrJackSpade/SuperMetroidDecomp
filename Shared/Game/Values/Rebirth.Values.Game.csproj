@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The classes of this game's own data files, which the game reads them as and the asset extractor writes them from.
+       They are apart from the shared core so that the engine, which references the core alone, sees none of them. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- A Godot release export builds the game, and what it references, as ExportRelease, which the SDK optimises only
+         under the name Release. -->
+    <Optimize Condition=" '$(Configuration)' == 'ExportRelease' ">true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Rebirth.Shared" />
+    <Using Include="Rebirth.Values" />
+    <Using Include="System.Collections.Generic.Dictionary&lt;string, System.Collections.Generic.Dictionary&lt;string, string&gt;&gt;" Alias="ColourChangeData" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Rebirth.Core.csproj" />
+    <ProjectReference Include="../../Generators/Json/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

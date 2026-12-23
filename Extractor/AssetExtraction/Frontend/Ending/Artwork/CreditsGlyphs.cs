@@ -61,5 +61,6 @@ public static partial class CreditsGlyphs
     }
 
     /// <summary>Font-3 tile <paramref name="tile"/> in colour variant zero, the lower priority tier and unmirrored.</summary>
+    /// <param name="tile">The tile number.</param>
     private static BackgroundTile Plain(int tile) => new(tile, 0, highPriority: false);
 }

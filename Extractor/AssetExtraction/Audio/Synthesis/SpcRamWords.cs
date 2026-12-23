@@ -14,11 +14,16 @@ internal static partial class SpcRamWords
     private const int AddressMask = ushort.MaxValue;
 
     /// <summary>Reads the little-endian word at <paramref name="address"/>, low byte first.</summary>
+    /// <param name="ram">The audio RAM read.</param>
+    /// <param name="address">The low byte's address, wrapped to sixteen bits.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ushort Read(SpcRam ram, int address) =>
         LittleEndianBytes.Word(ram[address & AddressMask], ram[(address + 1) & AddressMask]);
 
     /// <summary>Writes <paramref name="value"/> little-endian at <paramref name="address"/>, low byte first.</summary>
+    /// <param name="ram">The audio RAM written to.</param>
+    /// <param name="address">The low byte's address, wrapped to sixteen bits.</param>
+    /// <param name="value">The word stored, its high byte at the address after.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Write(SpcRam ram, int address, ushort value)
     {

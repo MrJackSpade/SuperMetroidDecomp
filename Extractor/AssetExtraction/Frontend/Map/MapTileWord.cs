@@ -77,6 +77,7 @@ public readonly partial record struct MapTileWord(ushort Raw)
     /// Applies bank <c>$80:9D78</c>'s HUD presentation. The cartridge routine deliberately
     /// replaces palette and priority together while preserving the character and flips.
     /// </summary>
+    /// <param name="explored">Whether Samus has explored the cell, which chooses the palette.</param>
     public MapTileWord ForHud(bool explored) => new((ushort)(
         (Raw & (CharacterMask | FlipMask)) |
         (explored ? HudExploredAttributes : HudUnexploredAttributes)));

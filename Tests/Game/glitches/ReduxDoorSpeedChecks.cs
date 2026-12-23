@@ -16,8 +16,10 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class ReduxDoorSpeedChecks
 {
+    /// <summary>The scene of Norfair's Main Hall, which she leaves by its door on the left.</summary>
     private const string MainHall = "rooms/norfair/main_hall.room";
 
+    /// <summary>The scene of the Acid Statue Room, which that door leads to.</summary>
     private const string AcidStatue = "rooms/norfair/acid_statue.room";
 
     /// <summary>
@@ -66,6 +68,8 @@ public sealed class ReduxDoorSpeedChecks
     /// room, counted by the move; the fade's steps and the updates its cover rises and falls; the updates it takes in
     /// all; and where she is as play takes her again.
     /// </summary>
+    /// <param name="mods">The project's mods, with DOOR SPEED on or off.</param>
+    /// <param name="fast">Whether the setting of fast doors is on.</param>
     private static Passage Through(IReadOnlyList<ProjectMod> mods, bool fast)
     {
         using var play = new GlitchPlay(MainHall, PixelPosition.FromWhole(8, 648), Facing.Right, (0, 512), mods);
@@ -107,5 +111,9 @@ public sealed class ReduxDoorSpeedChecks
     }
 
     /// <summary>What a passage through a door is, as <see cref="Through"/> measures it.</summary>
+    /// <param name="Moves">The scroll's moves, each as its pixels an update and the updates of it, "4x61", with commas between.</param>
+    /// <param name="Fades">The fade's steps and the updates its cover rose and fell on, with strokes between.</param>
+    /// <param name="Updates">How many updates it takes, from the door met until play goes on.</param>
+    /// <param name="At">Where she stands then, in the new room.</param>
     private sealed record Passage(string Moves, string Fades, int Updates, PixelPosition At);
 }

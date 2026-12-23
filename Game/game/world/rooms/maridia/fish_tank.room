@@ -17,42 +17,23 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/fish_tank_in_sandless_maridia.json"
   },
-  "ToMainStreet": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/main_street.room",
-   "leads_to_exit": "ToFishTank",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [96, 48]
   },
-  "ToMamaTurtle": {
-   "kind": "door",
-   "at": [1008, 608],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/mama_turtle.room",
-   "leads_to_exit": "ToFishTank",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_down.json",
+   "at": [864, 48]
   },
-  "ToMtEverestLeft": {
-   "kind": "door",
-   "at": [96, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/maridia/mt_everest.room",
-   "leads_to_exit": "ToFishTankLeft",
-   "arrival_offset": [32, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 608],
+   "doorway_of": "ToMamaTurtle"
   },
-  "ToMtEverestRight": {
-   "kind": "door",
-   "at": [864, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/maridia/mt_everest.room",
-   "leads_to_exit": "ToFishTankRight",
-   "arrival_offset": [32, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToMainStreet"
   },
   "Skultera": {
    "definition": "enemies/skultera.json",
@@ -109,27 +90,58 @@
    "starts_facing": "right",
    "look": "west_ocean"
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [992, 608],
-   "remembered": "plain",
-   "closes_behind_entry": "ToMamaTurtle",
-   "remembered_as": "fish_tank_red_door_facing_left"
+  "DoorToMamaTurtle": {
+   "kind": "standard_door",
+   "at": [1008, 608],
+   "facing": "left",
+   "way_out": "ToMamaTurtle",
+   "leads_to_room": "rooms/maridia/mama_turtle.room",
+   "leads_to_exit": "ToFishTank",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "fish_tank_red_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [96, 32],
-   "closes_behind_entry": "ToMtEverestLeft"
+  "DoorToMtEverestLeft": {
+   "kind": "standard_door",
+   "at": [96, 0],
+   "facing": "down",
+   "way_out": "ToMtEverestLeft",
+   "leads_to_room": "rooms/maridia/mt_everest.room",
+   "leads_to_exit": "ToFishTankLeft",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [864, 32],
-   "closes_behind_entry": "ToMtEverestRight"
+  "DoorToMtEverestRight": {
+   "kind": "standard_door",
+   "at": [864, 0],
+   "facing": "down",
+   "way_out": "ToMtEverestRight",
+   "leads_to_room": "rooms/maridia/mt_everest.room",
+   "leads_to_exit": "ToFishTankRight",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToMainStreet"
+  "DoorToMainStreet": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToMainStreet",
+   "leads_to_room": "rooms/maridia/main_street.room",
+   "leads_to_exit": "ToFishTank",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen2x2": {
    "kind": "camera_zone",
@@ -154,25 +166,23 @@
    "acts_by_room_object": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_teal.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8,
    "drifts": true
   },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
-  },
   "Backdrop": {
    "kind": "backdrop",
    "picture": "backdrops/{graphics}/level_fish_tank.png",
    "scroll_share": [0.75, 0.75]
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "shown_across_from_middle_row": true
   }
  }
 }

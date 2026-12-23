@@ -8,19 +8,28 @@ namespace Game;
 /// the screen as a knockback carries her, falling fast, until a wall stops her, and is then set down as a knockback
 /// sets her down. Only her movement is taken: she is still in control, and chooses what she has selected as ever.
 /// </summary>
-public sealed class ShovedState : PlayerState, ISamusLook
+public sealed class ShovedState : PlayerState, IPlayerLook
 {
     /// <summary>How fast she falls, in pixels each update.</summary>
     private const int FallSpeed = 5;
 
+    /// <summary>How far the shove has got.</summary>
     private enum Stage
     {
+        /// <summary>Its first update, which chooses its side and carries her nowhere.</summary>
         Starting,
+
+        /// <summary>She is carried across, falling, until a wall stops her.</summary>
         Pushing,
+
+        /// <summary>Stopped, she is pressed to the ground and stands, or falls where there is none.</summary>
         SettingDown,
     }
 
+    /// <summary>How far the shove has got.</summary>
     private Stage _stage = Stage.Starting;
+
+    /// <summary>The side of the screen she is carried toward, chosen on the first update; the way she faces is not changed.</summary>
     private Facing _toward;
 
     /// <summary>How far up taking the knockback's form moved her middle, to keep her feet where they were.</summary>
@@ -45,6 +54,7 @@ public sealed class ShovedState : PlayerState, ISamusLook
     /// The knockback's form, the upright one, taken with no feeling for room, as the cartridge sets the knockback pose
     /// outright; her middle is then moved so her feet stay where they were.
     /// </summary>
+    /// <param name="owner">Samus as Ridley passes her; the form asked for is the same whatever she is.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing, Unfitted: true);
 
     /// <inheritdoc/>
@@ -56,6 +66,8 @@ public sealed class ShovedState : PlayerState, ISamusLook
     }
 
     /// <summary>Her input asks nothing of the shove: the knockback pose's one way out, the damage boost, is refused while it lasts.</summary>
+    /// <param name="owner">Samus, whose input is not looked at.</param>
+    /// <returns>Null: nothing was asked.</returns>
     public override PlayerState? Asked(Player owner) => null;
 
     /// <inheritdoc/>
@@ -121,6 +133,8 @@ public sealed class ShovedState : PlayerState, ISamusLook
     /// After each update but the first she is steered again and her momentum ends, a dash's speed left, as the
     /// cartridge's knockback pose does when nothing is asked of it.
     /// </summary>
+    /// <param name="owner">Samus, once the update has moved her.</param>
+    /// <returns>Null: the shove goes on.</returns>
     public override PlayerState? Unasked(Player owner)
     {
         if (!_started)

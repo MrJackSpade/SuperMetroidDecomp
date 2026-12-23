@@ -11,12 +11,14 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class EnemyProjectileCompositionSources
 {
     /// <summary>The bank-$8D spritemap composition frame <paramref name="frame"/> is stored at.</summary>
+    /// <param name="frame">The frame; one drawn by a program frame, not a composition, throws.</param>
     internal static ushort Spritemap(EnemyProjectileFrameId frame) =>
         EnemyProjectileCompositionDefinitions.Spritemaps.ContainsKey(frame)
             ? EnemyProjectileCompositionDefinitions.Spritemaps[frame]
             : throw new ArgumentOutOfRangeException(nameof(frame), frame, "This projectile frame is not a bank-$8D composition.");
 
     /// <summary>The bank-$8D spritemap the Ceres elevator arrival's picture of <paramref name="pose"/> is stored at.</summary>
+    /// <param name="pose">The pose of the arrival.</param>
     internal static ushort ElevatorArrivalSpritemap(CeresElevatorArrivalPose pose) =>
         Ensure.Listed(EnemyProjectileCompositionDefinitions.ElevatorArrivalSpritemaps, pose);
 }

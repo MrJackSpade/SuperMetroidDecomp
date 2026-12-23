@@ -16,13 +16,14 @@ namespace Game;
 /// Her looks are "drained_pinned", "drained", "drained_struggling", "drained_getting_up", "drained_released",
 /// "drained_standing" and "drained_frozen". Rising, being released and struggling last as long as their timelines.
 /// </remarks>
-public sealed class DrainedState : PlayerState, ISamusLook
+public sealed class DrainedState : PlayerState, IPlayerLook
 {
     /// <summary>
     /// How many updates the cartridge's drained collapse, begun on its third picture as she is let fall, takes to bring
     /// her fall, facing left and facing right: what something else carrying her meanwhile has to end in for her to be
     /// taken back from it, and how long one let fall on her knees is held still (<see cref="LetFall"/>).
     /// </summary>
+    /// <param name="facing">The way she faces as she is let fall.</param>
     public static int LetFallUpdates(Facing facing) => facing == Facing.Left ? 16 : 18;
 
     /// <summary>
@@ -30,6 +31,8 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// (<see cref="LetFallUpdates"/>), and from then she falls by herself, whatever else is moving her, as the
     /// cartridge's collapse hands her her fall with its cue.
     /// </summary>
+    /// <param name="facing">The way she faces, which says how long her collapse holds her.</param>
+    /// <param name="canStand">Whether she has the strength to get up when Up is pressed.</param>
     public static DrainedState LetFall(Facing facing, bool canStand) => new(Pose.Kneeling, canStand) { _collapseLeft = LetFallUpdates(facing) };
 
     /// <summary>The updates of her collapse still to come as she is let fall (<see cref="LetFall"/>), through which she is held still.</summary>
@@ -69,7 +72,10 @@ public sealed class DrainedState : PlayerState, ISamusLook
         Released,
     }
 
+    /// <summary>What plays the pose that passes by itself, struggling, getting up or released; null while she is in none.</summary>
     private TimelinePlayer? _passing;
+
+    /// <summary>How many more updates the colour of her glow is held.</summary>
     private int _glowWait;
 
     /// <summary>A drained Samus in the given pose.</summary>
@@ -146,6 +152,7 @@ public sealed class DrainedState : PlayerState, ISamusLook
     public override bool HoldsOffInterruptions => _movesAs?.HoldsOffInterruptions ?? true;
 
     /// <summary>Puts her in a pose.</summary>
+    /// <param name="pose">The pose; one that passes by itself begins its timeline from the start.</param>
     public void Put(Pose pose)
     {
         Posed = pose;
@@ -172,6 +179,7 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// charge is kept as it stands, as the cartridge keeps it, until her flare, which the hyper beam counts back from
     /// where it stands, has counted its fast ring of sparks back onto its first picture (<see cref="SamusFlare"/>).
     /// </summary>
+    /// <param name="samus">Samus, whose beams are switched; the ice beam and the spazer only where she has them.</param>
     public static void GiveHyperBeam(Player samus)
     {
         ArgumentNullException.ThrowIfNull(samus);
@@ -286,10 +294,11 @@ public sealed class DrainedState : PlayerState, ISamusLook
     }
 
     /// <summary>The name of the timeline of the passing pose she is in, as her picture chooses it.</summary>
+    /// <param name="owner">Samus, whose timeline for the way she faces comes before one for either way.</param>
     private string PassingTimeline(Player owner)
     {
         var samus = (Samus)owner;
-        string facing = owner.Facing == Facing.Right ? "right" : "left";
+        string facing = owner.Facing.Word();
         string[] candidates = [$"{Look}_{facing}", Look];
         return candidates.FirstOrDefault(samus.Timelines.Has)
             ?? throw new InvalidOperationException($"Samus's data has no timeline for the look \"{Look}\".");

@@ -35,10 +35,16 @@ public partial class CeresElevatorDoor : RoomObject
     [Export]
     public Godot.Collections.Array<string> PlatformPictures { get; set; } = [];
 
+    /// <summary>What becomes of it, in order.</summary>
     private enum Phase
     {
+        /// <summary>It stands shut, until the station's self-destruct has begun.</summary>
         Intact,
+
+        /// <summary>It is being blown apart, blast after blast.</summary>
         Exploding,
+
+        /// <summary>It is gone, and only keeps the platform and the glow flickering.</summary>
         Destroyed,
     }
 
@@ -51,8 +57,8 @@ public partial class CeresElevatorDoor : RoomObject
     /// <summary>The steps of the room's glow, in order.</summary>
     private ColourChange[] _glow = [];
 
-    /// <summary>The step of the glow last shown; none before the first.</summary>
-    private int _glowShown;
+    /// <summary>The glow going round its steps, by its own count of updates; none before it is in a room.</summary>
+    private ColourSteps? _round;
 
     /// <summary>Where its blasts go off, from where it stands, in turn.</summary>
     private static readonly PixelOffset[] Blasts =
@@ -60,10 +66,19 @@ public partial class CeresElevatorDoor : RoomObject
         PixelOffset.FromWhole(2, 12), PixelOffset.FromWhole(-2, 22), PixelOffset.FromWhole(0, 4), PixelOffset.FromWhole(-4, -8),
     ];
 
+    /// <summary>What has become of it so far.</summary>
     private Phase _phase;
+
+    /// <summary>How many updates it has played, by which the platform's picture and the glow's step are chosen.</summary>
     private int _age;
+
+    /// <summary>How many updates of its blowing apart are left.</summary>
     private int _left;
+
+    /// <summary>How many updates there are until its next blast.</summary>
     private int _blastIn;
+
+    /// <summary>Which of <see cref="Blasts"/> the next blast goes off at.</summary>
     private int _blast;
 
     /// <inheritdoc/>
@@ -78,7 +93,8 @@ public partial class CeresElevatorDoor : RoomObject
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        (_phase, _age, _glowShown) = (Phase.Intact, 0, -1);
+        (_phase, _age) = (Phase.Intact, 0);
+        _round = ColourSteps.Round(_glow, GlowStepUpdates, Name);
         Show(Values.BlockedPicture);
     }
 
@@ -136,15 +152,16 @@ public partial class CeresElevatorDoor : RoomObject
             floor.ShowPart("Platform", PlatformPictures[_age / 2 % PlatformPictures.Count]);
 
         // The glow is a change of the room's colours, laid over its terrain and its floor with what is shown on it.
-        int step = _age / GlowStepUpdates % _glow.Length;
-        if (step == _glowShown)
+        ColourSteps round = _round ?? throw new InvalidOperationException($"The elevator door \"{Name}\" is in no room.");
+        if (!round.GoTo(_age))
             return;
-        _glowShown = step;
         IEnumerable<IRecoloured> shown = floor.FindChildren("*", owned: false).OfType<IRecoloured>().Prepend(floor).Prepend(Room.Terrain);
         foreach (IRecoloured target in shown)
-            _glow[step].ShowOn(target, Name);
+            round.Now.ShowOn(target, Name);
     }
 
+    /// <summary>Shows a picture on every visual it has.</summary>
+    /// <param name="picture">Where the picture lies in the assets tree; empty for none, once it is gone.</param>
     private void Show(string picture)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())

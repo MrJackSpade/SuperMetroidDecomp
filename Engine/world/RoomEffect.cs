@@ -5,8 +5,8 @@ namespace Engine.World;
 /// <summary>
 /// A room-wide condition: something true of the whole room, such as heat. It owns its look, and reports that it is
 /// active and any ongoing damage it does. It never reaches into the player or enemies; they ask the room and apply
-/// what it reports to themselves. It can be told to "start" and "stop". The room steps it as an update ends, after
-/// everything that may start it or tell it something.
+/// what it reports to themselves. It can be told to "start" and "stop". The room steps it as an update
+/// opens, before anyone acts, unless its kind takes its step as the update ends (<see cref="StepsAsUpdateEnds"/>).
 /// </summary>
 public abstract partial class RoomEffect : Node2D, IPlaced, ITriggerTarget
 {
@@ -43,6 +43,7 @@ public abstract partial class RoomEffect : Node2D, IPlaced, ITriggerTarget
     public bool IsActive { get; private set; }
 
     /// <summary>Puts the effect in its starting state.</summary>
+    /// <param name="room">The room it is a condition of, which is being set up or has just been given it in play.</param>
     internal void Setup(Room room)
     {
         IsActive = StartsActive;
@@ -50,6 +51,7 @@ public abstract partial class RoomEffect : Node2D, IPlaced, ITriggerTarget
     }
 
     /// <summary>Called once as the room is set up.</summary>
+    /// <param name="room">The room it is a condition of, whose terrain and player are there already.</param>
     protected virtual void OnSetup(Room room)
     {
     }
@@ -63,6 +65,7 @@ public abstract partial class RoomEffect : Node2D, IPlaced, ITriggerTarget
     protected internal virtual bool StepsAsUpdateEnds => false;
 
     /// <summary>Runs one update of the effect while it is active.</summary>
+    /// <param name="room">The room stepping it, handed on to <see cref="OnStep"/>.</param>
     internal void Step(Room room)
     {
         if (IsActive)
@@ -70,11 +73,13 @@ public abstract partial class RoomEffect : Node2D, IPlaced, ITriggerTarget
     }
 
     /// <summary>Called each update while the effect is active.</summary>
+    /// <param name="room">The room it is a condition of, for a kind that asks its session or its view as it steps.</param>
     protected virtual void OnStep(Room room)
     {
     }
 
     /// <summary>Starts or stops the effect.</summary>
+    /// <param name="active">Whether it is active from now on; an inactive one neither steps nor hurts.</param>
     protected void SetActive(bool active) => IsActive = active;
 
     /// <inheritdoc/>

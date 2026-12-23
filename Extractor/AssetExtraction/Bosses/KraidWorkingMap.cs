@@ -12,6 +12,8 @@ internal static partial class KraidWorkingMap
     /// <summary>
     /// The working map <c>$A7:AAC6</c> builds: the body's upper page over its lower page, as every body upload copies them.
     /// </summary>
+    /// <param name="art">His body's upper and lower tilemaps, which are not changed.</param>
+    /// <returns>A new map: the upper half of his body on its first page, and the lower half further on.</returns>
     /// <exception cref="InvalidDataException">An extracted source does not hold the native number of cells.</exception>
     internal static BackgroundTile[] Compose(KraidBackgroundArtwork art)
     {

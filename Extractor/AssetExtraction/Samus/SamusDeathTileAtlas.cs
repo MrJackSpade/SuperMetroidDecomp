@@ -9,6 +9,8 @@ public sealed partial class SamusDeathTileAtlas
     internal readonly byte[] planar;
 
     /// <summary>Validates the five pages and keeps every extracted byte.</summary>
+    /// <param name="planar">The 160 characters, 32 planar bytes each, the explosion's first page last; kept, not copied.</param>
+    /// <exception cref="InvalidDataException">There are more or fewer bytes than the five pages hold.</exception>
     internal SamusDeathTileAtlas(byte[] planar)
     {
         if (planar.Length != SamusDeathTileAtlasFormat.TotalByteCount)

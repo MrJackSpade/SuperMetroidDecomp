@@ -26,6 +26,8 @@ public partial class GraphicsPreview : PlayingMode
     /// middle of what a wide display shows right of the shade the page's rows stand on.
     /// </summary>
     private const string Scene = "rooms/crateria/landing_site.room";
+
+    /// <summary>Where Samus's middle is set down, and where the view's top-left corner is, in the room's pixels.</summary>
     private const int SamusX = 1152, SamusY = 1088, ViewX = 884, ViewY = 1024;
 
     /// <summary>
@@ -33,6 +35,8 @@ public partial class GraphicsPreview : PlayingMode
     /// of her, each in the air above the ship's wing; one every so many updates, the missile's first.
     /// </summary>
     private const string MissileBlast = "samus/shots/missile_burst.json", EnemyExplosion = "effects/enemy_death_normal.json";
+
+    /// <summary>How far to either side of Samus and how far above her they go off, in pixels, and how many updates apart.</summary>
     private const int BlastAcross = 44, BlastAbove = 28, BlastEvery = 50;
 
     /// <summary>The updates until the next blast goes off, none when the next is to go off at once.</summary>
@@ -80,6 +84,7 @@ public partial class GraphicsPreview : PlayingMode
     /// Plays one update, with nothing pressed and every sound turned away, as the menu plays one with the Graphics page
     /// showing; while <paramref name="blasts"/>, the next blast goes off when its time comes, the first at once.
     /// </summary>
+    /// <param name="blasts">Whether the cursor is on 3D EFFECTS; once it is not, they begin afresh with the missile's.</param>
     /// <exception cref="InvalidOperationException">The update led to another mode: the picture is to stay one of play.</exception>
     public void Play(bool blasts)
     {
@@ -133,6 +138,7 @@ public partial class GraphicsPreview : PlayingMode
     /// <summary>Shows the room again once this frame's work, the fitting of the game's picture to the window among it, is done.</summary>
     private void ShowAgainOnceFitted() => Callable.From(ShowAgain).CallDeferred();
 
+    /// <summary>Shows the room again over the display as it now is, unless the preview has left the game or is not yet entered.</summary>
     private void ShowAgain()
     {
         if (IsInsideTree() && HasTakenControl)
@@ -149,6 +155,7 @@ public partial class GraphicsPreview : PlayingMode
     }
 
     /// <summary>It is never in control: the menu it lies beneath is, from first to last, and plays it (<see cref="Play"/>).</summary>
+    /// <param name="input">Never read: to be stepped at all is an error.</param>
     public override GameMode Step(Engine.Input.GameInput input) =>
         throw new InvalidOperationException("The Graphics page's preview is a picture beneath the options menu and is never played.");
 }

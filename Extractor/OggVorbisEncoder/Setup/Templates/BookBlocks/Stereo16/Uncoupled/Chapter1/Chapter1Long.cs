@@ -1,9 +1,15 @@
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo16.Uncoupled.Chapter1;
 
+/// <summary>
+///     Writes the classes of a long block's partitions, two at a time, for channels each by itself at 15 to 26 kilohertz, at
+///     quality 0.05 to 0.5: an entry for each of the 100 pairs of ten classes.
+/// </summary>
 public class Chapter1Long : IStaticCodeBook
 {
+    /// <summary>How many partitions' classes an entry stands for.</summary>
     public int Dimensions { get; } = 2;
 
+    /// <inheritdoc/>
     public byte[] LengthList { get; } = {
          3, 6,10, 8,12, 8,14, 8,14,19, 5, 3, 5, 5, 7, 6,
         11, 7,16,19, 7, 5, 6, 7, 7, 9,11,12,19,19, 6, 4,
@@ -14,11 +20,17 @@ public class Chapter1Long : IStaticCodeBook
         16,13,16,18,
     };
 
+    /// <summary>None: an entry's number is all it stands for, the first class times ten and the second.</summary>
     public CodeBookMapType MapType { get; } = (CodeBookMapType)0;
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantMin { get; } = 0;
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantDelta { get; } = 0;
+    /// <summary>Not used, as the entries have no values.</summary>
     public int Quant { get; } = 0;
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantSequenceP { get; } = 0;
 
+    /// <summary>Null, as the entries have no values.</summary>
     public int[] QuantList { get; } = null;
 }

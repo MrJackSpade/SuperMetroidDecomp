@@ -61,6 +61,10 @@ public static partial class PauseEquipmentLabelExtractor
     }
 
     /// <summary>The tiles of a bank-$82 label tilemap.</summary>
+    /// <param name="bus">The cartridge the label's tilemap words are read from.</param>
+    /// <param name="source">The first word's address within bank $82.</param>
+    /// <param name="count">How many words.</param>
+    /// <param name="name">The label's name, for the errors.</param>
     private static BackgroundTile[] ReadTiles(ISnesAddressSpace bus, int source, int count, string name) =>
         Enumerable.Range(0, count)
             .Select(index => PauseTileWords.Tile(RomDataReader.ReadWordFixedBank(bus,

@@ -135,24 +135,20 @@ public sealed partial class EngineAssetWriter
             });
         }
 
-        // The arrow of a copy from one saved game to another: which arrow, and where. A saved game is named by its
-        // number, from one.
+        // The arrow of a copy from one saved game to another: which arrow, short or long, and where. A saved game is named by
+        // its number, from one.
         var arrows = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (FileCopyRoute route in Enum.GetValues<FileCopyRoute>())
         {
             FileCopyArrowPlacement arrow = FileCopyRoutes.ArrowOf(route);
             string name = $"{(int)FileCopyRoutes.SourceOf(route) + 1}_{(int)FileCopyRoutes.DestinationOf(route) + 1}";
-            arrows[name] = "arrow_" + Named(arrow.Shape);
+            arrows[name] = arrow.Shape is FileCopyArrowShape.LongUp or FileCopyArrowShape.LongDown ? "arrow_long" : "arrow_short";
             places["arrow_" + name] = Place(FileCopyArrowDefinitions.OriginX, arrow.Y);
         }
 
         var timelines = new Dictionary<string, TimelineData>(StringComparer.Ordinal);
 
-        EngineSheetPictures cursorPictures = _sheets.CutSprites(_tree, SpriteSheetId.FileSelect, folder + "/cursor", MenuMissileFrames.Names);
-        var cursorSteps = new List<TimelineStepData>();
-        foreach (string frame in MenuMissileFrames.Names)
-            cursorSteps.Add(new TimelineStepData { Picture = cursorPictures.Of(frame), Updates = placed.CursorFrameDuration });
-        timelines["cursor"] = new TimelineData { Steps = cursorSteps, LoopsTo = 0, Offset = At(cursorPictures.OffsetX, cursorPictures.OffsetY) };
+        timelines["cursor"] = MenuCursor(SpriteSheetId.FileSelect, placed.CursorFrameDuration);
 
         // A helmet looks away until its saved game is chosen; then it turns to face out, and stays so.
         string[] helmetFrames = [.. FileSelectHelmetAnimation.Turn.Select(FileSelectParts.HelmetSpriteName)];
@@ -176,13 +172,23 @@ public sealed partial class EngineAssetWriter
         };
 
         // The arrow's colours run along it: its first look holds a little longer than the rest, and then they go
-        // round for as long as the question stands.
-        foreach (FileCopyArrowShape shape in FileCopyArrowDefinitions.Shapes)
+        // round for as long as the question stands. The cartridge's arrow pointing down is the one pointing up flipped top for
+        // bottom about its place, which the one written is held to: the game flips it (#5555).
+        foreach ((string timeline, FileCopyArrowShape up, FileCopyArrowShape down) in ((string, FileCopyArrowShape, FileCopyArrowShape)[])
+            [("arrow_short", FileCopyArrowShape.ShortUp, FileCopyArrowShape.ShortDown), ("arrow_long", FileCopyArrowShape.LongUp, FileCopyArrowShape.LongDown)])
         {
-            string frame = FileCopyArrowDefinitions.FrameName(shape);
-            (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.FileSelect, frame);
-            string Look(FileCopyArrowRotationStep step) => _sheets.WriteSprite(
-                _tree, SpriteSheetId.FileSelect, frame, $"{folder}/arrow_{Named(shape)}_{step.Step}.png", FileCopyArrowShades.Rotation(step).Key);
+            string upFrame = FileCopyArrowDefinitions.FrameName(up), downFrame = FileCopyArrowDefinitions.FrameName(down);
+            (int _, int height, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.FileSelect, upFrame);
+            (int _, int downHeight, int downOriginX, int downOriginY) = _sheets.SpriteSize(SpriteSheetId.FileSelect, downFrame);
+            if ((downHeight, downOriginX, downOriginY) != (height, originX, height - originY))
+                throw new InvalidDataException($"The copy arrow {downFrame} does not lie about its place as {upFrame} flipped does.");
+            string Look(FileCopyArrowRotationStep step)
+            {
+                string path = $"{folder}/{timeline}_{step.Step}.png", shade = FileCopyArrowShades.Rotation(step).Key;
+                SharedSprite(SpriteSheetId.FileSelect, upFrame, path, shade);
+                return SharedSprite(SpriteSheetId.FileSelect, downFrame, PictureTurn.FlipY, path, shade);
+            }
+
             var steps = new List<TimelineStepData>
             {
                 new() { Picture = Look(FileCopyArrowRotationStep.Unrotated), Updates = FileCopyArrowDefinitions.InitialGlowDelay },
@@ -194,10 +200,10 @@ public sealed partial class EngineAssetWriter
                 steps.Add(new TimelineStepData { Picture = Look(rotation), Updates = FileCopyArrowDefinitions.GlowDelay });
             }
 
-            timelines["arrow_" + Named(shape)] = new TimelineData { Steps = steps, LoopsTo = 1, Offset = At(-originX, -originY) };
+            timelines[timeline] = new TimelineData { Steps = steps, LoopsTo = 1, Offset = At(-originX, -originY) };
         }
 
-        string background = Picture(FileSelectParts.BackgroundFrame, "background");
+        string background = SharedSprite(SpriteSheetId.MenuPictures, FileSelectParts.BackgroundFrame, MenuBackground);
         _tree.WriteData("menus/file_select.json", new FileSelectData
         {
             Backdrop = Colour(screens.Backdrops.Menus),

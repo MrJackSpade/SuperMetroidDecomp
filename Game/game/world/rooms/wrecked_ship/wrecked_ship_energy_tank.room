@@ -24,20 +24,30 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/wrecked_ship/wrecked_ship_energy_tank_in_wrecked_ship_power_off.json"
+   "layout_file": "rooms/wrecked_ship/wrecked_ship_energy_tank_in_wrecked_ship_power_off.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToElectricDeath": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToElectricDeath"
+  },
+  "StandingChozo": {
+   "definition": "objects/standing_chozo.json",
+   "at": [16, 96]
+  },
+  "DoorToElectricDeath": {
+   "kind": "standard_door",
    "at": [752, 96],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToElectricDeath",
    "leads_to_room": "rooms/wrecked_ship/electric_death.room",
    "leads_to_exit": "ToWreckedShipEnergyTank",
-   "arrival_offset": [-24, 40]
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToElectricDeath"
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "LowHaze": {
    "kind": "real_fog",
@@ -120,7 +130,9 @@
    "remembered_as": "wrecked_ship_energy_tank_exposed_energy_tank"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 176,
    "high_surface": 176,
@@ -129,20 +141,6 @@
    },
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water",
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   }
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave",
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   }
   },
   "WreckedShipGreenLights": {
    "kind": "colour_effect",

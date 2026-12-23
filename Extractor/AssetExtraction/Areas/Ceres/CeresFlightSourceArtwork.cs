@@ -24,6 +24,8 @@ public partial class CeresFlightSourceArtwork
     public CeresFlightArtwork Flight { get; }
 
     /// <summary>The approach's backdrop and its rear-view actors' placements.</summary>
+    /// <param name="backdrop">The colour the Ceres scenes show behind every layer.</param>
+    /// <param name="actors">Where the rear view's actors are placed.</param>
     internal static CeresFlightSourceArtwork Of(RgbColor backdrop, CeresFlightActorPlacements actors) =>
         new(backdrop, Ensure.NotNull(actors));
 }

@@ -18,6 +18,7 @@ public static class GlowLight
     public const int Mask = 128;
 
     /// <summary>Has <paramref name="lamp"/>, a glow's, fall on what has <see cref="Mask"/> and show in the room's air, the air over the tiles drawn in front too.</summary>
+    /// <param name="lamp">The light, whose mask of what it lights is written anew.</param>
     public static void Throw(PointLight2D lamp)
     {
         ArgumentNullException.ThrowIfNull(lamp);
@@ -53,6 +54,8 @@ public static class GlowLight
     private static readonly PerPicture<(ImageTexture Light, Color Colour, Vector2 Drawn)> Cast = new();
 
     /// <summary>The light a picture casts, and its own colour: the colour of its most coloured parts.</summary>
+    /// <param name="picture">The glowing picture, which must draw something.</param>
+    /// <returns>The light's shape, larger than the picture all round; the colour, its brightest channel whole; and how far the middle of the drawn pixels lies from the picture's.</returns>
     public static (ImageTexture Light, Color Colour, Vector2 Drawn) ShapeOf(Texture2D picture)
     {
         if (Cast.TryGetValue(picture, out (ImageTexture, Color, Vector2) made))
@@ -114,11 +117,37 @@ public static class GlowLight
         return made;
     }
 
+    /// <summary>The lights cast by each picture shown mirrored left to right (<see cref="MirroredShapeOf"/>), made once.</summary>
+    private static readonly PerPicture<(ImageTexture Light, Color Colour, Vector2 Drawn)> CastMirrored = new();
+
+    /// <summary>
+    /// The light a picture casts where it is shown mirrored left to right: the shape of <see cref="ShapeOf"/> mirrored,
+    /// and its drawn pixels' middle as far to the other side of the picture's. A mirrored picture given the unmirrored
+    /// shape threw its light to the wrong side of what glows.
+    /// </summary>
+    /// <param name="picture">The glowing picture as its file has it, unmirrored, which must draw something.</param>
+    public static (ImageTexture Light, Color Colour, Vector2 Drawn) MirroredShapeOf(Texture2D picture)
+    {
+        if (CastMirrored.TryGetValue(picture, out (ImageTexture, Color, Vector2) made))
+            return made;
+        (ImageTexture light, Color colour, Vector2 drawn) = ShapeOf(picture);
+        Image mirrored = light.GetImage();
+        mirrored.FlipX();
+        made = (ImageTexture.CreateFromImage(mirrored), colour, new Vector2(-drawn.X, drawn.Y));
+        CastMirrored[picture] = made;
+        return made;
+    }
+
     /// <summary>
     /// One pass of a box blur <paramref name="reach"/> pixels each way, across and then down, the edge pixels standing
     /// for what lies past them: each sum carried along a row or column, a pixel added at its front and one dropped at
     /// its back, so a pass costs the same however far it reaches.
     /// </summary>
+    /// <param name="values">The values, row by row, which are left as they are.</param>
+    /// <param name="width">How many there are across.</param>
+    /// <param name="height">How many there are down.</param>
+    /// <param name="reach">How far either side of a pixel its box reaches.</param>
+    /// <returns>The values softened, row by row.</returns>
     private static float[] Soften(float[] values, int width, int height, int reach)
     {
         var across = new float[values.Length];

@@ -16,9 +16,12 @@ public static partial class GrappleTileSelection
     });
 
     /// <summary>The transfer of the extracted rope characters of an orientation.</summary>
+    /// <param name="orientation">The way the rope runs.</param>
     public static GrappleTileTransfer SegmentTransferFor(GrappleRopeOrientation orientation) => SegmentTransfers[orientation];
 
     /// <summary>$9B:BFBD cycles endpoint characters at $8200/$8400/$8600/$8800, independently of rope angle.</summary>
+    /// <param name="frame">The look of the grapple's end.</param>
+    /// <returns>The transfer of that look's one character.</returns>
     public static GrappleTileTransfer PointTransferFor(GrappleEndpointFrame frame) => PointTransfers[frame];
 
     /// <summary>The transfer of each endpoint frame's extracted character, one of <see cref="GrappleTileDefinitions.Transfers"/>.</summary>

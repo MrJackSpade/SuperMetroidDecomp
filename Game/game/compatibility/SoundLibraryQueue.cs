@@ -18,17 +18,32 @@ internal sealed class SoundLibraryQueue
     /// <summary>The turns a sound the program reported back is held before it is withdrawn, the withdrawal on the last.</summary>
     private const int HoldTurns = 2;
 
+    /// <summary>Where the exchange with the sound program stands.</summary>
     private enum Phase
     {
+        /// <summary>Nothing is asked: the next sound waiting may be.</summary>
         Ready,
+
+        /// <summary>A sound is asked for, until the program reports it back.</summary>
         AwaitingSound,
+
+        /// <summary>The program has reported it, and it is held for its turns.</summary>
         Holding,
+
+        /// <summary>It is withdrawn, until the program reports nothing.</summary>
         AwaitingWithdrawal,
     }
 
+    /// <summary>The sounds waiting, oldest first; the one asked of the program is no longer among them.</summary>
     private readonly List<string> _waiting = [];
+
+    /// <summary>Where the exchange stands.</summary>
     private Phase _phase = Phase.Ready;
+
+    /// <summary>What the program is to report back before a sound is held; null for nothing, once a change of music has dropped it.</summary>
     private string? _awaited;
+
+    /// <summary>How many more turns the sound reported back is held.</summary>
     private int _hold;
 
     /// <summary>How many sounds wait.</summary>
@@ -38,6 +53,10 @@ internal sealed class SoundLibraryQueue
     /// Takes a sound that is asked for. It is let in while fewer wait than its priority bears; one let in joins those
     /// waiting unless the game is turning sounds away, and counts as let in all the same.
     /// </summary>
+    /// <param name="sound">The sound's name.</param>
+    /// <param name="priority">How many may already wait for it to be let in.</param>
+    /// <param name="turnedAway">Whether the game is turning sounds away.</param>
+    /// <returns>Whether it was let in, and how many waited before it.</returns>
     public SoundAdmission Admit(string sound, SoundPriority priority, bool turnedAway)
     {
         var admission = new SoundAdmission(_waiting.Count < Bears(priority), _waiting.Count);
@@ -50,6 +69,8 @@ internal sealed class SoundLibraryQueue
     /// Plays one turn against what the program reports back for this library. True when the turn asks something of
     /// the program: <paramref name="asked"/>, or the withdrawal of what was asked when it is nothing.
     /// </summary>
+    /// <param name="reported">The sound the program reports back for this library; null for nothing.</param>
+    /// <param name="asked">The sound asked of the program; null for a withdrawal, and where nothing is asked.</param>
     public bool TakeTurn(string? reported, out string? asked)
     {
         asked = null;
@@ -100,6 +121,9 @@ internal sealed class SoundLibraryQueue
     /// </summary>
     public void DropAwaited() => _awaited = null;
 
+    /// <summary>Takes the oldest sound waiting and asks for it.</summary>
+    /// <param name="asked">The sound; null where none waits.</param>
+    /// <returns>Whether one was waiting.</returns>
     private bool AskNext(out string? asked)
     {
         asked = null;
@@ -113,6 +137,7 @@ internal sealed class SoundLibraryQueue
     }
 
     /// <summary>How many sounds may wait before one of <paramref name="priority"/> is turned away.</summary>
+    /// <param name="priority">The priority the sound is asked for with.</param>
     private static int Bears(SoundPriority priority) => priority switch
     {
         SoundPriority.WhenIdle => 1,

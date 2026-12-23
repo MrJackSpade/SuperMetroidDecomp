@@ -143,9 +143,13 @@ internal sealed partial class SpriteSheetLayout
     /// is its part's own row and colour (#1512), so parts whose rows the bits fold together keep separate inks, which a draw
     /// selecting another row shows apart.
     /// </summary>
+    /// <param name="ink">The ink, 0 through 127: its part's own row times sixteen plus its colour.</param>
+    /// <param name="drawRow">The palette row bits the draw ORs in, 0 through 7.</param>
+    /// <returns>The colour's place among the eight sprite rows' 128.</returns>
     private static int DrawnColourOf(int ink, int drawRow) => ((ink / RowColours) | drawRow) * RowColours + ink % RowColours;
 
     /// <summary>The sprite colour ink <paramref name="ink"/> shows as the family draws it, its palette bits ORed in.</summary>
+    /// <param name="ink">The ink, 0 through 127: its part's own row times sixteen plus its colour.</param>
     private int DrawnColourOf(int ink) => DrawnColourOf(ink, sources.PaletteBits);
 
     /// <summary>
@@ -153,6 +157,8 @@ internal sealed partial class SpriteSheetLayout
     /// ink drawn in one of those colours shows that colour's shade, as the family draws it or as the row the shade's draws
     /// select draws it (<see cref="SheetShade.DrawRow"/>).
     /// </summary>
+    /// <param name="shade">A shade of the sources, whose inks are places among the 128 sprite colours.</param>
+    /// <returns>The same shade by the sheet's own inks. It names no draw row, which has been taken into the inks.</returns>
     private SheetShade InkShade(SheetShade shade)
     {
         var shown = new Dictionary<int, RgbColor>();
@@ -181,6 +187,8 @@ internal sealed partial class SpriteSheetLayout
     /// bits the frame's draw ORs in, so it shows the colour in <paramref name="ownRow"/>, the part's own row, combined with
     /// the shade's (#2658); the ink is its own row unless the frame's draw folds a row into it.
     /// </summary>
+    /// <param name="ink">The ink a pixel was just painted in, 0 through 127.</param>
+    /// <param name="ownRow">The palette row its part takes before any draw's bits are ORed in.</param>
     /// <exception cref="InvalidDataException">Parts of two own rows ink the ink, so a row shade would show it in two colours.</exception>
     private void ShadeRows(int ink, int ownRow)
     {
@@ -208,6 +216,7 @@ internal sealed partial class SpriteSheetLayout
     /// drawn whole at one depth, the one the game draws most of its shown pixels at (the front one of a tie), so a frame
     /// whose parts the game drew at different depths shows wholly at its main part's. A frame showing no pixel has none.
     /// </summary>
+    /// <param name="source">The frame: its parts, the characters they read, and the palette row and draw row it is drawn with.</param>
     private FramePicture Compose(SheetFrameSource source)
     {
         FrameBounds bound = Bounds(source.Frame);
@@ -270,6 +279,8 @@ internal sealed partial class SpriteSheetLayout
     /// where most of its pixels lie at either, and then at whichever of the two more of them show, the one in front of the
     /// floor on a tie.
     /// </summary>
+    /// <param name="shownDepths">One for each pixel of the frame's rectangle, that of the front part showing there.</param>
+    /// <returns>The depth; null where no pixel shows.</returns>
     private static ActorDepth? DepthOf(ReadOnlySpan<ActorDepth?> shownDepths)
     {
         int behindFloor = 0, inFrontOfFloor = 0, behindFrontParts = 0, inFront = 0;
@@ -328,6 +339,7 @@ internal sealed partial class SpriteSheetLayout
             {
                 writer.Write(shade.Shade.Key);
                 writer.Write(shade.DrawRow ?? -1);
+                writer.Write(shade.TakesColourMath);
                 writer.Write(shade.InkColours.Count);
                 foreach (int ink in shade.InkColours.Keys)
                     writer.Write(ink);
@@ -370,6 +382,8 @@ internal sealed partial class SpriteSheetLayout
     }
 
     /// <summary>Writes a colour's three channels.</summary>
+    /// <param name="writer">What the identity is hashed from.</param>
+    /// <param name="colour">The colour, written red, green, then blue.</param>
     private static void WriteColour(BinaryWriter writer, RgbColor colour)
     {
         writer.Write(colour.Red);
@@ -381,6 +395,11 @@ internal sealed partial class SpriteSheetLayout
     /// What a frame paints, spelled for telling frame images apart: its row and each part's place, size, flip, row, priority
     /// and the characters it reads, wherever they lie in <paramref name="characters"/>.
     /// </summary>
+    /// <param name="frame">The frame, whose name is left out.</param>
+    /// <param name="framePalette">The palette row of its parts that do not choose their own.</param>
+    /// <param name="drawRow">The palette row bits its draw ORs in, folded into its inks.</param>
+    /// <param name="characters">The artwork its parts' characters are read from.</param>
+    /// <returns>The spelling in base 64, alike for frames that paint alike.</returns>
     private static string FrameContent(SpriteFrame frame, int framePalette, int drawRow, SpriteArtwork characters)
     {
         using var stream = new MemoryStream();
@@ -396,6 +415,9 @@ internal sealed partial class SpriteSheetLayout
     }
 
     /// <summary>Writes what painting reads of one part: its place, size, flip, row, depth and the characters it reads.</summary>
+    /// <param name="writer">What the frame or the identity is spelled into.</param>
+    /// <param name="part">One square of a frame; a row or depth of its own is told apart from having none.</param>
+    /// <param name="characters">The artwork its characters are read from, whose bytes are written in place of their numbers.</param>
     private static void WritePart(BinaryWriter writer, SpriteFramePart part, SpriteArtwork characters)
     {
         writer.Write(part.Offset.X);
@@ -413,6 +435,7 @@ internal sealed partial class SpriteSheetLayout
     }
 
     /// <summary>The rectangle a frame's parts cover, relative to its origin; empty for a frame with no parts.</summary>
+    /// <param name="frame">The frame measured, by its parts' whole squares, whatever of them is clear.</param>
     private static FrameBounds Bounds(SpriteFrame frame)
     {
         if (frame.Parts.IsEmpty)

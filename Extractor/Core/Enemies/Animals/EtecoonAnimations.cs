@@ -14,9 +14,15 @@ internal static partial class EtecoonAnimations
     /// A hop's arm poses in the order it shows them, facing as its poses do: <paramref name="raising"/>, <paramref name="up"/>,
     /// <paramref name="flung"/>, then back through <paramref name="up"/> and <paramref name="raising"/>.
     /// </summary>
+    /// <param name="raising">The arms on their way up, shown first and last.</param>
+    /// <param name="up">The arms overhead, shown on each side of the fling.</param>
+    /// <param name="flung">The arms thrown out, shown once, in the middle.</param>
     private static EnemyFrameId[] HopArms(EnemyFrameId raising, EnemyFrameId up, EnemyFrameId flung) => [raising, up, flung, up, raising];
 
     /// <summary>A hop's arm poses, <paramref name="raising"/>, <paramref name="up"/> and <paramref name="flung"/>, each shown for its own pace: the fling quickest.</summary>
+    /// <param name="raising">The arms on their way up, shown first and last, 12 updates each time.</param>
+    /// <param name="up">The arms overhead, shown on each side of the fling, 12 updates each time.</param>
+    /// <param name="flung">The arms thrown out, for 6 updates.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Hop(EnemyFrameId raising, EnemyFrameId up, EnemyFrameId flung) =>
         [Show(raising, 12), Show(up, 12), Show(flung, 6), Show(up, 12), Show(raising, 12)];
 
@@ -25,6 +31,10 @@ internal static partial class EtecoonAnimations
         HopArms(EnemyFrameId.EtecoonHopArmsRaisingFacingRight, EnemyFrameId.EtecoonHopArmsUpFacingRight, EnemyFrameId.EtecoonHopArmsFlungFacingRight);
 
     /// <summary>A jump's spin over a facing's four quarter turns, <paramref name="turned0"/> to <paramref name="turned270"/>, three updates each.</summary>
+    /// <param name="turned0">The curled Etecoon as the spin starts.</param>
+    /// <param name="turned90">A quarter turn on.</param>
+    /// <param name="turned180">Half a turn on.</param>
+    /// <param name="turned270">Three quarters of a turn on, after which the spin repeats.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Spin(EnemyFrameId turned0, EnemyFrameId turned90, EnemyFrameId turned180, EnemyFrameId turned270) =>
         [.. ((EnemyFrameId[])[turned0, turned90, turned180, turned270]).Select(pose => Show(pose, 3))];
 
@@ -113,15 +123,21 @@ internal static partial class EtecoonAnimations
     internal static Animation<EtecoonSegment> Flexing { get; } = new([Segments.Repeated(P.Flexing, FlexRuns), Segments.Whole(P.FlexEnd)], AnimationEnd.Holds);
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Where to start; the flex is not among them (see <see cref="Flexing"/>).</param>
     internal static Animation<EtecoonSegment> StartingWith(EtecoonSegment segment) => StartingAt[segment];
 
     /// <summary>One <paramref name="stride"/> (#2477), each of its poses shown for <paramref name="updates"/> updates.</summary>
+    /// <param name="stride">The run's poses for the way it runs.</param>
+    /// <param name="updates">The run's pace: fewer is quicker.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Stride(EtecoonStride stride, int updates) =>
         [.. stride.Poses.Select(pose => Show(pose, updates))];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 
     /// <summary>A still picture (#2275): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">A crouch or a cling; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 }

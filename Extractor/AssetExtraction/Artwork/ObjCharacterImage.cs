@@ -15,6 +15,8 @@ internal static partial class ObjCharacterImage
     private const int NameTableCharacters = 256;
 
     /// <summary>The OBJ characters memory image <paramref name="image"/> holds under <paramref name="objectSelection"/>, as one page in name order.</summary>
+    /// <param name="image">The whole of video memory as the screen's transfers leave it, by byte address.</param>
+    /// <param name="objectSelection">The OBSEL value the screen sets, 0 through 255.</param>
     public static SpriteArtwork Page(ReadOnlySpan<byte> image, int objectSelection)
     {
         int obsel = checked((byte)objectSelection);

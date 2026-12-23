@@ -6,13 +6,18 @@ namespace Engine.Shared;
 /// </summary>
 public sealed class GameClock
 {
+    /// <summary>The updates after which <see cref="Updates"/> comes round to zero; 0 for never.</summary>
     private readonly long _period;
+
+    /// <summary>The updates after which <see cref="ShortUpdates"/> comes round to zero; 0 for never.</summary>
     private readonly int _shortPeriod;
 
     /// <summary>
     /// A clock whose count comes round to zero after <paramref name="period"/> updates, and whose short count after
     /// <paramref name="shortPeriod"/>; nothing for either means it never does.
     /// </summary>
+    /// <param name="period">The updates of a round of the count; 0 for one that never comes round.</param>
+    /// <param name="shortPeriod">The updates of a round of the short count; 0 for one that never comes round.</param>
     public GameClock(long period, int shortPeriod)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(period);
@@ -30,6 +35,7 @@ public sealed class GameClock
     public int ShortUpdates { get; private set; }
 
     /// <summary>Whether this update is one of every <paramref name="interval"/> updates, counted from the session's first.</summary>
+    /// <param name="interval">How many updates there are from one such update to the next.</param>
     /// <exception cref="ArgumentOutOfRangeException">The interval is not positive.</exception>
     public bool IsEvery(int interval)
     {
@@ -48,6 +54,7 @@ public sealed class GameClock
     /// Moves the clock on by updates that were not played: time that passed for the game with no update of it, as
     /// while its host loaded something. Both counts move.
     /// </summary>
+    /// <param name="updates">How many updates' time passed, not less than nothing.</param>
     public void Pass(int updates)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);

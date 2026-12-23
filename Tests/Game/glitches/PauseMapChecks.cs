@@ -6,6 +6,7 @@ using Engine.Shared;
 using Engine.Tests;
 using Engine.Ui;
 using Engine.World;
+using Game.Data;
 using Game.Settings;
 using Godot;
 
@@ -78,6 +79,102 @@ public sealed class PauseMapChecks
     }
 
     /// <summary>
+    /// Told to fill its opening, widened and deepened, a map with room there lies whole in it and cannot be moved, wherever
+    /// it was first laid about; one with more than there is room for shows the end nearer to the place given, and moves from there alone.
+    /// </summary>
+    [Check]
+    public void AMapThatFillsItsOpeningIsCutOffOnlyWhereItHasNoRoom()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_map_fills", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        ScrollingMapData data = play.Session.Content.Data<PauseData>("pause/pause.json").Map;
+        Area area = Area.Read(play.Session.Content, "areas/crateria.json");
+        const int beside = 5, below = 3;
+        Vector2I first = new(10, 3), fits = first + new Vector2I(33, 17), more = first + new Vector2I(52, 21);
+
+        foreach (Vector2I here in new[] { first, fits })
+        {
+            Expect.True(Laid(fits, here, fills: false).Ways.Length > 0, "as the standard screen has it some of it lies past a side");
+            Expect.Equal("", Laid(fits, here, fills: true).Ways, $"with room for it nothing lies past a side, laid about {here}");
+        }
+
+        Expect.Equal("right down", Laid(more, first + new Vector2I(8, 4), fills: true).Ways, "one too large is whole from the near end");
+        Expect.Equal("left up", Laid(more, more - new Vector2I(8, 4), fills: true).Ways, "and from the far one");
+        Vector2I middle = Laid(more, (first + more) / 2, fills: true).Here;
+        Rect2I opening = new(data.Opening.X - beside * data.Cell, data.Opening.Y, data.Opening.Width + 2 * beside * data.Cell, data.Opening.Height + below * data.Cell);
+        Expect.True(opening.HasPoint(middle), $"the place itself always shows, and lies at {middle}");
+
+        (string Ways, Vector2I Here) Laid(Vector2I last, Vector2I here, bool fills)
+        {
+            var progress = new Progress();
+            progress.MarkExplored(area.Name, first.X, first.Y);
+            progress.MarkExplored(area.Name, last.X, last.Y);
+            ScrollingMap map = ScrollingMap.Of(data, area, progress, play.Session.Content, play.Session.Text, Vector2I.Zero, Vector2I.Zero, here * data.Cell);
+            map.Widen(beside, below);
+            if (fills)
+                map.Fill(here * data.Cell);
+            var laid = (string.Join(' ', ScrollingMap.Ways.Select(way => way.Name).Where(map.CanScroll)), map.OnScreen(here * data.Cell));
+            map.Free();
+            return laid;
+        }
+    }
+
+    /// <summary>
+    /// Every area's map, the pause screen's and the save stations' alike, is drawn from one set of small pictures (#5556): each
+    /// file names the same sheets and lists every picture on them, where it lies and how it is turned, as sheets of one name
+    /// are taken for one.
+    /// </summary>
+    [Check]
+    public void EveryAreasMapIsDrawnFromOneSetOfSmallPictures()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_map_cells", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        static string Listed(AreaData map) => string.Join(" ", map.Tiles.OrderBy(tile => tile.Key, StringComparer.Ordinal).Select(tile => $"{tile.Key}:{tile.Value.Column},{tile.Value.Row},{tile.Value.Turn}"));
+        AreaData first = play.Session.Content.Data<AreaData>($"areas/{Areas.All[0]}.json");
+        foreach (string look in new[] { "areas", "menus/save_map/areas" })
+        {
+            foreach (string area in Areas.All)
+            {
+                AreaData map = play.Session.Content.Data<AreaData>($"{look}/{area}.json");
+                Expect.Equal((first.Sheet, first.UnexploredSheet, first.HereSheet, first.FillSheet), (map.Sheet, map.UnexploredSheet, map.HereSheet, map.FillSheet));
+                Expect.Equal(Listed(first), Listed(map), $"{look}/{area}.json lists every small picture");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The sheets of the maps' small pictures hold each drawing once (#5556): no two places of a map's sheets show, on every
+    /// one of them, the same turned the same way, and every place is some name's.
+    /// </summary>
+    [Check]
+    public void AMapsSheetsHoldEachDrawingOnce()
+    {
+        ContentLibrary content = ContentLibrary.ForProject();
+        foreach (string file in Areas.All.Select(area => $"hud/areas/{area}.json").Prepend($"areas/{Areas.All[0]}.json"))
+        {
+            AreaData map = content.Data<AreaData>(file);
+            Image[] sheets = [.. new[] { map.Sheet, map.UnexploredSheet, map.HereSheet, map.FillSheet }.OfType<string>().Select(sheet => content.LoadTexture(sheet).GetImage())];
+            int size = map.TileSize;
+            var places = new HashSet<Vector2I>(map.Tiles.Values.Select(place => new Vector2I(place.Column, place.Row)));
+            Expect.Equal(sheets[0].GetWidth() / size * (sheets[0].GetHeight() / size), places.Count, $"{file} names every place of its sheets");
+
+            string Shown(Vector2I place, PictureTurn turn) => string.Join(" ", sheets.Select(sheet =>
+            {
+                Image one = sheet.GetRegion(new Rect2I(place * size, new Vector2I(size, size)));
+                PictureTurns.Turn(one, turn);
+                return Convert.ToHexString(one.GetData());
+            }));
+            var held = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Vector2I place in places)
+            {
+                Expect.False(held.Contains(Shown(place, PictureTurn.None)), $"the drawing at column {place.X}, row {place.Y} of {file}'s sheets is another turned");
+                for (int turn = 0; turn <= (int)PictureTurns.Every; turn++)
+                    held.Add(Shown(place, (PictureTurn)turn));
+            }
+        }
+    }
+
+    /// <summary>
     /// Paused in Crateria with a place of Brinstar explored, A held switches the map to Brinstar's, with no sign of
     /// where Samus is on it; with TAS SYNC on it does not.
     /// </summary>
@@ -97,6 +194,7 @@ public sealed class PauseMapChecks
     /// The cells the pause map draws after A is held on it until it switches (or a while, if it does not) and let go,
     /// with a cell of Brinstar explored; that cell; and whether the sign of where Samus is shows.
     /// </summary>
+    /// <param name="tasSync">Whether TAS SYNC is on.</param>
     private static (IReadOnlyList<AreaCell> Drawn, AreaCell Explored, bool Here) ShownAfterA(bool tasSync)
     {
         GlitchRoom room = GlitchRoom.Open("pause_map_switch", 16, 16, (_, row) => row == 12);
@@ -121,6 +219,10 @@ public sealed class PauseMapChecks
     }
 
     /// <summary>How far the map moves across on each of <paramref name="updates"/> updates with <paramref name="input"/>.</summary>
+    /// <param name="map">The map scrolled.</param>
+    /// <param name="input">What is held on every one of the updates.</param>
+    /// <param name="updates">How many it is stepped for.</param>
+    /// <returns>Each update's move in pixels, whichever way it went.</returns>
     private static List<int> Moves(ScrollingMap map, GameInput input, int updates)
     {
         var moves = new List<int>();
@@ -135,6 +237,10 @@ public sealed class PauseMapChecks
     }
 
     /// <summary>Plays updates with <paramref name="held"/> held until <paramref name="done"/>.</summary>
+    /// <param name="play">The play stepped, one update at least.</param>
+    /// <param name="done">What is waited for, asked after each update.</param>
+    /// <param name="held">The actions held on every one of them.</param>
+    /// <param name="what">What a failure says was not seen.</param>
     private static void StepUntil(GlitchPlay play, Func<bool> done, GameAction[] held, string what)
     {
         for (int update = 1; update <= Most; update++)

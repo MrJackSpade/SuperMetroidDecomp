@@ -6,11 +6,17 @@ namespace Engine.Input;
 /// </summary>
 public sealed class RecordedInputSource : IInputSource
 {
+    /// <summary>The recording played.</summary>
     private readonly DemoRecording _recording;
+
+    /// <summary>The actions held in the update last given by <see cref="Next"/>; none before the first.</summary>
     private IReadOnlyList<GameAction> _heldBefore = [];
+
+    /// <summary>The place in the recording of the update given next, the first being 0.</summary>
     private int _next;
 
     /// <summary>A source playing <paramref name="recording"/> from its first update.</summary>
+    /// <param name="recording">The actions held and pressed in each update, and whether the last are held on after the end.</param>
     public RecordedInputSource(DemoRecording recording)
     {
         ArgumentNullException.ThrowIfNull(recording);

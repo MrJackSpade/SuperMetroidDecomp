@@ -14,9 +14,16 @@ public sealed partial record NuGetVersion : IComparable<NuGetVersion>
     /// <summary>The project setting a release's build carries its version in, stamped by the release (Tools/Release).</summary>
     public const string VersionSetting = "application/config/version";
 
+    /// <summary>Its four numbers, those not written being 0.</summary>
     private readonly int[] _numbers;
+
+    /// <summary>The parts of its pre-release label, in order; none for a version without one.</summary>
     private readonly string[] _label;
 
+    /// <summary>A version already read from its text (<see cref="Parse"/>).</summary>
+    /// <param name="text">The version as it was written.</param>
+    /// <param name="numbers">Its four numbers.</param>
+    /// <param name="label">The parts of its label; none for no label.</param>
     private NuGetVersion(string text, int[] numbers, string[] label) => (Text, _numbers, _label) = (text, numbers, label);
 
     /// <summary>The version as it was written.</summary>
@@ -32,6 +39,7 @@ public sealed partial record NuGetVersion : IComparable<NuGetVersion>
     public bool IsPreRelease => _label.Length > 0;
 
     /// <summary>The version written as <paramref name="text"/>.</summary>
+    /// <param name="text">The version, as "1.5.0-unstable.3"; spaces about it are passed over.</param>
     /// <exception cref="FormatException">It is not a version.</exception>
     public static NuGetVersion Parse(string text)
     {
@@ -80,9 +88,11 @@ public sealed partial record NuGetVersion : IComparable<NuGetVersion>
     }
 
     /// <summary>Whether this version comes after <paramref name="other"/>.</summary>
+    /// <param name="other">The version compared with; the same one is not after itself.</param>
     public bool IsAfter(NuGetVersion other) => CompareTo(other) > 0;
 
     /// <summary>The same version, for <paramref name="other"/> written either way: <c>1.5</c> is <c>1.5.0</c>.</summary>
+    /// <param name="other">The version compared with; null is no version's equal.</param>
     public bool Equals(NuGetVersion? other) => other is not null && CompareTo(other) == 0;
 
     /// <inheritdoc/>
@@ -92,6 +102,9 @@ public sealed partial record NuGetVersion : IComparable<NuGetVersion>
     public override string ToString() => Text;
 
     /// <summary>The order of two parts of a label: numbers by value and before words, words by letter whatever their case.</summary>
+    /// <param name="one">A part of the one label.</param>
+    /// <param name="other">The part at the same place in the other.</param>
+    /// <returns>Below 0 where <paramref name="one"/> comes first, above 0 where it comes after, 0 where they are alike.</returns>
     private static int ComparePart(string one, string other)
     {
         bool oneNumber = int.TryParse(one, out int oneValue), otherNumber = int.TryParse(other, out int otherValue);
@@ -104,6 +117,7 @@ public sealed partial record NuGetVersion : IComparable<NuGetVersion>
         };
     }
 
+    /// <summary>A version as it may be written: its four numbers in the first four groups, its label in the fifth, what follows a '+' in none.</summary>
     [GeneratedRegex(@"^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z.-]+)?$")]
     private static partial Regex Written();
 }

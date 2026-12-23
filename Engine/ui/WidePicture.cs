@@ -16,7 +16,10 @@ namespace Engine.Ui;
 /// </summary>
 public partial class WidePicture : Sprite2D
 {
+    /// <summary>What <see cref="RepeatedBeyond"/> gives.</summary>
     private SidesBeyond _repeatedBeyond;
+
+    /// <summary>What <see cref="RepeatedWidth"/> gives.</summary>
     private int _repeatedWidth;
 
     /// <summary>The sides of the screen it is shown again beyond, repeated; none until it is told.</summary>
@@ -64,6 +67,10 @@ public partial class WidePicture : Sprite2D
     /// picture is wide: first the strip at its other edge, then the strip at this one, in turn, each as it is, so the
     /// picture and the strips beyond it lie as the picture repeated with its middle left out would.
     /// </summary>
+    /// <param name="texture">The picture the strips are cut from, which the sprite draws itself.</param>
+    /// <param name="size">Its size, in pixels.</param>
+    /// <param name="strip">How wide each strip is, no wider than the picture.</param>
+    /// <param name="left">Whether they are drawn beyond its left edge, not its right.</param>
     private void DrawBeyond(Texture2D texture, Vector2 size, float strip, bool left)
     {
         var other = new Rect2(left ? size.X - strip : 0, 0, strip, size.Y);

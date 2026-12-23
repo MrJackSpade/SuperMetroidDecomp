@@ -23,11 +23,15 @@ public sealed partial class EngineAssetWriter
     /// keeps as an enemy of its own. It has no pictures of its own: what it shows is cut from the sheets of what the
     /// old enemy spawns.
     /// </summary>
+    /// <typeparam name="TValues">The values the game reads its file as.</typeparam>
+    /// <param name="file">The file's path in the tree.</param>
+    /// <param name="owner">The old enemy that launched it, whose values it starts from.</param>
     private EngineEnemy<TValues> PartOf<TValues>(string file, EnemyDefinitionId owner)
         where TValues : EnemyValues, new() =>
         new(_tree, _sheets, file, owner, new EngineSheetPictures(0, 0, 1, 1, new Dictionary<string, string>(StringComparer.Ordinal)), EngineEnemy.NoPlaces);
 
     /// <summary>The name of the patch that is one of the pictures her tank's glass draws into the room.</summary>
+    /// <param name="draw">What the glass draws: how much of it is broken.</param>
     private static string GlassPatch(MotherBrainGlassDraw draw) => "glass_" + EngineSheets.FileName(draw.ToString());
 
     /// <summary>Writes the turrets of Mother Brain's room.</summary>
@@ -94,6 +98,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The block the glass of her tank is placed at in one state of her room.</summary>
+    /// <param name="state">The state, whose room objects are searched for the glass.</param>
     /// <exception cref="InvalidDataException">The state does not place it just once.</exception>
     private static Position16<RoomBlocks> MotherBrainGlassBlock(RoomStateSettings state)
     {
@@ -104,9 +109,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// Writes the glass of Mother Brain's tank, and gives the layouts of her room a patch for each picture the glass
-    /// draws into it as it breaks.
+    /// Writes the glass of Mother Brain's tank, the pictures of the tank as it breaks, and for each of them a patch of the layouts
+    /// of her room, which makes the tank's cells what they are while it is seen.
     /// </summary>
+    /// <param name="states">Every state of her room, each layout of which is given the patches.</param>
     private void WriteMotherBrainGlass(IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states)
     {
         // The glass's stages, in the order it breaks through them.
@@ -162,10 +168,18 @@ public sealed partial class EngineAssetWriter
                                 var other => throw new InvalidDataException($"The glass of Mother Brain's tank draws a block that is {other}, which this does not know."),
                             },
                         }));
-                    Layouts.Patch(room, state, GlassPatch(draw), block, drawnBefore);
+                    // What is seen of it is a thing the room places (#5543): a cell it makes solid shows the clear picture, as a thing's
+                    // solid cells do, and an open one none (EngineLayouts.CellsOfTank).
+                    WriteMotherBrainTankLook(state, draw, block, drawnBefore);
+                    Layouts.Patch(room, state, GlassPatch(draw), block, drawnBefore.Select(cell => cell with
+                    {
+                        Block = null, Mirroring = BlockMirroring.None, ShownByAThing = cell.Collision == RoomCollisionType.SolidBlock,
+                    }));
                 }
             }
         }
+
+        WriteMotherBrainTankFiles(Stages().Select(stage => stage.Image));
 
         // Its stages, each with the count of hits it gives way at, the cells of the glass it then is, in blocks from
         // the one it stands at, and the shards it throws as it gives way. Each picture draws only the cells it covers,

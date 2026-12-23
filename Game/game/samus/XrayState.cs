@@ -12,7 +12,7 @@ namespace Game;
 /// in the room waits. The way behind her held turns her round in it, as she turns standing or crouched, and the cone
 /// keeps its swing the other way.
 /// </summary>
-public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
+public sealed class XrayState : PlayerState, IUntouchable, IPlayerLook
 {
     /// <inheritdoc/>
     public string Look { get; private set; } = "xray_standing_level";
@@ -20,6 +20,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// <summary>The names of the ways she holds her head as the scope swings, from looking up to looking down.</summary>
     private static readonly string[] Bands = ["up", "raised", "level", "lowered", "down"];
 
+    /// <summary>What her looks in the scope begin with, as she stood or crouched when she took it up: "xray_standing" or "xray_crouching".</summary>
     private string _stance = "xray_standing";
 
     /// <summary>
@@ -68,6 +69,8 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// teardown gives a turn's pose its standing pose outright, her feet where they were and no room felt for her, so
     /// from a crouch she stands as much higher, into whatever is above her (the X-ray climb).
     /// </summary>
+    /// <param name="owner">Samus, by whether her scope's beam has closed.</param>
+    /// <returns>What she is let go in; null while the scope still holds her.</returns>
     public override PlayerState? AsUpdateBegins(Player owner)
     {
         if (((Samus)owner).Xray is not { HasClosed: true })
@@ -137,6 +140,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// her input: the way behind her held turns her at once, and the turn's pictures count on as the update ends, so
     /// that on the update its last picture is on its last count she is back in the scope's own look.
     /// </summary>
+    /// <param name="samus">Samus, by the way behind her and whether it is held.</param>
     private void Turn(Samus samus)
     {
         if (_turn.IsRunning)
@@ -154,7 +158,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
             return;
         }
 
-        if (!samus.Input.IsHeld(samus.Facing == Facing.Right ? GameAction.Left : GameAction.Right))
+        if (!samus.Input.IsHeld(samus.ActionBehind))
             return;
         samus.Facing = samus.Facing.Opposite();
         _turn = PictureCount.Begin(samus, samus.Values.TurnPictures).Stepped(samus);
@@ -175,6 +179,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     internal static XrayState UnderItsOpenBeam() => new() { _underOpenBeam = true };
 
     /// <summary>The state she is left in as the scope lets go: crouched if she crouched, else at rest.</summary>
+    /// <param name="owner">Samus, by the form her body has.</param>
     internal static PlayerState AtRest(Player owner) => owner.Form == Player.Crouching ? new CrouchingState() : owner.StateAtRest();
 
     /// <summary>Lets her go with the beam left on its course, as a refill from the reserves that covered the scope ends.</summary>
@@ -184,6 +189,8 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// Her look with the scope swung so far from level: her head is held one of five ways, changing where the scope's
     /// angle from straight up passes each of the angles her data gives.
     /// </summary>
+    /// <param name="samus">Samus, whose values give those angles.</param>
+    /// <param name="swing">How far from level, in 256ths of a turn, less than nothing for up.</param>
     private string LookAt(Samus samus, int swing)
     {
         int fromUp = 64 + swing;

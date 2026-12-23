@@ -43,5 +43,6 @@ internal static partial class GameplayMessageNumbers
     });
 
     /// <summary>The bank-$85 definition-table entry of <paramref name="id"/>: its message number less one.</summary>
+    /// <param name="id">The message; the gunship's confirmation gives an entry past the table's terminator.</param>
     internal static int DefinitionEntry(GameplayMessageId id) => Numbers.Word(id) - 1;
 }

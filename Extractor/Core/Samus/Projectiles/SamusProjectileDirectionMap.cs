@@ -27,6 +27,7 @@ internal sealed partial record SamusProjectileDirectionMap<T>(
     }
 
     /// <summary>The value of a shot fired in <paramref name="direction"/>.</summary>
+    /// <param name="direction">One of the ten firing directions, up and down told apart by facing.</param>
     /// <exception cref="ArgumentOutOfRangeException">The direction is undefined.</exception>
     internal T For(SamusProjectileDirection direction) => direction switch
     {

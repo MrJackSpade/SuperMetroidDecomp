@@ -23,6 +23,9 @@ internal static partial class EngineReactions
     /// <param name="Freezes">Whether it freezes the enemy every time.</param>
     /// <param name="FreezesInsteadOfKilling">Whether it freezes the enemy in place of destroying it.</param>
     /// <param name="Unhittable">How many updates the enemy cannot be hit after taking the damage.</param>
+    /// <param name="Passes">Whether the hit takes no notice of the enemy, and what delivered it goes on unspent.</param>
+    /// <param name="Swallows">Whether nothing is done to the enemy or shown, and the shot is spent.</param>
+    /// <param name="Touches">Whether the enemy is struck without harm, and no dud is shown.</param>
     private readonly partial record struct Outcome(
         int Halves, int KillingHit = 0, bool Freezes = false, bool FreezesInsteadOfKilling = false, int Unhittable = 0, bool Passes = false,
         bool Swallows = false, bool Touches = false);
@@ -30,6 +33,7 @@ internal static partial class EngineReactions
     /// <summary>What a hit with no reaction does in the Godot game: its whole damage and nothing more.</summary>
     private static readonly Outcome Unanswered = new(2);
 
+    /// <summary>What a dud comes to: no damage, and nothing else done to the enemy.</summary>
     private static readonly Outcome Nothing = new(0);
 
     /// <summary>
@@ -62,17 +66,22 @@ internal static partial class EngineReactions
     /// The reactions of the enemy the old game defines as <paramref name="definition"/>; a shot that does it no harm
     /// only strikes it where <paramref name="shotsOnlyStrike"/> says its own reaction marks such a shot without an impact.
     /// </summary>
+    /// <param name="definition">The old game's enemy: its table, its health and what it does when shot, touched, blasted or grappled.</param>
+    /// <param name="shotsOnlyStrike">Whether a harmless shot marks the enemy as struck and shows no dud.</param>
+    /// <returns>The reactions, each by the names of its kinds in order, joined by underscores.</returns>
     internal static Dictionary<string, ReactionData> Of(RoomEnemyDefinition definition, bool shotsOnlyStrike = false)
     {
         EnemyVulnerabilities table = definition.Vulnerability;
-        // An enemy whose shots are duds, are ignored or pass it by is harmed by none of them whatever its table says.
+        // An enemy whose shots are duds, are ignored, pass it by or only grow it is harmed by none of them whatever its table says.
         // Shots pass the two species whose own reaction lets a shot fly on. One whose reaction is to do nothing marks
         // the shot as collided unless it is a plasma beam: the plasma beam flies on, and any other shot is swallowed.
         bool shotsPass = ReferenceEquals(definition.Shot, SuperMetroid.Core.Enemies.FaceBlocks.FaceBlockReactions.Shot)
             || ReferenceEquals(definition.Shot, SuperMetroid.Core.Enemies.Sparks.SparkReactions.Shot);
         bool shotsIgnored = ReferenceEquals(definition.Shot, EnemyReaction.Ignore);
-        bool shotsHarm = !definition.Shot.IsDud && !shotsPass && !shotsIgnored;
-        Outcome spared = shotsPass ? Passed : shotsIgnored ? Swallowed : Nothing;
+        // The Bang's own reaction spends every shot and bomb on it, harmed by none and with no dud, whatever its table says.
+        bool shotsGrow = ReferenceEquals(definition.Shot, SuperMetroid.Core.Enemies.Bang.BangReactions.Shot);
+        bool shotsHarm = !definition.Shot.IsDud && !shotsPass && !shotsIgnored && !shotsGrow;
+        Outcome spared = shotsPass ? Passed : shotsIgnored ? Swallowed : shotsGrow ? Struck : Nothing;
         Outcome sparedPlasma = shotsIgnored ? Passed : spared;
         // A bomb's blast is not taken away by an enemy that ignores it.
         Outcome sparedBlast = shotsIgnored ? Passed : spared;
@@ -183,6 +192,7 @@ internal static partial class EngineReactions
     /// The fewest reactions, each naming the fewest kinds, that answer each of <paramref name="hits"/> as it comes to:
     /// a reaction for every hit, then every reaction, and every kind in one, taken away that the rest answer for.
     /// </summary>
+    /// <param name="hits">Every hit Samus can deliver, by all the kinds true of it, with what it does.</param>
     private static (string[] Kinds, Outcome Outcome)[] Fewest(List<(string[] Kinds, Outcome Outcome)> hits)
     {
         var reactions = hits.Select(hit => (Kinds: hit.Kinds.ToList(), hit.Outcome)).ToList();
@@ -223,13 +233,10 @@ internal static partial class EngineReactions
     }
 
     /// <summary>
-    /// What a beam does: one the table says freezes does only that, and any other does its damage, freezes in place of
-    /// destroying when it is ice and the table does not forbid it, and leaves the enemy unhittable a while when it is plasma.
-    /// </summary>
-    /// <summary>
     /// The glitch beams other than the Chainsaw and Spazer with Plasma, by the kinds their shots carry (their own last),
     /// with the column of an enemy's table each reads and whether it carries Ice.
     /// </summary>
+    /// <param name="table">The enemy's table of what each weapon does to it.</param>
     internal static (string[] Kinds, EnemyWeaponVulnerability Column, bool Ice)[] GlitchBeamColumns(EnemyVulnerabilities table) =>
     [
         (["beam", "ice", "spazer", SpacetimeKind], table.Ordnance.Bomb, true),
@@ -248,6 +255,14 @@ internal static partial class EngineReactions
     /// </summary>
     private static int VarBeamDamage => SamusProjectileDamageDefinitions.UnchargedBeamDamage[SuperMetroid.Core.Progression.SamusBeamCombination.Spazer];
 
+    /// <summary>
+    /// What a beam does: one the table says freezes does only that, and any other does its damage, freezes in place of
+    /// destroying when it is ice and the table does not forbid it, and leaves the enemy unhittable a while when it is plasma.
+    /// </summary>
+    /// <param name="beam">The table's entry for the beam, which says how it freezes.</param>
+    /// <param name="damage">The share of its damage taken: the entry's own, or the charged beam's for a charged shot.</param>
+    /// <param name="ice">Whether the beam has Ice in it.</param>
+    /// <param name="plasma">Whether it has Plasma in it, or is taken as though it had.</param>
     private static Outcome OfBeam(EnemyWeaponVulnerability beam, WeaponDamageFactor damage, bool ice, bool plasma)
     {
         if (beam.FreezesWithoutDamage)
@@ -260,15 +275,20 @@ internal static partial class EngineReactions
     }
 
     /// <summary>Whether a hit of <paramref name="kinds"/> is a shot: a beam's, a missile's, a super missile's or the Chainsaw's.</summary>
+    /// <param name="kinds">Every kind the hit carries.</param>
     private static bool IsShot(string[] kinds) => kinds.Any(kind => kind is "beam" or "missile" or "super_missile" or "chainsaw");
 
     /// <summary>How many halves of a hit's damage a factor takes.</summary>
+    /// <param name="factor">The old table's multiplier for the weapon.</param>
     private static int Halves(WeaponDamageFactor factor) => factor.DamageFrom(2);
 
     /// <summary>
     /// What the Godot game answers a hit of <paramref name="kinds"/> with, of <paramref name="reactions"/>: the first
     /// of those naming the most kinds among those whose kinds the hit all carries.
     /// </summary>
+    /// <param name="reactions">The reactions looked through, in order.</param>
+    /// <param name="kinds">Every kind the hit carries.</param>
+    /// <returns>That reaction's outcome, or the whole damage where none names only kinds the hit has.</returns>
     private static Outcome Answer(List<(List<string> Kinds, Outcome Outcome)> reactions, string[] kinds)
     {
         (List<string> Kinds, Outcome Outcome)? best = null;
@@ -284,6 +304,8 @@ internal static partial class EngineReactions
     }
 
     /// <summary>The damage of an outcome, as a reaction writes it.</summary>
+    /// <param name="outcome">What the hit does.</param>
+    /// <param name="definition">The enemy, whose health a killing hit is made to reach.</param>
     private static ReactionDamage Damage(Outcome outcome, RoomEnemyDefinition definition)
     {
         // A killing hit, taken as many times over as it takes to reach the enemy's health, destroys it.

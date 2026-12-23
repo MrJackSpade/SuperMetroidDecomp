@@ -38,6 +38,8 @@ internal static partial class MotherBrainSheetShades
     /// Rejects a sheet whose enemy the graphics-set data places in another row than the one these shades recolour for it,
     /// as its shades would then recolour colours it does not draw in.
     /// </summary>
+    /// <param name="enemy">The sheet's enemy, one of her encounter's.</param>
+    /// <param name="row">The sprite row, 0 through 7, the graphics-set data draws it in.</param>
     /// <exception cref="InvalidDataException">The data places <paramref name="enemy"/> in another row, or it takes no such row.</exception>
     internal static void RequireDrawRow(EnemyDefinitionId enemy, int row)
     {
@@ -87,6 +89,8 @@ internal static partial class MotherBrainSheetShades
     /// The shades of the sheets Mother Brain's encounter draws: her brain and neck, the Baby, and the objects she
     /// spawns, from her extracted colours in <paramref name="maps"/> and <paramref name="bosses"/>.
     /// </summary>
+    /// <param name="maps">The map and menu presentation, which holds her health, rainbow and room colours.</param>
+    /// <param name="bosses">The bosses' artwork, which holds her death's and the Baby's colours.</param>
     internal static IReadOnlyList<SheetShade> Sprites(DecodedAreaMapPresentation maps, BossSourceArtwork bosses)
     {
         Ensure.NotNull(bosses);
@@ -122,6 +126,8 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The shades of her body layer: her body's health bands, rainbow, grey and death fades.</summary>
+    /// <param name="maps">The map and menu presentation, which holds her health and rainbow colours.</param>
+    /// <param name="bosses">The bosses' artwork, which holds her death's colours.</param>
     internal static IReadOnlyList<SheetShade> BodyLayer(DecodedAreaMapPresentation maps, BossSourceArtwork bosses)
     {
         Ensure.NotNull(maps);
@@ -136,6 +142,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The shades her fight lays over her room's pictures: its flash and steady colours, and its lights going out and recovering.</summary>
+    /// <param name="maps">The map and menu presentation, which holds her room's colours.</param>
     internal static IReadOnlyList<SheetShade> Room(DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(maps);
@@ -143,6 +150,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The sprite shades of her health bands: her brain's and rear legs' colours in each.</summary>
+    /// <param name="health">Her colours at each health band: her body's, which her brain shares, and her back legs'.</param>
     internal static List<SheetShade> HealthSprites(MotherBrainHealthPalettePresentation health)
     {
         Ensure.NotNull(health);
@@ -160,6 +168,7 @@ internal static partial class MotherBrainSheetShades
     /// The sprite shades of her rainbow colours: her brain's and rear legs' colours in each rainbow phase, restored, in
     /// each step of the drain to grey and the revival from it, and her brain's in each step of the fake death's fades.
     /// </summary>
+    /// <param name="rainbow">Her colours in the rainbow beam, and in the fades to grey and back that follow it.</param>
     internal static List<SheetShade> RainbowSprites(MotherBrainRainbowPalette rainbow)
     {
         Ensure.NotNull(rainbow);
@@ -197,6 +206,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The background shades of her health bands: her body's colours in each.</summary>
+    /// <param name="health">Her colours at each health band, of which only her body's are read.</param>
     internal static List<SheetShade> HealthBackground(MotherBrainHealthPalettePresentation health)
     {
         Ensure.NotNull(health);
@@ -207,6 +217,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The background shades of her rainbow colours: her body's colours in each rainbow phase, restored, and in each step of the drain and revival.</summary>
+    /// <param name="rainbow">Her colours in the rainbow beam and the fades that follow it, of which only her body's are read.</param>
     internal static List<SheetShade> RainbowBackground(MotherBrainRainbowPalette rainbow)
     {
         Ensure.NotNull(rainbow);
@@ -225,6 +236,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The sprite shades of her room's colours: her phase-two attack and rear-leg colours and the room entry's glass and tubes.</summary>
+    /// <param name="room">Her room's colours, of which only those of its sprites are read.</param>
     internal static IReadOnlyList<SheetShade> RoomSprites(MotherBrainRoomColorPresentation room)
     {
         Ensure.NotNull(room);
@@ -240,6 +252,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The background shades of her room's colours: each step of its flash, its steady grey, and its lights going out and recovering.</summary>
+    /// <param name="room">Her room's colours, of which only those of its tiles are read.</param>
     internal static List<SheetShade> RoomBackground(MotherBrainRoomColorPresentation room)
     {
         Ensure.NotNull(room);
@@ -254,6 +267,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The shades of the Baby Metroid's and its victim's sheets: its entry's colours and each phase of its membrane's pulse.</summary>
+    /// <param name="bosses">The bosses' artwork, which holds the Baby Metroid's colours.</param>
     internal static IReadOnlyList<SheetShade> BabyMetroid(BossSourceArtwork bosses)
     {
         Ensure.NotNull(bosses);
@@ -273,6 +287,7 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>The shades of the Zebetites' sheets: each frame of their shared pulse.</summary>
+    /// <param name="bosses">The bosses' artwork, which holds the Zebetites' colours.</param>
     internal static IReadOnlyList<SheetShade> Zebetites(BossSourceArtwork bosses)
     {
         Ensure.NotNull(bosses);
@@ -282,31 +297,45 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>
-    /// The steps of a cycle whose colours the assets hold <paramref name="extracted"/> rows of, one for each step and
+    /// The steps of a cycle whose colours the assets hold <paramref name="installed"/> rows of, one for each step and
     /// read at the step's own place in its cycle.
     /// </summary>
+    /// <typeparam name="T">What names a step of the cycle.</typeparam>
+    /// <param name="steps">Every step of the cycle, in order.</param>
+    /// <param name="installed">How many rows of colours the assets hold for it.</param>
+    /// <param name="cycle">What the cycle is, for the error.</param>
     /// <exception cref="InvalidDataException">The assets hold another number of rows than the cycle has steps.</exception>
     private static IReadOnlyList<T> Steps<T>(IReadOnlyList<T> steps, int installed, string cycle) => installed == steps.Count
         ? steps
         : throw new InvalidDataException($"Mother Brain's {cycle} shows {steps.Count} steps, but the installation holds {installed} rows of its colours.");
 
     /// <summary>
-    /// <paramref name="fade"/>'s images, whose colours the assets hold <paramref name="extracted"/> rows of: one for
+    /// <paramref name="fade"/>'s images, whose colours the assets hold <paramref name="installed"/> rows of: one for
     /// each image the fade shows.
     /// </summary>
+    /// <param name="fade">The colour fade, which lists its images and is named in the error.</param>
+    /// <param name="installed">How many rows of colours the assets hold for it.</param>
     /// <exception cref="InvalidDataException">The assets hold another number of rows than the fade has images.</exception>
     private static IReadOnlyList<MotherBrainFadeImage> Images(MotherBrainFade fade, int installed) => installed == fade.Images.Count
         ? fade.Images
         : throw new InvalidDataException($"Mother Brain's {fade} shows {fade.Images.Count} images, but the installation holds {installed} rows of its colours.");
 
     /// <summary>A load of the same colours into her brain's row and of <paramref name="legs"/> into her legs' row from <paramref name="legsFirstInk"/>.</summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="legsFirstInk">The ink of the first of her legs' colours; the fades to grey leave out their first three.</param>
+    /// <param name="brain">Her brain's colours, from its row's colour one.</param>
+    /// <param name="legs">Her rear legs' colours.</param>
     private static SheetShade BrainAndLegs(PictureShade shade, int legsFirstInk, RgbColor[] brain, RgbColor[] legs) =>
         Rows(shade, new ColourRun(BrainRow + FirstColour, brain), new ColourRun(legsFirstInk, legs));
 
     /// <summary>A load of her body's background colours.</summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="body">Her body's colours, from its tile group's colour one.</param>
     private static SheetShade Body(PictureShade shade, RgbColor[] body) => SheetShade.Run(shade, BodyGroup + FirstColour, body);
 
     /// <summary>A load of the room flash's three slices: twelve colours, then twelve more mirrored into the third slice.</summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="colour">Gives one of the load's 24 colours, by its place from 0.</param>
     private static SheetShade Flash(PictureShade shade, Func<int, RgbColor> colour)
     {
         RgbColor[] first = Colours(MotherBrainRoomColorGeometry.SliceColors, colour);
@@ -315,16 +344,22 @@ internal static partial class MotherBrainSheetShades
     }
 
     /// <summary>A load of the room lights' two fourteen-colour slices.</summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="colour">Gives one of the load's 28 colours, by its place from 0.</param>
     private static SheetShade Lights(PictureShade shade, Func<int, RgbColor> colour) =>
         Rows(shade, new ColourRun(LightsFirstInks[0], Colours(MotherBrainRoomColorGeometry.RecoveryLightsSliceColors, colour)),
             new ColourRun(LightsFirstInks[1], Colours(MotherBrainRoomColorGeometry.RecoveryLightsSliceColors,
                 index => colour(MotherBrainRoomColorGeometry.RecoveryLightsSliceColors + index))));
 
     /// <summary>A shade of several runs of colours, each from its first ink, in rising order.</summary>
+    /// <param name="shade">The shade's name.</param>
+    /// <param name="runs">The runs; where two give one ink, they must give it one colour.</param>
     private static SheetShade Rows(PictureShade shade, params ColourRun[] runs) =>
         SheetShade.Combined(shade, runs.Select(run => SheetShade.Run(shade, run.FirstInk, run.Colours)));
 
     /// <summary><paramref name="count"/> colours, each from <paramref name="colour"/>.</summary>
+    /// <param name="count">How many.</param>
+    /// <param name="colour">Gives a colour by its place, from 0.</param>
     private static RgbColor[] Colours(int count, Func<int, RgbColor> colour) => [.. Enumerable.Range(0, count).Select(colour)];
 
 }

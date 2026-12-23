@@ -92,9 +92,7 @@ public partial class MomentRule : Resource
 
         if (Tells.Length > 0)
         {
-            ITriggerTarget told = room.GetNodeOrNull(Tells) as ITriggerTarget
-                ?? throw new InvalidOperationException($"A rule of the room \"{room.Name}\" tells \"{Tells}\" to \"{What}\", and the room has nothing of that name that can be told.");
-            told.Triggered(What);
+            room.Tell(Tells, What);
         }
 
         if (Plays.Length > 0)

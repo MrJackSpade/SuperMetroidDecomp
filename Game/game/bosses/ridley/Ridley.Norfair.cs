@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
@@ -33,10 +34,6 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Ridley
 {
-    /// <summary>The music once it is dead, by name.</summary>
-    [Export]
-    public string VictoryMusic { get; set; } = "";
-
     /// <summary>The name the arena's colours are changed under.</summary>
     private const string ArenaColours = "RidleyArena";
 
@@ -48,77 +45,197 @@ public partial class Ridley
 
     /// <summary>The arena's own pictures hidden in black, and each step of their coming out of the dark.</summary>
     private ColourChange _arenaHidden = ColourChange.None;
+
+    /// <summary>The arena's colours at each step of its coming out of the dark, in order; the last stays.</summary>
     private readonly List<ColourChange> _arenaReveal = [];
 
+    /// <summary>What it is doing in its fight in Norfair, once it has left the ground.</summary>
     private enum Phase
     {
+        /// <summary>It makes for where its fight begins.</summary>
         EnterArena,
+
+        /// <summary>It picks its next attack.</summary>
         SelectAttack,
+
+        /// <summary>It begins to hover after a lunge that missed.</summary>
         HoverSetup,
+
+        /// <summary>It makes for a hovering place, until it is there or has taken too long.</summary>
         Hover,
+
+        /// <summary>It begins a swoop.</summary>
         SwoopSetup,
+
+        /// <summary>It makes for where its swoop starts, high at the side behind it.</summary>
         SwoopMoveToStart,
+
+        /// <summary>It drops from there, all but straight down, for 33 updates.</summary>
         SwoopAimDown,
+
+        /// <summary>Its drop turns across the room, its tail lashing at the end of it.</summary>
         SwoopAimSideways,
+
+        /// <summary>It turns upward.</summary>
         SwoopAimUp,
+
+        /// <summary>It climbs, and turns about at the end of it.</summary>
         SwoopClimb,
+
+        /// <summary>It slows as it climbs on, and then lunges at Samus if it can.</summary>
         SwoopRecover,
+
+        /// <summary>Samus spin jumps, and it draws its tail in to sweep.</summary>
         WallSweepSetup,
+
+        /// <summary>It sweeps to the wall at its back, lashing and breathing fire.</summary>
         SweepToWallBehind,
+
+        /// <summary>It sweeps to the wall it faces, in the same way.</summary>
         SweepToWallAhead,
+
+        /// <summary>It is to bounce on its tail, and makes for a place high enough.</summary>
         PogoMoveToSide,
+
+        /// <summary>It settles at the height it starts bouncing from.</summary>
         PogoMoveToHeight,
+
+        /// <summary>It falls toward its tail's bounce, and snatches up Samus if she is under it.</summary>
         PogoFall,
+
+        /// <summary>It rises from a bounce.</summary>
         PogoRise,
+
+        /// <summary>It lunges to seize Samus.</summary>
         GrabApproach,
+
+        /// <summary>It keeps out of the way of a power bomb.</summary>
         PowerBombDodge,
+
+        /// <summary>It goes on carrying Samus after a power bomb.</summary>
         CarrySetup,
+
+        /// <summary>It carries her toward the side it faces.</summary>
         CarryMoveToAnchor,
+
+        /// <summary>It carries her up, and lets her go at the end of it.</summary>
         CarryRise,
+
+        /// <summary>It flies clear of her.</summary>
         CarryRelease,
+
+        /// <summary>Dying, it makes for the middle of the room.</summary>
         MoveToDeathSpot,
+
+        /// <summary>It roars its last.</summary>
         DeathRoar,
+
+        /// <summary>Blasts break out over it, and it breaks up at the end of them.</summary>
         DeathExplosions,
+
+        /// <summary>It is in pieces, itself no longer seen.</summary>
         DeathBreakup,
+
+        /// <summary>Its pieces fall.</summary>
         DeathWait,
+
+        /// <summary>The room is still, until it scatters its drops and is gone.</summary>
         DeathFinish,
+
+        /// <summary>Its drops are scattered, the music of its defeat is asked for, and nothing more is done.</summary>
         DeathComplete,
     }
 
+    /// <summary>How its fight in Norfair stands as a whole, whatever it is doing.</summary>
     private enum Mode
     {
+        /// <summary>It has not come into its arena yet.</summary>
         NotFighting,
+
+        /// <summary>It has reached its place in the arena, and picks one attack after another.</summary>
         Fighting,
+
+        /// <summary>It keeps out of the way of a power bomb.</summary>
         PowerBombDodge,
+
+        /// <summary>It is dying, and passes through Samus and her shots.</summary>
         Dying,
     }
 
+    /// <summary>One of the launches it may bounce up by.</summary>
+    /// <param name="Across">Its speed across, whichever way it goes.</param>
+    /// <param name="Up">Its speed up.</param>
+    /// <param name="RiseGain">The speed down it gains each update as it rises.</param>
+    /// <param name="FallGain">The speed down it gains each update as it falls.</param>
     private sealed record Pogo(Pixels Across, Pixels Up, Pixels RiseGain, Pixels FallGain);
 
+    /// <summary>How it flies and looks while its health is in one band.</summary>
+    /// <param name="Below">The health it must be below; more than any for the last band, when it is unhurt.</param>
+    /// <param name="HoverDivisor">How gently it is pulled to where it hovers: its step is the distance over this.</param>
+    /// <param name="GrabDivisor">How gently it is pulled to Samus as it lunges, in the same way.</param>
+    /// <param name="Colours">The colours of its pictures.</param>
+    /// <param name="Pogos">The four launches chance picks each bounce from.</param>
     private sealed record Band(int Below, int HoverDivisor, int GrabDivisor, ColourChange Colours, IReadOnlyList<Pogo> Pogos);
 
+    /// <summary>Where it makes for as it leaves the ground, and its fight begins.</summary>
     private static readonly PixelPosition ArenaEntry = PixelPosition.FromWhole(64, 256);
+
+    /// <summary>Where it dies, in the middle of the room.</summary>
     private static readonly PixelPosition DeathSpot = PixelPosition.FromWhole(128, 328);
 
+    /// <summary>The bands of its health, lowest first: the first it is below holds.</summary>
     private readonly List<Band> _bands = [];
+
+    /// <summary>A Ridley, with the hold its claws have on Samus.</summary>
+    public Ridley() => _hold = NewHold(new Hold());
+
+
+    /// <summary>What it is doing in Norfair.</summary>
     private Phase _phase;
+
+    /// <summary>How its fight in Norfair stands.</summary>
     private Mode _mode;
+
+    /// <summary>The band its health is in; set as it comes into its room in Norfair, and not before.</summary>
     private Band _band = null!;
+
+    /// <summary>How many more updates it goes on with what it is doing in Norfair, where that has a length and is no swoop.</summary>
     private int _timer;
+
+    /// <summary>How many more updates the leg of its swoop lasts.</summary>
     private int _swoopTimer;
+
+    /// <summary>How many more updates its arena takes to come out of the dark, before which it does not take off.</summary>
     private int _revealLeft;
-    private bool _holdsSamus;
+    private readonly Hold _hold;
+
+    /// <summary>How far from its claws it holds Samus, which draws in to nothing.</summary>
     private PixelOffset _grabOffset;
+
+    /// <summary>Where it carries Samus to before it rises with her.</summary>
     private PixelPosition _target;
+
+    /// <summary>How many times it has bounced since it last breathed fire as it did.</summary>
     private int _pogoBounces;
+
+    /// <summary>The way across its bounces go.</summary>
     private Facing _pogoWay;
+
+    /// <summary>The speed down it gains each update as it rises from this bounce.</summary>
     private Pixels _pogoRiseGain;
+
+    /// <summary>The speed down it gains each update as it falls to the next.</summary>
     private Pixels _pogoFallGain;
+
+    /// <summary>How far its hurt has loosened its grip: up by one each update it is hurt, down by four each it is not, between 0 and 8. Hurt, it moves Samus with it only at 8.</summary>
     private int _hurtLag;
+
+    /// <summary>How many lunges it has made with its health gone.</summary>
     private int _deathLungesMade;
+
+    /// <summary>What it scatters when it is gone.</summary>
     private DropTable _scatteredDrops = DropTable.Nothing;
-    private Vector2I _dropCorner;
-    private (int From, int Digits) _dropAcross, _dropDown;
+    private Scatter _dropScatter;
 
     /// <summary>Reads what he is given for his fight in Norfair.</summary>
     private void ReadNorfairValues()
@@ -142,12 +259,9 @@ public partial class Ridley
 
         if (_bands.Count == 0 || _bands[^1].Below != int.MaxValue)
             throw new InvalidDataException("Ridley must be given his health bands, the last of them for when he is unhurt.");
-        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
         _scatteredDrops = DropTable.From(Values.ScatteredDrops ?? throw new InvalidDataException("Ridley in Norfair must be given what his death scatters."));
         ScatterData scatter = Values.DropScatter ?? throw new InvalidDataException("Ridley in Norfair must be given where what his death leaves is scattered.");
-        _dropCorner = new Vector2I(scatter.X, scatter.Y);
-        _dropAcross = Field(scatter.Across);
-        _dropDown = Field(scatter.Down);
+        _dropScatter = Scatter.From(scatter);
     }
 
     /// <summary>How many of the map's rows his arena takes, from his room's own cell down: the cartridge marks them explored as he begins.</summary>
@@ -161,7 +275,7 @@ public partial class Ridley
         for (int row = 0; row < ArenaMapRows; row++)
         {
             Room.Session.Progress.MarkExplored(place.Area, place.MapCell.X, place.MapCell.Y + row);
-            Compatibility.KeptExploredMaps.Of(Room.Session).MarkLive(place.MapCell.X, place.MapCell.Y + row);
+            Room.Session.Service<Compatibility.KeptExploredMaps>().MarkLive(place.MapCell.X, place.MapCell.Y + row);
         }
         // In Norfair it stands behind Samus, where its data has it in front of her as aboard Ceres. The cartridge
         // draws it in front of the room's tiles as well, which one order of drawing cannot show together with its
@@ -198,6 +312,7 @@ public partial class Ridley
     }
 
     /// <summary>One update of it in Norfair; <paramref name="hurt"/> says its hurt holds, which is not as long as its flash.</summary>
+    /// <param name="hurt">Whether its hurt holds: it then acts only every other update.</param>
     private void BehaveInNorfair(bool hurt)
     {
         Player samus = Room.Player;
@@ -211,7 +326,7 @@ public partial class Ridley
         if (acts)
         {
             UpdateIntangibility();
-            if (_mode is Mode.Fighting && !_holdsSamus && PowerBombIsOut())
+            if (_mode is Mode.Fighting && !_hold.Holds && PowerBombIsOut())
             {
                 // A power bomb sends it straight at Samus.
                 Tail.Action = RidleyTail.Doing.Neutral;
@@ -227,7 +342,7 @@ public partial class Ridley
                 StepBody();
         }
 
-        if (_holdsSamus && (!hurt || _hurtLag >= 8))
+        if (_hold.Holds && (!hurt || _hurtLag >= 8))
             CarrySamus(samus);
         _band = _bands.First(band => Health.Current < band.Below);
     }
@@ -235,6 +350,7 @@ public partial class Ridley
     /// <summary>Whether a power bomb of Samus's lies waiting or is going off.</summary>
     private bool PowerBombIsOut() => PowerBomb() is not null;
 
+    /// <summary>The power bomb of Samus's that lies waiting or is going off; null with none.</summary>
     private Projectile? PowerBomb() => Room.Projectiles.FirstOrDefault(shot =>
         shot.Side == HitSide.Player && !shot.HasEnded && shot.Hit.Carries(new HitKind(HitKinds.PowerBomb)));
 
@@ -250,18 +366,18 @@ public partial class Ridley
     /// <summary>
     /// Whether it lies in the window in which it meets Samus: from its margins left of and above the view's corner, as
     /// wide and as tall as the window, the far edges outside, and nothing above or left of the room. The display's too
-    /// without TAS SYNC (<see cref="Compatibility.EnemyView.AboutPlay"/>).
+    /// without TAS SYNC (<see cref="Engine.Core.GameSession.AboutPlay"/>).
     /// </summary>
     private bool IsInTouchWindow()
     {
         Camera camera = Room.Session.Camera;
-        PixelRect window = Compatibility.EnemyView.AboutPlay(Room,
-            new PixelRect(camera.Left - Values.TouchMarginAcross, camera.Top - Values.TouchMarginDown, Values.TouchWindowWidth, Values.TouchWindowHeight));
+        PixelRect window = Room.Session.AboutPlay(new PixelRect(camera.Left - Values.TouchMarginAcross, camera.Top - Values.TouchMarginDown, Values.TouchWindowWidth, Values.TouchWindowHeight));
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= 0 && y >= 0 && x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }
 
     /// <summary>One update of its fight.</summary>
+    /// <param name="samus">The player it fights.</param>
     private void StepFight(Player samus)
     {
         bool right = Facing == Facing.Right && !IsTurning;
@@ -405,7 +521,7 @@ public partial class Ridley
                 Room.Shake(2, 4, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
                 ChoosePogoWay(samus);
                 LaunchPogo();
-                foreach (RidleyTail.Link link in Tail.Links)
+                foreach (ChainSwing.Joint link in Tail.Links)
                 {
                     link.Distance = link.Rest;
                     link.TargetDistance = Pixels.FromWhole(12);
@@ -487,7 +603,7 @@ public partial class Ridley
 
                 Tail.LinkSpacing = 8;
                 Tail.ExtensionSpeed = Pixels.FromNumber(0.9375);
-                LetSamusGo(samus);
+                LetSamusGo();
                 (_phase, _timer) = (Phase.CarryRelease, 65);
                 break;
 
@@ -521,8 +637,8 @@ public partial class Ridley
                 Explode();
                 if (--_timer > 0)
                     break;
-                if (_holdsSamus)
-                    LetSamusGo(samus);
+                if (_hold.Holds)
+                    LetSamusGo();
                 _phase = Phase.DeathBreakup;
                 Velocity = PixelVelocity.Zero;
                 BreakUp();
@@ -543,15 +659,9 @@ public partial class Ridley
             case Phase.DeathFinish:
                 if (--_timer > 0)
                     break;
-                for (int drop = 0; drop < Values.DeathDrops; drop++)
-                {
-                    RandomDraw draw = Random.Draw();
-                    Drop(_scatteredDrops, PixelPosition.FromWhole(
-                        _dropCorner.X + draw.Part(_dropAcross.From, _dropAcross.Digits), _dropCorner.Y + draw.Part(_dropDown.From, _dropDown.Digits)));
-                }
+                DropScattered(_scatteredDrops, Values.DeathDrops, _dropScatter, PixelPosition.Origin);
 
-                if (VictoryMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(VictoryMusic);
+                AskVictoryMusic();
                 _phase = Phase.DeathComplete;
                 Die();
                 break;
@@ -565,6 +675,7 @@ public partial class Ridley
     }
 
     /// <summary>Picks its next attack by what Samus is doing, and begins it at once.</summary>
+    /// <param name="samus">The player, asked what they are doing and how low they are.</param>
     private void SelectAttack(Player samus)
     {
         int roll = Random.Draw().Part(0, 3);
@@ -598,12 +709,20 @@ public partial class Ridley
     }
 
     /// <summary>A place across the room that depends on the way it faces: left, turning, or right.</summary>
+    /// <param name="facingLeft">The place when it faces left, in pixels.</param>
+    /// <param name="turning">The place while it turns about.</param>
+    /// <param name="facingRight">The place when it faces right.</param>
     private int Across(int facingLeft, int turning, int facingRight) => IsTurning ? turning : Facing == Facing.Left ? facingLeft : facingRight;
 
     /// <summary>
     /// One update of a leg of its swoop: its heading turns, by 256ths of a step, toward an angle given for when it faces
     /// right, and its speed moves toward a speed. Returns whether the leg is over.
     /// </summary>
+    /// <param name="turn">How far its heading turns an update, in 256ths of a 256th of a turn.</param>
+    /// <param name="headingFacingRight">The heading it turns no further than when it faces right, in the same, from straight down toward the right; the other way about when it faces left.</param>
+    /// <param name="speed">The speed it moves toward, in pixels an update.</param>
+    /// <param name="next">The leg that follows.</param>
+    /// <param name="nextUpdates">How many updates that leg lasts.</param>
     private bool Swoop(int turn, int headingFacingRight, double speed, Phase next, int nextUpdates)
     {
         bool right = Facing != Facing.Left || IsTurning;
@@ -650,6 +769,7 @@ public partial class Ridley
     }
 
     /// <summary>Picks the way its next bounce goes: back from an edge, and otherwise nearly always toward Samus.</summary>
+    /// <param name="samus">The player it bounces toward.</param>
     private void ChoosePogoWay(Player samus)
     {
         int x = Position.X.Whole;
@@ -703,7 +823,7 @@ public partial class Ridley
             {
                 // The readied stab is drawn out straight down, and only then is the tail set swinging again, from its
                 // base: at rest otherwise it stays at rest, which is what lets it be found resting while he falls.
-                foreach (RidleyTail.Link link in Tail.Links)
+                foreach (ChainSwing.Joint link in Tail.Links)
                 {
                     link.TargetDistance = Pixels.FromWhole(10);
                     link.Angle = 0;
@@ -737,12 +857,15 @@ public partial class Ridley
         return Tail.Links.Skip(1).Take(Tail.Links.Count - 2).Reverse().Take(4).Any(link => Probe(link.Position + PixelOffset.FromWhole(0, 18)));
     }
 
+    /// <summary>Whether the pixel at a place is solid, a slope counting as a wall whole.</summary>
+    /// <param name="at">The place in the room.</param>
     private bool Probe(PixelPosition at) => Room.Terrain.IsSolidIn(new PixelRect(at.X.Whole, at.Y.Whole, 1, 1), SlopeTreatment.Wall);
 
     /// <summary>
     /// Whether Samus is doing anything it can take hold of her in: not spinning, on the grapple beam (swinging, held
     /// in place by it or against a wall by it), damage boosting, or seized by Draygon.
     /// </summary>
+    /// <param name="samus">The player, asked what state they are in.</param>
     private static bool CanSeize(Player samus) =>
         samus.State is not (SpinJumpingState or GrapplingState or GrappleLockedState or GrappleWallGrabState or DamageBoostState or GrabbedState);
 
@@ -750,6 +873,7 @@ public partial class Ridley
     /// How far Samus is from its claws, by the whole pixels each is on: the cartridge measures between the two whole
     /// places, and what part of a pixel either is at takes no part.
     /// </summary>
+    /// <param name="samus">Samus, whose middle is measured to.</param>
     private (int Across, int Down) FromClaws(Player samus)
     {
         PixelPosition claws = ClawPosition;
@@ -757,6 +881,9 @@ public partial class Ridley
     }
 
     /// <summary>Whether its claws are within a reach of Samus's body.</summary>
+    /// <param name="samus">Samus, whom it would seize or strike, her body as large as her pose makes it.</param>
+    /// <param name="across">How far beyond her body's side the claws may be, in pixels.</param>
+    /// <param name="down">How far above or below her body they may be, in pixels.</param>
     private bool ClawsReach(Player samus, int across, int down)
     {
         (int x, int y) = FromClaws(samus);
@@ -765,13 +892,13 @@ public partial class Ridley
     }
 
     /// <summary>Takes hold of Samus. With its health gone that is the end of it; otherwise it carries her off.</summary>
+    /// <param name="samus">The player, held as she is from now until she is let go.</param>
     private void Seize(Player samus)
     {
         (int x, int y) = FromClaws(samus);
         _grabOffset = PixelOffset.FromWhole(x, y);
-        _holdsSamus = true;
         // In its claws she is held as she is: her pose and speed kept, neither moving, animating nor acting.
-        samus.HoldAsTheyAre(shownStill: true);
+        _hold.TakeAsTheyAre(samus, shownStill: true);
         // As on the cartridge, from the grab it passes through her shots until it next acts, so through those of its
         // next turn, which are tried before it acts.
         IsIntangible = true;
@@ -807,6 +934,7 @@ public partial class Ridley
     /// whole place and her hold give, and keeps what part of a pixel she was at, as the cartridge sets only the whole
     /// of her place.
     /// </summary>
+    /// <param name="samus">The player it holds.</param>
     private void CarrySamus(Player samus)
     {
         _grabOffset = PixelOffset.FromWhole(TowardNothing(_grabOffset.X.Whole), TowardNothing(_grabOffset.Y.Whole));
@@ -819,13 +947,11 @@ public partial class Ridley
     }
 
     /// <summary>Lets Samus go, with a lash of its tail after her.</summary>
-    private void LetSamusGo(Player samus)
+    private void LetSamusGo()
     {
-        _holdsSamus = false;
         Tail.WhipOrdered = true;
         Tail.Action = RidleyTail.Doing.Neutral;
-        if (samus.State is HeldState)
-            samus.Release();
+        _hold.LetGo();
     }
 
     /// <summary>A lunge that did not take hold: with its health gone and its lunges spent it dies; otherwise it hovers, or gets out of a power bomb's way.</summary>
@@ -855,7 +981,7 @@ public partial class Ridley
         if (PowerBomb() is not { } bomb)
         {
             _mode = Mode.Fighting;
-            _phase = _holdsSamus ? Phase.CarrySetup : Phase.SelectAttack;
+            _phase = _hold.Holds ? Phase.CarrySetup : Phase.SelectAttack;
             return;
         }
 
@@ -873,6 +999,7 @@ public partial class Ridley
         _phase = Phase.MoveToDeathSpot;
     }
 
+    /// <summary>Begins its last roar, whether or not it has reached the middle of the room.</summary>
     private void BeginDeathRoar()
     {
         PlayFacing("death_roar");
@@ -884,6 +1011,8 @@ public partial class Ridley
     /// while it plays and is not made with none free, and is gone on an update of its own that finds it outside the
     /// view its enemies count.
     /// </summary>
+    /// <param name="effect">The data file of the effect's timeline.</param>
+    /// <param name="at">Where in the room it plays.</param>
     private void LeaveHoldingPlace(string effect, PixelPosition at) =>
         Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
 }

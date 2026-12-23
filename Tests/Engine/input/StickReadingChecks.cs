@@ -6,9 +6,14 @@ namespace Engine.Tests.Input;
 /// <summary>Checks that a stick is read as one push, a diagonal only near the middle way between two directions (#4747).</summary>
 public sealed class StickReadingChecks
 {
+    /// <summary>The ways the left stick is read as pushed, as bindings write them, "axis:0+" right and "axis:1+" down, in order.</summary>
+    /// <param name="reading">How it is read: its deadzone and how wide a diagonal is.</param>
+    /// <param name="across">How far right it is, from -1 to 1.</param>
+    /// <param name="down">How far down, likewise.</param>
     private static string[] Read(StickReading reading, float across, float down) =>
         [.. reading.Ways(JoyAxis.LeftX, JoyAxis.LeftY, across, down).Order(StringComparer.Ordinal)];
 
+    /// <summary>A push full one way and past the deadzone a little the other is the one way alone.</summary>
     [Check]
     public void FullDownWithALittleAcrossIsDownAlone()
     {
@@ -17,6 +22,7 @@ public sealed class StickReadingChecks
         Expect.True(Read(StickReading.Standard, -1, -0.3f).SequenceEqual(["axis:0-"]), "full left and a little up is left");
     }
 
+    /// <summary>A push between two ways is both; one 30 degrees off is by the standard and not where the diagonal is set narrower, and set to none no push is.</summary>
     [Check]
     public void APushNearTheMiddleWayIsADiagonal()
     {
@@ -29,6 +35,7 @@ public sealed class StickReadingChecks
         Expect.Equal(1, Read(StickReading.Standard with { Diagonal = 0 }, 0.7f, 0.69f).Length, "a diagonal of none is never two ways");
     }
 
+    /// <summary>A push shorter than the deadzone is no way at all, however high that is set, nor is a stick at rest with none set.</summary>
     [Check]
     public void APushShortOfTheDeadzoneIsNothing()
     {

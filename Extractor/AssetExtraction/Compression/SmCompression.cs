@@ -20,6 +20,8 @@ public static partial class SmCompression
     /// Decompresses exactly one complete stream. Trailing data is rejected because each
     /// extracted <c>.bin</c> is expected to contain one asset and nothing else.
     /// </summary>
+    /// <param name="source">The stream, its <c>$FF</c> terminator the last byte.</param>
+    /// <param name="maximumOutputBytes">The most decompressed bytes allowed; a stream that makes more throws.</param>
     public static byte[] Decompress(
         ReadOnlySpan<byte> source,
         int maximumOutputBytes = SmCompressionCodes.DefaultMaximumOutputBytes)

@@ -23,11 +23,20 @@ public partial class TitleScreenLight : Node2D
     /// collector must finalize.
     /// </summary>
     private static readonly StringName MiddleUniform = "middle";
+
+    /// <summary>The uniform of where the screen lies, its corner and size, which takes none of the light.</summary>
     private static readonly StringName ScreenUniform = "screen";
+
+    /// <summary>The uniform of how far the light reaches from the screen's middle.</summary>
     private static readonly StringName ReachUniform = "reach";
+
+    /// <summary>The uniform of the light's colour.</summary>
     private static readonly StringName ColourUniform = "colour";
+
+    /// <summary>The uniform of how strong the light is now, set again as it flickers.</summary>
     private static readonly StringName EnergyUniform = "energy";
 
+    /// <summary>The shader that adds the light onto the floor's picture, falling off as the square of how near it is.</summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add, unshaded;
@@ -66,8 +75,11 @@ public partial class TitleScreenLight : Node2D
 
     /// <summary>The floor it lights and its picture.</summary>
     private TurningFloor? _floor;
+
+    /// <summary>The floor's picture, drawn again as the light falls on it; null until it is made by <see cref="Of"/>.</summary>
     private Texture2D? _picture;
 
+    /// <summary>The material of <see cref="Code"/>, whose strength the flicker sets; null until it is made by <see cref="Of"/>.</summary>
     private ShaderMaterial? _look;
 
     /// <summary>The flicker's own count, from which each look is drawn: the same flicker every time the title shows.</summary>
@@ -84,6 +96,10 @@ public partial class TitleScreenLight : Node2D
     /// whose picture is loaded from <paramref name="content"/>; <paramref name="index"/> is its place among the screens,
     /// which names it and sets its flicker apart from the others'.
     /// </summary>
+    /// <param name="screen">Where the screen lies on the floor, and its light's colour.</param>
+    /// <param name="index">The first being 0.</param>
+    /// <param name="floor">The title's floor, which says what its picture is and turns the light with it.</param>
+    /// <param name="content">The game's content, any mods laid over it.</param>
     public static TitleScreenLight Of(TitleScreenData screen, int index, TurningFloor floor, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -118,6 +134,7 @@ public partial class TitleScreenLight : Node2D
     /// given off at <paramref name="given"/> of its strength, the share every light is given (<see
     /// cref="Engine.World.WorldLight.Given"/>, #4673).
     /// </summary>
+    /// <param name="given">From 0 to 1, asked for anew each update.</param>
     public void Step(float given)
     {
         if (--_hold <= 0)

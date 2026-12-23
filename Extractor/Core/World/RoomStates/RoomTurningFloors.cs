@@ -4,6 +4,7 @@ namespace SuperMetroid.Core.World.RoomStates;
 public static partial class RoomTurningFloors
 {
     /// <summary>What a turning floor does to its room's screen.</summary>
+    /// <param name="floor">The floor a room's state shows, or none.</param>
     extension(RoomTurningFloor floor)
     {
         /// <summary>Whether the floor is its screen alone, drawing none of its level's blocks.</summary>

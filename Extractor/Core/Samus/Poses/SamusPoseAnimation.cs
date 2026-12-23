@@ -15,6 +15,8 @@ internal sealed partial class SamusPoseAnimation
     private readonly SamusAnimationSegment[] segments;
 
     /// <summary>Keeps the animation's <paramref name="name"/> and <paramref name="segments"/>, in the order the animation plays them.</summary>
+    /// <param name="name">What the animation is called, by which the poses that share it name it.</param>
+    /// <param name="segments">At least one segment, each named once and the last ending in a cue.</param>
     /// <exception cref="ArgumentException">
     /// There is no segment, two segments share a name, a lead holds no frame or the last segment is a lead, which has no
     /// segment to play on into.
@@ -54,14 +56,18 @@ internal sealed partial class SamusPoseAnimation
     internal IComparer<SamusAnimationFrame> FrameOrder { get; }
 
     /// <summary>The segment named <paramref name="name"/>.</summary>
+    /// <param name="name">A segment this animation holds.</param>
     /// <exception cref="ArgumentException">The animation has no such segment.</exception>
     internal SamusAnimationSegment Segment(SamusAnimationSegmentName name) => segments[IndexOf(name)];
 
     /// <summary>Frame <paramref name="frame"/> of the segment named <paramref name="segment"/>.</summary>
+    /// <param name="segment">A segment this animation holds.</param>
+    /// <param name="frame">The place in it, from 0; past a segment's end cue is allowed, past a lead's frames is not.</param>
     /// <exception cref="ArgumentException">The animation has no such segment, or the frame is negative.</exception>
     internal SamusAnimationFrame Frame(SamusAnimationSegmentName segment, int frame) => Require(new SamusAnimationFrame(segment, frame));
 
     /// <summary><paramref name="frame"/>, which must be a frame of one of this animation's segments.</summary>
+    /// <param name="frame">The frame checked and returned unchanged.</param>
     /// <exception cref="ArgumentException">
     /// The animation has no such segment, the frame is negative, or it lies past a lead's frames, where the next segment
     /// starts.
@@ -75,6 +81,9 @@ internal sealed partial class SamusPoseAnimation
     }
 
     /// <summary>The place named <paramref name="name"/>: frame <paramref name="frame"/> of the segment named <paramref name="segment"/>.</summary>
+    /// <param name="name">What game code calls the place.</param>
+    /// <param name="segment">A segment this animation holds.</param>
+    /// <param name="frame">The frame within that segment, from 0.</param>
     internal SamusAnimationPlace Place(SamusAnimationPlaceName name, SamusAnimationSegmentName segment, int frame) =>
         new(name, this, Frame(segment, frame));
 
@@ -82,6 +91,8 @@ internal sealed partial class SamusPoseAnimation
     /// <paramref name="frame"/>'s name, as the assets key a frame of this animation: its segment's name and the frame
     /// within the segment.
     /// </summary>
+    /// <param name="frame">A frame of this animation, checked to be one.</param>
+    /// <returns>The segment's written key, a full stop and the frame's number.</returns>
     internal string NameOf(SamusAnimationFrame frame)
     {
         SamusAnimationFrame named = Require(frame);
@@ -89,6 +100,7 @@ internal sealed partial class SamusPoseAnimation
     }
 
     /// <summary>The frame of this animation the assets name <paramref name="name"/> (<see cref="NameOf"/>).</summary>
+    /// <param name="name">A segment's written key, a full stop and a frame's number.</param>
     /// <exception cref="InvalidDataException">The name names no frame of this animation.</exception>
     internal SamusAnimationFrame FrameNamed(string name)
     {
@@ -103,6 +115,7 @@ internal sealed partial class SamusPoseAnimation
     }
 
     /// <summary>The step of the animation <paramref name="frame"/> is on, or null when it lies past its segment's end cue.</summary>
+    /// <param name="frame">A frame of this animation, checked to be one; the one after the last delay is the cue.</param>
     internal SamusPoseAnimationStep? TryStepAt(SamusAnimationFrame frame)
     {
         SamusAnimationSegment segment = Segment(Require(frame).Segment);
@@ -112,6 +125,7 @@ internal sealed partial class SamusPoseAnimation
     }
 
     /// <summary>The delay <paramref name="frame"/> holds as one of its segment's delays, or null for a frame on or past its segment's end cue.</summary>
+    /// <param name="frame">A frame of this animation, checked to be one.</param>
     internal SamusAnimationDelay? TryDelayAt(SamusAnimationFrame frame)
     {
         SamusAnimationSegment segment = Segment(Require(frame).Segment);
@@ -122,6 +136,7 @@ internal sealed partial class SamusPoseAnimation
     /// The frame after <paramref name="frame"/> within the animation's own run of frames: the next of its segment, or the
     /// next segment's first after a lead's last frame.
     /// </summary>
+    /// <param name="frame">The frame stepped on from, whose end cue, if it stands on one, is not followed.</param>
     private SamusAnimationFrame FrameAfter(SamusAnimationFrame frame)
     {
         int index = IndexOf(frame.Segment);
@@ -131,6 +146,9 @@ internal sealed partial class SamusPoseAnimation
     }
 
     /// <summary>Orders two frames of this animation as it plays them: an earlier segment first, then an earlier frame.</summary>
+    /// <param name="left">The frame whose place the answer is about.</param>
+    /// <param name="right">The frame it is held against.</param>
+    /// <returns>Below zero when <paramref name="left"/> plays first, above zero when it plays later, zero for the same frame.</returns>
     /// <exception cref="ArgumentException">Either frame names a segment the animation does not have.</exception>
     internal int Compare(SamusAnimationFrame left, SamusAnimationFrame right)
     {
@@ -139,6 +157,7 @@ internal sealed partial class SamusPoseAnimation
     }
 
     /// <summary>The place of the segment named <paramref name="name"/> among the animation's segments, in play order.</summary>
+    /// <param name="name">A segment this animation holds.</param>
     /// <exception cref="ArgumentException">The animation has no such segment.</exception>
     private int IndexOf(SamusAnimationSegmentName name)
     {

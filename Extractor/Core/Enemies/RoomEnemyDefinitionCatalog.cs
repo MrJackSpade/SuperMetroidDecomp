@@ -1,3 +1,4 @@
+using SuperMetroid.Core.Enemies.Bang;
 using SuperMetroid.Core.Enemies.Beetom;
 using SuperMetroid.Core.Enemies.Bull;
 using SuperMetroid.Core.Enemies.Corpses;
@@ -16,6 +17,7 @@ using SuperMetroid.Core.Enemies.Owtch;
 using SuperMetroid.Core.Enemies.Platforms;
 using SuperMetroid.Core.Enemies.Powamp;
 using SuperMetroid.Core.Enemies.Ripper;
+using SuperMetroid.Core.Enemies.Reflec;
 using SuperMetroid.Core.Enemies.Shaktool;
 using SuperMetroid.Core.Enemies.Shutters;
 using SuperMetroid.Core.Enemies.Skree;
@@ -32,8 +34,10 @@ namespace SuperMetroid.Core.Enemies;
 
 /// <summary>The enemy definitions every room state's enemies use.</summary>
 /// <remarks>
-/// Every definition a room places or the game spawns (each Ceres door its own, #1989): how each enemy behaves, never its
-/// artwork.
+/// Every definition a room places or the game spawns (each Ceres door its own, #1989), and Stoke's, Bang's, Reflec's
+/// and the mouth creature's, which no room places and a mod may (#5472): how each enemy behaves, never its artwork. The
+/// mouth creature's is made up, for the cartridge has none: the Reflec's health, the Stoke's damage, the size of its
+/// pictures, and the rest as several of the ordinary enemies have it, with no cry.
 /// </remarks>
 public static partial class RoomEnemyDefinitionCatalog
 {
@@ -54,6 +58,7 @@ public static partial class RoomEnemyDefinitionCatalog
     internal static readonly RoomEnemyDefinitionEntry[] Definitions =
     [
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Boyon, new(1000, 10, new(8, 8), 4, null, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(20, 10, 85, 130, 5, 5)), EnemyVulnerabilityDefinitions.Boyon, EnemyStacking.BehindSamus)),
+        new RoomEnemyDefinitionEntry(EnemyDefinitionId.Stoke, new(20, 40, new(8, 8), 4, EnemySound.ShotStoke, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(80, 80, 80, 5, 5, 5)), EnemyVulnerabilityDefinitions.Standard, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.MamaTurtle, new(20000, 200, new(20, 16), 4, null, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Big, EnemyReaction.CommonPowerBomb, TurtleReactions.Touch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(80, 80, 80, 5, 5, 5)), EnemyVulnerabilityDefinitions.Invulnerable, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.BabyTurtle, new(20000, 0, new(8, 5), 4, null, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, TurtleReactions.Touch, TurtleReactions.Shot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(80, 80, 80, 5, 5, 5)), EnemyVulnerabilityDefinitions.Invulnerable, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Puyo, new(100, 60, new(8, 4), 4, null, null, GrappleEnemyReaction.Kill, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(60, 60, 60, 5, 10, 60)), EnemyVulnerabilityDefinitions.Standard, EnemyStacking.BehindSamus)),
@@ -99,8 +104,11 @@ public static partial class RoomEnemyDefinitionCatalog
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.DessgeegaLarge, new(800, 160, new(24, 20), 4, EnemySound.SteppedSqueal, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Big, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(80, 20, 50, 95, 5, 5)), EnemyVulnerabilityDefinitions.DessgeegaLarge, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Zoa, new(40, 15, new(8, 8), 4, EnemySound.Hiss, null, GrappleEnemyReaction.Kill, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(0, 100, 70, 5, 70, 10)), EnemyVulnerabilityDefinitions.Standard, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Viola, new(30, 15, new(8, 8), 4, EnemySound.LowWarble, null, GrappleEnemyReaction.Kill, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(1, 0, 0, 0, 0, 254)), EnemyVulnerabilityDefinitions.DoubledByBombs, EnemyStacking.BehindSamus)),
+        new RoomEnemyDefinitionEntry(EnemyDefinitionId.Bang, new(10, 4, new(16, 16), 4, EnemySound.SuitAcquired, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, BangReactions.Shot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(45, 80, 80, 30, 10, 10)), EnemyVulnerabilityDefinitions.Bang, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Skree, new(15, 10, new(8, 12), 4, EnemySound.Screech, null, GrappleEnemyReaction.Kill, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, SkreeReactions.Shot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(20, 3, 85, 137, 5, 5)), EnemyVulnerabilityDefinitions.Standard, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Yard, new(10, 100, new(8, 8), 4, EnemySound.LowBuzz, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Normal, EnemyReaction.CommonPowerBomb, YardReactions.Touch, YardReactions.Shot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(85, 80, 0, 80, 0, 10)), EnemyVulnerabilityDefinitions.DoubledByBombs, EnemyStacking.BehindSamus)),
+        new RoomEnemyDefinitionEntry(EnemyDefinitionId.Reflec, new(200, 30, new(16, 16), 4, EnemySound.DudShot, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Normal, EnemyReaction.CommonPowerBomb, EnemyReaction.Ignore, ReflecReactions.Shot, EnemyHitboxScan.Withheld, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(60, 60, 60, 60, 15, 0)), EnemyVulnerabilityDefinitions.Invulnerable, EnemyStacking.BehindSamus)),
+        new RoomEnemyDefinitionEntry(EnemyDefinitionId.MouthCreature, new(200, 40, new(8, 8), 4, null, null, GrappleEnemyReaction.Cancel, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(60, 60, 60, 5, 60, 10)), EnemyVulnerabilityDefinitions.Standard, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.OrangeZoomer, new(15, 5, new(8, 8), 4, EnemySound.LowSqueaks, null, GrappleEnemyReaction.Kill, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(130, 20, 0, 100, 0, 5)), EnemyVulnerabilityDefinitions.DoubledByBombs, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Zeela, new(30, 10, new(8, 8), 4, EnemySound.LowSqueaks, null, GrappleEnemyReaction.Kill, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(55, 25, 125, 0, 50, 0)), EnemyVulnerabilityDefinitions.DoubledByBombs, EnemyStacking.BehindSamus)),
         new RoomEnemyDefinitionEntry(EnemyDefinitionId.Sova, new(40, 20, new(8, 8), 4, EnemySound.LowSqueaks, null, GrappleEnemyReaction.Kill, EnemyHurtResponse.Inert, EnemyDeathExplosion.Small, EnemyReaction.CommonPowerBomb, EnemyReaction.OrdinaryTouch, EnemyReaction.OrdinaryShot, EnemyHitboxScan.Scanned, EnemyHitboxScan.Scanned, EnemyDrops.Rolling(new EnemyDropChances(80, 70, 30, 25, 50, 0)), EnemyVulnerabilityDefinitions.DoubledByBombs, EnemyStacking.BehindSamus)),

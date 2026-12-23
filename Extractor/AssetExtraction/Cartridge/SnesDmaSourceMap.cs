@@ -10,6 +10,7 @@ namespace SuperMetroid.AssetExtraction.Cartridge;
 internal static partial class SnesDmaSourceMap
 {
     /// <summary>Classifies one DMA A-bus address after offset wrapping, honoring direct WRAM, mirrors and LoROM windows; SRAM windows are unmapped.</summary>
+    /// <param name="address">The byte's own address, its offset already wrapped.</param>
     internal static SnesDmaSourceKind Classify(SnesAddress address)
     {
         int bank = address.Bank;

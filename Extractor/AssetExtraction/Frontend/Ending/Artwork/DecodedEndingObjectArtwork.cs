@@ -37,6 +37,8 @@ public sealed partial class DecodedEndingObjectArtwork : EndingObjectSourceArtwo
     }
 
     /// <summary>Checks an atlas transfer against the cartridge's required byte count.</summary>
+    /// <param name="atlas">The extracted characters.</param>
+    /// <param name="transfer">The transfer they are for, which says how many bytes.</param>
     private static bool HasRequiredLength(RoomCharacterAtlas atlas, EndingObjectTransfer transfer) =>
         atlas.Characters.Length == EndingObjectArtworkFormat.ByteCount(transfer);
 

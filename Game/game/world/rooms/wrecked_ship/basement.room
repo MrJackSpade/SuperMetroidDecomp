@@ -29,32 +29,19 @@
    "kind": "terrain",
    "layout_file": "rooms/wrecked_ship/basement_in_wrecked_ship_power_off.json"
   },
-  "ToPhantoon": {
-   "kind": "door",
-   "at": [1264, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/phantoon.room",
-   "leads_to_exit": "ToBasement",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [608, 48]
   },
-  "ToWreckedShipMainShaft": {
-   "kind": "door",
-   "at": [608, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_main_shaft.room",
-   "leads_to_exit": "ToBasement",
-   "arrival_offset": [32, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [1248, 96],
+   "doorway_of": "ToPhantoon"
   },
-  "ToWreckedShipMap": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_map.room",
-   "leads_to_exit": "ToBasement",
-   "arrival_offset": [40, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToWreckedShipMap"
   },
   "Sbug": {
    "definition": "enemies/sbug.json",
@@ -385,19 +372,35 @@
    "always_active": true,
    "look": "basement_default"
   },
-  "EyeCap": {
-   "definition": "objects/door_cap_eye_left.json",
-   "at": [1248, 96],
-   "held_shut_by": {
-    "fact_recorded": "basement_eye_door_facing_left"
-   },
-   "closes_behind_entry": "ToPhantoon",
-   "present_when": {
-    "none": [
-     {
+  "DoorToPhantoon": {
+   "kind": "standard_door",
+   "at": [1264, 96],
+   "facing": "left",
+   "way_out": "ToPhantoon",
+   "leads_to_room": "rooms/wrecked_ship/phantoon.room",
+   "leads_to_exit": "ToBasement",
+   "parts": {
+    "EyeCap": {
+     "kind": "door_cap",
+     "colour": "eye",
+     "held_shut_by": {
+      "fact_recorded": "basement_eye_door_facing_left"
+     },
+     "present_when": {
+      "none": [
+       {
+        "fact_recorded": "phantoon_defeated"
+       }
+      ]
+     }
+    },
+    "BlueCap3": {
+     "kind": "door_cap",
+     "after": "Spark",
+     "present_when": {
       "fact_recorded": "phantoon_defeated"
      }
-    ]
+    }
    }
   },
   "EyeDoorEye": {
@@ -424,15 +427,30 @@
    },
    "always_active": true
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [608, 32],
-   "closes_behind_entry": "ToWreckedShipMainShaft"
+  "DoorToWreckedShipMainShaft": {
+   "kind": "standard_door",
+   "at": [608, 0],
+   "facing": "down",
+   "way_out": "ToWreckedShipMainShaft",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_main_shaft.room",
+   "leads_to_exit": "ToBasement",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToWreckedShipMap"
+  "DoorToWreckedShipMap": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToWreckedShipMap",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_map.room",
+   "leads_to_exit": "ToBasement",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen3x0": {
    "kind": "camera_zone",
@@ -552,14 +570,6 @@
    "at": [1145, 106],
    "does": "flickering",
    "spell_updates": 32,
-   "present_when": {
-    "fact_recorded": "phantoon_defeated"
-   }
-  },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1248, 96],
-   "closes_behind_entry": "ToPhantoon",
    "present_when": {
     "fact_recorded": "phantoon_defeated"
    }

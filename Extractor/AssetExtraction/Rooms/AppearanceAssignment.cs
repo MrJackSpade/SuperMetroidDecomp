@@ -37,16 +37,22 @@ internal sealed partial class AppearanceAssignment
     internal bool ShowsLoadThroughout => values.Values.All(value => value == RoomAppearanceValues.Loaded);
 
     /// <summary>The value <paramref name="input"/> takes, when the assignment gives it one.</summary>
+    /// <param name="input">The appearance input.</param>
+    /// <param name="value">Its value, or null when the assignment gives it none.</param>
+    /// <returns>Whether the assignment gives the input a value.</returns>
     internal bool TryValueOf(AppearanceInput input, [NotNullWhen(true)] out string? value) => values.TryGetValue(input, out value);
 
     /// <summary>The value <paramref name="input"/> takes.</summary>
+    /// <param name="input">The appearance input.</param>
     /// <exception cref="ArgumentOutOfRangeException">The assignment gives the input no value.</exception>
     internal string ValueOf(AppearanceInput input) => Ensure.Listed(values, input);
 
     /// <summary>The name of <paramref name="subject"/>'s picture under the assignment.</summary>
+    /// <param name="subject">What is pictured, the first part of the name.</param>
     internal string NameOf(string subject) => AppearancePictureNames.Of(subject, Inputs, InNameOrder());
 
     /// <summary>The name of block <paramref name="block"/>'s picture under the assignment.</summary>
+    /// <param name="block">The block's number in its tileset.</param>
     internal string NameOfBlock(int block) => RoomBlockPictureNames.Of(block, Inputs, InNameOrder());
 
     /// <summary>Each input's value, in the order of <see cref="Inputs"/>, as a picture's name spells them.</summary>

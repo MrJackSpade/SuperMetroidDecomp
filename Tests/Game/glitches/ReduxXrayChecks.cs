@@ -33,6 +33,8 @@ public sealed class ReduxXrayChecks
     /// How wide the cone opens with <paramref name="mod"/> laid, after how many updates of widening, how far one update
     /// held up swings it, and where held up it stops.
     /// </summary>
+    /// <param name="mod">The Redux mod, with the X-ray Scope's option on or off.</param>
+    /// <returns>All of it in words, the widths and turns in the cartridge's 256ths of a turn.</returns>
     private static string Cone(ProjectMod mod)
     {
         using var play = ReduxPhysicsChecks.Play("redux_xray_scope", mod);

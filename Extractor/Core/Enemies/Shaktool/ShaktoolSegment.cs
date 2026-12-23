@@ -31,4 +31,14 @@ internal enum ShaktoolSegment
     HeadAimingLeft,
     /// <summary>The head aiming down, its first pose until the chain first orients it.</summary>
     HeadAimingDown,
+    /// <summary>The saw hand's inner piece pausing through the attack, then spinning.</summary>
+    SawHandAttackPrimaryPiece,
+    /// <summary>The saw hand's outer piece pausing through the attack, then setting the Shaktool moving again and spinning.</summary>
+    SawHandAttackFinalPiece,
+    /// <summary>A back arm piece recoiling through the attack, after the head, then held.</summary>
+    ArmPieceAttackBack,
+    /// <summary>A front arm piece recoiling through the attack, after the back ones, then held.</summary>
+    ArmPieceAttackFront,
+    /// <summary>The head recoiling as it fires the attack's orbs, and coming back.</summary>
+    HeadAttack,
 }

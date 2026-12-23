@@ -32,12 +32,14 @@ public static partial class SamusBeamCombinations
         ComponentsOf.ToFrozenDictionary(entry => entry.Value, entry => entry.Key);
 
     /// <summary>The combination of the beam components in <paramref name="beams"/>; other equipment such as Charge is ignored.</summary>
+    /// <param name="beams">The beams switched on, as a set.</param>
     public static SamusBeamCombination Of(SamusBeamFlags beams) => CombinationOf[beams & AllBeams];
 
     /// <summary>The beam components a combination can hold: Wave, Ice, Spazer and Plasma.</summary>
     private const SamusBeamFlags AllBeams = SamusBeamFlags.Wave | SamusBeamFlags.Ice | SamusBeamFlags.Spazer | SamusBeamFlags.Plasma;
 
     /// <summary>Exposes the equipment predicates for a beam combination.</summary>
+    /// <param name="combination">Any of the sixteen ways to combine Wave, Ice, Spazer and Plasma.</param>
     extension(SamusBeamCombination combination)
     {
         /// <summary>The beam components.</summary>

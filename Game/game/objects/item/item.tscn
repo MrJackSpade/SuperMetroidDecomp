@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://engine/world/objects/item/Item.cs" id="1"]
+[ext_resource type="Script" path="res://game/objects/item/PlacedItem.cs" id="1"]
 [ext_resource type="Script" path="res://game/effects/MorphBallInDepth.cs" id="2"]
 
 [node name="Item" type="Node2D"]

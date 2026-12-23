@@ -14,6 +14,15 @@ public partial class ChainsawShot : WaveShot
     /// <summary>Whether its first update, on which it meets what it lies in whatever else, has been played.</summary>
     private bool _firstPlayed;
 
+    /// <summary>Its spinning, a look, is made as it is launched (<see cref="Effects.ChainsawSpin"/>).</summary>
+    /// <param name="room">The room it is fired in, whose light its look is shown in.</param>
+    protected override void OnLaunched(Room room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        base.OnLaunched(room);
+        GetNode<Effects.ChainsawSpin>("Spin").Launched(this, room);
+    }
+
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {

@@ -6,6 +6,7 @@ namespace SuperMetroid.Core.Bosses.MotherBrain;
 internal static partial class MotherBrainTurrets
 {
     /// <summary>The bullet launch for one of the eight directions.</summary>
+    /// <param name="direction">The way the turret points as it fires.</param>
     internal static MotherBrainTurretDirectionDefinition ForDirection(MotherBrainTurretDirection direction) =>
         Launches[direction];
 }

@@ -15,18 +15,22 @@ namespace SuperMetroid.Core.Compatibility;
 public readonly partial record struct EnergyAmount
 {
     /// <summary>Keeps the amount at the precision periodic damage counts it, whole energy above its fraction.</summary>
+    /// <param name="amount">Whole energy in the high sixteen bits, 65536ths of one energy in the low sixteen.</param>
     private EnergyAmount(UnsignedSixteenSixteen amount) => _amount = amount;
 
     /// <summary>The amount, whole energy above a sixteen-bit fraction of one energy.</summary>
     private readonly UnsignedSixteenSixteen _amount;
 
     /// <summary>An amount of <paramref name="energy"/> whole energy, 0 through 65535, with no fraction.</summary>
+    /// <param name="energy">The energy one update of the damage takes before her suit divides it.</param>
     public static EnergyAmount FromEnergy(int energy) => new(UnsignedSixteenSixteen.FromWholePixels(energy));
 
     /// <summary>
     /// An amount of <paramref name="numerator"/> <paramref name="denominator"/>ths of an energy, the denominator a power of
     /// two from 1 through 65536 so the fraction is kept exactly: a quarter of an energy, or one and a half.
     /// </summary>
+    /// <param name="numerator">How many of those parts; more than the denominator makes more than one energy.</param>
+    /// <param name="denominator">How many parts one energy is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The numerator is negative, or the denominator is no power of two from 1 through 65536.
     /// </exception>

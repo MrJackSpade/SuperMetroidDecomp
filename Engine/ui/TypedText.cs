@@ -28,10 +28,19 @@ public partial class TypedText : PixelText
     [Export]
     public int UndelayedCharacters { get; set; }
 
+    /// <summary>The text being typed; empty until there is one.</summary>
     private string _text = "";
+
+    /// <summary>How many characters that are no space have appeared, by which its sounds are counted.</summary>
     private int _letters;
+
+    /// <summary>How many characters have been typed, each on an update of its own: the line feeds passed over are not counted.</summary>
     private int _typed;
+
+    /// <summary>What <see cref="Shown"/> gives, the line feeds passed over counted.</summary>
     private int _shown;
+
+    /// <summary>How many updates are left before the next character.</summary>
     private int _wait;
 
     /// <summary>How many characters are showing.</summary>
@@ -44,6 +53,7 @@ public partial class TypedText : PixelText
     public bool IsOver => IsDone && _wait == 0;
 
     /// <summary>Starts typing <paramref name="text"/> from its first character.</summary>
+    /// <param name="text">The text, its lines parted by line feeds.</param>
     public void Type(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -57,6 +67,7 @@ public partial class TypedText : PixelText
     }
 
     /// <summary>Plays one update: the next character appears when its wait is over, asking <paramref name="sounds"/> for its sound.</summary>
+    /// <param name="sounds">What the session's sounds are asked of; null to type in silence.</param>
     public void Step(SoundRequests? sounds)
     {
         if (_wait > 0)

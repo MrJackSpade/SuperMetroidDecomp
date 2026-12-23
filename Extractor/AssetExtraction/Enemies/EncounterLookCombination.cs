@@ -14,6 +14,7 @@ internal sealed partial class EncounterLookCombination : IEquatable<EncounterLoo
     private readonly ImmutableArray<ComposedLook> looks;
 
     /// <summary>The combination of <paramref name="looks"/>, one for each part in the frame's part order.</summary>
+    /// <param name="looks">The looks, copied; their order counts in comparing combinations.</param>
     internal EncounterLookCombination(IEnumerable<ComposedLook> looks) => this.looks = [.. Ensure.NotNull(looks)];
 
     /// <inheritdoc/>

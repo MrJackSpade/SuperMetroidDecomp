@@ -20,6 +20,7 @@ public readonly partial record struct SoundRequestCheckTimer
     public const int Period = 256;
 
     /// <summary>Stores a phase already inside [0, <see cref="Period"/>).</summary>
+    /// <param name="phase">The counts since the last check, kept without being checked.</param>
     internal SoundRequestCheckTimer(int phase) => Phase = phase;
 
     /// <summary>Counts accumulated since the last check, zero through <see cref="Period"/> - 1.</summary>
@@ -30,6 +31,7 @@ public readonly partial record struct SoundRequestCheckTimer
     /// of a period, formed within one period. <c>ChecksRequests</c> is whether the sum reached a full period;
     /// <c>Next</c> keeps the remainder.
     /// </summary>
+    /// <param name="stepPeriods">The step periods gone by, usually one; eight or a multiple of it adds nothing.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="stepPeriods"/> is negative.</exception>
     public SoundRequestCheckTimerStep Advance(int stepPeriods)
     {

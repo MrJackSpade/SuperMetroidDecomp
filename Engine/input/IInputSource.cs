@@ -10,11 +10,12 @@ public interface IInputSource
     /// The inputs of <paramref name="schemes"/> down right now, by name, together with every one that went down since the last
     /// call even if it has come up again, so a tap that begins and ends between two updates is still seen once.
     /// </summary>
+    /// <param name="schemes">The schemes the session is played with; a source that holds the inputs by name already does not read them.</param>
     IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes);
 
     /// <summary>
     /// The devices' buttons that went down since the last call, in the order they went down, each as a binding writes
-    /// it (<see cref="Core.Options.ButtonOf"/>); none for a source that gives inputs alone.
+    /// it (<see cref="Core.Options.Bindings"/>); none for a source that gives inputs alone.
     /// </summary>
     IReadOnlyList<string> TakeButtonsPressed();
 
@@ -35,6 +36,7 @@ public interface IInputSource
     /// Has the player feel <paramref name="rumble"/> on the device their inputs come from, in place of whatever rumble
     /// is felt there; nothing for a source with no device in the player's hands, as a recording played has none.
     /// </summary>
+    /// <param name="rumble">How hard it is and how many updates it lasts.</param>
     void Feel(Rumble rumble)
     {
     }

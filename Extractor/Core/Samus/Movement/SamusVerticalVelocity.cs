@@ -11,6 +11,8 @@ namespace SuperMetroid.Core.Samus.Movement;
 public readonly partial record struct SamusVerticalVelocity
 {
     /// <summary>The velocity of <paramref name="speed"/> heading <paramref name="direction"/>.</summary>
+    /// <param name="speed">How fast she moves, in pixels an update, never negative.</param>
+    /// <param name="direction">Up, down or neither, which is kept even when the speed is zero.</param>
     internal SamusVerticalVelocity(UnsignedSixteenSixteen speed, SamusVerticalDirection direction)
     {
         Speed = speed;

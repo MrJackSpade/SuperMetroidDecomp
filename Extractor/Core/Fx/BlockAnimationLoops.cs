@@ -28,6 +28,7 @@ public static partial class BlockAnimationLoops
     /// <paramref name="loops"/>, each of which shows at least one frame, every one of its own animation's and shown for at
     /// least one pass.
     /// </summary>
+    /// <param name="loops">The authored loops, returned unchanged once every one has passed.</param>
     /// <exception cref="ArgumentException">A loop shows no frame, or a frame belongs to another animation or is shown for no pass.</exception>
     private static IReadOnlyDictionary<BlockAnimation, AnimationBeat<ArtworkFrame, NoAnimationCue>[]> OwnTimedFrames(
         IReadOnlyDictionary<BlockAnimation, AnimationBeat<ArtworkFrame, NoAnimationCue>[]> loops)
@@ -47,12 +48,14 @@ public static partial class BlockAnimationLoops
     }
 
     /// <summary>Whether <paramref name="animation"/> has a loop: the Tourian statues and no animation have none.</summary>
+    /// <param name="animation">Any block animation; an undefined one has no loop.</param>
     public static bool HasLoop(BlockAnimation animation) => BlockAnimationLoopDefinitions.IdleLoops.ContainsKey(animation);
 
     /// <summary>
     /// The frames the loop of <paramref name="animation"/> shows, in order, each with the passes it is shown for: what the
     /// import pictures under each frame's name.
     /// </summary>
+    /// <param name="animation">An animation that loops.</param>
     /// <remarks>Every beat of a loop is a timed frame, as <see cref="OwnTimedFrames"/> checks once when the segments are built.</remarks>
     /// <exception cref="InvalidOperationException"><paramref name="animation"/> is undefined or has no loop.</exception>
     public static IReadOnlyList<TimedArtworkFrame> Frames(BlockAnimation animation) =>
@@ -60,6 +63,7 @@ public static partial class BlockAnimationLoops
             .Select(frame => new TimedArtworkFrame(frame.Shown))];
 
     /// <summary>The animation a room effect of <paramref name="type"/> shows on the effect overlay, or null for one that shows none.</summary>
+    /// <param name="type">The effect of the room Samus is in.</param>
     public static BlockAnimation? OnEffectOverlay(RoomFxType type) =>
         EffectOverlayLoops.TryGetValue(type, out BlockAnimation animation) ? animation : null;
 
@@ -72,6 +76,7 @@ public static partial class BlockAnimationLoops
         BlockAnimationLoopDefinitions.EffectOverlayAnimations.ToDictionary(entry => entry.Key, entry => Require(entry.Value));
 
     /// <summary><paramref name="animation"/>, which must have a loop.</summary>
+    /// <param name="animation">The animation asked for, named in the failure.</param>
     /// <exception cref="InvalidOperationException"><paramref name="animation"/> is undefined or has no loop.</exception>
     private static BlockAnimation Require(BlockAnimation animation) => HasLoop(animation)
         ? animation

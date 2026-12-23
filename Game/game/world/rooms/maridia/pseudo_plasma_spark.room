@@ -17,24 +17,14 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/pseudo_plasma_spark_in_sandless_maridia.json"
   },
-  "ToCrabShaft": {
-   "kind": "door",
-   "at": [96, 752],
-   "travel": "down",
-   "samus_step": 1.75,
-   "size": [64, 16],
-   "leads_to_room": "rooms/maridia/crab_shaft.room",
-   "leads_to_exit": "ToPseudoPlasmaSpark",
-   "arrival_offset": [32, -24]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToNorthwestMaridiaBug"
   },
-  "ToNorthwestMaridiaBug": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/northwest_maridia_bug.room",
-   "leads_to_exit": "ToPseudoPlasmaSpark",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_up.json",
+   "at": [96, 720]
   },
   "ToPlasmaSpark": {
    "kind": "door",
@@ -109,15 +99,30 @@
    "at": [712, 648],
    "remembered_as": "pseudo_plasma_spark_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToNorthwestMaridiaBug"
+  "DoorToNorthwestMaridiaBug": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToNorthwestMaridiaBug",
+   "leads_to_room": "rooms/maridia/northwest_maridia_bug.room",
+   "leads_to_exit": "ToPseudoPlasmaSpark",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_up.json",
-   "at": [96, 720],
-   "closes_behind_entry": "ToCrabShaft"
+  "DoorToCrabShaft": {
+   "kind": "standard_door",
+   "at": [96, 752],
+   "facing": "up",
+   "way_out": "ToCrabShaft",
+   "leads_to_room": "rooms/maridia/crab_shaft.room",
+   "leads_to_exit": "ToPseudoPlasmaSpark",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen2x2": {
    "kind": "camera_zone",
@@ -146,20 +151,14 @@
    "acts_by_room_object": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_indigo.json",
    "low_surface": 437,
    "high_surface": 437,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

@@ -12,6 +12,8 @@ internal static partial class RoomFxLayer3TilemapSources
     /// The page <paramref name="type"/> shows: the six pages are consecutive in <see cref="RoomFxLayer3TilemapFormat.Types"/>
     /// order. The statue effect shows the water page; every other type has none.
     /// </summary>
+    /// <param name="type">The room effect.</param>
+    /// <returns>The address of the page's first tilemap word.</returns>
     /// <exception cref="InvalidDataException"><paramref name="type"/> shows no page.</exception>
     internal static SnesAddress Page(RoomFxType type)
     {
@@ -23,6 +25,8 @@ internal static partial class RoomFxLayer3TilemapSources
     }
 
     /// <summary>The first of <paramref name="id"/>'s three adjacent blend colours: the record's selector byte is an offset into the colour table.</summary>
+    /// <param name="id">The tint a room's effect record selects.</param>
+    /// <returns>The address of its first BGR555 word.</returns>
     /// <exception cref="InvalidDataException"><paramref name="id"/> is not a retail blend.</exception>
     internal static SnesAddress PaletteBlend(RoomEffectTint id)
     {

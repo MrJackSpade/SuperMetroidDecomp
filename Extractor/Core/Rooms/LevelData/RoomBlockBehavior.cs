@@ -74,6 +74,8 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     /// Writes behaviours as one kind's readings: the behaviour the catalog names for each reading, held as the kept behaviour
     /// it is. A reading the catalog names no behaviour for is never written; a reacting kind's absent reaction is one.
     /// </summary>
+    /// <param name="written">The behaviour each reading is written as; every one must be among the kept behaviours.</param>
+    /// <typeparam name="TReading">What the kind reads: a slope, an extension's offset or a reaction.</typeparam>
     private static BlockParameterCarryOver<RoomBlockReadings, TReading> Writes<TReading>(IReadOnlyDictionary<TReading, RoomBlockReadings> written)
         where TReading : notnull =>
         new(written.ToDictionary(static write => write.Key, static write => KeptByReadings[write.Value]));
@@ -128,6 +130,7 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     private readonly partial record struct AreaResolution(RoomBlockReadings Unresolved, AreaId Area);
 
     /// <summary>A resolution's readings with the special-block and special-air readings its area gives left out.</summary>
+    /// <param name="resolution">What a behaviour that each area resolves for itself reads as in one area.</param>
     private static RoomBlockReadings Unresolved(RoomBlockReadings resolution) =>
         resolution with { Special = null, SpecialAir = null, ResolvedByArea = true };
 
@@ -138,6 +141,7 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     private readonly RoomBlockReadings? kept;
 
     /// <summary>Holds one of the kept behaviours.</summary>
+    /// <param name="kept">The kept instance itself, by which two behaviours are compared.</param>
     private RoomBlockBehavior(RoomBlockReadings kept) => this.kept = kept;
 
     /// <summary>
@@ -150,6 +154,7 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     internal RoomBlockReadings Readings => kept ?? EmptyReadings;
 
     /// <summary>The behaviour holding <paramref name="readings"/>, which must be one of the kept behaviours.</summary>
+    /// <param name="readings">What the block means to each kind, compared by value.</param>
     /// <exception cref="ArgumentOutOfRangeException">No kept behaviour holds exactly these readings.</exception>
     public static RoomBlockBehavior Holding(RoomBlockReadings readings) =>
         KeptByReadings.TryGetValue(Ensure.NotNull(readings), out RoomBlockReadings? held)
@@ -235,6 +240,7 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     public bool EndsExtension => ExtensionOffset == 0;
 
     /// <summary>The reaction <paramref name="family"/>'s kinds read, or null when they have none for this behaviour.</summary>
+    /// <param name="family">Shootable, bombable, special, special air, spike or grapple.</param>
     /// <exception cref="InvalidOperationException"><paramref name="family"/> is undefined.</exception>
     public BlockReaction? ReactionIn(BlockReactionFamily family) => family switch
     {
@@ -248,10 +254,12 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     };
 
     /// <summary>The reaction <paramref name="kind"/> reads, or null for a kind that reads no reaction or has none for this behaviour.</summary>
+    /// <param name="kind">How the block holding this behaviour collides.</param>
     public BlockReaction? ReactionUnder(RoomCollisionType kind) =>
         BlockReactionFamilies.Of(kind) is { } family ? ReactionIn(family) : null;
 
     /// <summary>The blue-door cap a shootable block's reaction selects, if it selects one.</summary>
+    /// <param name="orientation">The way the cap faces; meaningless when the answer is false.</param>
     public bool TryGetBlueDoorOrientation(out ColoredDoorOrientation orientation) =>
         BlockReactionDefinitions.BlueDoorCaps.TryGetMeaning(Shootable, out orientation);
 
@@ -259,6 +267,7 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     /// The crumble block a special block's reaction selects, if it selects one. The same behaviours mean unrelated things to
     /// other collision kinds, so it is read only of a block established as special.
     /// </summary>
+    /// <param name="crumble">Its size and whether it grows back; meaningless when the answer is false.</param>
     public bool TryGetContactCrumble(out ContactCrumbleBlock crumble) =>
         BlockReactionDefinitions.ContactCrumbles.TryGetMeaning(Special, out crumble);
 
@@ -266,10 +275,12 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     /// The downward-gate trigger a shootable block's reaction selects, if it selects one. The same behaviours mean
     /// unrelated things to other collision kinds, so it is read only of a block established as shootable.
     /// </summary>
+    /// <param name="trigger">Which of the eight gate triggers it is; meaningless when the answer is false.</param>
     public bool TryGetDownwardGateTrigger(out DownwardGateTrigger trigger) =>
         BlockReactionDefinitions.DownwardGateTriggers.TryGetMeaning(Shootable, out trigger);
 
     /// <summary>Whether both are the same kept behaviour.</summary>
+    /// <param name="other">The behaviour compared, by instance, as each is kept once.</param>
     public bool Equals(RoomBlockBehavior other) => ReferenceEquals(Readings, other.Readings);
 
     /// <inheritdoc/>
@@ -279,12 +290,18 @@ public readonly partial struct RoomBlockBehavior : IEquatable<RoomBlockBehavior>
     public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Readings);
 
     /// <summary>Whether both are the same kept behaviour.</summary>
+    /// <param name="left">One behaviour.</param>
+    /// <param name="right">The behaviour it is compared with, as <see cref="Equals(RoomBlockBehavior)"/> does.</param>
     public static bool operator ==(RoomBlockBehavior left, RoomBlockBehavior right) => left.Equals(right);
 
     /// <summary>Whether they are different kept behaviours.</summary>
+    /// <param name="left">One behaviour.</param>
+    /// <param name="right">The behaviour it is compared with, as <see cref="Equals(RoomBlockBehavior)"/> does.</param>
     public static bool operator !=(RoomBlockBehavior left, RoomBlockBehavior right) => !left.Equals(right);
 
     /// <summary>A reaction's name, or "none" when the kind has no reaction for the behaviour.</summary>
+    /// <param name="reaction">What one family of kinds reads, or null.</param>
+    /// <typeparam name="TReaction">The family's reactions, whose member names are spelled.</typeparam>
     private static string Named<TReaction>(TReaction? reaction)
         where TReaction : struct, Enum => reaction?.ToString() ?? "none";
 

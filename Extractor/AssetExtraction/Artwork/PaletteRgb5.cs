@@ -17,6 +17,7 @@ public sealed partial record PaletteRgb5
     public RgbColor ToRgbColor() => new FadeLevelColour(Red, Green, Blue).ToColour();
 
     /// <summary>The JSON levels of <paramref name="color"/>, which lies on the fade scale as every colour the game shows does.</summary>
+    /// <param name="color">The colour, each of whose channels is one of the 32 levels a cartridge colour can have.</param>
     /// <exception cref="ArgumentException"><paramref name="color"/> is off the fade scale (<see cref="FadeLevelColour.Of"/>).</exception>
     public static PaletteRgb5 From(RgbColor color)
     {

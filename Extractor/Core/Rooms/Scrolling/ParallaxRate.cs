@@ -13,6 +13,7 @@ public sealed partial record ParallaxRate
     private readonly int _twoHundredFiftySixths;
 
     /// <summary>The rate of <paramref name="twoHundredFiftySixths"/> 256ths, already checked.</summary>
+    /// <param name="twoHundredFiftySixths">The share as a count of 256ths, 1 to 255.</param>
     private ParallaxRate(int twoHundredFiftySixths) => _twoHundredFiftySixths = twoHundredFiftySixths;
 
     /// <summary>

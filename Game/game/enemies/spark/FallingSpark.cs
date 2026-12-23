@@ -11,20 +11,8 @@ namespace Game.Enemies;
 /// A falling spark, dripped by a Spark: it falls, drifting a little to one side and leaving a trail, and where it
 /// meets the floor it skips up and skitters off sideways, four times as fast, until the timeline it skitters by ends.
 /// </summary>
-public partial class FallingSpark : Projectile
+public partial class FallingSpark : ValuedProjectile<FallingSparkValues>
 {
-    private FallingSparkValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public FallingSparkValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
-    /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => LoadValues(room.Content);
-
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
@@ -52,12 +40,5 @@ public partial class FallingSpark : Projectile
         // is left where this update's move takes it.
         if (Values.TrailEffect.Length > 0 && room.Session.Clock.ShortUpdates % Values.TrailEvery == 0)
             room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.TrailEffect), Position + Velocity.OverOneUpdate));
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        FallingSparkValues values = content.Data<FallingSparkValues>(DataFile);
-        _values = values;
     }
 }

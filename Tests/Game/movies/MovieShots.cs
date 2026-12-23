@@ -27,14 +27,23 @@ public partial class MovieShots : Node
     /// <summary>How many updates before a shot are drawn one a frame, so what is drawn has settled as in the video.</summary>
     private const int DrawnBefore = 30;
 
+    /// <summary>The movie being played; null before it is opened and once the last shot is saved.</summary>
     private MoviePlayback? _movie;
+    /// <summary>The movie's play, moved on by an update of the game at a time; null before the movie is opened.</summary>
     private IEnumerator<MovieStep>? _steps;
+    /// <summary>The movie's update last played, whose number the line over the picture tells; null before the first.</summary>
     private MovieUpdate? _update;
+    /// <summary>The video's frames still to be saved, the earliest first.</summary>
     private readonly Queue<int> _frames = new();
+    /// <summary>The folder the shots are written to, and what each file's name begins with, which may be nothing.</summary>
     private string _out = "", _name = "";
+    /// <summary>How many updates of the game have been played, one more than the video's frame now shown.</summary>
     private int _played;
+    /// <summary>The video's frame to be saved as soon as it is drawn, play held until it is; null when none is due.</summary>
     private int? _shotDue;
+    /// <summary>The recorder's line over the picture; null before the movie is opened.</summary>
     private Label? _overlay;
+    /// <summary>Whether the last shot is saved or an error has ended it, so that no frame still to come plays more.</summary>
     private bool _done;
 
     /// <inheritdoc/>
@@ -166,11 +175,13 @@ public partial class MovieShots : Node
     }
 
     /// <summary>Where the game is: the room in play, or the mode in control where there is none.</summary>
+    /// <param name="session">The game being played.</param>
     private static string Where(Engine.Core.GameSession session) => session.RoomInPlay is { } room
         ? "room " + (room.SceneFilePath.Length > 0 ? Path.GetFileNameWithoutExtension(room.SceneFilePath) : room.Name.ToString())
         : "mode " + session.Mode.GetType().Name;
 
     /// <summary>The process boundary: the error is printed in full and it ends with a failing exit code.</summary>
+    /// <param name="exception">What stopped the setting up, a frame of the movie or the saving of a shot.</param>
     private void Fail(Exception exception)
     {
         GD.PrintErr(exception.ToString());

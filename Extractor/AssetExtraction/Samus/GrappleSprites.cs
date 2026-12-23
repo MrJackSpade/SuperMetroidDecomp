@@ -12,6 +12,8 @@ public sealed partial class GrappleSprites
     /// <summary>Selected single-piece endpoint appearance used by both connected and unconnected drawing paths.</summary>
     public SpritePart Endpoint { get; }
     /// <summary>Keeps the endpoint and every rope picture's appearance.</summary>
+    /// <param name="endpoint">The hook's appearance.</param>
+    /// <param name="segments">Each rope picture's appearance; kept, not copied.</param>
     internal GrappleSprites(SpritePart endpoint, Dictionary<GrappleRopePicture, SpritePart> segments)
     {
         Endpoint = endpoint;

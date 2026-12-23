@@ -11,6 +11,7 @@ public readonly record struct RoomPlace(string Area, Vector2I MapCell)
     public string Written => $"{Area}|{MapCell.X}|{MapCell.Y}";
 
     /// <summary>The place <paramref name="written"/> gives, as <see cref="Written"/> writes it.</summary>
+    /// <param name="written">The text, as "crateria|3|5"; the area is empty for a room on no map.</param>
     /// <exception cref="InvalidDataException">The text is not an area, a column and a row with bars between them.</exception>
     public static RoomPlace Read(string written)
     {

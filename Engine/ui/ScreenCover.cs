@@ -9,7 +9,7 @@ namespace Engine.Ui;
 /// </summary>
 public partial class ScreenCover : ColorRect
 {
-    /// <summary>A cover that lets the pointer through to nothing beneath it, as nothing of the game is pointed at.</summary>
+    /// <summary>A cover the pointer passes through as though it were not there.</summary>
     public ScreenCover() => MouseFilter = MouseFilterEnum.Ignore;
 
     /// <summary>
@@ -24,6 +24,7 @@ public partial class ScreenCover : ColorRect
     /// <inheritdoc/>
     public override void _Process(double delta) => Fit();
 
+    /// <summary>Lays it over the display as it is now, or over its own rows from side to side, writing its place only where that changed.</summary>
     private void Fit()
     {
         Rect2 whole = ScreenLayer.WholeDisplayAround(this);

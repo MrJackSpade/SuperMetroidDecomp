@@ -88,6 +88,7 @@ internal static partial class MotherBrainCollisionDefinitions
     /// Her standing stance holding <paramref name="upperBody"/> (#2557): her right leg, her torso, that upper body and her left
     /// leg, each at its standing place. She stands so, and her hand beam's frames stand so with their own upper bodies.
     /// </summary>
+    /// <param name="upperBody">The rectangles of her neck and arm as the picture holds them, placed at her position.</param>
     private static EnemyCollisionComponent[] Stance(EnemyCollisionHitbox[] upperBody) =>
     [
         new(new(18, 58), RightLegHitboxes), new(new(0, 0), TorsoHitboxes), new(new(0, 0), upperBody),

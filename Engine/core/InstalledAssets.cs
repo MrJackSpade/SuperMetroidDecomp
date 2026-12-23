@@ -18,6 +18,8 @@ namespace Engine.Core;
 public sealed class InstalledAssets
 {
     /// <summary>The assets in <paramref name="folder"/>, made by <paramref name="maker"/>.</summary>
+    /// <param name="maker">How they are made, and from what files.</param>
+    /// <param name="folder">The folder's path; the two files kept with it lie beside it.</param>
     public InstalledAssets(AssetsMaker maker, string folder)
     {
         ArgumentNullException.ThrowIfNull(maker);
@@ -47,6 +49,7 @@ public sealed class InstalledAssets
     public bool HasSource => File.Exists(SourceFile);
 
     /// <summary>Whether the kept file holds <paramref name="source"/>.</summary>
+    /// <param name="source">The bytes of a file to make the assets from, compared one by one.</param>
     public bool Keeps(byte[] source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -54,6 +57,7 @@ public sealed class InstalledAssets
     }
 
     /// <summary>Keeps <paramref name="source"/> as the file the assets are made from, in place of any kept before.</summary>
+    /// <param name="source">The file's bytes, at least one; whether the maker can make from it is not asked here.</param>
     public void Keep(byte[] source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -73,6 +77,8 @@ public sealed class InstalledAssets
     /// itself, for the maker to make from or refuse, unless it is a zip. Of a zip it is the one file in it the maker's
     /// <see cref="AssetsMaker.Filters"/> name, or the zip's only file when the filters name none.
     /// </summary>
+    /// <param name="chosen">The chosen file's bytes.</param>
+    /// <param name="words">The setup's words, in the player's language.</param>
     /// <exception cref="WrongSourceException">
     /// <paramref name="chosen"/> is a zip that cannot be read, holds no file to make the assets from (an empty one is none)
     /// or more than one, or holds one too large to be one; said in <paramref name="words"/>.
@@ -120,6 +126,8 @@ public sealed class InstalledAssets
     /// version once they are all there. What notes them made goes first, so that from here until the making ends they
     /// are no version's. A kept file the maker cannot make them from is not kept to be tried again.
     /// </summary>
+    /// <param name="words">The setup's words, in the player's language.</param>
+    /// <param name="steps">Told from the making's own threads.</param>
     /// <exception cref="WrongSourceException">The kept file is not one the assets can be made from.</exception>
     public void Make(GameText words, IProgress<MakingProgress> steps)
     {

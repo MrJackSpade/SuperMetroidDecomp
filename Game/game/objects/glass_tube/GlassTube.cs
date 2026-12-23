@@ -12,7 +12,9 @@ using Godot;
 namespace Game.Objects;
 
 /// <summary>
-/// The glass tube of Maridia. Only a power bomb harms it. Once one has gone off against it, the next thing Samus
+/// The glass tube of Maridia. It shows its glass, one picture (#5578), until it bursts; what is solid of it is the room's
+/// layout's to say. The mouths of the pipe it joins, whole and then torn, are things of their own, which the room shows by the
+/// change to its layout that opens the tube. Only a power bomb harms it. Once one has gone off against it, the next thing Samus
 /// does starts it cracking: she is held where she is, the crack spreads, and the tube bursts into shards and
 /// bubbles, shaking the room. From then on it is broken for good and the water is in. The shards and bubbles are
 /// its own, and it stays until the last of them is gone: a shard flies out and then sinks, swaying along an arc; a
@@ -22,13 +24,17 @@ namespace Game.Objects;
 /// away once it is far enough below the view.
 /// </summary>
 /// <remarks>
-/// Its data names its pictures "intact", "cracking" and "shattered"; its effect "crack"; the timelines of a "bubble"
-/// and of the ten "shards", and, under "mirrors", each shard's picture with its mirror image; the terrain patch that
-/// opens it, "open_patch"; and its sounds. Its hurtbox is what a power bomb's blast reaches. A piece's timeline gives
-/// the cue "reflected", for a shard shown at its mirror image too; "rise" and "fall", which set it moving or sinking;
+/// Its data names its pictures "intact", "cracking" and "shattered"; its effect "crack"; the effects the crack flies apart
+/// in, "flying_shards" to the left and "mirrored_flying_shards" to the right, which are shown mirrored and start with it,
+/// showing nothing until it has spread (#5501); the timelines of a "bubble" and of the ten "shards", each one sprite,
+/// mirrored for its mirror image, two of them the same sprite, turned for one; the terrain patch that opens it, "open_patch";
+/// and its sounds. Its hurtbox is what a power bomb's blast reaches. A piece's timeline gives the cue "reflected", for a shard shown at its mirror image too; "rise" and "fall", which set it moving or sinking;
 /// "sway", on which it draws the number its sway starts at; and "end", which takes it away.
+/// <para>It shows its looks (#5311) the cue "glass_tube_shattered" at the crack as it bursts; and a look may draw in its place
+/// by <c>draw_glass_tube</c>, handed it as it sees it (<see cref="SeenGlassTube"/>), while its own pieces are made clear. Its glass,
+/// whole, goes on being shown.</para>
 /// </remarks>
-public partial class GlassTube : RoomObject, IHittable
+public partial class GlassTube : RoomObject, IHittable, Engine.Looks.IDrawnByLook
 {
     /// <inheritdoc/>
     public override GlassTubeValues Values => (GlassTubeValues)base.Values;
@@ -36,34 +42,59 @@ public partial class GlassTube : RoomObject, IHittable
     /// <inheritdoc/>
     protected override GlassTubeValues NewValues() => new();
 
+    /// <summary>What becomes of it, in order.</summary>
     private enum Phase
     {
+        /// <summary>Whole, until a power bomb's blast reaches it.</summary>
         Intact,
+
+        /// <summary>Hit, and waiting for the next thing Samus does.</summary>
         WaitingForSamus,
+
+        /// <summary>The crack spreads while she is held.</summary>
         Cracking,
+
+        /// <summary>Burst, its pieces flying, until it is broken for good and she is let go.</summary>
         Shattered,
+
+        /// <summary>Done, but for the last of its pieces.</summary>
         Settling,
     }
 
     /// <summary>How a piece moves: not yet, flying straight, or swaying as it goes.</summary>
     private enum Motion
     {
+        /// <summary>Not at all, as a bubble until its timeline has it rise.</summary>
         Still,
+
+        /// <summary>Straight, at its own speed, as a shard from the burst.</summary>
         Flying,
+
+        /// <summary>Up or down at its own speed, swaying to either side.</summary>
         Swaying,
     }
+
+    /// <summary>The cue its looks are shown as it bursts, at the crack (#5311).</summary>
+    public const string ShatteredCue = "glass_tube_shattered";
 
     /// <summary>Where the crack starts, from where the tube stands, in pixels.</summary>
     private static readonly PixelOffset CrackAt = PixelOffset.FromWhole(96, 48);
 
-    /// <summary>Where each shard starts from the crack, and how it flies.</summary>
-    private static readonly (PixelOffset From, PixelVelocity Speed)[] Shards =
+    /// <summary>
+    /// Twice the column of the room a shard is mirrored across, counted along the edges between the room's pixels: the
+    /// middle of the pixels of column 128, which the cartridge draws every mirror image across but one, or the edge at
+    /// their left, which it draws the last shard's across.
+    /// </summary>
+    private const int AcrossColumn = 257, AcrossEdge = 256;
+
+    /// <summary>Where each shard starts from the crack, how it flies, and what it is mirrored across; null for the one shown at its own column alone.</summary>
+    private static readonly (PixelOffset From, PixelVelocity Speed, int? MirrorSpan)[] Shards =
     [
-        (PixelOffset.FromWhole(-56, 8), Speed(-1.5, 1.25)), (PixelOffset.FromWhole(-64, -12), Speed(-1.5, -1)),
-        (PixelOffset.FromWhole(-20, -26), Speed(-0.625, -1.625)), (PixelOffset.FromWhole(-40, -24), Speed(-1.125, -1.125)),
-        (PixelOffset.FromWhole(-64, -32), Speed(-1.125, -1.125)), (PixelOffset.FromWhole(-48, 28), Speed(-1.25, 1.75)),
-        (PixelOffset.FromWhole(-24, 16), Speed(-0.375, 2.25)), (PixelOffset.FromWhole(-40, -8), Speed(-1.375, -0.375)),
-        (PixelOffset.FromWhole(0, -24), Speed(0, -1.125)), (PixelOffset.FromWhole(-8, 16), Speed(-0.25, 1.5)),
+        (PixelOffset.FromWhole(-56, 8), Speed(-1.5, 1.25), AcrossColumn), (PixelOffset.FromWhole(-64, -12), Speed(-1.5, -1), AcrossColumn),
+        (PixelOffset.FromWhole(-20, -26), Speed(-0.625, -1.625), AcrossColumn), (PixelOffset.FromWhole(-40, -24), Speed(-1.125, -1.125), AcrossColumn),
+        (PixelOffset.FromWhole(-64, -32), Speed(-1.125, -1.125), AcrossColumn), (PixelOffset.FromWhole(-48, 28), Speed(-1.25, 1.75), AcrossColumn),
+        (PixelOffset.FromWhole(-24, 16), Speed(-0.375, 2.25), AcrossColumn), (PixelOffset.FromWhole(-40, -8), Speed(-1.375, -0.375), AcrossColumn),
+        (PixelOffset.FromWhole(0, -24), Speed(0, -1.125), null), (PixelOffset.FromWhole(-8, 16), Speed(-0.25, 1.5), AcrossEdge),
     ];
 
     /// <summary>Where each bubble starts, from where the tube stands.</summary>
@@ -88,28 +119,42 @@ public partial class GlassTube : RoomObject, IHittable
     /// <summary>How far below the top of the view a shard is taken away.</summary>
     private const int ShardGoneBelowView = 288;
 
-    /// <summary>Twice the column, in the room, that a shard is mirrored across.</summary>
-    private const int MirrorSpan = 256;
-
     /// <summary>One of its shards or bubbles: where it is, how it moves and is shown, and the visual that shows it.</summary>
-    private sealed class Piece(bool isShard, FrameTimeline timeline, ActorVisual visual, ActorVisual mirror, PixelPosition at, PixelVelocity speed)
+    /// <param name="isShard">Whether it is a shard, which flies from the first, and not a bubble, which waits.</param>
+    /// <param name="timeline">Its looks and the cues that move it, played from the beginning.</param>
+    /// <param name="visual">What shows it at its own column.</param>
+    /// <param name="mirror">What shows its mirror image.</param>
+    /// <param name="mirrorSpan">Twice the column of the room it is mirrored across; null for one with no mirror image.</param>
+    /// <param name="at">Where in the room it starts.</param>
+    /// <param name="speed">How it goes once it moves, in pixels an update.</param>
+    private sealed class Piece(
+        bool isShard, FrameTimeline timeline, ActorVisual visual, ActorVisual mirror, int? mirrorSpan, PixelPosition at, PixelVelocity speed)
     {
+        /// <summary>Whether it is a shard, and not a bubble.</summary>
         public bool IsShard { get; } = isShard;
 
+        /// <summary>Its looks and cues as they play, whose end takes it away.</summary>
         public TimelinePlayer Timeline { get; } = new(timeline);
 
+        /// <summary>The visual that shows it at its own column.</summary>
         public ActorVisual Visual { get; } = visual;
 
-        /// <summary>The visual that shows its mirror image across the tube, while it is <see cref="Reflected"/>.</summary>
+        /// <summary>The visual that shows its mirror image across the tube, its own picture mirrored, while it is <see cref="Reflected"/>.</summary>
         public ActorVisual Mirror { get; } = mirror;
+
+        /// <summary>Twice the column of the room it is mirrored across; null for one with no mirror image.</summary>
+        public int? MirrorSpan { get; } = mirrorSpan;
 
         /// <summary>Its own column, which it is shown at or mirrored across the tube from.</summary>
         public Pixels X { get; set; } = at.X;
 
+        /// <summary>How far down the room it is.</summary>
         public Pixels Y { get; set; } = at.Y;
 
+        /// <summary>How it goes, in pixels an update; swaying, only up or down is read of it.</summary>
         public PixelVelocity Speed { get; set; } = speed;
 
+        /// <summary>How it moves now, as its timeline's cues have it.</summary>
         public Motion Moving { get; set; } = isShard ? Motion.Flying : Motion.Still;
 
         /// <summary>Whether it is shown at its mirror image across the tube as well as at its own column.</summary>
@@ -119,11 +164,51 @@ public partial class GlassTube : RoomObject, IHittable
         public int Sway { get; set; }
     }
 
+    /// <summary>The files of its shards' timelines, in the order of <see cref="Shards"/>; none until its data is read.</summary>
     private readonly List<string> _shardTimelines = [];
-    private readonly Dictionary<string, string> _mirrors = new(StringComparer.Ordinal);
+
+    /// <summary>Its shards and bubbles still there, in the order they were let out; none before it bursts.</summary>
     private readonly List<Piece> _pieces = [];
+
+    /// <summary>What has become of it so far.</summary>
     private Phase _phase;
+    private readonly Hold _hold = new();
+
+    /// <summary>How many updates are left of its cracking, or of its lying burst.</summary>
     private int _timer;
+
+    /// <summary>Whether its pieces' pictures are shown, not made clear for a look drawn in its place.</summary>
+    private bool _showsOwn = true;
+
+    /// <summary>What a look that draws in its place sees of it, once asked.</summary>
+    private SeenGlassTube? _seen;
+
+    /// <inheritdoc/>
+    /// <remarks>Its definition's file's name, <c>glass_tube</c>.</remarks>
+    public string LookName => Path.GetFileNameWithoutExtension(DataFile);
+
+    /// <inheritdoc/>
+    public object Seen => _seen ??= new SeenGlassTube(this);
+
+    /// <summary>
+    /// Its pieces' pictures are shown, or made clear, as the look that draws in its place has it (#5311): made clear, they go on
+    /// being stepped and moved as ever, and a piece let out from then is made clear too.
+    /// </summary>
+    /// <param name="shown">False while a look draws in its place.</param>
+    public void ShowOwn(bool shown)
+    {
+        if (_showsOwn == shown)
+            return;
+        _showsOwn = shown;
+        foreach (Piece piece in _pieces)
+        {
+            piece.Visual.Tint(shown ? Colors.White : new Color(1, 1, 1, 0));
+            piece.Mirror.Tint(shown ? Colors.White : new Color(1, 1, 1, 0));
+        }
+    }
+
+    /// <summary>The visuals of its shards, each and its mirror image across the tube, in the order they were let out.</summary>
+    internal IEnumerable<ActorVisual> ShardVisuals => _pieces.Where(piece => piece.IsShard).SelectMany(piece => new[] { piece.Visual, piece.Mirror });
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -133,9 +218,6 @@ public partial class GlassTube : RoomObject, IHittable
         _shardTimelines.AddRange(Values.Shards);
         if (_shardTimelines.Count != Shards.Length)
             throw new InvalidDataException($"The glass tube must name {Shards.Length} shards.");
-        _mirrors.Clear();
-        foreach ((string picture, string mirrored) in Values.Mirrors)
-            _mirrors[picture] = mirrored;
     }
 
     /// <summary>The water the tube holds back.</summary>
@@ -161,7 +243,7 @@ public partial class GlassTube : RoomObject, IHittable
     /// <inheritdoc/>
     public bool IsHitBy(HitSide side) => side != HitSide.Enemies && _phase == Phase.Intact;
 
-    /// <summary>Its glass is the room's blocks.</summary>
+    /// <summary>Its glass is a wall of the room, and what is solid of it the room's blocks.</summary>
     public bool IsOfTheRoom => true;
 
     /// <inheritdoc/>
@@ -196,9 +278,13 @@ public partial class GlassTube : RoomObject, IHittable
                     break;
 
                 // She is stopped as she is while it breaks, and goes on from there with the speed she had.
-                samus.HoldAsTheyAre(shownStill: true);
-                // The crack stays where it is until its own timeline has it fall.
-                Leave(Values.CrackEffect, CrackAt, PixelVelocity.Zero);
+                _hold.TakeAsTheyAre(samus, shownStill: true);
+                // The shards the crack flies apart in stay about it until their own timelines have them fall.
+                Leave(Values.CrackEffect, mirrored: false);
+                foreach (string shard in Values.FlyingShards)
+                    Leave(shard, mirrored: false);
+                foreach (string shard in Values.MirroredFlyingShards)
+                    Leave(shard, mirrored: true);
                 Show(Values.CrackingPicture);
                 (_phase, _timer) = (Phase.Cracking, 50);
                 break;
@@ -211,12 +297,14 @@ public partial class GlassTube : RoomObject, IHittable
                 Show(Values.ShatteredPicture);
                 _pieces.Clear();
                 for (int shard = 0; shard < Shards.Length; shard++)
-                    LetOut(true, _shardTimelines[shard], CrackAt + Shards[shard].From, Shards[shard].Speed);
+                    LetOut(true, _shardTimelines[shard], CrackAt + Shards[shard].From, Shards[shard].Speed, Shards[shard].MirrorSpan);
                 foreach (PixelOffset bubble in Bubbles)
-                    LetOut(false, Values.BubbleTimeline, bubble, BubbleSpeed);
+                    LetOut(false, Values.BubbleTimeline, bubble, BubbleSpeed, mirrorSpan: null);
 
                 Room.Shake(1, 64, ShakeWay.Both, ShakeReach.TilesAndBackdrops);
                 Room.Terrain.ApplyPatch(Values.OpenPatch);
+                if (Room.TellsLooks)
+                    Room.Shows(ShatteredCue, Position + CrackAt);
                 (_phase, _timer) = (Phase.Shattered, ShatteredUpdates);
                 break;
 
@@ -226,8 +314,7 @@ public partial class GlassTube : RoomObject, IHittable
                     break;
                 Room.Session.Progress.Record(StoryEvents.MaridiaTubeBroken);
                 Water.LetIn();
-                if (samus.State is HeldState)
-                    samus.Release();
+                _hold.LetGo();
                 _phase = Phase.Settling;
                 if (_pieces.Count == 0)
                     Room.Remove(this);
@@ -245,30 +332,38 @@ public partial class GlassTube : RoomObject, IHittable
         }
     }
 
+    /// <summary>A shard's speed, from numbers of pixels an update.</summary>
+    /// <param name="across">To the right as a positive number.</param>
+    /// <param name="down">Downward as a positive number.</param>
     private static PixelVelocity Speed(double across, double down) => new(Pixels.FromNumber(across), Pixels.FromNumber(down));
 
     /// <summary>
     /// Lets out a shard or a bubble at <paramref name="from"/>, going at <paramref name="speed"/>. It shows nothing
     /// until its first update, the one after the burst, plays its timeline's first step.
     /// </summary>
-    private void LetOut(bool isShard, string timelineFile, PixelOffset from, PixelVelocity speed)
+    /// <param name="isShard">Whether it is a shard, and not a bubble.</param>
+    /// <param name="timelineFile">Where its timeline lies in the assets tree.</param>
+    /// <param name="from">From where the tube stands.</param>
+    /// <param name="speed">In pixels an update; a bubble goes at it only once its timeline has it rise.</param>
+    /// <param name="mirrorSpan">Twice the column of the room it is mirrored across; null for one with no mirror image.</param>
+    private void LetOut(bool isShard, string timelineFile, PixelOffset from, PixelVelocity speed, int? mirrorSpan)
     {
         FrameTimeline timeline = FrameTimeline.Read(Room.Content, timelineFile);
-        TimelineStep first = timeline.Steps[0];
         ActorVisual Visual(string name)
         {
-            var visual = new ActorVisual
-            {
-                Name = name, PictureOffset = new Vector2I(first.Offset.X, first.Offset.Y), ZAsRelative = false, ZIndex = RoomDepth.Launched,
-            };
+            var visual = new ActorVisual { Name = name, ZAsRelative = false, ZIndex = RoomDepth.Launched };
             AddChild(visual);
             visual.Bind(Room.Content);
             visual.SetShown(false);
+            if (!_showsOwn)
+                visual.Tint(new Color(1, 1, 1, 0));
             return visual;
         }
 
         string name = isShard ? "Shard" : "Bubble";
-        _pieces.Add(new Piece(isShard, timeline, Visual(name), Visual(name + "Mirror"), Position + from, speed));
+        ActorVisual own = Visual(name), mirror = Visual(name + "Mirror");
+        mirror.Mirror(true);
+        _pieces.Add(new Piece(isShard, timeline, own, mirror, mirrorSpan, Position + from, speed));
     }
 
     /// <summary>Plays an update of each of its pieces in turn, and takes away those that are gone.</summary>
@@ -294,6 +389,7 @@ public partial class GlassTube : RoomObject, IHittable
     /// be shown, as the cartridge's moves come before its animations; then its timeline's cues are acted on and it is
     /// shown. Returns whether it is still there.
     /// </summary>
+    /// <param name="piece">A shard or bubble let out and not yet gone.</param>
     private bool StepPiece(Piece piece)
     {
         Move(piece);
@@ -332,6 +428,7 @@ public partial class GlassTube : RoomObject, IHittable
     }
 
     /// <summary>Moves a piece an update as it moves now.</summary>
+    /// <param name="piece">Whose place is changed, and its sway's step moved on while it sways.</param>
     private static void Move(Piece piece)
     {
         switch (piece.Moving)
@@ -355,42 +452,48 @@ public partial class GlassTube : RoomObject, IHittable
     /// 256ths of a pixel, rounded down. The cartridge keeps the step it reads to the turn's second and fourth
     /// quarters: one in the first or third is read a quarter turn on.
     /// </summary>
+    /// <param name="sway">The step, 0 to 255, a whole turn being 256.</param>
     private static Pixels SwaySpeed(int sway)
     {
         int step = sway % 128 < 64 ? (sway + 64) & 255 : sway;
-        int twoFiftySixths = CartridgeAngles.SignedSine(step) >> 2;
-        return Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 255) * 256);
+        return CartridgeAngles.From256ths(CartridgeAngles.SignedSine(step) >> 2);
     }
 
     /// <summary>Shows a piece where it is, at its own column, and at its mirror image across the tube while it is reflected.</summary>
+    /// <param name="piece">Shown in its timeline's picture now; a reflected one must be one with a mirror image.</param>
     private void ShowPiece(Piece piece)
     {
-        string picture = piece.Timeline.Shown.Picture;
+        TimelineStep shown = piece.Timeline.Shown;
         int column = piece.X.Whole, down = piece.Y.Whole - Position.Y.Whole;
-        piece.Visual.Show(picture);
+        piece.Visual.Show(shown);
         piece.Visual.SetShown(true);
         piece.Visual.Position = new Vector2(column - Position.X.Whole, down);
 
-        bool mirrored = piece.Reflected && picture.Length > 0;
+        bool mirrored = piece.Reflected && shown.Picture.Length > 0;
         piece.Mirror.SetShown(mirrored);
         if (!mirrored)
             return;
-        piece.Mirror.Show(_mirrors.TryGetValue(picture, out string? image)
-            ? image
-            : throw new InvalidOperationException($"The glass tube's shard picture \"{picture}\" has no mirror image in its data."));
-        piece.Mirror.Position = new Vector2(MirrorSpan - column - Position.X.Whole, down);
+        int span = piece.MirrorSpan
+            ?? throw new InvalidOperationException($"A piece of the glass tube showing \"{shown.Picture}\" is reflected, and has nothing it is mirrored across.");
+        piece.Mirror.Show(shown);
+        piece.Mirror.Position = new Vector2(span - column - Position.X.Whole, down);
     }
 
-    private void Leave(string effect, PixelOffset from, PixelVelocity speed)
+    /// <summary>Leaves an effect in the room at the crack, which goes on by itself.</summary>
+    /// <param name="effect">Where its timeline lies in the assets tree; empty for none.</param>
+    /// <param name="mirrored">Whether it is shown mirrored left to right about the crack.</param>
+    private void Leave(string effect, bool mirrored)
     {
         if (effect.Length == 0)
             return;
-        Effect left = Effect.Of(FrameTimeline.Read(Room.Content, effect), Position + from);
-        left.Velocity = speed;
+        Effect left = Effect.Of(FrameTimeline.Read(Room.Content, effect), Position + CrackAt);
         Room.Spawn(left);
+        if (mirrored)
+            EntityNode.ChildrenOf<ActorVisual>(left).Single().Mirror(true);
     }
 
     /// <summary>Shows one of its own pictures; its pieces' visuals show theirs.</summary>
+    /// <param name="picture">The tube whole, cracking or burst, by its path in the assets tree.</param>
     private void Show(string picture)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
@@ -398,11 +501,5 @@ public partial class GlassTube : RoomObject, IHittable
             if (!_pieces.Any(piece => piece.Visual == visual || piece.Mirror == visual))
                 visual.Show(picture);
         }
-    }
-
-    private void Sound(string sound)
-    {
-        if (sound.Length > 0)
-            Room.Session.Sounds.Request(sound, channel: "objects", from: this);
     }
 }

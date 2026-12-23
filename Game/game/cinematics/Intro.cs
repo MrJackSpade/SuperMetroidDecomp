@@ -25,7 +25,7 @@ namespace Game.Cinematics;
 /// second press is waited for before it may be turned ("awaits_second_press"). The words of a page are its lines,
 /// with a line feed for every row down from one line to the next.
 /// </remarks>
-public partial class Intro : Cinematic, Filters.IShownOnCrt
+public partial class Intro : Cinematic, Engine.Filters.IShownOnCrt
 {
     /// <summary>The facts the game the opening begins records as it begins: the difficulty chosen for it (#3038).</summary>
     private readonly string[] _newGameFacts;
@@ -34,6 +34,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// The opening of a new game that begins with <paramref name="newGameFacts"/> recorded, played in the world as the
     /// rooms' scenes give it.
     /// </summary>
+    /// <param name="newGameFacts">The names of the facts; none for a game that begins with nothing recorded.</param>
     public Intro(IReadOnlyList<string> newGameFacts)
     {
         ArgumentNullException.ThrowIfNull(newGameFacts);
@@ -55,7 +56,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// laid out on, as strongly as the pages show through the crossfade to and from a scene and as the fade and the
     /// screen's darkness over them leave her.
     /// </summary>
-    public Filters.GlassReflection? Reflection
+    public Engine.Filters.GlassReflection? Reflection
     {
         get
         {
@@ -63,31 +64,71 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
                 return null;
             ScreenFade fade = _fade ?? throw NotEntered();
             float strength = narration.Modulate.A * (1 - fade.Covering) * (1 - Session.Darkness.Covering);
-            return new Filters.GlassReflection(reflection.GetTexture(), new Rect2(narration.GetGlobalTransformWithCanvas().Origin, reflection.Size), strength);
+            return new Engine.Filters.GlassReflection(reflection.GetTexture(), new Rect2(narration.GetGlobalTransformWithCanvas().Origin, reflection.Size), strength);
         }
     }
 
+    /// <summary>The parts of the opening, in order, the pages and scenes going round until the last page.</summary>
     private enum Phase
     {
+        /// <summary>The card's music is asked for.</summary>
         Initial,
+
+        /// <summary>The screen is black until it has come.</summary>
         WaitingForCardMusic,
+
+        /// <summary>The card fades in.</summary>
         FadingInCard,
+
+        /// <summary>The card is held before its first piece of music plays.</summary>
         CaptivityLine,
+
+        /// <summary>The card is held through that piece, and the second is asked for.</summary>
         PeaceLine,
+
+        /// <summary>The second piece is waited for.</summary>
         WaitingForPeaceMusic,
+
+        /// <summary>The card is held through it.</summary>
         HoldingCard,
+
+        /// <summary>The card fades out.</summary>
         FadingOutCard,
+
+        /// <summary>The pages take the card's place behind the black, and their music is asked for.</summary>
         SettingUpFirstPage,
+
+        /// <summary>The pages' music is waited for.</summary>
         WaitingForPageMusic,
+
+        /// <summary>The first page fades in as it begins to be typed.</summary>
         FadingInFirstPage,
+
+        /// <summary>A page is typed out.</summary>
         PageText,
+
+        /// <summary>A page is typed, and waits to be turned.</summary>
         PageAwaitingInput,
+
+        /// <summary>The last page is started, an update after the press where there are subtitles.</summary>
         StartingLastPage,
+
+        /// <summary>The page gives way to a scene.</summary>
         CrossfadingToScene,
+
+        /// <summary>A scene is shown until it has run its course.</summary>
         Scene,
+
+        /// <summary>The scene gives way to the next page.</summary>
         CrossfadingToPage,
+
+        /// <summary>The last page fades out.</summary>
         FadingOut,
+
+        /// <summary>The gunship flies to the colony.</summary>
         Flight,
+
+        /// <summary>The opening is over.</summary>
         Finished,
     }
 
@@ -112,45 +153,94 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <summary>How long the page must wait, once the second press has come, before it may be turned.</summary>
     private const int SecondPressHoldUpdates = 60;
 
+    /// <summary>What its data file gives it; null until it begins.</summary>
     private IntroData? _data;
+
+    /// <summary>The timelines of what it shows, by the names its data gives them.</summary>
     private TimelineSet _timelines = TimelineSet.None;
+
+    /// <summary>The part of the opening it is in.</summary>
     private Phase _phase;
+
+    /// <summary>How many more updates the card is held.</summary>
     private int _wait;
+
+    /// <summary>The number of the page being typed or last typed, the first being none.</summary>
     private int _page;
+
+    /// <summary>The name of the scene that is up; empty with none.</summary>
     private string _scene = "";
+
+    /// <summary>How many updates the crossfade under way has played.</summary>
     private int _crossfade;
 
+    /// <summary>The fade of the whole screen; null until the opening begins.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>What the scenes between pages are shown in, whose colours can be changed as one; null until the opening begins.</summary>
     private GradedView? _sceneRoot;
 
     /// <summary>The frame of a flashback: black beside the cartridge's shot while one is up, and nowhere else.</summary>
     private ScreenFrame? _flashbackFrame;
+
+    /// <summary>What holds the pages' words, their caret and their arrow; null until the opening begins.</summary>
     private Node2D? _narration;
 
     /// <summary>Samus's reflection on the terminal: her portrait and her eye, in a picture of their own (#4679).</summary>
     private SubViewport? _reflection;
+
+    /// <summary>The card the opening begins with; null until it begins.</summary>
     private Sprite2D? _card;
+
+    /// <summary>The words of the page, typed out a letter at a time; null until the opening begins.</summary>
     private PixelText? _words;
 
     /// <summary>The fonts of a typed letter's glow, brightest first, and how many updates each shows for.</summary>
-    private readonly List<PixelFont> _glowFonts = [];
+    private readonly List<LetterFont> _glowFonts = [];
+
+    /// <summary>How many updates each colouring of a letter's glow shows for.</summary>
     private int _glowStepUpdates;
 
     /// <summary>The letters still glowing, each laid over its place in the page's words, with how many updates it has glowed.</summary>
     private readonly List<(PixelText Letter, int Age)> _glowing = [];
+
+    /// <summary>Where the corner of a page's first letter is on the standard screen.</summary>
     private PixelPosition _wordsAt;
+
+    /// <summary>How wide and tall the cell of a letter is, in pixels.</summary>
     private int _cell;
+
+    /// <summary>Samus's eye, over her portrait; null until the opening begins.</summary>
     private CinematicSprite? _eye;
+
+    /// <summary>The caret that stands where the next letter comes; null until the opening begins.</summary>
     private CinematicSprite? _caret;
+
+    /// <summary>The arrow that says the page may be turned, in the languages with subtitles; null while there is none.</summary>
     private CinematicSprite? _arrow;
 
+    /// <summary>The words of the page being typed.</summary>
     private string _text = "";
+
+    /// <summary>How many characters of them are shown.</summary>
     private int _typed;
+
+    /// <summary>How many more updates until the next letter.</summary>
     private int _letterWait;
+
+    /// <summary>Whether the letter last typed is one that is heard, as every second one is.</summary>
     private bool _click;
+
+    /// <summary>Whether the page is typed out, and the last page's hold over.</summary>
     private bool _pageFinished;
+
+    /// <summary>How many updates the last page has been held once typed.</summary>
     private int _finalHold;
+
+    /// <summary>Whether a press is waited for before the page may be turned by another.</summary>
     private bool _awaitingSecondSubtitle;
+
+    /// <summary>How many more updates the page is held once that press has come.</summary>
     private int _subtitleHold;
 
     /// <summary>Whether a flashback's room has opened this update, and with it drawn the update's random number.</summary>
@@ -206,13 +296,13 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         _eye = Sprite("eye", "eye");
         _reflection.AddChild(_eye);
         _narration.AddChild(Picture("FinalLine", _data.FinalLine, "final_line"));
-        PixelFont font = PixelFont.Read(Session.Content, _data.Font);
+        LetterFont font = LetterFont.Read(Session.Content, _data.Font);
         PlaceData wordsAt = Place("words");
         (_wordsAt, _cell) = (PixelPosition.FromWhole(wordsAt.X, wordsAt.Y), font.Cell.X);
         _words = new PixelText { Name = "Words", Font = font, Position = new Vector2(wordsAt.X, wordsAt.Y), VisibleCharacters = 0 };
         _narration.AddChild(_words);
         _glowFonts.Clear();
-        _glowFonts.AddRange(_data.GlowFonts.Select(glow => PixelFont.Read(Session.Content, glow)));
+        _glowFonts.AddRange(_data.GlowFonts.Select(glow => LetterFont.Read(Session.Content, glow)));
         _glowStepUpdates = _data.GlowStepUpdates;
         _caret = CinematicSprite.Of(Session.Content, _timelines.Get("caret"), _wordsAt);
         _caret.Name = "Caret";
@@ -440,11 +530,13 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         // The new game is loaded on the update after the opening's last: whatever the opening did with Samus is
         // forgotten there, and the game begins with her as she starts. A flashback skipped part way lets go of the
         // cartridge's look it was shown in.
-        Session.Light.ShowsCartridgeOnly = false;
+        Session.Light.HoldsLooksOff = false;
         return Menus.GameLoad.OfNewGame(_newGameFacts);
     }
 
     /// <summary>Starts a page: its words begin to be typed from the top.</summary>
+    /// <param name="page">The page's number, the first being none.</param>
+    /// <param name="restoresCaret">Whether the caret, put away as the page before turned to a scene, is put back at the top.</param>
     private void StartPage(int page, bool restoresCaret)
     {
         IntroPageData entry = Data().Pages[page];
@@ -560,6 +652,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     }
 
     /// <summary>What follows the last letter of a page: the last page is held a while; any other shows it may be turned.</summary>
+    /// <param name="caret">The caret, which blinks from now on.</param>
     private void FinishTyping(CinematicSprite caret)
     {
         if (_page == LastPage)
@@ -616,6 +709,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// Plays one update of a crossfade between the page and the scene, and returns whether it has ended. One gives
     /// way to the other a step at a time.
     /// </summary>
+    /// <param name="toScene">Whether the scene comes in, or the page.</param>
     private bool StepCrossfade(bool toScene)
     {
         _crossfade++;
@@ -631,8 +725,10 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// How much of a side of a crossfade shows at a level of it. The cartridge scales each of a colour's 31 steps by
     /// the level and rounds down, so a level at which even the brightest rounds to nothing shows only black.
     /// </summary>
+    /// <param name="level">The level, from 0, nothing of it, to <see cref="CrossfadeLevels"/>, the whole.</param>
     private static float CrossfadeShown(int level) => level * BrightestColourStep / CrossfadeLevels == 0 ? 0 : (float)level / CrossfadeLevels;
 
+    /// <summary>Takes away the page's words, and the glow of its letters with them.</summary>
     private void ClearWords()
     {
         PixelText words = _words ?? throw NotEntered();
@@ -641,6 +737,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     }
 
     /// <summary>Where the cell of the letter at an index of the page's words is on the screen.</summary>
+    /// <param name="index">The letter's number among the words' characters, line feeds counted.</param>
     private PixelPosition CellOf(int index)
     {
         int column = 0, row = 0;
@@ -655,11 +752,16 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         return PixelPosition.FromWhole(_wordsAt.X.Whole + column * _cell, _wordsAt.Y.Whole + row * _cell);
     }
 
+    /// <summary>The number of the last page.</summary>
     private int LastPage => Data().Pages.Count - 1;
 
+    /// <summary>Whether the language set is one of those the opening has subtitles in, by the cartridge's language it is built on.</summary>
     private bool IsSubtitled => Data().SubtitledLanguages?.Contains(Game.Settings.TextSettings.CartridgeLanguageOf(Session)) ?? false;
 
     /// <summary>A sprite playing one of the opening's timelines at the place the data gives a name.</summary>
+    /// <param name="timeline">The name of its timeline.</param>
+    /// <param name="place">The name of its place, which it is also named for.</param>
+    /// <returns>The sprite, drawn by nothing yet.</returns>
     private CinematicSprite Sprite(string timeline, string place)
     {
         PlaceData at = Place(place);
@@ -669,6 +771,10 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     }
 
     /// <summary>One of the opening's still pictures, with its corner at the place the data gives a name.</summary>
+    /// <param name="name">What the node is named.</param>
+    /// <param name="picture">The picture's path in the assets tree.</param>
+    /// <param name="place">The name of the place in the data.</param>
+    /// <returns>The picture, drawn by nothing yet.</returns>
     private Sprite2D Picture(string name, string picture, string place)
     {
         PlaceData at = Place(place);
@@ -679,11 +785,14 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     }
 
     /// <summary>The place the opening's data gives the name <paramref name="name"/>.</summary>
+    /// <param name="name">The place's name.</param>
     /// <exception cref="ContentException">The data gives no place that name.</exception>
     private PlaceData Place(string name) =>
         Data().Places.TryGetValue(name, out PlaceData? at) ? at : throw new ContentException(DataFile, $"gives no place \"{name}\".");
 
+    /// <summary>What its data file gives it, once it has begun.</summary>
     private IntroData Data() => _data ?? throw NotEntered();
 
+    /// <summary>The error of asking for any part of it before it has begun, or before that part is set up.</summary>
     private static InvalidOperationException NotEntered() => new("The opening has not begun.");
 }

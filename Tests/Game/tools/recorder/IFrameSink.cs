@@ -15,6 +15,8 @@ public interface IFrameSink
     /// Takes the frame of <paramref name="bytes"/> at <paramref name="frame"/>. The memory is the reader's, given back
     /// once every sink has taken the frame: a sink keeps nothing of it past this call.
     /// </summary>
+    /// <param name="frame">The address of the frame's first pixel.</param>
+    /// <param name="bytes">The frame's length, the same for every frame of a recording.</param>
     void Take(nint frame, int bytes);
 
     /// <summary>Ends: every frame taken is written. Called once, after the last frame.</summary>

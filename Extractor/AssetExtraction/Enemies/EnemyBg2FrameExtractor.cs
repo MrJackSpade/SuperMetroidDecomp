@@ -18,6 +18,13 @@ internal static partial class EnemyBg2FrameExtractor
     /// The ordered BG2 tile writes of each extended frame of <paramref name="definitions"/>, skipping mixed OAM components
     /// when <paramref name="allowMixedOam"/>, keyed by the frame.
     /// </summary>
+    /// <param name="bus">The cartridge the frames' headers, eight-byte components and tile streams are read from.</param>
+    /// <param name="definitions">The boss's extended frames, each of which must have at least one BG2 stream.</param>
+    /// <param name="maximumComponents">The most components a frame of the boss may have; more throws.</param>
+    /// <param name="family">The boss's frames, in words, for the errors.</param>
+    /// <param name="allowMixedOam">
+    /// Whether a frame may hold sprite components, and offsets on its BG2 components, beside its BG2 streams; if not, either throws.
+    /// </param>
     /// <exception cref="InvalidDataException">A frame's header, component or stream is not as the format requires.</exception>
     internal static EnemyBg2FrameCatalog Decode(ISnesAddressSpace bus, ImmutableArray<EnemyFrameName> definitions,
         int maximumComponents, string family, bool allowMixedOam = false)

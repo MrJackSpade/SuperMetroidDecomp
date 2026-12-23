@@ -31,6 +31,11 @@ internal static partial class EndingSpriteSheetComposer
     /// sprite colours its scene loads, and shaded in every ending shade (#1512), coloured from <paramref name="palettes"/>
     /// and <paramref name="paletteFx"/>.
     /// </summary>
+    /// <param name="sheet">An ending sprite sheet; any other throws.</param>
+    /// <param name="objects">The ending's object characters, maps and compositions.</param>
+    /// <param name="palettes">The ending's palettes.</param>
+    /// <param name="font">The ending's font.</param>
+    /// <param name="paletteFx">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">
     /// The scene draws a pose its families do not compose, a frame keeps its own colours in a set the drawn shade of one of
     /// its colourings shows in that colouring's colours, or a shade the ending shows is authored for no listed actors.
@@ -81,6 +86,9 @@ internal static partial class EndingSpriteSheetComposer
     /// The poses of <paramref name="family"/> the scene of <paramref name="sheet"/> draws, as <paramref name="draws"/>
     /// records them, in pose order.
     /// </summary>
+    /// <param name="sheet">The sheet, for the error.</param>
+    /// <param name="family">The sprite family.</param>
+    /// <param name="draws">What the sheet's scene draws.</param>
     /// <exception cref="InvalidDataException">The scene draws a pose the family does not compose.</exception>
     internal static IEnumerable<CinematicSpritePose> ShownPoses(SpriteSheetId sheet, CinematicSpriteFamily family, EndingSheetDraws draws)
     {
@@ -98,6 +106,9 @@ internal static partial class EndingSpriteSheetComposer
     /// <paramref name="families"/> keeping only the poses the scene of <paramref name="sheet"/> draws from each, as
     /// <paramref name="draws"/> records them.
     /// </summary>
+    /// <param name="sheet">The sheet, for the error.</param>
+    /// <param name="families">The families, each with every pose it composes.</param>
+    /// <param name="draws">What the sheet's scene draws.</param>
     /// <exception cref="InvalidDataException">The scene draws a pose its family does not compose.</exception>
     private static ICinematicSpriteFrames[] ShownFamilies(SpriteSheetId sheet, IEnumerable<ICinematicSpriteFrames> families, EndingSheetDraws draws) =>
         [.. families.Select(family => CinematicShownFrames.Of(family, new HashSet<CinematicSpritePose>(ShownPoses(sheet, family.Family, draws)), _ => true))];
@@ -107,6 +118,13 @@ internal static partial class EndingSpriteSheetComposer
     /// sprite set of the colouring the pose is first drawn in, with every colouring the scene draws it in; the result text's
     /// family also adds the letters of each text the scene types, pictured from <paramref name="typings"/> (#2195).
     /// </summary>
+    /// <param name="frames">The sheet's frames so far, added to.</param>
+    /// <param name="blank">The names of the sheet's frames that show nothing, added to: the spaces of the typed texts.</param>
+    /// <param name="family">The family, holding only the poses the scene draws.</param>
+    /// <param name="draws">What the sheet's scene draws, with the colourings.</param>
+    /// <param name="typings">The composition of each step of each typed text.</param>
+    /// <param name="characters">The sprite page the family draws from.</param>
+    /// <param name="sizes">The pixel sizes a small and a large part take on the page.</param>
     private static void AddFamily(List<ColouredFrame<EndingSpriteColouring>> frames, List<string> blank, ICinematicSpriteFrames family,
         EndingSheetDraws draws, IReadOnlyDictionary<EndingTextTyping, SpriteComposition> typings, SpriteArtwork characters, ScreenObjectSizes sizes)
     {
@@ -144,6 +162,8 @@ internal static partial class EndingSpriteSheetComposer
     /// The sets the own-palette parts of each colouring's frames keep (#1544): such a part is its actor's, so it shows the
     /// effects authored for the actors drawn in each colouring its frame is drawn in, in its own colours.
     /// </summary>
+    /// <param name="frames">The sheet's frames.</param>
+    /// <returns>The sprite sets, 0 through 7, by colouring; a colouring with no such part is absent.</returns>
     private static Dictionary<EndingSpriteColouring, SortedSet<int>> OwnSets(List<ColouredFrame<EndingSpriteColouring>> frames)
     {
         var sets = new Dictionary<EndingSpriteColouring, SortedSet<int>>();
@@ -168,6 +188,9 @@ internal static partial class EndingSpriteSheetComposer
     }
 
     /// <summary>The characters <paramref name="transfers"/> leave on the sprite page <paramref name="objectSelection"/> selects.</summary>
+    /// <param name="transfers">The transfers, in order.</param>
+    /// <param name="artwork">The characters, maps and font they copy.</param>
+    /// <param name="objectSelection">The OBSEL value, whose bits 0-4 say where the page lies in video memory.</param>
     private static SpriteArtwork Characters(IReadOnlyList<EndingTransfer> transfers, EndingTransferArtwork artwork, int objectSelection) =>
         ObjCharacterImage.Page(EndingScreenImage.Compose(transfers, artwork), objectSelection);
 
@@ -179,6 +202,7 @@ internal static partial class EndingSpriteSheetComposer
     ];
 
     /// <summary>The page ending sheet <paramref name="sheet"/> shows.</summary>
+    /// <param name="sheet">An ending sprite sheet; any other throws.</param>
     internal static EndingPage Page(SpriteSheetId sheet)
     {
         return sheet switch
@@ -229,6 +253,7 @@ internal static partial class EndingSpriteSheetComposer
     }
 
     /// <summary>The post-credits reward page of an ending of <paramref name="reward"/>.</summary>
+    /// <param name="reward">The reward, which says whose characters the page loads last.</param>
     private static EndingPage Reward(EndingReward reward) => new(
         [new EndingSheetTransfer(EndingTransferKind.CreditsCharacterArt), new EndingRewardCharactersTransfer(reward)],
         [CinematicSpriteFamily.EndingReward], Logo: false, PostCreditsColours);
@@ -241,18 +266,26 @@ internal static partial class EndingSpriteSheetComposer
         [new EndingSheetTransfer(EndingTransferKind.CreditsCharacterArt)], [CinematicSpriteFamily.EndingReward], Logo: true, PostCreditsColours);
 
     /// <summary>The escape scenes' sprite colours.</summary>
+    /// <param name="palettes">The ending's palettes.</param>
     private static RgbColor[] EscapeColours(EndingPaletteSet palettes) => SpritesOf(palettes, EndingPaletteId.Escape);
 
     /// <summary>The post-credits scenes' sprite colours, which the credits' end restores.</summary>
+    /// <param name="palettes">The ending's palettes.</param>
     private static RgbColor[] PostCreditsColours(EndingPaletteSet palettes) => SpritesOf(palettes, EndingPaletteId.PostCredits);
 
     /// <summary>The sprite colours of the whole screen <paramref name="palette"/>.</summary>
+    /// <param name="palettes">The ending's palettes.</param>
+    /// <param name="palette">One that colours a whole screen; any other throws.</param>
     private static RgbColor[] SpritesOf(EndingPaletteSet palettes, EndingPaletteId palette) => palettes[palette].Sprites.ToArray();
 
     /// <summary>
     /// A scene of the ending: its transfers in order, a reward page's loading its reward's characters, the families it shows
     /// over them, whether it also holds the logo over the logo's own characters, and the sprite colours its scene loads.
     /// </summary>
+    /// <param name="Transfers">The transfers that fill the page, in order.</param>
+    /// <param name="Families">The sprite families drawn over it.</param>
+    /// <param name="Logo">Whether the sheet also holds the logo.</param>
+    /// <param name="SpriteColours">The scene's sprite colours, from the ending's palettes.</param>
     internal sealed partial record EndingPage(IReadOnlyList<EndingTransfer> Transfers,
         IReadOnlyList<CinematicSpriteFamily> Families, bool Logo,
         Func<EndingPaletteSet, RgbColor[]> SpriteColours);

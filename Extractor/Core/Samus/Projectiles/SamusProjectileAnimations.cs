@@ -1386,23 +1386,31 @@ internal static partial class SamusProjectileAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A segment some animation opens with; one that only follows another has no animation of its own.</param>
     internal static Animation<SamusProjectileSegment> StartingWith(SamusProjectileSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The projectile's frame, which carries its hitbox as well as its picture.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<SamusProjectileFrameId, NoAnimationCue> Show(SamusProjectileFrameId frame, int duration) => new AnimationBeat<SamusProjectileFrameId, NoAnimationCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> from now on (#2347): a still picture the projectile keeps until it changes animation.</summary>
+    /// <param name="frame">The frame kept, and with it its hitbox.</param>
     private static AnimationBeat<SamusProjectileFrameId, NoAnimationCue> Hold(SamusProjectileFrameId frame) => new AnimationBeat<SamusProjectileFrameId, NoAnimationCue>.HeldFrame(frame);
 
     /// <summary>An animation that plays <paramref name="segment"/> and, past its end, plays it again.</summary>
+    /// <param name="segment">The one segment, played whole each time.</param>
     private static Animation<SamusProjectileSegment> Repeating(SamusProjectileSegment segment) =>
         Animation<SamusProjectileSegment>.Looping([Segments.Whole(segment)]);
 
     /// <summary>An animation that plays <paramref name="opening"/> once, then plays <paramref name="repeated"/> over and over.</summary>
+    /// <param name="opening">The segment the shot shows as it leaves the cannon.</param>
+    /// <param name="repeated">The segment it flies on with until it hits or is gone.</param>
     private static Animation<SamusProjectileSegment> OpeningThenRepeating(SamusProjectileSegment opening, SamusProjectileSegment repeated) =>
         Animation<SamusProjectileSegment>.LeadingInto([Segments.Whole(opening)], [Segments.Whole(repeated)]);
 
     /// <summary>An animation that plays <paramref name="segment"/> once and is over: an explosion.</summary>
+    /// <param name="segment">The one segment, whose end deletes the projectile.</param>
     private static Animation<SamusProjectileSegment> PlayedOnce(SamusProjectileSegment segment) =>
         new([Segments.Whole(segment)], AnimationEnd.Stops);
 }

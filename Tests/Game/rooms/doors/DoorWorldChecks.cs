@@ -7,6 +7,10 @@ namespace Game.Tests.Rooms.Doors;
 /// <summary>Checks of this game's world as its doors give it: every door says what a passage arriving through it needs.</summary>
 public sealed class DoorWorldChecks
 {
+    /// <summary>
+    /// Every exit of the world is an authored door, and each that leads anywhere leads to another; the thirteen that lead nowhere
+    /// are ways in alone, and some door arrives at each.
+    /// </summary>
     [Check]
     public void EveryExitOfTheGameIsADoorAndEveryDoorLeadsToADoor()
     {

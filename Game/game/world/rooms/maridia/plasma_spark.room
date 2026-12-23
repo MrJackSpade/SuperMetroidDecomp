@@ -12,33 +12,42 @@
   }
  },
  "player_in_view": [96, 160],
- "hides_below_view_rest": true,
  "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/maridia/plasma_spark_in_sandless_maridia.json"
+   "layout_file": "rooms/maridia/plasma_spark_in_sandless_maridia.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBugSandHole": {
-   "kind": "door",
-   "at": [1008, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/bug_sand_hole.room",
-   "leads_to_exit": "ToPlasmaSpark",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 352],
+   "doorway_of": "ToKassiuz"
   },
-  "ToButterfly": {
-   "kind": "door",
-   "at": [1008, 1376],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/butterfly.room",
-   "leads_to_exit": "ToPlasmaSpark",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 864],
+   "doorway_of": "ToBugSandHole"
   },
-  "ToButterflyAt48x22": {
-   "kind": "door",
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 1376],
+   "doorway_of": "ToButterfly"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_up.json",
+   "at": [96, 720]
+  },
+  "PipeFlare": {
+   "definition": "objects/maridia_pipe_flare.json",
+   "at": [96, 832]
+  },
+  "DoorToButterflyAt48x22": {
+   "kind": "standard_door",
    "at": [768, 352],
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "facing": "left",
+   "way_out": "ToButterflyAt48x22",
    "leads_to_room": "rooms/maridia/butterfly.room",
    "leads_to_exit": "ToPlasmaSpark",
    "arrival_offset": [8, 32]
@@ -52,23 +61,43 @@
    "leads_to_exit": "ToPlasmaSpark",
    "arrival_offset": [8, 8]
   },
-  "ToKassiuz": {
-   "kind": "door",
+  "DoorToKassiuz": {
+   "kind": "standard_door",
    "at": [752, 352],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToKassiuz",
+   "way_out_beside": true,
    "leads_to_room": "rooms/maridia/kassiuz.room",
    "leads_to_exit": "ToPlasmaSpark",
-   "arrival_offset": [-24, 40]
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "Skultera2",
+     "held_shut_by": {
+      "fact_recorded": "draygon_defeated"
+     },
+     "remembered_as": "plasma_spark_grey_door_facing_left"
+    }
+   }
   },
-  "ToToilet": {
-   "kind": "door",
+  "DoorToToilet": {
+   "kind": "standard_door",
    "at": [96, 752],
-   "travel": "down",
-   "samus_step": 2,
-   "size": [64, 16],
+   "facing": "up",
+   "way_out": "ToToilet",
+   "way_out_beside": true,
    "leads_to_room": "rooms/maridia/toilet.room",
    "leads_to_exit": "ToPlasmaSpark",
-   "arrival_offset": [32, -24]
+   "samus_step": 2,
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "after": "GreyCap",
+     "remembered_as": "plasma_spark_green_door_facing_up"
+    }
+   }
   },
   "Owtch": {
    "definition": "enemies/owtch.json",
@@ -141,32 +170,31 @@
    "always_active": true,
    "look": "west_ocean"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [736, 352],
-   "held_shut_by": {
-    "fact_recorded": "draygon_defeated"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToKassiuz",
-   "remembered_as": "plasma_spark_grey_door_facing_left"
+  "DoorToBugSandHole": {
+   "kind": "standard_door",
+   "at": [1008, 864],
+   "facing": "left",
+   "way_out": "ToBugSandHole",
+   "leads_to_room": "rooms/maridia/bug_sand_hole.room",
+   "leads_to_exit": "ToPlasmaSpark",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_up.json",
-   "at": [96, 720],
-   "remembered": "plain",
-   "closes_behind_entry": "ToToilet",
-   "remembered_as": "plasma_spark_green_door_facing_up"
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 864],
-   "closes_behind_entry": "ToBugSandHole"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 1376],
-   "closes_behind_entry": "ToButterfly"
+  "DoorToButterfly": {
+   "kind": "standard_door",
+   "at": [1008, 1376],
+   "facing": "left",
+   "way_out": "ToButterfly",
+   "leads_to_room": "rooms/maridia/butterfly.room",
+   "leads_to_exit": "ToPlasmaSpark",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -196,20 +224,14 @@
    "at": [0, 1280]
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_indigo.json",
    "low_surface": 948,
    "high_surface": 948,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "WallAroundToilet": {
    "kind": "hidden_area",
@@ -243,6 +265,10 @@
    "travel": "left",
    "samus_step": 0.78125,
    "size": [0, 0]
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "hides_below_view_rest": true
   }
  }
 }

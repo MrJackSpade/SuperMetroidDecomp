@@ -42,6 +42,7 @@ internal static partial class FaceBlockGlowAnimations
     internal static IReadOnlyList<FaceBlockGlowLevel> Levels { get; } = [.. Cycle.Distinct()];
 
     /// <summary>Shows <paramref name="level"/> for a step's updates.</summary>
+    /// <param name="level">How bright every face block in the room is during the step.</param>
     private static AnimationBeat<FaceBlockGlowLevel, NoAnimationCue> Show(FaceBlockGlowLevel level) =>
         new AnimationBeat<FaceBlockGlowLevel, NoAnimationCue>.Frame(level, FaceBlockGlowDefinitions.FrameDuration);
 }

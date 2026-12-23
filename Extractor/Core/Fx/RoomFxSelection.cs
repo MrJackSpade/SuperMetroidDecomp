@@ -32,6 +32,8 @@ public sealed partial class RoomFxSelection
     public IReadOnlyList<RoomEffectDefinition> Effects { get; }
 
     /// <summary>Selects the first door effect naming <paramref name="door"/>, or else the default effect, or none.</summary>
+    /// <param name="door">The door Samus came in by, or null when she came in by none.</param>
+    /// <returns>The effect the room shows, or null when this entry shows none.</returns>
     public RoomEffectDefinition? Select(DoorDefinition? door)
     {
         foreach (DoorRoomEffect doorEffect in DoorEffects)

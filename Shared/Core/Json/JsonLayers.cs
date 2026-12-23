@@ -22,6 +22,7 @@ public static class JsonLayers
     /// The document <paramref name="layers"/> make, the first over the rest, each the text of a JSON document. One layer
     /// is that layer's text, unread.
     /// </summary>
+    /// <param name="layers">The documents' texts, the one that wins first and the one beneath them all last.</param>
     /// <exception cref="ArgumentException">No layer is given.</exception>
     /// <exception cref="JsonReadException">A layer is not JSON; the exception names the layer by its place among them.</exception>
     public static string Merge(IReadOnlyList<string> layers)
@@ -43,6 +44,9 @@ public static class JsonLayers
     /// are then null at its top, which a file gives as null to be without what it is made from has. Each is read once,
     /// and the document written once, each value not laid over another as it was read.
     /// </summary>
+    /// <param name="own">The text of the file that is made from another, an object.</param>
+    /// <param name="beneath">The text of the one it is made from.</param>
+    /// <param name="naming">The key the file names that one by, as "made_from", which the document is without.</param>
     /// <exception cref="JsonReadException">One is not JSON, or <paramref name="own"/> is not an object; the exception names it by its place, 0 for <paramref name="own"/>.</exception>
     public static string MadeFrom(string own, string beneath, string naming)
     {
@@ -63,6 +67,9 @@ public static class JsonLayers
     /// The layer that makes <paramref name="wanted"/> of <paramref name="beneath"/> laid under it, each the text of an object:
     /// the keys it has otherwise, object by object, those beneath has and it has not given as null.
     /// </summary>
+    /// <param name="wanted">What the two are to make together.</param>
+    /// <param name="beneath">What the layer is to be laid over.</param>
+    /// <returns>The layer's text, laid out to be read, ending in a line feed.</returns>
     /// <exception cref="InvalidDataException">No layer makes it: its keys that are beneath stand in another order there.</exception>
     public static string Difference(string wanted, string beneath)
     {
@@ -71,6 +78,11 @@ public static class JsonLayers
         return layer + "\n";
     }
 
+    /// <summary>The layer that makes one object of another beneath it, and so of each object within them; empty where they are the same.</summary>
+    /// <param name="wanted">What the object is to be.</param>
+    /// <param name="beneath">What it is without the layer.</param>
+    /// <param name="at">The keys that lead to it, each ending in a dot, which an error names; empty at the top.</param>
+    /// <exception cref="InvalidDataException">The keys they share stand in another order in each.</exception>
     private static JsonObject Difference(JsonObject wanted, JsonObject beneath, string at)
     {
         string[] kept = [.. wanted.Members.Select(member => member.Key).Where(key => beneath[key] is not null)];
@@ -108,12 +120,16 @@ public static class JsonLayers
     /// <summary>A value of a document: an object's keys and values in order, or any other value's text as it was written.</summary>
     private abstract record Node;
 
+    /// <summary>An object, which is laid over the objects of the layers beneath it key by key.</summary>
+    /// <param name="Members">Its keys and their values, in the order the document gives them.</param>
     private sealed record ObjectNode(List<KeyValuePair<string, Node>> Members) : Node;
 
     /// <summary>A value that is not an object, null among them: taken whole from the first layer that gives it.</summary>
+    /// <param name="Text">It as its document writes it, letter for letter, an array's comments and spaces too.</param>
     private sealed record TextNode(string Text) : Node;
 
     /// <summary>The value the nodes make, the first over the rest, each a layer's value at the same place.</summary>
+    /// <param name="layers">The values of the layers that give one there, the one that wins first; at least one.</param>
     private static Node Lay(IReadOnlyList<Node> layers)
     {
         if (layers[0] is not ObjectNode first)
@@ -144,6 +160,8 @@ public static class JsonLayers
     }
 
     /// <summary>The value <paramref name="layer"/> gives <paramref name="key"/>, or null where it leaves the key out.</summary>
+    /// <param name="layer">One layer's object at the place reached.</param>
+    /// <param name="key">The key looked for, to the letter; one given as null is found, as a value of its own.</param>
     private static Node? Find(ObjectNode layer, string key)
     {
         foreach ((string name, Node value) in layer.Members)
@@ -155,6 +173,9 @@ public static class JsonLayers
         return null;
     }
 
+    /// <summary>Writes a value as JSON with no space of its own: an object's members in order, any other as it was read.</summary>
+    /// <param name="node">The value, with all it holds.</param>
+    /// <param name="written">What it is added to the end of.</param>
     private static void Write(Node node, StringBuilder written)
     {
         if (node is TextNode text)
@@ -177,6 +198,9 @@ public static class JsonLayers
         written.Append('}');
     }
 
+    /// <summary>Writes a key in quotes, its quotes, backslashes and control characters escaped.</summary>
+    /// <param name="value">The key as it was read, its own escapes undone.</param>
+    /// <param name="written">What it is added to the end of.</param>
     private static void WriteString(string value, StringBuilder written)
     {
         written.Append('"');
@@ -203,6 +227,9 @@ public static class JsonLayers
     }
 
     /// <summary>The document <paramref name="text"/>, the layer at <paramref name="layer"/>: its objects read, every other value kept as its text.</summary>
+    /// <param name="text">The whole document, comments and all.</param>
+    /// <param name="layer">Its place among the layers, the first being 0, which an error of it carries.</param>
+    /// <exception cref="JsonReadException">It is not one JSON value.</exception>
     private static Node Parse(string text, int layer)
     {
         var parser = new Parser(text, layer);
@@ -214,18 +241,25 @@ public static class JsonLayers
     }
 
     /// <summary>Reads a document's values from its text, a character at a time.</summary>
+    /// <param name="text">The whole of one layer's file.</param>
+    /// <param name="layer">Its place among the layers, which each failure carries.</param>
     private sealed class Parser(string text, int layer)
     {
+        /// <summary>The place reached: the next character to be looked at.</summary>
         private int _at;
 
+        /// <summary>Whether the whole text has been read.</summary>
         public bool AtEnd => _at >= text.Length;
 
+        /// <summary>The failure of the document at the line reached, to be thrown.</summary>
+        /// <param name="what">What is wrong, read on after "The JSON", as "ends inside a string".</param>
         public JsonReadException Fail(string what)
         {
             int line = 1 + text.AsSpan(0, Math.Min(_at, text.Length)).Count('\n');
             return new JsonReadException("", line, what) { Layer = layer };
         }
 
+        /// <summary>Passes over space and comments, to the next character that is neither or the end.</summary>
         public void SkipSpace()
         {
             while (_at < text.Length && (char.IsWhiteSpace(text[_at]) || text[_at] == '/'))
@@ -249,6 +283,11 @@ public static class JsonLayers
             _at = close < 0 ? text.Length : close + end.Length;
         }
 
+        /// <summary>
+        /// Reads the next value: an object's members one by one, any other whole as its text. What is in an array, or a word
+        /// that is none of JSON's, is not looked into: whoever reads the document made finds it.
+        /// </summary>
+        /// <exception cref="JsonReadException">There is no value, or an object, an array or a string of it is not closed.</exception>
         public Node Value()
         {
             SkipSpace();
@@ -273,6 +312,8 @@ public static class JsonLayers
             return new TextNode(text[start.._at]);
         }
 
+        /// <summary>Reads the object whose opening brace is at the place reached, to past its closing one.</summary>
+        /// <exception cref="JsonReadException">It is not closed, gives a key twice, or lacks a key, a colon or a comma.</exception>
         private ObjectNode Object()
         {
             _at++;
@@ -307,6 +348,7 @@ public static class JsonLayers
             }
         }
 
+        /// <summary>The character at the place reached, within an object, where the text's end is a failure.</summary>
         private char Peek() => AtEnd ? throw Fail("ends inside an object") : text[_at];
 
         /// <summary>Reads the string at the place reached, its escapes undone.</summary>
@@ -320,6 +362,7 @@ public static class JsonLayers
             return value;
         }
 
+        /// <summary>Passes over the string whose opening quote is at the place reached, to past its closing one.</summary>
         private void SkipString()
         {
             _at++;

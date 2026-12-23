@@ -141,6 +141,8 @@ public static partial class ColourEffectShades
         });
 
     /// <summary>The shade of <paramref name="colours"/> showing <paramref name="frame"/>.</summary>
+    /// <param name="colours">The group of colours the effect changes.</param>
+    /// <param name="frame">The effect and its frame, whose number is the shade's step.</param>
     /// <exception cref="ArgumentOutOfRangeException">The group or the frame's effect has no written name.</exception>
     public static PictureShade Of(ColourEffectColours colours, ColourEffectFrame frame) =>
         new($"colour-animation-{ColourKeys[colours]}-{EffectKeys[frame.Effect]}", frame.Frame);

@@ -18,6 +18,7 @@ public sealed partial class CeresDestructionActorPlacements
         this.placements = CeresPlacementsByRole.Index(placements, placement => placement.Role, "The Ceres destruction");
 
     /// <summary>The extracted starting placement of the persistent destruction-scene actor that shows <paramref name="role"/>.</summary>
+    /// <param name="role">The large asteroids, the small asteroids or the vortex.</param>
     /// <returns>The actor's role and whole-pixel starting screen coordinates.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="role"/> is not a destruction role.</exception>
     public CeresDestructionActorPlacement this[CeresDestructionActorRole role] => CeresPlacementsByRole.Of(placements, role);

@@ -12,6 +12,7 @@ public readonly partial record struct FloorZoom : IComparable<FloorZoom>
     private const int TwoHundredFiftySixthsPerFloorPixel = 256;
 
     /// <summary>A zoom of <paramref name="twoHundredFiftySixths"/> 256ths of a floor pixel per screen pixel, zero or more.</summary>
+    /// <param name="twoHundredFiftySixths">The zoom as a count of 256ths; 256 shows the floor at its own size.</param>
     internal FloorZoom(int twoHundredFiftySixths) => TwoHundredFiftySixths = Ensure.AtLeastZero(twoHundredFiftySixths);
 
     /// <summary>The zoom in 256ths of a floor pixel per screen pixel, zero or more.</summary>
@@ -24,6 +25,8 @@ public readonly partial record struct FloorZoom : IComparable<FloorZoom>
     /// A zoom of <paramref name="numerator"/> <paramref name="denominator"/>ths of a floor pixel per screen pixel (#2555),
     /// zero or more, the denominator a power of two from 1 through 256: one and a half floor pixels to each screen pixel.
     /// </summary>
+    /// <param name="numerator">How many of the floor pixel's parts one screen pixel spans.</param>
+    /// <param name="denominator">How many equal parts the floor pixel is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">The zoom is negative, or the denominator is no power of two from 1 through 256.</exception>
     public static FloorZoom FromFloorPixelsPerScreenPixel(int numerator, int denominator) =>
         new(PowerOfTwoFraction.InFinestUnits(numerator, denominator, TwoHundredFiftySixthsPerFloorPixel));
@@ -32,6 +35,7 @@ public readonly partial record struct FloorZoom : IComparable<FloorZoom>
     public double FloorPixelsPerScreenPixel => (double)TwoHundredFiftySixths / TwoHundredFiftySixthsPerFloorPixel;
 
     /// <summary>The zoom narrowed by one <paramref name="step"/>: the floor shown larger.</summary>
+    /// <param name="step">How far the zoom narrows, once.</param>
     /// <exception cref="ArgumentOutOfRangeException">The step would leave the zoom negative.</exception>
     public FloorZoom Narrowed(FloorZoomStep step) => Narrowed(step, 1);
 
@@ -46,9 +50,13 @@ public readonly partial record struct FloorZoom : IComparable<FloorZoom>
     public int CompareTo(FloorZoom other) => TwoHundredFiftySixths.CompareTo(other.TwoHundredFiftySixths);
 
     /// <summary>Whether <paramref name="left"/> shows the floor no smaller than <paramref name="right"/>.</summary>
+    /// <param name="left">The zoom asked about.</param>
+    /// <param name="right">The zoom it is compared with; an equal one answers true.</param>
     public static bool operator <=(FloorZoom left, FloorZoom right) => left.CompareTo(right) <= 0;
 
     /// <summary>Whether <paramref name="left"/> shows the floor no larger than <paramref name="right"/>.</summary>
+    /// <param name="left">The zoom asked about.</param>
+    /// <param name="right">The zoom it is compared with; an equal one answers true.</param>
     public static bool operator >=(FloorZoom left, FloorZoom right) => left.CompareTo(right) >= 0;
 
     /// <inheritdoc />

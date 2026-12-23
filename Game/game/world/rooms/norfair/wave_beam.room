@@ -18,37 +18,34 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/norfair/wave_beam_in_heated_norfair.json",
-   "lit_through": ["tiles/heated_norfair/100.png", "tiles/heated_norfair/101.png", "tiles/heated_norfair/102.png", "tiles/heated_norfair/69.png", "tiles/heated_norfair/70.png", "tiles/heated_norfair/71.png", "tiles/heated_norfair/72.png", "tiles/heated_norfair/73.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToDoubleChamber": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/double_chamber.room",
-   "leads_to_exit": "ToWaveBeam",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToDoubleChamber"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo.json",
+   "at": [176, 96]
   },
   "WaveBeam": {
    "definition": "items/wave_beam.json",
    "at": [184, 104],
+   "in_ball": true,
    "remembered_as": "wave_beam_chozo_wave_beam"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [176, 96],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "wave_beam_chozo_wave_beam"
-     }
-    ]
+  "DoorToDoubleChamber": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToDoubleChamber",
+   "leads_to_room": "rooms/norfair/double_chamber.room",
+   "leads_to_exit": "ToWaveBeam",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
    }
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToDoubleChamber"
   },
   "Liquid": {
    "kind": "liquid",

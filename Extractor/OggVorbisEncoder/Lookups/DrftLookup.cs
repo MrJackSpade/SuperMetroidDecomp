@@ -2,11 +2,17 @@
 
 namespace OggVorbisEncoder.Lookups;
 
+/// <summary>The Fourier transform of a block of real samples, of one length, done in place by that length's factors.</summary>
 public class DrftLookup
 {
+    /// <summary>The length, how many factors it has, and then the factors.</summary>
     private readonly int[] _splitCache;
+
+    /// <summary>Three times the length: the first third is worked in, and the cosines and sines of the steps follow.</summary>
     private readonly float[] _trigCache;
 
+    /// <summary>The transform of blocks of one length, its factors and its cosines and sines worked out.</summary>
+    /// <param name="n">How many samples a block has.</param>
     public DrftLookup(int n)
     {
         N = n;
@@ -17,8 +23,11 @@ public class DrftLookup
         Fdrffti(n);
     }
 
+    /// <summary>How many samples a block has.</summary>
     public int N { get; }
 
+    /// <summary>Works out the factors and the cosines and sines; a block of one sample needs none.</summary>
+    /// <param name="n">How many samples a block has.</param>
     private void Fdrffti(int n)
     {
         if (n == 1)
@@ -27,6 +36,8 @@ public class DrftLookup
         Drfti1(n);
     }
 
+    /// <summary>Splits the length into factors, of 4 first, then 2, 3, 5 and on, and works out each step's cosines and sines.</summary>
+    /// <param name="n">How many samples a block has.</param>
     private void Drfti1(int n)
     {
         int[] ntryh = { 4, 2, 3, 5 };
@@ -106,6 +117,11 @@ public class DrftLookup
         }
     }
 
+    /// <summary>Transforms a block in place, and does not scale it.</summary>
+    /// <param name="data">
+    ///     The samples, given back as the constant part first, then each frequency's cosine and sine parts in turn, and the
+    ///     highest frequency's alone last.
+    /// </param>
     public void Forward(float[] data)
     {
         if (N == 1)
@@ -173,6 +189,14 @@ public class DrftLookup
             data[i] = _trigCache[i];
     }
 
+    /// <summary>The transform's step for a factor of 4.</summary>
+    /// <param name="ido">How many values lie together in the step.</param>
+    /// <param name="l1">How many times over the step is done.</param>
+    /// <param name="cc">The values it reads.</param>
+    /// <param name="ch">Where it writes them.</param>
+    /// <param name="wa1">Where in the trig table the cosines and sines of the first turn begin.</param>
+    /// <param name="wa2">Where those of the second begin.</param>
+    /// <param name="wa3">Where those of the third begin.</param>
     private void Dradf4(int ido, int l1, float[] cc, float[] ch, int wa1, int wa2, int wa3)
     {
         const float hsqt2 = .70710678118654752f;
@@ -281,6 +305,12 @@ public class DrftLookup
         }
     }
 
+    /// <summary>The transform's step for a factor of 2.</summary>
+    /// <param name="ido">How many values lie together in the step.</param>
+    /// <param name="l1">How many times over the step is done.</param>
+    /// <param name="cc">The values it reads.</param>
+    /// <param name="ch">Where it writes them.</param>
+    /// <param name="wa1">Where in the trig table its cosines and sines begin.</param>
     private void Dradf2(int ido, int l1, float[] cc, float[] ch, int wa1)
     {
         var t1 = 0;
@@ -341,6 +371,17 @@ public class DrftLookup
         }
     }
 
+    /// <summary>The transform's step for any other factor. No block of the encoder's needs it, their lengths being powers of 2.</summary>
+    /// <param name="ido">How many values lie together in the step.</param>
+    /// <param name="ip">The factor of the length this step takes out, one other than 2 or 4.</param>
+    /// <param name="l1">How many times over the step is done.</param>
+    /// <param name="idl1">The two multiplied together.</param>
+    /// <param name="cc">One of the two arrays it works between, as it is written last.</param>
+    /// <param name="c1">The same array, which it reads the values from and works in.</param>
+    /// <param name="c2">The same array, taken a run of <paramref name="idl1"/> at a time.</param>
+    /// <param name="ch">The other of the two.</param>
+    /// <param name="ch2">The same array as that, taken a run of <paramref name="idl1"/> at a time.</param>
+    /// <param name="wa">Where in the trig table its cosines and sines begin.</param>
     private void Dradfg(int ido, int ip, int l1, int idl1, float[] cc, float[] c1, float[] c2,
         float[] ch, float[] ch2, int wa)
     {

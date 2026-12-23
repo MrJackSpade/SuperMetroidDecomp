@@ -56,6 +56,7 @@ public sealed partial class MotherBrainRainbowPalette
         /// <summary>Number of rear-leg colors this phase publishes.</summary>
         public int LegCount => legs.Length;
         /// <summary>The extracted rear-leg ink <paramref name="color"/>.</summary>
+        /// <param name="color">The ink's place in the phase, from 0 to below <see cref="LegCount"/>.</param>
         public RgbColor Leg(int color) => legs[color];
     }
 
@@ -76,8 +77,12 @@ public sealed partial class MotherBrainRainbowPalette
         /// <summary>Rear-leg ink count of each phase.</summary>
         public int LegCount => frames[0].LegCount;
         /// <summary>The extracted body colour <paramref name="color"/> of phase <paramref name="frame"/>.</summary>
+        /// <param name="frame">The phase, from 0 to below <see cref="Length"/>.</param>
+        /// <param name="color">The colour's place in it, from 0 to below <see cref="BodyCount"/>.</param>
         public RgbColor Body(int frame, int color) => frames[frame].Body[color];
         /// <summary>The extracted rear-leg colour <paramref name="color"/> of phase <paramref name="frame"/>.</summary>
+        /// <param name="frame">The phase, from 0 to below <see cref="Length"/>.</param>
+        /// <param name="color">The colour's place in it, from 0 to below <see cref="LegCount"/>.</param>
         public RgbColor Leg(int frame, int color) => frames[frame].Leg(color);
     }
 }

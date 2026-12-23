@@ -32,6 +32,11 @@ public sealed partial record CpuBusCell
     }
 
     /// <summary>A bounded cartridge range read by the asset reader.</summary>
+    /// <param name="name">The semantic identity, unique within its declaring catalog.</param>
+    /// <param name="address">The 24-bit SNES address of the first byte.</param>
+    /// <param name="length">The range's size in bytes.</param>
+    /// <param name="encoding">How the bytes encode the domain value, in words.</param>
+    /// <param name="aliasOf">The cell this one shares bytes with under another meaning, or null for none.</param>
     public static CpuBusCell CartridgeBytes(string name, int address, int length, string encoding, CpuBusCell? aliasOf = null) =>
         new(name, CpuBusRegion.Cartridge, address, length, encoding, aliasOf);
 

@@ -9,6 +9,7 @@ public sealed partial class EscapeTypewriterPresentation
     private readonly EscapeTypewriterMessage zebes;
 
     /// <summary>Retains the two messages the extractor read and validated, their lines as extracted.</summary>
+    /// <param name="messages">Both messages, by the escape each warns of; a missing one throws.</param>
     internal EscapeTypewriterPresentation(Dictionary<EscapeTypewriterMessageId, EscapeTypewriterMessage> messages)
     {
         ceres = messages[EscapeTypewriterMessageId.Ceres];

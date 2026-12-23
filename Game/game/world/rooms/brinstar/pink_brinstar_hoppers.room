@@ -16,22 +16,15 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/pink_brinstar_hoppers_in_green_blue_brinstar.json"
   },
-  "ToBigPink": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink.room",
-   "leads_to_exit": "ToPinkBrinstarHoppers",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 352],
+   "doorway_of": "ToHopperEnergyTank"
   },
-  "ToHopperEnergyTank": {
-   "kind": "door",
-   "at": [496, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/hopper_energy_tank.room",
-   "leads_to_exit": "ToPinkBrinstarHoppers",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToBigPink"
   },
   "SidehopperLarge": {
    "definition": "enemies/sidehopper_large.json",
@@ -107,24 +100,25 @@
   },
   "Gate": {
    "definition": "objects/gate.json",
-   "at": [272, 64]
-  },
-  "GateSwitch": {
-   "definition": "objects/gate_switch_blue_right.json",
    "at": [272, 64],
-   "comes_back": "at_once",
-   "tells_when_opened": ["Gate"],
-   "tells_what": "toggle"
+   "switch_side": "right"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 352],
-   "held_shut_by": {
-    "enemies_killed": "3"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToBigPink",
-   "remembered_as": "pink_brinstar_hoppers_grey_door_facing_right"
+  "DoorToBigPink": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToBigPink",
+   "leads_to_room": "rooms/brinstar/big_pink.room",
+   "leads_to_exit": "ToPinkBrinstarHoppers",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "3"
+     },
+     "remembered_as": "pink_brinstar_hoppers_grey_door_facing_right"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",
@@ -136,15 +130,23 @@
     "all": []
    }
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [480, 352],
-   "held_shut_by": {
-    "enemies_killed": "3"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToHopperEnergyTank",
-   "remembered_as": "pink_brinstar_hoppers_grey_door_facing_left"
+  "DoorToHopperEnergyTank": {
+   "kind": "standard_door",
+   "at": [496, 352],
+   "facing": "left",
+   "way_out": "ToHopperEnergyTank",
+   "leads_to_room": "rooms/brinstar/hopper_energy_tank.room",
+   "leads_to_exit": "ToPinkBrinstarHoppers",
+   "parts": {
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "3"
+     },
+     "remembered_as": "pink_brinstar_hoppers_grey_door_facing_left"
+    }
+   }
   },
   "ZebesWakes2": {
    "kind": "room_watch",

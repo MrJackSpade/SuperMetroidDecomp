@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Progression;
 public sealed partial class ItemLocation
 {
     /// <summary>Creates the item location named <paramref name="name"/>.</summary>
+    /// <param name="name">The location's own name, which no other shares.</param>
     internal ItemLocation(string name) => Name = Ensure.NotNull(name);
 
     /// <summary>The location's name, which saves keep it by.</summary>

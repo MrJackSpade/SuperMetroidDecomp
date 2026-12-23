@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Rooms.Scrolling;
 public abstract partial record RoomScrollDefinition
 {
     /// <summary>Keeps the scroll data's name; only the two layouts below are scroll data.</summary>
+    /// <param name="name">What the scroll data is called; null is refused.</param>
     private RoomScrollDefinition(string name) => Name = Ensure.NotNull(name);
 
     /// <summary>
@@ -17,6 +18,8 @@ public abstract partial record RoomScrollDefinition
     public string Name { get; }
 
     /// <summary>An implicit layout: the camera scrolls over every cell except the bottom row, which is <paramref name="bottomRow"/>.</summary>
+    /// <param name="name">What the scroll data is called; not null.</param>
+    /// <param name="bottomRow">How the camera treats every screen of the room's bottom row.</param>
     public static RoomScrollDefinition Implicit(string name, RoomScrollState bottomRow) => new ImplicitLayout(name, bottomRow);
 
     /// <summary>An explicit list of the room's screens.</summary>

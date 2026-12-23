@@ -4,10 +4,17 @@ using OggVorbisEncoder.Setup.Templates;
 
 namespace OggVorbisEncoder;
 
+/// <summary>What a stream is, and everything it is encoded by, worked out from its channels, its rate and its quality.</summary>
 public class VorbisInfo
 {
+    /// <summary>The two kinds of block, a short one with the first mapping and a long one with the second.</summary>
     private static readonly Mode[] ModeTemplate = { new Mode(0, 0, 0, 0), new Mode(1, 0, 0, 1) };
 
+    /// <summary>A stream whose setup is already filled in.</summary>
+    /// <param name="codecSetup">Everything it is encoded by.</param>
+    /// <param name="channels">How many channels it has.</param>
+    /// <param name="sampleRate">Its samples a second in each channel.</param>
+    /// <param name="bitRateNominal">About how many bits a second it takes; -1 for not known.</param>
     private VorbisInfo(
         CodecSetup codecSetup,
         int channels,
@@ -20,14 +27,23 @@ public class VorbisInfo
         BitRateNominal = bitRateNominal;
     }
 
+    /// <summary>How many channels the stream has.</summary>
     public int Channels { get; }
 
+    /// <summary>Its samples a second in each channel.</summary>
     public int SampleRate { get; }
 
+    /// <summary>About how many bits a second all its channels take together, by the template; -1 or less where it does not say.</summary>
     public int BitRateNominal { get; }
 
+    /// <summary>Everything it is encoded by: its books, floors, residues and masking.</summary>
     public CodecSetup CodecSetup { get; }
 
+    /// <summary>Sets up a stream whose quality is kept and whose bit rate is left to be what it must.</summary>
+    /// <param name="channels">How many channels it has.</param>
+    /// <param name="sampleRate">Its samples a second in each channel.</param>
+    /// <param name="baseQuality">Its quality on Vorbis's scale, from -0.1 to 1, 1 or more being taken for a little under it.</param>
+    /// <exception cref="System.InvalidOperationException">No template takes such a stream.</exception>
     public static VorbisInfo InitVariableBitRate(int channels, int sampleRate, float baseQuality)
     {
         var encodeSetup = GetEncodeSetup(channels, sampleRate, baseQuality);
@@ -260,6 +276,13 @@ public class VorbisInfo
             bitRateNominal);
     }
 
+    /// <summary>Adds the masking of one kind of block, with how its lost noise is made up for; the rest is laid over it after.</summary>
+    /// <param name="codecSetup">The setup, whose list of maskings is added to.</param>
+    /// <param name="encodeSetupBaseSetting">The template's step of quality.</param>
+    /// <param name="noiseNormalStart">The line from which up noise is made up for, at each step.</param>
+    /// <param name="noiseNormalPartition">How many lines at a time it is made up for, at each step.</param>
+    /// <param name="noiseNormalThreshold">How much must have been lost for a line to be raised, at each step.</param>
+    /// <param name="block">The kind of block, which is its place in the list: 0 and 1 are short, 2 and 3 long.</param>
     private static void PsyParamSetup(
         CodecSetup codecSetup,
         int encodeSetupBaseSetting,
@@ -278,6 +301,12 @@ public class VorbisInfo
         psyParam.NormalThreshold = noiseNormalThreshold[encodeSetupBaseSetting];
     }
 
+    /// <summary>Adds the floor of one size of block, and its books, by whose places in the stream's list its copy names them.</summary>
+    /// <param name="codecSetup">The setup, whose books and floors are added to.</param>
+    /// <param name="encodeSetupBaseSetting">The template's step of quality.</param>
+    /// <param name="templateFloorBooks">The books of each of the floors.</param>
+    /// <param name="templateFloorParams">Every floor there is to choose from, which are copied and not changed.</param>
+    /// <param name="templateFloorMappings">Which of them this size of block has at each step.</param>
     private static void FloorSetup(
         CodecSetup codecSetup,
         int encodeSetupBaseSetting,
@@ -321,6 +350,11 @@ public class VorbisInfo
         codecSetup.FloorParams.Add(clonedFloor);
     }
 
+    /// <summary>Adds the mode, the mapping and the residues of each size of block.</summary>
+    /// <param name="codecSetup">The setup, its sizes of block and its floors already in it.</param>
+    /// <param name="sampleRate">The stream's samples a second in each channel.</param>
+    /// <param name="channels">How many channels it has.</param>
+    /// <param name="templateMaps">Each step of quality's mappings, short and then long, with their residues.</param>
     private static void MapAndResSetup(
         CodecSetup codecSetup,
         int sampleRate,
@@ -351,6 +385,13 @@ public class VorbisInfo
         }
     }
 
+    /// <summary>Adds one residue with its books, and sets how far up it and its size of block's floor go.</summary>
+    /// <param name="codecSetup">The setup, the mapping that names the residue already in it.</param>
+    /// <param name="sampleRate">The stream's samples a second in each channel.</param>
+    /// <param name="channels">How many channels it has.</param>
+    /// <param name="number">The number the mapping names the residue by.</param>
+    /// <param name="block">The size of block: 0 for short, 1 for long.</param>
+    /// <param name="residueTemplate">What the residue is made from.</param>
     private static void ResidueSetup(
         CodecSetup codecSetup,
         int sampleRate,
@@ -441,6 +482,11 @@ public class VorbisInfo
             residue.End = residue.Grouping; // LFE channel 
     }
 
+    /// <summary>Tells a residue which stages each of its classes has a book in, and where those books are in the stream's list.</summary>
+    /// <param name="codecSetup">The setup, whose books are added to.</param>
+    /// <param name="r">The residue, which is changed in place.</param>
+    /// <param name="bookAux">The book the partitions' classes are written by.</param>
+    /// <param name="bookBlock">The books of each class, stage by stage; a missing one or null for a stage without.</param>
     private static void FillBooks(
         CodecSetup codecSetup,
         ResidueEntry r,
@@ -471,6 +517,9 @@ public class VorbisInfo
                 }
     }
 
+    /// <summary>A book's place in the stream's list, where it is added if it is not there yet.</summary>
+    /// <param name="codecSetup">The setup that has the list.</param>
+    /// <param name="codeBook">The book; the very same one is looked for, not one of the same values.</param>
     private static int GetOrAddBook(CodecSetup codecSetup, IStaticCodeBook codeBook)
     {
         int i;
@@ -482,6 +531,11 @@ public class VorbisInfo
         return codecSetup.BookParams.Count - 1;
     }
 
+    /// <summary>Sets what all kinds of block share, its thresholds of a jump mixed from the two settings about the quality.</summary>
+    /// <param name="codecSetup">The setup it is put in.</param>
+    /// <param name="encodeSetupTriggerSetting">The template's step of quality, and how far on to the next.</param>
+    /// <param name="templateGlobalParams">The settings there are.</param>
+    /// <param name="templateGlobalMapping">Which of them each step goes by, a fraction lying between two.</param>
     private static void GlobalPsychSetup(
         CodecSetup codecSetup,
         double encodeSetupTriggerSetting,
@@ -521,6 +575,10 @@ public class VorbisInfo
         globalParam.AmpMaxAttPerSec = (float)codecSetup.EncodeSetup.AmplitudeTrackDbPerSec;
     }
 
+    /// <summary>Sets how two channels are coupled, the frequencies of it turned into lines of each size of block.</summary>
+    /// <param name="codecSetup">The setup, its sizes of block and its shared settings already in it.</param>
+    /// <param name="sampleRate">The stream's samples a second in each channel.</param>
+    /// <param name="templateStereoModes">How they are coupled at each step of quality; null for a template that couples none.</param>
     private static void GlobalStereo(
         CodecSetup codecSetup,
         int sampleRate,
@@ -567,6 +625,11 @@ public class VorbisInfo
         }
     }
 
+    /// <summary>Sets how many samples a short block and a long one have.</summary>
+    /// <param name="codecSetup">The setup they are put in.</param>
+    /// <param name="index">The template's step of quality.</param>
+    /// <param name="templateBlockSizeShort">A short block's samples at each step.</param>
+    /// <param name="templateBlockSizeLong">A long block's samples at each step.</param>
     private static void BlockSizeSetup(
         CodecSetup codecSetup,
         int index,
@@ -579,6 +642,13 @@ public class VorbisInfo
         codecSetup.BlockSizes[1] = blocklong;
     }
 
+    /// <summary>Sets how much tones mask in one kind of block, mixed from the two steps of quality about the stream's.</summary>
+    /// <param name="codecSetup">The setup, that kind of block's masking already in it.</param>
+    /// <param name="toneMaskSetting">The template's step of quality, and how far on to the next.</param>
+    /// <param name="block">The kind of block, 0 to 3.</param>
+    /// <param name="templatePsyToneMasterAtt">How much tones mask, at each step.</param>
+    /// <param name="templatePsyTone0Decibel">The level the block's loudest is taken to be played at, at each step.</param>
+    /// <param name="templatePsyToneAdjLong">How each band's curves are changed at each step, in this kind of block, long or not.</param>
     private static void ToneMaskSetup(
         CodecSetup codecSetup,
         double toneMaskSetting,
@@ -616,6 +686,12 @@ public class VorbisInfo
                                            + templatePsyToneAdjLong[setting + 1].Block[i] * ds);
     }
 
+    /// <summary>Sets how noise masks by its spread in one kind of block, mixed from the two tables about the quality.</summary>
+    /// <param name="codecSetup">The setup, that kind of block's masking already in it.</param>
+    /// <param name="noiseCompandSetting">The template's step of quality, and how far on to the next.</param>
+    /// <param name="block">The kind of block, 0 to 3.</param>
+    /// <param name="templatePsyNoiseCompand">The tables there are.</param>
+    /// <param name="templatePsyNoiseCompandShortMapping">Which of them each step goes by, in this kind of block, short or not.</param>
     private static void CompandSetup(
         CodecSetup codecSetup,
         double noiseCompandSetting,
@@ -644,6 +720,11 @@ public class VorbisInfo
                                          + templatePsyNoiseCompand[setting + 1].Data[i] * ds);
     }
 
+    /// <summary>Sets the most a tone's mask may reach in one kind of block.</summary>
+    /// <param name="codecSetup">The setup, that kind of block's masking already in it.</param>
+    /// <param name="tonePeakLimitSetting">The template's step of quality, and how far on to the next.</param>
+    /// <param name="block">The kind of block, 0 to 3.</param>
+    /// <param name="templatePsyToneDecibelSuppress">The limit at each step, in decibels.</param>
     private static void PeakSetup(
         CodecSetup codecSetup,
         double tonePeakLimitSetting,
@@ -658,6 +739,16 @@ public class VorbisInfo
                                   + templatePsyToneDecibelSuppress[setting + 1] * ds);
     }
 
+    /// <summary>
+    ///     Sets how the noise's mask is changed by the band in one kind of block, how far it may reach, and how many lines it
+    ///     is measured over. No band's change is let lie less than 6 decibels over the lowest band's as it was given.
+    /// </summary>
+    /// <param name="codecSetup">The setup, that kind of block's masking already in it.</param>
+    /// <param name="noiseBiasSetting">The template's step of quality, and how far on to the next.</param>
+    /// <param name="block">The kind of block, 0 to 3.</param>
+    /// <param name="templatePsyNoiseDecibelSuppress">The most the mask may reach at each step, in decibels.</param>
+    /// <param name="templatePsyNoiseBiasLong">The changes at each step, in this kind of block, long or not.</param>
+    /// <param name="templatePsyNoiseGuards">How many lines the noise is measured over, by the kind of block.</param>
     private static void NoiseBiasSetup(
         CodecSetup codecSetup,
         double noiseBiasSetting,
@@ -692,6 +783,9 @@ public class VorbisInfo
         }
     }
 
+    /// <summary>Sets where the threshold of hearing lies in one kind of block.</summary>
+    /// <param name="codecSetup">The setup, that kind of block's masking already in it.</param>
+    /// <param name="block">The kind of block, 0 to 3.</param>
     private static void AthSetup(CodecSetup codecSetup, int block)
     {
         var psyParam = codecSetup.PsyParams[block];
@@ -700,6 +794,10 @@ public class VorbisInfo
         psyParam.AthMaxAtt = (float)codecSetup.EncodeSetup.AthAbsoluteDecibel;
     }
 
+    /// <summary>The template and its step for a stream, its quality raised a hair so that a step's own quality lies in that step.</summary>
+    /// <param name="channels">How many channels it has.</param>
+    /// <param name="sampleRate">Its samples a second in each channel.</param>
+    /// <param name="quality">Its quality; 1 or more is taken for 0.9999.</param>
     private static EncodeSetup GetEncodeSetup(
         int channels,
         int sampleRate,
@@ -715,6 +813,9 @@ public class VorbisInfo
             quality);
     }
 
+    /// <summary>About how many bits a second a stream takes, by its template's table; -1 for a template without one.</summary>
+    /// <param name="encodeSetup">The template and its step of quality.</param>
+    /// <param name="channels">How many channels the table's rate for one is taken for.</param>
     private static int GetApproxBitRate(EncodeSetup encodeSetup, int channels)
     {
         var template = encodeSetup.Template;

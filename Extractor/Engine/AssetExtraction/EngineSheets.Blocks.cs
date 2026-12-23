@@ -24,6 +24,8 @@ internal sealed partial class EngineSheets
     /// thread asks and kept, as a room's blocks repeat over its cells and every room of a set of graphics draws the
     /// same ones. Shared by every caller, so read and never changed.
     /// </summary>
+    /// <param name="drawing">Which picture, which part of it and how it is mirrored.</param>
+    /// <returns>The pixels row by row, or null for a picture or a part the set does not draw.</returns>
     internal RgbaPixel[]? BlockPixels(BlockDrawing drawing) =>
         _blockPixels.GetOrAdd(drawing, static (drawing, sheets) => new Lazy<RgbaPixel[]?>(() => drawing.InFront
             ? EngineRoomObjects.DrawFrontPixels(sheets, drawing.GraphicsSet, drawing.Frame, drawing.Across, drawing.Down)
@@ -34,6 +36,8 @@ internal sealed partial class EngineSheets
     /// time any thread asks and kept, as <see cref="BlockPixels"/> keeps its pixels. Shared by every caller, so read and
     /// never changed.
     /// </summary>
+    /// <param name="drawing">Which picture, which part of it and how it is mirrored.</param>
+    /// <returns>The regions row by row, or null where the set's sheet tells none apart or does not draw it.</returns>
     internal int[]? BlockRegions(BlockDrawing drawing) =>
         _blockRegions.GetOrAdd(drawing, static (drawing, sheets) => new Lazy<int[]?>(() => drawing.InFront
             ? EngineRoomObjects.DrawFrontRegions(sheets, drawing.GraphicsSet, drawing.Frame, drawing.Across, drawing.Down)

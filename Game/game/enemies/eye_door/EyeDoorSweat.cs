@@ -15,23 +15,14 @@ namespace Game.Enemies;
 /// Its data names its "gravity", the speed it gains downward each update, and its "splash_effect", the data file of
 /// the timeline its splash plays.
 /// </remarks>
-public partial class EyeDoorSweat : Projectile
+public partial class EyeDoorSweat : ValuedProjectile<EyeDoorSweatValues>
 {
-    private EyeDoorSweatValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public EyeDoorSweatValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private PixelVelocity _speed;
 
     /// <summary>It moves itself, across and then down, and meets terrain its own way: the speed it was thrown with is its own to keep.</summary>
+    /// <param name="room">The room it is thrown in, whose content its values are read from.</param>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
     }
@@ -50,12 +41,5 @@ public partial class EyeDoorSweat : Projectile
         }
 
         _speed = _speed.WithY(_speed.Y + Pixels.FromNumber(Values.Gravity));
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        EyeDoorSweatValues values = content.Data<EyeDoorSweatValues>(DataFile);
-        _values = values;
     }
 }

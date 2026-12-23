@@ -158,6 +158,16 @@ public sealed partial class EngineAssetWriter
         Enemy<OwtchValues>("enemies/owtch.json", EnemyDefinitionId.Owtch).BodyColliders("Hurtbox")
             .With(v => v.BurialDepth = OwtchMovementDefinitions.MaximumBurialDepth)
             .With(v => v.SinkChance = OwtchMovementDefinitions.Sinks.TakingValues)
+            // Its shell: a bomb, a beam, a missile or a super missile is spent on it, and a plasma beam flies on through it.
+            .With(v => v.Answers = new(StringComparer.Ordinal)
+            {
+                ["shell"] =
+                [
+                    new HitAnswerRuleData { Kinds = ["bomb"], Outcome = "swallowed" },
+                    new HitAnswerRuleData { Kinds = ["beam", "missile", "super_missile"], With = ["plasma"], Outcome = "passes" },
+                    new HitAnswerRuleData { Kinds = ["beam", "missile", "super_missile"], Outcome = "swallowed" },
+                ],
+            })
             .Looks(OwtchAnimations.Segments, OwtchAnimations.StartingWith, static (OwtchCue cue) => "move:" + EngineNames.Side(cue.Direction),
                 ("moving_left", OwtchSegment.MovingLeft), ("moving_right", OwtchSegment.MovingRight))
             .Write();

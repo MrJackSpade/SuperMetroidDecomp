@@ -20,6 +20,8 @@ internal sealed partial class EngineAudio
     /// <summary>The tree the sounds and the music are written into.</summary>
     private readonly EngineAssetTree _tree;
 
+    /// <summary>A writer of the sounds and the music into one tree, made once their clips are rendered.</summary>
+    /// <param name="tree">The tree they are written into.</param>
     private EngineAudio(EngineAssetTree tree) => _tree = tree;
 
     /// <summary>The folders of the asset tree the Godot game's definition names for its sounds and its music.</summary>
@@ -67,6 +69,10 @@ internal sealed partial class EngineAudio
     private static MusicLoopPoint LoopPoint => LoopMusicAfterOnePass ? MusicLoopPoint.RepeatedRecord : MusicLoopPoint.RepeatedState;
 
     /// <summary>A song the cartridge plays sound effects in, rendered as its music and as its sound effects, and where both loop.</summary>
+    /// <param name="Track">Which of the old game's songs it is.</param>
+    /// <param name="Music">Its samples without the sound effects', the two sides in turn.</param>
+    /// <param name="SoundEffects">The sound effects' samples alone, as long as the music and in step with it.</param>
+    /// <param name="LoopStart">The frame both loop from, or null for a song played once.</param>
     private sealed partial record SongParts(MusicTrack Track, short[] Music, short[] SoundEffects, long? LoopStart);
 
     /// <summary>The rate the Godot game's clips are rendered at: 800 frames an update, 48,000 a second.</summary>
@@ -95,7 +101,7 @@ internal sealed partial class EngineAudio
     internal const int Steps = 24;
 
     /// <summary>
-    /// Writes every sound, every stop of sounds, and every piece of music, from clips rendered for the Godot game at its
+    /// Writes every sound, every stop of sounds, every piece of music, and the project's own sounds (<see cref="OwnSounds"/>), from clips rendered for the Godot game at its
     /// own rate (<see cref="Rate"/>), not the S-DSP's: the Godot game plays its files through a mixer tied to no clock. The clips are rendered
     /// from the audio data of the ROM, decoded again for them, which reads nothing else.
     /// </summary>
@@ -124,7 +130,9 @@ internal sealed partial class EngineAudio
                 Steps,
                 step);
             SongParts[] parts = [.. SoundEffectSources.Select(song => Split(catalog, song.Key, song.Value))];
-            new EngineAudio(tree).Write(manifest, encodings, parts);
+            var audio = new EngineAudio(tree);
+            audio.Write(manifest, encodings, parts);
+            audio.WriteOwnSounds(catalog);
         }
         catch (Exception failure)
         {
@@ -148,6 +156,9 @@ internal sealed partial class EngineAudio
     /// <paramref name="song"/> rendered as its music, without <paramref name="sources"/>, and as its sound effects, those
     /// sources alone (<see cref="SoundEffectSources"/>).
     /// </summary>
+    /// <param name="catalog">The decoded audio the song is played from.</param>
+    /// <param name="song">The song, which one set of music alone must list.</param>
+    /// <param name="sources">The numbers of the sample sources its sound effects play.</param>
     /// <exception cref="InvalidDataException">The song is listed by other than one set of music.</exception>
     private static SongParts Split(ExtractedAudioAssetCatalog catalog, MusicTrack song, int[] sources)
     {
@@ -168,6 +179,8 @@ internal sealed partial class EngineAudio
     /// old game plays it, never mixed into one run through every channel's loop at once, which lasts minutes. The
     /// extraction names a clip by what is in it, so equal layers are equal sounds.
     /// </summary>
+    /// <param name="sound">The sound, for the error.</param>
+    /// <param name="shape">How it plays, in its own set of music or in another.</param>
     private static SoundLayer[] LayersOf(SoundEffectId sound, SoundEffectShape shape) => shape switch
     {
         OneShotSoundEffect { Clip: { } clip } => [new SoundLayer(clip, null)],
@@ -177,6 +190,8 @@ internal sealed partial class EngineAudio
     };
 
     /// <summary>Encodes every layer of every version of <paramref name="effect"/> that is written (<see cref="Write(AudioClipManifest, EngineSoundEncodings, IReadOnlyList{SongParts})"/>).</summary>
+    /// <param name="encodings">What encodes the clips and keeps them until they are written.</param>
+    /// <param name="effect">A sound just rendered; a request that only stops sounds encodes nothing.</param>
     private static void EncodeLayers(EngineSoundEncodings encodings, SoundEffectClip effect)
     {
         // A request that only stops sounds has its own file of nothing.
@@ -196,6 +211,9 @@ internal sealed partial class EngineAudio
     /// Writes every sound, every stop of sounds, and every piece of music from the clips <paramref name="manifest"/>
     /// indexes, each file from its clip's encoding in <paramref name="encodings"/>, made as the clip was rendered.
     /// </summary>
+    /// <param name="manifest">Every sound and piece of music rendered, with the clip each plays and where it loops.</param>
+    /// <param name="encodings">The clips' encodings.</param>
+    /// <param name="parts">The songs written as their music and their sound effects apart, instead of whole.</param>
     private void Write(AudioClipManifest manifest, EngineSoundEncodings encodings, IReadOnlyList<SongParts> parts)
     {
         void WriteSound(string file, AudioClipFile clip, long? loopStart) => _tree.WriteSound(file, encodings.Of(clip, loopStart));
@@ -337,9 +355,10 @@ internal sealed partial class EngineAudio
     }
 
     /// <summary>One layer of a sound: its clip, or none for a moment of nothing, and the frame it loops from, or none for a layer played once.</summary>
+    /// <param name="Clip">The rendered clip, or null for a moment of nothing.</param>
+    /// <param name="LoopStart">The clip's frame it loops from, or null for one played once.</param>
     private readonly partial record struct SoundLayer(AudioClipFile? Clip, long? LoopStart);
 
-    /// <summary>Every sound of the old game's three libraries.</summary>
     /// <summary>
     /// Writes what each library lets be heard over what it plays (<see cref="SoundHearingFile"/>), from each request's
     /// policy as the old game's driver keeps it: a sound that takes the library's priority holds it until its logical
@@ -347,6 +366,7 @@ internal sealed partial class EngineAudio
     /// every request that does not ignore the mode. A request a hold turns away the update its logical end falls in is
     /// turned away: the hold is the whole updates its logical end is after its start.
     /// </summary>
+    /// <param name="manifest">Every sound rendered, with its policy, its length and the rate its clips are at.</param>
     private void WriteSoundHearing(AudioClipManifest manifest)
     {
         if (manifest.SampleRate % 60 != 0)
@@ -385,6 +405,7 @@ internal sealed partial class EngineAudio
         _tree.WriteData(SoundHearingFile, hearing.Serialize());
     }
 
+    /// <summary>Every sound of the old game's three libraries: Samus's, the enemies' and the rooms', without the requests that only stop one.</summary>
     private static IEnumerable<SoundEffectId> EverySound()
     {
         foreach (SamusSound sound in Enum.GetValues<SamusSound>())

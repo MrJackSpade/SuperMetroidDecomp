@@ -57,12 +57,15 @@ internal static partial class OumAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Idling, attacking or rolling one way or the other, facing one way.</param>
     internal static Animation<OumSegment> StartingWith(OumSegment segment) => StartingAt[segment];
 
     /// <summary>
     /// A roll through <paramref name="turns"/> in play order, seven updates a pose: an attack may turn it only between the pose
     /// at <paramref name="windowAfter"/> and the next.
     /// </summary>
+    /// <param name="turns">The eight poses of one whole turn, reversed for a roll backwards.</param>
+    /// <param name="windowAfter">An index into <paramref name="turns"/>, below its last.</param>
     private static AnimationBeat<EnemyFrameId, OumCue>[] Roll(EnemyFrameId[] turns, int windowAfter) =>
     [
         .. turns[..(windowAfter + 1)].Select(pose => Show(pose, 7)),
@@ -77,6 +80,10 @@ internal static partial class OumAnimations
     /// out and back and its vent stays open before the attack finishes; its splash plays before its vent opens
     /// (<paramref name="splashBeforeVentOpens"/>) or as it opens (<paramref name="splashAsVentOpens"/>), as its facing's attack does.
     /// </summary>
+    /// <param name="turns">The facing's roll poses, of which only the first, the open vent, shows.</param>
+    /// <param name="jet">Seven poses: resting, vent opening, then the jet from flaring to longest.</param>
+    /// <param name="splashBeforeVentOpens">The splash's beat facing left; empty facing right.</param>
+    /// <param name="splashAsVentOpens">The splash's beat facing right, which plays 16 updates later; empty facing left.</param>
     private static AnimationBeat<EnemyFrameId, OumCue>[] Attacking(EnemyFrameId[] turns, EnemyFrameId[] jet,
         AnimationBeat<EnemyFrameId, OumCue>[] splashBeforeVentOpens, AnimationBeat<EnemyFrameId, OumCue>[] splashAsVentOpens) =>
     [
@@ -102,11 +109,15 @@ internal static partial class OumAnimations
     private static AnimationBeat<EnemyFrameId, OumCue> Splash => Cue(new(K.PlaySplash));
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The shell's turn, or its jet, at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, OumCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, OumCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, OumCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, OumCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: open or shut the window an attack may turn it in, splash, or finish.</param>
     private static AnimationBeat<EnemyFrameId, OumCue> Cue(OumCue cue) => new AnimationBeat<EnemyFrameId, OumCue>.Event(cue);
 }

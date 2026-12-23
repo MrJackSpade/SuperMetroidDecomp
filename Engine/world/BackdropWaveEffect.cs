@@ -17,11 +17,13 @@ public partial class BackdropWaveEffect : RoomEffect
     [Export(PropertyHint.File)]
     public string WaveFile { get; set; } = "";
 
+    /// <summary>The wave its data file writes; null until it is set up.</summary>
     private BackdropWaveSteps? _steps;
 
     /// <summary>The step that shows, and how many updates it has shown for.</summary>
     private int _phase, _shown;
 
+    /// <summary>The wave its data file writes; an error before it is set up.</summary>
     private BackdropWaveSteps Steps => _steps ?? throw new InvalidOperationException($"The backdrops' wave \"{Name}\" has not been set up.");
 
     /// <inheritdoc/>
@@ -52,6 +54,9 @@ public partial class BackdropWaveEffect : RoomEffect
     /// row below the liquid's surface or the view's top row, starting from the step that shows and the row of the
     /// backdrop's picture at the view's top.
     /// </summary>
+    /// <param name="room">The room, whose liquid's surface it may be waved below.</param>
+    /// <param name="viewTop">The view's top edge, in the room's pixels.</param>
+    /// <param name="backdropTop">The backdrop's first row, in the room's pixels.</param>
     internal virtual RowWave? WaveOver(Room room, int viewTop, int backdropTop)
     {
         BackdropWaveSteps steps = Steps;

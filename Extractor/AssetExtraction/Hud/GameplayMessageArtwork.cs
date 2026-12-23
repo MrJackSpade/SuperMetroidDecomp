@@ -64,6 +64,8 @@ public sealed partial class GameplayMessageArtwork(
     /// The tile words of <paramref name="shown"/>, 32 per row: a notice with its save choice's selection row, a panel with
     /// the glyph of the button it names, or a title.
     /// </summary>
+    /// <param name="shown">The message, with the button it names or the answer it highlights.</param>
+    /// <returns>A new array.</returns>
     /// <exception cref="InvalidOperationException">No extracted presentation shows the message.</exception>
     /// <exception cref="InvalidDataException">A panel is shown with no button, or its glyph falls outside its words.</exception>
     public BackgroundTile[] Tiles(ShownMessage shown)

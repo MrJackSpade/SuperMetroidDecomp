@@ -36,6 +36,7 @@ internal static partial class PictureTurns
     /// The turn that undoes <paramref name="turn"/>: the same, but where the rows and columns are swapped, which turns
     /// the flips each into the other's.
     /// </summary>
+    /// <param name="turn">Any mix of the three flags.</param>
     internal static PictureTurn Undoing(PictureTurn turn) => !turn.HasFlag(PictureTurn.SwapAxes)
         ? turn
         : PictureTurn.SwapAxes | (turn.HasFlag(PictureTurn.FlipX) ? PictureTurn.FlipY : 0) | (turn.HasFlag(PictureTurn.FlipY) ? PictureTurn.FlipX : 0);
@@ -43,6 +44,8 @@ internal static partial class PictureTurns
     /// <summary>
     /// What turning by <paramref name="first"/> and then by <paramref name="then"/> comes to: the turn that does both.
     /// </summary>
+    /// <param name="then">The turn done second, to the picture as the other left it.</param>
+    /// <param name="first">The turn done before it.</param>
     internal static PictureTurn After(PictureTurn then, PictureTurn first) => Combined.Value[(int)first, (int)then];
 
     /// <summary>Every two turns done one after the other, by the first and then the second, and the turn that does both.</summary>
@@ -71,6 +74,13 @@ internal static partial class PictureTurns
     /// pixels, given row by row in <paramref name="pixels"/>, turned by <paramref name="turn"/>, row by row; and gives
     /// its width and height turned.
     /// </summary>
+    /// <typeparam name="TPixel">What is kept for each pixel.</typeparam>
+    /// <param name="pixels">The picture as it is, exactly as many pixels as its width and height make.</param>
+    /// <param name="width">Its width in pixels before it is turned.</param>
+    /// <param name="height">Its height in pixels before it is turned.</param>
+    /// <param name="turn">How it is turned.</param>
+    /// <param name="turned">Where the turned picture goes, apart from the one given; longer than it needs, the rest is left.</param>
+    /// <exception cref="ArgumentException">The pixels given are not the picture's, or there is no room for them turned.</exception>
     internal static (int Width, int Height) Turn<TPixel>(ReadOnlySpan<TPixel> pixels, int width, int height, PictureTurn turn, Span<TPixel> turned)
     {
         if (pixels.Length != width * height || turned.Length < pixels.Length)

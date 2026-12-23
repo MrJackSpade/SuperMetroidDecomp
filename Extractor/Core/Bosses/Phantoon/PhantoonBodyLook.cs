@@ -10,6 +10,9 @@ public readonly partial record struct PhantoonBodyLook
     /// The colouring of <paramref name="kind"/> named <paramref name="key"/>, showing <paramref name="band"/>'s colours for a
     /// health colouring.
     /// </summary>
+    /// <param name="kind">Black, a health band's, white or faded out.</param>
+    /// <param name="band">The band of a health colouring; null for the others.</param>
+    /// <param name="key">The end of its shade's written name.</param>
     private PhantoonBodyLook(PhantoonBodyLookKind kind, PhantoonHealthBand? band, string key)
     {
         Kind = kind;
@@ -33,6 +36,7 @@ public readonly partial record struct PhantoonBodyLook
     public static PhantoonBodyLook FadedOut => new(PhantoonBodyLookKind.FadedOut, null, "fadedout");
 
     /// <summary>His body in <paramref name="band"/>'s colours.</summary>
+    /// <param name="band">The band his remaining health lies in, whose key ends the look's.</param>
     public static PhantoonBodyLook Health(PhantoonHealthBand band) => new(PhantoonBodyLookKind.Health, Ensure.NotNull(band), $"health-{band.Key}");
 
     /// <summary>

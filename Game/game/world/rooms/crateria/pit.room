@@ -33,7 +33,26 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/crateria/pit_in_old_tourian.json"
+   "layout_file": "rooms/crateria/pit_in_old_tourian.json",
+   "lit_through": ["tiles/clear.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToElevatorToBlueBrinstar"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToClimb"
+  },
+  "BrokenTankTop": {
+   "definition": "objects/broken_tank_top.json",
+   "at": [48, 32]
+  },
+  "BrokenTankRemains": {
+   "definition": "objects/broken_tank_remains.json",
+   "at": [48, 144]
   },
   "HiddenChamber": {
    "kind": "hidden_area",
@@ -41,23 +60,6 @@
    "reveals": [[64, 160, 48, 64], [0, 224, 176, 288]],
    "cover_from": [176, 224, 128, 288],
    "remembered_as": "pit_hidden_chamber"
-  },
-  "ToClimb": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/climb.room",
-   "leads_to_exit": "ToPit",
-   "arrival_offset": [40, 40]
-  },
-  "ToElevatorToBlueBrinstar": {
-   "kind": "door",
-   "at": [752, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/elevator_to_blue_brinstar.room",
-   "leads_to_exit": "ToPit",
-   "arrival_offset": [-24, 40]
   },
   "Sbug": {
    "definition": "enemies/sbug.json",
@@ -279,72 +281,96 @@
    },
    "look": "climb_default"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToClimb",
-   "present_when": {
-    "all": [
-     {
-      "none": [
+  "DoorToClimb": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToClimb",
+   "leads_to_room": "rooms/crateria/climb.room",
+   "leads_to_exit": "ToPit",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "Sbug10",
+     "held_shut_by": {
+      "any": []
+     },
+     "present_when": {
+      "all": [
        {
-        "all": [
+        "none": [
          {
-          "player_collected": "morph_ball"
-         },
+          "all": [
+           {
+            "player_collected": "morph_ball"
+           },
+           {
+            "player_carries": "missiles"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "none": [
          {
-          "player_carries": "missiles"
+          "fact_recorded": "all_items_spawn"
          }
         ]
        }
       ]
-     },
-     {
-      "none": [
+     }
+    },
+    "BlueCap": {
+     "kind": "door_cap",
+     "present_when": {
+      "all": [
+       {
+        "none": [
+         {
+          "all": [
+           {
+            "player_collected": "morph_ball"
+           },
+           {
+            "player_carries": "missiles"
+           }
+          ]
+         }
+        ]
+       },
        {
         "fact_recorded": "all_items_spawn"
        }
       ]
      }
-    ]
-   }
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToClimb",
-   "present_when": {
-    "all": [
-     {
-      "none": [
+    },
+    "GreyCap3": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "ZebesWakes",
+     "held_shut_by": {
+      "enemies_killed": "5"
+     },
+     "held_open_by": {
+      "all": [
        {
-        "all": [
+        "fact_recorded": "all_items_spawn"
+       },
+       {
+        "none": [
          {
-          "player_collected": "morph_ball"
+          "item_taken": true
          },
          {
-          "player_carries": "missiles"
+          "enemies_killed": "5"
          }
         ]
        }
       ]
      },
-     {
-      "fact_recorded": "all_items_spawn"
-     }
-    ]
-   }
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToElevatorToBlueBrinstar",
-   "present_when": {
-    "none": [
-     {
+     "shuts_once_clear": true,
+     "present_when": {
       "all": [
        {
         "player_collected": "morph_ball"
@@ -353,8 +379,73 @@
         "player_carries": "missiles"
        }
       ]
+     },
+     "remembered_as": "pit_grey_door_facing_right_until_enemies_killed"
+    }
+   }
+  },
+  "DoorToElevatorToBlueBrinstar": {
+   "kind": "standard_door",
+   "at": [752, 96],
+   "facing": "left",
+   "way_out": "ToElevatorToBlueBrinstar",
+   "leads_to_room": "rooms/crateria/elevator_to_blue_brinstar.room",
+   "leads_to_exit": "ToPit",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap",
+     "present_when": {
+      "none": [
+       {
+        "all": [
+         {
+          "player_collected": "morph_ball"
+         },
+         {
+          "player_carries": "missiles"
+         }
+        ]
+       }
+      ]
      }
-    ]
+    },
+    "GreyCap2": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "after": "PirateGreyWalking4",
+     "held_shut_by": {
+      "enemies_killed": "5"
+     },
+     "held_open_by": {
+      "all": [
+       {
+        "fact_recorded": "all_items_spawn"
+       },
+       {
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "enemies_killed": "5"
+         }
+        ]
+       }
+      ]
+     },
+     "shuts_once_clear": true,
+     "present_when": {
+      "all": [
+       {
+        "player_collected": "morph_ball"
+       },
+       {
+        "player_carries": "missiles"
+       }
+      ]
+     },
+     "remembered_as": "pit_grey_door_facing_left"
+    }
    }
   },
   "Screen0x0": {
@@ -440,9 +531,9 @@
     ]
    }
   },
-  "ShownToDisplay1x1": {
-   "kind": "screen_shown_to_display",
-   "at": [256, 256]
+  "WideDisplay": {
+   "kind": "wide_display",
+   "shown_against_left": true
   },
   "Backdrop": {
    "kind": "backdrop",
@@ -536,44 +627,6 @@
    },
    "starts_facing": "right"
   },
-  "GreyCap2": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [736, 96],
-   "held_shut_by": {
-    "enemies_killed": "5"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
-     },
-     {
-      "none": [
-       {
-        "item_taken": true
-       },
-       {
-        "enemies_killed": "5"
-       }
-      ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToElevatorToBlueBrinstar",
-   "present_when": {
-    "all": [
-     {
-      "player_collected": "morph_ball"
-     },
-     {
-      "player_carries": "missiles"
-     }
-    ]
-   },
-   "remembered_as": "pit_grey_door_facing_left"
-  },
   "ZebesWakes": {
    "kind": "room_watch",
    "until": {
@@ -593,44 +646,6 @@
      }
     ]
    }
-  },
-  "GreyCap3": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "enemies_killed": "5"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
-     },
-     {
-      "none": [
-       {
-        "item_taken": true
-       },
-       {
-        "enemies_killed": "5"
-       }
-      ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToClimb",
-   "present_when": {
-    "all": [
-     {
-      "player_collected": "morph_ball"
-     },
-     {
-      "player_carries": "missiles"
-     }
-    ]
-   },
-   "remembered_as": "pit_grey_door_facing_right_until_enemies_killed"
   },
   "ZebesWakes2": {
    "kind": "room_watch",

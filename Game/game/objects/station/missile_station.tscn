@@ -1,6 +1,6 @@
 [gd_scene load_steps=5 format=3]
 
-[ext_resource type="Script" path="res://engine/world/objects/station/Station.cs" id="1"]
+[ext_resource type="Script" path="res://game/objects/station/ArmedStation.cs" id="1"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="2"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="3"]
 [ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
@@ -15,8 +15,7 @@ Size = Vector2i(48, 16)
 WorkUpdates = 102
 DoneMessage = "missile_recharge_completed"
 MessageHoldUpdates = 10
-WorkingEffect = "objects/missile_station_arm_left.json"
-WorkingEffectOnRight = "objects/missile_station_arm_right.json"
+ArmTimeline = "objects/missile_station_arm.json"
 StartSound = "enemy_station_engaged"
 DoneSound = "enemy_station_disengaged"
 DoneSoundAfter = 6
@@ -24,6 +23,18 @@ RestUpdates = 18
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("2")
+LitAsOneBody = true
+
+[node name="Arms" type="Node2D" parent="."]
+
+[node name="Left" type="Node2D" parent="Arms"]
+script = ExtResource("2")
+LitAsOneBody = true
+
+[node name="Right" type="Node2D" parent="Arms"]
+position = Vector2(48, 0)
+script = ExtResource("2")
+LitAsOneBody = true
 
 [node name="Solid" type="Node2D" parent="."]
 script = ExtResource("3")

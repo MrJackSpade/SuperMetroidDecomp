@@ -7,5 +7,6 @@ namespace SuperMetroid.Core.Frontend.Pause.Artwork;
 public static partial class PauseSelectorAnchors
 {
     /// <summary>The pause sheet's frame for the selector presentation's frame <paramref name="frame"/>.</summary>
+    /// <param name="frame">The frame's name in the selector's own document.</param>
     public static string SheetFrameName(string frame) => $"Selector.{frame}";
 }

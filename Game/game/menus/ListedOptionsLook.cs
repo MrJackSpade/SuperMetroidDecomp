@@ -36,23 +36,51 @@ public sealed class ListedOptionsLook : IOptionsLook
     /// </summary>
     private const int PreviewNameX = 24, PreviewValueX = 136, PreviewEdge = 168;
 
+    /// <summary>The game, whose content its pictures are read from.</summary>
     private readonly GameSession _session;
+
+    /// <summary>The look of the options, as their data gives it, which a page's heading is framed by.</summary>
     private readonly OptionsMenuData _data;
+
+    /// <summary>The picture of the game a page may show; null where there is none, as over a game in play.</summary>
     private readonly GraphicsPreview? _preview;
+
+    /// <summary>What everything of the menu is laid on.</summary>
     private readonly ScreenLayer _layer;
+
+    /// <summary>What points at the row chosen.</summary>
     private readonly CinematicSprite _cursor;
+
+    /// <summary>The backdrop and background, hidden while a page shows the picture of the game.</summary>
     private readonly Node2D _backing;
+
+    /// <summary>What was added for the page shown, taken away as another is.</summary>
     private readonly List<Node> _parts = [];
+
+    /// <summary>The rows of the page shown that have glyphs, each with what they are laid on.</summary>
     private readonly List<(int Row, Control Line)> _glyphLines = [];
+
+    /// <summary>Where the glyphs' pictures are found, the item messages' own; null until a page first has any.</summary>
     private MessageLettering? _lettering;
+
+    /// <summary>The rows as laid out; null until a page is shown.</summary>
     private MenuRows? _rows;
+
+    /// <summary>The rows of the page shown, asked for what they are set to each time that is shown.</summary>
     private IReadOnlyList<OptionsRow> _shown = [];
+
+    /// <summary>Whether the page shown has the picture of the game behind it, which then plays on.</summary>
     private bool _previews;
 
     /// <summary>
     /// The look laid over <paramref name="owner"/> at <paramref name="depth"/> among the screen's layers, from the options'
     /// <paramref name="data"/>, with the picture of the game <paramref name="preview"/> its pages may show, where there is one.
     /// </summary>
+    /// <param name="owner">The menu, which the look's layer is added to and goes with.</param>
+    /// <param name="session">The game, whose content its pictures are read from.</param>
+    /// <param name="data">The options' own data: their backdrop, background, heading's frame and cursor.</param>
+    /// <param name="depth">Which of the screen's layers it is, a higher one lying over a lower.</param>
+    /// <param name="preview">Beneath the menu already; null to show every page on the backdrop.</param>
     public ListedOptionsLook(Node owner, GameSession session, OptionsMenuData data, int depth, GraphicsPreview? preview)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -85,12 +113,12 @@ public sealed class ListedOptionsLook : IOptionsLook
         // The page's words stand where its rows would begin, the rows a line under them.
         IReadOnlyList<string> notice = page.Notice is { } words ? OptionsMenuLook.Wrapped(words, NoticeWidth) : [];
         for (int line = 0; line < notice.Count; line++)
-            Add(Centred($"Notice{line}", notice[line], MenuRows.PageFirstRowY + line * NoticeStep));
-        int firstRowY = MenuRows.PageFirstRowY + (notice.Count > 0 ? (notice.Count + 1) * NoticeStep : 0);
+            Add(Centred($"Notice{line}", notice[line], OptionsMenuLook.PageFirstRowY + line * NoticeStep));
+        int firstRowY = OptionsMenuLook.PageFirstRowY + (notice.Count > 0 ? (notice.Count + 1) * NoticeStep : 0);
 
         MenuRows.Values values = page.ValuesFollowNames ? new MenuRows.AfterNames()
             : new MenuRows.Column(_previews ? PreviewValueX : page.Values ?? ValueX);
-        _rows = Add(new MenuRows([.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], _previews ? PreviewNameX : page.Names ?? OptionsMenuLook.NameX, values, firstRowY));
+        _rows = Add(OptionsMenuLook.Rows([.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], _previews ? PreviewNameX : page.Names ?? OptionsMenuLook.NameX, values, firstRowY));
 
         // A row's glyphs stand in a line under its setting, a little apart.
         _glyphLines.Clear();
@@ -129,9 +157,10 @@ public sealed class ListedOptionsLook : IOptionsLook
             {
                 if (_lettering.GlyphOf(name) is not { } path)
                     continue;
-                Texture2D glyph = _session.Content.LoadTexture(path);
-                line.AddChild(new TextureRect { Texture = glyph, Position = new Vector2(x, 0), MouseFilter = Control.MouseFilterEnum.Ignore });
-                x += glyph.GetWidth() + GlyphGap;
+                ButtonPicture glyph = ButtonPicture.Of(_session.Content, _session.Text, path);
+                glyph.Position = new Vector2(x, 0);
+                line.AddChild(glyph);
+                x += glyph.PictureSize.X + GlyphGap;
             }
         }
     }
@@ -161,10 +190,15 @@ public sealed class ListedOptionsLook : IOptionsLook
     public void Flash(int row) => (_rows ?? throw NotShown()).Flash(row);
 
     /// <summary>Small words centred across the standard screen, at <paramref name="y"/> down.</summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="words">One line of them; where it is longer than the screen it begins at the left edge.</param>
+    /// <param name="y">Where the line's top is, in the standard screen's pixels.</param>
     private static Label Centred(string name, string words, int y) =>
         OptionsMenuLook.Words(name, words, OptionsMenuLook.Lettering.Small, Math.Max(0, (OptionsMenuLook.ScreenWidth - words.Length * OptionsMenuLook.CellWidth) / 2), y);
 
     /// <summary>Adds a part of the page shown, which goes as another page is shown.</summary>
+    /// <typeparam name="T">The kind of node, given back as it was.</typeparam>
+    /// <param name="part">What is added, over everything on the layer so far.</param>
     private T Add<T>(T part)
         where T : Node
     {
@@ -173,5 +207,6 @@ public sealed class ListedOptionsLook : IOptionsLook
         return part;
     }
 
+    /// <summary>The error of using the look before it has been given a page.</summary>
     private static InvalidOperationException NotShown() => new("The options menu's page has not been shown.");
 }

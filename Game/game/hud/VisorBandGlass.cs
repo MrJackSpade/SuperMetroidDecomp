@@ -1,3 +1,4 @@
+using Engine.Ui;
 using Godot;
 
 namespace Game;
@@ -37,6 +38,10 @@ public static class VisorBandGlass
     /// <paramref name="rows"/> (each its rectangle, in pixels; a line under three pixels tall is a rule); where it
     /// <paramref name="moves"/>.
     /// </summary>
+    /// <param name="opened">The band's age, in seconds, its closing's time counted in.</param>
+    /// <param name="closing">How long ago it began to close; null while it stands open.</param>
+    /// <param name="rows">The lines typed on, from the top down: a longer one takes longer, and a rule a time of its own.</param>
+    /// <param name="moves">Whether it is typed, drifts and flickers, or, for a player who asked for less motion, only fades in and out.</param>
     public static GlassState At(float opened, float? closing, IReadOnlyList<Rect2> rows, bool moves = true)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -47,12 +52,12 @@ public static class VisorBandGlass
             float there = closing is { } going ? 1 - Between(going, 0, ComesIn) : Between(opened, 0, ComesIn);
             return new GlassState(
                 Open: 1, Across: 1, Gain: 1, Blur: 0, Scale: 1, Picture: 1, Ghost: 0, Dot: 0, Presence: there, Shown: there > 0, Typed: typed,
-                Jolt: Vector2.Zero, Breath: 0, Rim: -1, Roll: 0, Grain: 0, Letters: SparksAt(0), There: there);
+                Jolt: Vector2.Zero, Breath: 0, Rim: -1, Roll: 0, Letters: SparksAt(0), There: there);
         }
 
         // The light about the words and the letters' sparks hold as they were when the closing began, so it does not pop.
         float lived = closing is { } began ? Math.Max(0, opened - began) : opened;
-        (float breath, float rim, float roll, float grain) = Life(lived);
+        (float breath, float rim, float roll) = Life(lived);
         Sparks sparks = SparksAt(lived);
         if (closing is { } real)
         {
@@ -75,7 +80,6 @@ public static class VisorBandGlass
                 Breath: breath,
                 Rim: rim,
                 Roll: roll,
-                Grain: grain,
                 Letters: sparks);
         }
 
@@ -110,7 +114,6 @@ public static class VisorBandGlass
             Breath: breath,
             Rim: rim,
             Roll: roll,
-            Grain: grain,
             Letters: sparks);
     }
 
@@ -123,26 +126,24 @@ public static class VisorBandGlass
     /// <summary>How long the faint bright bar behind the words takes to roll once down the band, in seconds.</summary>
     public const float RollSeconds = 7f;
 
-    /// <summary>How many times a second the glass's faint grain changes.</summary>
-    public const float GrainRate = 12;
-
     /// <summary>
     /// The life of the glass at <paramref name="opened"/> seconds: from when it shows, where a faint bright bar rolling
-    /// down behind the words stands (nought to one, top to bottom) and which grain the glass shows; once open, how far
+    /// down behind the words stands (nought to one, top to bottom); once open, how far
     /// into its breath the halo, background and edges are (nought to one, beginning at nought), and where along the edges
     /// a running light stands (a fraction of the screen's width, under nought for none). The words' own light never
     /// changes and nothing moves them, so they read as steadily as ever.
     /// </summary>
-    internal static (float Breath, float Rim, float Roll, float Grain) Life(float opened)
+    /// <param name="opened">How long the band has been there, in seconds; held at the moment its closing began.</param>
+    internal static (float Breath, float Rim, float Roll) Life(float opened)
     {
-        float roll = opened / RollSeconds % 1, grain = MathF.Floor(opened * GrainRate);
+        float roll = opened / RollSeconds % 1;
         if (opened < SettledSeconds)
-            return (0, -1, roll, grain);
+            return (0, -1, roll);
         float since = opened - SettledSeconds;
         float breath = 0.5f - 0.5f * MathF.Cos(since * MathF.Tau / BreathSeconds);
         float run = (since - 1.5f) % RimEvery;
         float rim = since >= 1.5f && run < RimSeconds ? -0.1f + 1.2f * EaseInOut(run / RimSeconds) : -1;
-        return (breath, rim, roll, grain);
+        return (breath, rim, roll);
     }
 
     /// <summary>How many times a second the letters' dots that spark are picked anew.</summary>
@@ -159,6 +160,7 @@ public static class VisorBandGlass
     /// sparks and how far through its swell; which turn of letters flares and how bright the flares of this turn and the
     /// last are as they fade. None until the band is open, so the typing is not spoiled.
     /// </summary>
+    /// <param name="opened">How long the band has been there, in seconds; held at the moment its closing began.</param>
     internal static Sparks SparksAt(float opened)
     {
         if (opened < SettledSeconds)
@@ -170,10 +172,18 @@ public static class VisorBandGlass
             MathF.Floor(flare), FlareGain * MathF.Exp(-age * FlareFade), flare >= 1 ? FlareGain * MathF.Exp(-(age + 1) * FlareFade) : 0);
     }
 
+    /// <summary>How far a change has come that is slow at both its ends and quick in the middle.</summary>
+    /// <param name="x">How much of its time has passed, from nought to one.</param>
     private static float EaseInOut(float x) => x * x * (3 - 2 * x);
 
+    /// <summary>How far a change has come that is slow at first and quick at its end.</summary>
+    /// <param name="x">How much of its time has passed; before it begins it has not come, and after it ends it is whole.</param>
     private static float EaseIn(float x) => MathF.Pow(Math.Clamp(x, 0, 1), 3);
 
+    /// <summary>How much of a span of time has passed, from nought before it to one after it.</summary>
+    /// <param name="t">The moment asked about, in seconds.</param>
+    /// <param name="from">When the span begins, on the same clock.</param>
+    /// <param name="to">When it ends.</param>
     private static float Between(float t, float from, float to) => Math.Clamp((t - from) / (to - from), 0, 1);
 
     /// <summary>
@@ -199,12 +209,11 @@ public static class VisorBandGlass
 /// <param name="Breath">How far into its breath the light about the words and the band's edges is, from nought to one.</param>
 /// <param name="Rim">Where along the band's edges a running light stands, as a fraction of the screen's width; under nought for none.</param>
 /// <param name="Roll">Where the faint bar rolling down behind the words stands, from nought (the band's top) to one.</param>
-/// <param name="Grain">Which of the glass's grains shows: a new number for each.</param>
 /// <param name="Letters">How the letters spark.</param>
 /// <param name="There">How much of the whole band is there, for one that comes in and goes out as a whole.</param>
 public readonly record struct GlassState(
     float Open, float Across, float Gain, float Blur, float Scale, float Picture, float Ghost, float Dot, float Presence, bool Shown,
-    float[] Typed, Vector2 Jolt, float Breath, float Rim, float Roll, float Grain, Sparks Letters, float There = 1);
+    float[] Typed, Vector2 Jolt, float Breath, float Rim, float Roll, Sparks Letters, float There = 1);
 
 /// <summary>How the letters on the glass spark at one moment (<see cref="VisorBandGlass.SparksAt"/>).</summary>
 /// <param name="Turn">Which turn of the letters' dots sparks: a new number for each; under nought for none.</param>

@@ -30,7 +30,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// }
 /// </code>
 /// A shade is named for the old colouring and its step. It lists, for the pictures of each place, the colours it
-/// changes as <see cref="ShadeChange"/> writes them. A glow that "loops_from" a step goes back to it after its last,
+/// changes as <see cref="ShadeChange(string, string, IReadOnlyDictionary{string, IReadOnlyList{string}}, bool)"/> writes them. A glow that "loops_from" a step goes back to it after its last,
 /// and one that does not ends after its last.
 /// <para>
 /// "cartridge" is what the game needs to colour a sprite sheet made for the cartridge, which rewrites Samus's palettes in
@@ -39,7 +39,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// and where the colour is read as it is from one of her palettes, the address of its word there. Its "pictured" names
 /// the body pictures stored already coloured, each with the shades whose colours it shows, and its "unpictured" the
 /// shade every other body picture is stored in the colours of. Its "frames" give, for every body picture, each pose and animation frame of the cartridge's that
-/// draws it, by the cartridge's numbers: such a sheet names its images by those.
+/// draws it, by the cartridge's numbers: such a sheet names its images by those. A frame shown by another's picture
+/// turned (<see cref="SamusHalfRound"/>) is not among them.
 /// </para>
 /// </remarks>
 public sealed partial class EngineAssetWriter
@@ -76,11 +77,12 @@ public sealed partial class EngineAssetWriter
             if (_sheets.HasShade(SpriteFamily, grappleSheet, shade.Key))
                 places[SamusGrapplePlace] = [grappleSheet];
 
-            // Her shots' pictures are hers too, and take her colourings where the sheet they were cut from has them.
+            // Her shots' pictures are hers too, and take her colourings where the sheet they were cut from has them. The folder of
+            // beams whose every picture is kept in others' (KeeperOf) has none to colour.
             foreach (SuperMetroid.Core.Progression.SamusBeamCombination shotBeams in Enum.GetValues<SuperMetroid.Core.Progression.SamusBeamCombination>())
             {
                 string shotSheet = SpriteSheetDefinitions.FileNames[ProjectileSheetFrames.For(shotBeams)];
-                if (_sheets.HasShade(SpriteFamily, shotSheet, shade.Key))
+                if (ShotPictures(shotBeams).Paths.Count > 0 && _sheets.HasShade(SpriteFamily, shotSheet, shade.Key))
                     places[$"samus/shots/{BeamsName(shotBeams)}/pictures"] = [shotSheet];
             }
             shades[name] = ShadeChange(shade.Key, SpriteFamily, places, keepsUnchanged: laidOver);
@@ -106,6 +108,13 @@ public sealed partial class EngineAssetWriter
             var written = new SamusGlowData { Steps = steps };
             if (cycle is not null)
                 written.LoopsFrom = lead.Count;
+            // The Speed Booster's glow reads its table at the place the Screw Attack's leaves, past its end too, each
+            // held as long as its own colourings are: the cartridge's one timer ($91:DA7B).
+            if (glow.Glow is SamusGlow.SpeedBoosterRising && glow.Suit is { } pastSuit)
+            {
+                written.PastEnd = [.. Enumerable.Range(0, SamusShadeDefinitions.FullBodyCycles.SpeedBoosterPastEndShades).Select(step =>
+                    new SamusGlowStepData { Shade = Shade(SamusShades.SpeedBoosterPastEnd(pastSuit, step)), Updates = steps[^1].Updates })];
+            }
             glows.Add(EngineSheets.FileName(glow.Glow.ToString()) + (glow.Suit is { } suit ? "_" + SuitName(suit) : ""), written);
         }
 
@@ -188,10 +197,13 @@ public sealed partial class EngineAssetWriter
             pictured[picture] = names;
         }
 
-        // The cartridge's pose and animation frame of every body frame each picture shows.
+        // The cartridge's pose and animation frame of every body frame each picture shows as it lies: a frame shown by
+        // another's picture turned is drawn from that one's frame, of which a sheet turns the same image.
         var frames = new SortedDictionary<string, List<List<int>>>(StringComparer.Ordinal);
         foreach ((string frame, (int pose, int animationFrame)) in SamusBodySheetComposer.CartridgeFrames(samus))
         {
+            if (SamusHalfRound.ContainsKey(frame))
+                continue;
             string picture = SamusPicture(frame);
             if (picture.Length == 0)
                 continue;
@@ -206,6 +218,7 @@ public sealed partial class EngineAssetWriter
             Unpictured = Shade(SamusShades.Suit(SamusSuit.Power)),
             Frames = new(frames, StringComparer.Ordinal),
         };
+        ColourBangAsHerBeams(shades, shadeNamed, samus.Readings);
         _tree.WriteData("samus/colours.json", new SamusColoursData
         {
             Starting = starting,
@@ -222,9 +235,41 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
+    /// Has every shade that colours her beams colour a Bang's pictures as well (#5472): as its core grows the cartridge draws
+    /// it by the palette her beams are drawn by ($A3:BB8A), each of its colours as the beams' colour of the same place.
+    /// </summary>
+    /// <param name="shades">The colours each written shade changes, by its name, to which the Bang's are added.</param>
+    /// <param name="written">The colouring of each shade written, by the name it is written under.</param>
+    /// <param name="readings">Every shade of her sheets, with the colour it gives each ink.</param>
+    private void ColourBangAsHerBeams(
+        Dictionary<string, ColourChangeData> shades, IReadOnlyDictionary<string, PictureShade> written, IReadOnlyList<SamusShadeReading> readings)
+    {
+        static string Written(RgbColor colour) =>
+            ((colour.Red << 16) | (colour.Green << 8) | colour.Blue).ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
+        var byShade = readings.ToDictionary(reading => reading.Shade.Shade);
+        SuperMetroid.AssetExtraction.Enemies.Artwork.EnemyPaletteSheet own = _cartridge.EnemyArtwork.Enemies.PaletteOf(SuperMetroid.Core.Enemies.EnemyDefinitionId.Bang);
+        foreach ((string name, PictureShade shade) in written)
+        {
+            // The first colour of a palette is the clear one, which no picture has.
+            var changed = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int colour = 1; colour < SamusSheetInks.GroupColours; colour++)
+            {
+                if (byShade[shade].Shade.InkColours.TryGetValue(SamusSheetInks.Beams + colour, out RgbColor shown))
+                    changed[Written(own.Colours[colour])] = Written(shown);
+            }
+
+            if (changed.Count > 0)
+                shades[name]["enemies/bang"] = changed;
+        }
+    }
+
+    /// <summary>
     /// Each written shade's colours as the cartridge holds them (#4757): by the ink of her sheets it gives a colour, the
     /// colour and, where it is read as it is from one of her palettes, the address of its word there.
     /// </summary>
+    /// <param name="readings">Every shade of her sheets, with the cartridge address of each colour read as it is.</param>
+    /// <param name="written">The colouring of each shade written, by the name it is written under.</param>
+    /// <returns>For each shade's name, its colours by ink number, colours and addresses in hexadecimal.</returns>
     /// <exception cref="InvalidDataException">A written shade is none of her sheets' shades.</exception>
     private static Dictionary<string, Dictionary<string, CartridgeInkData>> CartridgeShades(IReadOnlyList<SamusShadeReading> readings, IReadOnlyDictionary<string, PictureShade> written)
     {

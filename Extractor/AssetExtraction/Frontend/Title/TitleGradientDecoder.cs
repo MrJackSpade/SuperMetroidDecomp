@@ -48,6 +48,8 @@ public static partial class TitleGradientDecoder
     /// What a line's colour-math control byte has the gradient's colour do (#1514): subtracted from the floor and the
     /// backdrop, or added to them and the sprites. The title writes no other control.
     /// </summary>
+    /// <param name="control">The CGADSUB value: bit 0 the floor, bit 4 the sprites, bit 5 the backdrop, bit 7 subtraction.</param>
+    /// <param name="line">The screen line, for the error.</param>
     /// <exception cref="InvalidDataException">The byte selects any other blend.</exception>
     private static GradientBlend Blend(byte control, int line)
     {
@@ -64,6 +66,12 @@ public static partial class TitleGradientDecoder
     }
 
     /// <summary>Expands one direct-mode HDMA table, retaining the last write after its zero terminator.</summary>
+    /// <param name="cartridge">The cartridge the table's headers and line bytes are read from.</param>
+    /// <param name="cursor">
+    /// The 24-bit SNES address of the table: a header byte, whose bits 0-6 count the lines (0 for 128) and whose bit 7 says a
+    /// byte follows for every line rather than one for them all, then those bytes, and so on to a zero header.
+    /// </param>
+    /// <returns>The byte in force on each screen line.</returns>
     private static byte[] Expand(ICartridgeSource cartridge, int cursor)
     {
         var result = new byte[ScreenGeometry.ScreenHeightPixels];

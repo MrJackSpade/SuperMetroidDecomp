@@ -33,14 +33,22 @@ public static class PlayInputs
     internal static IReadOnlyList<SchemeInput> Angles { get; } = [OfPlay("mapping_angle_up", Actions.AngleUp), OfPlay("mapping_angle_down", Actions.AngleDown)];
 
     /// <summary>MORPH, which rolls her up or out at a press: on no button until the player gives it one.</summary>
-    internal static SchemeInput Morph { get; } = new(GameAction.Morph.Name, "mapping_morph", []);
+    internal static SchemeInput Morph { get; } = new(GameAction.Crawl.Name, "mapping_morph", []);
 
     /// <summary>An input for <paramref name="action"/>, one of play, on its control's standard buttons until the player chooses others.</summary>
+    /// <param name="words">The name of the words the Mapping page shows it by.</param>
+    /// <param name="action">The action, whose name the input takes.</param>
     internal static SchemeInput OfPlay(string words, GameAction action) => new(action.Name, words, Actions.StandardBindings[Actions.StandardControls[action.Name]]);
 
+    /// <summary>An input for one of the player's directions, on its own standard buttons until the player chooses others.</summary>
+    /// <param name="words">The name of the words the Mapping page shows it by.</param>
+    /// <param name="action">The direction, whose name the input takes.</param>
     private static SchemeInput Direction(string words, GameAction action) => new(action.Name, words, Options.StandardBindings[action.Name]);
 
-    /// <summary>Answers the intent each of <paramref name="inputs"/> is named as.</summary>
+    /// <summary>Answers the intent each of <paramref name="passed"/> is named as.</summary>
+    /// <param name="passed">The inputs passed on, each named as its intent.</param>
+    /// <param name="inputs">What each input is doing on this update.</param>
+    /// <param name="intents">What the player wants, which they are written into.</param>
     internal static void Pass(IEnumerable<SchemeInput> passed, SchemeInputs inputs, SchemeIntents intents)
     {
         foreach (SchemeInput input in passed)

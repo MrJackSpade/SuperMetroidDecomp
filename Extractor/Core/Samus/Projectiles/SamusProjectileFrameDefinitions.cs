@@ -637,5 +637,7 @@ internal static partial class SamusProjectileFrameDefinitions
     };
 
     /// <summary>The hitbox radii of <paramref name="frame"/>.</summary>
+    /// <param name="frame">The frame a projectile's animation shows.</param>
+    /// <returns>Half the hitbox's width and height, in pixels.</returns>
     internal static Extent16<RoomPixels> Radius(SamusProjectileFrameId frame) => Radii[frame];
 }

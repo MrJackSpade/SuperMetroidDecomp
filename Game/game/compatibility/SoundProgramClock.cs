@@ -19,20 +19,29 @@ internal sealed class SoundProgramClock : ISoundProgram
     /// <summary>The timer's steps between two looks at what is asked.</summary>
     private const int StepsPerLook = 8;
 
+    /// <summary>What each library asks, and what the program has taken and reports of it, by the library's name.</summary>
     private readonly Dictionary<string, Library> _libraries;
+
+    /// <summary>How many samples have passed since the timer last stepped.</summary>
     private int _samplesSinceStep;
+
+    /// <summary>How many steps the timer has taken since the last look.</summary>
     private int _stepsSinceLook;
 
     /// <summary>A clock at power-on, serving <paramref name="libraries"/>.</summary>
+    /// <param name="libraries">The libraries' names.</param>
     public SoundProgramClock(IReadOnlyList<string> libraries)
     {
         _libraries = libraries.ToDictionary(name => name, _ => new Library(), StringComparer.Ordinal);
     }
 
     /// <summary>What <paramref name="library"/> reports back as taken up: a sound, or nothing.</summary>
+    /// <param name="library">The library's name, one of those served.</param>
     public string? Reported(string library) => _libraries[library].Reported;
 
     /// <summary>Sets what <paramref name="library"/> is asked for now; nothing withdraws what was asked.</summary>
+    /// <param name="library">The library's name, one of those served.</param>
+    /// <param name="sound">The sound's name; null to withdraw.</param>
     public void Ask(string library, string? sound) => _libraries[library].Asked = sound;
 
     /// <summary>Loading music stops the program: what every library is asked for is dropped. What it had taken is kept.</summary>
@@ -74,6 +83,7 @@ internal sealed class SoundProgramClock : ISoundProgram
         }
     }
 
+    /// <summary>One library's exchange with the program, null standing for nothing in each of its parts.</summary>
     private sealed class Library
     {
         /// <summary>What the game asks for now.</summary>

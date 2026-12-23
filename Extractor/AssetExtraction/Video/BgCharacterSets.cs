@@ -4,6 +4,7 @@ namespace SuperMetroid.AssetExtraction.Video;
 public static partial class BgCharacterSets
 {
     /// <summary>The bytes one character of <paramref name="set"/> holds: 32 for four-bit characters, 16 for two-bit.</summary>
+    /// <param name="set">The room's tiles, drawn in sixteen colours, or layer 3's characters, drawn in four.</param>
     public static int CharacterBytes(this BgCharacterSet set) => set switch
     {
         BgCharacterSet.Tiles => 32,
@@ -12,12 +13,15 @@ public static partial class BgCharacterSets
     };
 
     /// <summary>The whole characters of <paramref name="set"/> that <paramref name="byteCount"/> bytes hold.</summary>
+    /// <param name="set">The set, which gives the bytes to a character.</param>
+    /// <param name="byteCount">The length of some artwork, which must be a multiple of those.</param>
     /// <exception cref="InvalidDataException">The bytes are not whole characters of the set.</exception>
     public static int CharactersIn(this BgCharacterSet set, int byteCount) => byteCount % set.CharacterBytes() == 0
         ? byteCount / set.CharacterBytes()
         : throw new InvalidDataException($"{byteCount} bytes are not whole {set} characters.");
 
     /// <summary>The characters <paramref name="set"/> holds.</summary>
+    /// <param name="set">The room's tiles, as many as a tilemap word can number, or layer 3's 256.</param>
     public static int CharacterCount(this BgCharacterSet set) => set switch
     {
         BgCharacterSet.Tiles => 1024,

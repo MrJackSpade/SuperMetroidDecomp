@@ -13,15 +13,6 @@
 [node name="Samus" type="Node2D"]
 script = ExtResource("1")
 DataFile = "samus/samus.json"
-CanCrouch = true
-CrouchWhileRunning = false
-CanCrawl = true
-CanJumpWhileCrawling = true
-CrawlNeeds = "morph_ball"
-JumpWhileCrawlingNeeds = "spring_ball"
-JumpBoostNeeds = "hi_jump_boots"
-DashAction = "run"
-DashBoostNeeds = "speed_booster"
 
 [node name="Body" type="Node2D" parent="."]
 script = ExtResource("2")

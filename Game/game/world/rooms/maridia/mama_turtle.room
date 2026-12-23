@@ -17,45 +17,42 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/mama_turtle_in_sandless_maridia.json"
   },
-  "ToFishTank": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/fish_tank.room",
-   "leads_to_exit": "ToMamaTurtle",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToFishTank"
   },
   "MamaTurtle": {
    "definition": "enemies/mama_turtle.json",
    "at": [472, 973],
-   "always_active": true
+   "always_active": true,
+   "group": "MamaTurtle"
   },
   "BabyTurtle": {
    "definition": "enemies/baby_turtle.json",
    "at": [432, 973],
-   "mother": "MamaTurtle",
-   "always_active": true
+   "always_active": true,
+   "group": "MamaTurtle"
   },
   "BabyTurtle2": {
    "definition": "enemies/baby_turtle.json",
    "at": [472, 973],
-   "mother": "MamaTurtle",
-   "always_active": true
+   "always_active": true,
+   "group": "MamaTurtle"
   },
   "BabyTurtle3": {
    "definition": "enemies/baby_turtle.json",
    "at": [488, 973],
-   "mother": "MamaTurtle",
    "starts_facing": "right",
-   "always_active": true
+   "always_active": true,
+   "group": "MamaTurtle"
   },
   "BabyTurtle4": {
    "definition": "enemies/baby_turtle.json",
    "at": [536, 973],
-   "mother": "MamaTurtle",
    "starts_facing": "right",
-   "always_active": true
+   "always_active": true,
+   "group": "MamaTurtle"
   },
   "EnergyTank": {
    "definition": "items/energy_tank.json",
@@ -67,10 +64,17 @@
    "at": [712, 472],
    "remembered_as": "mama_turtle_shot_block_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 864],
-   "closes_behind_entry": "ToFishTank"
+  "DoorToFishTank": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToFishTank",
+   "leads_to_room": "rooms/maridia/fish_tank.room",
+   "leads_to_exit": "ToMamaTurtle",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -84,14 +88,12 @@
    "at": [0, 512]
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_teal.json",
    "low_surface": 698,
    "high_surface": 698,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
   },
   "Backdrop": {
    "kind": "backdrop",

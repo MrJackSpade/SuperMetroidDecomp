@@ -16,6 +16,8 @@ internal static partial class RoomObjectRunHeaderCodec
     internal const int CountBits = 0x7fff;
 
     /// <summary>The header word of a run of <paramref name="count"/> blocks, 0 through 32767, in <paramref name="direction"/>.</summary>
+    /// <param name="direction">Along a row, or down a column.</param>
+    /// <param name="count">How many blocks the run writes.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="count"/> does not fit the header's count bits.</exception>
     internal static ushort Encode(RoomObjectRunDirection direction, int count) => checked((ushort)(
         (direction switch

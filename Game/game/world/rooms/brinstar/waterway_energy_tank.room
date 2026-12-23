@@ -17,13 +17,10 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/waterway_energy_tank_in_green_blue_brinstar.json"
   },
-  "ToBigPink": {
-   "kind": "door",
-   "at": [1776, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/big_pink.room",
-   "leads_to_exit": "ToWaterwayEnergyTank",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1760, 96],
+   "doorway_of": "ToBigPink"
   },
   "Skultera": {
    "definition": "enemies/skultera.json",
@@ -79,10 +76,18 @@
    "at": [72, 152],
    "remembered_as": "waterway_energy_tank_exposed_energy_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1760, 96],
-   "closes_behind_entry": "ToBigPink"
+  "DoorToBigPink": {
+   "kind": "standard_door",
+   "at": [1776, 96],
+   "facing": "left",
+   "way_out": "ToBigPink",
+   "leads_to_room": "rooms/brinstar/big_pink.room",
+   "leads_to_exit": "ToWaterwayEnergyTank",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",
@@ -98,19 +103,13 @@
    "acts_by_room_object": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 168,
    "high_surface": 168,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

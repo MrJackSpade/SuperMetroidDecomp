@@ -16,16 +16,16 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/maridia/plasma_in_sandless_maridia.json",
-   "lit_through": ["tiles/sandless_maridia/100.png", "tiles/sandless_maridia/101.png", "tiles/sandless_maridia/102.png", "tiles/sandless_maridia/69.png", "tiles/sandless_maridia/70.png", "tiles/sandless_maridia/71.png", "tiles/sandless_maridia/72.png", "tiles/sandless_maridia/73.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToPlasmaTutorial": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/plasma_tutorial.room",
-   "leads_to_exit": "ToPlasma",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToPlasmaTutorial"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo.json",
+   "at": [400, 608]
   },
   "PirateMagentaWalking": {
    "definition": "enemies/walking_pirate_magenta.json",
@@ -69,33 +69,40 @@
    "flinches_from_shots": true,
    "starts_facing": "right"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_right.json",
-   "at": [16, 96],
-   "held_shut_by": {
-    "enemies_killed": "6"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToPlasmaTutorial": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToPlasmaTutorial",
+   "leads_to_room": "rooms/maridia/plasma_tutorial.room",
+   "leads_to_exit": "ToPlasma",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "6"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "enemies_killed": "6"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "enemies_killed": "6"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToPlasmaTutorial",
-   "remembered_as": "plasma_grey_door_facing_right"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "plasma_grey_door_facing_right"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",
@@ -110,18 +117,8 @@
   "PlasmaBeam": {
    "definition": "items/plasma_beam.json",
    "at": [408, 616],
+   "in_ball": true,
    "remembered_as": "plasma_chozo_plasma_beam"
-  },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [400, 608],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "plasma_chozo_plasma_beam"
-     }
-    ]
-   }
   },
   "Backdrop": {
    "kind": "backdrop",

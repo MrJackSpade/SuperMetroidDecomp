@@ -35,15 +35,32 @@ public partial class DeadTorizo : Enemy
     [Export]
     public Vector2I DustPlace { get; set; } = new(272, 188);
 
+    /// <summary>A part of it Samus can brush, its edges from its middle in pixels, less than nothing for left and above.</summary>
+    /// <param name="Left">Its left edge.</param>
+    /// <param name="Top">Its top edge.</param>
+    /// <param name="Right">Its right edge.</param>
+    /// <param name="Bottom">Its bottom edge.</param>
     private sealed record Area(int Left, int Top, int Right, int Bottom);
 
+    /// <summary>What the speed it sinks at grows by each update.</summary>
     private static readonly Pixels SinkGain = Pixels.FromNumber(1 / 256.0);
 
+    /// <summary>The parts of it Samus can brush, tried in this order.</summary>
     private readonly List<Area> _touchAreas = [];
+
+    /// <summary>How its rows come apart; null until something disturbs it.</summary>
     private RowCrumble? _crumble;
+
+    /// <summary>How fast it sinks as it crumbles, in pixels an update.</summary>
     private Pixels _sink;
+
+    /// <summary>How many updates its sand has gathered for, counted until the heap is whole.</summary>
     private int _sandUpdates;
+
+    /// <summary>Where the heap of sand stands from its middle down before it sinks, as its scene has it; null before the sand is first shown.</summary>
     private float? _sandRest;
+
+    /// <summary>How far down the room it lay before it sank, in pixels, by which the sand is kept where it lay.</summary>
     private int _restY;
 
     /// <inheritdoc/>

@@ -26,6 +26,7 @@ public interface IJsonDocument
     string Serialize();
 
     /// <summary>Fills this from <paramref name="json"/>, as <see cref="Serialize"/> writes it.</summary>
+    /// <param name="json">The whole document, an object; comments in it are passed over.</param>
     /// <exception cref="JsonReadException">The JSON is not what this is written as.</exception>
     void Deserialize(string json);
 }
@@ -44,6 +45,7 @@ public enum JsonCase
 /// The case a serializable class's property names and enum values are written in, where it is not snake case. A
 /// dictionary's text keys are written as they are, whatever the case.
 /// </summary>
+/// <param name="naming">How the class's own names and values are spelt; a class it holds goes by its own mark.</param>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class JsonNamingAttribute(JsonCase naming) : Attribute
 {
@@ -56,6 +58,7 @@ public sealed class JsonNamingAttribute(JsonCase naming) : Attribute
 public sealed class JsonIgnoreAttribute : Attribute;
 
 /// <summary>The name a property is written under, where it is not its name in snake case.</summary>
+/// <param name="name">What the file calls the property, taken as it is whatever the class's case.</param>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class JsonNameAttribute(string name) : Attribute
 {
@@ -82,6 +85,7 @@ public sealed class JsonLineAttribute : Attribute;
 /// A type that is written as JSON by a converter of its own: <paramref name="converter"/>, which implements
 /// <see cref="IJsonConverter{T}"/> for it.
 /// </summary>
+/// <param name="converter">The class or struct whose static <c>Write</c> and <c>Read</c> the generated code calls; often the type itself.</param>
 [AttributeUsage(AttributeTargets.Struct | AttributeTargets.Class, Inherited = false)]
 public sealed class JsonConverterAttribute(Type converter) : Attribute
 {
@@ -90,11 +94,15 @@ public sealed class JsonConverterAttribute(Type converter) : Attribute
 }
 
 /// <summary>How a type that names its own converter (<see cref="JsonConverterAttribute"/>) is written and read.</summary>
+/// <typeparam name="T">The type written and read.</typeparam>
 public interface IJsonConverter<T>
 {
     /// <summary>Writes <paramref name="value"/>.</summary>
+    /// <param name="writer">Where it goes: at the place of one value, of which just one is to be written.</param>
+    /// <param name="value">What is written, never null: the generated code writes a null itself.</param>
     static abstract void Write(JsonWriter writer, T value);
 
     /// <summary>Reads the value the reader is at.</summary>
+    /// <param name="reader">The document, before the one value that is to be read whole.</param>
     static abstract T Read(JsonReader reader);
 }

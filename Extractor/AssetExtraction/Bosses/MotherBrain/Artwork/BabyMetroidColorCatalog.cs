@@ -30,9 +30,13 @@ public sealed partial class BabyMetroidColorCatalog
     }
 
     /// <summary>Gets an extracted packed RGB5 ink from normal pulse phase 0–7 and ink 0–3, written to colours 165–168; phase cadence and cries remain actor behavior.</summary>
+    /// <param name="frame">The phase of the pulse, 0 through 7.</param>
+    /// <param name="color">The ink among the four the pulse recolours.</param>
     public RgbColor NormalColor(int frame, int color) => normal.Colour(frame, color);
 
     /// <summary>Gets extracted packed RGB5 color 0–15 from a selected initialization target, including its transparent-slot value; the actor copies targets to its palette image and current colours during setup.</summary>
+    /// <param name="target">The palette loaded as the Baby arrives: the Sidehopper's, its own, or the dead Sidehopper's.</param>
+    /// <param name="color">The colour's place in it, 0 through 15.</param>
     /// <exception cref="ArgumentOutOfRangeException">The target is undefined or the colour is outside it.</exception>
     public RgbColor TargetColor(BabyMetroidColorTarget target, int color) => targets.TryGetValue(target, out ColourRows? colours)
         ? colours.Colour(color)

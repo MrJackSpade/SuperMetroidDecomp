@@ -40,6 +40,7 @@ internal static partial class GameOverSheetComposer
     private const int GroupColours = ImageColourGroup.Colours;
 
     /// <summary>What the game-over sheet composes.</summary>
+    /// <param name="maps">The extracted menus and map, which hold the game-over screen's own presentation.</param>
     internal static SpriteSheetSources Sources(DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(maps);
@@ -62,6 +63,10 @@ internal static partial class GameOverSheetComposer
     }
 
     /// <summary>A composition as a sheet frame, its palette-inheriting parts in the palette its draw selects.</summary>
+    /// <param name="name">The frame's name on the sheet.</param>
+    /// <param name="composition">The parts it is drawn from, each with its place and character, and its own palette row or none.</param>
+    /// <param name="page">The menu sprite page they draw from.</param>
+    /// <param name="palette">The sprite palette row, 0 through 7, for each part that has none of its own.</param>
     private static SheetFrameSource Frame(string name, SpriteComposition composition, SpriteArtwork page, int palette) =>
         new(name, composition.ToFrame(name, 0), page, palette);
 }

@@ -26,6 +26,7 @@ public static partial class RoomBlockPictureNames
     /// The name block <paramref name="block"/>'s pictures begin with, before the values of the inputs it depends on: the
     /// block, by its number among those its room loads, which keys the block's extracted appearance inputs (#2565).
     /// </summary>
+    /// <param name="block">The block's number in the room's tileset, from 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The block index is negative.</exception>
     public static string OfBlock(int block) => string.Create(CultureInfo.InvariantCulture, $"block {Ensure.AtLeastZero(block)}");
 
@@ -33,6 +34,7 @@ public static partial class RoomBlockPictureNames
     /// The name of the picture of <paramref name="collectible"/>'s look (#1538, #1994), which depends on no input: its kind
     /// and its look spelled by their written keys (#2544).
     /// </summary>
+    /// <param name="collectible">The item's kind and which of its looks shows.</param>
     public static string OfCollectible(CollectiblePicture collectible) =>
         string.Create(CultureInfo.InvariantCulture,
             $"collectible {InWorldCollectibleKindKeys.Written.Of(collectible.Kind)} {CollectibleLookKeys.Written.Of(collectible.Look)}");

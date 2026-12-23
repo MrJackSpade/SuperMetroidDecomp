@@ -30,9 +30,11 @@ public readonly partial struct SoundRequestChecks<TLibrary, TSound> : IEquatable
         byLibrary = new SoundAcceptanceClock<TLibrary, TSound>.ByLibrary<SoundRequestCheck<TSound>>(libraries, checkOf);
 
     /// <summary>The check of <paramref name="library"/>; no request and no change for a library left unlisted.</summary>
+    /// <param name="library">The library whose request the step checked.</param>
     public SoundRequestCheck<TSound> this[TLibrary library] => byLibrary[library];
 
     /// <summary>Two check sets are equal when every library's check is the same in both.</summary>
+    /// <param name="other">The set compared; a library missing from one counts as having no request and no change.</param>
     public bool Equals(SoundRequestChecks<TLibrary, TSound> other) => byLibrary.Equals(other.byLibrary);
 
     /// <inheritdoc />

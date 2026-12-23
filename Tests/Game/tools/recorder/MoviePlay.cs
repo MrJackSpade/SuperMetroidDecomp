@@ -14,11 +14,17 @@ namespace Game.Tools;
 /// </summary>
 public sealed class MoviePlay : IRecordedPlay
 {
+    /// <summary>The movie, played and checked as the movie runner does.</summary>
     private readonly MoviePlayback _movie;
+    /// <summary>The movie's play, moved on by an update of the game for each frame.</summary>
     private readonly IEnumerator<MovieStep> _steps;
+    /// <summary>The movie's last update to record.</summary>
     private readonly int _until;
+    /// <summary>The movie's update last played; null before the first.</summary>
     private MovieUpdate? _update;
+    /// <summary>Where the game first differed from the cartridge and how, as the account tells it; null while it has agreed.</summary>
     private string? _firstDifference;
+    /// <summary>On how many of the movie's updates the game has differed.</summary>
     private int _differing;
 
     /// <summary>
@@ -26,6 +32,11 @@ public sealed class MoviePlay : IRecordedPlay
     /// played into <paramref name="sound"/>, to record through its update <paramref name="until"/>, drawn in
     /// <paramref name="look"/>.
     /// </summary>
+    /// <param name="host">The node the game is put under, in the window that is recorded.</param>
+    /// <param name="sound">What the game's sounds are played into.</param>
+    /// <param name="folder">The movie's folder under <c>replay-traces</c>.</param>
+    /// <param name="until">The movie's update to stop after; the greatest number records it all.</param>
+    /// <param name="look">The settings of the display it is drawn with.</param>
     public MoviePlay(Node host, ISoundOutput sound, string folder, int until, RecordedLook look)
     {
         ArgumentNullException.ThrowIfNull(sound);

@@ -14,7 +14,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 1,
+      "revision": 7,
       "options": [
         {
           "id": "heavy_physics",
@@ -26,6 +26,24 @@
           "id": "classic_booster",
           "name": "Classic Booster",
           "description": "The Speed Booster charges, sparks and keeps its boost as on the cartridge, over Redux's physics.",
+          "on": false
+        },
+        {
+          "id": "classic_moves",
+          "name": "Classic Moves",
+          "description": "Redux's new moves and the lift of a damage boost are left out.",
+          "on": false
+        },
+        {
+          "id": "classic_shinespark",
+          "name": "Classic Shinespark",
+          "description": "Shinesparks launch, cost energy and crash as on the cartridge.",
+          "on": false
+        },
+        {
+          "id": "classic_hits",
+          "name": "Classic Hits",
+          "description": "Hits, spikes, frozen enemies and Draygon act as on the cartridge.",
           "on": false
         },
         {
@@ -159,12 +177,82 @@
           "name": "Reserve Tanks",
           "description": "A reserve tank comes full, a refill leaves in the reserves what she did not need and keeps her safe from a hurt, and pouring them by hand stops when asked, as in Redux.",
           "on": true
+        },
+        {
+          "id": "green_brinstar_power_bomb",
+          "name": "Green Brinstar Power Bomb",
+          "description": "The Power Bomb in Green Brinstar's main shaft lies in the open, not in a Chozo ball, as in Redux.",
+          "on": true
         }
       ],
       "tags": [
         "physics",
         "weapons",
         "redux"
+      ]
+    },
+    "particles": {
+      "name": "Pixel Particles",
+      "author": "benwolfram",
+      "description": "Small bits of dust, rock and fire with the 3D effects on: dust where Samus lands and jumps off walls, chips where blocks break, sparks and embers where enemies die, splashes of lava, smoke as heat burns her, bubbles at her feet under water, and embers in Norfair's hot air.",
+      "revision": 2,
+      "tags": [
+        "graphics"
+      ]
+    },
+    "pixel_effects": {
+      "name": "Pixel Effects",
+      "author": "benwolfram",
+      "description": "The 3D effects drawn on the game's pixels: the surfaces of water, lava and acid moving as liquids do, splashes spreading along them, bouncing off rock and settling, pushed aside by Samus and the enemies as they go in, wade, come out and swim just under, lava thick and oozing back, and water's a faint line a pixel high that steps with its waves and glints; heat shimmering through the room itself as the view moves, and Maridia's falling sand pouring solid and round, churning and clouding the water where it lands and breaking over Samus's head, and its still and sinking sand solid, heaped up about what stands in it; and Maridia's glass tube holding the water out of its air, its crack glowing faintly as it spreads, its shards dark glass with the lights on, a flash as it bursts, and the water rushing in as the air rises out in bubbles, clouded with froth and the powder and chips of its glass, heard cracking and bursting as glass and water; and the void the Murder Beam's charged shot tears in space drawing in what is about it by whole pixels.",
+      "revision": 7,
+      "tags": [
+        "graphics"
+      ]
+    },
+    "explosions": {
+      "name": "Explosions",
+      "author": "benwolfram",
+      "description": "Samus's weapons' blasts drawn anew on the game's pixels, with the 3D effects on or off: her missiles and bombs burst in pixel-art fire that flashes white-hot and burns down into smoke, throwing sparks, hot chips, embers and chips of the ground, and her beams burst in a ring of their own energy, each lighting the room about it; and what enemies leave to be taken forms of what is left of their deaths lies glowing faintly in a breathing outline in place of its flash, and goes in its own pixels, drawn into her as she takes it, or blinking and lifting away as its time runs out; and a power bomb pulses as it waits, pinches the room in toward it and goes off in a bleach of the whole room in its own hue, the blocks it breaks flying apart. With the 3D effects on, her beam shots and the flare of her charge show their own pictures in place of 3D ones, a checkered glow about each shot and a pulsing ring of light about the flare.",
+      "revision": 3,
+      "options": [
+        {
+          "id": "fire_power_bomb",
+          "name": "Fire Power Bomb",
+          "description": "A power bomb's blast as hot gas swirling through the room, in place of the bleach.",
+          "on": false
+        }
+      ],
+      "tags": [
+        "graphics"
+      ]
+    },
+    "visor": {
+      "name": "Visor HUD",
+      "author": "benwolfram",
+      "description": "The HUD as light on Samus's visor, a style of its own under HUD in the graphics settings: it curves with the glass, shifts as she moves, powers on part by part, and warns in red as her energy runs low or time runs out; and it shows a station's work as a bar.",
+      "revision": 3,
+      "options": [
+        {
+          "id": "station_bar_tells",
+          "name": "Station Bar",
+          "description": "With the visor's HUD, its bar tells that a station is done, in place of the station's message.",
+          "on": true
+        },
+        {
+          "id": "dark_corners",
+          "name": "Dark Corners",
+          "description": "The room darkens toward the corners of the visor's glass.",
+          "on": true
+        },
+        {
+          "id": "visor_names",
+          "name": "Visor Names",
+          "description": "The visor names each area, station and boss as you reach it.",
+          "on": true
+        }
+      ],
+      "tags": [
+        "graphics"
       ]
     },
     "randomizer": {

@@ -9,6 +9,9 @@ internal static partial class HorizontalCameraTargets
     /// she faces away from; boss tracking uses its distinct facing policy. Edge modes ignore facing. The camera keeps the
     /// game's reversal rules.
     /// </summary>
+    /// <param name="mode">How far from Samus the room's camera is to be kept.</param>
+    /// <param name="facing">The way she counts as facing, which is not always the way her pose does.</param>
+    /// <returns>Pixels from the screen's left edge to where she is to stand.</returns>
     internal static int Offset(CameraDistanceMode mode, HorizontalDirection facing) => mode switch
     {
         CameraDistanceMode.NormalTracking => ScreenGeometry.ScreenWidthPixels / 2 + (HorizontalCameraTargetDefinitions.NormalTrackingLead.Toward(facing.Reversed())),

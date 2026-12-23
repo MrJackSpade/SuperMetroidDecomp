@@ -28,6 +28,7 @@ namespace SuperMetroid.Core.Compatibility;
 /// first and every second block.
 /// </para>
 /// </remarks>
+/// <typeparam name="TTerrain">The game's name for a terrain block as a room holds it, by which two blocks count as the same.</typeparam>
 public sealed partial class StraddledTerrain<TTerrain>
     where TTerrain : notnull
 {

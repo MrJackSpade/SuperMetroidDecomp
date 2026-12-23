@@ -10,18 +10,40 @@ namespace MapMaker;
 /// </summary>
 internal sealed class Generator
 {
+    /// <summary>The rooms every map is laid of.</summary>
     private readonly World _world;
+
+    /// <summary>What each choice is priced, taken from what the model says of the proposals.</summary>
     private readonly Prices _prices;
+
+    /// <summary>Map Rando's trained model, which proposes a room for each open end and says how good each map is.</summary>
     private readonly Network _network;
+
+    /// <summary>Where the model reckons.</summary>
     private readonly Device _device;
+
+    /// <summary>The maps being laid.</summary>
     private readonly Layout[] _layouts;
+
+    /// <summary>Each map's own luck: where its first room lies and which of its candidates is laid.</summary>
     private readonly Random[] _rngs;
+
+    /// <summary>Whether each end may be joined to each, a row of them for each end; and the number of the room each end is of.</summary>
     private readonly Tensor _compatible, _roomOfEnd;
 
     /// <summary>Of each map, the open ends as the model last told of them, the first its rows begin at and how many they are.</summary>
     private readonly (int First, int Count)[] _rows;
+
+    /// <summary>What the model last gave to find proposals from, of each open end of every candidate it judged; null before the first.</summary>
     private Tensor? _proposing;
 
+    /// <summary>Makes ready to lay maps, each of which its first step begins.</summary>
+    /// <param name="world">The rooms the maps are laid of.</param>
+    /// <param name="graph">The ways through them with nothing found.</param>
+    /// <param name="weights">The model's numbers, all of which are read here.</param>
+    /// <param name="device">Where the model reckons.</param>
+    /// <param name="maps">How many maps are laid at once.</param>
+    /// <param name="seed">What all the luck comes from: the same makes the same maps, on the same device.</param>
     public Generator(World world, StartGraph graph, Weights weights, Device device, int maps, int seed)
     {
         (_world, _device) = (world, device);
@@ -174,6 +196,10 @@ internal sealed class Generator
     }
 
     /// <summary>One of some values, each as likely as the model's temperature has it.</summary>
+    /// <param name="values">What the model says each candidate is worth, at least one of them.</param>
+    /// <param name="rng">The map's own luck, one number of which is drawn.</param>
+    /// <returns>Which it is, by its place among them.</returns>
+    /// <exception cref="InvalidOperationException">The best of them is no number.</exception>
     private static int Pick(ReadOnlySpan<float> values, Random rng)
     {
         float best = float.NegativeInfinity;

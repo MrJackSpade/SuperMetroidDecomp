@@ -25,6 +25,8 @@ public sealed partial class EndingCompletionTextSpritePresentation : ICinematicS
     private readonly Dictionary<EndingTextTyping, SpriteComposition> typings;
 
     /// <summary>Keeps the compositions.</summary>
+    /// <param name="frames">The digits' and the colon's, by pose.</param>
+    /// <param name="typings">Each typed text's steps.</param>
     private EndingCompletionTextSpritePresentation(Dictionary<CinematicSpritePose, SpriteComposition> frames,
         Dictionary<EndingTextTyping, SpriteComposition> typings)
     {
@@ -42,6 +44,7 @@ public sealed partial class EndingCompletionTextSpritePresentation : ICinematicS
     IReadOnlyDictionary<CinematicSpritePose, SpriteComposition> ICinematicSpriteFrames.Frames => frames;
 
     /// <summary>The completion message's compositions, each from the spritemap its pose or typed step names.</summary>
+    /// <param name="bus">The cartridge, whose bank $8C holds the spritemaps.</param>
     /// <exception cref="InvalidDataException">A spritemap does not hold the parts its definition names.</exception>
     internal static EndingCompletionTextSpritePresentation Read(ISnesAddressSpace bus)
     {

@@ -23,6 +23,7 @@ internal static partial class ObjectSelectionCodec
     public static ScreenObjectSizes GameplaySizes => Sizes(GameplayObjectSelection);
 
     /// <summary>The object sizes <paramref name="objectSelection"/> selects.</summary>
+    /// <param name="objectSelection">The OBSEL value, 0 through 255, whose bits 5-7 pick the pair of sizes.</param>
     public static ScreenObjectSizes Sizes(int objectSelection)
     {
         return SizePairs[(checked((byte)objectSelection) >> 5) & 7];

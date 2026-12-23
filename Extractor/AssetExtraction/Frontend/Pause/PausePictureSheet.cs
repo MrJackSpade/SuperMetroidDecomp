@@ -31,6 +31,7 @@ internal static partial class PausePictureSheet
     private static Offset16<ImagePixels> PageLead => new(0, 1);
 
     /// <summary>Every picture the sheet holds.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
     internal static IEnumerable<ScreenPictureSubject> Subjects(DecodedAreaMapPresentation maps)
     {
         Ensure.NotNull(maps);
@@ -80,11 +81,14 @@ internal static partial class PausePictureSheet
         Enumerable.Range(PauseFrameDefinitions.ButtonRowsFirstRow * Columns, PauseFrameDefinitions.ButtonRowCount * Columns);
 
     /// <summary>The frame's cells <paramref name="label"/> covers.</summary>
+    /// <param name="label">The button's label.</param>
     internal static IEnumerable<int> LabelCells(PauseButtonLabel label) =>
         Enumerable.Range(0, PauseFrameDefinitions.ButtonRowCount).Select(row => PauseMenuButtonLabels.ButtonLabelSpan(label, row))
             .SelectMany(span => Enumerable.Range(span.Word, span.Count));
 
     /// <summary>The button page's two shown rows laid where the frame shows them, on an otherwise empty frame.</summary>
+    /// <param name="maps">The extracted menus and map, which hold the button page.</param>
+    /// <returns>A new array of the frame's tiles, row by row.</returns>
     internal static BackgroundTile[] ButtonRows(DecodedAreaMapPresentation maps)
     {
         BackgroundTile[] page = maps.Pause.Backdrops.CreateButtonTilemap();
@@ -95,6 +99,8 @@ internal static partial class PausePictureSheet
     }
 
     /// <summary>The colour variant of <paramref name="shade"/>.</summary>
+    /// <param name="shade">Lit or dim.</param>
+    /// <returns>The background palette, 0 through 7.</returns>
     internal static int PaletteOf(PauseButtonLabelShade shade) => shade switch
     {
         PauseButtonLabelShade.Lit => PauseFrameDefinitions.LitPalette,
@@ -103,6 +109,7 @@ internal static partial class PausePictureSheet
     };
 
     /// <summary>The map characters and the pause interface characters after them.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
     internal static ScreenCharacters Characters(DecodedAreaMapPresentation maps)
     {
         MapCharacterArtwork characters = Ensure.NotNull(maps).Characters;
@@ -113,6 +120,7 @@ internal static partial class PausePictureSheet
     }
 
     /// <summary>Composes the sheet.</summary>
+    /// <param name="maps">The extracted menus and map.</param>
     /// <remarks>
     /// The reserve arrow's pictures are pre-coloured in its solid bevel colours and in each phase of its pulse (#1512); the
     /// pause screen names the shade its arrow shows in. A picture whose cells the page data leaves clear, such as a blank
@@ -137,6 +145,7 @@ internal static partial class PausePictureSheet
     /// The frames the sheet must hold, in <see cref="Subjects"/> order: the map cells' names from the extracted maps, and the
     /// frame's and the equipment page's own names, as their artwork is cartridge data the assets never hold (#1638).
     /// </summary>
+    /// <param name="maps">The screens' content, which holds every area's map.</param>
     internal static IEnumerable<string> FrameNames(ScreenContent maps)
     {
         Ensure.NotNull(maps);

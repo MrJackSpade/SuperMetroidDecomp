@@ -1,0 +1,3 @@
+// A wisp of smoke rising off an enemy burning away, darkening a step every ten updates, passing through what it meets. The room's
+// light falls on it.
+{ "palette": [[0.470588, 0.407843, 0.376471, 1.0], [0.313725, 0.266667, 0.282353, 1.0], [0.219608, 0.188235, 0.219608, 1.0]], "cooling": 30, "step": 10, "size": 1, "depth": "in_front_of_things", "gravity": -0.01, "drag": 0.96 }

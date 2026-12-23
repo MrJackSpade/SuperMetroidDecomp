@@ -32,7 +32,10 @@ public partial class ScreenFade : CanvasLayer
         }
     }
 
+    /// <summary>What <see cref="Strength"/> gives, from 0 to 1.</summary>
     private float _strength = 1;
+
+    /// <summary>What <see cref="SparedTop"/> gives.</summary>
     private float _sparedTop;
 
     /// <summary>How far down from the top of the picture the cover leaves as it is, in its pixels: none, unless asked.</summary>
@@ -46,9 +49,16 @@ public partial class ScreenFade : CanvasLayer
                 _cover.OffsetTop = value;
         }
     }
+    /// <summary>What draws the cover; null until it is first shown.</summary>
     private ColorRect? _cover;
+
+    /// <summary>How many updates the fade in progress, or the last one, lasts.</summary>
     private int _updates = 1;
+
+    /// <summary>How many of them have been played.</summary>
     private int _elapsed = 1;
+
+    /// <summary>Whether the fade covers the screen, not uncovers it.</summary>
     private bool _towardCovered;
 
     /// <summary>How covered the screen is, out of <see cref="Steps"/>.</summary>
@@ -67,15 +77,19 @@ public partial class ScreenFade : CanvasLayer
     public float Covering => Visible && _cover is { Visible: true } cover ? cover.Color.A : 0;
 
     /// <summary>Starts covering the screen over <paramref name="updates"/> updates.</summary>
+    /// <param name="updates">How many updates it takes, 1 or more; it begins uncovered, however covered the screen is.</param>
     public void FadeOut(int updates) => Begin(updates, towardCovered: true);
 
     /// <summary>Starts uncovering the screen over <paramref name="updates"/> updates.</summary>
+    /// <param name="updates">How many updates it takes, 1 or more; it begins fully covered, however covered the screen is.</param>
     public void FadeIn(int updates) => Begin(updates, towardCovered: false);
 
     /// <summary>
     /// Shows the screen covered <paramref name="covered"/> parts out of <paramref name="steps"/>, with no fade in
     /// progress: for whoever paces a fade of its own.
     /// </summary>
+    /// <param name="covered">The parts covered, from 0, none of it, to <paramref name="steps"/>, all of it.</param>
+    /// <param name="steps">How many parts there are, 1 or more.</param>
     public void Cover(int covered, int steps)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(steps);
@@ -94,6 +108,8 @@ public partial class ScreenFade : CanvasLayer
     }
 
     /// <summary>Starts a fade.</summary>
+    /// <param name="updates">How many updates it takes, 1 or more.</param>
+    /// <param name="towardCovered">Whether it covers the screen, not uncovers it.</param>
     private void Begin(int updates, bool towardCovered)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);

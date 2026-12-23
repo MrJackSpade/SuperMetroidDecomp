@@ -7,6 +7,11 @@ namespace Game.Menus;
 /// darkest it takes <paramref name="Darkest"/> of the page away: all (1), or less where the screen goes into blocks
 /// rather than black.
 /// </summary>
+/// <param name="Levels">How many levels lie between fully lit and at its darkest.</param>
+/// <param name="Wait">How many updates pass between the steps of the page turned to brightening.</param>
+/// <param name="OutWait">How many pass between the steps of the page turned from darkening.</param>
+/// <param name="Step">How many levels a step is.</param>
+/// <param name="Darkest">The share of the page's light gone at the darkest, from 0 to 1.</param>
 public readonly record struct PageFade(int Levels, int Wait, int OutWait, int Step = 1, float Darkest = 1)
 {
     /// <summary>How many steps the fade takes from lit to black.</summary>

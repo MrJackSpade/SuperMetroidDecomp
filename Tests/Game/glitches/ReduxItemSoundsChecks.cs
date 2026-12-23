@@ -87,6 +87,9 @@ public sealed class ReduxItemSoundsChecks
     /// back, whether the message cut the sounds off, with a button pressed on every other update. She bursts a Chozo
     /// ball with a shot first, and its sounds are left out.
     /// </summary>
+    /// <param name="setting">The room, the item's place in it and hers.</param>
+    /// <param name="typeFile">The item's data file.</param>
+    /// <param name="mods">The project's mods, with ITEM SOUNDS on or off.</param>
     private static Pickup Collect(Setting setting, string typeFile, IReadOnlyList<ProjectMod> mods)
     {
         using var play = new GlitchPlay(
@@ -140,9 +143,21 @@ public sealed class ReduxItemSoundsChecks
     /// the place laid, and where she stands, on the first floor from block row <paramref name="FirstRow"/> down, facing
     /// it; and for an item in a shell, the height in the air she shoots it from first, jumping to it after.
     /// </summary>
+    /// <param name="Room">The room's scene.</param>
+    /// <param name="Place">The name the item's place is remembered by.</param>
+    /// <param name="LoadX">Where she is as the room is first loaded, across it in pixels.</param>
+    /// <param name="LoadY">The same, down it.</param>
+    /// <param name="X">Where she then stands, across the room in pixels.</param>
+    /// <param name="FirstRow">The highest row of blocks the floor under her is looked for in.</param>
+    /// <param name="Facing">The way she faces, toward the item.</param>
+    /// <param name="BurstsFrom">The place down the room, in pixels, she shoots the item's shell from; null for an item in none.</param>
     private sealed record Setting(
         string Room, string Place, int LoadX, int LoadY, int X, int FirstRow, Facing Facing, int? BurstsFrom);
 
     /// <summary>What collecting an item is, as <see cref="Collect"/> measures it, and the room's music before it.</summary>
+    /// <param name="RoomMusic">The music playing before she walks to the item; empty for none.</param>
+    /// <param name="Sounds">Every sound asked for until the message hands back.</param>
+    /// <param name="Musics">Every music played in that time, the room's among them.</param>
+    /// <param name="CutSoundsOff">Whether the message's box cut off the sounds playing as it opened.</param>
     private sealed record Pickup(string RoomMusic, HashSet<string> Sounds, HashSet<string> Musics, bool CutSoundsOff);
 }

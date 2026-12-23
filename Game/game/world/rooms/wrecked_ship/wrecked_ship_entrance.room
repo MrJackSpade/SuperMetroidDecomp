@@ -27,22 +27,15 @@
    "kind": "terrain",
    "layout_file": "rooms/wrecked_ship/wrecked_ship_entrance_in_wrecked_ship_power_off.json"
   },
-  "ToWestOcean": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/west_ocean.room",
-   "leads_to_exit": "ToWreckedShipEntrance",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 96],
+   "doorway_of": "ToWreckedShipMainShaft"
   },
-  "ToWreckedShipMainShaft": {
-   "kind": "door",
-   "at": [1008, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_main_shaft.room",
-   "leads_to_exit": "ToWreckedShipEntrance",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToWestOcean"
   },
   "Sbug": {
    "definition": "enemies/sbug.json",
@@ -521,15 +514,30 @@
    },
    "look": "parlor_default"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToWestOcean"
+  "DoorToWestOcean": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToWestOcean",
+   "leads_to_room": "rooms/crateria/west_ocean.room",
+   "leads_to_exit": "ToWreckedShipEntrance",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 96],
-   "closes_behind_entry": "ToWreckedShipMainShaft"
+  "DoorToWreckedShipMainShaft": {
+   "kind": "standard_door",
+   "at": [1008, 96],
+   "facing": "left",
+   "way_out": "ToWreckedShipMainShaft",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_main_shaft.room",
+   "leads_to_exit": "ToWreckedShipEntrance",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "BeltRightwards": {
    "kind": "relay",

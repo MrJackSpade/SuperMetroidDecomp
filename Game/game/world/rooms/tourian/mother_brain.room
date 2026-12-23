@@ -39,32 +39,31 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/tourian/mother_brain_in_mother_brain.json"
+   "layout_file": "rooms/tourian/mother_brain_in_mother_brain.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToRinkaShaft": {
-   "kind": "door",
-   "at": [1008, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/rinka_shaft.room",
-   "leads_to_exit": "ToMotherBrain",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 96],
+   "doorway_of": "ToRinkaShaft"
   },
-  "ToTourianEscape1": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/tourian_escape1.room",
-   "leads_to_exit": "ToMotherBrain",
-   "arrival_offset": [40, 40]
+  "TubeLeft": {
+   "definition": "objects/mother_brain_tube_left.json",
+   "at": [96, 160],
+   "hidden_while_changed": ["tube_gone_5"]
+  },
+  "TubeRight": {
+   "definition": "objects/mother_brain_tube_right.json",
+   "at": [144, 160],
+   "hidden_while_changed": ["tube_gone_8"]
   },
   "MotherBrain": {
    "definition": "bosses/mother_brain.json",
    "at": [129, 111],
-   "fight_music": "mother_brain_battle",
    "told_when_locked": ["MotherBrainScreen1x0"],
    "told_when_escape_begins": ["EscapeWarning", "TourianBackgroundRedFlashing", "TourianGeneralLevelRedFlashing", "TourianRedFlashingArkanoidBlocksAndRedOrbs"],
    "escape_music": "escape",
+   "fight_music": "mother_brain_battle",
    "present_when": {
     "all": [
      {
@@ -104,7 +103,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Encounter": {
    "kind": "boss_encounter",
@@ -174,10 +174,10 @@
   "RinkaSource": {
    "definition": "enemies/rinka_spawner.json",
    "at": [823, 54],
-   "places": [[999, 38], [999, 166], [823, 54], [823, 166], [631, 28], [631, 182], [439, 54], [439, 166], [247, 28], [247, 182], [128, 168]],
    "own_place": 2,
    "spawns": "enemies/rinka.json",
    "interval_updates": 1,
+   "places": [[999, 38], [999, 166], [823, 54], [823, 166], [631, 28], [631, 182], [439, 54], [439, 166], [247, 28], [247, 182], [128, 168]],
    "present_when": {
     "any": [
      {
@@ -211,10 +211,10 @@
   "RinkaSource2": {
    "definition": "enemies/rinka_spawner.json",
    "at": [823, 166],
-   "places": [[999, 38], [999, 166], [823, 54], [823, 166], [631, 28], [631, 182], [439, 54], [439, 166], [247, 28], [247, 182], [128, 168]],
    "own_place": 3,
    "spawns": "enemies/rinka.json",
    "interval_updates": 1,
+   "places": [[999, 38], [999, 166], [823, 54], [823, 166], [631, 28], [631, 182], [439, 54], [439, 166], [247, 28], [247, 182], [128, 168]],
    "present_when": {
     "any": [
      {
@@ -248,10 +248,10 @@
   "RinkaSource3": {
    "definition": "enemies/rinka_spawner.json",
    "at": [631, 28],
-   "places": [[999, 38], [999, 166], [823, 54], [823, 166], [631, 28], [631, 182], [439, 54], [439, 166], [247, 28], [247, 182], [128, 168]],
    "own_place": 4,
    "spawns": "enemies/rinka.json",
    "interval_updates": 1,
+   "places": [[999, 38], [999, 166], [823, 54], [823, 166], [631, 28], [631, 182], [439, 54], [439, 166], [247, 28], [247, 182], [128, 168]],
    "present_when": {
     "any": [
      {
@@ -296,12 +296,194 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 96],
-   "closes_behind_entry": "ToRinkaShaft"
+  "TankIntact": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "shown_while_changed": "glass_intact",
+   "hidden_while_changed": ["glass_pane_cracked"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankPaneCracked": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "pane_cracked",
+   "shown_while_changed": "glass_pane_cracked",
+   "hidden_while_changed": ["glass_pane_cracked_through"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankPaneCrackedThrough": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "pane_cracked_through",
+   "shown_while_changed": "glass_pane_cracked_through",
+   "hidden_while_changed": ["glass_pane_transition"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankPaneTransition": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "pane_transition",
+   "shown_while_changed": "glass_pane_transition",
+   "hidden_while_changed": ["glass_pane_shifted"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankPaneShifted": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "pane_shifted",
+   "shown_while_changed": "glass_pane_shifted",
+   "hidden_while_changed": ["glass_pane_shifted_crumbling"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankPaneShiftedCrumbling": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "pane_shifted_crumbling",
+   "shown_while_changed": "glass_pane_shifted_crumbling",
+   "hidden_while_changed": ["glass_pane_shifted_emptying"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankPaneShiftedEmptying": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "pane_shifted_emptying",
+   "shown_while_changed": "glass_pane_shifted_emptying",
+   "hidden_while_changed": ["glass_rim_buckling"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankRimBuckling": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "rim_buckling",
+   "shown_while_changed": "glass_rim_buckling",
+   "hidden_while_changed": ["glass_rim_bursting"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankRimBursting": {
+   "definition": "objects/mother_brain_tank.json",
+   "at": [96, 80],
+   "look": "rim_bursting",
+   "shown_while_changed": "glass_rim_bursting",
+   "hidden_while_changed": ["glass_rim_gone"],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "mother_brain_glass_destroyed"
+     },
+     {
+      "fact_recorded": "mother_brain_defeated"
+     }
+    ]
+   }
+  },
+  "TankRimLeft": {
+   "definition": "objects/mother_brain_tank_rim.json",
+   "at": [112, 80],
+   "look": "left",
+   "shown_while_changed": "glass_rim_gone",
+   "hidden_while_changed": ["tube_gone_6"]
+  },
+  "TankRimRight": {
+   "definition": "objects/mother_brain_tank_rim.json",
+   "at": [128, 80],
+   "look": "right",
+   "shown_while_changed": "glass_rim_gone",
+   "hidden_while_changed": ["tube_gone_7"]
+  },
+  "TankRimFoot": {
+   "definition": "objects/mother_brain_tank_rim.json",
+   "at": [112, 112],
+   "look": "foot",
+   "shown_while_changed": "glass_rim_gone",
+   "hidden_while_changed": ["tube_gone_9"]
+  },
+  "DoorToRinkaShaft": {
+   "kind": "standard_door",
+   "at": [1008, 96],
+   "facing": "left",
+   "way_out": "ToRinkaShaft",
+   "leads_to_room": "rooms/tourian/rinka_shaft.room",
+   "leads_to_exit": "ToMotherBrain",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "OpenedWayOut": {
    "kind": "opened_doorway",
@@ -317,23 +499,35 @@
     ]
    }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToTourianEscape1",
-   "present_when": {
-    "all": [
-     {
-      "entered_at": "ToTourianEscape1"
-     },
-     {
-      "none": [
+  "EscapeDoor": {
+   "definition": "objects/mother_brain_escape_door.json",
+   "at": [0, 96],
+   "shown_while_changed": "escape_door"
+  },
+  "DoorToTourianEscape1": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToTourianEscape1",
+   "leads_to_room": "rooms/tourian/tourian_escape1.room",
+   "leads_to_exit": "ToMotherBrain",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap",
+     "present_when": {
+      "all": [
        {
-        "fact_recorded": "all_items_spawn"
+        "entered_at": "ToTourianEscape1"
+       },
+       {
+        "none": [
+         {
+          "fact_recorded": "all_items_spawn"
+         }
+        ]
        }
       ]
      }
-    ]
+    }
    }
   },
   "Barriers": {
@@ -344,43 +538,33 @@
     "fact_recorded": "all_items_spawn"
    }
   },
+  "Barrier1": {
+   "definition": "objects/objective_barrier.json",
+   "at": [912, 64],
+   "shown_while_changed": "barrier_1"
+  },
+  "Barrier2": {
+   "definition": "objects/objective_barrier.json",
+   "at": [896, 64],
+   "shown_while_changed": "barrier_2"
+  },
+  "Barrier3": {
+   "definition": "objects/objective_barrier.json",
+   "at": [880, 64],
+   "shown_while_changed": "barrier_3"
+  },
+  "Barrier4": {
+   "definition": "objects/objective_barrier.json",
+   "at": [864, 64],
+   "shown_while_changed": "barrier_4"
+  },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "silent",
    "type_file": "liquids/acid_lava.json",
    "low_surface": 232,
    "high_surface": 232,
-   "present_when": {
-    "any": [
-     {
-      "all": [
-       {
-        "fact_recorded": "mother_brain_glass_destroyed"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "mother_brain_defeated"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "mother_brain_defeated"
-       },
-       {
-        "fact_recorded": "mother_brain_glass_destroyed"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid",
    "present_when": {
     "any": [
      {
@@ -476,42 +660,6 @@
     ]
    }
   },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "silent": true,
-   "starts_when": {
-    "all": []
-   },
-   "present_when": {
-    "any": [
-     {
-      "all": [
-       {
-        "fact_recorded": "mother_brain_glass_destroyed"
-       },
-       {
-        "none": [
-         {
-          "fact_recorded": "mother_brain_defeated"
-         }
-        ]
-       }
-      ]
-     },
-     {
-      "none": [
-       {
-        "fact_recorded": "mother_brain_defeated"
-       },
-       {
-        "fact_recorded": "mother_brain_glass_destroyed"
-       }
-      ]
-     }
-    ]
-   }
-  },
   "Turret1": {
    "definition": "bosses/mother_brain_turret.json",
    "at": [920, 48],
@@ -555,7 +703,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret2": {
    "definition": "bosses/mother_brain_turret.json",
@@ -601,7 +750,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret3": {
    "definition": "bosses/mother_brain_turret.json",
@@ -646,7 +796,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret4": {
    "definition": "bosses/mother_brain_turret.json",
@@ -691,7 +842,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret5": {
    "definition": "bosses/mother_brain_turret.json",
@@ -737,7 +889,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret6": {
    "definition": "bosses/mother_brain_turret.json",
@@ -782,7 +935,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret7": {
    "definition": "bosses/mother_brain_turret.json",
@@ -827,7 +981,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret8": {
    "definition": "bosses/mother_brain_turret.json",
@@ -873,7 +1028,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret9": {
    "definition": "bosses/mother_brain_turret.json",
@@ -918,7 +1074,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret10": {
    "definition": "bosses/mother_brain_turret.json",
@@ -963,7 +1120,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret11": {
    "definition": "bosses/mother_brain_turret.json",
@@ -1009,7 +1167,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "Turret12": {
    "definition": "bosses/mother_brain_turret.json",
@@ -1055,7 +1214,8 @@
      }
     ]
    },
-   "always_active": true
+   "always_active": true,
+   "group": "mother_brain"
   },
   "MotherBrainScreen1x0": {
    "kind": "camera_zone",
@@ -1125,6 +1285,7 @@
   "TourianBackgroundRedFlashing": {
    "kind": "colour_effect",
    "steps_file": "colours/{graphics}/tourian_background_red_flashing.json",
+   "on_things": ["EscapeDoor"],
    "effect_name": "tourian_background_red_flashing",
    "starts_active": false,
    "present_when": {
@@ -1170,6 +1331,7 @@
   "TourianGeneralLevelRedFlashing": {
    "kind": "colour_effect",
    "steps_file": "colours/{graphics}/tourian_general_level_red_flashing.json",
+   "on_things": ["EscapeDoor"],
    "effect_name": "tourian_general_level_red_flashing",
    "starts_active": false,
    "present_when": {

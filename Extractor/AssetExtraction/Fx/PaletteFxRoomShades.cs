@@ -93,11 +93,15 @@ internal static partial class PaletteFxRoomShades
     }
 
     /// <summary>The first ink of a room picture the room's colour group <paramref name="group"/> recolours.</summary>
+    /// <param name="group">The colours an effect writes.</param>
     /// <exception cref="InvalidDataException">The group recolours no room picture.</exception>
     internal static int FirstInk(ColourEffectColours group) => FirstInks.TryGetValue(group, out int ink) ? ink
         : throw new InvalidDataException($"Palette-FX colours {group} recolour no room picture.");
 
     /// <summary>The shade of the room's <paramref name="group"/> showing <paramref name="frame"/>, coloured from <paramref name="colours"/>.</summary>
+    /// <param name="group">The colours the effect writes.</param>
+    /// <param name="frame">The effect and its frame.</param>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A colour is missing from the extractor's palette-effect colours, or the frame's record writes past its group's colours.</exception>
     internal static SheetShade Shade(ColourEffectColours group, ColourEffectFrame frame, IPaletteFxColorSource colours)
     {

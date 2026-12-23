@@ -6,4 +6,6 @@ namespace Game.Tests.Movies;
 /// in while it plays. On a computer they are the checkout and the system's temporary folder; a device is given its own
 /// (<see cref="AndroidMovie"/>).
 /// </summary>
+/// <param name="Repository">The root the movie files' paths begin from; nothing is written in it.</param>
+/// <param name="Scratch">An existing folder, in which each play makes one of its own and deletes it at the end.</param>
 public sealed partial record MovieFolders(string Repository, string Scratch);

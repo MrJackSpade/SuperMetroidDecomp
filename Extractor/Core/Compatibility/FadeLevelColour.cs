@@ -45,6 +45,9 @@ public readonly partial record struct FadeLevelColour
     private static readonly Dictionary<int, int> LevelByChannel = LevelsByChannel();
 
     /// <summary>Makes a colour from its three steps, each 0-<see cref="FullLevel"/>.</summary>
+    /// <param name="red">The red step, from none to full.</param>
+    /// <param name="green">The green step, from none to full.</param>
+    /// <param name="blue">The blue step, from none to full.</param>
     /// <exception cref="ArgumentOutOfRangeException">A step is outside 0-<see cref="FullLevel"/>.</exception>
     public FadeLevelColour(int red, int green, int blue)
     {
@@ -63,6 +66,7 @@ public readonly partial record struct FadeLevelColour
     public int Blue { get; }
 
     /// <summary>One channel's step, 0-<see cref="FullLevel"/>.</summary>
+    /// <param name="channel">Which of the three steps is read.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="channel"/> is not a defined channel.</exception>
     public int this[ColorChannel channel] => channel switch
     {
@@ -73,6 +77,7 @@ public readonly partial record struct FadeLevelColour
     };
 
     /// <summary>The steps of <paramref name="colour"/>, which must lie on them, as every colour the game shows does.</summary>
+    /// <param name="colour">A plain colour, each channel 0-255.</param>
     /// <exception cref="ArgumentException">A channel of <paramref name="colour"/> is not one of the thirty-two steps.</exception>
     public static FadeLevelColour Of(RgbColor colour) =>
         new(LevelOf(colour.Red, colour), LevelOf(colour.Green, colour), LevelOf(colour.Blue, colour));
@@ -89,6 +94,8 @@ public readonly partial record struct FadeLevelColour
     public static FadeLevelColour Grey(int level) => new(level, level, level);
 
     /// <summary>These steps with one channel's replaced.</summary>
+    /// <param name="channel">Which of the three is replaced.</param>
+    /// <param name="value">Its new step, 0-<see cref="FullLevel"/>; any other throws.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="channel"/> is not a defined channel.</exception>
     public FadeLevelColour With(ColorChannel channel, int value) => channel switch
     {
@@ -99,15 +106,19 @@ public readonly partial record struct FadeLevelColour
     };
 
     /// <summary>These steps with red replaced.</summary>
+    /// <param name="red">The new red step, 0-<see cref="FullLevel"/>; any other throws.</param>
     public FadeLevelColour WithRed(int red) => new(red, Green, Blue);
 
     /// <summary>These steps with green replaced.</summary>
+    /// <param name="green">The new green step, 0-<see cref="FullLevel"/>; any other throws.</param>
     public FadeLevelColour WithGreen(int green) => new(Red, green, Blue);
 
     /// <summary>These steps with blue replaced.</summary>
+    /// <param name="blue">The new blue step, 0-<see cref="FullLevel"/>; any other throws.</param>
     public FadeLevelColour WithBlue(int blue) => new(Red, Green, blue);
 
     /// <summary>Applies <paramref name="map"/> to each channel's step; the results must be steps.</summary>
+    /// <param name="map">Given a channel and its step, the step it becomes; called for red, green and blue in turn.</param>
     public FadeLevelColour Map(Func<ColorChannel, int, int> map)
     {
         Ensure.NotNull(map);
@@ -118,6 +129,8 @@ public readonly partial record struct FadeLevelColour
     public override string ToString() => $"Levels(r{Red}, g{Green}, b{Blue})";
 
     /// <summary>The step whose plain value is <paramref name="channel"/>, one of <paramref name="colour"/>'s channels.</summary>
+    /// <param name="channel">The plain channel value, 0-255.</param>
+    /// <param name="colour">The whole colour, which only the exception's message shows.</param>
     /// <exception cref="ArgumentException"><paramref name="channel"/> is not the plain value of a step.</exception>
     private static int LevelOf(int channel, RgbColor colour)
     {
@@ -127,6 +140,7 @@ public readonly partial record struct FadeLevelColour
     }
 
     /// <summary>The plain channel value of a step already known to lie in 0-<see cref="FullLevel"/>.</summary>
+    /// <param name="level">The step, whose value is 8 times it plus a quarter of it: 0 for none, 255 for 31.</param>
     private static int Shown(int level) => level * ChannelValuesPerLevel + level / LevelsPerSpread;
 
     /// <summary>Builds <see cref="LevelByChannel"/>: each step at its plain value, every other channel value no step's.</summary>
@@ -139,6 +153,8 @@ public readonly partial record struct FadeLevelColour
     }
 
     /// <summary>Rejects a step outside 0-<see cref="FullLevel"/>.</summary>
+    /// <param name="value">The step, returned when it is within range.</param>
+    /// <param name="name">The constructor's parameter it came from, which the exception names.</param>
     private static int Level(int value, string name) =>
         value is >= 0 and <= FullLevel
             ? value

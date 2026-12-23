@@ -13,6 +13,8 @@ internal static partial class SamusSheetSources
     internal static IReadOnlyDictionary<SpriteSheetId, Func<SamusSheetInputs, SpriteSheetSources>> Sheets { get; } = Bind();
 
     /// <summary>What one of Samus's sheets composes.</summary>
+    /// <param name="inputs">Samus's decoded artwork, handed to the sheet's composer.</param>
+    /// <param name="sheet">Which of <see cref="Sheets"/> to compose.</param>
     /// <exception cref="KeyNotFoundException">The sheet is not one of Samus's.</exception>
     internal static SpriteSheetSources For(SamusSheetInputs inputs, SpriteSheetId sheet) => Sheets[sheet](inputs);
 

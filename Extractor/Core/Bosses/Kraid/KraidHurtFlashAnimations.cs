@@ -24,6 +24,7 @@ internal static partial class KraidHurtFlashAnimations
         });
 
     /// <summary>Shows <paramref name="shade"/> for one step of the flash.</summary>
+    /// <param name="shade">Whether he shows the flash's colours or his health band's.</param>
     private static AnimationBeat<S, NoAnimationCue> Show(S shade) =>
         new AnimationBeat<S, NoAnimationCue>.Frame(shade, KraidArenaDefinitions.HurtFlashStepUpdates);
 }

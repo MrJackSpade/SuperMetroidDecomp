@@ -25,6 +25,7 @@ public sealed partial class MapHighlightAnimation
     }
 
     /// <summary>The cycle's segments: its steps, each for its hold, and the wrap that starts it again.</summary>
+    /// <param name="cycle">The extracted steps, with the menu updates each holds.</param>
     private static AnimationSegments<MapHighlightSegment, MapHighlightFrame, MapHighlightCue> Segments(MapHighlightCycle cycle)
     {
         Ensure.NotNull(cycle);
@@ -37,6 +38,7 @@ public sealed partial class MapHighlightAnimation
     }
 
     /// <summary>The cycle played over and over, each pass ending in its wrap.</summary>
+    /// <param name="segments">The steps and the wrap of the cycle it plays.</param>
     private static Animation<MapHighlightSegment> Cycling(AnimationSegments<MapHighlightSegment, MapHighlightFrame, MapHighlightCue> segments) =>
         Animation<MapHighlightSegment>.Looping([segments.Whole(MapHighlightSegment.Steps), segments.Whole(MapHighlightSegment.Wrap)]);
 }

@@ -12,6 +12,7 @@ internal sealed partial class BlockRestore
     private readonly Func<BlockArrangement, RoomObjectDraw> larger;
 
     /// <summary>A restore drawing <paramref name="larger"/> for an arrangement of more than one block.</summary>
+    /// <param name="larger">Given how many blocks wide and high the block is, its family's restored picture.</param>
     private BlockRestore(Func<BlockArrangement, RoomObjectDraw> larger) => this.larger = larger;
 
     /// <summary>A shot block's restore: the shot-block family's restored picture.</summary>

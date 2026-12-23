@@ -11,7 +11,6 @@ internal static partial class UnplacedEnemyArtworkKeys
     /// <summary>Each UnplacedEnemyArtwork member's key.</summary>
     internal static WrittenKeys<UnplacedEnemyArtwork> Written { get; } = new(new Dictionary<UnplacedEnemyArtwork, string>
     {
-        [UnplacedEnemyArtwork.Stoke] = "Stoke",
         [UnplacedEnemyArtwork.DeadSidehopperLivingTiles] = "DeadSidehopperLivingTiles",
         [UnplacedEnemyArtwork.TourianStatueGhosts] = "TourianStatueGhosts",
         [UnplacedEnemyArtwork.CeresDoors] = "CeresDoors",
@@ -20,7 +19,6 @@ internal static partial class UnplacedEnemyArtworkKeys
     /// <summary>The UnplacedEnemyArtwork members in the order the assets list them (#2567), written out beside the keys so reordering the members never reorders an extracted sheet or document.</summary>
     internal static IReadOnlyList<UnplacedEnemyArtwork> ListedOrder { get; } =
     [
-        UnplacedEnemyArtwork.Stoke,
         UnplacedEnemyArtwork.DeadSidehopperLivingTiles,
         UnplacedEnemyArtwork.TourianStatueGhosts,
         UnplacedEnemyArtwork.CeresDoors,

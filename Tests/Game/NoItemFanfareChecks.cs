@@ -24,6 +24,11 @@ public sealed class NoItemFanfareChecks
         ("morph_ball", "samus_stop"),
     ];
 
+    /// <summary>
+    /// With the setting on, each item of the table is announced by its own sound, which is installed, and no fanfare, its
+    /// message held 32 updates in place of 360, and the message cuts no sound off; under TAS SYNC the fanfare is back and
+    /// sounds are cut off, whatever the setting.
+    /// </summary>
     [Check]
     public void WithItEveryItemPlaysItsSoundInPlaceOfTheFanfareAndHolds32Updates()
     {

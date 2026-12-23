@@ -11,15 +11,141 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>
 /// The items: what each grants, its message, and its two looks, which it shows by turns. A tank looks as the room's
 /// own blocks draw it; anything else has a picture of its own, which is on the sheet of every set of graphics but
-/// Ceres's, in that set's colours, as the cartridge would draw it in a room of the set: a randomizer game places any
-/// item in any room (#4923). And the shell some items are held in, which any weapon bursts.
+/// Ceres's, in that set's colours, as the cartridge would draw it in a room of the set. Sets that draw an item alike show one
+/// picture of it, named for their colouring (<see cref="ColouringsOf"/>). Every item is written for the sets
+/// of every room that has an item, whichever that is: a randomizer game lays any item at any item's place (#4923), and makes
+/// no place of its own (#5515). And the shell some items are held in, which any weapon bursts, for the sets of the rooms that
+/// have one.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>The colourings every item is drawn in but those <see cref="ColouringsOf"/> gives others.</summary>
+    private static readonly ThingColourings ItemColourings = new("item",
+    [
+        ("brinstar_and_crocomire", ["crocomire", "green_blue_brinstar", "red_brinstar_kraid"]),
+        ("heated_norfair_and_wrecked_ship", ["heated_norfair", "wrecked_ship_power_off", "wrecked_ship_power_on"]),
+        ("old_crateria", ["lower_crateria", "old_tourian"]),
+        ("sandless_maridia", ["sandless_maridia"]),
+        ("sandy_maridia", ["sandy_maridia"]),
+        ("unheated_norfair", ["unheated_norfair"]),
+        ("upper_crateria", ["upper_crateria"]),
+    ]);
+
+    /// <summary>The colourings of a beam that Crocomire's room draws otherwise than Brinstar: the Plasma Beam, the Wave Beam and the second look of the Ice Beam.</summary>
+    private static readonly (string Colouring, string[] Sets)[] BeamColourings =
+    [
+        ("brinstar", ["green_blue_brinstar", "red_brinstar_kraid"]),
+        ("crocomire", ["crocomire"]),
+        ("heated_norfair_and_wrecked_ship", ["heated_norfair", "wrecked_ship_power_off", "wrecked_ship_power_on"]),
+        ("old_crateria", ["lower_crateria", "old_tourian"]),
+        ("sandless_maridia", ["sandless_maridia"]),
+        ("sandy_maridia", ["sandy_maridia"]),
+        ("unheated_norfair", ["unheated_norfair"]),
+        ("upper_crateria", ["upper_crateria"]),
+    ];
+
+    /// <summary>The colourings of a look that only the two sets of old Crateria, and the two of the Wrecked Ship, draw alike: the first of the Ice Beam and the second of the X-ray scope.</summary>
+    private static readonly (string Colouring, string[] Sets)[] NearlyEachSetsOwn =
+    [
+        ("crocomire", ["crocomire"]),
+        ("green_blue_brinstar", ["green_blue_brinstar"]),
+        ("heated_norfair", ["heated_norfair"]),
+        ("old_crateria", ["lower_crateria", "old_tourian"]),
+        ("red_brinstar_kraid", ["red_brinstar_kraid"]),
+        ("sandless_maridia", ["sandless_maridia"]),
+        ("sandy_maridia", ["sandy_maridia"]),
+        ("unheated_norfair", ["unheated_norfair"]),
+        ("upper_crateria", ["upper_crateria"]),
+        ("wrecked_ship", ["wrecked_ship_power_off", "wrecked_ship_power_on"]),
+    ];
+
+    /// <summary>The colourings of the Plasma Beam, in both its looks.</summary>
+    private static readonly ThingColourings PlasmaBeamColourings = new("plasma_beam", BeamColourings);
+
+    /// <summary>The colourings of the Wave Beam, in both its looks.</summary>
+    private static readonly ThingColourings WaveBeamColourings = new("wave_beam", BeamColourings);
+
+    /// <summary>The colourings of the Ice Beam's first look.</summary>
+    private static readonly ThingColourings IceBeamPrimaryColourings = new("ice_beam_primary", NearlyEachSetsOwn);
+
+    /// <summary>The colourings of the Ice Beam's second look.</summary>
+    private static readonly ThingColourings IceBeamAlternateColourings = new("ice_beam_alternate", BeamColourings);
+
+    /// <summary>The colourings of the X-ray scope's first look.</summary>
+    private static readonly ThingColourings XrayScopePrimaryColourings = new("xray_scope_primary",
+    [
+        ("brinstar", ["green_blue_brinstar", "red_brinstar_kraid"]),
+        ("crocomire", ["crocomire"]),
+        ("heated_norfair", ["heated_norfair"]),
+        ("old_crateria", ["lower_crateria", "old_tourian"]),
+        ("sandless_maridia", ["sandless_maridia"]),
+        ("sandy_maridia", ["sandy_maridia"]),
+        ("unheated_norfair", ["unheated_norfair"]),
+        ("upper_crateria", ["upper_crateria"]),
+        ("wrecked_ship", ["wrecked_ship_power_off", "wrecked_ship_power_on"]),
+    ]);
+
+    /// <summary>The colourings of the X-ray scope's second look.</summary>
+    private static readonly ThingColourings XrayScopeAlternateColourings = new("xray_scope_alternate", NearlyEachSetsOwn);
+
+    /// <summary>The colourings of the shell an item is held in, whole. Its burst is one picture, the same in every set.</summary>
+    private static readonly ThingColourings ItemShellColourings = new("item_shell",
+    [
+        ("brinstar", ["green_blue_brinstar", "red_brinstar_kraid"]),
+        ("heated_norfair_and_wrecked_ship", ["heated_norfair", "wrecked_ship_power_off", "wrecked_ship_power_on"]),
+        ("lower_crateria", ["lower_crateria"]),
+        ("sandless_maridia", ["sandless_maridia"]),
+        ("sandy_maridia", ["sandy_maridia"]),
+        ("unheated_norfair", ["unheated_norfair"]),
+    ]);
+
+    /// <summary>
+    /// The colourings of one look of an item, or null for one every set draws alike. Most items are drawn in the same colours
+    /// as each other in every set; some looks of the beams and the X-ray scope are drawn otherwise in some sets, and so have
+    /// colourings of their own.
+    /// </summary>
+    /// <param name="kind">The item.</param>
+    /// <param name="look">Which of its two looks.</param>
+    private static ThingColourings? ColouringsOf(InWorldCollectibleKind kind, CollectibleLook look) => (kind, look) switch
+    {
+        (InWorldCollectibleKind.HiJumpBoots or InWorldCollectibleKind.MorphBall, _) => null,
+        (InWorldCollectibleKind.PlasmaBeam, _) => PlasmaBeamColourings,
+        (InWorldCollectibleKind.WaveBeam, _) => WaveBeamColourings,
+        (InWorldCollectibleKind.IceBeam, CollectibleLook.Primary) => IceBeamPrimaryColourings,
+        (InWorldCollectibleKind.IceBeam, _) => IceBeamAlternateColourings,
+        (InWorldCollectibleKind.XrayScope, CollectibleLook.Primary) => XrayScopePrimaryColourings,
+        (InWorldCollectibleKind.XrayScope, _) => XrayScopeAlternateColourings,
+        _ => ItemColourings,
+    };
+
+    /// <summary>
+    /// Writes a picture of a thing once for each of its colourings (<see cref="EngineRoomObjects.InColourings"/>), says which
+    /// of them each set of the rooms that place it shows, and returns the one path that names them all.
+    /// </summary>
+    /// <param name="folder">The folder of the asset tree its pictures go under.</param>
+    /// <param name="name">The picture's name.</param>
+    /// <param name="placed">The sets of the rooms that place the thing.</param>
+    /// <param name="colourings">The thing's colourings, or null for a thing every set draws alike, which no set says a colouring of.</param>
+    /// <param name="drawnBy">What a set draws of it, asked by the old game's name for the set.</param>
+    private string ColouredPicture(
+        string folder, string name, PlacedSets placed, ThingColourings? colourings, Func<string, EngineRoomObjects.SetsDrawing> drawnBy)
+    {
+        string path = RoomObjects.InColourings(folder, name, placed, colourings, drawnBy);
+        foreach (string graphics in placed.Rooms.Keys.Select(EngineRoomObjects.GraphicsName))
+        {
+            if (colourings is not null)
+                SayColouring(graphics, colourings.Thing, colourings.In(graphics));
+        }
+
+        return path;
+    }
+
     /// <summary>The name the Godot game asks for one of the old game's messages by.</summary>
+    /// <param name="message">The old message, whose own name is written as the files' names are.</param>
     internal static string MessageName(SuperMetroid.Core.Rooms.GameplayMessageId message) => EngineSheets.FileName(message.ToString());
 
     /// <summary>The name the Godot game asks for one of the old game's pieces of music by.</summary>
+    /// <param name="track">The old piece, whose own name is written as the files' names are.</param>
     internal static string MusicName(MusicTrack track) => EngineSheets.FileName(track.ToString());
 
     /// <summary>Writes every item's type and looks, and the shell.</summary>
@@ -27,6 +153,8 @@ public sealed partial class EngineAssetWriter
     {
         const string directory = AssetFamilyNames.RoomObjectCollectibleVisualDirectoryName;
         static string Frame(CollectibleDraw draw) => EngineSheets.FileName(draw.ToString()).Replace('_', '-');
+        PlacedSets itemPlaces = SetsPlacing("an item", setup => setup is CollectibleSetup);
+        PlacedSets shellPlaces = SetsPlacing("an item in a shell", setup => setup is CollectibleSetup { Item.Presentation: CollectiblePresentation.ChozoOrb });
 
         foreach ((InWorldCollectibleKind kind, CollectibleDefinition item) in CollectibleDefinitions.Items)
         {
@@ -57,9 +185,14 @@ public sealed partial class EngineAssetWriter
                 CollectibleLook look = image.What is CollectibleImage.VisibleLook visible
                     ? visible.Look
                     : throw new InvalidDataException("An item lying in the open shows something that is not one of its looks.");
-                return item.Picture == CollectiblePictureSource.SharedTankBlocks
-                    ? RoomObjects.Picture(directory, Frame(CollectibleObjectDraws.TankFrame(kind, look).Frame), "items")
-                    : RoomObjects.SheetPicture(RoomBlockPictureNames.OfCollectible(new CollectiblePicture(kind, look)), "items", $"{name}_{look}");
+                if (item.Picture == CollectiblePictureSource.SharedTankBlocks)
+                {
+                    string frame = Frame(CollectibleObjectDraws.TankFrame(kind, look).Frame);
+                    return ColouredPicture("items", frame, itemPlaces, ColouringsOf(kind, look), set => RoomObjects.FrameDrawing(set, directory, frame));
+                }
+
+                string picture = RoomBlockPictureNames.OfCollectible(new CollectiblePicture(kind, look));
+                return ColouredPicture("items", $"{name}_{look}", itemPlaces, ColouringsOf(kind, look), set => RoomObjects.NamedDrawing(set, picture, itemPlaces));
             }
 
             string looks = $"items/{name}_looks.json";
@@ -103,7 +236,8 @@ public sealed partial class EngineAssetWriter
             CollectibleDraw draw = image.What is CollectibleImage.DrawnImage { Draw: RoomObjectFrameDraw<CollectibleDraw> framed }
                 ? framed.Frame
                 : throw new InvalidDataException("An item's shell shows something that is not a frame of its own.");
-            return draw == CollectibleDraw.Empty ? "" : RoomObjects.Picture(directory, Frame(draw), "objects/item_shell");
+            return draw == CollectibleDraw.Empty ? "" : ColouredPicture("objects/item_shell", Frame(draw), shellPlaces,
+                draw == CollectibleDraw.ChozoOrbBurst ? null : ItemShellColourings, set => RoomObjects.FrameDrawing(set, directory, Frame(draw)));
         }
 
         // As it bursts the shell is in the way only while it shows its burst: the frames of it that show nothing are

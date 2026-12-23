@@ -9,6 +9,7 @@ namespace Engine.Tests.Input;
 /// </summary>
 public sealed class RecordingChecks
 {
+    /// <summary>A recording of release 1.3.5 gives its updates, its screen, what was down and pressed on each, and the player's files it holds.</summary>
     [Check]
     public void ARecordingWrittenBeforeOurJsonPlays()
     {
@@ -34,6 +35,7 @@ public sealed class RecordingChecks
         Expect.Equal("{}", File.ReadAllText(System.IO.Path.Combine(unpacked, "saves", "completed")));
     }
 
+    /// <summary>A recording that holds the options and the saves apart plays, and unpacks the saves and no options where it had none.</summary>
     [Check]
     public void ARecordingOfTheFirstFormPlays()
     {
@@ -51,6 +53,7 @@ public sealed class RecordingChecks
         Expect.Equal("{}", File.ReadAllText(System.IO.Path.Combine(unpacked, "saves", "completed")));
     }
 
+    /// <summary>A recording made is a line for its start, its screen and each update, letter for letter, and gives back what was down, what was pressed and the options.</summary>
     [Check]
     public void ARecordingIsWrittenAValueALineAndPlaysBack()
     {
@@ -80,6 +83,7 @@ public sealed class RecordingChecks
         Expect.Equal("{\n  \"Volume\": 3\n}", File.ReadAllText(System.IO.Path.Combine(unpacked, "options.json")));
     }
 
+    /// <summary>The pointer's place is on an update's line only where it moved, its press, back and wheel only where they are; played back it stays where it last moved to.</summary>
     [Check]
     public void ThePointerIsWrittenAsItChangesAndPlaysBackWhereItLastMoved()
     {
@@ -109,6 +113,7 @@ public sealed class RecordingChecks
         Expect.Equal(new Pointer(new Godot.Vector2I(120, 64), false, false, false, 0), playback.TakePointer());
     }
 
+    /// <summary>The fingers on the screen are on an update's line only where they differ from the last's, and played back each update has those there then.</summary>
     [Check]
     public void TheFingersAreWrittenAsTheyChangeAndPlayBackAsTheyStand()
     {
@@ -138,6 +143,7 @@ public sealed class RecordingChecks
         }
     }
 
+    /// <summary>A pointer that tapped and one that swiped come back the same in every part.</summary>
     [Check]
     public void ATapAndASwipePlayBackAsTheyWereRecorded()
     {
@@ -162,6 +168,39 @@ public sealed class RecordingChecks
         Expect.Equal(swipe, playback.TakePointer());
     }
 
+    /// <summary>
+    /// A recording whose last update holds a tap, and one whose last holds a swipe, give it in that update alone: past the
+    /// recording's end the pointer rests where it last was, having neither tapped nor swiped (#5480).
+    /// </summary>
+    [Check]
+    public void ARecordingThatEndsOnATapOrASwipeGivesItOnce()
+    {
+        using var game = new Core.StandInGame();
+        var tap = new Pointer(new Godot.Vector2I(40, 50), Moved: true, Pressed: true, Back: false, Wheel: 0, Tapped: true);
+        var swipe = tap with { Moved = false, Pressed = false, Tapped = false, Swiped = Swipe.Left };
+        foreach (Pointer last in new[] { tap, swipe })
+        {
+            using var folder = new Folder();
+            string player = System.IO.Path.Combine(folder.Path, "player");
+            Directory.CreateDirectory(player);
+            string file = System.IO.Path.Combine(folder.Path, "ends.jsonl");
+            using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, PlayerFiles.SavesFolder), "1.4.0", []))
+            {
+                // The pointer's place is written as it moves: it is moved there first, so that the last update has one.
+                recording.Played(1, InputSample.None with { Pointer = tap });
+                recording.Played(2, InputSample.None with { Pointer = last });
+            }
+
+            InputPlayback playback = InputPlayback.Read(file);
+            playback.TakeInputsDown(game.Session.Schemes);
+            playback.TakeInputsDown(game.Session.Schemes);
+            Expect.Equal(last, playback.TakePointer());
+            playback.TakeInputsDown(game.Session.Schemes);
+            Expect.Equal(new Pointer(new Godot.Vector2I(40, 50), Moved: false, Pressed: false, Back: false, Wheel: 0), playback.TakePointer());
+        }
+    }
+
+    /// <summary>A line with a value no recording has throws as the file is read; that the error names the line is not looked at.</summary>
     [Check]
     public void ALineOfARecordingThatIsNoneIsNamed()
     {
@@ -177,10 +216,15 @@ public sealed class RecordingChecks
     /// <summary>A folder of its own for one check's recording, removed after it.</summary>
     private sealed class Folder : IDisposable
     {
+        /// <summary>The folder's whole path.</summary>
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "engine-checks", Guid.NewGuid().ToString("N"));
 
+        /// <summary>Makes the folder, with nothing in it.</summary>
         public Folder() => Directory.CreateDirectory(Path);
 
+        /// <summary>Writes a recording in it.</summary>
+        /// <param name="lines">Its lines, whatever they end in here.</param>
+        /// <returns>The file's path.</returns>
         public string Write(string lines)
         {
             string file = System.IO.Path.Combine(Path, "recording.jsonl");
@@ -188,6 +232,7 @@ public sealed class RecordingChecks
             return file;
         }
 
+        /// <summary>Deletes the folder and everything in it.</summary>
         public void Dispose() => Directory.Delete(Path, recursive: true);
     }
 }

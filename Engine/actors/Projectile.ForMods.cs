@@ -2,6 +2,7 @@ using Engine.Mods;
 
 namespace Engine.Actors;
 
+/// <summary>What stands between a shot's own members and mods' code: plain orders to end it, move it and show it.</summary>
 /// <content>What mods' code is offered of a shot that is no member as it stands.</content>
 public partial class Projectile
 {

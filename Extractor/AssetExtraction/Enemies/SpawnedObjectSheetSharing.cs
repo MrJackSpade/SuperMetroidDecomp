@@ -19,6 +19,8 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class SpawnedObjectSheetSharing
 {
     /// <summary>The extracted sheets <paramref name="layouts"/>, each a distinct laid-out spawned-object sheet, share out to.</summary>
+    /// <param name="layouts">The laid-out sheets, not yet composed.</param>
+    /// <returns>What each layout keeps on a sheet of its own and finds on the common ones, in the layouts' order.</returns>
     internal static SharedSpawnedSheets Share(List<SpriteSheetLayout> layouts)
     {
         Ensure.NotNull(layouts);
@@ -102,6 +104,9 @@ internal static partial class SpawnedObjectSheetSharing
         private readonly SheetPictureLook look;
 
         /// <summary>Starts a picture first held in <paramref name="colouring"/>, where it looks as <paramref name="look"/>.</summary>
+        /// <param name="picture">The picture as its first holder paints it.</param>
+        /// <param name="colouring">The first holder's colours and shades over the groups the picture uses.</param>
+        /// <param name="look">What the picture shows in that colouring.</param>
         internal HeldPicture(SheetPicture picture, SheetPictureColouring colouring, SheetPictureLook look)
         {
             Picture = picture;
@@ -129,6 +134,10 @@ internal static partial class SpawnedObjectSheetSharing
         /// <paramref name="name"/>, where it looks as <paramref name="shownAs"/>: the same as the picture, though perhaps
         /// drawn from other rows or palette bits. The holder's shades join the picture's over the colours they correspond to.
         /// </summary>
+        /// <param name="sheet">The holder's place among the layouts.</param>
+        /// <param name="name">The frame's name on that sheet.</param>
+        /// <param name="colouring">The holder's colours and shades over the groups the picture uses there.</param>
+        /// <param name="shownAs">What the picture shows in the holder's colouring.</param>
         /// <exception cref="InvalidOperationException">The holder's shades show the picture differently, which its one look rules out.</exception>
         internal void HeldBy(int sheet, string name, SheetPictureColouring colouring, SheetPictureLook shownAs)
         {
@@ -155,6 +164,8 @@ internal static partial class SpawnedObjectSheetSharing
         private SheetPictureColouring colouring;
 
         /// <summary>Starts a sheet with <paramref name="first"/>.</summary>
+        /// <param name="first">The first picture, whose colouring the sheet starts with.</param>
+        /// <param name="sheet">The sheet, in words, for errors.</param>
         internal PictureSheetPlan(HeldPicture first, string sheet)
         {
             Sheet = sheet;
@@ -166,6 +177,8 @@ internal static partial class SpawnedObjectSheetSharing
         /// Takes <paramref name="picture"/> when its colouring agrees with the sheet's on every group both cover and none of
         /// its frame names already shows another picture of the sheet.
         /// </summary>
+        /// <param name="picture">The picture, not yet on the sheet.</param>
+        /// <returns>Whether it was taken; if not, the sheet is unchanged.</returns>
         internal bool TryTake(HeldPicture picture)
         {
             if (picture.Names.Any(names.Contains) || colouring.MergedWith(picture.Colouring) is not { } merged)
@@ -176,6 +189,7 @@ internal static partial class SpawnedObjectSheetSharing
         }
 
         /// <summary>Takes <paramref name="picture"/>, which one sheet's colouring painted like the sheet's others.</summary>
+        /// <param name="picture">The picture, not yet on the sheet.</param>
         /// <exception cref="InvalidOperationException">The picture's colouring or frame names clash with the sheet's.</exception>
         internal void Take(HeldPicture picture)
         {
@@ -188,6 +202,7 @@ internal static partial class SpawnedObjectSheetSharing
             PictureSheetComposer.Compose([.. pictures.Select(picture => new NamedSheetPicture(picture.Picture, picture.Names))], colouring, Sheet);
 
         /// <summary>Adds a picture and its frame names.</summary>
+        /// <param name="picture">A picture already found to agree with the sheet.</param>
         private void Add(HeldPicture picture)
         {
             pictures.Add(picture);

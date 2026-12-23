@@ -27,11 +27,14 @@ internal abstract partial record MotherBrainHeadCue
     }
 
     /// <summary>A cue that carries no values.</summary>
+    /// <param name="kind">What the cue does, which is all there is to say of it.</param>
     internal static MotherBrainHeadCue Of(MotherBrainHeadCueKind kind) => new Signal(kind);
 
     /// <summary>Requests <paramref name="sound"/>.</summary>
+    /// <param name="sound">A roar, an attack cry or the onion rings.</param>
     internal static MotherBrainHeadCue Sound(SoundEffectId sound) => new PlaySound(sound);
 
     /// <summary>Lobs a bomb with <paramref name="afterburns"/> afterburns.</summary>
+    /// <param name="afterburns">The bursts of flame the bomb leaves behind it: seven in her second phase, one in her third.</param>
     internal static MotherBrainHeadCue Bomb(int afterburns) => new SpawnBomb(afterburns);
 }

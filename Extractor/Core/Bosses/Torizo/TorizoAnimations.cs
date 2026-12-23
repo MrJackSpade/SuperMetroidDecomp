@@ -127,26 +127,43 @@ internal static partial class TorizoAnimations
     /// A Torizo's awakening: its own <paramref name="lead"/>, its eyes lighting up again, its <paramref name="standUp"/>, its
     /// colours fading, its <paramref name="fightStart"/>, then its <paramref name="walk"/> for good.
     /// </summary>
+    /// <param name="lead">The segment from its first stir to its eyes' first lighting.</param>
+    /// <param name="standUp">The segment that stands it up.</param>
+    /// <param name="fightStart">The segment played once its colours have faded in.</param>
+    /// <param name="walk">The two steps repeated from then on.</param>
     private static Animation<S> Awakening(S lead, S standUp, S fightStart, IReadOnlyList<AnimationPhase<S>> walk) =>
         Animation<S>.LeadingInto([Segments.Whole(lead), Segments.Repeated(S.SeatedEyesLightingAgain, EyesLightingAgainPlays), Segments.Whole(standUp),
             Segments.Repeated(S.StandingColourFade, StandingColourFadePlays), Segments.Whole(fightStart)], walk);
 
     /// <summary>A walk's two steps, <paramref name="first"/> then <paramref name="second"/>, each played once.</summary>
+    /// <param name="first">The step of the leg that moves first.</param>
+    /// <param name="second">The step of the other leg.</param>
     private static AnimationPhase<TorizoBodySegment>[] Walk(TorizoBodySegment first, TorizoBodySegment second) => [Segments.Whole(first), Segments.Whole(second)];
 
     /// <summary>The walk that steps <paramref name="first"/>, then <paramref name="second"/>, and loops.</summary>
+    /// <param name="first">The step of the leg that moves first.</param>
+    /// <param name="second">The step of the other leg.</param>
     private static Animation<TorizoBodySegment> Walking(TorizoBodySegment first, TorizoBodySegment second) =>
         Animation<TorizoBodySegment>.Looping(Walk(first, second));
 
     /// <summary><paramref name="lead"/> played once, then the walk that steps <paramref name="first"/>, then <paramref name="second"/>, looping (#2331).</summary>
+    /// <param name="lead">What the Torizo does before it walks.</param>
+    /// <param name="first">The step of the leg that moves first.</param>
+    /// <param name="second">The step of the other leg.</param>
     private static Animation<TorizoBodySegment> ThenWalking(TorizoBodySegment lead, TorizoBodySegment first, TorizoBodySegment second) =>
         Animation<TorizoBodySegment>.LeadingInto([Segments.Whole(lead)], Walk(first, second));
 
     /// <summary>A spew: its lead, <paramref name="plays"/> bursts, then its end, holding on its last frame.</summary>
+    /// <param name="lead">The segment that opens its mouth and draws back its arm.</param>
+    /// <param name="burst">The segment that spawns one burst of orbs.</param>
+    /// <param name="plays">How many bursts it spews.</param>
+    /// <param name="end">The segment that lowers its arm and chooses its walk.</param>
     private static Animation<TorizoBodySegment> Spew(TorizoBodySegment lead, TorizoBodySegment burst, int plays, TorizoBodySegment end) =>
         new([Segments.Whole(lead), Segments.Repeated(burst, plays), Segments.Whole(end)], AnimationEnd.Holds);
 
     /// <summary>A volley of sonic booms: the Torizo stands its ground, throws four times, then ends, holding on its last frame.</summary>
+    /// <param name="throwing">The segment that throws a boom with each arm.</param>
+    /// <param name="end">The segment that chooses its walk.</param>
     private static Animation<TorizoBodySegment> SonicBooms(TorizoBodySegment throwing, TorizoBodySegment end) =>
         new([Segments.Whole(S.StandingToThrowSonicBooms), Segments.Repeated(throwing, 4), Segments.Whole(end)], AnimationEnd.Holds);
 
@@ -154,13 +171,18 @@ internal static partial class TorizoAnimations
     /// A jump: its lead, then the rising pose it loops on until its owner starts the fall its lead named, once the Torizo no
     /// longer rises (#2411).
     /// </summary>
+    /// <param name="lead">The segment that crouches, springs and names the fall.</param>
+    /// <param name="rising">The segment of the pose it rises in.</param>
     private static Animation<TorizoBodySegment> Jump(TorizoBodySegment lead, TorizoBodySegment rising) =>
         Animation<TorizoBodySegment>.LeadingInto([Segments.Whole(lead)], [Segments.Whole(rising)]);
 
     /// <summary>A fall: its start, then the pose it loops on.</summary>
+    /// <param name="start">The segment that names the landing.</param>
+    /// <param name="pose">The segment of the pose it falls in.</param>
     private static Animation<TorizoBodySegment> Fall(TorizoBodySegment start, TorizoBodySegment pose) =>
         Animation<TorizoBodySegment>.LeadingInto([Segments.Whole(start)], [Segments.Whole(pose)]);
 
     /// <summary>How <paramref name="animation"/> plays.</summary>
+    /// <param name="animation">The animation by the name the Torizos' cues and state call it.</param>
     internal static Animation<TorizoBodySegment> StartingWith(TorizoAnimation animation) => StartingAt[animation];
 }

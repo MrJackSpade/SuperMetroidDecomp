@@ -3,6 +3,7 @@
        project.godot's filesystem/resource_folders). What every Godot project builds with is in the engine's
        GodotProject.props and GodotProject.targets. -->
   <Import Project="../Engine/GodotProject.props" />
+  <Import Project="GameValues.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Engine</RootNamespace>
@@ -31,6 +32,7 @@
        never other than the game. -->
   <ItemGroup Condition=" !$(Configuration.StartsWith('Export')) ">
     <AdditionalFiles Include="../Shared/Core/bin/$(Configuration)/net10.0/Rebirth.Core.xml" />
+    <AdditionalFiles Include="../Shared/Game/Values/bin/$(Configuration)/net10.0/Rebirth.Values.Game.xml" />
     <AdditionalFiles Include="../Engine/**/*.tscn;game/**/*.tscn;game/game_definition.tres" />
   </ItemGroup>
   <Target Name="WriteModReference" AfterTargets="Build" Condition=" !$(Configuration.StartsWith('Export')) ">
@@ -38,4 +40,5 @@
   </Target>
   <Import Project="../Shared/Scripting/Rebirth.Luau.targets" />
   <Import Project="../Engine/GodotProject.targets" />
+  <Import Project="ModVersions.targets" />
 </Project>

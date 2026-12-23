@@ -13,6 +13,8 @@ namespace SuperMetroid.AssetExtraction.Bosses.MotherBrain;
 internal static partial class MotherBrainRoomColorExtractor
 {
     /// <summary>Locates the palette operand of room-flash frame <paramref name="index"/> in the cartridge's flash list.</summary>
+    /// <param name="index">The frame, from 0; one past the list's end throws.</param>
+    /// <returns>The operand's address in the flash list's bank: a word pointing at the frame's colours there.</returns>
     internal static ushort FlashPaletteOperandAddress(int index) =>
         (uint)index < MotherBrainRoomFlashDefinitions.FlashFrameCount
             ? checked((ushort)(MotherBrainRoomFlashSourceDefinitions.FlashList +

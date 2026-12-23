@@ -13,8 +13,14 @@ namespace Engine.Mods;
 [ModStandIn]
 public sealed partial class ScriptedObject : Creature, ITriggerTarget
 {
+    /// <inheritdoc/>
+    /// <remarks>Its cues are its mod's code's, and what listens for a cue reached.</remarks>
+    protected override bool TakesAnyCue => true;
+
+    /// <summary>What <see cref="Code"/> gives; null until it is first asked for, and once the thing has left the tree.</summary>
     private ModPart? _code;
 
+    /// <summary>The code its data names, opened the first time it is asked for.</summary>
     private ModPart Code => _code ??= new ModPart(Room.Content, Values.Code, this);
 
     /// <inheritdoc/>

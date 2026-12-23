@@ -296,6 +296,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>An amount of energy as a whole number of hundredths of a point.</summary>
+    /// <param name="amount">The energy, in whole points and 65536ths of one.</param>
     /// <exception cref="InvalidDataException">The amount is no whole number of hundredths.</exception>
     private static int Hundredths(SuperMetroid.Core.Compatibility.EnergyAmount amount)
     {

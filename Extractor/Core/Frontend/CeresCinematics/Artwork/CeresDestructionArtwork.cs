@@ -8,6 +8,8 @@ namespace SuperMetroid.Core.Frontend.CeresCinematics.Artwork;
 public sealed partial class CeresDestructionArtwork
 {
     /// <summary>Retains the actor placements the extractor validated.</summary>
+    /// <param name="revealActors">Where the planet, the stars and the title of the Zebes reveal start.</param>
+    /// <param name="destructionActors">Where the actors behind the exploding station start.</param>
     internal CeresDestructionArtwork(CeresRevealActorPlacements revealActors, CeresDestructionActorPlacements destructionActors)
     {
         RevealActors = revealActors;

@@ -50,6 +50,7 @@ public partial class BandedBackdrop : Backdrop
     }
 
     /// <summary>Its bands drift by themselves: no wave of the room's is shown on it.</summary>
+    /// <param name="wave">The wave asked for, which is passed over.</param>
     internal override void ShowWave(Ui.RowWave? wave)
     {
     }
@@ -79,6 +80,12 @@ public partial class BandedBackdrop : Backdrop
     }
 
     /// <summary>Lays, on <paramref name="on"/>, the picture's rows from one to just short of another across the room, moved along by a drift.</summary>
+    /// <param name="on">What is being drawn, at the backdrop's own place.</param>
+    /// <param name="texture">The backdrop's picture, repeated across as far as it fills.</param>
+    /// <param name="size">The picture's size, in pixels.</param>
+    /// <param name="from">The first row laid.</param>
+    /// <param name="to">The row just past the last; those past the picture's bottom are not laid.</param>
+    /// <param name="drifted">How many pixels the rows have moved toward the left; less than nothing for the right.</param>
     private void Rows(CanvasItem on, Texture2D texture, Vector2I size, int from, int to, int drifted)
     {
         to = Math.Min(to, size.Y);

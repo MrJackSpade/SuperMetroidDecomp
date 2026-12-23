@@ -14,32 +14,33 @@ namespace Game.Enemies;
 /// Its timeline gives the cue "drop" when it lets go, "fall" when it starts to fall, and "end" to take it away. Its
 /// data names its "splash_timeline".
 /// </remarks>
-public partial class MotherBrainDrool : Projectile
+public partial class MotherBrainDrool : ValuedProjectile<MotherBrainDroolValues>
 {
-    private MotherBrainDroolValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public MotherBrainDroolValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private static readonly Pixels Gravity = Pixels.FromNumber(3 / 64.0);
 
+    /// <summary>The Mother Brain whose head it hangs from; null until it is told.</summary>
     private MotherBrain? _owner;
+
+    /// <summary>Where it hangs, from the place of her head.</summary>
     private PixelOffset _point;
+
+    /// <summary>Whether it still hangs from her head.</summary>
     private bool _hanging = true;
+
+    /// <summary>Whether it falls, from its timeline's cue until it splashes.</summary>
     private bool _falling;
+
+    /// <summary>How fast it falls.</summary>
     private Pixels _fall;
 
     /// <summary>Hangs it from <paramref name="owner"/>'s head, at <paramref name="point"/> from it.</summary>
+    /// <param name="owner">The Mother Brain it goes with; it is gone once she is.</param>
+    /// <param name="point">How far from the place of her head it hangs.</param>
     public void HangFrom(MotherBrain owner, PixelOffset point) => (_owner, _point) = (owner, point);
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         Velocity = PixelVelocity.Zero;
     }
 
@@ -88,12 +89,5 @@ public partial class MotherBrainDrool : Projectile
         _falling = false;
         Position -= PixelOffset.FromWhole(0, Values.SplashRise);
         PlayTimeline(Values.SplashTimeline);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        MotherBrainDroolValues values = content.Data<MotherBrainDroolValues>(DataFile);
-        _values = values;
     }
 }

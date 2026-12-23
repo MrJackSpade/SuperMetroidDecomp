@@ -51,5 +51,7 @@ internal static partial class SamusParticleAnimations
         K.SurfaceSplash, K.LavaSpray, K.Dust, K.Bubbles, K.DivingSplash);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="frame">The splash, spray, dust or bubble picture shown.</param>
+    /// <param name="updates">The updates before the next beat plays, or before the particle is gone.</param>
     private static AnimationBeat<F, NoAnimationCue> Show(F frame, int updates) => new AnimationBeat<F, NoAnimationCue>.Frame(frame, updates);
 }

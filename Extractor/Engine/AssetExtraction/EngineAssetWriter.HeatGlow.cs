@@ -49,15 +49,20 @@ public sealed partial class EngineAssetWriter
     private static readonly ColourEffectId[] RedsAloneGlow = [ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs, ColourEffectId.BeaconFlashing];
 
     /// <summary>Whether a colour is red: more red in it than green or blue, by a good deal.</summary>
+    /// <param name="colour">The colour, red, green and blue in 24 bits from the highest; one too dark is not red.</param>
     private static bool IsRed(int colour) => (colour >> 16 & 0xff) > 2 * Math.Max(colour >> 8 & 0xff, colour & 0xff) && (colour >> 16 & 0xff) > 0x30;
 
     /// <summary>
     /// Whether a colour a flash turns a pixel to is red enough to glow by: red over green and blue by a good part of the
     /// brightest, as the flash's greys turn (the game shines it as strongly as it is red, #4284).
     /// </summary>
+    /// <param name="colour">The colour turned to, red, green and blue in 24 bits from the highest.</param>
     private static bool TurnsRed(int colour) => (colour >> 16 & 0xff) - Math.Max(colour >> 8 & 0xff, colour & 0xff) >= 0x30;
 
     /// <summary>The path of what glows of a layout in one heat effect's colours (<paramref name="part"/> "glow", "glow_front").</summary>
+    /// <param name="layout">The layout's path, ending in <c>.json</c>.</param>
+    /// <param name="effect">The heat effect.</param>
+    /// <param name="part">Whether it glows behind what stands in the room or in front of it.</param>
     internal static string HeatGlowPath(string layout, ColourEffectId effect, string part) =>
         $"{layout[..^".json".Length]}.{EngineSheets.FileName(effect.ToString())}.{part}.png";
 
@@ -84,6 +89,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes what of one layout glows in one heat effect's colours.</summary>
+    /// <param name="state">A room's state that shows the layout, whose set of graphics colours it.</param>
+    /// <param name="layout">The layout's path, beside which the maps go.</param>
+    /// <param name="effect">The heat effect.</param>
     private void WriteHeatGlow(RoomStateSettings state, string layout, ColourEffectId effect)
     {
         // Every colour the effect changes on the set's blocks in any of its steps, with the region it holds in.
@@ -117,8 +125,9 @@ public sealed partial class EngineAssetWriter
         _tree.WriteMap(HeatGlowPath(layout, effect, "glow"), width, height, behind, PictureSource.Made("what of a hot room glows behind what stands in it, from its blocks and its heat's colours"));
         _tree.WriteMap(HeatGlowPath(layout, effect, "glow_front"), width, height, inFront, PictureSource.Made("what of a hot room glows in front of what stands in it, from its blocks and its heat's colours"));
 
-        // What the level draws behind itself, where any of it glows: its picture is the level's, shared by every room
-        // drawing that level in that set of graphics, and written once, or the same by two glows written at once.
+        // What the level draws behind itself, where any of it glows: its picture is shared by every room drawing that
+        // level, or another that draws the same behind itself, in that set of graphics, and written once, or the same by
+        // two glows written at once.
         if (Layouts.LevelBackgroundOf(state) is not { Any: true } background)
             return;
         string picture = EngineLayouts.LevelBackgroundPath(state, EngineSheets.FileName(sheet));
@@ -138,6 +147,10 @@ public sealed partial class EngineAssetWriter
     /// region the change holds in (<paramref name="regions"/>, the pixels'), its reds alone for an effect whose reds
     /// alone glow; clear elsewhere.
     /// </summary>
+    /// <param name="pixels">The room's or its background's pixels, row by row, which are not changed.</param>
+    /// <param name="regions">The region each pixel lies in.</param>
+    /// <param name="changed">Each colour the effect changes, with the region it does so in.</param>
+    /// <param name="effect">The heat effect.</param>
     private static RgbaPixel[] Glowing(RgbaPixel[] pixels, int[] regions, HashSet<(int Colour, int Region)> changed, ColourEffectId effect)
     {
         var glows = new RgbaPixel[pixels.Length];

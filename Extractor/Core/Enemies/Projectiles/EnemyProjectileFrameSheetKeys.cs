@@ -19,11 +19,13 @@ internal static partial class EnemyProjectileFrameSheetKeys
         .ToFrozenDictionary(entry => entry.Value, entry => entry.Key, StringComparer.Ordinal);
 
     /// <summary>The frame whose document name is <paramref name="documentName"/>.</summary>
+    /// <param name="documentName">Words joined by underscores, matched letter for letter, not the Pascal-case key.</param>
     /// <exception cref="InvalidDataException">No projectile frame has that document name.</exception>
     internal static EnemyProjectileFrameId Named(string documentName) => ByName.TryGetValue(documentName, out EnemyProjectileFrameId frame)
         ? frame
         : throw new InvalidDataException($"No enemy projectile frame is named {documentName}.");
 
     /// <summary>The extracted sheet key of <paramref name="frame"/>.</summary>
+    /// <param name="frame">Any projectile frame; each has a key.</param>
     internal static string Of(EnemyProjectileFrameId frame) => Keys[frame];
 }

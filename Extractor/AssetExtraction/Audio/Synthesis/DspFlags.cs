@@ -14,8 +14,10 @@ internal readonly partial record struct DspFlags(int Value)
     public int Value { get; init; } = Ensure.BetweenInclusive(0, byte.MaxValue, Value);
 
     /// <summary>The FLG byte the driver's flag copy holds; a value outside a byte is a managed-player defect.</summary>
+    /// <param name="value">The byte, 0 through 255; any other value throws.</param>
     public static DspFlags FromDriverByte(int value) => new(checked((byte)value));
 
     /// <summary>The noise rate an instrument's flag byte selects (its low five bits).</summary>
+    /// <param name="instrumentFlags">The first byte of a noise instrument's record, whose upper bits are passed over.</param>
     public static int NoiseRateOf(int instrumentFlags) => instrumentFlags & SnesDspRegisterLayout.Fields.NoiseRateMask;
 }

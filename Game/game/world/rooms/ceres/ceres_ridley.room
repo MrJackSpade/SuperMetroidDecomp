@@ -9,32 +9,23 @@
    },
    "layout_file": "rooms/ceres/ceres_ridley_in_white_ceres_ridley.json",
    "keeps_music": true,
-   "screens": [2]
+   "screens": [2],
+   "hides_map": true
   },
   "otherwise": {
    "layout_file": "rooms/ceres/ceres_ridley_in_blue_ceres_ridley.json",
    "music_set": "ridley_and_draygon_battles",
    "screens": [2],
-   "has_boss": true
+   "has_boss": true,
+   "hides_map": true
   }
  },
  "player_in_view": [96, 160],
- "hides_below_view_rest": true,
  "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/ceres/ceres_ridley_in_blue_ceres_ridley.json"
-  },
-  "CeresRidley": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "shows_tiles_through": false,
-   "leads_to_room": "rooms/ceres/ceres_ridley_hallway.room",
-   "leads_to_exit": "ToCeresRidley",
-   "arrival_offset": [40, 40]
   },
   "Ridley": {
    "definition": "bosses/ceres_ridley.json",
@@ -50,13 +41,18 @@
    },
    "always_active": true
   },
-  "RidleyRoomDoor": {
-   "definition": "objects/ceres_ridley_room_door.json",
-   "at": [16, 127],
+  "DoorCeresRidley": {
+   "kind": "ceres_door",
+   "at": [0, 96],
+   "sliding_door": "RidleyRoomDoor",
+   "of_ridleys_room": true,
    "held_shut_by": {
     "fact_recorded": "ceres_ridley_defeated"
    },
-   "turns_with_enemies": true
+   "way_out": "CeresRidley",
+   "leads_to_room": "rooms/ceres/ceres_ridley_hallway.room",
+   "leads_to_exit": "ToCeresRidley",
+   "shows_tiles_through": false
   },
   "Backdrop": {
    "kind": "backdrop",
@@ -138,6 +134,10 @@
    "present_when": {
     "fact_recorded": "ceres_ridley_defeated"
    }
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "hides_below_view_rest": true
   }
  }
 }

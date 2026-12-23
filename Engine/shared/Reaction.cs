@@ -39,6 +39,14 @@ public sealed record Reaction(
     /// <summary>The reaction of something with no reaction of its own to a hit: it takes the hit's full damage.</summary>
     public static Reaction FullDamage { get; } = new([], 1, 1, "", StatusWhen.Never, 0, 0, 0, false, false);
 
+    /// <summary>
+    /// This reaction as a part that takes nothing answers: the hit does no damage and brings on no status, and all else of
+    /// it is as it was, so what the hit then does to whatever delivered it is unchanged.
+    /// </summary>
+    public Reaction TakingNothing() => this with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never };
+
     /// <summary>The damage a hit of <paramref name="damage"/> does under this reaction.</summary>
+    /// <param name="damage">The hit's own damage.</param>
+    /// <returns>The damage, a part of one dropped.</returns>
     public int DamageFrom(int damage) => damage * DamageTimes / DamageOver;
 }

@@ -33,6 +33,9 @@ internal static partial class GrappleAnimations
         });
 
     /// <summary>Shows <paramref name="picture"/> for <paramref name="draws"/> draws.</summary>
+    /// <typeparam name="T">The kind of picture: the endpoint's or the rope's.</typeparam>
+    /// <param name="picture">What the beat shows.</param>
+    /// <param name="draws">The beam draws before the next beat plays, which are counted instead of updates.</param>
     private static AnimationBeat<T, NoAnimationCue> Show<T>(T picture, int draws)
         where T : struct => new AnimationBeat<T, NoAnimationCue>.Frame(picture, draws);
 }

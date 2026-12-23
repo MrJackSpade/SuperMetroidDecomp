@@ -17,6 +17,16 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/bug_sand_hole_in_sandy_maridia.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToThreadTheNeedle"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToPlasmaSpark"
+  },
   "ToPlasmaBeachQuicksand": {
    "kind": "door",
    "at": [64, 240],
@@ -25,23 +35,6 @@
    "leads_to_room": "rooms/maridia/plasma_beach_quicksand.room",
    "leads_to_exit": "FromBugSandHoleToPlasmaBeachQuicksand",
    "arrival_offset": [64, -24]
-  },
-  "ToPlasmaSpark": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/plasma_spark.room",
-   "leads_to_exit": "ToBugSandHole",
-   "arrival_offset": [40, 40]
-  },
-  "ToThreadTheNeedle": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/thread_the_needle.room",
-   "leads_to_exit": "ToBugSandHole",
-   "arrival_offset": [-24, 40]
   },
   "YappingMaw": {
    "definition": "enemies/yapping_maw.json",
@@ -56,31 +49,40 @@
    "definition": "enemies/yapping_maw.json",
    "at": [77, 240]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToPlasmaSpark"
+  "DoorToPlasmaSpark": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToPlasmaSpark",
+   "leads_to_room": "rooms/maridia/plasma_spark.room",
+   "leads_to_exit": "ToBugSandHole",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToThreadTheNeedle"
+  "DoorToThreadTheNeedle": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToThreadTheNeedle",
+   "leads_to_room": "rooms/maridia/thread_the_needle.room",
+   "leads_to_exit": "ToBugSandHole",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_indigo.json",
    "low_surface": 181,
    "high_surface": 181,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "MaridiaSandPits": {
    "kind": "colour_effect",

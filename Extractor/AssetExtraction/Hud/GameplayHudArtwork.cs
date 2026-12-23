@@ -21,6 +21,7 @@ public sealed partial class GameplayHudArtwork
     private readonly GameplayHudArtworkParts parts;
 
     /// <summary>Takes the extractor's decoded, validated HUD tiles and layout.</summary>
+    /// <param name="parts">What is kept, once its counts are checked.</param>
     /// <exception cref="ArgumentException">The parts do not hold one tile for each cell.</exception>
     internal GameplayHudArtwork(GameplayHudArtworkParts parts)
     {
@@ -91,6 +92,7 @@ public sealed partial class GameplayHudArtwork
     /// The tiles <paramref name="image"/> is pictured from: what the cartridge's HUD routines write in its cells, an icon's
     /// cells drawn over the template and shaded as the HUD draws them.
     /// </summary>
+    /// <param name="image">What the HUD can show in a place of its own: a row, an icon, a digit, a tank or a map cell.</param>
     /// <exception cref="ArgumentOutOfRangeException">The image is not one of the HUD's.</exception>
     internal HudImageTiles Tiles(HudImage image) => Ensure.NotNull(image) switch
     {
@@ -115,6 +117,8 @@ public sealed partial class GameplayHudArtwork
     };
 
     /// <summary>A tile of VARIA's max ammo display, in the colours of a cell selected or not, as its patch draws them.</summary>
+    /// <param name="tile">The character's number, among the HUD's with VARIA's written over them.</param>
+    /// <param name="shade">Whether the ammo is selected.</param>
     private BackgroundTile MaxAmmoTile(int tile, HudIconShade shade) => new(
         tile, shade switch
         {
@@ -124,6 +128,7 @@ public sealed partial class GameplayHudArtwork
         }, FlipHorizontally: false, FlipVertically: false, HighPriority: false);
 
     /// <summary>The cells of item icon <paramref name="image"/> names: the template, the icon added over it, then the shade.</summary>
+    /// <param name="image">The icon, whether it is drawn over the template, and its shade, null for its own colours.</param>
     private HudImageTiles IconTiles(HudIconImage image)
     {
         var drawn = new BackgroundTile[GameplayHudExtents.CellCount];
@@ -145,6 +150,7 @@ public sealed partial class GameplayHudArtwork
     }
 
     /// <summary>The tile of an energy tank shown full or empty.</summary>
+    /// <param name="shown">Full or empty.</param>
     private BackgroundTile TankTile(HudEnergyTank shown) => shown switch
     {
         HudEnergyTank.Full => FilledEnergyTank,
@@ -153,6 +159,7 @@ public sealed partial class GameplayHudArtwork
     };
 
     /// <summary>The tiles the AUTO indicator shows under <paramref name="indicator"/>, row by row; a cleared indicator is blank.</summary>
+    /// <param name="indicator">Reserves filled, reserves empty, or no indicator.</param>
     private ImmutableArray<BackgroundTile> ReserveTiles(HudReserveIndicator indicator) => indicator switch
     {
         HudReserveIndicator.Filled => parts.AutoReserveFilled,
@@ -165,6 +172,7 @@ public sealed partial class GameplayHudArtwork
     /// The tile a revealed minimap cell shows: the map character and mirroring that picture its cell (#1513), in its
     /// shade's colour variant, in front.
     /// </summary>
+    /// <param name="cell">The map cell and its shade.</param>
     private BackgroundTile MinimapTile(HudMinimapCellImage cell)
     {
         MapCellSource source = MapCellCharacters.Source(cell.Cell);
@@ -172,6 +180,7 @@ public sealed partial class GameplayHudArtwork
     }
 
     /// <summary>The colour variant of a minimap cell in <paramref name="shade"/>.</summary>
+    /// <param name="shade">Unexplored, explored, or where Samus is.</param>
     private int MinimapColourVariant(MinimapShade shade) => shade switch
     {
         MinimapShade.Unexplored => parts.MinimapUnexploredColourVariant,
@@ -181,18 +190,23 @@ public sealed partial class GameplayHudArtwork
     };
 
     /// <summary>A one-cell image of <paramref name="tile"/>.</summary>
+    /// <param name="image">The image the tile pictures.</param>
+    /// <param name="tile">Its only tile.</param>
     private static HudImageTiles OneCell(HudImage image, BackgroundTile tile) => new(image, new(1, 1), [tile]);
 
     /// <summary>The extracted cells of item icon <paramref name="item"/>.</summary>
+    /// <param name="item">The ammo, the Grapple Beam or the X-Ray Scope the icon stands for.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="item"/> names no item icon.</exception>
     private GameplayHudIcon Icon(HudIcon item) => parts.Icons.TryGetValue(item, out GameplayHudIcon? icon)
         ? icon
         : throw new ArgumentOutOfRangeException(nameof(item), item, "Undefined item icon.");
 
     /// <summary>Converts an HUD tile coordinate to the mutable row-major cell index.</summary>
+    /// <param name="point">The cell, in characters from the upper-left of the three rows below the top row.</param>
     private static int Index(Position16<CharacterCells> point) => GameplayHudExtents.Size.RowMajorIndex(point);
 
     /// <summary>Requires a destination span for exactly three 32-cell HUD rows.</summary>
+    /// <param name="tiles">The span; one of any length but 96 throws.</param>
     private static void ValidateTilemap(Span<BackgroundTile> tiles)
     {
         if (tiles.Length != GameplayHudExtents.CellCount)
@@ -200,6 +214,7 @@ public sealed partial class GameplayHudArtwork
     }
 
     /// <summary>The layout the game places the HUD's images by, after requiring one tile for each of the HUD's cells.</summary>
+    /// <param name="parts">The decoded tiles and the cells they stand in.</param>
     /// <exception cref="ArgumentException">The parts do not hold one tile for each cell.</exception>
     private static GameplayHudPresentationParts Layout(GameplayHudArtworkParts parts)
     {
@@ -233,6 +248,7 @@ public sealed partial class GameplayHudArtwork
     /// The screen pixel the corner of cell <paramref name="cell"/> of the drawn rows shows at: the document counts the
     /// drawn rows' cells from the first row below the static top row.
     /// </summary>
+    /// <param name="cell">The cell, counted from the drawn rows' upper-left.</param>
     private static Position16<ScreenPixels> Shown(Position16<CharacterCells> cell) =>
         cell.CornerPixel<ScreenPixels>() + new Offset16<ScreenPixels>(0, GameplayHudDefinitions.TopRowHeightPixels);
 }

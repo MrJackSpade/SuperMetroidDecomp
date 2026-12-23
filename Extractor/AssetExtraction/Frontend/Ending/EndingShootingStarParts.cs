@@ -12,6 +12,7 @@ internal static partial class EndingShootingStarParts
     /// $8B:E9A7 / Handle_ShootingStars.tilemapValues: the lead-in is the blank piece (character 0, palette 0), the specks and
     /// the dim star grow through characters $1F0 to $1F2, and the full star is $1F3, all in sprite palette 4.
     /// </summary>
+    /// <param name="look">How far the star has grown.</param>
     internal static SpritePart Appearance(EndingShootingStarLook look) => look switch
     {
         EndingShootingStarLook.LeadIn => SpritePart.Single(0, 0, ActorDepth.BehindRoom),

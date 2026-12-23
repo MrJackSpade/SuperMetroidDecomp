@@ -12,6 +12,7 @@ public static partial class RoomObjectMaridiaElevatubeFrames
         RoomObjectFrameExtractor.DrawFamily("Maridia elevatube", AllDraws, DrawVisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -27,6 +28,7 @@ public static partial class RoomObjectMaridiaElevatubeFrames
     internal static IEnumerable<RoomObjectDrawLists.DrawList> AllDraws => [BlockDrawList];
 
     /// <summary>Maps the elevatube draw to its asset identity and rejects unrelated draws.</summary>
+    /// <param name="request">The draw; any but the elevatube's one throws.</param>
     internal static string DrawVisualId(RoomObjectDraw request) => request == MaridiaElevatubeObjectDefinitions.BlockDraw
         ? VisualId
         : throw new InvalidDataException($"Maridia elevatube draw {request} has no visual ID.");

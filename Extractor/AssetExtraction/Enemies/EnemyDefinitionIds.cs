@@ -13,6 +13,7 @@ internal static partial class EnemyDefinitionIds
     /// The bank-$A0 header pointer of <paramref name="id"/>: its own, or the header it shares with the other actors the
     /// cartridge places by it (<see cref="EnemyHeaderWords.SharedHeaders"/>).
     /// </summary>
+    /// <param name="id">The enemy, or another actor placed by an enemy's header.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="id"/> is not a member.</exception>
     internal static ushort HeaderPointer(EnemyDefinitionId id) =>
         EnemyHeaderWords.SharedHeaders.TryGetValue(id, out UnplacedEnemyArtwork shared)

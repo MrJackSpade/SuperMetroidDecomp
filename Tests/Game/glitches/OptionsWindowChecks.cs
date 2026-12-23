@@ -18,9 +18,9 @@ public sealed class OptionsWindowChecks
 
     /// <summary>
     /// How many presses down reach RESOLUTION on the GRAPHICS tab from its first row, FILTER: past HUD, MODERN WEAPON
-    /// SELECTOR, WEAPON, MODERN BANNERS, REDUCED MOTION, FLASHING, the LIGHTING group's four rows and ASPECT RATIO.
+    /// SELECTOR, WEAPON, MODERN BANNERS, REDUCED MOTION, FLASHING, the LIGHTING group's five rows and ASPECT RATIO.
     /// </summary>
-    private const int ResolutionRow = 12;
+    private const int ResolutionRow = 13;
 
     /// <summary>
     /// Over play, RESOLUTION steps the window's size and FULL SCREEN fills the screen, both set in the home layer, as the
@@ -114,6 +114,8 @@ public sealed class OptionsWindowChecks
     }
 
     /// <summary>Presses <paramref name="action"/> for one update, after an update with nothing held.</summary>
+    /// <param name="play">The play, with the options open.</param>
+    /// <param name="action">One of the menus' actions.</param>
     private static void Press(GlitchPlay play, GameAction action)
     {
         play.Step();
@@ -121,6 +123,10 @@ public sealed class OptionsWindowChecks
     }
 
     /// <summary>Plays updates with <paramref name="held"/> held, nothing for none, until <paramref name="done"/>.</summary>
+    /// <param name="play">The play stepped, one update at least.</param>
+    /// <param name="done">What is waited for, asked after each update.</param>
+    /// <param name="what">What a failure says was not seen.</param>
+    /// <param name="held">The actions held on every one of them.</param>
     private static void StepUntil(GlitchPlay play, Func<bool> done, string what, params GameAction[] held)
     {
         for (int update = 1; update <= Most; update++)

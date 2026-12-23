@@ -53,9 +53,11 @@ internal static partial class PuyoAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Squashing on the ground at one of three paces, or a tilt in the air.</param>
     internal static Animation<PuyoSegment> StartingWith(PuyoSegment segment) => StartingAt[segment];
 
     /// <summary>The grounded squash loop, tall, flattening, flat and flattening again, each pose shown for <paramref name="updates"/>.</summary>
+    /// <param name="updates">A quarter of the loop: 5, 8 or 10 for fast, medium and slow.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Squash(int updates) =>
     [
         Show(EnemyFrameId.PuyoGroundedTall, updates),
@@ -65,8 +67,11 @@ internal static partial class PuyoAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How flat it is at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2276): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">Its tilt in the air; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 }

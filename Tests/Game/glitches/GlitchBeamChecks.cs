@@ -275,6 +275,8 @@ public sealed class GlitchBeamChecks
     }
 
     /// <summary>Samus standing at <paramref name="at"/> facing right in <paramref name="room"/>, Wave, Spazer and Plasma switched on together.</summary>
+    /// <param name="room">The room she stands in.</param>
+    /// <param name="at">Her middle as play begins, in the room's pixels; twenty updates are played for her to come to rest.</param>
     private static GlitchPlay ArmedForTheChainsaw(GlitchRoom room, PixelPosition at)
     {
         var play = new GlitchPlay(room, at, Facing.Right);

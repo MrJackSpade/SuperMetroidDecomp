@@ -10,6 +10,7 @@ namespace Engine.Core;
 /// </summary>
 public static class SharedStorage
 {
+    /// <summary>Android's names of the two permissions: access to all files, from Android 11, and writing to the storage, before it.</summary>
     private const string AllFiles = "android.permission.MANAGE_EXTERNAL_STORAGE", Write = "android.permission.WRITE_EXTERNAL_STORAGE";
 
     /// <summary>What an address of a folder begins with where the system's own provider of the device's storage gives it.</summary>
@@ -33,10 +34,14 @@ public static class SharedStorage
     }
 
     /// <summary>The path of the folder the chooser named by <paramref name="address"/>; null where it is none of the device's storage or a card's.</summary>
+    /// <param name="address">The address the system's chooser gives of the folder, beginning "content://".</param>
     public static string? PathOf(string address) =>
         PathOf(address, Path.GetDirectoryName(OS.GetSystemDir(OS.SystemDir.Documents, sharedStorage: true)) ?? throw new InvalidOperationException("The device names no shared storage."));
 
     /// <summary>The path <paramref name="address"/> names where the device's own storage is at <paramref name="primary"/>.</summary>
+    /// <param name="address">The address the system's chooser gives of the folder, beginning "content://".</param>
+    /// <param name="primary">The path of the device's own storage, with no bar at its end.</param>
+    /// <returns>The folder's path; null for an address of another provider's, or that names no storage.</returns>
     internal static string? PathOf(string address, string primary)
     {
         ArgumentNullException.ThrowIfNull(address);
@@ -51,6 +56,7 @@ public static class SharedStorage
     }
 
     /// <summary>The folder at <paramref name="path"/> as the player knows it: by its place in the storage it is in.</summary>
+    /// <param name="path">The folder's path; one outside the device's own storage is given back whole.</param>
     public static string NameOf(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -59,6 +65,7 @@ public static class SharedStorage
     }
 
     /// <summary>Whether the game can keep files in <paramref name="folder"/>: it has access, and can write a file there and delete it. Why not is written to the log.</summary>
+    /// <param name="folder">The folder's path; one that is not there cannot be kept in.</param>
     public static bool CanKeepIn(string folder)
     {
         if (!IsAllowed)

@@ -25,6 +25,7 @@ public partial class Condition : Resource
     public Godot.Collections.Array<Condition> Parts { get; set; } = [];
 
     /// <summary>The answer, asked in <paramref name="room"/>.</summary>
+    /// <param name="room">The room, whose player, enemies and session's progress are asked about.</param>
     public bool IsTrue(Room room) => Kind switch
     {
         ConditionKind.FactRecorded => room.Session.Progress.Has(RequireAbout()),

@@ -56,9 +56,13 @@ public partial class Crawler : Enemy
         _fallsWith = Values.FallsWithShake is { } shake ? RoomShake.From(shake) : null;
     }
 
+    /// <summary>Its way of following a surface, and of falling when it lets go.</summary>
     private readonly SurfaceCrawl _crawl = new();
 
+    /// <summary>Whether it has settled on its surface, and so moves on its next update.</summary>
     private bool _settled;
+
+    /// <summary>Whether it lets go again each time it lands.</summary>
     private bool _fallsForGood;
 
     /// <inheritdoc/>
@@ -75,6 +79,10 @@ public partial class Crawler : Enemy
     /// One placed in a room is not yet settled: its first update only settles it. One met already crawling, as play
     /// begun where a crawler is under way meets it, is settled, and crawls from its next update.
     /// </summary>
+    /// <param name="side">The side of it the surface is on.</param>
+    /// <param name="leftward">Whether it presses left, not right.</param>
+    /// <param name="upward">Whether it presses up, not down.</param>
+    /// <param name="settled">Whether it crawls from its next update, not the one after.</param>
     internal void CrawlFrom(SurfaceCrawl.Clings side, bool leftward, bool upward, bool settled)
     {
         _settled = settled;

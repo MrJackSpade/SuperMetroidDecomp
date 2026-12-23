@@ -16,7 +16,16 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/brinstar/brinstar_reserve_tank_in_green_blue_brinstar.json",
-   "lit_through": ["tiles/green_blue_brinstar/100.png", "tiles/green_blue_brinstar/101.png", "tiles/green_blue_brinstar/102.png", "tiles/green_blue_brinstar/69.png", "tiles/green_blue_brinstar/70.png", "tiles/green_blue_brinstar/71.png", "tiles/green_blue_brinstar/72.png", "tiles/green_blue_brinstar/73.png"]
+   "lit_through": ["tiles/clear.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToEarlySupers"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo.json",
+   "at": [176, 112]
   },
   "HiddenRightHalf": {
    "kind": "hidden_area",
@@ -24,30 +33,11 @@
    "reveals": [[224, 176, 16, 16], [256, 0, 256, 256]],
    "remembered_as": "brinstar_reserve_tank_hidden_right_half"
   },
-  "ToEarlySupers": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/early_supers.room",
-   "leads_to_exit": "ToBrinstarReserveTank",
-   "arrival_offset": [40, 40]
-  },
   "ReserveTank": {
    "definition": "items/reserve_tank.json",
    "at": [184, 120],
+   "in_ball": true,
    "remembered_as": "brinstar_reserve_tank_chozo_reserve_tank"
-  },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [176, 112],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "brinstar_reserve_tank_chozo_reserve_tank"
-     }
-    ]
-   }
   },
   "MissileTank": {
    "definition": "items/missile_tank.json",
@@ -59,10 +49,17 @@
    "at": [408, 120],
    "remembered_as": "brinstar_reserve_tank_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToEarlySupers"
+  "DoorToEarlySupers": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToEarlySupers",
+   "leads_to_room": "rooms/brinstar/early_supers.room",
+   "leads_to_exit": "ToBrinstarReserveTank",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x0": {
    "kind": "camera_zone",

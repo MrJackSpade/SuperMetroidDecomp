@@ -18,10 +18,12 @@ public static partial class MapSaveMarkers
     }
 
     /// <summary>Whether <paramref name="station"/> has a map marker.</summary>
+    /// <param name="station">A load station; one no save can use, or on Ceres, is unmarked.</param>
     public static bool IsMarked(LoadStation station) =>
         AreaIds.IsZebes(Ensure.NotNull(station).Area) && LoadStationDefinitions.Usable.Contains(station);
 
     /// <summary>Rejects Ceres and undefined areas because only the six Zebes areas own marker lists.</summary>
+    /// <param name="area">The area whose markers are asked for, named in the failure.</param>
     private static void ValidateArea(AreaId area)
     {
         if (!AreaIds.IsZebes(area))

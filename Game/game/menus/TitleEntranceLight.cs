@@ -24,11 +24,27 @@ public partial class TitleEntranceLight : Node2D
 {
     /// <summary>Its look's uniforms, each named once.</summary>
     private static readonly StringName PartsUniform = "parts", ReachesUniform = "reaches", CornerUniform = "corner", SizeUniform = "size";
+
+    /// <summary>The uniforms of the fog's colour and of how thick the capsule's cold lies.</summary>
     private static readonly StringName FogColourUniform = "fog_colour", FogDensityUniform = "fog_density";
+
+    /// <summary>The uniforms of how much haze fills the room, how fast the fog drifts, and the share every light is given.</summary>
     private static readonly StringName RoomHazeUniform = "room_haze", FogDriftUniform = "fog_drift", GivenUniform = "given";
+
+    /// <summary>The uniforms of the seconds passed, the room's own light, and the larva's glow and its reach.</summary>
     private static readonly StringName TimeUniform = "time", AmbientUniform = "ambient", GlowUniform = "glow", GlowReachUniform = "glow_reach";
+
+    /// <summary>The uniforms of the capsule's lamps and their reach, and of the left and the right screen.</summary>
     private static readonly StringName LampUniform = "lamp", LampReachUniform = "lamp_reach", Screen0Uniform = "screen0", Screen1Uniform = "screen1";
+
+    /// <summary>
+    /// The uniforms of the haze come in so far, the wall's strips and their reach, the logo's light, how far the tank is picked
+    /// out, the cold light the fog is seen by and how far round the capsule its own reaches, how far the capsule's inside is
+    /// held dark, and the larva's dark shape.
+    /// </summary>
     private static readonly StringName FogUniform = "fog", NeonUniform = "neon", NeonReachUniform = "neon_reach", LogoUniform = "logo", TankUniform = "tank", FogLightUniform = "fog_light", FogNearUniform = "fog_near", JarDarkUniform = "jar_dark", ShapeUniform = "shape";
+
+    /// <summary>The uniforms of the puffs of cold: where each lies and how large, how thick each is, and how many there are.</summary>
     private static readonly StringName PuffAtUniform = "puff_at", PuffThickUniform = "puff_thick", PuffsUniform = "puffs";
 
     /// <summary>
@@ -36,8 +52,11 @@ public partial class TitleEntranceLight : Node2D
     /// fast it drifts.
     /// </summary>
     private static readonly Color FogColour = new("12383a");
+
+    /// <summary>How thick the capsule's cold lies, how much haze fills the room and how fast the fog drifts, before a look's own shares of them.</summary>
     private const float FogDensity = 2.2f, RoomHaze = 1, FogDrift = 1;
 
+    /// <summary>The shader that draws the lab by its own lights alone, with the fog and haze before it.</summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode unshaded;
@@ -228,21 +247,31 @@ public partial class TitleEntranceLight : Node2D
 
     /// <summary>The puffs of the cold the capsule pours, as last shown, kept to be filled again (<see cref="TitleFog"/>).</summary>
     private readonly Vector4[] _puffAt = new Vector4[TitleFog.Most];
+
+    /// <summary>How thick each of those puffs is, in the same order.</summary>
     private readonly float[] _puffThick = new float[TitleFog.Most];
 
     /// <summary>The floor it lights and its picture.</summary>
     private TurningFloor? _floor;
+
+    /// <summary>The floor's picture, drawn again lit; null until it is made by <see cref="Of"/>.</summary>
     private Texture2D? _picture;
+
+    /// <summary>The material of <see cref="Code"/>, given the look's numbers each update; null until it is made by <see cref="Of"/>.</summary>
     private ShaderMaterial? _look;
 
     /// <summary>The parts of the lab and the light reaching each pixel, found on another thread as it is made (<see cref="LitLab"/>), until they are laid on its look.</summary>
     private Task<(byte[] Parts, byte[] Light)>? _finding;
+
+    /// <summary>How large the floor's picture is, in the game's pixels, however finely it is drawn.</summary>
     private Vector2I _size;
 
     /// <summary>
     /// The lab on <paramref name="floor"/>, whose picture is loaded from <paramref name="content"/>, as the lit entrance
     /// shows it: unseen until it is first shown. What it needs to know of the lab is found from now on another thread.
     /// </summary>
+    /// <param name="floor">The title's floor, which says what its picture is and where it lies.</param>
+    /// <param name="content">The game's content, any mods laid over it.</param>
     public static TitleEntranceLight Of(TurningFloor floor, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(floor);
@@ -277,6 +306,9 @@ public partial class TitleEntranceLight : Node2D
     private static (Texture2D Picture, Vector2I Corner, Task<(byte[] Parts, byte[] Light)> Finding)? _found;
 
     /// <summary>Finds on another thread what the lit entrance needs to know of <paramref name="picture"/>, <paramref name="size"/> in the game's pixels, its corner at <paramref name="corner"/>.</summary>
+    /// <param name="picture">The floor's picture, whose pixels are read here and not on the other thread.</param>
+    /// <param name="size">What it is brought to where it is drawn more finely.</param>
+    /// <param name="corner">In the floor's own points.</param>
     private static Task<(byte[] Parts, byte[] Light)> Find(Texture2D picture, Vector2I size, Vector2I corner)
     {
         // Read at the game's pixels, however finely the picture is drawn.
@@ -295,6 +327,9 @@ public partial class TitleEntranceLight : Node2D
     /// strength, the share every light is given (<see cref="WorldLight.Given"/>). The first time, waits for what it needs
     /// to know of the lab, if it is still being found.
     /// </summary>
+    /// <param name="look">The lab on this update, as the entrance, the opening's scene or the power-down has it.</param>
+    /// <param name="flickers">From 0 to 1 for the left screen and the right.</param>
+    /// <param name="given">From 0 to 1.</param>
     public void Show(TitleEntranceLook look, (float Left, float Right) flickers, float given)
     {
         ShaderMaterial material = _look ?? throw new InvalidOperationException($"The entrance light \"{Name}\" has no look.");

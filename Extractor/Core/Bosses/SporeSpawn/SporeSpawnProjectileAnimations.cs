@@ -83,22 +83,31 @@ internal static partial class SporeSpawnProjectileAnimations
     };
 
     /// <summary>The ceiling animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A part hanging from the ceiling, such as the stalk.</param>
     internal static Animation<SporeSpawnCeilingSegment> StartingWith(SporeSpawnCeilingSegment segment) => CeilingStartingAt[segment];
 
     /// <summary>The spore animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The spore as it falls, or its burst once shot.</param>
     internal static Animation<SporeSpawnSporeSegment> StartingWith(SporeSpawnSporeSegment segment) => SporeStartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture (#2235).</summary>
+    /// <typeparam name="TCue">The cues of the family the beat is part of, the ceiling's or the spores'.</typeparam>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyProjectileFrameId, TCue>.Unpaused Hold<TCue>(EnemyProjectileFrameId frame)
         where TCue : notnull =>
         new AnimationBeat<EnemyProjectileFrameId, TCue>.HeldFrame(frame);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <typeparam name="TCue">The cues of the family the beat is part of, the ceiling's or the spores'.</typeparam>
+    /// <param name="frame">The projectile's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, TCue>.Unpaused Show<TCue>(EnemyProjectileFrameId frame, int duration)
         where TCue : notnull =>
         new AnimationBeat<EnemyProjectileFrameId, TCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <typeparam name="TCue">The cues of the family the beat is part of, the ceiling's or the spores'.</typeparam>
+    /// <param name="cue">What the projectile does as the beat passes.</param>
     private static AnimationBeat<EnemyProjectileFrameId, TCue>.Unpaused Cue<TCue>(TCue cue)
         where TCue : notnull =>
         new AnimationBeat<EnemyProjectileFrameId, TCue>.Event(cue);

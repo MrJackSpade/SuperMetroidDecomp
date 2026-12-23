@@ -73,9 +73,11 @@ public sealed partial class ManagedSpcPlayer
     /// Selects the replaceable PCM sources corresponding to the most recent cartridge upload.
     /// Sequence, pitch, envelope, pan, cancellation, and echo behavior remain live DSP work.
     /// </summary>
+    /// <param name="bank">The samples of the upload just loaded, by source number.</param>
     public void SetSampleBank(ManagedPcmSampleBank bank) => dsp.SetSampleBank(bank);
 
     /// <summary>Latches one CPU write to the music port; the sequencer consumes it at its next tempo tick.</summary>
+    /// <param name="value">A track number of the loaded data set, 0 to stop the music, or a control: $F0 pause, $F1 resume.</param>
     public void WriteMusicPort(int value) => Music.musicInputLatch = Ensure.BetweenInclusive(0, byte.MaxValue, value);
 
     /// <summary>
@@ -83,6 +85,8 @@ public sealed partial class ManagedSpcPlayer
     /// 32.04-kHz output (<see cref="ManagedSnesDsp.NativeStereoFramesPerVideoFrame"/> interleaved
     /// stereo frames) before the host resample, for the offline clip renderer (#1305).
     /// </summary>
+    /// <param name="schedule">The frame's driver ticks, in order of their sample in the frame.</param>
+    /// <param name="destination">Takes the frame's 534 stereo frames, left before right.</param>
     /// <exception cref="ArgumentException"><paramref name="destination"/> is too short.</exception>
     /// <exception cref="InvalidDataException">The schedule is out of order or outside the frame, or the driver state cannot be synthesized.</exception>
     internal void GenerateNativeFrame(ReadOnlySpan<SoundClockStep<SoundEffectLibrary, byte>> schedule, Span<short> destination)
@@ -96,10 +100,13 @@ public sealed partial class ManagedSpcPlayer
     /// the S-DSP. The driver never reads DSP state back, so its state evolves exactly as in
     /// <see cref="GenerateNativeFrame"/>; the DSP only receives the register writes.
     /// </summary>
+    /// <param name="schedule">The frame's driver ticks, in order of their sample in the frame.</param>
     /// <exception cref="InvalidDataException">The schedule is out of order or outside the frame.</exception>
     internal void AdvanceSequencer(ReadOnlySpan<SoundClockStep<SoundEffectLibrary, byte>> schedule) => RunFrame(schedule, synthesize: false);
 
     /// <summary>Services the frame's driver ticks in order, clocking the DSP up to each tick when synthesizing.</summary>
+    /// <param name="schedule">The frame's driver ticks, in order of their sample in the frame.</param>
+    /// <param name="synthesize">Whether the DSP runs its 534 cycles as well; false runs the driver alone.</param>
     private void RunFrame(ReadOnlySpan<SoundClockStep<SoundEffectLibrary, byte>> schedule, bool synthesize)
     {
         if (dsp.BufferedStereoFrameCount != 0)
@@ -128,6 +135,8 @@ public sealed partial class ManagedSpcPlayer
     /// accumulator, whose phase shifts music ticks by less than one driver tick. The global repeat
     /// counter is written by behavior class: zero and $81-$FF all reload at the next repeat record.
     /// </summary>
+    /// <param name="state">The snapshot, added to; states that are equal byte for byte play on alike.</param>
+    /// <param name="includeTempoPhase">Whether the tempo accumulator is written as it is, rather than as zero.</param>
     internal void WriteSequencerState(List<byte> state, bool includeTempoPhase)
     {
         Ensure.NotNull(state);
@@ -220,6 +229,7 @@ public sealed partial class ManagedSpcPlayer
     }
 
     /// <summary>Advances sound and music accumulators, servicing latched commands only on their native carry ticks.</summary>
+    /// <param name="tick">The tick: how many clock steps it stands for, and the sound requests it checks, if it checks any.</param>
     private void LoopPartTwo(SoundClockStep<SoundEffectLibrary, byte> tick)
     {
         int ticks = tick.Steps;

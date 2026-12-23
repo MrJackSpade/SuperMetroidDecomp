@@ -11,6 +11,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 public sealed partial record RoomBackgroundTilemapCell
 {
     /// <summary>The cell that stores <paramref name="tile"/>.</summary>
+    /// <param name="tile">The placed tile.</param>
     internal static RoomBackgroundTilemapCell Of(BackgroundTile tile) => new()
     {
         TileColumn = tile.Tile % RoomBackgroundTilemapFormat.TileColumns,
@@ -22,6 +23,7 @@ public sealed partial record RoomBackgroundTilemapCell
     };
 
     /// <summary>The cell that stores the tile a cartridge tilemap entry places.</summary>
+    /// <param name="word">The background tilemap word: character in bits 0-9, palette 10-12, priority 13, mirroring 14 and 15.</param>
     internal static RoomBackgroundTilemapCell Of(int word) => Of(BackgroundTileWords.ToTile(word));
 
     /// <summary>Zero-based character-sheet column, 0-31; together with <see cref="TileRow"/> forms character index <c>TileRow * 32 + TileColumn</c>, not the destination map column.</summary>

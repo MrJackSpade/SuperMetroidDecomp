@@ -7,7 +7,8 @@
 #   -Until N stops, as agreeing, once the movie's update N has been played and found to agree.
 #   -NoBuild plays the project as it was last built: for a second movie when no code has changed since the first.
 # It ends with 0 when the movie agrees as far as it was played, 1 at the first update that differs, 2 on an error,
-# and 3 when every update agrees but kinds of enemy the movie met are not compared yet.
+# and 3 when every update agrees to the movie's end but kinds of enemy it met are not compared yet; stopped by -Until,
+# it names those kinds and ends with 0.
 param(
     [Parameter(Mandatory)][string]$Movie,
     [int]$Until = 0,

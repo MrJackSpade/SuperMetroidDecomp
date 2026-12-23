@@ -6,6 +6,7 @@ namespace SuperMetroid.Core.Bosses.Torizo;
 public readonly partial record struct TorizoLook(TorizoLookKind Kind, GoldenTorizoHealthBand? Band = null)
 {
     /// <summary>Golden Torizo's body and belly in <paramref name="band"/>'s colours.</summary>
+    /// <param name="band">The band its remaining health lies in; null throws.</param>
     public static TorizoLook GoldenHealth(GoldenTorizoHealthBand band) => new(TorizoLookKind.GoldenHealth, Ensure.NotNull(band));
 
     /// <summary>

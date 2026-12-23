@@ -16,27 +16,97 @@
  "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "things": {
+  "WalledPipeJoint": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [0, 224]
+  },
+  "WalledPipeLength": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 240]
+  },
+  "WalledPipeLength2": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 256]
+  },
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/norfair/save_room_door_on_right_in_save_station.json"
+   "layout_file": "rooms/norfair/save_room_door_on_right_in_save_station.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToBubbleMountain": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/bubble_mountain.room",
-   "leads_to_exit": "ToBubbleMountainSave",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToBubbleMountain"
+  },
+  "PipeLength": {
+   "definition": "objects/pipe_length.json",
+   "at": [64, 0]
+  },
+  "PipeMouth": {
+   "definition": "objects/pipe_mouth.json",
+   "at": [64, 16]
+  },
+  "PipeLength2": {
+   "definition": "objects/pipe_length.json",
+   "at": [32, 0]
+  },
+  "PipeLength3": {
+   "definition": "objects/pipe_length.json",
+   "at": [32, 16]
+  },
+  "PipeJoint": {
+   "definition": "objects/pipe_joint.json",
+   "at": [32, 32]
+  },
+  "PipeMouth2": {
+   "definition": "objects/pipe_mouth.json",
+   "at": [32, 48]
+  },
+  "PipeLength4": {
+   "definition": "objects/pipe_length.json",
+   "at": [96, 0]
+  },
+  "PipeLength5": {
+   "definition": "objects/pipe_length.json",
+   "at": [96, 16]
+  },
+  "PipeCap": {
+   "definition": "objects/pipe_cap.json",
+   "at": [96, 32]
+  },
+  "PipeMouthUpsideDown": {
+   "definition": "objects/pipe_mouth_upside_down.json",
+   "at": [80, 208]
+  },
+  "PipeJointUpsideDown": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [80, 224]
+  },
+  "PipeLengthUpsideDown": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [80, 240]
+  },
+  "PipeLengthUpsideDown2": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [80, 256]
   },
   "SaveStation": {
    "definition": "objects/save_station.json",
    "at": [88, 128],
    "resumes_at": "AtBubbleMountainSave"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToBubbleMountain"
+  "DoorToBubbleMountain": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToBubbleMountain",
+   "leads_to_room": "rooms/norfair/bubble_mountain.room",
+   "leads_to_exit": "ToBubbleMountainSave",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
    "kind": "liquid",
@@ -45,12 +115,7 @@
   },
   "Backdrop": {
    "kind": "backdrop",
-   "picture": "backdrops/{graphics}/level_save_room_door_on_right.png"
-  },
-  "AtBubbleMountainSave": {
-   "kind": "entry_point",
-   "at": [96, 152],
-   "places_view": true
+   "picture": "backdrops/{graphics}/station_columns.png"
   }
  }
 }

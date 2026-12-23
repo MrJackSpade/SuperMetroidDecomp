@@ -43,20 +43,42 @@ public sealed class SamusSpriteImport
     /// </summary>
     private const string QuarteredImages = "crystal_bubble";
 
+    /// <summary>Where each image lies on a sheet, and what draws it.</summary>
     private readonly SpriteSheetLayout _layout;
+
+    /// <summary>The colour words the sheet writes into the cartridge, by the address of each.</summary>
     private readonly IReadOnlyDictionary<int, int> _writes;
+
+    /// <summary>The colours of the sheet's palette block, row by row, each channel from 0 to 255.</summary>
     private readonly List<(int R, int G, int B)> _sheetColours = [];
+
+    /// <summary>The ink of each pixel of the images worked out so far, row by row, by the image's name.</summary>
     private readonly Dictionary<string, int[]> _imageInks = new(StringComparer.Ordinal);
+
+    /// <summary>The images cut from the sheet, by name.</summary>
     private readonly Dictionary<string, SheetPixels> _images;
+
+    /// <summary>Her colours file as the assets have it.</summary>
     private readonly SamusColoursData _colours;
+
+    /// <summary>What that file says of the cartridge: what draws each picture, and where each ink's colour is read from.</summary>
     private readonly SamusCartridgeColoursData _cartridge;
+
+    /// <summary>The assets made from the player's ROM.</summary>
+    private readonly ContentLibrary _assets;
+
+    /// <summary>The size of every picture of hers, in pixels.</summary>
     private readonly int _width, _height;
 
     /// <summary>Each ink drawn in the pictures made, with every colour its pixels are stored in.</summary>
     private readonly SortedDictionary<int, SortedSet<string>> _drawn = [];
 
+    /// <summary>Cuts the sheet into its images and reads its colours, and the assets' own of hers; it writes nothing yet.</summary>
+    /// <param name="sheet">The sprite sheet's pixels.</param>
+    /// <param name="assets">The assets made from the player's ROM.</param>
     private SamusSpriteImport(SheetPixels sheet, ContentLibrary assets)
     {
+        _assets = assets;
         _layout = SpriteSheetLayout.Read();
         _images = _layout.Cut(sheet);
         SheetPixels block = _images[SpriteSheetLayout.PaletteBlock];
@@ -79,6 +101,7 @@ public sealed class SamusSpriteImport
         (_width, _height) = (picture.GetWidth(), picture.GetHeight());
     }
 
+    /// <summary>What draws each picture of her body, by the picture: each a pose of the cartridge's and its animation frame, in that order.</summary>
     private Dictionary<string, List<List<int>>> Frames => _cartridge.Frames;
 
     /// <summary>
@@ -88,6 +111,10 @@ public sealed class SamusSpriteImport
     /// set's mod, laid over the assets while it is switched on (<see cref="ContentLibrary.LayOver"/>, #4860), with its
     /// manifest (<see cref="InstalledMods.MadeManifest"/>). What was in the folder goes.
     /// </summary>
+    /// <param name="sheetPng">The sprite sheet, a PNG file's bytes.</param>
+    /// <param name="name">What the player knows the sprite by.</param>
+    /// <param name="assets">The assets made from the player's ROM.</param>
+    /// <param name="folder">The mod's folder, an absolute path; one already there is deleted first.</param>
     public static void MakeMod(byte[] sheetPng, string name, ContentLibrary assets, string folder)
     {
         ArgumentNullException.ThrowIfNull(assets);
@@ -102,6 +129,7 @@ public sealed class SamusSpriteImport
     }
 
     /// <summary>Writes each body picture the sheet draws an image of, as the cartridge's poses draw it.</summary>
+    /// <param name="folder">The mod's folder.</param>
     private void WritePictures(string folder)
     {
         foreach ((string picture, List<List<int>> frames) in Frames)
@@ -110,12 +138,74 @@ public sealed class SamusSpriteImport
                 continue;
             Write(folder, picture, Composed(picture, frames), ColouringsOf(picture));
         }
+
+        WriteBallRolled(folder);
+    }
+
+    /// <summary>Her data file, within the assets, which names the pictures her ball shows as it rolls.</summary>
+    private const string SamusFile = "samus/samus.json";
+
+    /// <summary>
+    /// Writes the pictures her ball shows as it rolls (#4830). The game shows the ball by how far it has rolled, in
+    /// pictures the extractor makes by turning the cartridge's ball (her data's "ball_roll"), not in the cartridge's
+    /// rolling pictures, so a sheet that draws its own ball would show the game's own in their place. Each is the sheet's
+    /// own picture of the ball moving on the ground that the cartridge shows at that much of a whole turn: its rolling
+    /// pictures, which turn it once round, shared out over the turn (not those of the ball standing still, which a sheet
+    /// may draw unturned). The extractor names each step's picture by the step, so the names written stay those of the same
+    /// steps after an update. A side the sheet does not draw every rolling picture
+    /// of stays the game's own, so that one roll never shows two balls.
+    /// </summary>
+    /// <param name="folder">The mod's folder.</param>
+    private void WriteBallRolled(string folder)
+    {
+        SamusValues samus = _assets.Data<SamusValues>(SamusFile);
+        if (samus.BallRoll is not { } roll || samus.Timelines is not { } timelines)
+            return;
+
+        foreach (string side in (ReadOnlySpan<string>)["right", "left"])
+        {
+            if (!timelines.TryGetValue($"{roll.Look}_{side}", out TimelineData? rolled))
+                throw new ContentException(SamusFile, $"has no timeline {roll.Look}_{side} for the ball's roll.");
+            string rolling = $"samus/body/morph_ball_moving_{side}_pose_roll_";
+            List<string> pictures = [.. Enumerable.Range(0, Frames.Count)
+                .Select(index => $"{rolling}{index}.png").TakeWhile(Frames.ContainsKey)];
+            if (pictures.Count == 0 || pictures.Any(picture => Frames[picture].All(frame => _layout.Drawing(frame[0], frame[1]).Count == 0)))
+                continue;
+
+            int[][] composed = [.. pictures.Select(picture => Composed(picture, Frames[picture]))];
+            for (int step = 0; step < rolled.Steps.Count; step++)
+            {
+                if (rolled.Steps[step].Picture is not { } shown)
+                    continue;
+
+                int picture = RollingPicture(step, rolled.Steps.Count, pictures.Count, side == "left");
+                Write(folder, shown, composed[picture], ColouringsOf(pictures[picture]));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Which of <paramref name="pictures"/> rolling pictures, that turn the ball once round, shows it at the step
+    /// <paramref name="step"/> of a whole turn of <paramref name="steps"/>: the one nearest that much of the turn. The
+    /// steps turn it clockwise, as rolling to the right does, facing either way; the cartridge's pictures facing left
+    /// (<paramref name="facingLeft"/>) turn it the other way, so they are taken backwards.
+    /// </summary>
+    /// <param name="step">The step of the turn, from 0.</param>
+    /// <param name="steps">How many steps the whole turn has.</param>
+    /// <param name="pictures">How many rolling pictures the cartridge has.</param>
+    /// <param name="facingLeft">Whether they are its pictures of her facing left.</param>
+    /// <returns>The picture's place among them, from 0.</returns>
+    internal static int RollingPicture(int step, int steps, int pictures, bool facingLeft)
+    {
+        int turned = (int)Math.Round((double)step * pictures / steps, MidpointRounding.AwayFromZero) % pictures;
+        return facingLeft ? (pictures - turned) % pictures : turned;
     }
 
     /// <summary>
     /// The colourings a picture is stored in, the first that gives an ink its colour the one it is stored in: those the
     /// assets store it already coloured in, over the rows they colour, then her body's own.
     /// </summary>
+    /// <param name="picture">The picture's path within the assets.</param>
     private string[] ColouringsOf(string picture) =>
     [
         .. _cartridge.Pictured.TryGetValue(picture, out List<string>? pictured) ? pictured : [],
@@ -126,6 +216,8 @@ public sealed class SamusSpriteImport
     /// The inks of a picture as the patched cartridge draws it, each pixel's ink or 0 where it draws nothing: the images
     /// the layout names for the poses and animation frames <paramref name="drawnBy"/> lists, which all draw it alike.
     /// </summary>
+    /// <param name="picture">The picture's path within the assets, for the error where they do not draw it alike.</param>
+    /// <param name="drawnBy">Each a pose and its animation frame, in that order.</param>
     private int[] Composed(string picture, List<List<int>> drawnBy)
     {
         int[]? composed = null;
@@ -146,6 +238,9 @@ public sealed class SamusSpriteImport
     /// patched cartridge draws it: each image the layout names for it laid as SpriteSomething lays its tiles, the lower
     /// half of her under the rest.
     /// </summary>
+    /// <param name="pose">The pose, by the cartridge's number.</param>
+    /// <param name="frame">The animation frame of it, from 0.</param>
+    /// <returns>Each pixel's ink, row by row; 0 where nothing is drawn.</returns>
     private int[] Composed(int pose, int frame)
     {
         var canvas = new int[_width * _height];
@@ -193,6 +288,7 @@ public sealed class SamusSpriteImport
     /// each of its boxes, its whole tiles of sixteen pixels, then the tiles of eight along its right and bottom edges
     /// where it is not whole tiles of sixteen.
     /// </summary>
+    /// <param name="image">The image's name in the layout.</param>
     private IEnumerable<(int X, int Y, int Size)> Tiles(string image)
     {
         var big = new List<(int, int, int)>();
@@ -223,6 +319,7 @@ public sealed class SamusSpriteImport
     /// times sixteen, and one past the place of the sheet's colour nearest the pixel's among those the image is drawn in,
     /// the first of them where two are as near.
     /// </summary>
+    /// <param name="image">The image's name in the layout; its inks are kept once worked out.</param>
     private int[] InksOf(string image)
     {
         if (_imageInks.TryGetValue(image, out int[]? known))
@@ -255,6 +352,9 @@ public sealed class SamusSpriteImport
     }
 
     /// <summary>The colour of <paramref name="ink"/> in the colouring <paramref name="shade"/>, as the patched cartridge shows it; null where the colouring gives the ink none.</summary>
+    /// <param name="shade">The colouring's name in her colours file.</param>
+    /// <param name="ink">The ink: its palette row times sixteen and its place in the row.</param>
+    /// <returns>Six hexadecimal digits.</returns>
     private string? ColourOf(string shade, int ink)
     {
         if (!_cartridge.Shades.TryGetValue(shade, out Dictionary<string, CartridgeInkData>? inks))
@@ -267,11 +367,17 @@ public sealed class SamusSpriteImport
     }
 
     /// <summary>The colour a pixel of <paramref name="ink"/> is stored in, in a picture stored in <paramref name="colourings"/>: the first that gives the ink one.</summary>
+    /// <param name="colourings">The colourings the picture is stored in, the first to be asked first.</param>
+    /// <param name="ink">The ink; one that none of them colours throws.</param>
     private string BaseColour(string[] colourings, int ink) =>
         colourings.Select(shade => ColourOf(shade, ink)).FirstOrDefault(colour => colour is not null)
             ?? throw new InvalidDataException($"The sheet draws in the ink {ink}, which none of the colourings {string.Join(", ", colourings)} gives a colour.");
 
     /// <summary>Writes a picture of inks into the folder: the picture in the colours it is stored in, and its map of regions, each pixel's ink.</summary>
+    /// <param name="folder">The mod's folder.</param>
+    /// <param name="picture">The picture's path within the assets, and so within the folder.</param>
+    /// <param name="inks">Each pixel's ink, row by row; 0 for clear.</param>
+    /// <param name="colourings">The colourings it is stored in.</param>
     private void Write(string folder, string picture, int[] inks, string[] colourings)
     {
         var colours = new byte[_width * _height * 4];
@@ -301,6 +407,9 @@ public sealed class SamusSpriteImport
         Save(Godot.Image.CreateFromData(_width, _height, false, Godot.Image.Format.L8, regions), Path.ChangeExtension(file, null) + ContentLibrary.RegionMapEnding);
     }
 
+    /// <summary>Writes a picture as a PNG file; one that cannot be written throws.</summary>
+    /// <param name="image">What is written: one of her pictures in its colours, or the region map that goes with it.</param>
+    /// <param name="file">The file's absolute path, in a folder that is there.</param>
     private static void Save(Godot.Image image, string file)
     {
         Godot.Error saved = image.SavePng(file);
@@ -313,6 +422,7 @@ public sealed class SamusSpriteImport
     /// region, each the colour of the ink in the patched cartridge, and nothing else of the assets' file, which the mod's
     /// is laid over key by key.
     /// </summary>
+    /// <param name="folder">The mod's folder, its pictures already written, by which the inks drawn are known.</param>
     private void WriteColours(string folder)
     {
         const string body = "samus/body";

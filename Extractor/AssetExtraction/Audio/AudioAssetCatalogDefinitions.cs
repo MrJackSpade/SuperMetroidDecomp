@@ -26,6 +26,7 @@ public static partial class AudioAssetCatalogDefinitions
         /// <summary>Twenty-four music banks follow the common driver entry.</summary>
         public int Count => 24;
         /// <summary>Converts a zero-based music ordinal to its three-byte pointer-table offset.</summary>
+        /// <param name="index">The bank's place after the common driver's, 0 through 23.</param>
         public AudioUploadAssetDefinition this[int index] => (uint)index < Count
             ? ResolveDataIndex((byte)(3 * (index + 1))) : throw new ArgumentOutOfRangeException(nameof(index));
         /// <summary>Yields music uploads in cartridge pointer-table order.</summary>
@@ -52,6 +53,7 @@ public static partial class AudioAssetCatalogDefinitions
     /// Returns the catalog entry of one bank, found by the bank each entry holds (#2567), so the order
     /// <see cref="AudioBank"/> declares its members in carries nothing.
     /// </summary>
+    /// <param name="audioSet">The bank; the resident driver's is the common entry.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="audioSet"/> is not a defined bank.</exception>
     public static AudioUploadAssetDefinition Get(AudioBank audioSet) =>
         audioSet == AudioBank.SpcEngine
@@ -63,6 +65,7 @@ public static partial class AudioAssetCatalogDefinitions
     /// Returns the catalog entry of the stream holding <paramref name="dataSet"/>, or the common stream for no data set,
     /// which holds only the shared sounds.
     /// </summary>
+    /// <param name="dataSet">The music data set, or null for the shared sounds alone.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="dataSet"/> is not a defined data set.</exception>
     public static AudioUploadAssetDefinition Get(MusicDataSet? dataSet)
     {
@@ -77,10 +80,12 @@ public static partial class AudioAssetCatalogDefinitions
     }
 
     /// <summary>The upload stream that holds <paramref name="dataSet"/>, or the resident driver's for no data set.</summary>
+    /// <param name="dataSet">The music data set, or null for the shared sounds alone.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="dataSet"/> is not a defined data set.</exception>
     public static AudioBank BankOf(MusicDataSet? dataSet) => Get(dataSet).AudioSet;
 
     /// <summary>Resolves an on-disk manifest's 24-bit cartridge source address to its catalog entry.</summary>
+    /// <param name="snesAddress">The address the stream begins at, the bank in its high byte.</param>
     /// <exception cref="InvalidDataException"><paramref name="snesAddress"/> is not a retail upload stream.</exception>
     public static AudioUploadAssetDefinition ResolveSnesAddress(int snesAddress)
     {
@@ -98,6 +103,7 @@ public static partial class AudioAssetCatalogDefinitions
     /// intervals through <c>$48</c>; other byte offsets point into overlapping pointer
     /// bytes or subsequent room data and are not authored music-data identities.
     /// </summary>
+    /// <param name="dataIndex">The byte offset into the pointer table, as a room header holds it: a multiple of 3, $00 through $48.</param>
     /// <exception cref="InvalidDataException"><paramref name="dataIndex"/> names no retail upload stream.</exception>
     internal static AudioUploadAssetDefinition ResolveDataIndex(int dataIndex) => dataIndex switch
     {

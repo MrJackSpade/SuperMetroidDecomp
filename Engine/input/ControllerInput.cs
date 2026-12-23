@@ -7,9 +7,12 @@ namespace Engine.Input;
 public interface IPadState
 {
     /// <summary>Whether button <paramref name="button"/> is pressed.</summary>
+    /// <param name="button">Godot's number for the button.</param>
     bool IsPressed(int button);
 
     /// <summary>Where axis <paramref name="axis"/> is.</summary>
+    /// <param name="axis">Godot's number for the axis.</param>
+    /// <returns>From -1 to 1, 0 at rest; right and down are more than nothing.</returns>
     float Axis(int axis);
 }
 
@@ -21,18 +24,23 @@ public interface IPadState
 /// second of the layers input passes through (<see cref="ControlSchemes"/>): what comes out of it is named buttons, whatever
 /// the controller.
 /// </summary>
+/// <param name="options">The player's options: the layouts, the labels and how the sticks are read.</param>
 public sealed class ControllerInput(Options options)
 {
     /// <summary>How many buttons and axes Godot reads of a controller.</summary>
     public const int Buttons = (int)JoyButton.Max, Axes = (int)JoyAxis.Max;
 
     /// <summary>The id of <paramref name="device"/>'s kind, which a layout is kept by.</summary>
+    /// <param name="device">Godot's number for the controller.</param>
     public static string IdOf(int device) => Godot.Input.GetJoyGuid(device);
 
     /// <summary>
     /// The family <paramref name="device"/>'s face buttons are read as on this platform: what the player chose for its
     /// kind in <paramref name="options"/>, or what its name and the platform suggest (<see cref="FaceButtons.Resolve"/>).
     /// </summary>
+    /// <param name="options">The player's options.</param>
+    /// <param name="device">Godot's number for the controller.</param>
+    /// <returns>A family, never <see cref="FaceLabels.Default"/>.</returns>
     public static FaceLabels LabelsOf(Options options, int device)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -40,6 +48,8 @@ public sealed class ControllerInput(Options options)
     }
 
     /// <summary>Where <paramref name="device"/>'s axis <paramref name="axis"/> is: Godot's answer, through the device's layout where it has one.</summary>
+    /// <param name="device">Godot's number for the controller.</param>
+    /// <param name="axis">Godot's number for the axis.</param>
     public float GetJoyAxis(int device, int axis) => Pad(device).Axis(axis);
 
     /// <summary>
@@ -47,6 +57,8 @@ public sealed class ControllerInput(Options options)
     /// it lies (<see cref="Options.FaceButton"/>) and by the number it is given as bindings made before #4896 read it
     /// (<see cref="Options.IsOldFaceButton"/>), and each axis pushed at least <paramref name="least"/> one way.
     /// </summary>
+    /// <param name="device">Godot's number for the controller.</param>
+    /// <param name="least">How far an axis must be pushed to count, as a share of its reach; an axis at rest never does.</param>
     public IEnumerable<string> Down(int device, float least)
     {
         IPadState pad = Pad(device);
@@ -76,6 +88,7 @@ public sealed class ControllerInput(Options options)
     /// prints as the one the menus confirm on and the one they go back on (<see cref="InputMapping.PrintedConfirm"/>); but not
     /// its sticks, which are read as one push each (<see cref="SticksOf"/>).
     /// </summary>
+    /// <param name="device">Godot's number for the controller.</param>
     public HashSet<string> HeldOn(int device)
     {
         HashSet<string> held = [.. Down(device, options.Stick.Deadzone).Where(button => !IsStickBinding(button))];
@@ -88,13 +101,17 @@ public sealed class ControllerInput(Options options)
     }
 
     /// <summary>The ways the sticks of <paramref name="device"/> are pushed, each as an axis's binding.</summary>
+    /// <param name="device">Godot's number for the controller.</param>
     public IEnumerable<string> SticksOf(int device) =>
         StickReading.Sticks.SelectMany(stick => options.Stick.Ways(stick.Across, stick.Down, GetJoyAxis(device, (int)stick.Across), GetJoyAxis(device, (int)stick.Down)));
 
+    /// <summary>Whether a binding is of a stick pushed one way, not of another axis, as a trigger is, or of a button.</summary>
+    /// <param name="button">The binding (<see cref="Options.Bindings"/>).</param>
     private static bool IsStickBinding(string button) => button.StartsWith("axis:", StringComparison.Ordinal)
         && StickReading.IsStickAxis(int.Parse(button["axis:".Length..^1], System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary><paramref name="device"/> as Godot gives it, read through the layout kept for its kind where there is one.</summary>
+    /// <param name="device">Godot's number for the controller.</param>
     private IPadState Pad(int device)
     {
         var given = new GodotPad(device);
@@ -108,6 +125,8 @@ public sealed class ControllerInput(Options options)
     /// lie: a layout already takes each control from where it lies; otherwise its face buttons are swapped back where
     /// Godot reads them by their letters and its name does not say they lie where they are printed (<see cref="FaceButtons.Mirrored"/>).
     /// </summary>
+    /// <param name="device">Godot's number for the controller.</param>
+    /// <param name="pad">Its buttons and axes, already read through its layout where it has one.</param>
     private IPadState Placed(int device, IPadState pad) =>
         options.Layouts.ContainsKey(IdOf(device)) || !FaceButtons.Mirrored(FaceButtons.ReadByLetter, Godot.Input.GetJoyName(device))
             ? pad
@@ -115,6 +134,7 @@ public sealed class ControllerInput(Options options)
 }
 
 /// <summary>A controller as Godot gives it: what <see cref="ControllerInput"/> passes through, and what a layout is made from.</summary>
+/// <param name="controller">Godot's number for the controller.</param>
 public sealed class GodotPad(int controller) : IPadState
 {
     /// <inheritdoc/>

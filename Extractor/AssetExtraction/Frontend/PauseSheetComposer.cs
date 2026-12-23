@@ -19,6 +19,7 @@ internal static partial class PauseSheetComposer
     private const int SpriteColours = 128;
 
     /// <summary>What the pause sheet composes.</summary>
+    /// <param name="maps">The extracted menus and map, which hold the selectors and the reserve tanks.</param>
     internal static SpriteSheetSources Sources(DecodedAreaMapPresentation maps) =>
         Sources(Ensure.NotNull(maps).PauseSelectors, maps.PauseReserveTanks, maps);
 
@@ -26,6 +27,9 @@ internal static partial class PauseSheetComposer
     /// What the pause sheet composes from <paramref name="selectors"/> and <paramref name="tanks"/>, over the menus of
     /// <paramref name="maps"/>.
     /// </summary>
+    /// <param name="selectors">The equipment selector's frames and their sprite set.</param>
+    /// <param name="tanks">The reserve-tank strip's frames and their sprite set.</param>
+    /// <param name="maps">The extracted menus, whose sprite page and pause palette the sheet is drawn with.</param>
     internal static SpriteSheetSources Sources(PauseSelectorSourcePresentation selectors, PauseReserveTankSourcePresentation tanks,
         DecodedAreaMapPresentation maps)
     {

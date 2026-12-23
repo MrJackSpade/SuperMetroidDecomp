@@ -8,6 +8,7 @@ namespace Engine.Core;
 /// kept in a file (<see cref="Keep"/>), which is taken away once none is being drawn (<see cref="Clear"/>); one still there
 /// as the game starts is a start that ended so (<see cref="Left"/>).
 /// </summary>
+/// <param name="file">The path on disk of the file the facts are kept in.</param>
 public sealed class ShaderCrash(string file)
 {
     /// <summary>The facts kept, by the names the words that show them have them under in braces.</summary>
@@ -21,6 +22,7 @@ public sealed class ShaderCrash(string file)
     public static ShaderCrash OfDevice { get; } = new(ProjectSettings.GlobalizePath("user://shader_cache/drawing.txt"));
 
     /// <summary>Keeps <paramref name="facts"/> of the shader about to be drawn, in place of the last one's.</summary>
+    /// <param name="facts">Every one of <see cref="Facts"/>, by its name; one of several lines is kept as one line.</param>
     public void Keep(IReadOnlyDictionary<string, string> facts)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);

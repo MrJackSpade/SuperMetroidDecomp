@@ -20,22 +20,15 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/frog_speedway_in_unheated_norfair.json"
   },
-  "ToFrogSave": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/frog_save.room",
-   "leads_to_exit": "ToFrogSpeedway",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [2016, 96],
+   "doorway_of": "ToUpperNorfairFarming"
   },
-  "ToUpperNorfairFarming": {
-   "kind": "door",
-   "at": [2032, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/upper_norfair_farming.room",
-   "leads_to_exit": "ToFrogSpeedway",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToFrogSave"
   },
   "Beetom": {
    "definition": "enemies/beetom.json",
@@ -61,15 +54,30 @@
    "definition": "enemies/beetom.json",
    "at": [1120, 152]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToFrogSave"
+  "DoorToFrogSave": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToFrogSave",
+   "leads_to_room": "rooms/norfair/frog_save.room",
+   "leads_to_exit": "ToFrogSpeedway",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [2016, 96],
-   "closes_behind_entry": "ToUpperNorfairFarming"
+  "DoorToUpperNorfairFarming": {
+   "kind": "standard_door",
+   "at": [2032, 96],
+   "facing": "left",
+   "way_out": "ToUpperNorfairFarming",
+   "leads_to_room": "rooms/norfair/upper_norfair_farming.room",
+   "leads_to_exit": "ToFrogSpeedway",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",

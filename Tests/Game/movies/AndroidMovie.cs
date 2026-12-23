@@ -9,7 +9,7 @@ namespace Game.Tests.Movies;
 
 /// <summary>
 /// A recorded movie played on an Android device, the scene the movie's own package starts in
-/// (<c>godot/android-movie.ps1</c>, #4815): the game's assets made from the ROM kept beside them, as the game makes
+/// (<c>Tests/android-movie.ps1</c>, #4815): the game's assets made from the ROM kept beside them, as the game makes
 /// them, then the movie played drawn, one update a frame as fast as the device draws them, and checked against the
 /// cartridge on every update, as the movie runner checks it (<see cref="MovieRunner"/>). Everything it prints goes to
 /// Godot's log, which the device's log carries, and it ends with the line <c>MOVIE EXIT</c> and the code its report
@@ -26,13 +26,21 @@ public partial class AndroidMovie : Node
     /// <summary>How many of the movie's updates are played between two lines that say how far it has come.</summary>
     private const int UpdatesPerProgressLine = 1000;
 
+    /// <summary>The assets being made off the drawing thread, answering an exit code, nought for made; null before it is begun.</summary>
     private Task<int>? _making;
+    /// <summary>The movie being played; null until the assets are made.</summary>
     private MoviePlayback? _movie;
+    /// <summary>What tells how the movie agrees and when it is done with; null until the assets are made.</summary>
     private MovieReport? _report;
+    /// <summary>The movie's play, moved on by one update each frame; null until the assets are made.</summary>
     private IEnumerator<MovieStep>? _steps;
+    /// <summary>The folder of the movie's trace on the device.</summary>
     private string _folder = "";
+    /// <summary>Where on the device the movie's file is read from and its saves are kept; null until the arguments are read.</summary>
     private MovieFolders? _folders;
+    /// <summary>The movie's update to stop at, the greatest number for its end; and the update the last line of progress told.</summary>
     private int _until, _lastProgress;
+    /// <summary>Whether the movie has ended, well or not, so that no frame still to come plays more of it.</summary>
     private bool _done;
 
     /// <inheritdoc/>
@@ -117,6 +125,7 @@ public partial class AndroidMovie : Node
     }
 
     /// <summary>The process boundary: an error is told whole and the movie ends with 2.</summary>
+    /// <param name="exception">What stopped the setting up or a frame of the movie, printed with its stack.</param>
     private void Fail(Exception exception)
     {
         Console.Error.WriteLine(exception.ToString());
@@ -124,6 +133,7 @@ public partial class AndroidMovie : Node
     }
 
     /// <summary>Tells the code the movie ends with, and ends it.</summary>
+    /// <param name="exitCode">The code its report gave, or 2 for an error; a failure to close the movie makes it 2 as well.</param>
     private void Finish(int exitCode)
     {
         _done = true;
@@ -144,8 +154,10 @@ public partial class AndroidMovie : Node
     }
 
     /// <summary>Hands what is written, a whole line at a time, to Godot's log.</summary>
+    /// <param name="print">Writes one line, given without its end, to the log.</param>
     private sealed class LogLines(Action<string> print) : TextWriter
     {
+        /// <summary>What has been written since the last line's end; a line never ended is never printed.</summary>
         private readonly StringBuilder _line = new();
 
         /// <inheritdoc/>

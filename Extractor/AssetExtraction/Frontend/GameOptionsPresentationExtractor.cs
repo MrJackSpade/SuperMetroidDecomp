@@ -89,6 +89,7 @@ public static partial class GameOptionsPresentationExtractor
     }
 
     /// <summary>The rows the cursor can point at on <paramref name="page"/>, from the top.</summary>
+    /// <param name="page">One of the three menu pages; any other throws.</param>
     private static IEnumerable<GameOptionsRow> CursorRowsOn(GameOptionsPage page) => page switch
     {
         GameOptionsPage.Primary => GameOptionsPageRows.Primary.Select(GameOptionsRow (row) => new GameOptionsRow.OnPrimaryPage(row)),
@@ -98,6 +99,7 @@ public static partial class GameOptionsPresentationExtractor
     };
 
     /// <summary>The tiles of a span of tilemap words.</summary>
+    /// <param name="bytes">The words, the low byte of each first; an odd count throws.</param>
     private static BackgroundTile[] Tiles(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length % sizeof(ushort) != 0)
@@ -109,10 +111,14 @@ public static partial class GameOptionsPresentationExtractor
     }
 
     /// <summary>Expands a native byte span into consecutive tile-cell indices.</summary>
+    /// <param name="byteOffset">The first cell's byte in the page's tilemap, two bytes a cell.</param>
+    /// <param name="byteCount">The span's length in bytes.</param>
     private static int[] CellRange(int byteOffset, int byteCount) =>
         Enumerable.Range(byteOffset / sizeof(ushort), byteCount / sizeof(ushort)).ToArray();
 
     /// <summary>Combines the top and bottom palette regions for each special-option toggle state.</summary>
+    /// <param name="layout">The tilemap byte offsets of the toggle's two halves in each state.</param>
+    /// <returns>The cells that light when the option is on, and those when it is off.</returns>
     private static GameOptionsToggleCells Toggle(GameOptionsToggleLayout layout) => new(
         [.. CellRange(layout.EnabledTop, GameOptionsPageDefinitions.SpecialToggles.PaletteRegionByteCount),
             .. CellRange(layout.EnabledBottom, GameOptionsPageDefinitions.SpecialToggles.PaletteRegionByteCount)],

@@ -24,11 +24,14 @@ internal static partial class CollectiblePairBlockNumbers
     private const int BlocksPerPair = 2;
 
     /// <summary>The number the cartridge's level words give <paramref name="block"/>: each pair's two after the previous pair's.</summary>
+    /// <param name="block">The pair, and which of its two looks.</param>
     /// <exception cref="ArgumentOutOfRangeException">The block's pair or look is undefined.</exception>
     internal static int Of(CollectiblePairBlock block) =>
         FirstPairPrimaryLookBlock + PlaceOf(block.Pair) * BlocksPerPair + LookOffset(block.Look);
 
     /// <summary>Where <paramref name="pair"/> lies in the turn the room's collectibles take the pairs in.</summary>
+    /// <param name="pair">The two blocks one collectible writes under its picture.</param>
+    /// <returns>Its place, from 0.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The pair is undefined.</exception>
     private static int PlaceOf(CollectibleBlockPairs.Pair pair)
     {
@@ -37,6 +40,8 @@ internal static partial class CollectiblePairBlockNumbers
     }
 
     /// <summary>A pair's block under the primary look first, the next under the alternate.</summary>
+    /// <param name="look">Which of the collectible's two looks the block goes under.</param>
+    /// <returns>0 or 1, added to the pair's first block number.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The look is undefined.</exception>
     private static int LookOffset(CollectibleLook look) => look switch
     {

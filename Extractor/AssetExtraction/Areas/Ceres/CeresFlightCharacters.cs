@@ -38,6 +38,12 @@ public sealed partial class CeresFlightCharacters : CeresFlightSourceArtwork
     public ReadOnlyMemory<byte> FloorMaps { get; }
 
     /// <summary>The approach's Mode-7 floor characters, its OBJ characters, its front and rear views and its sprites.</summary>
+    /// <param name="floorCharacters">The Mode 7 floor characters, $4000 bytes of chunky 8-bit pixels.</param>
+    /// <param name="objectCharacters">The OBJ characters, $4000 bytes of SNES 4-bpp planar pixels.</param>
+    /// <param name="floorMaps">The front view's 768 map bytes, then the rear view's.</param>
+    /// <param name="sprites">The compositions of the stars, station, asteroids and vortex.</param>
+    /// <param name="documents">The extracted backdrop and actor placements, which are copied over.</param>
+    /// <exception cref="InvalidDataException">The characters or the maps are not the length the cartridge transfers.</exception>
     internal static CeresFlightCharacters Of(byte[] floorCharacters, byte[] objectCharacters, byte[] floorMaps,
         CinematicSpriteFamilyFrames sprites, CeresFlightSourceArtwork documents)
     {

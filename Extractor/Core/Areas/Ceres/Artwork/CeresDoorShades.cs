@@ -22,6 +22,7 @@ internal static partial class CeresDoorShades
     internal const int ElevatorRoomGlowSteps = 8;
 
     /// <summary>The shade of glow step <paramref name="step"/>.</summary>
+    /// <param name="step">How far into the glow's cycle, 0 through 7; any other throws.</param>
     internal static PictureShade ElevatorRoomGlow(int step) =>
         new(ElevatorRoomGlowEffect, Ensure.BetweenInclusive(0, ElevatorRoomGlowSteps - 1, step));
 }

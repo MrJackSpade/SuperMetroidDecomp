@@ -49,7 +49,7 @@ Something the player can ask for, such as jumping, by name: an intent. Play and 
 | `down` | Crouch or aim down, or move down where that means something. |
 | `jump` | Jump. |
 | `attack` | Use the selected weapon. |
-| `morph` | To roll up into the ball: the command a control scheme gives where the player means it, which the player's states carry out. |
+| `morph` | To take the form a player crawls in: the command a control scheme gives where the player means it, which the player's states carry out. Its name is "morph", as control files, recordings and mods write it. |
 | `pause` | Pause the game. |
 | `confirm` | Accept, in a menu or a message. |
 | `cancel` | Go back, in a menu or a message. |
@@ -128,7 +128,7 @@ The questions a condition can ask.
 
 ## Decisions
 
-The decisions of how a player moves (decision).
+The decisions of how a player moves (decision). Each is answered the plain way (plainly) unless the game answers it itself (own answers) or a mod answers it.
 
 The decisions of play that are this game's own (decision), beside those of any player's (player decisions). Each is answered no by the game itself, which is the cartridge's way; Super Metroid Redux, a mod, answers yes to them all, each in the option it belongs to.
 
@@ -141,7 +141,15 @@ The decisions of play that are this game's own (decision), beside those of any p
 | `jump_gathers_unheard` | A jump gathering itself listens to nothing before its last update. |
 | `wall_jump_steered` | A wall jump is steered as any jump is, with no push of its own away from the wall. |
 | `safety_outlasts_attack` | The safety a hurt left the player outlasts an attack of their body on what it touches. |
+| `both_across_read_as_one_way` | Left and right held together are read as one way, the way ahead or the way behind, as the state the player is in says (reads both across): they go on or turn. Otherwise they are read as neither. |
+| `fall_aims_before_turning` | A fall with the arm held out level, or aiming straight down, reads up and down before the way behind: held with either, the way behind does not turn the player (passes over behind). |
+| `throw_keeps_low_forms_pose` | A throw takes the low form as on the ground or in the air by what it was doing as the update the throw began on began, and keeps it so through the throw. Otherwise it is on the ground when ground is under it. |
+| `thrown_answers_input` | A jump or the low form that a throw carries, its input asking nothing, answers that of its speed across on each update of the throw but the last, as it does moving by itself. Otherwise the throw alone moves it. |
+| `jump_at_rest_lets_aim_go` | A jump asked nothing, by a player who had no speed across as the update began, lets an aim up or on a slant go for the stance of steering the way they face. Otherwise it keeps the aim it has. |
+| `knockback_low_holding_ahead` | A knockback is kept low when the player was holding the way they face as it began. |
 | `wall_jump_strikes_at_once` | A wall jump strikes with the screw attack or a charged spin from its first update (Redux's $90:A734). |
+| `body_attack_breaks_bomb_blocks` | A bomb block breaks to her body whenever it is an attack of the speed booster, the shinespark or the screw attack, a wall jump's screw attack among them (Redux's $84:CE83). The cartridge's breaks only to her spin jump's screw attack, a shinespark or the speed booster's full count. |
+| `speed_glow_kept_to_its_colours` | Her speed booster's glow, taking up the place her screw attack's left in the colourings they share, goes no further than its own last (Redux's $91:DA89). The cartridge's reads on past its four, so leaving a screw attack's spin in the air at full boost she may show for four updates colours that are none of its own. |
 | `heavy_spikes_hurt_unpowered` | A heavy spike of an area without power hurts, as the Wrecked Ship's do before Phantoon is beaten. |
 | `boost_paced_by_stage` | The boost reached, its pace is its stage's, not the one the speed booster's echo picks by how many sounds it found waiting, as Redux's is. |
 | `boost_outlasts_spin_turn` | Her boost outlasts her momentum's end as a spin turns her (Redux's $91:F66F). |
@@ -166,6 +174,21 @@ The decisions of play that are this game's own (decision), beside those of any p
 | `suit_search_reaches_last` | Looking down the pause screen's suits for something she has can find the last of them, the Screw Attack. The cartridge's search gives up before it once it passes one she has not got ($82:B4C4). |
 | `scope_shows_rock_behind` | The X-ray scope shows in its cone, under the room's tiles, the backdrops that scroll with the room, the rock a room draws behind itself, in any room whose blocks it sees. The cartridge's shows none. |
 | `scope_sees_through_darkened_rooms` | The X-ray scope sees the blocks of a room its Firefleas darken as of any other, lifting their dark while it looks. The cartridge's sees none there ($91:D143). Such a room draws its rock behind itself, which the scope hides in a room it sees through unless it shows the rock behind too. |
+| `hud_tells_work_done` | A station's message that its work is done goes unsaid where the HUD's style tells of it (a look of the HUD's `tells_done`), and play goes on without waiting for it. Asked only with such a style. |
+| `spit_bursts_with_its_eye` | An eye door's spit bursts as its eye is destroyed (Redux's $86:B704). The cartridge's flies on until it meets terrain, its burst written to another shot ($86:B6B9). |
+
+## Display conditions
+
+What a look may ask of the display, by name: each holds as the player has GRAPHICS now (display shows).
+
+| Name | What it is |
+| --- | --- |
+| `lighting` | LIGHTING is on, and the game is not held to the cartridge's look. |
+| `effects_3d` | The effects are drawn in depth: 3D EFFECTS is on, with the lighting that lights them. |
+| `reduced_motion` | REDUCED MOTION is on. |
+| `soft_flashes` | SOFT FLASHES is on: every light of the game's that flashes moves by a fifth of its peak an update at most. |
+| `hud_classic` | The HUD's style is CLASSIC, the cartridge's strip. |
+| `hud_floating` | The HUD's style is FLOATING. |
 
 ## Equipment
 
@@ -227,7 +250,7 @@ The names of the story events: things that happen once and are remembered as fac
 
 ## Figures
 
-The figures of the game so far that the words of a screen may write, each by its name in braces where it goes (`"{play_hours}:{play_minutes}"`): the pause screen's, and the ending's clear time.
+The figures of the game so far that the words of a screen may write, each by its name in braces where it goes (`"{play_hours}:{play_minutes}"`): how much of what there is to find has been found, and the time played. A game adds its own (add figures).
 
 | Name | What it is |
 | --- | --- |
@@ -235,6 +258,17 @@ The figures of the game so far that the words of a screen may write, each by its
 | `play_hours` | The hours of the time, in two figures, held at 99: of the time played, or on the ending of the time it shows. |
 | `play_minutes` | The minutes of the time past its hours, in two figures. |
 | `play_seconds` | The seconds of the time past its minutes, in two figures. |
+
+## HUD depths
+
+Where a pen of a look of the HUD draws, by name.
+
+| Name | What it is |
+| --- | --- |
+| `under_hud` | Under the HUD, over the room and all that is shown with it. A pen here may read the room beneath it (`reads_beneath`), one for a look: all the look draws here is then drawn in the game's picture, the room's, so that the pause screen, the screen's fades and the player's filter are laid over it, where otherwise it is drawn with the HUD, over them. |
+| `over_covers` | Under the HUD, over all the game shows beneath it, its covers too, as the one that darkens all but the player as they die: drawn with the HUD, in its own picture, whatever a pen at under hud reads. |
+| `on_hud` | With the HUD, just in front of what the game draws of it: in the HUD's picture, where a pen of the look reads that (`reads_hud`). |
+| `over_hud` | In front of the HUD. |
 
 ## Intents
 
@@ -302,6 +336,66 @@ The names of this game's kinds of damage, beside the engine's own two. A hit car
 | `saw` | A digging machine's saw, which cuts what only it can cut. |
 | `escape_beam` | The hyper beam through a randomizer game's escape, which opens what else takes a super missile, a power bomb or a bomb (beam also carries). |
 
+## Look depths
+
+Where a look's pen draws among a room's pictures, by name: just in front of what lies at that depth of the room (room depth) as the room's looks begin, and behind whatever lies at the next. A thing that comes into the room later, as a shot, is drawn over a pen at its own depth, as it is drawn over whatever else came there before it.
+
+| Name | What it is |
+| --- | --- |
+| `backdrop` | In front of the picture behind the room, and behind its tiles. |
+| `mid_ground` | In front of the room's mid-ground, its open tiles with pictures that the player walks in front of, and behind its wall tiles: a pen here that reads beneath reads all that lies behind the room's wall tiles, the picture behind the room among it. |
+| `tiles` | In front of the room's wall tiles, and behind everything standing in the room. |
+| `things` | In front of everything standing in the room but the player, who is in front of it. |
+| `just_behind_player` | In front of everything standing in the room at its own depth, and just behind the player. |
+| `in_front_of_things` | In front of the player and of what stands in front of them, and behind what is launched and left. |
+| `launched` | Where what is launched and left in the room in play lies (shots, and what a shot or a death leaves, as the big dust cloud): in front of everything standing in the room, behind what comes there after the looks begin, and behind the room's own front. |
+| `behind_tiles_in_front` | In front of everything launched and standing in the room, and behind the part of the room's tiles that lies in front of it: a pen here that reads beneath reads the room without its tiles in front, as what is in sand the cartridge draws over it, and so does a pen at tiles in front that reads beneath at this depth (`reads_beneath_at`). |
+| `tiles_in_front` | In front of the part of the room's tiles that lies in front of the things standing in it. |
+| `blasts` | Where a weapon's blast lies, over every tile, those in front of the room's things too: behind a blast that comes after the looks begin. |
+| `in_front_of_room` | In front of what lies in front of every tile of the room and of a weapon's blast, as a drop left to be taken, whether it was there as the room was entered or came since, and behind the room's liquid. |
+| `liquid` | In front of the room's liquid, which lies over the room and all in it. |
+| `overlay` | In front of what is laid over the whole room. |
+| `under_fog` | Just under the fog laid over the room, in front of all the room has drawn and what is laid over it: where the game's own heat shimmer bends all the room has drawn. |
+| `over_room` | In front of everything the room draws, its fog and the covers of its hidden areas among it, and behind everything that is not the room's: what changes how the whole room is seen, as a scope's darkening, and all that lies over the room. |
+
+## Look light kinds
+
+The kinds of light of the game's that may fall on what a look draws, by name: which of them its pen or its kind of bit takes is said in its data (`lit_by`). One that says nothing takes the room's own light alone, and one that names none takes no light, as the picture far behind the room takes none.
+
+| Name | What it is |
+| --- | --- |
+| `room` | The room's own light: its lamps, a shot's or a blast's, a light a look makes, and every other that is neither of those below. |
+| `glows` | The light a glowing thing throws about it, as a ship's windows or a lamp set in the room's tiles. |
+| `behind_front` | The light thrown from among the room's things, behind the tiles drawn in front of them: the player's own, as a lamp in a helmet. |
+
+## Look signals
+
+What the game tells looks has happened, by name, each answered by a look's code that gives `on_<name>`: for a look alone, as nothing of play follows them. A look is told them after the update they happened in. Each is given where it happened and then one table of its facts, as they were when it happened: `on_<name>(self, x, y, facts)`. What the game shows by a name of its own choosing, as a bridge breaking, is a cue (shows), answered by `on_cue`.
+
+| Name | What it is |
+| --- | --- |
+| `player_landed` | The player came down onto the ground, at their feet: `on_player_landed(self, x, y, landing)`, how fast (landing facts). |
+| `player_wall_jumped` | The player jumped off a wall, at the bottom of their body on the side of the wall, which is behind the way they face: `on_player_wall_jumped(self, x, y, jump)`, with their body as they jumped (wall jump facts). |
+| `player_entered_liquid` | The player's feet went into the room's liquid, where they crossed its surface: `on_player_entered_liquid(self, x, y, liquid)`, its kind (liquid facts). |
+| `player_left_liquid` | The player's feet came out of the room's liquid, where they crossed its surface: `on_player_left_liquid(self, x, y, liquid)`, its kind (liquid facts). |
+| `player_burned` | The room hurt the player by its heat or its liquid, told once for each update it does, at the middle of their body: `on_player_burned(self, x, y, burn)`, with what of the room hurt them (burn facts). |
+| `block_broke` | A block of the room's terrain broke, told once for each of its tiles, at the tile's middle: `on_block_broke(self, x, y, breaking)`, with the picture the tile stood in and its colours, and the kinds of the hit that broke it (break facts). |
+| `enemy_died` | An enemy died, where it stood: `on_enemy_died(self, x, y, death)`, with its body, its definition and the death its remains play (death facts). |
+| `enemy_frozen` | An enemy was frozen, where it stands: `on_enemy_frozen(self, x, y, enemy)`, with its body and colours (thing facts). |
+| `enemy_thawed` | An enemy stopped being frozen and lives on, where it stands: `on_enemy_thawed(self, x, y, enemy)`, with its body and colours (thing facts). One that dies frozen is told its death alone. |
+| `item_taken` | An item the player took left the room, as its message closed, at the middle of where it lay: `on_item_taken(self, x, y, item)`, with what of the room it took up and its colours (thing facts). |
+| `drop_made` | A drop was left in the room, at the middle of what of the room it takes up: `on_drop_made(self, x, y, made)`, with the drop as a look sees it and the enemy it came from, where one did (drop facts). |
+| `drop_taken` | The player took a drop, at the middle of where it lay: `on_drop_taken(self, x, y, drop)`, with what of the room it took up and its colours (thing facts). One whose time ran out is told drop ran out. |
+| `drop_ran_out` | A drop's time ran out, untaken, at the middle of where it lay: `on_drop_ran_out(self, x, y, drop)`, with what of the room it took up and its colours (thing facts). |
+
+## Message depths
+
+Where a pen of a look of a message draws, by name.
+
+| Name | What it is |
+| --- | --- |
+| `on_message` | In the band's picture of its words, in front of them and of what is drawn among them, as a button's key. |
+
 ## Moments
 
 The moments of any room (moment).
@@ -365,6 +459,16 @@ The names of the pieces of music, each the name of its file in the music folder.
 | `last_metroid_in_captivity` | The last Metroid is in captivity. |
 | `galaxy_at_peace` | The galaxy is at peace. |
 
+## Pages in the HUD's style
+
+The pages of words shown in the style of the HUD, by the name a look of the HUD is told each by.
+
+| Name | What it is |
+| --- | --- |
+| `game_over` | The game over page: its title, the larva in its egg, its lines, and each answer with the cursor's place beside it. |
+| `ceres_warning` | The warning as Ridley leaves Ceres: its heading, and then the words that are typed under it. |
+| `save_map` | The map of a saved game as it is loaded: the planet, the map of the area saved in, the time played and her energy, and the answers. |
+
 ## Sounds
 
 The names of the sounds this game's code asks for, each the name of its file in the sounds folder: the old game's name for the sound, after which of its three libraries it is in ("samus_", "enemy_" or "room_"). A sound a data file names (a weapon's shot, an enemy's cry) is named there and not here.
@@ -419,3 +523,17 @@ The names of Samus's weapons, as her weapon data files name them.
 | `super_missile` | A super missile. |
 | `bomb` | A bomb, laid in the morph ball. |
 | `power_bomb` | A power bomb, laid in the morph ball. |
+
+## What the player is doing
+
+What a look may ask Samus is doing, by name (is seen doing): for a look alone, which nothing of play asks.
+
+| Name | What it is |
+| --- | --- |
+| `running` | She runs along the ground. |
+| `rolling` | She rolls along the ground in the Morph Ball. |
+| `spin_jumping` | She spins in the air, as she jumps on the move. |
+| `boosting` | Her Speed Booster runs at its full speed. |
+| `shinesparking` | She flies in a Shinespark, wound up and not yet crashed. |
+| `screw_attacking` | Her Screw Attack strikes what touches her. |
+| `crystal_flashing` | She gathers a Crystal Flash, before it ends. |

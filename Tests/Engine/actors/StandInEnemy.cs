@@ -14,6 +14,12 @@ public partial class StandInEnemy : Enemy
     /// <summary>How many updates the enemy has behaved for.</summary>
     public int UpdatesBehaved { get; private set; }
 
+    /// <summary>The answer the whole of it gives a hit, as a state that shields it gives one; empty for none.</summary>
+    public string Shield { get; set; } = "";
+
+    /// <inheritdoc/>
+    protected override string ShieldedAs => Shield;
+
     /// <summary>
     /// The data file a stand-in enemy reads its values from unless a check names another, which every check's assets
     /// folder holds: the engine's own values for an enemy.

@@ -27,20 +27,41 @@ public partial class Geega : Enemy
     [Export]
     public double Speed { get; set; } = 2;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It is in its pipe, unseen, until Samus is in front of it.</summary>
         WaitingForSamus,
+
+        /// <summary>It is seen at its pipe, and waits a moment.</summary>
         AboutToFly,
+
+        /// <summary>It flies straight out until it is near Samus across.</summary>
         Flying,
+
+        /// <summary>Its swoop is done, and it flies straight on until it is out of view.</summary>
         FlyingOn,
+
+        /// <summary>It goes down into its swoop, slowing.</summary>
         Dipping,
+
+        /// <summary>It comes back up out of its swoop to the height of its pipe, quickening.</summary>
         Climbing,
     }
 
+    /// <summary>The curve its swoop falls and climbs by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Where it was placed, on whole pixels: its place in its pipe.</summary>
     private PixelPosition _pipe;
+
+    /// <summary>The updates left before it flies out, once it is seen.</summary>
     private Countdown _delay;
+
+    /// <summary>Where on its curve its swoop is, in 256ths of a mark: the speed there is how far down or up it moves.</summary>
     private int _place;
 
     /// <inheritdoc/>
@@ -61,9 +82,10 @@ public partial class Geega : Enemy
         switch (_doing)
         {
             case Doing.WaitingForSamus:
+                // Its own and not the engine's question: to its left, Samus exactly the distance off still counts.
                 int ahead = Target.X.Whole - Position.X.Whole;
                 bool inFront = Facing == Facing.Left ? ahead < 0 && ahead >= -Values.TriggerDistance : ahead >= 0 && ahead < Values.TriggerDistance;
-                if (!inFront || Math.Abs(Position.Y.Whole - Target.Y.Whole) >= Values.TriggerHeight)
+                if (!inFront || !PlayerWithinDown(Values.TriggerHeight))
                     return;
                 Visual?.SetShown(true);
                 _delay = Countdown.Of(Values.EmergenceDelay);
@@ -129,7 +151,7 @@ public partial class Geega : Enemy
     /// <summary>Puts it back in its pipe if its middle has left the enemies' view, and returns whether it did.</summary>
     private bool GoneBackToPipe()
     {
-        if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
+        if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
             return false;
         Position = _pipe;
         _doing = Doing.WaitingForSamus;

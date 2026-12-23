@@ -44,6 +44,7 @@ internal static partial class PaletteFxSamusShades
     /// Every record of her suit's groups, shaded from <paramref name="colours"/> over her sheets' suit inks, with where the
     /// cartridge holds each colour it writes.
     /// </summary>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A record has no colour in the extractor's palette-effect colours, or writes past her suit's colours.</exception>
     internal static IReadOnlyList<SamusShadeReading> Of(IPaletteFxColorSource colours)
     {

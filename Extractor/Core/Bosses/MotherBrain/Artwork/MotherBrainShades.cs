@@ -10,15 +10,18 @@ namespace SuperMetroid.Core.Bosses.MotherBrain.Artwork;
 public static partial class MotherBrainShades
 {
     /// <summary>Her body, brain and rear legs in <paramref name="band"/>'s colours (#2259).</summary>
+    /// <param name="band">The band her remaining health lies in, whose key ends the shade's name.</param>
     public static PictureShade Health(MotherBrainHealthBand band) => new($"mother-brain-health-{Ensure.NotNull(band).Key}", 0);
 
     /// <summary>Her body, brain and rear legs at rainbow image <paramref name="image"/> (#2259).</summary>
+    /// <param name="image">The image of the rainbow cycle, whose place in it is the shade's step.</param>
     public static PictureShade Rainbow(MotherBrainRainbowImage image) => new("mother-brain-rainbow", image.Step);
 
     /// <summary>Her body, brain and rear legs restored after the rainbow beam.</summary>
     public static PictureShade Restored { get; } = new("mother-brain-restored", 0);
 
     /// <summary>The colours <paramref name="image"/> of one of her encounter's authored fades shows (#2270).</summary>
+    /// <param name="image">The fade, whose key is the shade's effect, and the image in it, the shade's step.</param>
     public static PictureShade Fade(MotherBrainFadeImage image) => new(Ensure.NotNull(image.Fade).Key, image.Step);
 
     /// <summary>Her phase-two attack and rear-leg colours, which her ascent loads.</summary>
@@ -29,6 +32,7 @@ public static partial class MotherBrainShades
 
 
     /// <summary>Her room at image <paramref name="image"/> of the fake death's flash (#2259).</summary>
+    /// <param name="image">The image of the flash, whose place in it is the shade's step.</param>
     public static PictureShade Flash(MotherBrainRoomFlashImage image) => new("mother-brain-room-flash", image.Step);
 
     /// <summary>Her room's steady grey colours after the flash stops.</summary>

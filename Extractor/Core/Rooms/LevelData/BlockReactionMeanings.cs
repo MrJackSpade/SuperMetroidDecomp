@@ -29,6 +29,8 @@ public sealed partial class BlockReactionMeanings<TReaction, TMeaning>
     }
 
     /// <summary>What <paramref name="reaction"/> stands for, if it is among the reactions; no reaction stands for none.</summary>
+    /// <param name="reaction">The block's reaction, or null when it has none.</param>
+    /// <param name="meaning">What it stands for; the default value when the answer is false.</param>
     public bool TryGetMeaning(TReaction? reaction, out TMeaning meaning)
     {
         if (reaction is { } read)

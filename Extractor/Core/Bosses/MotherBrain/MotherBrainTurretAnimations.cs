@@ -72,5 +72,6 @@ internal static partial class MotherBrainTurretAnimations
         Poses.ToDictionary(pose => pose, pose => new Animation<MotherBrainTurretPose>([Segments.Whole(pose)], AnimationEnd.Holds));
 
     /// <summary>Shows a still pose's <paramref name="frame"/> for good (#2318).</summary>
+    /// <param name="frame">The turret or bullet pointing one of the eight ways.</param>
     private static Beat Still(EnemyProjectileFrameId frame) => new Beat.HeldFrame(frame);
 }

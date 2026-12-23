@@ -3,11 +3,17 @@ using OggVorbisEncoder.Setup;
 
 namespace OggVorbisEncoder;
 
+/// <summary>Writes the three packets every Vorbis stream begins with: what it is, its comments, and what a decoder needs of its setup.</summary>
 public static class HeaderPacketBuilder
 {
+    /// <summary>The word that follows the number of each header packet and marks the stream as Vorbis.</summary>
     private const string VorbisString = "vorbis";
+
+    /// <summary>What the comments name as the encoder that made the stream.</summary>
     private const string VendorString = "OggVorbisEncoder";
 
+    /// <summary>The first packet: the channels, the rates and the sizes of block.</summary>
+    /// <param name="info">The stream's setup.</param>
     public static OggPacket BuildInfoPacket(VorbisInfo info)
     {
         var buffer = new EncodeBuffer();
@@ -18,6 +24,8 @@ public static class HeaderPacketBuilder
         return new OggPacket(bytes, false, 0, 0);
     }
 
+    /// <summary>The second packet: the encoder's name and the comments.</summary>
+    /// <param name="comments">The comments; of each character only the lowest eight bits are written.</param>
     public static OggPacket BuildCommentsPacket(Comments comments)
     {
         var buffer = new EncodeBuffer();
@@ -28,6 +36,8 @@ public static class HeaderPacketBuilder
         return new OggPacket(bytes, false, 0, 1);
     }
 
+    /// <summary>The third packet: the codebooks, floors, residues, mappings and modes.</summary>
+    /// <param name="info">The stream's setup, its lists filled in.</param>
     public static OggPacket BuildBooksPacket(VorbisInfo info)
     {
         var buffer = new EncodeBuffer(4096);
@@ -38,6 +48,9 @@ public static class HeaderPacketBuilder
         return new OggPacket(bytes, false, 0, 2);
     }
 
+    /// <summary>Writes the third packet's contents, each list after the number of its items less one.</summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="info">The stream's setup, its lists filled in.</param>
     private static void PackBooks(EncodeBuffer buffer, VorbisInfo info)
     {
         var codecSetup = info.CodecSetup;
@@ -81,6 +94,10 @@ public static class HeaderPacketBuilder
         buffer.Write(1, 1);
     }
 
+    /// <summary>Writes one mode, a kind of block: whether it is long, its window, its transform and its mapping.</summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="codecSetup">The setup that lists the modes.</param>
+    /// <param name="i">The mode's place in that list.</param>
     private static void PackModes(EncodeBuffer buffer, CodecSetup codecSetup, int i)
     {
         buffer.Write((uint)codecSetup.ModeParams[i].BlockFlag, 1);
@@ -89,6 +106,9 @@ public static class HeaderPacketBuilder
         buffer.Write((uint)codecSetup.ModeParams[i].Mapping, 8);
     }
 
+    /// <summary>Writes one residue after its type: its lines, its classes, the stages each has a book in, and those books.</summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="residue">The residue, its books numbered as the stream lists them.</param>
     private static void PackResidue(EncodeBuffer buffer, ResidueEntry residue)
     {
         buffer.Write((uint)residue.Begin, 24);
@@ -124,6 +144,8 @@ public static class HeaderPacketBuilder
             buffer.Write((uint)residue.BookList[j], 8);
     }
 
+    /// <summary>How many bits of a number are set: here, how many stages a class has a book in.</summary>
+    /// <param name="value">The number, not below nought, for which it would never end.</param>
     private static int Count(int value)
     {
         var ret = 0;
@@ -135,6 +157,9 @@ public static class HeaderPacketBuilder
         return ret;
     }
 
+    /// <summary>Writes one floor of type one: its partitions' classes, each class's books, and where its posts are.</summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="floor">The floor, its books numbered as the stream lists them.</param>
     private static void PackFloor(EncodeBuffer buffer, Floor floor)
     {
         var count = 0;
@@ -177,6 +202,10 @@ public static class HeaderPacketBuilder
         }
     }
 
+    /// <summary>Writes one mapping: which channels are coupled, which submap each is in, and each submap's floor and residue.</summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="info">The stream's setup, for its number of channels.</param>
+    /// <param name="mapping">One of the setup's mappings, its floors and residues numbered as the stream lists them.</param>
     private static void PackMapping(EncodeBuffer buffer, VorbisInfo info, Mapping mapping)
     {
         /* another 'we meant to do it this way' hack...  up to beta 4, we
@@ -227,6 +256,13 @@ public static class HeaderPacketBuilder
         }
     }
 
+    /// <summary>
+    ///     Writes one codebook: the lengths of its codewords, from which a decoder makes the codewords themselves, and the
+    ///     values its entries stand for, where they stand for any.
+    /// </summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="book">The book; an entry of length 0 has no codeword.</param>
+    /// <exception cref="InvalidOperationException">The book's map is of no known type, or needs a list of values it lacks.</exception>
     private static void PackStaticBook(EncodeBuffer buffer, IStaticCodeBook book)
     {
         var ordered = false;
@@ -339,6 +375,9 @@ public static class HeaderPacketBuilder
             buffer.Write((uint)Math.Abs(book.QuantList[i]), book.Quant);
     }
 
+    /// <summary>Writes the second packet's contents: the encoder's name and each comment, after the length of each in characters.</summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="vorbisComment">The comments; an empty one is written as a length of nought.</param>
     private static void PackComment(EncodeBuffer buffer, Comments vorbisComment)
     {
         // Preamble
@@ -366,6 +405,9 @@ public static class HeaderPacketBuilder
         buffer.Write(1, 1);
     }
 
+    /// <summary>Writes the first packet's contents; the highest and the lowest bit rate are left at nought, for not said.</summary>
+    /// <param name="buffer">Where the bits are written on.</param>
+    /// <param name="info">The stream's setup.</param>
     private static void PackInfo(EncodeBuffer buffer, VorbisInfo info)
     {
         var codecSetup = info.CodecSetup;

@@ -7,6 +7,8 @@ namespace SuperMetroid.Core.Rooms.Doors;
 public readonly partial record struct DoorOrientation
 {
     /// <summary>Creates an orientation from its fields.</summary>
+    /// <param name="direction">The way Samus goes as she passes it.</param>
+    /// <param name="closing">Whether a cap closes behind her in the room she comes to.</param>
     public DoorOrientation(DoorDirection direction, DoorClosingBehavior closing)
     {
         Direction = direction;

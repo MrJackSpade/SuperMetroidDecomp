@@ -17,29 +17,67 @@ public class ProcessingState
     // in the estimator requires changing all the tunings as well.
     // For now, it's easier to sync things back up here, and
     // recalibrate the tunings in the next major model upgrade. 
+    /// <summary>What is added to every level turned into decibels.</summary>
     private const float DecibelOffset = .345f;
+
+    /// <summary>What was worked out once for the stream.</summary>
     private readonly LookupCollection _lookups;
+
+    /// <summary>The samples not yet done with, by the channel; the oldest are dropped as blocks are written.</summary>
     private readonly float[][] _pcm;
 
     // The arrays each size of block is analysed in (BlockFor), and the buffer each packet is written in.
+    /// <summary>The arrays a short block is analysed in, and a long one; each null until the first of its size.</summary>
     private readonly BlockArrays[] _blocks = new BlockArrays[2];
+
+    /// <summary>The buffer each packet is written in, one after another.</summary>
     private readonly EncodeBuffer _packet = new();
 
+    /// <summary>The stream's setup.</summary>
     private readonly VorbisInfo _vorbisInfo;
+
+    /// <summary>Which of <see cref="Block.Windows"/> a short block has, and a long one.</summary>
     private readonly int[] _window;
 
+    /// <summary>The sample of <see cref="_pcm"/> the middle of the block to be written next is at.</summary>
     private int _centerWindow;
+
+    /// <summary>The size of the block to be written next: 0 for short, 1 for long.</summary>
     private int _currentWindow;
+
+    /// <summary>The sample of <see cref="_pcm"/> past the last real one; 0 until the stream's end is written, and -1 once its last block is.</summary>
     private int _eofFlag;
+
+    /// <summary>How many samples the stream has a channel, which its last packet is marked with.</summary>
     private int _eofGranulePosition;
+
+    /// <summary>How many samples of the stream a channel can be played by the block to be written next.</summary>
     private int _granulePosition;
+
+    /// <summary>The size of the block written last: 0 for short, 1 for long.</summary>
     private int _lastWindow;
+
+    /// <summary>The size of the block after the one to be written next: 0 for short, 1 for long.</summary>
     private int _nextWindow;
+
+    /// <summary>How many samples a channel <see cref="_pcm"/> holds, and so where the next are written.</summary>
     private int _pcmCurrent;
+
+    /// <summary>How many samples a channel have been given, those dropped since among them.</summary>
     private int _totalSamplesWritten;
+
+    /// <summary>Whether the space before the stream's first sample has been filled; no packet is given until it has.</summary>
     private bool _preExtrapolated;
+
+    /// <summary>The number the next packet has in the stream.</summary>
     private int _sequence = 3; // compressed audio packets start after the headers with sequence number 3 
 
+    /// <summary>A stream with nothing written to it yet.</summary>
+    /// <param name="vorbisInfo">The stream's setup.</param>
+    /// <param name="lookups">What was worked out for it.</param>
+    /// <param name="pcm">The buffer of each channel's samples, clear.</param>
+    /// <param name="window">Which of <see cref="Block.Windows"/> a short block has, and a long one.</param>
+    /// <param name="centerWindow">Where in the buffer the middle of the first block is, and so its first sample.</param>
     private ProcessingState(
         VorbisInfo vorbisInfo,
         LookupCollection lookups,
@@ -85,6 +123,10 @@ public class ProcessingState
             PreExtrapolate();
     }
 
+    /// <summary>
+    ///     Marks where the samples end, and writes three long blocks' worth past it, foretold from the last of them so that
+    ///     the sound does not break off. Called once, after the last samples and before the last packets are asked for.
+    /// </summary>
     public void WriteEndOfStream()
     {
         var ci = _vorbisInfo.CodecSetup;
@@ -125,6 +167,12 @@ public class ProcessingState
             }
     }
 
+    /// <summary>Goes on with a channel past where its samples end, each new sample foretold from those before it.</summary>
+    /// <param name="lpcCoeff">What each of the samples before counts for, the nearest first.</param>
+    /// <param name="data">The channel's samples, which the new ones are written into.</param>
+    /// <param name="offset">Where the first new sample goes.</param>
+    /// <param name="m">How many samples before it each is foretold from.</param>
+    /// <param name="n">How many new samples there are.</param>
     private static void UpdatePcmFromLpcPredict(
         float[] lpcCoeff,
         float[] data,
@@ -149,6 +197,15 @@ public class ProcessingState
         }
     }
 
+    /// <summary>
+    ///     Works out, from a run of samples, what each of the samples before one counts for in foretelling it, by linear
+    ///     prediction, and damps it a little so that what is foretold dies away.
+    /// </summary>
+    /// <param name="lpci">What each counts for, the nearest first, written here.</param>
+    /// <param name="data">The channel's samples.</param>
+    /// <param name="offset">The first sample of the run.</param>
+    /// <param name="n">How many samples the run has.</param>
+    /// <param name="m">How many samples before one it is foretold from.</param>
     private static void PopulateLpcFromPcm(float[] lpci, float[] data, int offset, int n, int m)
     {
         var aut = new double[m + 1];
@@ -220,6 +277,10 @@ public class ProcessingState
             lpci[j] = (float)lpc[j];
     }
 
+    /// <summary>
+    ///     Fills the half-block before the stream's first sample, foretold backwards from the samples after it, so that the
+    ///     sound does not start at a cliff. With 32 samples or fewer it is left clear.
+    /// </summary>
     private void PreExtrapolate()
     {
         const int order = 16;
@@ -249,6 +310,8 @@ public class ProcessingState
         }
     }
 
+    /// <summary>Makes room for more samples in every channel's buffer, twice what is needed where there is too little.</summary>
+    /// <param name="needed">How many samples a channel are to be written.</param>
     public void EnsureBufferSize(int needed)
     {
         var pcmStorage = _pcm[0].Length;
@@ -265,6 +328,9 @@ public class ProcessingState
         }
     }
 
+    /// <summary>Encodes the next block, if enough samples have been written for it, and moves on past it.</summary>
+    /// <param name="packet">The block's packet; null where none is given.</param>
+    /// <returns>Whether a packet is given: none while more samples are needed, nor once the last has been.</returns>
     public bool PacketOut(out OggPacket packet)
     {
         packet = null;
@@ -352,6 +418,11 @@ public class ProcessingState
         return true;
     }
 
+    /// <summary>
+    ///     Moves on to the next block: the samples done with are dropped, all that is counted from the buffer's start is
+    ///     counted back as far, and the next block becomes the one to be written.
+    /// </summary>
+    /// <param name="centerNext">The sample the next block's middle is at, before the samples are dropped.</param>
     private void AdvanceStorageVectors(int centerNext)
     {
         // advance storage vectors and clean up 
@@ -389,6 +460,7 @@ public class ProcessingState
         }
     }
 
+    /// <summary>Whether the sound jumps within the block to be written next, or near enough to be heard in it.</summary>
     private bool MarkEnvelope()
     {
         var ve = _lookups.EnvelopeLookup;
@@ -412,6 +484,7 @@ public class ProcessingState
     }
 
     /// <summary>The arrays blocks of the size <paramref name="window"/> chooses are analysed in, made the first time.</summary>
+    /// <param name="window">0 for a short block, 1 for a long one.</param>
     private BlockArrays BlockFor(int window) =>
         _blocks[window] ??= new BlockArrays(_pcm.Length, _vorbisInfo.CodecSetup.BlockSizes[window]);
 
@@ -422,6 +495,9 @@ public class ProcessingState
     /// </summary>
     private sealed class BlockArrays
     {
+        /// <summary>The arrays for one size of block, all clear.</summary>
+        /// <param name="channels">How many channels the stream has.</param>
+        /// <param name="blockSize">How many samples a block has; it has half as many lines.</param>
         public BlockArrays(int channels, int blockSize)
         {
             Pcm = new float[channels][];
@@ -465,6 +541,8 @@ public class ProcessingState
         }
     }
 
+    /// <summary>Begins a stream, with nothing written to it yet.</summary>
+    /// <param name="info">The stream's setup.</param>
     public static ProcessingState Create(VorbisInfo info)
     {
         if (info == null)
@@ -496,6 +574,10 @@ public class ProcessingState
             centerWindow);
     }
 
+    /// <summary>Analyses and encodes a block whose samples have been copied into its arrays.</summary>
+    /// <param name="block">The block's arrays.</param>
+    /// <param name="pcmEnd">How many samples the block has.</param>
+    /// <returns>The packet's bytes.</returns>
     private byte[] PerformAnalysis(
         BlockArrays block,
         int pcmEnd)
@@ -534,6 +616,15 @@ public class ProcessingState
         return buffer.TakeBytes();
     }
 
+    /// <summary>Writes a block's packet: the sizes of it and its neighbours, each channel's floor, and the residue.</summary>
+    /// <param name="pcm">The block's samples by the channel, of which only the number of channels is used.</param>
+    /// <param name="pcmEnd">How many samples the block has.</param>
+    /// <param name="buffer">What the packet is written into.</param>
+    /// <param name="mapping">Which floor and residue each channel goes by, and which channels are coupled.</param>
+    /// <param name="work">Each channel's lines, first given the floor and then the residue left over it.</param>
+    /// <param name="floorPosts">Each channel's fitted floors, of which the middle one is written; null for a silent one.</param>
+    /// <param name="psyLookup">The masking of this kind of block.</param>
+    /// <param name="gmdct">Each channel's MDCT.</param>
     private void Encode(
         float[][] pcm,
         int pcmEnd,
@@ -641,6 +732,12 @@ public class ProcessingState
         }
     }
 
+    /// <summary>Windows each channel's samples and transforms them, both by the MDCT and by the Fourier transform.</summary>
+    /// <param name="inputPcm">Each channel's samples; its first half is left with the Fourier transform's levels, in decibels.</param>
+    /// <param name="pcmEnd">How many samples the block has.</param>
+    /// <param name="work">Not used.</param>
+    /// <param name="gmdct">Each channel's MDCT, written here.</param>
+    /// <param name="localAmpMax">The loudest line of each channel, in decibels and never over 0, written here.</param>
     private void TransformPcm(
         float[][] inputPcm,
         int pcmEnd,
@@ -694,6 +791,14 @@ public class ProcessingState
         }
     }
 
+    /// <summary>
+    ///     Fades a block in and out as its neighbours' sizes ask, in place: over a short neighbour's overlap the fade is as
+    ///     short, and what lies outside it is made silent. A short block's neighbours count as short.
+    /// </summary>
+    /// <param name="pcm">The block's samples.</param>
+    /// <param name="lastWindow">The size of the block before: 0 for short, 1 for long.</param>
+    /// <param name="window">The size of this block, likewise.</param>
+    /// <param name="nextWindow">The size of the block after, likewise.</param>
     private void ApplyWindow(
         float[] pcm,
         int lastWindow,
@@ -731,6 +836,19 @@ public class ProcessingState
             pcm[i] = 0f;
     }
 
+    /// <summary>Works out what the ear does not hear of each channel, by its noise and its tones, and fits its floor to it.</summary>
+    /// <param name="inputPcm">
+    ///     Each channel's levels by the Fourier transform in its first half, in decibels, which its mask is written over; its
+    ///     second half is given the MDCT's levels.
+    /// </param>
+    /// <param name="pcmEnd">How many samples the block has.</param>
+    /// <param name="mapping">Which floor each channel goes by.</param>
+    /// <param name="floorPosts">Each channel's fitted floors, written here: only the middle one, null for a silent channel.</param>
+    /// <param name="gmdct">Each channel's MDCT, whose lines are weakened or strengthened a little by how they stand to the mask.</param>
+    /// <param name="psyLookup">The masking of this kind of block.</param>
+    /// <param name="localAmpMax">The loudest line of each channel, in decibels.</param>
+    /// <param name="noise">Room for the noise's mask.</param>
+    /// <param name="tone">Room for the tones' mask.</param>
     private void ApplyMasks(
         float[][] inputPcm,
         int pcmEnd,
@@ -743,6 +861,12 @@ public class ProcessingState
         float[] tone)
     {
         var pcmEndOver2 = pcmEnd / 2;
+
+        // The loudest of every channel is kept for the blocks after this one, as libvorbis's vbi->ampmax is.
+        foreach (var ampMax in localAmpMax)
+            _lookups.PsyGlobalLookup.RaiseAmpMax(ampMax);
+
+        var globalAmpMax = _lookups.PsyGlobalLookup.AmpMax;
 
         for (var channel = 0; channel < inputPcm.Length; channel++)
         {
@@ -764,11 +888,6 @@ public class ProcessingState
             // us a tonality estimate (the larger the value in the
             // 'noise_depth' vector, the more tonal that area is) 
             psyLookup.NoiseMask(logmdct, noise);
-
-            var globalAmpMax = (int)_lookups.PsyGlobalLookup.AmpMax;
-            foreach (var ampMax in localAmpMax)
-                if (ampMax > globalAmpMax)
-                    globalAmpMax = (int)ampMax;
 
             // second step: 'all the other stuff'; all the stuff that isn't
             // computed/fit for bitrate management goes in the second psy

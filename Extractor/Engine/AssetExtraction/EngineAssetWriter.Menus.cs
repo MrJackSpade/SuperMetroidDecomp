@@ -35,6 +35,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The file of one of the old game's rooms, as the Godot project names it.</summary>
+    /// <param name="room">The room, whose area names the folder and whose name the file.</param>
     private static string RoomScene(RoomDefinition room) =>
         $"rooms/{EngineSheets.FileName(room.Area.ToString())}/{EngineSheets.FileName(room.Name)}.room";
 
@@ -194,7 +195,6 @@ public sealed partial class EngineAssetWriter
         _tree.WriteData("text/emergency.json", emergency.Serialize());
     }
 
-    /// <summary>Writes the title screen as it rests, and the demos it shows when left alone.</summary>
     /// <summary>
     /// The room the title's picture shows: its middle, in the set of graphics whose colours the title's are nearest.
     /// The picture's top-left corner lies at <see cref="TitleInRoom"/> in the room, found by laying the two over each
@@ -202,8 +202,10 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static RoomDefinition TitleRoom => RoomDefinitions.DeadScientist;
 
+    /// <summary>The set of graphics the title's room is drawn with behind the title.</summary>
     private const RoomGraphicsSet TitleRoomGraphics = RoomGraphicsSet.BlueCeres;
 
+    /// <summary>Where in <see cref="TitleRoom"/> the title's picture has its top-left corner, in pixels.</summary>
     private static readonly (int X, int Y) TitleInRoom = (128, 0);
 
     /// <summary>
@@ -311,6 +313,11 @@ public sealed partial class EngineAssetWriter
         }
     }
 
+    /// <summary>
+    /// Writes the title (<c>menus/title.json</c>): its floor at rest, its opening, haze and screens, and each demo it shows
+    /// when left alone, those a completed game adds kept apart.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The title's backdrop is turned, or a completed game's demos are not the ordinary ones with more after them.</exception>
     private void WriteTitle()
     {
         const string folder = "menus/title";
@@ -387,6 +394,7 @@ public sealed partial class EngineAssetWriter
     ];
 
     /// <summary>One of the title's demos: its recording, the room it plays in, where Samus starts and what she carries.</summary>
+    /// <param name="scene">The old game's demonstration.</param>
     private static AttractDemoData Demo(AttractDemoScene scene)
     {
         // A demo with a second recording plays that one: the old game puts it in the first's place before the first plays.
@@ -482,6 +490,34 @@ public sealed partial class EngineAssetWriter
         return data;
     }
 
+    /// <summary>The pictures of the missile beside the row chosen (<see cref="MenuCursor"/>), cut by whichever menu is written first.</summary>
+    private readonly Lazy<EngineSheetPictures> _menuCursor;
+
+    /// <summary>
+    /// The missile beside the row chosen in one of the cartridge's menus: every one of them shows the same, by one set of
+    /// pictures (#5558).
+    /// </summary>
+    /// <param name="sheet">The menu's own sheet, whose missile is held to the file select's.</param>
+    /// <param name="updates">How many updates the menu shows each picture for.</param>
+    /// <exception cref="InvalidDataException">The menu draws another missile, or draws it elsewhere about its place.</exception>
+    private TimelineData MenuCursor(SpriteSheetId sheet, int updates)
+    {
+        foreach (string frame in MenuMissileFrames.Names)
+        {
+            if (_sheets.SpriteSize(sheet, frame) != _sheets.SpriteSize(SpriteSheetId.FileSelect, frame)
+                || !_sheets.SpritePixels(sheet, frame).Pixels.AsSpan().SequenceEqual(_sheets.SpritePixels(SpriteSheetId.FileSelect, frame).Pixels))
+                throw new InvalidDataException($"The missile of the menu {sheet} is not the file select's in {frame}: one set of pictures cannot serve both.");
+        }
+
+        EngineSheetPictures pictures = _menuCursor.Value;
+        return new TimelineData
+        {
+            Steps = [.. MenuMissileFrames.Names.Select(frame => new TimelineStepData { Picture = pictures.Of(frame), Updates = updates })],
+            LoopsTo = 0,
+            Offset = At(pictures.OffsetX, pictures.OffsetY),
+        };
+    }
+
     /// <summary>Writes the game over screen: its page, the larva crying over its egg, and the cursor beside each answer.</summary>
     private void WriteGameOver()
     {
@@ -520,12 +556,6 @@ public sealed partial class EngineAssetWriter
             Offset = At(-eggX, -eggY),
         };
 
-        EngineSheetPictures cursorPictures = _sheets.CutSprites(_tree, SpriteSheetId.GameOver, folder + "/cursor", MenuMissileFrames.Names);
-        var cursorSteps = new List<TimelineStepData>();
-        foreach (string frame in MenuMissileFrames.Names)
-            cursorSteps.Add(new TimelineStepData { Picture = cursorPictures.Of(frame), Updates = placed.CursorFrameDuration });
-        var cursor = new TimelineData { Steps = cursorSteps, LoopsTo = 0, Offset = At(cursorPictures.OffsetX, cursorPictures.OffsetY) };
-
         _tree.WriteData("menus/game_over.json", new GameOverData
         {
             Music = MusicName(GameOverMenuDefinitions.MenuSong),
@@ -537,15 +567,15 @@ public sealed partial class EngineAssetWriter
             // It fades a level of brightness an update.
             FadeLevels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
             AnswerHoldUpdates = GameOverMenuDefinitions.AcceptedAnswerHoldDuration,
-            // The project's own, for the VISOR HUD: where the visor lights the larva's egg and the cursor, and its pace.
-            Visor = new GameOverVisorData { EggHalfWidth = 10, EggAbove = 10, EggHeight = 40, CursorReach = 10, LinesApart = 5.4, SettledUpdates = 24 },
+            // The project's own, for a look that draws the page line by line: how far the larva's egg and the cursor reach.
+            Lines = new GameOverLinesData { EggHalfWidth = 10, EggAbove = 10, EggHeight = 40, Cursor = 10 },
             Places = new(StringComparer.Ordinal)
             {
                 ["baby"] = Place(placed.BabyAnchor.X, placed.BabyAnchor.Y),
                 ["cursor_yes"] = Place(placed.CursorX, placed.YesCursorY),
                 ["cursor_no"] = Place(placed.CursorX, placed.NoCursorY),
             },
-            Timelines = new(StringComparer.Ordinal) { ["baby"] = baby, ["egg"] = egg, ["cursor"] = cursor },
+            Timelines = new(StringComparer.Ordinal) { ["baby"] = baby, ["egg"] = egg, ["cursor"] = MenuCursor(SpriteSheetId.GameOver, placed.CursorFrameDuration) },
         }.Serialize());
     }
 

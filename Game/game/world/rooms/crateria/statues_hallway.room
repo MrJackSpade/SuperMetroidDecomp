@@ -14,34 +14,83 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/crateria/statues_hallway_in_statues_hall.json"
+   "layout_file": "rooms/crateria/statues_hallway_in_statues_hall.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToGreenPiratesShaft": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1248, 96],
+   "doorway_of": "ToStatues"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToGreenPiratesShaft"
+  },
+  "Lamp": {
+   "definition": "objects/statues_hallway_lamp.json",
+   "at": [224, 176]
+  },
+  "Lamp2": {
+   "definition": "objects/statues_hallway_lamp.json",
+   "at": [480, 176]
+  },
+  "Lamp3": {
+   "definition": "objects/statues_hallway_lamp.json",
+   "at": [656, 176]
+  },
+  "Lamp4": {
+   "definition": "objects/statues_hallway_lamp.json",
+   "at": [928, 176]
+  },
+  "Lamp5": {
+   "definition": "objects/statues_hallway_lamp.json",
+   "at": [1024, 176]
+  },
+  "HangingLamp": {
+   "definition": "objects/statues_hallway_lamp_upside_down.json",
+   "at": [224, 64]
+  },
+  "HangingLamp2": {
+   "definition": "objects/statues_hallway_lamp_upside_down.json",
+   "at": [480, 64]
+  },
+  "HangingLamp3": {
+   "definition": "objects/statues_hallway_lamp_upside_down.json",
+   "at": [656, 64]
+  },
+  "HangingLamp4": {
+   "definition": "objects/statues_hallway_lamp_upside_down.json",
+   "at": [928, 64]
+  },
+  "HangingLamp5": {
+   "definition": "objects/statues_hallway_lamp_upside_down.json",
+   "at": [1024, 64]
+  },
+  "DoorToGreenPiratesShaft": {
+   "kind": "standard_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToGreenPiratesShaft",
    "leads_to_room": "rooms/crateria/green_pirates_shaft.room",
    "leads_to_exit": "ToStatuesHallway",
-   "arrival_offset": [40, 40]
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "ToStatues": {
-   "kind": "door",
+  "DoorToStatues": {
+   "kind": "standard_door",
    "at": [1264, 96],
-   "samus_step": 0.78125,
+   "facing": "left",
+   "way_out": "ToStatues",
    "leads_to_room": "rooms/crateria/statues.room",
    "leads_to_exit": "ToStatuesHallway",
-   "arrival_offset": [-24, 40]
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToGreenPiratesShaft"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1248, 96],
-   "closes_behind_entry": "ToStatues"
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Fog": {
    "kind": "real_fog",
@@ -51,6 +100,7 @@
   "BeaconFlashing": {
    "kind": "colour_effect",
    "steps_file": "colours/{graphics}/beacon_flashing.json",
+   "on_things": ["Lamp", "Lamp2", "Lamp3", "Lamp4", "Lamp5", "HangingLamp", "HangingLamp2", "HangingLamp3", "HangingLamp4", "HangingLamp5"],
    "effect_name": "beacon_flashing"
   },
   "FlashingLights": {

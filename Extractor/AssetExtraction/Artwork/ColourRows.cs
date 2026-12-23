@@ -47,6 +47,8 @@ internal sealed partial class ColourRows
     internal int ColoursPerRow { get; }
 
     /// <summary>The extracted colour <paramref name="colour"/> of row <paramref name="row"/>.</summary>
+    /// <param name="row">The row, from 0: the frame, band, pose or step the table is of.</param>
+    /// <param name="colour">The colour's place in the row, from 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The row or colour is outside the table.</exception>
     internal RgbColor Colour(int row, int colour)
     {
@@ -56,6 +58,7 @@ internal sealed partial class ColourRows
     }
 
     /// <summary>The extracted colour <paramref name="colour"/> of a single-row table.</summary>
+    /// <param name="colour">The colour's place in the first row, from 0; a table of more rows is read in its first too.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colour is outside the row.</exception>
     internal RgbColor Colour(int colour) => Colour(0, colour);
 }

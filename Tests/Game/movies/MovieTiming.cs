@@ -26,20 +26,38 @@ public partial class MovieTiming : Node
     /// <summary>How many updates are played in one undrawn frame while going to <c>--from</c>.</summary>
     private const int UpdatesPerUndrawnFrame = 200;
 
+    /// <summary>The file to be written, its heading and the rows so far; it is written once, at the end.</summary>
     private readonly StringBuilder _rows = new();
+    /// <summary>The viewports whose drawing the next row adds up: those found by the row before it, so that they were measured.</summary>
     private readonly List<Viewport> _measuring = [];
+    /// <summary>The movie being played; null before it is opened and once it is done.</summary>
     private MoviePlayback? _movie;
+    /// <summary>The movie's play, moved on by an update of the game at a time; null before the movie is opened.</summary>
     private IEnumerator<MovieStep>? _steps;
+    /// <summary>The movie's update last played; null before the first.</summary>
     private MovieUpdate? _update;
+    /// <summary>The CSV file the rows are written to; empty until the arguments are read.</summary>
     private string _out = "";
+    /// <summary>The movie's updates timing begins from and stops after: its beginning and its end unless told.</summary>
     private int _from, _until = int.MaxValue;
+    /// <summary>Whether frames are drawn and timed yet, and whether the movie has ended or failed.</summary>
     private bool _drawing, _done;
+    /// <summary>
+    /// When this frame and the one before began, and when this frame's update of the game was over, in microseconds since the
+    /// program started; the frame before is nought until one has been timed.
+    /// </summary>
     private ulong _frameStart, _lastFrameStart, _stepEnd;
+    /// <summary>How long the garbage collector had paused the program in all, as the last row was written.</summary>
     private TimeSpan _gcPaused;
+    /// <summary>How many collections of any generation there had been, as the last row was written.</summary>
     private int _gcs;
+    /// <summary>How long the last update of the game took with its sounds, in milliseconds.</summary>
     private double _stepMs;
+    /// <summary>The first update on which the game differed from the cartridge, and how; null while it has agreed.</summary>
     private string? _firstDifference;
+    /// <summary>On how many of the movie's updates the game has differed from the cartridge.</summary>
     private int _differing;
+    /// <summary>The node that notes when every other's processing is over; null before the movie is opened.</summary>
     private Tail? _tail;
 
     /// <summary>
@@ -50,16 +68,25 @@ public partial class MovieTiming : Node
     /// </summary>
     private const int LookEvery = 30;
 
+    /// <summary>The viewports found at the last look, the window's first.</summary>
     private readonly List<Viewport> _viewports = [];
+    /// <summary>
+    /// The rows written since the last look, begun so that the first row looks; and how many lights shone at that look, and how
+    /// many of them cast shadows.
+    /// </summary>
     private int _framesSinceLook = LookEvery, _lightsOn, _shadowed;
 
     /// <summary>Runs after every other node's processing, to time it.</summary>
     private sealed partial class Tail : Node
     {
+        /// <summary>When its last turn came, in microseconds since the program started; nought before the first.</summary>
         public ulong End { get; private set; }
 
+        /// <summary>One whose turn comes after that of every node of a lower priority, which is every other.</summary>
         public Tail() => ProcessPriority = int.MaxValue;
 
+        /// <summary>Notes the time its turn came.</summary>
+        /// <param name="delta">The seconds since the last frame, not used.</param>
         public override void _Process(double delta) => End = Time.GetTicksUsec();
     }
 
@@ -176,6 +203,7 @@ public partial class MovieTiming : Node
     }
 
     /// <summary>Writes the row of the frame last drawn, for the movie's update <paramref name="update"/>.</summary>
+    /// <param name="update">The movie's update that frame showed.</param>
     private void Row(MovieUpdate update)
     {
         double gpu = 0, cpu = RenderingServer.GetFrameSetupTimeCpu();
@@ -240,6 +268,10 @@ public partial class MovieTiming : Node
             .Append(_firstDifference is null ? '0' : '1').AppendLine();
     }
 
+    /// <summary>
+    /// Writes the file, prints whether the game agreed with the cartridge, closes the movie and ends the program with nought, a
+    /// difference being no failure here.
+    /// </summary>
     private void Finish()
     {
         File.WriteAllText(_out, _rows.ToString());
@@ -251,6 +283,8 @@ public partial class MovieTiming : Node
         GetTree().Quit(0);
     }
 
+    /// <summary>Every node below another, however deep, Godot's internal ones among them, each before its own children.</summary>
+    /// <param name="from">The node looked below, itself left out.</param>
     private static IEnumerable<Node> Everything(Node from)
     {
         foreach (Node child in from.GetChildren(includeInternal: true))
@@ -274,10 +308,19 @@ public partial class MovieTiming : Node
             throw new InvalidOperationException($"The window could not be sent below the others (error {Marshal.GetLastWin32Error()}).");
     }
 
+    /// <summary>Windows' own call to move a window, size it or change what it lies over; false where it failed.</summary>
+    /// <param name="window">The window's handle.</param>
+    /// <param name="after">The window it is put behind, or 1 for behind every other.</param>
+    /// <param name="x">Its new left edge on the desktop, not read where the flags keep its place.</param>
+    /// <param name="y">Its new top edge, likewise.</param>
+    /// <param name="width">Its new width, not read where the flags keep its size.</param>
+    /// <param name="height">Its new height, likewise.</param>
+    /// <param name="flags">Bits for what to leave alone: 1 its size, 2 its place, 16 which window is active.</param>
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
     /// <summary>The process boundary: the error is printed in full, what was timed is written, and it ends failing.</summary>
+    /// <param name="exception">What stopped the setting up or a frame of the movie, printed with its stack.</param>
     private void Fail(Exception exception)
     {
         Console.Error.WriteLine(exception.ToString());

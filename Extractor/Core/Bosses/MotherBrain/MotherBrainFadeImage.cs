@@ -4,6 +4,8 @@ namespace SuperMetroid.Core.Bosses.MotherBrain;
 public readonly partial record struct MotherBrainFadeImage
 {
     /// <summary>The image at <paramref name="step"/> of <paramref name="fade"/>.</summary>
+    /// <param name="fade">Which of the encounter's fades, whose key names the image's shade.</param>
+    /// <param name="step">How many images into it, from 0; not checked here.</param>
     internal MotherBrainFadeImage(MotherBrainFade fade, int step)
     {
         Fade = fade;

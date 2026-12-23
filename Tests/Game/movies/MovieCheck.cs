@@ -55,10 +55,13 @@ public sealed class MovieCheck
         [0x1e] = typeof(Cinematics.Intro),
     };
 
+    /// <summary>The cartridge's side of the check: its memory as the record last read left it.</summary>
     private readonly MovieTrace _trace;
+    /// <summary>The kinds of enemy met so far that are not listed, each once, by the address of the kind's header.</summary>
     private readonly SortedSet<int> _undecided = [];
 
     /// <summary>A check against <paramref name="trace"/>.</summary>
+    /// <param name="trace">The movie's trace, which whoever plays the movie moves on to each update's record.</param>
     public MovieCheck(MovieTrace trace)
     {
         ArgumentNullException.ThrowIfNull(trace);
@@ -69,6 +72,7 @@ public sealed class MovieCheck
     public IReadOnlyCollection<int> UndecidedEnemyKinds => _undecided;
 
     /// <summary>The game as it stands, in a line, for a report.</summary>
+    /// <param name="session">The game being played; out of play only its modes and its random number are told.</param>
     public static string Describe(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -86,6 +90,7 @@ public sealed class MovieCheck
     /// What stands in the room the game is playing, each thing in a line, for a report: its enemies, and what has been
     /// launched in it. Nothing when the game is not in play.
     /// </summary>
+    /// <param name="session">The game being played, read as the lines are taken.</param>
     public static IEnumerable<string> DescribeRoom(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -108,6 +113,8 @@ public sealed class MovieCheck
     /// How <paramref name="session"/> differs from the cartridge's record last read (<see cref="MovieTrace.ReadTo"/>),
     /// the record of <paramref name="update"/>, each difference in a line with both values; none when they agree.
     /// </summary>
+    /// <param name="session">The game, as it stands after playing the update.</param>
+    /// <param name="update">The movie's update just played, whose kind says whether the random number is compared.</param>
     public IReadOnlyList<string> Differences(GameSession session, MovieUpdate update)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -164,6 +171,8 @@ public sealed class MovieCheck
     /// enemies of it. Of a room the game plays in parts, only the cartridge's enemies on the side played are compared
     /// (<see cref="CartridgeRooms.OnSidePlayed"/>).
     /// </summary>
+    /// <param name="differences">The differences of the update so far, which a line is added to for each type that does not agree.</param>
+    /// <param name="playing">The play the room is in, already found to be in the cartridge's room.</param>
     private void CompareEnemies(List<string> differences, PlayingMode playing)
     {
         var kept = new SortedDictionary<string, List<(int X, int Y)>>(StringComparer.Ordinal);
@@ -199,6 +208,12 @@ public sealed class MovieCheck
         }
     }
 
+    /// <summary>Adds a line with both values where the game's is not the cartridge's.</summary>
+    /// <typeparam name="T">What the two are of: a number, a place written out, or whether something is so.</typeparam>
+    /// <param name="differences">The differences of the update so far.</param>
+    /// <param name="what">What is compared, in words, which the line begins with.</param>
+    /// <param name="cartridge">The value in the cartridge's record.</param>
+    /// <param name="game">The value the game has.</param>
     private static void Compare<T>(List<string> differences, string what, T cartridge, T game)
         where T : notnull
     {
@@ -207,9 +222,11 @@ public sealed class MovieCheck
     }
 
     /// <summary>A place as the cartridge writes one: whole pixels, a point, and the part of a pixel in four hexadecimal digits.</summary>
+    /// <param name="place">The place across or down, of whose whole pixels the low sixteen bits are written.</param>
     private static string Place(Pixels place) => $"{place.Whole & 0xffff}.{place.Fraction:X4}";
 
     /// <summary>A speed as its size in pixels and parts of a pixel, with its sign before it.</summary>
+    /// <param name="speed">The speed across or down, in pixels an update.</param>
     private static string Speed(Pixels speed)
     {
         Pixels size = speed.Abs();
@@ -217,9 +234,11 @@ public sealed class MovieCheck
     }
 
     /// <summary>The random number as the game has it: the sixteen bits the cartridge keeps.</summary>
+    /// <param name="session">The game, whose last number drawn is read; none is drawn here.</param>
     private static int RandomOf(GameSession session) => (int)(session.Random.Last.Number & 0xffff);
 
     /// <summary>The play the session is in or keeps beneath the mode in control; none when it is not in play.</summary>
+    /// <param name="session">The game, looked through from the mode in control down.</param>
     public static PlayingMode? PlayOf(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -232,6 +251,8 @@ public sealed class MovieCheck
         return null;
     }
 
+    /// <summary>The names of the modes the game is in, for a report: the one in control, then each it keeps beneath it.</summary>
+    /// <param name="mode">The mode in control.</param>
     private static string ModeNames(GameMode mode)
     {
         var names = new List<string>();

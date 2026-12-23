@@ -14,6 +14,7 @@ public sealed class ModernScheme(IConfiguration configuration, InputMapping mapp
     /// <summary>The name the settings keep it by.</summary>
     public const string Called = "MODERN";
 
+    /// <summary>Those of its inputs that are named as the intent they give, and are answered as it: all but the items' buttons.</summary>
     private static readonly IReadOnlyList<SchemeInput> Passed = [.. PlayInputs.Moves, .. PlayInputs.Angles, PlayInputs.Morph];
 
     /// <summary>Its inputs, in the order the player is shown them.</summary>

@@ -31,9 +31,12 @@ public static partial class EnemySheetFamily
     /// for an enemy no room places, the Reflec, the second dead Sidehopper and the Tourian statue ghost (#1686); 38 names the
     /// Torizos' artwork looks for what each shows, not by swap numbers (#1761); 39 keys every enemy frame by what its
     /// picture shows (#2069); 40 keys every enemy projectile frame by what its picture shows (#2154); 41 lists a spawned-object
-    /// sheet's projectile, encounter and effect-actor frames in the order of their written names, not their declarations (#2567).
+    /// sheet's projectile, encounter and effect-actor frames in the order of their written names, not their declarations (#2567);
+    /// 42 holds Stoke and its fireball again, for mods to place (#5472); 43 holds Bang, which no room's graphics set loads, for
+    /// mods to place (#5472); 44 holds the Reflec again, which no room's graphics set loads either, and its glow (#5472);
+    /// 45 holds the orbs of Shaktool's attack, for mods to have it make (#5472).
     /// </summary>
-    public const int ManifestVersion = 41;
+    public const int ManifestVersion = 45;
 
     /// <summary>The encounters in the written-out order the manifest's look changes follow (#2567).</summary>
     internal static WrittenOrder<EncounterArtwork> EncounterOrder { get; } = new(Ensure.EveryMemberOnce(EncounterArtworkKeys.ListedOrder));
@@ -42,5 +45,6 @@ public static partial class EnemySheetFamily
     public const string DirectoryName = "enemy-sheets";
 
     /// <summary>Composes every enemy sheet from the cartridge's decoded parts, with the variant manifest.</summary>
+    /// <param name="cartridge">The decoded parts, of which the enemy sheets' inputs are loaded.</param>
     internal static EnemySheetComposition Compose(DecodedCartridge cartridge) => EnemySheetComposer.Compose(EnemySheetInputs.Load(cartridge));
 }

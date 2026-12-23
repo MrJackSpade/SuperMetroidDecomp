@@ -9,7 +9,7 @@ namespace Engine.Input;
 [Rebirth.Shared.NotForMods("A recording of the player's input.")]
 public sealed partial class RecordingStart
 {
-    /// <summary>The form of the recording: 2, <see cref="InputRecording.Form"/>, or the first form, 1.</summary>
+    /// <summary>The form of the recording: <see cref="InputRecording.Form"/> for one written now; 1 and 2, the earlier forms, are still played.</summary>
     public int Recording { get; set; }
 
     /// <summary>The game's version that made the recording.</summary>
@@ -18,7 +18,7 @@ public sealed partial class RecordingStart
     /// <summary>When the recording started, as a round-trip date and time.</summary>
     public string? Started { get; set; }
 
-    /// <summary>The player's files, by their path within the player's folder, each its text; in the form 2.</summary>
+    /// <summary>The player's files, by their path within the player's folder, each its text; in every form but the first.</summary>
     public Dictionary<string, string>? Files { get; set; }
 
     /// <summary>The mods that change play the session started with, first first; missing in a recording made before they were kept, which is played with none (#4974).</summary>

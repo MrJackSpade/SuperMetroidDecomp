@@ -23,6 +23,7 @@ public static partial class TitleShades
         }.ToFrozenDictionary();
 
     /// <summary>A title composition's parts drawn in <paramref name="colouring"/>.</summary>
+    /// <param name="colouring">The set of colours the composition's draw names; each has one shade, step 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colouring has no written name.</exception>
     public static PictureShade Drawn(TitleSpriteColouring colouring) => new(DrawnKeys[colouring], 0);
 
@@ -33,5 +34,6 @@ public static partial class TitleShades
     public static PictureShade RestoredCopyright { get; } = new("TitleRestoredCopyright", 0);
 
     /// <summary>The Baby Metroid on the title's floor in the colours <paramref name="pose"/> shows as it cries.</summary>
+    /// <param name="pose">How far open the Baby is; each pose has cry colours of its own.</param>
     public static PictureShade CryingBaby(TitleBabyPose pose) => new($"TitleBaby{TitleBabyPoseKeys.Written.Of(pose)}Cry", 0);
 }

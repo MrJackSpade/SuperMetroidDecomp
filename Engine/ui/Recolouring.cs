@@ -29,14 +29,32 @@ public sealed class Recolouring
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName SwapCountUniform = "swap_count";
+
+    /// <summary>The uniform that holds each colour changed, as the picture has it.</summary>
     private static readonly StringName SwapFromUniform = "swap_from";
+
+    /// <summary>The uniform that holds how opaque each colour changed is shown, from 0 to 1.</summary>
     private static readonly StringName SwapOpacityUniform = "swap_opacity";
+
+    /// <summary>The uniform that holds the region of the picture each colour is changed in; less than nothing for everywhere.</summary>
     private static readonly StringName SwapRegionUniform = "swap_region";
+
+    /// <summary>The uniform that holds what each colour changed is shown as.</summary>
     private static readonly StringName SwapToUniform = "swap_to";
+
+    /// <summary>The uniform that holds how many entries the wave's table has.</summary>
     private static readonly StringName WaveCountUniform = "wave_count";
+
+    /// <summary>The uniform that says whether a row reads its picture further down, not further across.</summary>
     private static readonly StringName WaveDownUniform = "wave_down";
+
+    /// <summary>The uniform that holds the first row waved, those above it left as they are.</summary>
     private static readonly StringName WaveFirstUniform = "wave_first";
+
+    /// <summary>The uniform that holds the wave's table: how many pixels further on a row reads its picture.</summary>
     private static readonly StringName WaveOffsetsUniform = "wave_offsets";
+
+    /// <summary>The uniform that holds the entry of the table the thing's top row takes.</summary>
     private static readonly StringName WavePhaseUniform = "wave_phase";
 
     /// <summary>The most colours one thing can show changed at once.</summary>
@@ -103,11 +121,22 @@ public sealed class Recolouring
         }
         """;
 
+    /// <summary>The shader of a thing laid over what lies under it, its rows still.</summary>
     private const string LaidCode = "shader_type canvas_item;\n" + Body;
+
+    /// <summary>The shader of a thing added to what lies under it, its rows still.</summary>
     private const string AddedCode = "shader_type canvas_item;\nrender_mode blend_add;\n" + Body;
+
+    /// <summary>The shader of a thing taken from what lies under it, its rows still.</summary>
     private const string TakenCode = "shader_type canvas_item;\nrender_mode blend_sub;\n" + Body;
+
+    /// <summary>The shader of a thing laid over what lies under it, its rows waved.</summary>
     private const string WavedLaidCode = "shader_type canvas_item;\n#define WAVED\n" + Body;
+
+    /// <summary>The shader of a thing added to what lies under it, its rows waved.</summary>
     private const string WavedAddedCode = "shader_type canvas_item;\nrender_mode blend_add;\n#define WAVED\n" + Body;
+
+    /// <summary>The shader of a thing taken from what lies under it, its rows waved.</summary>
     private const string WavedTakenCode = "shader_type canvas_item;\nrender_mode blend_sub;\n#define WAVED\n" + Body;
 
     /// <summary>The most entries a wave's table can have.</summary>
@@ -126,6 +155,7 @@ public sealed class Recolouring
     /// Waves the thing's rows as <paramref name="wave"/> says, in place of whatever wave it had, or stops waving them
     /// for null. A wave by itself, with no colour changed, is drawn through the shader as a change of colours is.
     /// </summary>
+    /// <param name="wave">The table, the entry its top row takes, the first row waved and which way; null for no wave.</param>
     /// <exception cref="InvalidOperationException">The wave's table has more entries than a thing can be waved by.</exception>
     public void Wave(RowWave? wave)
     {
@@ -141,6 +171,8 @@ public sealed class Recolouring
     }
 
     /// <summary>Hands the shader a wave.</summary>
+    /// <param name="material">The material, whose shader waves rows.</param>
+    /// <param name="wave">How the rows are moved now; its table of offsets is handed on only where it is another than the last.</param>
     private void ShowWave(ShaderMaterial material, RowWave wave)
     {
         if (!ReferenceEquals(_waveTableShown, wave.Offsets))
@@ -184,6 +216,8 @@ public sealed class Recolouring
     private CanvasItemMaterial.BlendModeEnum OwnBlend => _own is CanvasItemMaterial own ? own.BlendMode : CanvasItemMaterial.BlendModeEnum.Mix;
 
     /// <summary>The shader that changes colours, plain or waving rows, drawn with <paramref name="blend"/>.</summary>
+    /// <param name="waved">Whether it waves rows too.</param>
+    /// <param name="blend">How the thing is drawn onto what lies under it: laid over it, added to it or taken from it.</param>
     private static Shader Made(bool waved, CanvasItemMaterial.BlendModeEnum blend) => KeptShaders.Of((waved, blend) switch
     {
         (false, CanvasItemMaterial.BlendModeEnum.Mix) => LaidCode,
@@ -196,20 +230,31 @@ public sealed class Recolouring
     });
 
     /// <summary>The changed colours of <paramref name="item"/>.</summary>
+    /// <param name="item">The thing drawn, whose material this takes over while any colour is changed.</param>
     public Recolouring(CanvasItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
         _item = item;
     }
 
-    /// <summary>Whether the picture at <paramref name="picture"/> is <paramref name="place"/> or lies in the folder that names.</summary>
-    public static bool LiesIn(string picture, string place) =>
-        picture == place || picture.StartsWith(place + "/", StringComparison.Ordinal);
+    /// <summary>
+    /// Whether the picture at <paramref name="picture"/> is <paramref name="place"/> or lies in the folder that names. A
+    /// picture turned in itself, as a layout's tile may be (<see cref="Content.PictureNames.Turned"/>), lies where the picture does.
+    /// </summary>
+    /// <param name="picture">The picture's path within the assets tree.</param>
+    /// <param name="place">A picture's path or a folder's, with no "/" at its end.</param>
+    public static bool LiesIn(string picture, string place)
+    {
+        string lies = Content.PictureNames.Unturned(picture);
+        return lies == place || lies.StartsWith(place + "/", StringComparison.Ordinal);
+    }
 
     /// <summary>
     /// Keeps <paramref name="swaps"/> as what <paramref name="source"/> asks for, in place of what it asked before, and
     /// shows the thing so. An empty list takes back all the source asked for.
     /// </summary>
+    /// <param name="source">The name of whoever asks, not blank.</param>
+    /// <param name="swaps">The colours changed, the first of those for one colour being the one shown.</param>
     /// <exception cref="InvalidOperationException">More colours are changed at once than a thing can show.</exception>
     public void Recolour(string source, IReadOnlyList<ColourSwap> swaps)
     {
@@ -228,13 +273,19 @@ public sealed class Recolouring
         Show();
     }
 
+    /// <summary>The changes of colours that show now, in the order the shader looks through them (<see cref="Live"/>): for a look that sees the thing as it is shown.</summary>
+    public IReadOnlyList<ColourSwap> LiveSwaps => [.. Live(_asked).Select(live => live.Swap)];
+
     /// <summary>Whether <paramref name="source"/> has asked for changes of colours that are kept now.</summary>
+    /// <param name="source">The name it asks under.</param>
     public bool Shows(string source) => _asked.Exists(asked => asked.Source == source);
 
     /// <summary>
     /// The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its picture, is shown as now: the
     /// change asked last that holds for it, as the shader shows it; the colour itself where none does.
     /// </summary>
+    /// <param name="pictured">The colour as the picture has it.</param>
+    /// <param name="region">The region's number, as the picture's map of regions has it.</param>
     public Color ShownAs(Color pictured, int region)
     {
         foreach ((string _, IReadOnlyList<ColourSwap> swaps) in _asked)
@@ -303,6 +354,7 @@ public sealed class Recolouring
     /// change of a colour to itself, wholly opaque, is left out where no change after it holds for any pixel it holds
     /// for, as it then keeps nothing from being changed. What is drawn is the same as with every change handed over.
     /// </summary>
+    /// <param name="asked">What each source asked for, the source that asked last first.</param>
     public static List<(string Source, ColourSwap Swap)> Live(IEnumerable<(string Source, IReadOnlyList<ColourSwap> Swaps)> asked)
     {
         ArgumentNullException.ThrowIfNull(asked);
@@ -336,6 +388,8 @@ public sealed class Recolouring
     }
 
     /// <summary>Whether two changes are of the same colour of a picture.</summary>
+    /// <param name="one">One of the changes.</param>
+    /// <param name="other">The other; the regions and what either is shown as are not compared.</param>
     private static bool SameColour(ColourSwap one, ColourSwap other) =>
         one.From.R8 == other.From.R8 && one.From.G8 == other.From.G8 && one.From.B8 == other.From.B8;
 }

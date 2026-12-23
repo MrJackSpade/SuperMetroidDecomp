@@ -20,6 +20,8 @@ public readonly partial record struct SpawnedObjectOwner
     }
 
     /// <summary>An owner naming <paramref name="spawner"/>'s sheet of kind <paramref name="kind"/>.</summary>
+    /// <param name="spawner">The enemy, or null for the shared sheet.</param>
+    /// <param name="kind">Which of the three sorts of sheet it is, as Mother Brain has two.</param>
     private SpawnedObjectOwner(EnemyDefinitionId? spawner, SheetKind kind)
     {
         Spawner = spawner;
@@ -33,6 +35,7 @@ public readonly partial record struct SpawnedObjectOwner
     public static SpawnedObjectOwner MotherBrainTankGlass => new(EnemyDefinitionId.MotherBrainBody, SheetKind.MotherBrainTankGlass);
 
     /// <summary>The sheet of the objects <paramref name="spawner"/> spawns.</summary>
+    /// <param name="spawner">The enemy, whose colours the objects are drawn in.</param>
     public static SpawnedObjectOwner Of(EnemyDefinitionId spawner) => new(spawner, SheetKind.Spawner);
 
     /// <summary>The enemy whose objects the sheet holds, or null for the shared sheet.</summary>

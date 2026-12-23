@@ -15,6 +15,8 @@ public static partial class RoomFxLiquidTilemapDefinitions
     /// four surface rows repeated across four columns, then a repeating 4x4 body.
     /// Palette/priority select the native liquid layer; all flip bits are clear.
     /// </summary>
+    /// <param name="type">Lava, acid or water; any other throws.</param>
+    /// <param name="index">The cell, counted row by row from 0; one off the page throws.</param>
     internal static SnesBgTilemapWord Cell(RoomFxType type, int index)
     {
         ValidateType(type);
@@ -35,6 +37,8 @@ public static partial class RoomFxLiquidTilemapDefinitions
     }
 
     /// <summary>Composes the requested page on demand; no generated page is cached.</summary>
+    /// <param name="type">Lava, acid or water; any other throws.</param>
+    /// <returns>The page's tilemap words, row by row, low byte first.</returns>
     public static byte[] ComposePage(RoomFxType type)
     {
         ValidateType(type);
@@ -45,6 +49,7 @@ public static partial class RoomFxLiquidTilemapDefinitions
     }
 
     /// <summary>Restricts calculated BG3 page layouts to lava, acid, and water effects.</summary>
+    /// <param name="type">The effect; any but those three throws.</param>
     internal static void ValidateType(RoomFxType type)
     {
         if (type is not (RoomFxType.Lava or RoomFxType.Acid or RoomFxType.Water))

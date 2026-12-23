@@ -26,6 +26,7 @@ public sealed partial class BossCountdown
     public int UpdatesLeft => Wait.UpdatesLeft;
 
     /// <summary>A countdown started to run out on the step of its <paramref name="updates"/>th update.</summary>
+    /// <param name="updates">The step it runs out on, at least 1.</param>
     /// <exception cref="ArgumentOutOfRangeException">The countdown would last no update.</exception>
     internal static BossCountdown Lasting(int updates)
     {
@@ -35,6 +36,7 @@ public sealed partial class BossCountdown
     }
 
     /// <summary>Starts the countdown so that it runs out on the step of its <paramref name="updates"/>th update.</summary>
+    /// <param name="updates">The step it runs out on, at least 1; whatever it had left is dropped.</param>
     /// <exception cref="ArgumentOutOfRangeException">The countdown would last no update.</exception>
     internal void LastFor(int updates) => Wait = UpdateCountdown.Lasting(updates);
 }

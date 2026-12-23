@@ -15,6 +15,8 @@ public sealed partial class FrameTimes
 {
     /// <summary>What the run shows before its play and after it, over everything.</summary>
     private CanvasLayer? _status;
+
+    /// <summary>The words shown there: how to begin, that the report is ready, and that it is saved.</summary>
     private StatusScreen? _screen;
 
     /// <summary>The device's recording while the demos play.</summary>
@@ -22,6 +24,8 @@ public sealed partial class FrameTimes
 
     /// <summary>The folder of the run written whole, whose report is to be saved; and whether Android's screen is asking where.</summary>
     private string? _report;
+
+    /// <summary>Whether Android's screen is asking where the report goes, when a press asks for nothing more.</summary>
     private bool _asking;
 
     partial void Begun()
@@ -42,9 +46,11 @@ public sealed partial class FrameTimes
     public override void _EnterTree() => TakesPresses(true);
 
     /// <summary>Whether the window takes presses: never while the demos play, so that none reaches what is played.</summary>
+    /// <param name="takes">True before the run and after it; false while it plays.</param>
     private void TakesPresses(bool takes) => GetWindow().GuiDisableInput = !takes;
 
     /// <summary>Any button starts the run before it, and saves its report after it.</summary>
+    /// <param name="event">What the player did: a key, a pad's button, the screen or a pointer's button pressed counts, and nothing else.</param>
     public override void _Input(InputEvent @event)
     {
         bool pressed = @event is InputEventKey { Pressed: true, Echo: false } or InputEventJoypadButton { Pressed: true }
@@ -81,6 +87,7 @@ public sealed partial class FrameTimes
     private partial void Left(string folder) => StopRecording(folder);
 
     /// <summary>The device's recording, ended and written beside the frame times.</summary>
+    /// <param name="folder">The run's own folder.</param>
     private void StopRecording(string folder)
     {
         if (_device is null)
@@ -91,6 +98,7 @@ public sealed partial class FrameTimes
     }
 
     /// <summary>Android's own screen for where a file goes: it lets this app write that one file.</summary>
+    /// <param name="folder">The run's own folder, whose name the report is offered under.</param>
     private void AskWhere(string folder)
     {
         _asking = true;
@@ -102,6 +110,9 @@ public sealed partial class FrameTimes
     }
 
     /// <summary>Writes the report where the player chose; leaving Android's screen without a place leaves it to be saved.</summary>
+    /// <param name="folder">The run's own folder, whose three files the report holds.</param>
+    /// <param name="chose">Whether the player chose a place, and did not leave the screen.</param>
+    /// <param name="files">The place as Android names it, the first alone being used.</param>
     private void Chosen(string folder, bool chose, string[] files)
     {
         _asking = false;

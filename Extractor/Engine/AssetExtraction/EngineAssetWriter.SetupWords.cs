@@ -53,6 +53,7 @@ public sealed partial class EngineAssetWriter
     private const string RefusedRevision = "assets_rom_revision";
 
     /// <summary>The name of the words that say why <paramref name="refusal"/> refused a file.</summary>
+    /// <param name="refusal">What the check of the chosen file threw, which says whether its size or its revision was wrong.</param>
     internal static string RefusalWords(UnsupportedCartridgeException refusal)
     {
         ArgumentNullException.ThrowIfNull(refusal);

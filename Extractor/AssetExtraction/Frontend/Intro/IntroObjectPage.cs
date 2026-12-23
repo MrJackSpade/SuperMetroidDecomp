@@ -12,6 +12,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Intro;
 internal static partial class IntroObjectPage
 {
     /// <summary>The intro OBJ page of <paramref name="intro"/>.</summary>
+    /// <param name="intro">The opening's artwork, which holds both sheets.</param>
     internal static SpriteArtwork Of(DecodedIntroCinematicArtwork intro)
     {
         DecodedIntroCinematicArtwork sources = Ensure.NotNull(intro);

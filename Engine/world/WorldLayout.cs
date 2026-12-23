@@ -15,23 +15,49 @@ namespace Engine.World;
 /// </summary>
 public sealed class WorldLayout
 {
+    /// <summary>Where every exit of the world leads; null for nowhere (<see cref="Leads"/>).</summary>
     private readonly IReadOnlyDictionary<ExitRef, ExitRef?> _leads;
+
+    /// <summary>The item type file at every place an item lies, by the name the place is remembered by (<see cref="Items"/>).</summary>
     private readonly IReadOnlyDictionary<string, string> _items;
+
+    /// <summary>Where every room lies on the maps, by its scene (<see cref="Places"/>).</summary>
     private readonly IReadOnlyDictionary<string, RoomPlace> _places;
+
+    /// <summary>How far each area joined in one map is moved there, in map cells, by the area (<see cref="JoinedAt"/>).</summary>
     private readonly IReadOnlyDictionary<string, Godot.Vector2I> _joinedAt;
+
+    /// <summary>The cells of the rooms that take others than authored, by their scenes (<see cref="Shapes"/>).</summary>
     private readonly IReadOnlyDictionary<string, IReadOnlyList<Godot.Vector2I>> _shapes;
+
+    /// <summary>What stands at the exits where it is not the scene's own (<see cref="Heads"/>).</summary>
     private readonly IReadOnlyDictionary<ExitRef, ExitHead> _heads;
+
+    /// <summary>Where across their screen an arriving player is held, for the exits that hold them (<see cref="ArrivalClamps"/>).</summary>
     private readonly IReadOnlyDictionary<ExitRef, ArrivalClamp> _clamps;
+
+    /// <summary>The game's objectives, in their order (<see cref="Objectives"/>).</summary>
     private readonly IReadOnlyList<LayoutObjective> _objectives;
 
+    /// <summary>A layout of what the world's index has checked covers the whole world (<see cref="WorldIndex"/>, which alone makes one); what it is given is kept, not copied.</summary>
+    /// <param name="leads">Where every exit leads; null for one that leads nowhere.</param>
+    /// <param name="items">The item type file at every place an item lies, by the name the place is remembered by.</param>
+    /// <param name="places">Where every room lies on the maps, by its scene.</param>
+    /// <param name="joinedAt">How far each area joined in one map is moved there, by the area; empty for areas with maps apart.</param>
+    /// <param name="shapes">The cells of the rooms that take others than authored, by their scenes.</param>
+    /// <param name="heads">What stands at the exits where it is not the scene's own.</param>
+    /// <param name="clamps">Where an arriving player is held across their screen, for the exits that hold them.</param>
+    /// <param name="objectives">The game's objectives, in their order; empty for none.</param>
+    /// <param name="escape">The world's own escape; null for the game's.</param>
+    /// <param name="isAuthored">Whether it is the world as its rooms' files give it.</param>
     internal WorldLayout(
         IReadOnlyDictionary<ExitRef, ExitRef?> leads, IReadOnlyDictionary<string, string> items, IReadOnlyDictionary<string, RoomPlace> places,
         IReadOnlyDictionary<string, Godot.Vector2I> joinedAt, IReadOnlyDictionary<string, IReadOnlyList<Godot.Vector2I>> shapes,
         IReadOnlyDictionary<ExitRef, ExitHead> heads, IReadOnlyDictionary<ExitRef, ArrivalClamp> clamps, IReadOnlyList<LayoutObjective> objectives,
-        LayoutEscape? escape, bool isAuthored)
+        IReadOnlyDictionary<string, string> added, bool isAuthored)
     {
-        (_leads, _items, _places, _joinedAt, _shapes, _heads, _clamps, _objectives, Escape, IsAuthored) =
-            (leads, items, places, joinedAt, shapes, heads, clamps, objectives, escape, isAuthored);
+        (_leads, _items, _places, _joinedAt, _shapes, _heads, _clamps, _objectives, Added, IsAuthored) =
+            (leads, items, places, joinedAt, shapes, heads, clamps, objectives, added, isAuthored);
     }
 
     /// <summary>Whether this is the world as its scenes give it.</summary>
@@ -71,10 +97,14 @@ public sealed class WorldLayout
     /// <summary>The objectives of its game, in their order (<see cref="LayoutObjective"/>, #5242); none for a world that sets none, as the authored one.</summary>
     public IReadOnlyList<LayoutObjective> Objectives => _objectives;
 
-    /// <summary>Its escape (<see cref="LayoutEscape"/>, #5242); none for a world whose escape is the game's own, as the authored one.</summary>
-    public LayoutEscape? Escape { get; }
+    /// <summary>
+    /// What the game adds to a layout of its own, each by a name the game gives it and written as the game writes it: the
+    /// engine keeps them with the layout, saves them with it, and reads none of them. None for the authored world.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Added { get; }
 
     /// <summary>Whether every objective is done in <paramref name="progress"/>: so it is where there are none.</summary>
+    /// <param name="progress">The game's remembered facts, asked for the one each objective is done by.</param>
     public bool ObjectivesDone(Core.Progress progress)
     {
         ArgumentNullException.ThrowIfNull(progress);
@@ -85,6 +115,7 @@ public sealed class WorldLayout
     /// Where the room of the scene <paramref name="room"/> lies on the maps: the area whose map draws it, whose
     /// explored cells it marks and whose map station reveals it, and the cell of its top-left corner there.
     /// </summary>
+    /// <param name="room">The name the world knows the room by, its file's path.</param>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
     public RoomPlace PlaceOf(string room) =>
         _places.TryGetValue(room, out RoomPlace place)
@@ -92,6 +123,7 @@ public sealed class WorldLayout
             : throw new InvalidOperationException($"The world has no room \"{room}\".");
 
     /// <summary>The exit <paramref name="from"/> leads to; null when it leads nowhere.</summary>
+    /// <param name="from">The exit the player leaves by, by its room's scene and its name there.</param>
     /// <exception cref="InvalidOperationException">The world has no such exit.</exception>
     public ExitRef? LeadsTo(ExitRef from) =>
         _leads.TryGetValue(from, out ExitRef? to)
@@ -99,6 +131,7 @@ public sealed class WorldLayout
             : throw new InvalidOperationException($"The world has no exit {from}.");
 
     /// <summary>The item type file of what lies at the place remembered as <paramref name="location"/>.</summary>
+    /// <param name="location">The name progress remembers the taking of whatever lies there by, one of the whole world's.</param>
     /// <exception cref="InvalidOperationException">No item lies at a place of that name.</exception>
     public string ItemAt(string location) =>
         _items.TryGetValue(location, out string? type)

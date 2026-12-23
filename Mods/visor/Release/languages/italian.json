@@ -1,0 +1,11 @@
+{
+  "hud_style_visor": "VISORE",
+  "station_downloading": "SCARICAMENTO",
+  "station_energy_full": "ENERGIA PIENA",
+  "station_map_updated": "MAPPA PRONTA",
+  "station_missiles_full": "MISSILI PIENI",
+  "station_recharging": "RICARICA",
+  "station_reloading": "RICARICA",
+  "station_save_complete": "SALVATO",
+  "station_saving": "SALVATAGGIO"
+}

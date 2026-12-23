@@ -72,6 +72,7 @@ public static partial class LastExit
     /// subreason=0 (UNKNOWN) status=11 importance=... description=crash state=...)</c>): the reason, the status, which is the
     /// signal of a crash in native code, and the description; all of it where it is said some other way.
     /// </summary>
+    /// <param name="whole">What <c>ApplicationExitInfo.toString</c> gives.</param>
     public static string Why(string whole)
     {
         ArgumentNullException.ThrowIfNull(whole);
@@ -79,10 +80,14 @@ public static partial class LastExit
         return said.Success ? $"{said.Groups["reason"].Value}, status {said.Groups["status"].Value}, {said.Groups["description"].Value}" : whole;
     }
 
+    /// <summary>What Android says of a run's end, its reason, its status and its description each a named group (<see cref="Why"/>).</summary>
     [GeneratedRegex(@" reason=\d+ \((?<reason>.*?)\) subreason=.* status=(?<status>-?\d+) .*description=(?<description>.*?) state=", RegexOptions.CultureInvariant)]
     private static partial Regex Said();
 
     /// <summary>The Java object <paramref name="of"/> answers <paramref name="method"/> with.</summary>
+    /// <param name="of">The Java object asked.</param>
+    /// <param name="method">The method's name in Java.</param>
+    /// <param name="given">What the method is given.</param>
     private static GodotObject Asked(GodotObject of, string method, params Variant[] given) =>
         of.Call(method, given).AsGodotObject() ?? throw new InvalidOperationException($"Android answered {method} with nothing.");
 
@@ -91,6 +96,7 @@ public static partial class LastExit
     /// up if it said anything, and the calls the thread that crashed was in, the innermost first. The report is
     /// Android's tombstone, a protocol buffer (its <c>tombstone.proto</c>).
     /// </summary>
+    /// <param name="report">The whole tombstone's bytes.</param>
     public static string Summary(byte[] report)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -125,11 +131,18 @@ public static partial class LastExit
         return said.ToString().TrimEnd();
     }
 
+    /// <summary>The words a message's field holds; empty where it has no such field.</summary>
+    /// <param name="of">The message's fields.</param>
+    /// <param name="field">The field's number, of which the first is read.</param>
     private static string Text(List<(int Field, ulong Number, byte[] Bytes)> of, int field) => Encoding.UTF8.GetString(of.FirstOrDefault(each => each.Field == field).Bytes ?? []);
 
+    /// <summary>The number a message's field holds; 0 where it has no such field, as a protocol buffer leaves a nought out.</summary>
+    /// <param name="of">The message's fields.</param>
+    /// <param name="field">The field's number, of which the first is read.</param>
     private static ulong Number(List<(int Field, ulong Number, byte[] Bytes)> of, int field) => of.FirstOrDefault(each => each.Field == field).Number;
 
     /// <summary>The fields of a protocol buffer's message in order, each with its number and, by its kind, the number or the bytes it holds.</summary>
+    /// <param name="message">The message's bytes, the whole buffer's or those a field of another message holds.</param>
     /// <exception cref="InvalidDataException">The message holds a field of a kind there is none of, or ends within one.</exception>
     private static IEnumerable<(int Field, ulong Number, byte[] Bytes)> Fields(byte[] message)
     {

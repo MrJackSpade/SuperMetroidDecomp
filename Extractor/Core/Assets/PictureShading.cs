@@ -47,6 +47,7 @@ public sealed partial record PictureShading
     public static PictureShading Standard { get; } = new([], []);
 
     /// <summary>The picture under one shade.</summary>
+    /// <param name="shade">The only shade laid over the picture's standard colours.</param>
     public static PictureShading Shaded(PictureShade shade) => new([shade], []);
 
     /// <summary>The extracted shades laid over the standard colours, in order.</summary>
@@ -62,6 +63,7 @@ public sealed partial record PictureShading
     internal ImmutableArray<PictureShade> OverEffects { get; }
 
     /// <summary>Whether both name the same shades and effects in the same order, so show a picture alike.</summary>
+    /// <param name="other">The shading compared, element by element with this one; null is equal to none.</param>
     public bool Equals(PictureShading? other) =>
         other is not null && Shades.SequenceEqual(other.Shades) && Fades.SequenceEqual(other.Fades) && Effects.SequenceEqual(other.Effects)
         && OverEffects.SequenceEqual(other.OverEffects);

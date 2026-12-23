@@ -17,5 +17,7 @@ public sealed partial class CeresRidleyFloorColorCatalog
         CeresRidleyShadeDefinitions.GetawayZoomStepCount, CeresRidleyColorFormat.GetawayZoomColorCount, "Ceres Ridley zoom");
 
     /// <summary>The extracted colour <paramref name="color"/> of getaway zoom step <paramref name="zoomStep"/>.</summary>
+    /// <param name="zoomStep">The zoom's step, from 0 as he starts to fly away.</param>
+    /// <param name="color">The colour, from 0, the palette's transparent first colour not counted.</param>
     internal RgbColor Resolve(int zoomStep, int color) => steps.Colour(zoomStep, color);
 }

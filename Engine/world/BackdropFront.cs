@@ -29,6 +29,7 @@ public partial class BackdropGlow : Node2D
     /// <summary>The backdrop whose picture's glow it shows.</summary>
     internal Backdrop? Of { get; set; }
 
+    /// <summary>A glow added on to what lies under it, reached by no light.</summary>
     public BackdropGlow() => Material = new CanvasItemMaterial
     {
         BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded,

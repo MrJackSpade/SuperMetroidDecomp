@@ -17,34 +17,53 @@ namespace Rebirth.Json.Generator;
 [Generator]
 public sealed class JsonSerializableGenerator : IIncrementalGenerator
 {
+    /// <summary>The attribute of a class that is written and read: every class so marked is generated for.</summary>
     private const string Attribute = "Rebirth.Json.JsonSerializableAttribute";
+
+    /// <summary>The attribute of a property that is neither written nor read.</summary>
     private const string IgnoreAttribute = "Rebirth.Json.JsonIgnoreAttribute";
+
+    /// <summary>The attribute that gives a property's name in the JSON.</summary>
     private const string NameAttribute = "Rebirth.Json.JsonNameAttribute";
+
+    /// <summary>The attribute of a class that passes over names it does not have.</summary>
     private const string TolerantAttribute = "Rebirth.Json.JsonTolerantAttribute";
+
+    /// <summary>The attribute by which a type names what writes and reads it.</summary>
     private const string ConverterAttribute = "Rebirth.Json.JsonConverterAttribute";
+
+    /// <summary>The attribute that gives the case a class's names are written in.</summary>
     private const string NamingAttribute = "Rebirth.Json.JsonNamingAttribute";
+
+    /// <summary>The attribute of a class written on one line.</summary>
     private const string LineAttribute = "Rebirth.Json.JsonLineAttribute";
 
+    /// <summary>The error of a marked class the generator cannot add to, as it or a type about it is not partial; given the class.</summary>
     private static readonly DiagnosticDescriptor NotPartial = new(
         "RJ0001", "A serializable class is not partial", "{0} is marked [JsonSerializable] but it, or a type it is in, is not partial",
         "Json", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a property of a type that has no way to be written; given the class, the property, its type and why.</summary>
     private static readonly DiagnosticDescriptor Unsupported = new(
         "RJ0002", "A property cannot be serialized", "{0}.{1} is of type {2}, which [JsonSerializable] does not write: {3}",
         "Json", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a property that cannot be set once its object is made, as reading must; given the class and the property.</summary>
     private static readonly DiagnosticDescriptor InitOnly = new(
         "RJ0003", "A serialized property is init-only", "{0}.{1} is init-only; a serialized property needs a setter, which may be private",
         "Json", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a marked class with type parameters; given the class.</summary>
     private static readonly DiagnosticDescriptor Generic = new(
         "RJ0004", "A serializable class is generic", "{0} is generic; [JsonSerializable] classes are not",
         "Json", DiagnosticSeverity.Error, true);
 
+    /// <summary>The error of a class marked to be written on one line where the class it derives from settles that; given the two.</summary>
     private static readonly DiagnosticDescriptor DerivedLine = new(
         "RJ0005", "A derived serializable class is marked [JsonLine]", "{0} derives the serializable {1}, and is written as {1} is; [JsonLine] goes on {1}",
         "Json", DiagnosticSeverity.Error, true);
 
+    /// <summary>How generated code writes a type: from the global namespace, with the question mark of one that may be null.</summary>
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
@@ -64,30 +83,98 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         });
     }
 
+    /// <summary>What was made of one marked class: its generated part, or what is wrong with it.</summary>
+    /// <param name="hintName">The generated file's name, which no other class's shares.</param>
+    /// <param name="source">The generated file's text; null where the class has a mistake.</param>
+    /// <param name="diagnostics">The class's mistakes, reported as errors of the build; empty for none.</param>
     private sealed class Output(string hintName, string? source, ImmutableArray<Diagnostic> diagnostics)
     {
+        /// <summary>The generated file's name: the class's full name with <c>.Json.g.cs</c> after it.</summary>
         public string HintName { get; } = hintName;
+
+        /// <summary>The generated file's text; null for a class with a mistake, for which nothing is added.</summary>
         public string? Source { get; } = source;
+
+        /// <summary>The class's mistakes, each to be reported where it stands in the source.</summary>
         public ImmutableArray<Diagnostic> Diagnostics { get; } = diagnostics;
     }
 
     /// <summary>What a value is, as far as writing and reading it goes.</summary>
-    private enum Kind { Boolean, Signed, Unsigned, Double, Single, Decimal, String, Enum, Serializable, Converter, Array, List, Set, Dictionary }
+    private enum Kind
+    {
+        /// <summary>True or false.</summary>
+        Boolean,
+
+        /// <summary>A whole number of a type that can be below zero, written and read as a <c>long</c>.</summary>
+        Signed,
+
+        /// <summary>A whole number of a type that cannot, written and read as a <c>ulong</c>.</summary>
+        Unsigned,
+
+        /// <summary>A <c>double</c>.</summary>
+        Double,
+
+        /// <summary>A <c>float</c>.</summary>
+        Single,
+
+        /// <summary>A <c>decimal</c>, written exactly.</summary>
+        Decimal,
+
+        /// <summary>A <c>string</c>, written in quotes.</summary>
+        String,
+
+        /// <summary>An enum that is no set of flags, written as its value's name.</summary>
+        Enum,
+
+        /// <summary>A class marked as this generator's own are, written by its generated part.</summary>
+        Serializable,
+
+        /// <summary>A type that names its converter, written by that whatever else it is.</summary>
+        Converter,
+
+        /// <summary>An array of one dimension.</summary>
+        Array,
+
+        /// <summary>A list, or an interface a list is given for.</summary>
+        List,
+
+        /// <summary>A hash set, or an interface one is given for: an item read twice is an error.</summary>
+        Set,
+
+        /// <summary>A dictionary, or an interface one is given for, written as an object with its keys as names.</summary>
+        Dictionary
+    }
 
     /// <summary>A value's type as written and read: its kind, whether it may be null, and what it holds.</summary>
     private sealed class Shape
     {
+        /// <summary>What it is written and read as.</summary>
         public Kind Kind;
+
+        /// <summary>The type as it was declared, which a variable that holds the value is given.</summary>
         public ITypeSymbol Type = null!;
+
         /// <summary>The type without its nullable wrapper, for a nullable value type.</summary>
         public ITypeSymbol Underlying = null!;
+
+        /// <summary>Whether it may be null: a property so is left out while it is, and may be missing.</summary>
         public bool Nullable;
+
+        /// <summary>Whether the declared type is a value type, whose value, where it may be null, is asked for by <c>.Value</c>.</summary>
         public bool IsValueType;
+
+        /// <summary>What a collection's items are, or a dictionary's values; null for what is no collection.</summary>
         public Shape? Element;
+
+        /// <summary>What a dictionary's keys are: text, an enum or a whole number; null for anything else.</summary>
         public Shape? Key;
+
+        /// <summary>The full name of the type's converter, for one that names its own; empty otherwise.</summary>
         public string Converter = "";
     }
 
+    /// <summary>Makes the generated part of one marked class, or finds what is wrong with it: every mistake of its properties at once.</summary>
+    /// <param name="type">The class, as the compiler knows it.</param>
     private static Output Generate(INamedTypeSymbol type)
     {
         string hint = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Replace("global::", "").Replace('<', '_').Replace('>', '_') + ".Json.g.cs";
@@ -162,6 +249,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     }
 
     /// <summary>The settable instance properties <paramref name="type"/> declares, in the order its source declares them.</summary>
+    /// <param name="type">A marked class; what it inherits is not among them, as the class it derives from writes its own.</param>
     private static IEnumerable<IPropertySymbol> DeclaredProperties(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IPropertySymbol>()
             .Where(property => !property.IsStatic && !property.IsIndexer && !property.IsImplicitlyDeclared
@@ -169,10 +257,15 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
             .OrderBy(property => property.Locations.FirstOrDefault()?.SourceTree?.FilePath ?? "", StringComparer.Ordinal)
             .ThenBy(property => property.Locations.FirstOrDefault()?.SourceSpan.Start ?? 0);
 
+    /// <summary>Whether a class, a property or an enum is itself marked with an attribute.</summary>
+    /// <param name="symbol">What may be marked; a mark on what it derives from does not count.</param>
+    /// <param name="attribute">The attribute's full name, as the constants here give theirs.</param>
     private static bool Has(ISymbol symbol, string attribute) =>
         symbol.GetAttributes().Any(each => each.AttributeClass?.ToDisplayString() == attribute);
 
     /// <summary>How a value of <paramref name="type"/> is written and read, or null with <paramref name="problem"/> saying why it cannot be.</summary>
+    /// <param name="type">A property's type, or that of what a collection holds.</param>
+    /// <param name="problem">Set to words that finish "which is not written:" where there is no way; left as it was otherwise.</param>
     private static Shape? ShapeOf(ITypeSymbol type, ref string? problem)
     {
         var shape = new Shape { Type = type, Underlying = type, IsValueType = type.IsValueType };
@@ -293,6 +386,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     }
 
     /// <summary>A name in snake case: <c>PadClosingSound</c> is <c>pad_closing_sound</c>, <c>HUDColour</c> is <c>hud_colour</c>.</summary>
+    /// <param name="name">A property's or an enum value's name as the code declares it.</param>
     private static string Snake(string name)
     {
         var snake = new StringBuilder();
@@ -316,9 +410,18 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         return snake.ToString();
     }
 
+    /// <summary>A type as generated code writes it (<see cref="TypeFormat"/>).</summary>
+    /// <param name="type">Any type the generated code declares a variable of or makes one of.</param>
     private static string TypeName(ITypeSymbol type) => type.ToDisplayString(TypeFormat);
 
     /// <summary>Writes the generated part of <paramref name="type"/>.</summary>
+    /// <param name="type">The marked class, found to have no mistake.</param>
+    /// <param name="derived">Whether a class it derives from is marked too, whose members this one's part then overrides.</param>
+    /// <param name="tolerant">Whether it passes over names it does not have.</param>
+    /// <param name="line">Whether it is written on one line.</param>
+    /// <param name="pascal">Whether its enums' values are written as the code declares them, not in snake case.</param>
+    /// <param name="properties">Its properties in the order they are written, each with its name in the JSON and how its value is written.</param>
+    /// <returns>The generated file's text.</returns>
     private static string Emit(INamedTypeSymbol type, bool derived, bool tolerant, bool line, bool pascal, List<(IPropertySymbol Property, string Name, Shape Shape)> properties)
     {
         var enums = new Dictionary<string, INamedTypeSymbol>(StringComparer.Ordinal);
@@ -472,6 +575,8 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         return code.ToString();
     }
 
+    /// <summary>The words a type is declared by, which each part of a partial one must repeat.</summary>
+    /// <param name="type">The marked class, or a type it is declared within.</param>
     private static string Keyword(INamedTypeSymbol type) =>
         (type.IsRecord, type.TypeKind) switch
         {
@@ -483,6 +588,11 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         };
 
     /// <summary>Writes the value of <paramref name="expression"/>, which is not null.</summary>
+    /// <param name="code">The code being generated, which the lines that write the value are added to.</param>
+    /// <param name="shape">What the value is written as.</param>
+    /// <param name="expression">The generated code that gives the value, as <c>this.Name</c> or <c>item0</c>.</param>
+    /// <param name="enums">The enums written so far, which one met here joins.</param>
+    /// <param name="depth">How many collections the value lies in, which its own variables are numbered by.</param>
     private static void WriteValue(Code code, Shape shape, string expression, Dictionary<string, INamedTypeSymbol> enums, int depth)
     {
         switch (shape.Kind)
@@ -527,6 +637,11 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     }
 
     /// <summary>Writes an item of a collection, which may be null if its type is nullable.</summary>
+    /// <param name="code">The code being generated, which the lines that write the item are added to.</param>
+    /// <param name="shape">What the item is written as; a null of a nullable one is written as null, as its place must be kept.</param>
+    /// <param name="expression">The generated code that gives the item.</param>
+    /// <param name="enums">The enums written so far, which one met here joins.</param>
+    /// <param name="depth">How many collections the item lies in, which its own variables are numbered by.</param>
     private static void WriteElement(Code code, Shape shape, string expression, Dictionary<string, INamedTypeSymbol> enums, int depth)
     {
         if (!shape.Nullable)
@@ -543,6 +658,10 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         code.Close();
     }
 
+    /// <summary>The generated expression that gives a dictionary's key as the name it is written under.</summary>
+    /// <param name="key">What the keys are: text, an enum or a whole number.</param>
+    /// <param name="expression">The generated code that gives the key.</param>
+    /// <param name="enums">The enums written so far, which the keys' own joins.</param>
     private static string KeyText(Shape key, string expression, Dictionary<string, INamedTypeSymbol> enums) => key.Kind switch
     {
         Kind.String => expression,
@@ -551,6 +670,10 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     };
 
     /// <summary>Reads a value as <paramref name="shape"/> into a variable, and gives the variable's name.</summary>
+    /// <param name="code">The code being generated, which the variable and the lines that fill it are added to.</param>
+    /// <param name="shape">What the value is read as, and whether null is one of its values.</param>
+    /// <param name="enums">The enums read so far, which one met here joins.</param>
+    /// <param name="depth">How many collections the value lies in, which the variable is numbered by.</param>
     private static string ReadValue(Code code, Shape shape, Dictionary<string, INamedTypeSymbol> enums, int depth)
     {
         string result = $"value{depth}";
@@ -573,6 +696,10 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     }
 
     /// <summary>Reads a value that is not null, and gives an expression of it.</summary>
+    /// <param name="code">The code being generated, which whatever must run before the expression is added to: a collection's whole reading.</param>
+    /// <param name="shape">What the value is read as.</param>
+    /// <param name="enums">The enums read so far, which one met here joins.</param>
+    /// <param name="depth">How many collections the value lies in, which its own variables are numbered by.</param>
     private static string ReadNotNull(Code code, Shape shape, Dictionary<string, INamedTypeSymbol> enums, int depth)
     {
         string type = TypeName(shape.Underlying);
@@ -649,10 +776,19 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         throw new InvalidOperationException(shape.Kind.ToString());
     }
 
+    /// <summary>The name of the generated method that gives an enum's value as the name it is written by.</summary>
+    /// <param name="type">The enum, which is then generated that method (<see cref="EmitEnum"/>).</param>
+    /// <param name="enums">The enums met so far, which it joins.</param>
     private static string EnumWriter(ITypeSymbol type, Dictionary<string, INamedTypeSymbol> enums) => $"JsonEnumName_{Register(type, enums)}";
 
+    /// <summary>The name of the generated method that gives an enum's value by the name it was written by.</summary>
+    /// <param name="type">The enum, which is then generated that method (<see cref="EmitEnum"/>).</param>
+    /// <param name="enums">The enums met so far, which it joins.</param>
     private static string EnumReader(ITypeSymbol type, Dictionary<string, INamedTypeSymbol> enums) => $"JsonEnumValue_{Register(type, enums)}";
 
+    /// <summary>Has an enum's methods generated with the class, once however many properties use it, and gives what their names end in.</summary>
+    /// <param name="type">The enum, without its nullable wrapper.</param>
+    /// <param name="enums">The enums met so far, by what their methods' names end in.</param>
     private static string Register(ITypeSymbol type, Dictionary<string, INamedTypeSymbol> enums)
     {
         string key = Mangle(type);
@@ -660,6 +796,8 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         return key;
     }
 
+    /// <summary>A type's full name with every mark that is neither letter nor digit made an underscore, so that it can end a method's name.</summary>
+    /// <param name="type">The enum the method is of.</param>
     private static string Mangle(ITypeSymbol type)
     {
         var mangled = new StringBuilder();
@@ -669,6 +807,9 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     }
 
     /// <summary>The methods that write an enum's value as its name in snake case and read it back.</summary>
+    /// <param name="code">The code being generated, within the class whose property is of the enum.</param>
+    /// <param name="type">The enum, whose every named value can be read, and of two names for one value the first is written.</param>
+    /// <param name="pascal">Whether the names are written as the code declares them instead, as the class's own are.</param>
     private static void EmitEnum(Code code, INamedTypeSymbol type, bool pascal)
     {
         Func<string, string> named = pascal ? static name => name : Snake;
@@ -698,14 +839,21 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         code.CloseWith("};");
     }
 
+    /// <summary>Text as a string of the generated code, in quotes.</summary>
+    /// <param name="text">The words themselves, of one line.</param>
     private static string Literal(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     /// <summary>Generated code, indented by its braces.</summary>
     private sealed class Code
     {
+        /// <summary>The code so far, each line ended by a line feed.</summary>
         private readonly StringBuilder _text = new();
+
+        /// <summary>How many braces are open, each of which indents a line by four spaces.</summary>
         private int _depth;
 
+        /// <summary>Adds a line, indented as deep as the braces open; an empty one has no spaces.</summary>
+        /// <param name="line">One line of code, without its indent or its end.</param>
         public void Line(string line)
         {
             if (line.Length > 0)
@@ -713,20 +861,25 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
             _text.Append(line).Append('\n');
         }
 
+        /// <summary>Opens a brace on a line of its own; what follows is a level deeper.</summary>
         public void Open()
         {
             Line("{");
             _depth++;
         }
 
+        /// <summary>Closes the brace opened last, on a line of its own.</summary>
         public void Close() => CloseWith("}");
 
+        /// <summary>Closes the brace opened last with more after it, as the semicolon of a switch that gives a value.</summary>
+        /// <param name="close">The whole of the line: the brace and what follows it.</param>
         public void CloseWith(string close)
         {
             _depth--;
             Line(close);
         }
 
+        /// <summary>The code written, as the generated file's text.</summary>
         public override string ToString() => _text.ToString();
     }
 }

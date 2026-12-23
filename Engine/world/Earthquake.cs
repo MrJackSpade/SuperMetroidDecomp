@@ -66,6 +66,10 @@ public partial class Earthquake : RoomEffect
     public ShakeWay Way { get; private set; }
 
     /// <summary>Starts a shake of the given strength, length, way and reach.</summary>
+    /// <param name="strength">How many pixels to either side it throws what it reaches.</param>
+    /// <param name="updates">How many updates it lasts; 0 stills the room.</param>
+    /// <param name="way">Whether it throws things across, down or both.</param>
+    /// <param name="reach">What of the room it throws about.</param>
     public void Shake(int strength, int updates, ShakeWay way, ShakeReach reach)
     {
         Change(strength, way, reach);
@@ -76,12 +80,16 @@ public partial class Earthquake : RoomEffect
     /// Changes the shake's look, leaving its run: one that is running goes on, as long as it was going to, with the
     /// new strength, way and reach, and a still room keeps the look for whatever next runs its shake.
     /// </summary>
+    /// <param name="strength">How many pixels to either side it throws what it reaches.</param>
+    /// <param name="way">Whether it throws things across, down or both.</param>
+    /// <param name="reach">What of the room it throws about.</param>
     public void Change(int strength, ShakeWay way, ShakeReach reach) => (Strength, Way, Reach) = (strength, way, reach);
 
     /// <summary>
     /// Runs the shake for <paramref name="updates"/> updates with the look it has, in place of whatever run it had:
     /// a shake with no length is given this one. No updates stills the room, its look kept.
     /// </summary>
+    /// <param name="updates">How many updates, not less than nothing.</param>
     public void RunFor(int updates)
     {
         Updates = updates;
@@ -121,27 +129,31 @@ public partial class Earthquake : RoomEffect
     /// <summary>
     /// Keeps the room shaking with a shake of the given strength, way and reach for at least <paramref name="atLeast"/>
     /// updates more, without starting its length over: something that shakes the room for as long as it goes on asks
-    /// this on each update. The length left runs in rounds of twice <paramref name="atLeast"/>; one in the first
+    /// this on each update. It is left with the longer of the length it had and <paramref name="atLeast"/>; or, kept
+    /// going in rounds (<paramref name="inRounds"/>, <see cref="Core.PlayRules.ShakeSustainedInRounds"/>),
+    /// the length left runs in rounds of twice <paramref name="atLeast"/>; one in the first
     /// half of its round is moved on by <paramref name="atLeast"/>, and one in the second half is left. Asked every
     /// update it never runs out, and once the asking stops it runs out within a round. A shake with no length only
     /// takes the look and goes on. It is no beginning of a shake (<see cref="HasJustBegun"/>).
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="atLeast"/> is not a power of two.</exception>
-    public void Sustain(int strength, int atLeast, ShakeWay way, ShakeReach reach)
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="atLeast"/> is nothing, or, in rounds, is not a power of two.</exception>
+    public void Sustain(int strength, int atLeast, ShakeWay way, ShakeReach reach, bool inRounds = false)
     {
-        if (atLeast <= 0 || (atLeast & (atLeast - 1)) != 0)
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(atLeast);
+        if (inRounds && (atLeast & (atLeast - 1)) != 0)
             throw new ArgumentOutOfRangeException(nameof(atLeast), atLeast, "A shake is kept going by a power of two of updates.");
         Change(strength, way, reach);
         if (!_endless)
         {
             Updates = 0;
-            _left = Countdown.Of(_left.Remaining | atLeast);
+            _left = Countdown.Of(inRounds ? _left.Remaining | atLeast : Math.Max(_left.Remaining, atLeast));
         }
 
         SetActive(true);
     }
 
     /// <summary>A room is set up still: a shake begins when it is asked for.</summary>
+    /// <param name="room">The room being set up.</param>
     protected override void OnSetup(Room room)
     {
         _left = Countdown.Over;

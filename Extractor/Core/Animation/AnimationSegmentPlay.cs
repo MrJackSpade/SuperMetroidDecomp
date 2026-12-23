@@ -30,6 +30,8 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     /// Keeps the segments; every one of <paramref name="required"/> must be present, and a held frame must end its
     /// segment, since nothing plays after it.
     /// </summary>
+    /// <param name="segments">Each segment's beats in the order they play; copied.</param>
+    /// <param name="required">The segments the family's animations rely on being there.</param>
     /// <exception cref="ArgumentException">A required segment is missing, or a segment plays on past a held frame.</exception>
     private protected AnimationSegmentPlay(IReadOnlyDictionary<TSegment, TBeat[]> segments, IEnumerable<TSegment> required)
     {
@@ -49,6 +51,7 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     }
 
     /// <summary>Every member of the enum segment identity <typeparamref name="TSegment"/>, which the segments must all hold.</summary>
+    /// <param name="parameter">The caller's own parameter, which the exception names.</param>
     /// <exception cref="ArgumentException">
     /// <typeparamref name="TSegment"/> is not an enum, so it names no members to require.
     /// </exception>
@@ -57,15 +60,19 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
         : throw new ArgumentException($"{typeof(TSegment).Name} is not an enum; name the segments it requires.", parameter);
 
     /// <summary>The beats of <paramref name="segment"/>.</summary>
+    /// <param name="segment">A segment these hold; any other throws.</param>
     internal IReadOnlyList<TBeat> Beats(TSegment segment) => beats[segment];
 
     /// <summary>The phase that plays every beat of <paramref name="segment"/> once (#2358), its length read from the segment.</summary>
+    /// <param name="segment">A segment these hold, played from its first beat to its last.</param>
     internal AnimationPhase<TSegment> Whole(TSegment segment) => Repeated(segment, 1);
 
     /// <summary>
     /// The phase that plays every beat of <paramref name="segment"/> <paramref name="plays"/> times (#2358), its length read
     /// from the segment.
     /// </summary>
+    /// <param name="segment">A segment these hold, played from its first beat to its last each time.</param>
+    /// <param name="plays">The times it plays in all, the first included.</param>
     internal AnimationPhase<TSegment> Repeated(TSegment segment, int plays) => new(segment, 0, beats[segment].Length, plays);
 
     /// <summary>
@@ -119,6 +126,7 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     /// The beats one play of <paramref name="animation"/> passes from its start to the end of its last phase, each phase's
     /// run laid out as many times as it plays (#2458); a loop back is not followed.
     /// </summary>
+    /// <param name="animation">An animation of these segments; what its events might change is not played out.</param>
     internal IReadOnlyList<TBeat> PlayedBeats(Animation<TSegment> animation) =>
         [.. Ensure.NotNull(animation).Phases
             .SelectMany(phase => Enumerable.Repeat(phase, phase.Plays))
@@ -135,6 +143,10 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     /// once, as the owner's state changes on that event. On return <paramref name="animation"/> and
     /// <paramref name="place"/> are where the next play resumes.
     /// </summary>
+    /// <param name="animation">The animation playing, replaced when a reaction goes on in another.</param>
+    /// <param name="place">Where the play stands, moved past every beat it passes.</param>
+    /// <param name="react">Acts on each event raised, and returns where the play goes on, or null to play on as it stands.</param>
+    /// <returns>The frame, pause or rest the play comes to.</returns>
     /// <exception cref="InvalidOperationException">
     /// The animation passes every beat without showing a frame, or ends a play of a repeated phase it stands in with no
     /// plays left.
@@ -151,6 +163,10 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     /// past each event it raises: the place an owner keeps to come back to later, as an animation that plays another comes
     /// back to where it left off.
     /// </summary>
+    /// <param name="animation">The animation playing, replaced when a reaction goes on in another.</param>
+    /// <param name="place">Where the play stands, moved past every beat it passes.</param>
+    /// <param name="react">Acts on each event raised, told where the play stands, and returns where it goes on, or null to play on.</param>
+    /// <returns>The frame, pause or rest the play comes to.</returns>
     /// <exception cref="InvalidOperationException">
     /// The animation passes every beat without showing a frame, or ends a play of a repeated phase it stands in with no
     /// plays left.
@@ -221,9 +237,12 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     }
 
     /// <summary>What a play shows as it passes <paramref name="beat"/>: an outcome, or nothing as it plays on past it.</summary>
+    /// <param name="beat">The beat passed, one of the kinds the family holds.</param>
+    /// <param name="play">The play, already standing just past the beat; an event's reaction or a held frame moves it.</param>
     private protected abstract TShown? Pass(TBeat beat, ref Play play);
 
     /// <summary><paramref name="outcome"/>, an outcome every family's play can come to, as this family's.</summary>
+    /// <param name="outcome">A frame, a held frame, a rest or the end: anything but a pause or a hidden stretch.</param>
     private protected abstract TShown Shown(AnimationShown<TSegment, TFrame>.Unpaused outcome);
 
     /// <summary>
@@ -294,6 +313,7 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
         /// Raises <paramref name="raised"/> to the owner where the play stands, which goes on where its reaction says, if
         /// it says.
         /// </summary>
+        /// <param name="raised">The event or marker of the beat just passed.</param>
         internal void Raise(TEvent raised) => React(raised, ref Animation, ref Place, react);
     }
 
@@ -301,6 +321,10 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     /// Raises <paramref name="raised"/> to <paramref name="react"/> where the play stands just past it, and continues the play
     /// where the owner's reaction says, if it says.
     /// </summary>
+    /// <param name="raised">The event or marker of the beat just passed.</param>
+    /// <param name="animation">The animation playing, replaced by the reaction's when it goes on elsewhere.</param>
+    /// <param name="place">Where the play stands, replaced likewise; a reaction that counts on keeps its plays left.</param>
+    /// <param name="react">The owner's act on the event: where the play goes on, or null to leave it where it is.</param>
     private static void React(
         TEvent raised, ref Animation<TSegment> animation, ref AnimationPlace place,
         Func<TEvent, AnimationPlayback<TSegment>, AnimationContinuation<TSegment>?> react)
@@ -312,6 +336,8 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     }
 
     /// <summary>The start of phase <paramref name="phase"/> of <paramref name="animation"/>, with every play of a repeated phase left.</summary>
+    /// <param name="animation">The animation, whose phase says how many times it plays.</param>
+    /// <param name="phase">The phase's place among its phases, from 0.</param>
     private static AnimationPlace Enter(Animation<TSegment> animation, int phase) =>
         AnimationPlace.StartOf(phase).WithPlaysLeft(animation.Phases[phase].IsRepeated ? animation.Phases[phase].Plays : 0);
 
@@ -319,6 +345,9 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     /// The place of <paramref name="animation"/> whose next beat is beat <paramref name="beat"/> of <paramref name="segment"/>,
     /// in the first phase playing it.
     /// </summary>
+    /// <param name="animation">The animation whose phases are searched in order.</param>
+    /// <param name="segment">The segment the beat is one of.</param>
+    /// <param name="beat">The beat's number in the segment, from 0, not in the phase.</param>
     /// <exception cref="ArgumentException">No phase of the animation plays that beat.</exception>
     internal static AnimationPlace PlaceOf(Animation<TSegment> animation, TSegment segment, int beat)
     {

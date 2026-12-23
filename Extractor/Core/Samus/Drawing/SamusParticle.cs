@@ -72,6 +72,9 @@ public sealed partial class SamusParticle
     /// The updates a particle of <paramref name="kind"/> starting at <paramref name="from"/> as <paramref name="start"/>
     /// says is shown or waits until it runs out, counting the update it runs out on: its own play, update by update.
     /// </summary>
+    /// <param name="kind">Which particle it is, and so which animation it plays.</param>
+    /// <param name="from">The place in that animation it starts at.</param>
+    /// <param name="start">Whether it shows at once, and for how long its first step does, or waits hidden first.</param>
     /// <exception cref="ArgumentOutOfRangeException">The start or the place is not one a particle starts with.</exception>
     internal static int UpdatesUntilFinished(SamusParticleKind kind, AnimationPlace from, SamusParticleStart start)
     {

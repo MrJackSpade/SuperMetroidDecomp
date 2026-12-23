@@ -10,6 +10,8 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 internal sealed partial class SheetPictureLook
 {
     /// <summary>Keeps a look's key and the inks behind its colours.</summary>
+    /// <param name="key">The SHA-256 digest, in hexadecimal, of everything the look holds.</param>
+    /// <param name="shownInks">The composed palette index of each colour shown, in the order the picture first shows them.</param>
     internal SheetPictureLook(string key, int[] shownInks)
     {
         Key = key;

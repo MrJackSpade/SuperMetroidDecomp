@@ -17,6 +17,15 @@ Where a weapon points, relative to the way its holder faces. Held apart from fac
 | `diagonal_down` | Ahead and downward. |
 | `down` | Straight down. |
 
+## ArmCannonAimData
+
+How the cover of Samus's arm cannon is shown at one aim.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `pictures` | a list, each text | Its pictures, from slightly to fully open, which other aims may show turned otherwise. |
+| `turn` | a whole number | The turn they are shown by, as the number of its flags; 0 as they lie. |
+
 ## ArmCannonData
 
 The cover of Samus's arm cannon.
@@ -24,14 +33,14 @@ The cover of Samus's arm cannon.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `steady_updates` | a whole number | How many updates it is held steady. |
-| `offset` | a [Point](shared.md#point) | Where its pictures lie. |
+| `offset` | a [Point](shared.md#point) | Where the corner of its pictures lies from its middle, which they are turned about. |
 | `opened_by` | a list, each text | The weapons that open it. |
-| `pictures` | an object, each name with a list, each text | Its pictures at each aim, each aim with as many. |
-| `places` | an object, each name with a list, each a [ArmCannonPlaceData](#armcannonplacedata) | Where it lies at each step of each timeline, by the timeline. |
+| `aims` | an object, each name with a [ArmCannonAimData](#armcannonaimdata) | How it is shown at each aim, each with as many pictures. |
+| `places` | an object, each name with a list, each a [ArmCannonPlaceData](#armcannonplacedata) | Where its middle lies at each step of each timeline, by the timeline. |
 
 ## ArmCannonPlaceData
 
-Where the cover of Samus's arm cannon lies at one step of a timeline; nowhere when it gives nothing.
+Where the middle of the cover of Samus's arm cannon lies at one step of a timeline; nowhere when it gives nothing.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
@@ -39,6 +48,15 @@ Where the cover of Samus's arm cannon lies at one step of a timeline; nowhere wh
 | `y` | a whole number; may be left out | How far down it lies. |
 | `aim` | text; may be left out | The aim it is shown at; it is not shown when not given. |
 | `in_front` | true or false; may be left out | Whether it is drawn in front of her. |
+
+## ArmourData
+
+An armour of the player's: what a hit's damage is divided by while they can do what it is named for.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `ability` | text | The ability that is the armour: it counts while equipment switched on grants it. |
+| `divides_by` | a whole number | What damage is divided by with it, 1 or more. |
 
 ## BallRollData
 
@@ -80,7 +98,9 @@ The values of Samus's charge flare.
 | `pictures` | an object, each name with a [FlarePicturesData](#flarepicturesdata) | Where its pictures lie, by the beams. |
 | `main` | a [TimelineData](shared.md#timelinedata) | The timeline of its glow; it loops, and the grapple's glow takes it up where it loops to. |
 | `slow_right` | a [TimelineData](shared.md#timelinedata) | The timeline of its slow sparks, facing right. |
+| `slow_left` | a [TimelineData](shared.md#timelinedata) | The timeline of its slow sparks, facing left, each step as long as the same step facing right. |
 | `fast_right` | a [TimelineData](shared.md#timelinedata) | The timeline of its fast sparks, facing right. |
+| `fast_left` | a [TimelineData](shared.md#timelinedata) | The timeline of its fast sparks, facing left, each step as long as the same step facing right. |
 | `places` | an object, each name with an object, each name with an object, each name with a [Point](shared.md#point); may be left out | Where it is shown, by stance, facing and aim. |
 | `grapple_places` | an object, each name with an object, each name with an object, each name with a [Point](shared.md#point); may be left out | Where it is shown while she grapples, by stance, facing and aim. |
 | `turning_places` | an object, each name with a [Point](shared.md#point) | Where it is shown while she turns, by the way held. |
@@ -121,6 +141,17 @@ Where the pictures of the charge flare of some beams lie.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
+| `folder` | text | The folder of the pictures of its glow and of its sparks facing left, which are in the beams' colours. |
+| `x` | a whole number | How far across they lie. |
+| `y` | a whole number | How far down they lie. |
+| `sparks_right` | a [FlareSparksData](#flaresparksdata) | Where the pictures of its sparks facing right lie, which are in the same colours whatever the beams. |
+
+## FlareSparksData
+
+Where the pictures of the charge flare's sparks facing right lie, for some beams.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
 | `folder` | text | The folder of the pictures. |
 | `x` | a whole number | How far across they lie. |
 | `y` | a whole number | How far down they lie. |
@@ -134,11 +165,20 @@ The pictures of the grapple beam's line.
 | `spacing` | a whole number | How far apart its pictures lie. |
 | `picture_updates` | a whole number | How many updates each picture is held. |
 | `first_picture_updates` | a whole number | How many updates the first picture is held. |
-| `rope` | a list, each a list, each text | The sets of pictures of the rope. |
-| `rope_of_angle` | a list, each a whole number | The set of pictures of the rope at each angle. |
+| `rope` | a list, each a [GrappleRopeWayData](#grappleropewaydata) | The ways the rope is shown. |
+| `rope_of_angle` | a list, each a whole number | The way the rope is shown at each angle, by its place in the list of them from 0: 256 angles to a turn, clockwise from straight up. |
 | `end` | a list, each text | The pictures of its end. |
 | `end_updates` | a whole number | How many updates each picture of its end is held. |
-| `offset` | a [Point](shared.md#point) | Where its pictures lie from its points. |
+| `offset` | a [Point](shared.md#point) | Where its pictures lie from its points, about which the rope's are turned. |
+
+## GrappleRopeWayData
+
+One way the rope of the grapple beam's line is shown, by how the line lies.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `pictures` | a list, each text | Its pictures, in the order they are gone through, which other ways may show turned otherwise. |
+| `turn` | a whole number | The turn they are shown by, as the number of its flags; 0 as they lie. |
 
 ## GrappleStopData
 
@@ -250,7 +290,14 @@ What the data file of a player gives it.
 | `can_jump_while_crawling` | true or false | Whether the player can jump while in the low form. |
 | `crawl_needs` | text | The equipment that must be switched on for the player to take the low form; empty when none is needed. |
 | `jump_while_crawling_needs` | text | The equipment that must be switched on for the player to jump while in the low form; empty when none is needed. |
-| `wall_jump_reach` | a whole number | How near a wall must be, in pixels, for the player to jump off it: the game's player finds the wall. |
+| `wall_jump_reach` | a whole number | How near a wall must be, in pixels, for the player to jump off it. A game's player may find the wall its own way. |
+| `stored_dash_updates` | a whole number; may be left out | For how many updates a dash at its full speed, once stored, is kept to launch the player; none for a player who stores no dash. |
+| `stored_dash_launch_speed` | a number; may be left out | The speed a stored dash launches the player at, in pixels an update. |
+| `own_blast_throw_updates` | a whole number; may be left out | For how many updates a blast of the player's own throws them, as a knockback throws them, without hurting; none for not at all. |
+| `can_wall_jump` | true or false; may be left out | Whether the player, in the air with a wall within wall jump reach, jumps off it as the jump is pressed. |
+| `wall_jump_needs` | text; may be left out | What the player must be able to do to jump off a wall, by its name in the inventory; none for nothing. |
+| `air_jumps` | a whole number; may be left out | How many times the player may jump again in the air before they next stand on the ground; none for never. |
+| `air_jump_needs` | text; may be left out | What the player must be able to do to jump again in the air, by its name in the inventory; none for nothing. |
 | `crouch_pictures` | a list, each a whole number | How many updates each picture of crouching down is held, in order; none crouches at once. |
 | `stand_pictures` | a list, each a whole number | How many updates each picture of standing up from a crouch is held, in order; none stands at once. |
 | `crawl_enter_pictures` | a list, each a whole number | How many updates each picture of taking the low form is held, in order; none takes it at once. |
@@ -271,6 +318,11 @@ What the data file of a player gives it.
 | `forms` | an object, each name with a whole number | How far the body reaches above and below its middle in each form, in pixels, by the form's name. The engine's states use "standing", "crouching" and "crawling"; a game's own states may add forms. |
 | `mediums` | an object, each name with a [PlayerMediumData](#playermediumdata) | How the player moves in each medium, by its name. One of them is named "air". |
 | `jumpless_turn_aims` | a list, each one of [Aim](#aim) | The aims in which a turn begun standing takes no jump: a jump pressed during it starts none, and the turn runs its time out. The way held still keeps it reversing, as in any turn. |
+| `timelines` | an object, each name with a [TimelineData](shared.md#timelinedata); may be left out | The timelines the player is shown by, each by its name: a look's, then the way faced, then the aim ("standing_right_up"), or with less of that where there is none so exact, and those passed through from one look to another ("falling_to_standing_right"). |
+| `muzzles` | an object, each name with an object, each name with an object, each name with a [Point](shared.md#point); may be left out | Where the player's shots leave them, from their own place, by stance, facing and aim; a shot for which none is given leaves from the edge of the body. The plain player's stances are "standing" and "running". |
+| `armours` | a list, each a [ArmourData](#armourdata); may be left out | The player's armours, the strongest first: the first whose ability they have divides the damage of a hit and of what goes on hurting them. None for a player without armour. |
+| `low_energy` | a whole number | The energy at or below which the player is low on it, and is warned. |
+| `reserve_amount` | text; may be left out | The amount that is the player's reserve: with their energy gone and any of it left, it is poured into their energy and they live. None for a player with none. |
 | `ongoing_damage_cancelled_by` | an object, each name with a list, each text; may be left out | For each source of ongoing damage, the equipment any of which, switched on, cancels it. |
 
 ## PowerBombValues
@@ -336,6 +388,7 @@ One of Samus's glows: the colourings it shows in turn.
 | --- | --- | --- |
 | `steps` | a list, each a [SamusGlowStepData](#samusglowstepdata) | Its steps, in order. |
 | `loops_from` | a whole number; may be left out | The step it goes back to after its last; it ends there when not given. |
+| `past_end` | a list, each a [SamusGlowStepData](#samusglowstepdata) | The colourings a place past its last step reads, in order from the first such place: what the cartridge finds past the end of the glow's table, where another glow it shares its place with has left that place. None for a glow that shares its place with nothing that goes further. |
 
 ## SamusGlowStepData
 
@@ -382,7 +435,6 @@ It has all a [PlayerValues](#playervalues) has, and:
 | `hand_items` | an object, each name with a [HandItemData](#handitemdata); may be left out | What she can take in her hand, by name, equipment or an amount she carries, in the order the choice goes round them, with what each fires. With nothing in her hand she fires the beam, and lays bombs in the ball. |
 | `varia_damage_over` | a whole number | With the Varia suit on, a hit does its damage over this many. |
 | `gravity_damage_over` | a whole number | With the Gravity suit on, a hit does its damage over this many. |
-| `low_energy` | a whole number | The energy at or below which the warning sounds. |
 | `run_stride_updates` | a list, each a whole number | How many updates each picture of her running stride lasts, from its first to its last. |
 | `dash_stride_updates` | a list, each a whole number | How many updates each picture of the stride lasts while a dash carries her, with the speed booster off. |
 | `boost_stride_updates` | a list, each a whole number | How many updates each picture of the stride lasts while the speed booster's dash carries her, at each stage of its boost: a stride's worth for the first stage, then the next stage's, to the last, at which she is boosting. |
@@ -453,9 +505,7 @@ It has all a [PlayerValues](#playervalues) has, and:
 | `space_jump_turn_pictures` | a list, each a whole number | How many updates each picture of a turn of the space jump's spin is held, in order. |
 | `screw_attack_turn_pictures` | a list, each a whole number | How many updates each picture of a turn of the screw attack's spin is held, in order. |
 | `underwater_spin_sound_pictures` | a list, each a whole number | The pictures of a spin, counted from its first (nothing) and on through its turns as they come round (a turn's first being one), on whose last update a spin wholly under a liquid that hinders her asks for the underwater spin's sound, as the cartridge's spin movement asks for it by the frame her pose's animation is on. |
-| `timelines` | an object, each name with a [TimelineData](shared.md#timelinedata); may be left out | Her timelines, each by its name. |
 | `body_powers` | an object, each name with a [BodyPowerData](#bodypowerdata); may be left out | The powers of her body, each by its name. |
-| `muzzles` | an object, each name with an object, each name with an object, each name with a [Point](shared.md#point); may be left out | Where her shots leave her, by stance, facing and aim. |
 | `grapple_origins` | an object, each name with an object, each name with an object, each name with a [Point](shared.md#point); may be left out | Where her grapple leaves her, by stance, facing and aim. |
 | `shot_heights` | an object, each name with a whole number; may be left out | The height of her shots, by her look. |
 | `grapple` | a [SamusGrappleData](#samusgrappledata); may be left out | Her grapple beam. |
@@ -475,6 +525,40 @@ A pair of places across, left and right.
 | --- | --- | --- |
 | `left` | a whole number | The left. |
 | `right` | a whole number | The right. |
+
+## SuitFlairData
+
+The suit put on her piece by piece from the item she took as she takes one up, in place of the light's look, which the cartridge has not. The light lasts as long as the cartridge's does and she is where the cartridge puts her; only where the item's message waits for the suit to be on (message after) is she held longer.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `pieces` | an object, each name with a list, each a whole number | The pieces the suit comes in, each by name: its part of her front view, as [left, top, width, height] in her pixels from the middle of her picture. |
+| `order` | a list, each a list, each text | The pieces by name in the order they come to her, the pieces of one step coming together. |
+| `walk_speed` | a number | How fast she is shown walking from where she stood to where the light puts her, which the cartridge does at once, in pixels an update. |
+| `walk_most` | a whole number | The most updates that walk takes: from further away she is shown walking faster. |
+| `hop` | a whole number | How many updates she is shown hopping up at the end of that walk, where the light puts her higher than she stood, and how high over her way she hops, in pixels. |
+| `hop_height` | a whole number | How many updates she is shown hopping up at the end of that walk, where the light puts her higher than she stood, and how high over her way she hops, in pixels. |
+| `turn` | a whole number | How many updates she is shown turning to face the screen once there. |
+| `stride` | a whole number | How many updates each picture of her stride is shown as she walks. |
+| `glows` | an object, each name with text | The colour each suit, by name, glows in, as hex; a suit it does not name glows in the mean of the colours it gives her, which for one of mixed hues is paler or redder than it looks. |
+| `dim` | a number | How dark the room is made while the suit is put on her, nought to one: darkening as the item rises out of her and lit again as the last pieces close the suit on her. |
+| `rise` | a whole number | How many updates the item she took takes to rise out of her to its place over her, once she stands there. |
+| `lead` | a whole number | How many updates pass before the first piece sets out. |
+| `every` | a whole number | How many updates pass between one step's pieces setting out and the next's. |
+| `travel` | a whole number | How many updates a piece takes to come to her. |
+| `settle` | a whole number | How many updates a piece glows in the suit's colour once it is on her. |
+| `finale_pause` | a whole number | How many more updates pass before the last step's pieces set out, which end it. |
+| `finale_travel` | a whole number | How many updates the last step's pieces take to come to her. |
+| `finale_updates` | a whole number | How many updates the burst lasts as the last pieces come on, and how far it reaches, in pixels. |
+| `finale_reach` | a whole number | How many updates the burst lasts as the last pieces come on, and how far it reaches, in pixels. |
+| `hangs_at` | a list, each a whole number | Where the item hangs over her, as [across, down] in pixels from the middle of her picture. |
+| `afterglow` | a list, each a whole number | The levels of her outline's pulses once she is let go, of the light's full level. |
+| `afterglow_every` | a whole number | How many updates pass from one pulse of her outline to the next; it shows for the first half of them. |
+| `message_after` | a whole number | How many updates pass after the light goes out before the item's sound and message come, where its announcement waits for the suit to be on: she is held where she was put until then, as play goes on about her. |
+| `rise_sound` | text | The sound heard as the item begins to rise out of her, by its name among the game's sounds; none when empty. |
+| `piece_sound` | text | The sound heard as each step's pieces come on her, by its name among the game's sounds; none when empty. |
+| `piece_rise` | a number | How much higher each step's piece sound is pitched than the step's before, of its own pitch. |
+| `finale_sound` | text | The sound heard as the last step's pieces close the suit on her, in place of the piece sound; the piece sound when empty. |
 
 ## SuitLevelsData
 
@@ -510,6 +594,7 @@ The light of Samus's suit as she takes one up.
 | `full_level` | a whole number | The level of it full. |
 | `white` | a list, each a whole number | The levels of red, green and blue of white. |
 | `suits` | an object, each name with a [SuitLevelsData](#suitlevelsdata) | The levels of each suit's light, by the suit. |
+| `flair` | a [SuitFlairData](#suitflairdata); may be left out | The suit put on her piece by piece in place of the light's own look; none has the light show as the cartridge's does. |
 
 ## WeaponPropertyData
 
@@ -549,7 +634,6 @@ A weapon: what it fires, what that does, and what it costs.
 | `held_cooldown` | a whole number; may be left out | Its cooldown held. |
 | `part_charge_fires` | true or false; may be left out | Whether a part charge fires. |
 | `press_carries_over` | true or false; may be left out | Whether a press carries over. |
-| `holds_place_unpaid` | true or false; may be left out | Whether it holds its place unpaid. |
 | `unwaited_with_none_out` | a list, each text; may be left out | The pools it does not wait on with none out. |
 | `max_live` | a whole number; may be left out | The most of its shots live at once. |
 | `pool` | text; may be left out | Its pool; its name when not given. |

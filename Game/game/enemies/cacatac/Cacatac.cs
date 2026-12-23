@@ -38,8 +38,13 @@ public partial class Cacatac : Enemy
     [Export]
     public double Speed { get; set; } = 0.5;
 
+    /// <summary>Whether it stands still: throwing its spikes, or from the start until its first attack is over.</summary>
     private bool _stopped;
+
+    /// <summary>Where across the room it turns back going left, in pixels: past it.</summary>
     private int _left;
+
+    /// <summary>Where across the room it turns back going right, in pixels: on reaching it.</summary>
     private int _right;
 
     /// <inheritdoc/>
@@ -61,7 +66,11 @@ public partial class Cacatac : Enemy
         }
 
         if (!cue.StartsWith("spike:", StringComparison.Ordinal))
+        {
+            base.OnCue(cue);
             return;
+        }
+
         Pixels straight = Pixels.FromNumber(Values.SpikeSpeed), diagonal = Pixels.FromNumber(Values.DiagonalSpikeSpeed);
         Pixels none = Pixels.Zero;
         PixelVelocity velocity = cue["spike:".Length..] switch

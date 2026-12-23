@@ -9,7 +9,10 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public partial class GlitchGame : SuperMetroid, Movies.IPlaysMovie
 {
+    /// <summary>The scene of the room play is begun in; <see cref="GlitchRoom.ScenePath"/> for the synthetic one.</summary>
     private string _room = "";
+
+    /// <summary>How Samus comes into it; null until <see cref="Of"/> gives it.</summary>
     private RoomEntry? _entry;
 
     /// <summary>The mode the game begins in instead, for a check that begins on a page; none to begin in the
@@ -29,6 +32,11 @@ public partial class GlitchGame : SuperMetroid, Movies.IPlaysMovie
     /// The definition <paramref name="game"/>, everything it was given kept, with play begun in <paramref name="room"/>
     /// as <paramref name="entry"/> says.
     /// </summary>
+    /// <param name="game">The definition as the project keeps it, left as it is.</param>
+    /// <param name="room">The room's scene.</param>
+    /// <param name="entry">Where Samus is put in it, the way she faces and the view.</param>
+    /// <param name="synthetic">The room no scene has and its layout's path within the assets; null for a scene of the game's.</param>
+    /// <param name="first">Makes the mode the game begins in instead; null to begin in the room.</param>
     public static GlitchGame Of(GameDefinition game, string room, RoomEntry entry,
         (GlitchRoom Room, string Layout)? synthetic = null, Func<GameMode>? first = null)
     {
@@ -38,16 +46,21 @@ public partial class GlitchGame : SuperMetroid, Movies.IPlaysMovie
     }
 
     /// <summary>The game's rooms, and the synthetic one, which is a room of its world, with a place on the maps as any other has.</summary>
+    /// <param name="content">The assets the game's own rooms are listed from.</param>
     public override IReadOnlyList<string> RoomsIn(Engine.Content.ContentLibrary content) =>
         _synthetic is null ? base.RoomsIn(content) : [.. base.RoomsIn(content), GlitchRoom.ScenePath];
 
     /// <summary>The synthetic room, built where play names it (<see cref="GlitchRoom.ScenePath"/>); any other, from its scene.</summary>
+    /// <param name="scenePath">The room's scene.</param>
+    /// <param name="content">The assets a scene of the game's is read from; the synthetic room needs none.</param>
     public override Room CreateRoom(string scenePath, Engine.Content.ContentLibrary content) =>
         scenePath == GlitchRoom.ScenePath && _synthetic is { } synthetic
             ? synthetic.Room.Build(synthetic.Layout)
             : base.CreateRoom(scenePath, content);
 
     /// <summary>The synthetic room's outline from the room built; any other's, from its file.</summary>
+    /// <param name="path">The room's scene.</param>
+    /// <param name="content">The assets it is read from.</param>
     public override RoomOutline OutlineOf(string path, Engine.Content.ContentLibrary content)
     {
         if (path != GlitchRoom.ScenePath)
@@ -59,6 +72,8 @@ public partial class GlitchGame : SuperMetroid, Movies.IPlaysMovie
     }
 
     /// <summary>The outline of <paramref name="room"/>, known as <paramref name="scene"/>, as it is built, its doors the game's.</summary>
+    /// <param name="scene">The scene's path the world knows the room by.</param>
+    /// <param name="room">The room built, which is only read, for its exits, their caps and its things.</param>
     public static RoomOutline OutlineOf(string scene, Room room) => Engine.Tests.World.BuiltRooms.OutlineOf(scene, room, (exit, plain) => exit is Door door
         ? new AuthoredDoor(plain.Ref, plain.LeadsTo, plain.ArrivalPoint, door.Travel, door.SamusStep, door.ShowsTilesThrough,
             Engine.Shared.PixelPosition.FromWhole(door.Area.Left, door.Area.Top), door.Size,
@@ -70,6 +85,8 @@ public partial class GlitchGame : SuperMetroid, Movies.IPlaysMovie
     /// no room beyond it, and a check ends its case where it is met. Play stays in the room, so that the play can be
     /// restarted for the next case. A scene of the game's has its doors' passages.
     /// </summary>
+    /// <param name="playing">Play in the room left, which goes on where the room is the synthetic one.</param>
+    /// <param name="exit">The door met.</param>
     public override GameMode CreateRoomTransition(PlayingMode playing, RoomExit exit) =>
         _synthetic is not null ? playing : base.CreateRoomTransition(playing, exit);
 

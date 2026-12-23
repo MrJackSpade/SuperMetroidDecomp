@@ -23,6 +23,7 @@ internal static partial class SpcSoundEffectProgramCodec
     };
 
     /// <summary>The opcode byte of <paramref name="instruction"/>.</summary>
+    /// <param name="instruction">An instruction of a sound's stream other than a note, which has no opcode.</param>
     internal static int OpcodeByte(SpcSoundEffectOpcode instruction) =>
         opcodes.First(pair => pair.Value == instruction).Key;
 
@@ -33,6 +34,10 @@ internal static partial class SpcSoundEffectProgramCodec
         opcodes.TryGetValue(commandByte, out SpcSoundEffectOpcode command) && command == instruction;
 
     /// <summary>Decodes uploaded SPC bytes into bounded instructions until End or RepeatForever.</summary>
+    /// <param name="id">The identity the program is given.</param>
+    /// <param name="address">The audio-RAM address of its first byte.</param>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it; reading any other is an error.</param>
     internal static AudioSoundProgramMetadata Decode(
         string id,
         ushort address,
@@ -98,6 +103,9 @@ internal static partial class SpcSoundEffectProgramCodec
     }
 
     /// <summary>Validates and encodes an edited sound program without changing its fixed native byte capacity.</summary>
+    /// <param name="program">The program, whose last instruction must be its only end or endless repeat.</param>
+    /// <returns>The program's bytes, as many as its slot holds.</returns>
+    /// <exception cref="InvalidDataException">An instruction is malformed, or the program does not fit its slot exactly.</exception>
     internal static byte[] Encode(AudioSoundProgramMetadata program)
     {
         Ensure.NotNull(program);
@@ -172,6 +180,12 @@ internal static partial class SpcSoundEffectProgramCodec
     }
 
     /// <summary>Reads a command's fixed number of arguments from uploaded APU memory.</summary>
+    /// <param name="operation">The command, its opcode already read.</param>
+    /// <param name="count">How many argument bytes it takes.</param>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it.</param>
+    /// <param name="cursor">The address of the first argument, moved past the last.</param>
+    /// <param name="start">The program's own address, for an error.</param>
     private static AudioSoundInstructionMetadata Read(
         AudioSoundOperation operation,
         int count,
@@ -187,6 +201,10 @@ internal static partial class SpcSoundEffectProgramCodec
     }
 
     /// <summary>Reads one uploaded byte and rejects unwritten or out-of-range program content.</summary>
+    /// <param name="ram">The 64 KB of audio RAM.</param>
+    /// <param name="written">For each byte of it, whether an upload wrote it.</param>
+    /// <param name="cursor">The address read, moved to the next.</param>
+    /// <param name="start">The program's own address, for an error.</param>
     private static byte ReadByte(
         ReadOnlySpan<byte> ram,
         ReadOnlySpan<bool> written,

@@ -10,5 +10,6 @@ namespace SuperMetroid.AssetExtraction.Frontend.Pause.Artwork;
 public static partial class PauseReserveUiTiles
 {
     /// <summary>The tile of decimal digit <paramref name="digit"/>.</summary>
+    /// <param name="digit">0 through 9; it is not checked.</param>
     public static BackgroundTile DigitTile(int digit) => DigitZeroTile with { Tile = DigitZeroTile.Tile + digit };
 }

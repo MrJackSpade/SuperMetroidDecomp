@@ -33,6 +33,8 @@ internal abstract partial class EnemyProjectileTimelineAnimation<TSegment, TFram
     private TSegment StartedAt { get; set; }
 
     /// <summary>Starts <paramref name="animation"/>, which starts at <paramref name="startsAt"/>, before its first play.</summary>
+    /// <param name="startsAt">Its first segment, which <see cref="StartedAt"/> then answers.</param>
+    /// <param name="animation">The animation, which replaces the one playing.</param>
     private protected void Start(TSegment startsAt, Animation<TSegment> animation)
     {
         StartedAt = startsAt;

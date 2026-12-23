@@ -55,6 +55,7 @@ internal static partial class HopperAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">One species and size, on the floor or the ceiling, jumping or landed.</param>
     internal static Animation<HopperSegment> StartingWith(HopperSegment segment) => StartingAt[segment];
 
     /// <summary>A Sidehopper's hop sound, which the Dessgeegas' hops do not make.</summary>
@@ -67,6 +68,8 @@ internal static partial class HopperAnimations
     /// A hopper's hop on its surface: it runs off screen while airborne, makes its <paramref name="sound"/>, if any, and holds
     /// <paramref name="legsStraight"/>.
     /// </summary>
+    /// <param name="legsStraight">The pose it keeps until it lands.</param>
+    /// <param name="sound">The beat that plays the hop's sound; left out for a Dessgeega, which hops silently.</param>
     private static AnimationBeat<EnemyFrameId, HopperCue>[] Jumping(EnemyFrameId legsStraight, params AnimationBeat<EnemyFrameId, HopperCue>[] sound) =>
         [Cue(new HopperCue.Signal(K.ProcessOffScreen)), .. sound, Hold(legsStraight)];
 
@@ -74,6 +77,9 @@ internal static partial class HopperAnimations
     /// A hopper's landing on its surface: it stops running off screen, makes its <paramref name="sound"/>, if any, bends and
     /// crouches twice, <paramref name="legsBent"/> and <paramref name="legsCrouched"/>, and is ready to hop again.
     /// </summary>
+    /// <param name="legsBent">Shown before each crouch.</param>
+    /// <param name="legsCrouched">The lowest pose, shown twice.</param>
+    /// <param name="sound">The beat that plays the landing's sound; left out for a Dessgeega, which lands silently.</param>
     private static AnimationBeat<EnemyFrameId, HopperCue>[] Landed(EnemyFrameId legsBent, EnemyFrameId legsCrouched,
         params AnimationBeat<EnemyFrameId, HopperCue>[] sound) =>
     [
@@ -87,11 +93,15 @@ internal static partial class HopperAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its legs at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, HopperCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, HopperCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, HopperCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, HopperCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: switch off-screen processing, play a sound or let it hop again.</param>
     private static AnimationBeat<EnemyFrameId, HopperCue> Cue(HopperCue cue) => new AnimationBeat<EnemyFrameId, HopperCue>.Event(cue);
 }

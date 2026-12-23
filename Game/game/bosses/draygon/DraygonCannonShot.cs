@@ -11,17 +11,8 @@ namespace Game.Enemies;
 /// and then flies the way it was aimed when it appeared, until it has left the chamber. Its first move is the one after
 /// the cue, which comes once the update's move is made.
 /// </summary>
-public partial class DraygonCannonShot : Projectile
+public partial class DraygonCannonShot : ValuedProjectile<DraygonCannonShotValues>
 {
-    private DraygonCannonShotValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public DraygonCannonShotValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private PixelVelocity _aimed;
 
     /// <summary>Whether its timeline has let it loose: it flies from its next move.</summary>
@@ -33,7 +24,6 @@ public partial class DraygonCannonShot : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         // It moves itself, so that it is gone as soon as it has moved out of the chamber.
         _aimed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -44,6 +34,8 @@ public partial class DraygonCannonShot : Projectile
     {
         if (cue == "fire")
             _flying = true;
+        else
+            base.OnCue(room, cue);
     }
 
     /// <inheritdoc/>
@@ -57,12 +49,5 @@ public partial class DraygonCannonShot : Projectile
         // A place before the room's corner counts as beyond its far side, as the old game's unsigned test has it.
         if (x < 0 || y < 0 || x >= Values.ChamberSize || y >= Values.ChamberSize)
             Leave(room);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        DraygonCannonShotValues values = content.Data<DraygonCannonShotValues>(DataFile);
-        _values = values;
     }
 }

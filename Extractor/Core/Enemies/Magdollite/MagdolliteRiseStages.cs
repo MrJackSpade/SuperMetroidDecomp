@@ -12,6 +12,8 @@ public static partial class MagdolliteRiseStages
     ];
 
     /// <summary>Where <paramref name="stage"/> stands in the rise.</summary>
+    /// <param name="stage">A stage of the rise; an undefined one throws.</param>
+    /// <returns>0 for the setup, through 8 for the arm's full eight segments.</returns>
     private static int PlaceInRise(MagdolliteRiseStage stage)
     {
         int at = Array.IndexOf(RiseOrder, stage);
@@ -19,6 +21,7 @@ public static partial class MagdolliteRiseStages
     }
 
     /// <summary>A stage's phase, from <see cref="MagdollitePhaseDefinitions.Phases"/>, and its neighbours in the order an arm rises through the stages.</summary>
+    /// <param name="stage">How many segments the arm shows, or its setup before the first.</param>
     extension(MagdolliteRiseStage stage)
     {
         /// <summary>The stage's distance threshold, body animation and overlay offset.</summary>

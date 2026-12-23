@@ -13,9 +13,11 @@ namespace SuperMetroid.Core.Frontend.Map;
 internal static partial class AreaMapPictures
 {
     /// <summary>The frame name of the picture of <paramref name="shown"/>'s cell in its shade.</summary>
+    /// <param name="shown">The cell, whose name comes first, and the shade it shows in.</param>
     internal static string FrameName(ShownMapCell shown) => $"Map.Cell.{shown.Cell.Name}.{MapCellShadeKeys.Written.Of(shown.Shade)}";
 
     /// <summary>The frame name of <paramref name="area"/>'s room-map frame page.</summary>
+    /// <param name="area">The area, by whose written name the frame's ends.</param>
     internal static string RoomFrameName(AreaId area) => $"Map.RoomFrame.{AreaIdKeys.Written.Of(area)}";
 
     /// <summary>The frame name of the world map's foreground page in an area's world-map sheet.</summary>

@@ -11,9 +11,11 @@ public sealed partial class IntroEyeTilemapPresentation
     internal readonly Dictionary<IntroEyeFrame, BackgroundTile[]> frames;
 
     /// <summary>Keeps the four eye drawings.</summary>
+    /// <param name="frames">Each drawing's six tiles; kept, not copied.</param>
     internal IntroEyeTilemapPresentation(Dictionary<IntroEyeFrame, BackgroundTile[]> frames) => this.frames = frames;
 
     /// <summary>Gets the six tiles of the eye drawing that shows <paramref name="eye"/>.</summary>
+    /// <param name="eye">How the eyes look.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="eye"/> is no eye drawing.</exception>
     internal ReadOnlySpan<BackgroundTile> FrameTiles(IntroEyeFrame eye) =>
         frames.TryGetValue(eye, out BackgroundTile[]? tiles) ? tiles : throw new ArgumentOutOfRangeException(nameof(eye));

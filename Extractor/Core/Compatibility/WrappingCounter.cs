@@ -28,6 +28,7 @@ public static partial class WrappingCounter
     /// Takes one away from a timer held as a plain count, 0 through 65535: a count at zero wraps to 65535. The step's
     /// tests are the owner's expiry rule.
     /// </summary>
+    /// <param name="value">The count before the step.</param>
     public static CountdownStep Decrement(int value) =>
         new(WrappingCountdown.Start(DecrementCount(value)));
 

@@ -7,7 +7,7 @@ namespace Engine.Core;
 /// <summary>
 /// The program that started a diagnostic run and works around it (#4907): the Windows build's
 /// <c>SuperMetroidRebirthDiagnostic</c>, which records the CPU while the run plays and packs what it recorded once it is
-/// over. The run, started with <see cref="Flag"/> beside <see cref="FrameTimes.Flag"/>, talks with it over its standard
+/// over. The run, started with <see cref="Flag"/>, talks with it over its standard
 /// input and output, a line each. It is told <c>begin</c> once the recording has started, and plays only then; it says
 /// <see cref="PlayedLine"/> and the folder its frame times are written in once its play is over; and it is then told
 /// how the host's work goes, <c>step</c> and the step's name (<see cref="Steps"/>), with how much of it is done in
@@ -34,17 +34,31 @@ public sealed class DiagnosticHost
     /// <summary>What the host said: <see cref="Begin"/>, a step, <see cref="Done"/>, <see cref="Failed"/>, or that it went away.</summary>
     public enum Kind
     {
+        /// <summary>The recording has started: the run plays now.</summary>
         Begin,
+
+        /// <summary>The host is at one of its steps (<see cref="Steps"/>), or further on in it.</summary>
         Step,
+
+        /// <summary>What is to be sent is ready: the run shows its folder and ends.</summary>
         Done,
+
+        /// <summary>The host's work failed, and it has ended.</summary>
         Failed,
+
+        /// <summary>The host went away: its line closed.</summary>
         Lost,
     }
 
     /// <summary>One thing the host said: its kind, the words of a step, how much of it is done, or the folder or reason.</summary>
+    /// <param name="Kind">What was said.</param>
+    /// <param name="Words">For a step, the name of the words that say it, one of <see cref="DiagnosticWords"/>; empty otherwise.</param>
+    /// <param name="Done">For a step, how much of it is done, from 0 to 1; null where it has no measure.</param>
+    /// <param name="Text">The folder of what is to be sent, or why the host failed; empty otherwise.</param>
     public sealed record Message(Kind Kind, string Words = "", double? Done = null, string Text = "");
 
     /// <summary>Whether <paramref name="arguments"/> say the run is a host's.</summary>
+    /// <param name="arguments">All the program was started with.</param>
     public static bool IsAsked(IEnumerable<string> arguments) => arguments.Contains(Flag);
 
     /// <summary>The host's lines as they come, read off the main thread; none once its input has closed.</summary>
@@ -56,6 +70,7 @@ public sealed class DiagnosticHost
     /// <summary>Starts reading what the host says.</summary>
     public DiagnosticHost() => new System.Threading.Thread(Read) { IsBackground = true, Name = "DiagnosticHost" }.Start();
 
+    /// <summary>Reads the host's lines on a thread of its own until its input closes or fails.</summary>
     private void Read()
     {
         try
@@ -78,6 +93,7 @@ public sealed class DiagnosticHost
     /// <summary>The next thing the host said, if it has said anything not yet taken.</summary>
     /// <exception cref="InvalidDataException">The host said something it does not say.</exception>
     /// <exception cref="IOException">Its input could not be read.</exception>
+    /// <param name="message">Set to what it said; that it went away once its input has closed, and where it said nothing, when it is not to be read.</param>
     public bool TryTake(out Message message)
     {
         message = new Message(Kind.Lost);
@@ -96,6 +112,7 @@ public sealed class DiagnosticHost
 
     /// <summary>What <paramref name="line"/> says.</summary>
     /// <exception cref="InvalidDataException">The host does not say it.</exception>
+    /// <param name="line">One line of the host's, without its end.</param>
     public static Message Parse(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -124,6 +141,7 @@ public sealed class DiagnosticHost
     }
 
     /// <summary>Tells the host the run's play is over, its frame times written in <paramref name="folder"/>.</summary>
+    /// <param name="folder">The run's own folder, by its whole path.</param>
     public static void Played(string folder)
     {
         Console.Out.WriteLine(PlayedLine + folder);

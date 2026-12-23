@@ -58,6 +58,7 @@ public static partial class MapScreenExtractor
     }
 
     /// <summary>The world map's foreground (4-bpp) and background (2-bpp) characters, SNES planar.</summary>
+    /// <param name="bus">The cartridge both sets of characters are copied from.</param>
     internal static WorldMapCharacters Characters(ISnesAddressSpace bus) => new(
         RomDataReader.ReadFixedBank(bus, MapSourceDefinitions.Menu.ForegroundCharacters, WorldMapArtworkFormat.ForegroundBytes),
         RomDataReader.ReadFixedBank(bus, MapSourceDefinitions.Menu.BackgroundCharacters, WorldMapArtworkFormat.BackgroundBytes));

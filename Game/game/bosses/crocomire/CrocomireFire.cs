@@ -11,10 +11,14 @@ namespace Game.Enemies;
 /// </summary>
 public partial class CrocomireFire : Projectile
 {
+    /// <summary>The speed it flies at: the one it was launched at, until Crocomire aims it.</summary>
     private PixelVelocity _speed;
+
+    /// <summary>Whether it has made its first move, which no block ends it on.</summary>
     private bool _moved;
 
     /// <summary>Gives it the speed it flies at from its next move on.</summary>
+    /// <param name="aimed">Its speed across and down.</param>
     public void Aim(PixelVelocity aimed) => _speed = aimed;
 
     /// <inheritdoc/>

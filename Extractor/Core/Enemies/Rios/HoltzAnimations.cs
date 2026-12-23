@@ -6,7 +6,7 @@ using SuperMetroid.Core.Enemies.Artwork;
 namespace SuperMetroid.Core.Enemies.Rios;
 
 /// <summary>
-/// The Holtz's (Holtz's) idle, swoop and cooldown animations and its flames' animation as typed animations (#641). Each
+/// The Holtz's idle, swoop and cooldown animations and its flames' animation as typed animations (#641). Each
 /// frame shows a <see cref="EnemyFrameId"/> and each cue is a <see cref="HoltzCue"/> naming what it does.
 /// </summary>
 internal static partial class HoltzAnimations
@@ -97,14 +97,19 @@ internal static partial class HoltzAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A stage of the body's swoop, its idling, or its flames; the idle's wingbeat only follows the idle.</param>
     internal static Animation<HoltzSegment> StartingWith(HoltzSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The wings or the flames at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, HoltzCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, HoltzCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, HoltzCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, HoltzCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: show or hide the flames, or tell the Holtz its poses are done.</param>
     private static AnimationBeat<EnemyFrameId, HoltzCue> Cue(HoltzCue cue) => new AnimationBeat<EnemyFrameId, HoltzCue>.Event(cue);
 }

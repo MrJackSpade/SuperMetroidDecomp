@@ -13,6 +13,7 @@ public sealed class CeresPauseChecks
     /// <summary>How many updates the pause screen is given to come into use.</summary>
     private const int Most = 120;
 
+    /// <summary>In a room of Ceres, Start pressed brings the pause screen into use within 120 updates, and under TAS SYNC it never does.</summary>
     [Check]
     public void StartPausesOnCeresButUnderTasSync()
     {

@@ -19,17 +19,20 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class SqueeptFlame : RoomObject
 {
-    /// <summary>The Squeept it is the flame of.</summary>
+    /// <summary>The group of the Squeept it is the flame of (<see cref="Enemy.Group"/>), which is placed before it.</summary>
     [Export]
-    public NodePath Leader { get; set; } = new();
+    public string Group { get; set; } = "";
 
+    /// <summary>The Squeept it follows, found as it enters its room; null until then.</summary>
     private Squeept? _squeept;
+
+    /// <summary>What steps its timeline, which goes on whether it is seen or not; null until it has entered its room.</summary>
     private TimelinePlayer? _playing;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _squeept = GetNodeOrNull<Squeept>(Leader)
+        _squeept = Room.EnemiesInGroup(Group).OfType<Squeept>().FirstOrDefault()
             ?? throw new InvalidOperationException($"The flame \"{Name}\" names no Squeept it is the flame of.");
 
         // It is a second of its Squeept's kind in the room, and as wide.

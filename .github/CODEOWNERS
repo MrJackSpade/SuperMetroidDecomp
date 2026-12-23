@@ -1,0 +1,5 @@
+# A pull request into main that changes a file with an owner here needs that owner's approval, by main's ruleset. The
+# last line that matches a file decides. A file under Mods has no owner, so a pull request that changes nothing else is
+# merged without one.
+* @MrJackSpade
+/Mods/

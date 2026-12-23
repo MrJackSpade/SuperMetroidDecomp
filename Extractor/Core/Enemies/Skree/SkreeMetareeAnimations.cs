@@ -36,6 +36,10 @@ internal static partial class SkreeMetareeAnimations
     /// <summary>
     /// One species' starting animations: its idle loops, its wind-up holds, and its dive starts and then spins for good.
     /// </summary>
+    /// <param name="idling">The species' segment that loops while it hangs waiting.</param>
+    /// <param name="preparingAttack">Its wind-up, which rests on its last picture.</param>
+    /// <param name="diving">Its dive's entry cue, played once.</param>
+    /// <param name="divingSpin">The spin that follows; it gets no entry of its own.</param>
     private static KeyValuePair<SkreeMetareeSegment, Animation<SkreeMetareeSegment>>[] SpeciesStarts(SkreeMetareeSegment idling,
         SkreeMetareeSegment preparingAttack, SkreeMetareeSegment diving, SkreeMetareeSegment divingSpin) =>
     [
@@ -48,9 +52,14 @@ internal static partial class SkreeMetareeAnimations
     private static AnimationBeat<EnemyFrameId, SkreeMetareeCue>[] DiveStart => [Cue(new(K.ProcessOffScreen))];
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">One species idling, winding up or diving; a spin only follows its dive.</param>
     internal static Animation<SkreeMetareeSegment> StartingWith(SkreeMetareeSegment segment) => StartingAt[segment];
 
     /// <summary>A Metaree's or a Skree's hovering over its species' poses, <paramref name="viewer"/>, <paramref name="turningOblique"/>, <paramref name="edgeOn"/>, <paramref name="returningOblique"/>.</summary>
+    /// <param name="viewer">Facing out of the screen, shown first of the four turns, 10 updates each.</param>
+    /// <param name="turningOblique">Partly turned away.</param>
+    /// <param name="edgeOn">Seen from the side.</param>
+    /// <param name="returningOblique">Partly turned back.</param>
     private static AnimationBeat<EnemyFrameId, SkreeMetareeCue>[] Idling(EnemyFrameId viewer, EnemyFrameId turningOblique, EnemyFrameId edgeOn, EnemyFrameId returningOblique) =>
     [
         Show(viewer, 10),
@@ -60,6 +69,8 @@ internal static partial class SkreeMetareeAnimations
     ];
 
     /// <summary>A Metaree's or a Skree's winding up to dive over its species' poses, <paramref name="viewer"/>, <paramref name="wingsFlared"/>.</summary>
+    /// <param name="viewer">Facing out of the screen, for 16 updates.</param>
+    /// <param name="wingsFlared">Its wings spread, for the 8 before it may dive.</param>
     private static AnimationBeat<EnemyFrameId, SkreeMetareeCue>[] PreparingAttack(EnemyFrameId viewer, EnemyFrameId wingsFlared) =>
     [
         Show(viewer, 16),
@@ -68,6 +79,10 @@ internal static partial class SkreeMetareeAnimations
     ];
 
     /// <summary>A Metaree's or a Skree's spinning as it dives over its species' poses, <paramref name="turningOblique"/>, <paramref name="edgeOn"/>, <paramref name="returningOblique"/>, <paramref name="viewer"/>.</summary>
+    /// <param name="turningOblique">Partly turned away, shown first of the four turns, 2 updates each.</param>
+    /// <param name="edgeOn">Seen from the side.</param>
+    /// <param name="returningOblique">Partly turned back.</param>
+    /// <param name="viewer">Facing out of the screen, shown last.</param>
     private static AnimationBeat<EnemyFrameId, SkreeMetareeCue>[] DivingSpin(EnemyFrameId turningOblique, EnemyFrameId edgeOn, EnemyFrameId returningOblique, EnemyFrameId viewer) =>
     [
         Show(turningOblique, 2),
@@ -77,8 +92,11 @@ internal static partial class SkreeMetareeAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How far it has turned at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, SkreeMetareeCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, SkreeMetareeCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: keep it processed off screen, or let it dive.</param>
     private static AnimationBeat<EnemyFrameId, SkreeMetareeCue> Cue(SkreeMetareeCue cue) => new AnimationBeat<EnemyFrameId, SkreeMetareeCue>.Event(cue);
 }

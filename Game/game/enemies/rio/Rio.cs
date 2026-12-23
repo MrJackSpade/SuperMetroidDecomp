@@ -24,27 +24,31 @@ public partial class Rio : Enemy
     /// <inheritdoc/>
     protected override RioValues NewValues() => new();
 
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
     private enum Doing
     {
+        /// <summary>It hovers until Samus is within reach across.</summary>
         Waiting,
+
+        /// <summary>It swoops down, its fall slowing, until it bottoms out or meets something.</summary>
         Swooping,
+
+        /// <summary>It bottomed out above Samus, and drifts toward her until it is level with her.</summary>
         Drifting,
+
+        /// <summary>It climbs, faster and faster, until it meets the ceiling.</summary>
         Climbing,
+
+        /// <summary>It settles at the ceiling, until its timeline's cue "finished".</summary>
         Landing,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The speed across it swooped with, kept while it drifts and taken back as it climbs.</summary>
     private Pixels _savedAcross;
+
+    /// <summary>Whether a timeline has given the cue "finished" that nothing has yet acted on.</summary>
     private bool _finished;
 
     /// <inheritdoc/>
@@ -55,6 +59,8 @@ public partial class Rio : Enemy
     {
         if (cue == "finished")
             _finished = true;
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>
@@ -65,7 +71,7 @@ public partial class Rio : Enemy
         switch (_doing)
         {
             case Doing.Waiting:
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
+                if (!PlayerWithinAcross(Values.Reach))
                     return;
                 Velocity = new PixelVelocity(TowardPlayer.Toward(Pixels.FromNumber(Values.AcrossSpeed)), Pixels.FromNumber(Values.DiveSpeed));
                 Play("swoop_start");
@@ -119,8 +125,8 @@ public partial class Rio : Enemy
                 // sine across and along its sine a quarter turn on down, in 256ths of a pixel.
                 int aim = CartridgeAngles.AimAngle(Target.X.Whole - Position.X.Whole, Target.Y.Whole - Position.Y.Whole);
                 Velocity = new PixelVelocity(
-                    FromTwoFiftySixths(CartridgeAngles.SpeedAlong(256, aim)),
-                    FromTwoFiftySixths(CartridgeAngles.SpeedAlong(256, aim + 64)));
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim)),
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, aim + 64)));
                 MoveAcross(MovesAcross);
                 MoveDown(Moves);
                 return;
@@ -154,7 +160,4 @@ public partial class Rio : Enemy
                 throw new InvalidOperationException($"Undefined Rio stage {_doing}.");
         }
     }
-
-    /// <summary>A distance given in 256ths of a pixel.</summary>
-    private static Pixels FromTwoFiftySixths(int twoFiftySixths) => Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 0xFF) << 8);
 }

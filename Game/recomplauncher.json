@@ -29,7 +29,10 @@
   ],
   "start": {
     "program": [
-      "SuperMetroidRebirth.exe"
+      "SuperMetroidRebirth.exe",
+      "SuperMetroid-Rebirth-linux-x86_64.AppImage",
+      "SuperMetroidRebirth.x86_64",
+      "SuperMetroidRebirth.arm64"
     ],
     "args": [
       "--log-file",
@@ -38,7 +41,10 @@
   },
   "prepare": {
     "program": [
-      "SuperMetroidRebirth.exe"
+      "SuperMetroidRebirth.exe",
+      "SuperMetroid-Rebirth-linux-x86_64.AppImage",
+      "SuperMetroidRebirth.x86_64",
+      "SuperMetroidRebirth.arm64"
     ],
     "args": [
       "--headless",
@@ -64,8 +70,21 @@
       {
         "path": "{data}/logs"
       }
+    ],
+    "mods": [
+      {
+        "path": "{data}/mods"
+      }
     ]
   },
+  "actions": [
+    {
+      "id": "mods",
+      "label": "Open Mods Folder",
+      "help": "Where the mods you installed are kept. Install them on the game's MODS page.",
+      "open": "mods"
+    }
+  ],
   "saves": [
     "{data}/saves",
     "{data}/options.json"
@@ -233,7 +252,7 @@
     {
       "id": "renderer",
       "label": "Renderer",
-      "help": "What the game is drawn with. Auto is Vulkan on AMD graphics cards and OpenGL on others.",
+      "help": "What the game is drawn with. Direct3D is for Windows only. Auto is Vulkan on Windows with an AMD graphics card and OpenGL otherwise.",
       "group": "Display",
       "choices": [
         {

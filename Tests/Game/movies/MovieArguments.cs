@@ -11,6 +11,7 @@ public static class MovieArguments
 {
     /// <summary>The trace's folder, and the update to stop at (<see cref="int.MaxValue"/> for the movie's end).</summary>
     /// <exception cref="ArgumentException">No folder is given, or an argument is not one of these.</exception>
+    /// <param name="arguments">The arguments in the order they were given, those before Godot's <c>--</c> left out.</param>
     public static (string Folder, int Until) Read(IReadOnlyList<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);

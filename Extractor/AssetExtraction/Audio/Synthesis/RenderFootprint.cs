@@ -28,6 +28,7 @@ internal sealed partial class RenderFootprint
     internal bool Begun => driver is not null;
 
     /// <summary>Takes the state <paramref name="player"/>'s loads left, and keeps what its render reads from here on.</summary>
+    /// <param name="player">The driver, its loads done and no tick run since; its memory and DSP report to this footprint after.</param>
     /// <exception cref="InvalidOperationException">The render has already begun.</exception>
     internal void Begin(ManagedSpcPlayer player)
     {
@@ -40,6 +41,8 @@ internal sealed partial class RenderFootprint
     }
 
     /// <summary>Notes a read of <paramref name="address"/>, which held <paramref name="value"/>.</summary>
+    /// <param name="address">The audio-RAM address; only its first read, before any write, is kept.</param>
+    /// <param name="value">The byte read.</param>
     internal void Read(int address, byte value)
     {
         if (touched[address])
@@ -49,15 +52,18 @@ internal sealed partial class RenderFootprint
     }
 
     /// <summary>Notes a write of <paramref name="address"/>: what is read there after is the render's own.</summary>
+    /// <param name="address">The audio-RAM address.</param>
     internal void Wrote(int address) => touched[address] = true;
 
     /// <summary>Notes a look-up of sample source <paramref name="source"/>.</summary>
+    /// <param name="source">The source number, whether or not the loaded bank maps it.</param>
     internal void LookedUp(int source) => sources.Add(source);
 
     /// <summary>
     /// Whether <paramref name="loaded"/>, a driver its loads have just left, holds everything the render read: the same
     /// driver state, the same bytes at every address read, and every source looked up playing the same samples.
     /// </summary>
+    /// <param name="loaded">The driver compared, which is only read.</param>
     /// <exception cref="InvalidOperationException">The render has not begun.</exception>
     internal bool Holds(ManagedSpcPlayer loaded)
     {
@@ -88,6 +94,8 @@ internal sealed partial class RenderFootprint
     }
 
     /// <summary>The whole state of <paramref name="player"/>'s driver, its tempo phase included.</summary>
+    /// <param name="player">The driver as its loads left it, which is only read.</param>
+    /// <returns>A new array of the state's bytes, to be compared byte for byte.</returns>
     private static byte[] DriverState(ManagedSpcPlayer player)
     {
         var state = new List<byte>();

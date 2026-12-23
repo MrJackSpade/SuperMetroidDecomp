@@ -34,9 +34,11 @@ public static partial class RidleyShades
     /// The colours <paramref name="image"/> of one of the encounters' authored runs shows (#2316): his eyes' or his
     /// body's fade in, his arena's reveal, the self-destruct alarm or the getaway floor's zoom.
     /// </summary>
+    /// <param name="image">The run, whose key is the shade's effect, and the image in it, the shade's step.</param>
     public static PictureShade Fade(RidleyFadeImage image) => new(Ensure.NotNull(image.Fade).Key, image.Step);
 
     /// <summary>Ridley's own colours in health colouring <paramref name="shade"/> (#2242), which both encounters show.</summary>
+    /// <param name="shade">How wounded his colours show him, whose key ends the shade's name.</param>
     public static PictureShade Health(RidleyHealthShade shade) => new($"ridley-health-{Ensure.NotNull(shade).Key}", 0);
 
     /// <summary>The colours his retreat gives the room's scenery that shares them.</summary>
@@ -46,6 +48,7 @@ public static partial class RidleyShades
     public static PictureShade RetreatRoom { get; } = new("ridley-retreat-room", 0);
 
     /// <summary>The Baby's and its container's <paramref name="shade"/>.</summary>
+    /// <param name="shade">The colours of the Baby at rest, or of one shape of its squish.</param>
     /// <exception cref="ArgumentOutOfRangeException">The shade has no written name.</exception>
     public static PictureShade Baby(CeresBabyShade shade) => new(BabyKeys[shade], 0);
 

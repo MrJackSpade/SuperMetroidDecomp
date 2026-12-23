@@ -18,6 +18,10 @@ internal sealed partial class EngineLayouts
     /// Gives the layout of one state of a room the blocks <paramref name="cells"/>, each the level's block at
     /// <paramref name="source"/>, drawn and colliding as it does. Patches given afterwards see them; giving the same blocks again to a layout several states share changes nothing.
     /// </summary>
+    /// <param name="room">The room, whose area decides what its blocks do.</param>
+    /// <param name="state">The state whose layout is filled.</param>
+    /// <param name="source">The column and row of the block copied.</param>
+    /// <param name="cells">The columns and rows of the blocks replaced.</param>
     /// <exception cref="InvalidDataException">The layout is not built, a block lies outside the level, or a patch already given covers one.</exception>
     internal void FillLike(
         RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells) =>
@@ -27,6 +31,11 @@ internal sealed partial class EngineLayouts
     /// Gives the layout at <paramref name="path"/>, of one state of a room or of a part of it (<see cref="Part"/>), the
     /// blocks <paramref name="cells"/>, as <see cref="FillLike(RoomDefinition, RoomStateSettings, Position16{RoomBlocks}, IReadOnlyList{Position16{RoomBlocks}})"/> does.
     /// </summary>
+    /// <param name="path">The layout's path in the asset tree.</param>
+    /// <param name="room">The room, whose area decides what its blocks do.</param>
+    /// <param name="state">The state, whose effect decides which blocks are animated and whether heavy spikes hurt.</param>
+    /// <param name="source">The column and row of the block copied.</param>
+    /// <param name="cells">The columns and rows of the blocks replaced.</param>
     /// <exception cref="InvalidDataException">The layout is not built, a block lies outside the level, or a patch already given covers one.</exception>
     internal void FillLike(
         string path, RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells)
@@ -61,6 +70,9 @@ internal sealed partial class EngineLayouts
     }
 
     /// <summary>The path of the layout of a part of one state of a room played as a room of its own (<see cref="Part"/>).</summary>
+    /// <param name="room">The room the part is of.</param>
+    /// <param name="state">The state whose layout it is copied from.</param>
+    /// <param name="part">The part's name, which ends the file's.</param>
     internal static string PartPathOf(RoomDefinition room, RoomStateSettings state, string part) =>
         $"{PathOf(room, state)[..^".json".Length]}_{part}.json";
 
@@ -69,6 +81,9 @@ internal sealed partial class EngineLayouts
     /// layout as it is built so far, and gives its path; made already, by another state sharing the layout, it is left
     /// as it is. What lies outside the part is then filled in each (<see cref="FillLike(string, RoomDefinition, RoomStateSettings, Position16{RoomBlocks}, IReadOnlyList{Position16{RoomBlocks}})"/>).
     /// </summary>
+    /// <param name="room">The room the part is of.</param>
+    /// <param name="state">The state whose layout is copied.</param>
+    /// <param name="part">The part's name, which ends the file's.</param>
     /// <exception cref="InvalidDataException">The state's layout is not built.</exception>
     internal string Part(RoomDefinition room, RoomStateSettings state, string part)
     {
@@ -83,10 +98,14 @@ internal sealed partial class EngineLayouts
 
     /// <summary>
     /// Fills a space of one state of a room that no one can reach with the level's block at <paramref name="source"/>
-    /// (<see cref="FillLike"/>): every block of each of <paramref name="areas"/> (its left column, top row, width and
+    /// (<see cref="FillLike(RoomDefinition, RoomStateSettings, Position16{RoomBlocks}, IReadOnlyList{Position16{RoomBlocks}})"/>): every block of each of <paramref name="areas"/> (its left column, top row, width and
     /// height in blocks). The space must be shut in: every block about it, the slanting ones included, collides or is a
     /// door's; past the level's edge there is nothing.
     /// </summary>
+    /// <param name="room">The room with the space no one can reach.</param>
+    /// <param name="state">The state whose layout is filled.</param>
+    /// <param name="source">The column and row of the block copied.</param>
+    /// <param name="areas">The rectangles that make up the space, which may touch or overlap.</param>
     /// <exception cref="InvalidDataException">The layout is not built, or a block about the space is open.</exception>
     internal void FillShutIn(RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, params ReadOnlySpan<(int Left, int Top, int Width, int Height)> areas)
     {

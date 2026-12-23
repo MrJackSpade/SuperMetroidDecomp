@@ -6,6 +6,7 @@ namespace SuperMetroid.AssetExtraction.Fx;
 internal static partial class AnimatedTileVramDestinations
 {
     /// <summary>The VRAM word <paramref name="animatedObject"/>'s object header copies every frame to.</summary>
+    /// <param name="animatedObject">The animated-tile object.</param>
     /// <exception cref="InvalidOperationException">The object copies no frames the port pictures.</exception>
     internal static ushort WordOf(BlockAnimation animatedObject) =>
         AnimatedTileVramDestinationDefinitions.Destinations.ContainsKey(animatedObject)

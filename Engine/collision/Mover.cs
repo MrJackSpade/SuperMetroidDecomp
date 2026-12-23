@@ -13,6 +13,7 @@ public sealed class Mover
     private readonly CollisionWorld _world;
 
     /// <summary>A mover for <paramref name="world"/>'s room.</summary>
+    /// <param name="world">The terrain and the colliders bodies are moved among.</param>
     public Mover(CollisionWorld world)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -29,12 +30,12 @@ public sealed class Mover
     /// </param>
     /// <param name="stillToward">
     /// For a move tried only where it ends that is tried as no distance: the way it is tried all the same, for the
-    /// solids that could lie in it. The cartridge feels for a solid enemy ahead of Samus on every move of hers
+    /// solids that could lie in it. The cartridge feels for a solid enemy ahead of the player on every move of theirs
     /// across, a move of nothing among them. A move of no distance that names no way asks after no solid.
     /// </param>
     /// <param name="feltToward">
     /// For a move tried only where it ends: the way the solids are felt for, by the size of the move, where that is
-    /// not the move's own way. The cartridge feels for a solid enemy on the side Samus's own speed is reckoned toward,
+    /// not the move's own way. The cartridge feels for a solid enemy on the side the player's own speed is reckoned toward,
     /// whichever way what carries her besides sends her. The move's own way, when null.
     /// </param>
     public MoveResult MoveAcross(
@@ -95,6 +96,9 @@ public sealed class Mover
     }
 
     /// <summary>Moves <paramref name="body"/>'s owner down by <paramref name="distance"/>, upward when negative.</summary>
+    /// <param name="body">The body moved.</param>
+    /// <param name="distance">How far it goes when nothing stops it.</param>
+    /// <param name="options">The ways this move differs from the plain one.</param>
     /// <param name="stillUp">
     /// For a move tried only where it ends that is of no distance: whether it is tried upward. Such a move asks
     /// after solids whichever way it is tried, and is tried downward unless this says otherwise.
@@ -204,6 +208,15 @@ public sealed class Mover
     /// Where terrain leaves a body whose move is tried only where it ends, along the axis of the move; null when the
     /// terrain its leading edge would end in does not stop it.
     /// </summary>
+    /// <param name="body">The body moved, still where it began.</param>
+    /// <param name="start">Its owner's place along the axis as the move begins.</param>
+    /// <param name="tried">The distance the move is tried as.</param>
+    /// <param name="step">1 for a move right or down, -1 for one left or up.</param>
+    /// <param name="options">How it takes slopes and ways out, and from which end the edge is asked about.</param>
+    /// <param name="across">Whether the move is across; otherwise it is down.</param>
+    /// <param name="stoppedBy">The tile that stopped it; null when none did, or what did is no tile.</param>
+    /// <param name="putsOnSlope">Whether the stop is sloped ground taking hold of the body under its middle.</param>
+    /// <param name="reached">The stretch of the leading edge that came before what stopped it; all of the edge when nothing did.</param>
     private Pixels? StopByTerrain(
         Collider body, Pixels start, Pixels tried, int step, MoveOptions options, bool across, out PixelRect? stoppedBy, out bool putsOnSlope, out PixelRect? reached)
     {
@@ -279,6 +292,11 @@ public sealed class Mover
     /// The stretch of a leading edge that comes before what stopped it, in the order the edge is asked about: from its
     /// top for a move across; for a move down from its left, or from its right when it is tried from the right.
     /// </summary>
+    /// <param name="edge">The whole leading edge, one pixel thick, where the move is tried.</param>
+    /// <param name="stopper">What stopped it, in room pixels.</param>
+    /// <param name="across">Whether the move is across, and the edge upright; otherwise it is down, and the edge lies flat.</param>
+    /// <param name="fromRight">Whether a flat edge is asked about from its right end; not used for an upright one.</param>
+    /// <returns>The stretch, empty where what stopped it lies at the edge's beginning.</returns>
     private static PixelRect Before(PixelRect edge, PixelRect stopper, bool across, bool fromRight) =>
         across ? new PixelRect(edge.Left, edge.Top, edge.Width, Math.Max(0, stopper.Top - edge.Top))
         : fromRight ? new PixelRect(stopper.Right, edge.Top, Math.Max(0, edge.Right - stopper.Right), edge.Height)
@@ -292,6 +310,11 @@ public sealed class Mover
     /// A move of no distance is tried so too, the way <paramref name="back"/> says: a pixel on from a body with part
     /// of a pixel to its place, and where it lies from one with none.
     /// </summary>
+    /// <param name="body">The body moved, whose owner's own solids are passed over.</param>
+    /// <param name="tried">The distance solids are felt for over, its sign the way <paramref name="back"/> says.</param>
+    /// <param name="across">Whether they are felt for across; otherwise up or down.</param>
+    /// <param name="back">Whether they are felt for to the left, or upward.</param>
+    /// <param name="options">Which solids the move passes (<see cref="MoveOptions.PassesSolid"/>).</param>
     private (Collider Solid, int Gap)? SolidInTheWay(Collider body, Pixels tried, bool across, bool back, MoveOptions options)
     {
         ICollisionOwner owner = body.CollisionOwner;
@@ -331,6 +354,7 @@ public sealed class Mover
     /// a floor its feet have sunk into, then down from a ceiling its head is in or lies against. Returns whether
     /// either held it.
     /// </summary>
+    /// <param name="body">The body, whose owner's place up and down is changed; its part of a pixel is kept.</param>
     private bool RestUnderMiddle(Collider body)
     {
         ICollisionOwner owner = body.CollisionOwner;
@@ -354,6 +378,9 @@ public sealed class Mover
     }
 
     /// <summary>Puts an owner at a place along one axis.</summary>
+    /// <param name="owner">What is put there.</param>
+    /// <param name="at">Its place along the axis, in the room.</param>
+    /// <param name="across">Whether the axis is the one across; otherwise the one down.</param>
     private static void Place(ICollisionOwner owner, Pixels at, bool across) =>
         owner.Position = across ? owner.Position with { X = at } : owner.Position with { Y = at };
 
@@ -400,13 +427,21 @@ public sealed class Mover
     }
 
     /// <summary>Whether <paramref name="body"/> rests on terrain or a solid: the pixel row below it is not free.</summary>
+    /// <param name="body">The body, where it stands.</param>
+    /// <param name="options">What holds it up: which slopes, and whether solids do.</param>
     public bool IsOnGround(Collider body, MoveOptions options) =>
         FindObstacle(body.RoomRect.MovedBy(0, 1), body.CollisionOwner, options).Found;
 
     /// <summary>Whether <paramref name="rect"/> is free of terrain and of solids other than <paramref name="owner"/>'s own.</summary>
+    /// <param name="rect">The rectangle, in room pixels.</param>
+    /// <param name="owner">Whose own solids are passed over.</param>
+    /// <param name="options">What counts as in the way: which slopes, and whether terrain, solids and ways out do.</param>
     public bool IsFree(PixelRect rect, ICollisionOwner owner, MoveOptions options) => !FindObstacle(rect, owner, options).Found;
 
     /// <summary>What, if anything, lies in a rectangle that would stop a move.</summary>
+    /// <param name="rect">The rectangle, in room pixels.</param>
+    /// <param name="owner">Whose own solids are passed over.</param>
+    /// <param name="options">What the move is stopped by.</param>
     private Obstacle FindObstacle(PixelRect rect, ICollisionOwner owner, MoveOptions options)
     {
         if (options.StoppedByTerrain && _world.Terrain.IsSolidIn(rect, options.Slopes))
@@ -434,6 +469,12 @@ public sealed class Mover
     /// How many pixels a mover stopped by sloped ground climbs to carry on across, or zero when it cannot: the least
     /// rise, up to what the options allow, that leaves it free.
     /// </summary>
+    /// <param name="here">The body where it stands, in room pixels.</param>
+    /// <param name="ahead">The body one pixel further on, where it was stopped.</param>
+    /// <param name="step">1 for a move right, -1 for one left.</param>
+    /// <param name="owner">Whose own solids are passed over.</param>
+    /// <param name="options">Whether it climbs, and by how many pixels for each it goes across.</param>
+    /// <param name="obstacle">What stopped it; only terrain is climbed.</param>
     private int ClimbFor(PixelRect here, PixelRect ahead, int step, ICollisionOwner owner, MoveOptions options, Obstacle obstacle)
     {
         bool climbs = options.Slopes is SlopeTreatment.Climb or SlopeTreatment.ClimbUnderMiddle;
@@ -459,6 +500,8 @@ public sealed class Mover
     /// least drop, up to what the options allow, that puts ground under its feet. With no ground that close it stays in
     /// the air.
     /// </summary>
+    /// <param name="body">The body, just moved a pixel across.</param>
+    /// <param name="options">How far down it may be brought for each pixel across (<see cref="MoveOptions.FollowGroundDown"/>).</param>
     private void FollowGroundDown(Collider body, MoveOptions options)
     {
         ICollisionOwner owner = body.CollisionOwner;
@@ -475,5 +518,7 @@ public sealed class Mover
     }
 
     /// <summary>What stopped a move: terrain when <see cref="Solid"/> is null, otherwise that solid.</summary>
+    /// <param name="Found">Whether anything is in the way at all.</param>
+    /// <param name="Solid">The solid in the way; null for terrain, for a way out taken as terrain, and where nothing is.</param>
     private readonly record struct Obstacle(bool Found, Collider? Solid);
 }

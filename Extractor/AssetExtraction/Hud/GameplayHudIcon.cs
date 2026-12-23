@@ -14,6 +14,7 @@ internal sealed partial record GameplayHudIcon(Position16<CharacterCells> Anchor
     internal const int Height = 2;
 
     /// <summary>The HUD cell the icon's <paramref name="cell"/>th tile sits in, counting row by row.</summary>
+    /// <param name="cell">The tile's place in <see cref="Cells"/>, from 0; it is not checked.</param>
     internal Position16<CharacterCells> CellAt(int cell) =>
         Anchor + new Offset16<CharacterCells>(checked((short)(cell % Width)), checked((short)(cell / Width)));
 }

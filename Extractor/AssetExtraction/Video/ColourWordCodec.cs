@@ -1,5 +1,5 @@
 using SuperMetroid.Core;
-using SuperMetroid.Core.Assets;
+using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Compatibility;
 
 namespace SuperMetroid.AssetExtraction.Video;
@@ -38,6 +38,7 @@ internal static partial class ColourWordCodec
         /// Decodes a stored 15-bit colour word. A set bit 15 is rejected: it is not part of any colour, and only
         /// <c>FromWordIgnoringTopBit</c> defines a result for it.
         /// </summary>
+        /// <param name="word">Red in bits 0-4, green in 5-9, blue in 10-14, and bit 15 clear.</param>
         internal static RgbColor FromWord(ushort word)
         {
             if ((word & ~ColorBits) != 0)
@@ -50,16 +51,19 @@ internal static partial class ColourWordCodec
         /// dropped. A colour step that carries out of the blue channel, and a stored word loaded as a palette, show this
         /// colour, as the original palette hardware kept only fifteen bits.
         /// </summary>
+        /// <param name="word">The packed colour, of which only bits 0-14 are read.</param>
         internal static RgbColor FromWordIgnoringTopBit(int word) => Decode(word & ColorBits);
 
         /// <summary>
         /// Whether <paramref name="word"/> is a stored colour: the word is unchanged when the bit outside the colour,
         /// which <c>FromWordIgnoringTopBit</c> drops, is dropped.
         /// </summary>
+        /// <param name="word">A word of the cartridge; a value of more than sixteen bits overflows.</param>
         internal static bool IsColorWord(int word) => RgbColor.FromWordIgnoringTopBit(checked((ushort)word)).ToWord() == word;
     }
 
     /// <summary>Encoding a colour as its stored word.</summary>
+    /// <param name="colour">The colour encoded, each of its channels one of the thirty-two levels.</param>
     extension(RgbColor colour)
     {
         /// <summary>
@@ -75,6 +79,7 @@ internal static partial class ColourWordCodec
     }
 
     /// <summary>Splits a fifteen-bit word into its three channels' levels and shows them.</summary>
+    /// <param name="word">The packed colour, its top bit already checked or dropped.</param>
     private static RgbColor Decode(int word) =>
         new FadeLevelColour(word & ChannelMask, (word >> GreenShift) & ChannelMask, (word >> BlueShift) & ChannelMask).ToColour();
 }

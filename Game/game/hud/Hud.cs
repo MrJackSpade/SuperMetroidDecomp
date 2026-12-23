@@ -3,10 +3,12 @@ using Engine.Actors;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Looks;
 using Engine.Ui;
 using Engine.World;
 using Game.Data;
 using Game.Settings;
+using Rebirth.Values;
 using Godot;
 
 namespace Game;
@@ -15,21 +17,22 @@ namespace Game;
 /// The strip across the top of the screen during play: Samus's energy tanks and energy, her missiles, super missiles
 /// and power bombs, which of her selectable things is selected, whether her reserves refill by themselves, the map
 /// around where she is, and, during an escape, the countdown. It shows; it changes none of them. In the other styles
-/// than CLASSIC (<see cref="PlayerSettings.HudStyle"/>) there is no strip: it is drawn over the room, or with VISOR as light
-/// on Samus's visor (<see cref="VisorHud"/>), her energy in the weapon readout's figures and what she carries in the weapon
+/// than CLASSIC (<see cref="DisplaySettings.HudStyle"/>) there is no strip: it is drawn over the room, or as the look of a
+/// mod's style shows it (<see cref="HudStage"/>), her energy in the weapon readout's figures and what she carries in the weapon
 /// readout at the bottom right (<see cref="WeaponReadout"/>), in place of the strip's icons and counts, unless WEAPON SELECT
-/// is CLASSIC or WEAPON is OFF (<see cref="DisplaySettings.ReadoutShown"/>). With VISOR it shows a station's work too (<see cref="StationBar"/>).
+/// is CLASSIC (<see cref="DisplaySettings.ShowsReadout"/>). In every style but CLASSIC it answers play (<see cref="HudAnswers"/>).
 /// </summary>
 /// <remarks>
 /// Its data names its pictures and places. "template" is its background. "digits" and "ammo_digits" are ten pictures
-/// each, nought to nine. "tank_full" and "tank_empty" are an energy tank, and "tank_places" where each of the
+/// each, nought to nine, which the styles other than CLASSIC draw: CLASSIC writes every figure and word of the strip in text
+/// nodes, in letterings of its own (<see cref="StripWords"/>, #5395). "tank_full" and "tank_empty" are an energy tank, and "tank_places" where each of the
 /// fourteen goes. "energy_at" is where the two digits of her energy go. "counters" gives, for "missiles",
 /// "super_missiles" and "power_bombs", where its digits go ("x", "y"), how many "digits", and the "most_digits" it
 /// widens to, a digit to the left, for a count that needs them. "max_counters" gives the same for the most she can
 /// carry of each, VARIA's max ammo display (#3031), drawn in "max_digits" or, while it is what she has selected,
-/// "selected_max_digits", ten pictures each. "icons" gives, for each of those three, "grapple_beam" and
+/// "selected_max_digits", ten pictures each for the same styles. "icons" gives, for each of those three, "grapple_beam" and
 /// "xray_scope", where it goes and its "picture" and "selected_picture".
-/// "auto_reserve" gives where the reserves' sign goes and its "full" and "empty" pictures, and "cleared", shown when
+/// "auto_reserve" gives where the reserves' sign goes and its "full" and "empty" pictures, whose AUTO is written between their arrows, and "cleared", shown when
 /// she has reserves that do not refill by themselves; with the weapon readout shown the energy readout shows them. "minimap_at" is the top-left of the map, whose areas'
 /// files are in "area_folder"; "minimap_backing" is the picture of a cell of it that shows nothing, which lies under
 /// every cell, and is all that shows of the map in a room whose map is hidden. "timer" gives the countdown: its "label", the words written over it ("label_words"), the lettering of
@@ -43,6 +46,7 @@ namespace Game;
 /// </remarks>
 public partial class Hud : GameHud
 {
+    /// <summary>What its data file gave it, read as it is presented; null until then.</summary>
     private HudValues? _values;
 
     /// <summary>The values its data file gives it.</summary>
@@ -52,82 +56,114 @@ public partial class Hud : GameHud
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
+    /// <summary>A count on the strip: of what she carries of one of her items, or of the most she can carry.</summary>
+    /// <param name="Amount">What is counted, by its name in her inventory, as "missiles".</param>
+    /// <param name="At">Where its first digit goes on the strip while it has no more than <paramref name="Digits"/>.</param>
+    /// <param name="Digits">How many digits it is always shown in, noughts leading.</param>
+    /// <param name="MostDigits">How many it may widen to, each one more a digit to the left.</param>
     private sealed record Counter(string Amount, Vector2I At, int Digits, int MostDigits);
 
+    /// <summary>The icon on the strip of one of the things she can select, shown once she has it.</summary>
+    /// <param name="Selects">The thing, by its name in her inventory.</param>
+    /// <param name="At">Where on the strip its top left goes.</param>
+    /// <param name="Picture">What it looks like while something else is selected, or nothing.</param>
+    /// <param name="SelectedPicture">What it looks like, lit, while it is what she has selected.</param>
     private sealed record Icon(string Selects, Vector2I At, string Picture, string SelectedPicture);
 
-    /// <summary>How much energy a tank holds, how many tanks are shown, and how wide a digit is.</summary>
-    private const int EnergyPerTank = 100, MostTanks = 14, DigitWidth = 8;
+    /// <summary>How much energy a tank holds, and how many tanks are shown.</summary>
+    internal const int EnergyPerTank = 100, MostTanks = 14;
+
+    /// <summary>How wide a digit is, and a cell of the map each way.</summary>
+    private const int DigitWidth = 8;
 
     /// <summary>How many cells of the map are shown, across and down, and how many updates its mark of where Samus is shows and hides for.</summary>
     private static readonly Vector2I MinimapCells = new(5, 3);
 
+    /// <summary>How many updates the map's mark of where Samus is shows for, and then hides for.</summary>
     private const int BlinkUpdates = 8;
 
+    /// <summary>The ten pictures her energy's two figures are drawn with off the strip, from nought.</summary>
     private readonly List<string> _digits = [];
+
+    /// <summary>The ten pictures the counts of what she carries are drawn with off the strip, from nought.</summary>
     private readonly List<string> _ammoDigits = [];
+
+    /// <summary>Where on the strip each of her fourteen energy tanks goes, the first to fill first.</summary>
     private readonly List<Vector2I> _tankPlaces = [];
+
+    /// <summary>The counts of what she carries, one for each kind of ammunition.</summary>
     private readonly List<Counter> _counters = [];
+
+    /// <summary>The counts of the most she can carry, over the icons; none where the data gives none.</summary>
     private readonly List<Counter> _maxCounters = [];
+
+    /// <summary>The ten pictures the most she can carry is drawn with off the strip, from nought, for what she has not selected.</summary>
     private readonly List<string> _maxDigits = [];
+
+    /// <summary>The ten pictures the most she can carry is drawn with off the strip, from nought, for what she has selected.</summary>
     private readonly List<string> _selectedMaxDigits = [];
+
+    /// <summary>The icons of what she can select, one for each thing.</summary>
     private readonly List<Icon> _icons = [];
+
+    /// <summary>The strip's figures and words, in the CLASSIC style; null in the others, until it is next shown, and once the data is read again.</summary>
+    private StripWords? _stripWords;
+
+    /// <summary>The words written over the countdown's label, each where it goes on it.</summary>
     private List<Rebirth.Values.PlacedWordsData> _timerLabelWords = [];
+
+    /// <summary>The file of the lettering the countdown's figures are written in.</summary>
     private string _timerFigures = "";
+
+    /// <summary>What holds the countdown's words and figures and is moved as one; null until it is first shown, and once the data is read again.</summary>
     private Node2D? _timer;
+
+    /// <summary>The countdown's three pairs of figures, written anew each time the HUD is shown; null until it is made.</summary>
     private Engine.Ui.PixelText? _minutes, _seconds, _hundredths;
+
+    /// <summary>The file of the strip's background; empty until its data is read.</summary>
     private string _template = "";
 
     /// <summary>How tall the HUD's strip at the top of the screen is, in pixels: its background's height.</summary>
-    public int StripHeight => _template.Length == 0 ? 0 : _content?.LoadTexture(_template).GetHeight() ?? 0;
-
-    /// <summary>How tall the strip of the HUD over <paramref name="session"/>'s play is, whatever lies over play now; nought while there is no play.</summary>
-    public static int HeightOf(GameSession session) => Over(session)?.StripHeight ?? 0;
-
-    /// <summary>Whether the HUD over <paramref name="session"/>'s play has words for the work of a station whose message that it is done is <paramref name="doneMessage"/> (<see cref="StationBar"/>).</summary>
-    public static bool TellsOfWork(GameSession session, string doneMessage) =>
-        Over(session) is { } hud && HasWordsFor((hud._styles ??= StylesOf(session.Content)).Station, doneMessage);
-
-    /// <summary>
-    /// Whether <paramref name="station"/> gives the bar words for the work of a station whose message that it is done is
-    /// <paramref name="doneMessage"/>: the one test of whether a station has a bar, and so whether the bar may tell in place
-    /// of its message (#5162). Any other station shows its message in every style.
-    /// </summary>
-    private static bool HasWordsFor(HudStationData station, string doneMessage) => station.Works.ContainsKey(doneMessage);
-
-    /// <summary>
-    /// The picture the HUD over <paramref name="session"/>'s play is drawn in, which is shown over the game's picture after
-    /// the player's filter (#5174); none in CLASSIC, drawn in the game's picture, or while there is no play.
-    /// </summary>
-    public static Texture2D? OwnPictureOf(GameSession session) => Over(session)?._ownPicture?.GetTexture();
-
-    /// <summary>The HUD over <paramref name="session"/>'s play, whatever lies over play now; none while there is no play.</summary>
-    private static Hud? Over(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        for (GameMode? mode = session.Mode; mode is not null; mode = mode.Keeps)
-        {
-            if (mode is PlayingMode { Hud: Hud hud })
-                return hud;
-        }
-
-        return null;
-    }
+    public override int StripHeight => _template.Length == 0 ? 0 : _content?.LoadTexture(_template).GetHeight() ?? 0;
 
     /// <summary>How many rows at the top of the screen the strip covers: all of it in the CLASSIC style, none in the others, where the room shows there.</summary>
-    public int CoveredRows => _style == HudStyle.Classic ? StripHeight : 0;
+    public int CoveredRows => _style == HudStyles.Classic ? StripHeight : 0;
 
+    /// <summary>The picture of an energy tank that is full.</summary>
     private string _tankFull = "";
+
+    /// <summary>The picture of an energy tank that is empty.</summary>
     private string _tankEmpty = "";
+
+    /// <summary>Where on the strip the first of her energy's two figures goes.</summary>
     private Vector2I _energyAt;
+
+    /// <summary>Where on the strip the sign of her reserves goes.</summary>
     private Vector2I _reserveAt;
+
+    /// <summary>The reserves' sign while they refill by themselves and hold energy.</summary>
     private string _reserveFull = "";
+
+    /// <summary>The reserves' sign while they refill by themselves and hold none.</summary>
     private string _reserveEmpty = "";
+
+    /// <summary>What lies in the sign's place while she has reserves that do not refill by themselves.</summary>
     private string _reserveCleared = "";
+
+    /// <summary>Where on the strip the map's top left goes, which is also where the strip's last part begins.</summary>
     private Vector2I _minimapAt;
+
+    /// <summary>The picture of a cell of the map that shows nothing, laid under every cell.</summary>
     private string _minimapBacking = "";
+
+    /// <summary>The picture of the countdown's label, which its words are written over.</summary>
     private string _timerLabel = "";
+
+    /// <summary>Where the countdown's label and each pair of its figures lie, from the countdown's own place.</summary>
     private Vector2I _timerLabelAt, _minutesAt, _secondsAt, _hundredthsAt;
+
+    /// <summary>The game's content its pictures are loaded from, any mods laid over it; null until it is presented.</summary>
     private ContentLibrary? _content;
 
     /// <summary>The strip's picture cut where its three parts begin, made the first time it is drawn.</summary>
@@ -135,17 +171,27 @@ public partial class Hud : GameHud
 
     /// <summary>The strip's controls (#4627): her energy's part of the strip, the map's, and each item's icon by the item.</summary>
     private readonly AreaControl _energyControl = new() { Name = "EnergyControl", Presses = new HashSet<GameAction> { GameAction.Pause, Actions.PauseOnEquipment } };
+
+    /// <summary>The map's part of the strip, which pauses as the pause button does.</summary>
     private readonly AreaControl _mapControl = new() { Name = "MapControl", Presses = new HashSet<GameAction> { GameAction.Pause } };
+
+    /// <summary>The control over each item's icon, by the item's name, which chooses the item; there only while the icon shows.</summary>
     private readonly Dictionary<string, AreaControl> _iconControls = new(StringComparer.Ordinal);
 
     /// <summary>The data file of what the styles other than CLASSIC draw.</summary>
     public const string StylesFile = "hud/styles.json";
 
+    /// <summary>What the styles other than CLASSIC draw, read as it is first shown and again once its own data is; null in between.</summary>
     private HudStylesData? _styles;
+
+    /// <summary>The session's HUD styles, which say which of them is shown; null until it is first shown.</summary>
+    private HudStyles? _hudStyles;
+
+    /// <summary>What the readouts are drawn with, read when <see cref="_styles"/> is; null until then.</summary>
     private ReadoutLook? _look;
-    private StationBarLook? _barLook;
 
     /// <summary>What the styles other than CLASSIC draw, as <paramref name="content"/> holds it.</summary>
+    /// <param name="content">The game's content <see cref="StylesFile"/> is read from, any mods laid over it.</param>
     public static HudStylesData StylesOf(ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -163,18 +209,14 @@ public partial class Hud : GameHud
     /// <inheritdoc/>
     protected override GameInput WithTouchControls(GameInput input) => _overlay?.WithFingers(input) ?? input;
 
-    /// <summary>How much further in from the display's edges the HUD lies in <paramref name="style"/> than FLOATING lays it, in pixels: on the visor, by <paramref name="styles"/>' inset; nothing otherwise.</summary>
-    public static int EdgeInsetOf(HudStyle style, HudStylesData styles)
-    {
-        ArgumentNullException.ThrowIfNull(styles);
-        return style == HudStyle.Visor ? styles.VisorInset : 0;
-    }
-
     /// <summary>
     /// How many digits a count of <paramref name="value"/> is shown in, where it has <paramref name="digits"/> and
     /// widens, for a count that needs them, as far as <paramref name="mostDigits"/>: VARIA's max ammo display (#3031)
     /// shows a Super Missile or Power Bomb count in two digits and a third from a hundred.
     /// </summary>
+    /// <param name="value">The count, by whose size alone it widens.</param>
+    /// <param name="digits">The fewest digits it is shown in.</param>
+    /// <param name="mostDigits">The most, where a count too large for them loses its highest digits.</param>
     public static int DigitsShown(int value, int digits, int mostDigits)
     {
         int shown = digits;
@@ -187,6 +229,7 @@ public partial class Hud : GameHud
     /// The countdown's words and figures, written in text nodes over the HUD (#4829): TIME and the marks of its minutes
     /// and seconds over its label, and its figures in their lettering. Made when first shown.
     /// </summary>
+    /// <param name="session">The game, whose content gives the lettering and whose text gives the words in the player's language.</param>
     private Node2D Timer(GameSession session)
     {
         if (_timer is not null)
@@ -195,7 +238,7 @@ public partial class Hud : GameHud
         var label = new Node2D { Name = "Label", Position = _timerLabelAt };
         Engine.Ui.PlacedWords.Lay(label, _timerLabelWords, session.Content, session.Text);
         _timer.AddChild(label);
-        Engine.Ui.PixelFont figures = Engine.Ui.PixelFont.Read(session.Content, _timerFigures);
+        Engine.Ui.LetterFont figures = Engine.Ui.LetterFont.Read(session.Content, _timerFigures);
         Engine.Ui.PixelText Figures(string name, Vector2I at)
         {
             var written = new Engine.Ui.PixelText { Name = name, Font = figures, Position = at };
@@ -204,9 +247,32 @@ public partial class Hud : GameHud
         }
 
         (_minutes, _seconds, _hundredths) = (Figures("Minutes", _minutesAt), Figures("Seconds", _secondsAt), Figures("Hundredths", _hundredthsAt));
-        // The countdown lies with the pictures, on the visor where they are, so its words and its label move together.
+        // The countdown lies with the pictures, wherever they are laid, so its words and its label move together.
         LaidIn.AddChild(_timer);
         return _timer;
+    }
+
+    /// <summary>The strip's figures and words, made where there are none.</summary>
+    /// <param name="content">The game's content their letterings are read from.</param>
+    private StripWords StripWordsIn(ContentLibrary content)
+    {
+        if (_stripWords is null)
+        {
+            _stripWords = new StripWords(content) { Name = "StripWords" };
+            AddChild(_stripWords);
+        }
+
+        return _stripWords;
+    }
+
+    /// <summary>Lets the strip's figures and words go, if there are any: another style has none, and other data may have other letterings.</summary>
+    private void LetStripWordsGo()
+    {
+        if (_stripWords is null)
+            return;
+        RemoveChild(_stripWords);
+        _stripWords.QueueFree();
+        _stripWords = null;
     }
 
     /// <summary>Takes what it shows from its values, once they are read.</summary>
@@ -215,7 +281,7 @@ public partial class Hud : GameHud
         HudValues data = Values;
         _template = data.Template;
         // The strip's parts are cut from its picture again, which may now be another.
-        (_templateParts, _styles, _look, _barLook) = (null, null, null, null);
+        (_templateParts, _styles, _look) = (null, null, null);
         Fill(_digits, data.Digits, "digits");
         Fill(_ammoDigits, data.AmmoDigits, "ammo_digits");
         _tankFull = data.TankFull;
@@ -247,6 +313,8 @@ public partial class Hud : GameHud
             _timer.QueueFree();
             _timer = null;
         }
+
+        LetStripWordsGo();
         (_minutesAt, _secondsAt, _hundredthsAt) = (Place(timer.MinutesAt), Place(timer.SecondsAt), Place(timer.HundredthsAt));
 
         static void Fill(List<string> pictures, List<string> given, string name)
@@ -273,7 +341,7 @@ public partial class Hud : GameHud
         _band = new ScreenCover { Name = "StripBand", Color = Colors.Black, RowsOnly = true, Size = new Vector2(0, StripHeight) };
         AddChild(_band);
         MoveChild(_band, 0);
-        VisibilityChanged += () => _visor?.ShowGlass(Visible);
+        VisibilityChanged += () => _stage?.ShowUnder(Visible);
 
         AddChild(_energyControl);
         AddChild(_mapControl);
@@ -292,7 +360,7 @@ public partial class Hud : GameHud
 
         // The controls over play on a touch screen lie under the screens laid over play, as play does: on the HUD's own
         // layer, which they keep when the pause raises the strip over its screen.
-        _overlay = new TouchOverlay(session) { Name = "TouchOverlay", Layer = Layer };
+        _overlay = new TouchOverlay(session, MenuTouchLook.Instance) { Name = "TouchOverlay", Layer = Layer };
         AddChild(_overlay);
     }
 
@@ -308,8 +376,9 @@ public partial class Hud : GameHud
         Player samus = room.Player;
         Inventory inventory = samus.Inventory;
         DisplaySettings shown = session.Configuration.Get<DisplaySettings>();
-        (HudStyle style, ReadoutSize weapon) = (shown.HudStyle, shown.ReadoutShown);
-        bool classic = style == HudStyle.Classic, readout = !classic && weapon != ReadoutSize.Off;
+        (string style, LookHudData? ofMod) = (_hudStyles ??= HudStyles.Of(session)).ShownBy(session, shown);
+        ReadoutSize weapon = shown.WeaponReadout;
+        bool classic = style == HudStyles.Classic, readout = !classic && shown.ShowsReadout;
         HudStylesData styles = _styles ??= StylesOf(content);
         ReadoutLook look = _look ??= ReadoutLook.Read(content);
         var drawing = new HudDrawing { Edge = new Color(styles.Edge) };
@@ -317,22 +386,34 @@ public partial class Hud : GameHud
         // On a display wider than the standard screen her energy keeps to its left edge and the map to its right;
         // what she carries stays in the middle. Each part of the strip moves with what lies on it.
         ShownView display = session.Shown;
-        // On the visor the HUD keeps further in from the edges, inside the visor's rim. Where the weapon readout leaves nothing
+        // A mod's style may keep the HUD further in from the edges. Where the weapon readout leaves nothing
         // in the middle, the parts move in and down. Else the strip's three parts are cut flush with each other: her energy and
         // the map stay in the items' row, and move in only as far as the display's room beside the standard screen lets them
         // without reaching the items.
-        int visorInset = EdgeInsetOf(style, styles);
-        Vector2I inset = readout ? new Vector2I(visorInset, visorInset) : new Vector2I(Math.Clamp(display.Margin.X, 0, visorInset), 0);
+        int styleInset = ofMod?.Inset ?? 0;
+        Vector2I inset = readout ? new Vector2I(styleInset, styleInset) : new Vector2I(Math.Clamp(display.Margin.X, 0, styleInset), 0);
         var left = new Vector2I(-display.Margin.X + inset.X, inset.Y);
         var right = new Vector2I(display.Size.X - display.Standard.X - display.Margin.X - inset.X, inset.Y);
         Vector2I[] sides = [left, Vector2I.Zero, right];
         (Texture2D Picture, int From)[] parts = _templateParts ??= CutTemplate(content);
         Rect2I PartArea(int part) => new(new Vector2I(parts[part].From, 0) + sides[part], (Vector2I)parts[part].Picture.GetSize());
-        ShowStyle(style);
-        // On the visor her energy and what she carries bring their own glow, their pictures' and their rectangles' (#5157);
-        // the map and what is at the top, drawn as they come, are given theirs by the glass.
-        bool onVisor = style == HudStyle.Visor;
-        drawing.Glows = onVisor;
+        ShowStyle(session, room, style, ofMod is not null);
+        // While a pause is over play, or a countdown has the top, a name neither moves on nor shows; with WEAPON SELECT CLASSIC
+        // the countdown stands under the map, and the names go on.
+        Escape escape = session.Service<Escape>();
+        bool mayName = PauseSeen(session) is null && !(readout && escape.IsShown);
+        _answers?.Step(session, room, mayName);
+        // Where the HUD draws itself, in FLOATING, each part lies as far from its place as it has moved with her, and its controls
+        // stay where they are; the look of a mod's style is told of it, and draws it.
+        HudAnswers? drawnBy = ofMod is null ? _answers : null;
+        (Vector2I energyMoved, Vector2I middleMoved, Vector2I mapMoved) = drawnBy?.Moved ?? default;
+        Vector2I energyLeft = left + energyMoved, mapRight = right + mapMoved;
+        // In a mod's style that asks for it her energy and what she carries bring their own glow, their pictures' and their
+        // rectangles' (#5157); the map and what is at the top are drawn as they come.
+        drawing.Glows = ofMod?.Glows == true;
+        // The strip's figures and words are text nodes over its pictures; off it they are pictures with an edge and a glow.
+        StripWords? words = classic ? StripWordsIn(content) : null;
+        words?.Begin();
         if (classic)
         {
             for (int part = 0; part < parts.Length; part++)
@@ -349,9 +430,9 @@ public partial class Hud : GameHud
         string selected = ((IHoldsItems)samus).ShownSelected;
         foreach (Icon icon in _icons)
         {
-            bool has = inventory.Capacity(icon.Selects) > 0 || inventory.Owns(icon.Selects);
+            bool has = Carries(inventory, icon);
             if (has && !readout)
-                Draw(icon.Selects == selected ? icon.SelectedPicture : icon.Picture, icon.At);
+                Draw(icon.Selects == selected ? icon.SelectedPicture : icon.Picture, icon.At + middleMoved);
 
             // An icon is a control while it shows.
             _iconControls[icon.Selects].Visible = has && !readout;
@@ -364,45 +445,64 @@ public partial class Hud : GameHud
         bool steps = session.Clock.Updates != _readoutFrame;
         _readoutFrame = session.Clock.Updates;
 
-        // Her energy: a tank for each hundred she can hold beyond the first, and what is left over as two digits.
+        // Her energy: a tank for each hundred she can hold beyond the first, and what is left over as two digits; where it is
+        // rolling to a new value, the tanks and the digits both of the value it has got to.
         int energy = inventory.Amount(Inventory.Energy);
+        double energyShown = drawnBy?.Energy ?? energy;
         int tanks = Math.Min(inventory.Capacity(Inventory.Energy) / EnergyPerTank, MostTanks);
         Rect2I itemsArea = PartArea(1);
         _readoutControl.Visible = readout;
         if (readout)
         {
-            itemsArea = DrawReadouts(session, samus, drawing, look, left, visorInset, (energy, tanks), selected, weapon, steps);
+            itemsArea = DrawReadouts(session, samus, drawing, look, energyLeft, middleMoved, styleInset, (energyShown, tanks), selected, weapon, steps);
         }
         else
         {
-            // Off the strip, her energy's word is a picture of its own.
-            if (!classic)
-                drawing.EdgedPicture(content.LoadTexture(styles.EnergyLabel.Picture), new Vector2I(styles.EnergyLabel.X, styles.EnergyLabel.Y) + left, Colors.White,
-                    glow: content.LoadMapOf(styles.EnergyLabel.Picture, "glow"));
+            if (words is not null)
+                words.Write("EnergyWord", StripWords.EnergyLetters, session.Text.Get("hud_energy"), StripWords.EnergyAt + energyLeft);
+            else
+                DrawOff(styles.EnergyLabel.Picture, new Vector2I(styles.EnergyLabel.X, styles.EnergyLabel.Y) + energyLeft);
+            int from = drawing.All.Count, whole = (int)Math.Floor(energyShown);
             for (int tank = 0; tank < tanks; tank++)
-                Draw(tank < energy / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank] + left);
-            DrawNumber(energy % EnergyPerTank, _energyAt + left, 2, _digits, DigitWidth);
+                Draw(tank < whole / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank] + energyLeft);
+            if (_stage is not null)
+                _energyDrawn = new EnergyDrawn(energy, tanks, left, drawing, from, drawing.All.Count, 0, null, null);
+            if (energyShown == whole)
+                DrawNumber("Energy", whole % EnergyPerTank, _energyAt + energyLeft, 2, _digits, StripWords.Figures);
+            else
+                DrawTurning(whole, energyShown - whole, _energyAt + energyLeft);
 
             foreach (Counter counter in _counters)
             {
                 if (inventory.Capacity(counter.Amount) > 0)
-                    DrawCount(inventory.Amount(counter.Amount), counter, _ammoDigits);
+                    DrawCount($"Count_{counter.Amount}", inventory.Amount(counter.Amount), counter, _ammoDigits, StripWords.Figures);
             }
 
             // The most she can carry of each, over its icon, lit with it while it is selected.
             foreach (Counter counter in _maxCounters)
             {
-                if (inventory.Capacity(counter.Amount) > 0)
-                    DrawCount(inventory.Capacity(counter.Amount), counter, counter.Amount == selected ? _selectedMaxDigits : _maxDigits);
+                if (inventory.Capacity(counter.Amount) <= 0)
+                    continue;
+                bool isSelected = counter.Amount == selected;
+                DrawCount($"Most_{counter.Amount}", inventory.Capacity(counter.Amount), counter, isSelected ? _selectedMaxDigits : _maxDigits,
+                    isSelected ? StripWords.MostFiguresSelected : StripWords.MostFigures);
             }
 
             // Reserves that refill by themselves show their sign, full or empty; on the strip, those that do not show its
             // place cleared.
             if (inventory.Can(Abilities.AutoReserves))
-                Draw(inventory.Amount(Amounts.ReserveEnergy) > 0 ? _reserveFull : _reserveEmpty, _reserveAt + left);
+            {
+                bool holds = inventory.Amount(Amounts.ReserveEnergy) > 0;
+                Draw(holds ? _reserveFull : _reserveEmpty, _reserveAt + energyLeft);
+                words?.Write("Auto", holds ? StripWords.AutoFullLetters : StripWords.AutoEmptyLetters, session.Text.Get("hud_auto"), _reserveAt + StripWords.AutoAt + energyLeft);
+                if (_energyDrawn is { } drawn)
+                    _energyDrawn = drawn with { Auto = drawing.All.Count - 1 };
+            }
             else if (classic && inventory.Capacity(Amounts.ReserveEnergy) > 0)
                 Draw(_reserveCleared, _reserveAt + left);
         }
+
+        words?.End();
 
         // Under the map lies a cell that shows nothing, in every place of it; off the strip, the edges of the map the strip
         // draws, its top and its right, lie about them.
@@ -411,7 +511,7 @@ public partial class Hud : GameHud
         if (!classic)
         {
             Texture2D border = content.LoadTexture(styles.MapBorder.Picture);
-            Vector2I at = new Vector2I(styles.MapBorder.X, styles.MapBorder.Y) + right;
+            Vector2I at = new Vector2I(styles.MapBorder.X, styles.MapBorder.Y) + mapRight;
             drawing.Fill(new Rect2I(at, (Vector2I)border.GetSize()), Colors.Black, edge: 1);
             drawing.Picture(border, at);
         }
@@ -419,37 +519,25 @@ public partial class Hud : GameHud
         for (int row = 0; row < MinimapCells.Y; row++)
         {
             for (int column = 0; column < MinimapCells.X; column++)
-                drawing.Picture(backing, _minimapAt + right + new Vector2I(column * backing.GetWidth(), row * backing.GetHeight()));
+                drawing.Picture(backing, _minimapAt + mapRight + new Vector2I(column * backing.GetWidth(), row * backing.GetHeight()));
         }
 
-        ShowMinimap(session, room, _minimapAt + right);
+        ShowMinimap(session, room, _minimapAt + mapRight);
 
-        Escape escape = session.Service<Escape>();
-        // What the visor shows at the top of the display, in its middle, where the weapon readout leaves the strip's items'
-        // place free, and else under the map, which the cartridge's countdown settles under: a station's work, or while there
-        // is none the escape's countdown, which powers on again as that goes.
+        // What a mod's style shows at the top of the display lies in its middle, where the weapon readout leaves the strip's
+        // items' place free, and else under the map, which the cartridge's countdown settles under: the escape's countdown,
+        // where the style says it stands there, and what the style has of its own.
         var top = new Vector2I(readout ? display.Size.X / 2 - display.Margin.X : Escape.SettledX + right.X, right.Y);
-        Vector2I countdownAt = top + new Vector2I(0, readout ? styles.Countdown.Top : styles.Countdown.UnderMap);
-        Rect2I countdownArea = new(countdownAt + new Vector2I(styles.Countdown.Corner.X, styles.Countdown.Corner.Y), new Vector2I(styles.Countdown.Width, styles.Countdown.Height));
-        VisorPart? centre = null;
-        if (onVisor)
-        {
-            // Read as the visor is first shown, not as a station first works, which would hold that frame up.
-            StationBarLook barLook = _barLook ??= StationBarLook.Read(content, styles.Station);
-            StepStationBar(session, room, barLook, steps);
-            if (_stationBar is { } bar)
-            {
-                var barAt = new Vector2I(readout ? top.X : countdownArea.End.X - styles.Station.Bar.Half, top.Y + (readout ? styles.Station.Top : styles.Station.UnderMap));
-                bar.DrawOn(drawing, barAt);
-                centre = new VisorPart(new Rect2I(bar.Covers.Position + barAt, bar.Covers.Size), bar.Clock.Updates / 60f, bar.Clock.OffSince / 60f);
-            }
-        }
-
-        bool countdownShows = escape.IsShown && _stationBar is null;
+        bool countdownShows = escape.IsShown && _countdown?.Rests != true;
+        Rect2I countdownArea = default;
         if (countdownShows)
         {
-            Vector2I at = countdownAt;
-            if (!onVisor)
+            Vector2I at;
+            if (ofMod?.Countdown is { } stands)
+            {
+                at = top + new Vector2I(0, readout ? stands.Top : stands.UnderMap);
+            }
+            else
             {
                 // On a display larger than the standard screen it waits in the display's middle and settles under the map,
                 // which keeps to the display's right edge: each way, it moves as far on the display as it moves between the
@@ -457,18 +545,19 @@ public partial class Hud : GameHud
                 (int x, int y) = escape.ScreenPlace;
                 at = new Vector2I(
                     x + right.X * (x - Escape.CentreX) / (Escape.SettledX - Escape.CentreX),
-                    y + display.Margin.Y * (y - Escape.SettledY) / (Escape.CentreY - Escape.SettledY));
+                    y + display.Margin.Y * (y - Escape.SettledY) / (Escape.CentreY - Escape.SettledY)) + middleMoved;
             }
 
             _countdownFrom ??= session.Clock.Updates;
-            drawing.Picture(content.LoadTexture(_timerLabel), at + _timerLabelAt);
+            float bright = drawnBy?.CountdownBright ?? 1;
+            drawing.Picture(content.LoadTexture(_timerLabel), at + _timerLabelAt, bright: bright);
             Node2D timer = Timer(session);
-            timer.Position = at;
+            (timer.Position, timer.Modulate) = (at, new Color(bright, bright, bright));
             int hundredths = escape.Remaining;
             Write(_minutes, hundredths / 6000);
             Write(_seconds, hundredths / 100 % 60);
             Write(_hundredths, hundredths % 100);
-            centre = new VisorPart(countdownArea, (session.Clock.Updates - _countdownFrom.Value) / 60f);
+            countdownArea = new Rect2I(at + new Vector2I(styles.Countdown.Corner.X, styles.Countdown.Corner.Y), new Vector2I(styles.Countdown.Width, styles.Countdown.Height));
         }
         else
         {
@@ -478,14 +567,37 @@ public partial class Hud : GameHud
         if (_timer is not null)
             _timer.Visible = countdownShows;
 
-        if (_visor is { } visor)
+        HudNaming? named = null;
+        if (_answers is { } answers)
         {
-            // The mark is about what she carries, and brings its own glow as that does.
-            drawing.Glows = true;
-            visor.Mark(drawing, readout ? null : MarkAbout(content, styles, selected), new Color(styles.Selection), VisorOptics.Moves(session.Configuration));
-            // It lights its parts in turn: her energy, the weapon readout or the strip's items, and the map; and what is at the top as that comes.
-            visor.Light(session, samus, [(PartArea(0), true), (itemsArea, true), (PartArea(2), false)], centre, countdownShows ? centre?.On : null,
-                countdownShows && escape.Remaining <= styles.Countdown.RedFromHundredths, styles.LightMargin);
+            int energyEnd = readout
+                ? left.X + EnergyReadout.EndOf(look, tanks, inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank, inventory.Can(Abilities.AutoReserves)) : PartArea(0).End.X;
+            var around = new HudNames.Around(
+                -display.Margin.X, display.Size.X - display.Margin.X, right.Y, energyEnd, PartArea(2).Position.X,
+                Strip: !readout, Carries: _icons.Exists(icon => Carries(inventory, icon)), countdownShows ? countdownArea.Position.X - middleMoved.X : null);
+            HudNames.Showing? now = mayName ? answers.Names.Now(room, around, VisorOptics.Moves(session.Configuration)) : null;
+            if (_name is { } name)
+            {
+                (name.Position, name.Visible) = (middleMoved, now is not null);
+                if (now is not null)
+                {
+                    name.Show(now.Lines, now.Rules);
+                    answers.Names.Sound(session, now);
+                }
+            }
+            else if (now is not null)
+            {
+                named = answers.Names.Told(now);
+            }
+        }
+
+        if (_stage is not null)
+        {
+            HudCountdown? countdown = countdownShows
+                ? new HudCountdown(countdownArea.Position.X, countdownArea.Position.Y, countdownArea.Size.X, countdownArea.Size.Y, session.Clock.Updates - _countdownFrom!.Value, escape.Remaining, _answers!.CountdownBright) : null;
+            // She begins to die on an update of play, after which play is her death's; one cut short leaves her living.
+            _diedAt = room.EnergySettled == EmptyEnergy.Dying ? session.UpdateNumber : IsHerDeath(session) ? _diedAt : null;
+            _facts = FactsOf(session, room, ofMod!, [PartArea(0), itemsArea, PartArea(2)], new HudTop(top.X, top.Y, !readout), countdown, named, readout ? null : selected);
         }
 
         HudCanvasNode.Show(drawing);
@@ -499,40 +611,103 @@ public partial class Hud : GameHud
                 drawing.Picture(content.LoadTexture(picture), at);
             else
             {
-                string copy = styles.Pictures.TryGetValue(picture, out string? copied) ? copied
-                    : throw new ContentException(StylesFile, $"has no copy of the strip's picture {picture}.");
-                drawing.EdgedPicture(content.LoadTexture(copy), at, Colors.White, glow: content.LoadMapOf(copy, "glow"));
+                DrawOff(styles.Pictures.TryGetValue(picture, out string? copied) ? copied
+                    : throw new ContentException(StylesFile, $"has no copy of the strip's picture {picture}."), at);
             }
+        }
+
+        // A picture made to be drawn off the strip, with its edge and its glow.
+        void DrawOff(string picture, Vector2I at) =>
+            drawing.EdgedPicture(content.LoadTexture(picture), at, Colors.White, glow: content.LoadMapOf(picture, "glow"));
+
+        // The two digits of her energy as each turns from the one value to the next.
+        void DrawTurning(int whole, double share, Vector2I at)
+        {
+            int going = Math.Max(0, whole) % EnergyPerTank, coming = Math.Max(0, whole + 1) % EnergyPerTank;
+            Texture2D Digit(int value) => content.LoadTexture(_digits[value]);
+            drawing.Turning(Digit(going / 10), Digit(coming / 10), share, at, Colors.White);
+            drawing.Turning(Digit(going % 10), Digit(coming % 10), share, at + new Vector2I(DigitWidth, 0), Colors.White);
         }
 
         static void Write(Engine.Ui.PixelText? figures, int value) =>
             (figures ?? throw new InvalidOperationException("The countdown has not been made.")).Text = value.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
 
         // A count is drawn in its digits, or in more, as far as its most, a digit further left for each it needs.
-        void DrawCount(int value, Counter counter, List<string> numerals)
+        void DrawCount(string part, int value, Counter counter, List<string> numerals, string lettering)
         {
             int digits = DigitsShown(value, counter.Digits, counter.MostDigits);
-            DrawNumber(value, counter.At - new Vector2I((digits - counter.Digits) * DigitWidth, 0), digits, numerals, DigitWidth);
+            DrawNumber(part, value, counter.At + middleMoved - new Vector2I((digits - counter.Digits) * DigitWidth, 0), digits, numerals, lettering);
         }
 
-        void DrawNumber(int value, Vector2I at, int digits, List<string> numerals, int width)
+        // The lowest digits of a number, noughts leading: written on the strip, in the lettering, and off it drawn in the pictures.
+        void DrawNumber(string part, int value, Vector2I at, int digits, List<string> numerals, string lettering)
         {
-            int divisor = 1;
-            for (int place = 1; place < digits; place++)
-                divisor *= 10;
-            for (int digit = 0; digit < digits; digit++)
+            int reach = 1;
+            for (int place = 0; place < digits; place++)
+                reach *= 10;
+            // A count drained below nought shows the digits of the word it stands for, as on the cartridge.
+            string figures = ((value < 0 ? value + 65536 : value) % reach).ToString($"D{digits}", System.Globalization.CultureInfo.InvariantCulture);
+            if (words is not null)
             {
-                // A count drained below nought shows the digits of the word it stands for, as on the cartridge.
-                Draw(numerals[(value < 0 ? value + 65536 : value) / divisor % 10], at + new Vector2I(digit * width, 0));
-                divisor /= 10;
+                words.Write(part, lettering, figures, at);
+                return;
             }
+
+            for (int digit = 0; digit < digits; digit++)
+                DrawOff(numerals[figures[digit] - '0'], at + new Vector2I(digit * DigitWidth, 0));
         }
+    }
+
+    /// <summary>
+    /// Shows itself for an update of her death that plays nothing of play, while her energy still rolls to what she has: with
+    /// CLASSIC, and once it has, nothing.
+    /// </summary>
+    public void RollOn(GameSession session, Room room)
+    {
+        if (_answers is { Rolls: true })
+            Refresh(session, room);
+    }
+
+    /// <summary>Whether what <paramref name="icon"/> stands for is carried.</summary>
+    private static bool Carries(Inventory inventory, Icon icon) => inventory.Capacity(icon.Selects) > 0 || inventory.Owns(icon.Selects);
+
+    /// <summary>
+    /// What the HUD shows as the look <paramref name="style"/> of a mod's style sees it: its energy, what is carried and the map at
+    /// <paramref name="areas"/>, and the icon of <paramref name="selected"/> marked, none for none.
+    /// </summary>
+    /// <param name="session">The game, whose display, clock and pause the look is told of.</param>
+    /// <param name="room">The room play is in, whose machines at work and whose player's energy and last hurt the look is told of.</param>
+    /// <param name="style">The mod's style, which says whether its energy and what is carried bring their own glow.</param>
+    /// <param name="areas">Where the HUD's three parts lie on the display: her energy, what she carries, and the map.</param>
+    /// <param name="top">Where at the display's top the look may show things of its own.</param>
+    /// <param name="countdown">The escape's countdown as it is shown now; null while it is not.</param>
+    /// <param name="named">The name of where she is as it shows now; null while none shows.</param>
+    /// <param name="selected">What she has selected, by name; null where the weapon readout shows it in place of the icons.</param>
+    private HudFacts FactsOf(GameSession session, Room room, LookHudData style, Rect2I[] areas, HudTop top, HudCountdown? countdown, HudNaming? named, string? selected)
+    {
+        ShownView display = session.Shown;
+        bool glows = style.Glows == true;
+        HudPart Part(int at) => new(areas[at].Position.X, areas[at].Position.Y, areas[at].Size.X, areas[at].Size.Y, glows && at < 2);
+        HudItem? marked = null;
+        if (_icons.Find(icon => icon.Selects == selected) is { } icon)
+        {
+            Vector2 size = session.Content.LoadTexture(icon.Picture).GetSize();
+            marked = new HudItem(icon.At.X, icon.At.Y, size.X, size.Y, _counters.Exists(counter => counter.Amount == icon.Selects));
+        }
+
+        return new HudFacts(
+            new LookRect(-display.Margin.X, 0, display.Size.X, display.Size.Y), [Part(0), Part(1), Part(2)], top, countdown, marked, Carried: [],
+            [.. room.Objects.OfType<Engine.World.Objects.IShowsWork>().Where(thing => thing.WorkDone is not null)
+                .Select(thing => new HudWork(thing.DoneMessage, thing.WorkDone!.Value, Menus.StationMessages.HudTells(session, thing.DoneMessage)))],
+            room.Player is Samus she && she.Inventory.Amount(Inventory.Energy) <= she.Values.LowEnergy, session.Clock.Updates, room.Player.HurtAt, session.PauseIsAsked, Death: null, Pause: null, Stations: [], Raining: false, EnergySeen, Map: null, MovedSeen, named);
     }
 
     /// <summary>
     /// The strip's picture cut into its three parts: under her energy, up to the first of what she carries; under what
     /// she carries, up to the map; and under the map.
     /// </summary>
+    /// <param name="content">The game's content, which the strip's background is loaded from.</param>
+    /// <returns>Each part's picture, and how far across the strip it begins.</returns>
     private (Texture2D Picture, int From)[] CutTemplate(ContentLibrary content)
     {
         Texture2D template = content.LoadTexture(_template);
@@ -547,6 +722,7 @@ public partial class Hud : GameHud
         }, from[part]))];
     }
 
+    /// <summary>The white laid over the screen once time has run out, over the HUD too; null until it first shows.</summary>
     private ScreenFade? _whiteOut;
 
     /// <summary>
@@ -554,6 +730,7 @@ public partial class Hud : GameHud
     /// it, this included. It is shown here, over play, and not by the time up, because it stays as it stood when
     /// something takes play from beneath the time up.
     /// </summary>
+    /// <param name="parts">How many of those parts are white, 0 for a screen as it is.</param>
     private void ShowWhiteOut(int parts)
     {
         if (_whiteOut is null)
@@ -567,212 +744,378 @@ public partial class Hud : GameHud
         _whiteOut.Cover(parts, Escape.WhiteOutParts);
     }
 
+    /// <summary>What draws its pictures and rectangles, wherever it is laid now.</summary>
     private HudCanvas HudCanvasNode => LaidIn.GetNode<HudCanvas>("Canvas");
 
+    /// <summary>The map around where Samus is, wherever it is laid now; none in a scene without one.</summary>
     private MapView? MinimapNode => LaidIn.GetNodeOrNull<MapView>("Minimap");
 
-    /// <summary>What its pictures, its map and its countdown are laid in: itself, or the visor while that is made.</summary>
-    private Node LaidIn => _visor?.Drawn ?? this;
+    /// <summary>What its pictures, its map and its countdown are laid in: itself, or the picture of a mod's style that reads the HUD as one.</summary>
+    private Node LaidIn => _stage?.Drawn ?? this;
 
-    /// <summary>The strip's black, shown in the CLASSIC style alone; the style shown; and the visor, while that is VISOR.</summary>
+    /// <summary>Where the look of a mod's style is shown while one is the style, and the laying of the assets it was made at; none with the game's own styles, for which nothing is made or worked out.</summary>
+    private HudStage? _stage;
+
+    /// <summary>Which laying of the assets the stage was made at; once they are laid again, as mods change, another stage is made.</summary>
+    private int _stageAt;
+
+    /// <summary>What the look of a mod's style is told of the HUD, as it was last brought up to date; null until it is with such a style.</summary>
+    private HudFacts? _facts;
+
+    /// <summary>The escape's countdown, for the look of a mod's style to draw in its place; none with the game's own styles.</summary>
+    private Countdown? _countdown;
+
+    /// <summary>What a look draws the countdown in its place by, after <c>draw_</c>.</summary>
+    private const string CountdownName = "countdown";
+
+    /// <summary>
+    /// The escape's countdown as the look of a mod's style may draw it in its place (<c>draw_countdown</c>): where that does not
+    /// have the game's own drawn, the HUD shows none of it, from the next update, and it comes up again as it is drawn again.
+    /// </summary>
+    /// <param name="hud">The HUD it is shown on, which goes on showing it while no look draws it.</param>
+    /// <param name="escape">The countdown itself, whose time left the look is told.</param>
+    private sealed class Countdown(Hud hud, Escape escape) : IDrawnByLook
+    {
+        /// <summary>Whether a look draws it now, so that the HUD leaves its own out.</summary>
+        public bool Rests { get; private set; }
+
+        /// <inheritdoc/>
+        public string LookName => CountdownName;
+
+        /// <inheritdoc/>
+        public object Seen { get; } = new SeenCountdown(hud, escape);
+
+        /// <inheritdoc/>
+        public void ShowOwn(bool shown) => Rests = !shown;
+    }
+
+    /// <summary>What a look draws her energy's tanks and figures in their place by, after <c>draw_</c>.</summary>
+    private const string EnergyName = "energy";
+
+    /// <summary>
+    /// Her energy's tanks and two figures as the look of a mod's style may draw them in their place (<c>draw_energy</c>), made only where it
+    /// does: where that does not have the game's own drawn, the HUD shows the rest of itself without them, from the same frame.
+    /// </summary>
+    /// <param name="hud">The HUD they are part of, whose drawing leaves them out while a look draws them.</param>
+    private sealed class EnergyFigures(Hud hud) : IDrawnByLook
+    {
+        /// <inheritdoc/>
+        public string LookName => EnergyName;
+
+        /// <inheritdoc/>
+        public object Seen { get; } = new SeenEnergy(hud);
+
+        /// <inheritdoc/>
+        public void ShowOwn(bool shown) => hud.HudCanvasNode.Rest(shown || hud._energyDrawn is not { } drawn ? null : (drawn.From, drawn.Figures + 2));
+    }
+
+    /// <summary>
+    /// Her energy as it was last drawn: how much she has, how many tanks are shown, and from which place; where its tanks and then
+    /// its two figures begin among what was drawn, one after the other; how many reserve tanks are drawn, and where the mark that they
+    /// refill it by themselves is among what was drawn, if it is; and the readout's look where it is in its figures.
+    /// </summary>
+    /// <param name="Amount">How much energy she had, tanks and all.</param>
+    /// <param name="Tanks">How many tanks were shown, full or empty.</param>
+    /// <param name="Left">What was added to each tank's place, the display's left edge and the style's inset.</param>
+    /// <param name="On">The drawing they are in.</param>
+    /// <param name="From">Which of the things on it is the first tank, or the first figure where there are none.</param>
+    /// <param name="Figures">Which of them is the first of the two figures.</param>
+    /// <param name="Reserves">How many reserve tanks are drawn beside them.</param>
+    /// <param name="Auto">Which of the things drawn is the mark that they refill it by themselves; null where it is not drawn.</param>
+    /// <param name="Readout">What the readout is drawn with, where the figures are its; null where they are the strip's.</param>
+    internal sealed record EnergyDrawn(int Amount, int Tanks, Vector2I Left, HudDrawing On, int From, int Figures, int Reserves, int? Auto, ReadoutLook? Readout);
+
+    /// <summary>Her energy as it was last drawn with the look of a mod's style; null with the game's own styles.</summary>
+    private EnergyDrawn? _energyDrawn;
+
+    /// <summary>Her energy's tanks and figures, for a look to draw in their place; null until a look of the room gives the function that does.</summary>
+    private EnergyFigures? _energyFigures;
+
+    /// <summary>Her energy as it was last drawn, with the look of a mod's style.</summary>
+    internal EnergyDrawn EnergyShown => _energyDrawn ?? throw new InvalidOperationException("The HUD has not shown itself with a look yet.");
+
+    /// <summary>The ten figures her energy is written in, with the look of a mod's style: the readout's, or the strip's.</summary>
+    internal IReadOnlyList<HudNumeral> EnergyLettering
+    {
+        get
+        {
+            EnergyDrawn drawn = EnergyShown;
+            ContentLibrary content = _content!;
+            bool glows = drawn.On.All[drawn.Figures].Glows;
+            return [.. (drawn.Readout?.Data.Figures ?? _digits).Select(picture =>
+            {
+                Vector2 size = content.LoadTexture(picture).GetSize();
+                return new HudNumeral(picture, size.X, size.Y, glows ? content.MapOf(picture, "glow") : null);
+            })];
+        }
+    }
+
+    /// <summary>The tanks her energy is shown in, with the look of a mod's style: each where it was last drawn, and whether full.</summary>
+    internal IReadOnlyList<HudTank> EnergyTanks
+    {
+        get
+        {
+            EnergyDrawn drawn = EnergyShown;
+            return [.. Enumerable.Range(0, drawn.Tanks).Select(tank =>
+            {
+                Vector2I at = drawn.Left + (drawn.Readout is { } look ? EnergyReadout.TankAt(look.Data.Energy, tank) : _tankPlaces[tank]);
+                return new HudTank(tank < drawn.Amount / EnergyPerTank, at.X, at.Y);
+            })];
+        }
+    }
+
+    /// <summary>Her energy as it was last drawn, as the look of a mod's style is told of it: with the rest of what the HUD shows.</summary>
+    private HudEnergy EnergySeen
+    {
+        get
+        {
+            EnergyDrawn drawn = EnergyShown;
+            HudTankLook tank = EnergyTank(full: true);
+            return new HudEnergy(
+                [.. EnergyTanks.Select(each => new LookRect(each.X, each.Y, tank.Width, tank.Height))],
+                [Within(drawn.Figures), Within(drawn.Figures + 1)],
+                drawn.Readout is { } look ? [.. Enumerable.Range(0, drawn.Reserves).Select(reserve => ReserveIn(look.Data.Energy, reserve))] : [],
+                drawn.Auto is { } auto ? Within(auto) : null, drawn.Amount, _answers!.Energy);
+
+            // What lies within the edge of the picture drawn there.
+            LookRect Within(int at)
+            {
+                HudDrawing.Drawn picture = drawn.On.All[at];
+                Rect2I area = picture.Area.Grow(-picture.Scale);
+                return new LookRect(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
+            }
+
+            LookRect ReserveIn(ReadoutEnergyData data, int reserve)
+            {
+                Vector2I at = drawn.Left + EnergyReadout.ReserveAt(data, reserve);
+                return new LookRect(at.X, at.Y, data.Square, data.Square);
+            }
+        }
+    }
+
+    /// <summary>How far each part of the HUD lies from its place as it moves with her, as the look of a mod's style is told of it, for it to draw.</summary>
+    private HudMoved MovedSeen
+    {
+        get
+        {
+            (Vector2I energy, Vector2I middle, Vector2I map) = _answers!.Moved;
+            return new HudMoved(new HudShift(energy.X, energy.Y), new HudShift(middle.X, middle.Y), new HudShift(map.X, map.Y));
+        }
+    }
+
+    /// <summary>What a <paramref name="full"/> tank of her energy is drawn with, or an empty one, with the look of a mod's style: the readout's square, or the strip's picture.</summary>
+    /// <param name="full">True for a tank that holds its hundred, false for one that holds none.</param>
+    internal HudTankLook EnergyTank(bool full)
+    {
+        EnergyDrawn drawn = EnergyShown;
+        if (drawn.Readout is { } look)
+            return new HudTankLook(null, look.Data.Energy.Square, look.Data.Energy.Square, LookColour.Of(WeaponReadoutRules.Snap(new Color(full ? look.Data.Tank : look.Data.EmptyTank))), null);
+        ContentLibrary content = _content!;
+        string picture = _styles!.Pictures[full ? _tankFull : _tankEmpty];
+        Vector2 size = content.LoadTexture(picture).GetSize();
+        return new HudTankLook(picture, size.X - 2, size.Y - 2, LookColour.Of(Colors.White), drawn.On.All[drawn.Figures].Glows ? content.MapOf(picture, "glow") : null);
+    }
+
+    /// <summary>The look of a mod's style is of <paramref name="room"/> from now, and the parts of the HUD it may draw in their place are among the things its looks draw.</summary>
+    /// <param name="room">The room play has come into; the one the look is of already changes nothing.</param>
+    private void GoTo(Room room)
+    {
+        if (_stage?.GoTo(room) == true)
+            JoinDrawn(room);
+    }
+
+    /// <summary>The countdown is one of the things the looks of <paramref name="room"/> draw, and so are her energy's tanks and figures where one gives their function.</summary>
+    /// <param name="room">The room whose looks are to be asked to draw them.</param>
+    private void JoinDrawn(Room room)
+    {
+        room.JoinDrawn(_countdown!, CountdownName);
+        room.JoinDrawn(EnergyName, this, static hud => hud._energyFigures ??= new EnergyFigures(hud));
+    }
+
+    /// <summary>The update she began to die on, as the look of a mod's style is told of her death by; none while she lives, or with the game's own styles.</summary>
+    private long? _diedAt;
+
+    /// <inheritdoc/>
+    /// <remarks>What goes on while the HUD is not brought up to date, as her death does, is as it is when asked, worked out only then.</remarks>
+    internal override HudFacts Facts => (_facts ?? throw new InvalidOperationException("The HUD has not shown itself with a look yet.")) with
+    {
+        Death = _diedAt is { } died ? new HudDeath(_session!.UpdateNumber - died, SuitBreaksFor(_session)) : null,
+        Pause = PauseSeen(_session!),
+        Stations = [.. _session!.Player.Room.Objects.OfType<Engine.World.Objects.Station>().Select(station => new HudStation(
+            station.Kind, station.Kind == Engine.World.Objects.Station.Does.Refills ? station.Values.Refills : [],
+            station.Position.X.Whole, station.Position.Y.Whole, station.Size.X, station.Size.Y))],
+        Raining = _session.Player.Room.OnlyLooks.Any(static place => place.LookName == Engine.World.Effects.ParticleRain.Named && place.Seen is Engine.World.Effects.SeenRain { Falls: true }),
+        Map = MapSeen(_session, _session.Player.Room),
+        Carried = [.. _icons.Where(icon => Carries(_session.Player.Inventory, icon)).Select(icon => icon.Selects)],
+    };
+
+    /// <summary>The look's folder of the area maps a look is shown: the pause screen's, whose cells hold nothing but themselves.</summary>
+    private const string MapFolder = "areas";
+
+    /// <summary>The map as the look of a mod's style sees it, and the room it was last asked for in: the same one for as long as she is in the room; none before it is asked for, or with the game's own styles.</summary>
+    private (Room Room, SeenMap Map)? _map;
+
+    /// <summary>The map of the area of <paramref name="room"/> as a look sees it; none where the room is on no map.</summary>
+    private SeenMap? MapSeen(GameSession session, Room room)
+    {
+        if (room.Place.Area.Length == 0)
+            return null;
+        if (_map?.Room != room)
+            _map = (room, new SeenMap(room, () => AreaMaps.Of(session, MapFolder, room.Place.Area)));
+        return _map?.Map;
+    }
+
+    /// <summary>Whether her death is what <paramref name="session"/> plays now, which each build answers.</summary>
+    /// <param name="session">The game, whose mode is asked of.</param>
+    internal static partial bool IsHerDeath(GameSession session);
+
+    /// <summary>The updates her suit has been breaking up for in her death, which each build answers; none until it begins, or while she lives.</summary>
+    /// <param name="session">The game, whose mode is asked of.</param>
+    private static partial int? SuitBreaksFor(GameSession session);
+
+    /// <summary>The pause laid over play now, what may lie over it aside, as a look sees it, which each build answers; none while there is none.</summary>
+    /// <param name="session">The game, whose mode and each mode that one keeps beneath it are gone through until one is a pause.</param>
+    private static partial HudPause? PauseSeen(GameSession session);
+
+    /// <summary>The session whose play the look of a mod's style is shown with, kept as the style goes, since its look is let go of at the frame's end and may ask till then; none before one is shown.</summary>
+    private GameSession? _session;
+
+    /// <summary>The strip's black, shown in the CLASSIC style alone; and the style shown.</summary>
     private ScreenCover? _band;
-    private HudStyle _style = HudStyle.Classic;
-    private VisorHud? _visor;
+
+    /// <summary>The style it is shown in now, by name.</summary>
+    private string _style = HudStyles.Classic;
+
+    /// <summary>What of the HUD answers play; none with CLASSIC, which is as the cartridge's is.</summary>
+    private HudAnswers? _answers;
+
+    /// <summary>What the name of where she is is drawn in, in FLOATING; none with CLASSIC, and with a mod's style, whose look draws it.</summary>
+    private HudName? _name;
 
     /// <summary>The update the escape's countdown was first shown on, since it last was not; none while it is not.</summary>
     private long? _countdownFrom;
 
     /// <summary>
-    /// Shows <paramref name="style"/>: the strip's black with CLASSIC alone, and the visor, made for it, with VISOR alone, the
-    /// pictures, the map and the countdown laid in it or taken out as it comes and goes.
+    /// Shows <paramref name="style"/>: the strip's black with CLASSIC alone, and with a mod's the stage of its look, made for it,
+    /// the pictures, the map and the countdown laid in its picture or taken out as it comes and goes.
     /// </summary>
-    private void ShowStyle(HudStyle style)
+    /// <param name="session">The game, whose assets having been laid again has the same style's stage made afresh.</param>
+    /// <param name="room">The room play is in, whose looks the parts a look may draw are joined to and taken from.</param>
+    /// <param name="style">The style chosen, by name.</param>
+    /// <param name="ofMod">Whether a mod gives that style, so that it has a look to stage.</param>
+    private void ShowStyle(GameSession session, Room room, string style, bool ofMod)
     {
-        if (style == _style)
-            return;
-        _style = style;
-        ScreenCover band = _band ?? throw new InvalidOperationException("The HUD has not been presented.");
-        band.Visible = style == HudStyle.Classic;
-        DrawOwnPicture(style != HudStyle.Classic);
-        _stationBar?.QueueFree();
-        _stationBar = null;
-        bool onVisor = style == HudStyle.Visor;
-        if (onVisor == _visor is not null)
-            return;
-        Node?[] laid = [HudCanvasNode, MinimapNode, _timer];
-        VisorHud? gone = _visor;
-        if (onVisor)
+        if (style == _style && (_stage is null || _stageAt == session.Content.Layings))
         {
-            _visor = new VisorHud(Layer);
-            AddChild(_visor);
-            _visor.ShowGlass(Visible);
-            MoveChild(_visor, band.GetIndex() + 1);
-        }
-        else
-        {
-            _visor = null;
+            GoTo(room);
+            return;
         }
 
-        // Out of the visor they lie where the scene has them: the pictures and the map under the controls and the countdown.
+        _style = style;
+        LetStripWordsGo();
+        if (_name is not null)
+        {
+            RemoveChild(_name);
+            _name.QueueFree();
+        }
+
+        (_answers, _name) = (null, null);
+        if (style != HudStyles.Classic)
+        {
+            HudStylesData styles = _styles ??= StylesOf(session.Content);
+            _answers = new HudAnswers(new HudNames(styles.Names, session.Content));
+            if (!ofMod)
+            {
+                _name = _answers.Names.MakeNode(new Color(styles.Edge));
+                AddChild(_name);
+            }
+        }
+
+        ScreenCover band = _band ?? throw new InvalidOperationException("The HUD has not been presented.");
+        band.Visible = style == HudStyles.Classic;
+        DrawOwnPicture(style != HudStyles.Classic);
+        if (!ofMod && _stage is null)
+            return;
+        Node?[] laid = [HudCanvasNode, MinimapNode, _timer];
+        HudStage? gone = _stage;
+        _stage = null;
+        if (_countdown is not null)
+            room.LeaveDrawn(_countdown);
+        if (_energyFigures is not null)
+            room.LeaveDrawn(_energyFigures);
+        if (_energyDrawn is not null)
+            ((HudCanvas)laid[0]!).Rest(null);
+        (_countdown, _energyFigures, _energyDrawn, _diedAt, _map) = (null, null, null, null, null);
+        if (ofMod)
+        {
+            _session = session;
+            _stage = new HudStage(this, room, style);
+            _countdown = new Countdown(this, session.Service<Escape>());
+            _stageAt = session.Content.Layings;
+            AddChild(_stage);
+            _stage.ShowUnder(Visible);
+            MoveChild(_stage, band.GetIndex() + 1);
+            _stage.GoTo(room);
+            JoinDrawn(room);
+        }
+        // Out of a look's picture they lie where the scene has them: the pictures and the map under the controls and the countdown.
         int at = band.GetIndex() + 1;
         foreach (Node child in laid.OfType<Node>())
         {
-            // What is laid in the visor is no longer the scene's own.
+            // What is laid in a look's picture is no longer the scene's own.
             child.Owner = null;
             child.Reparent(LaidIn, keepGlobalTransform: false);
-            if (_visor is null && child != _timer)
+            if (LaidIn == this && child != _timer)
                 MoveChild(child, at++);
         }
 
         gone?.QueueFree();
     }
 
-    /// <summary>
-    /// The picture the HUD is drawn in, with its visor's glass, in every style but CLASSIC: shown over the game's picture
-    /// after the player's filter, which leaves it alone (#5174). None in CLASSIC, whose HUD is drawn in the game's picture
-    /// and filtered with the room, as the cartridge's strip is part of its screen.
-    /// </summary>
-    private SubViewport? _ownPicture;
-
-    /// <summary>Has the HUD drawn in a picture of its own, or in the game's picture.</summary>
-    private void DrawOwnPicture(bool own)
-    {
-        if (own == _ownPicture is not null)
-            return;
-        if (_ownPicture is { } drawn)
-        {
-            // Back in the game's picture, the one it is in: the engine refuses no picture at all, and kept the one freed
-            // below, which left CLASSIC with no HUD and crashed the game with VISOR.
-            CustomViewport = GetViewport();
-            _visor?.DrawGlassIn(null);
-            drawn.QueueFree();
-            _ownPicture = null;
-            FollowAgain();
-            return;
-        }
-
-        _ownPicture = new SubViewport
-        {
-            Name = "OwnPicture",
-            TransparentBg = true,
-            Disable3D = true,
-            Size2DOverrideStretch = true,
-            CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
-            RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
-        };
-        AddChild(_ownPicture);
-        FitOwnPicture();
-        CustomViewport = _ownPicture;
-        FollowAgain();
-    }
-
-    /// <summary>
-    /// Keeps the HUD's own picture the size of the game's and laid out as it is, the standard screen where the display
-    /// places it, and the visor's glass drawn in it.
-    /// </summary>
-    /// <remarks>Out of the tree, as its style is first shown, it has no picture yet, and is fitted as it is next processed.</remarks>
-    /// <exception cref="InvalidOperationException">The HUD is not in a picture of the game's own.</exception>
-    private void FitOwnPicture()
-    {
-        if (_ownPicture is not { } own || !IsInsideTree())
-            return;
-        var picture = GetViewport() as SubViewport
-            ?? throw new InvalidOperationException("The HUD is drawn in a picture of its own only within the game's picture.");
-        if (own.Size != picture.Size)
-            own.Size = picture.Size;
-        if (own.Size2DOverride != picture.Size2DOverride)
-            own.Size2DOverride = picture.Size2DOverride;
-        if (own.CanvasTransform != picture.CanvasTransform)
-        {
-            own.CanvasTransform = picture.CanvasTransform;
-            FollowAgain();
-        }
-
-        _visor?.DrawGlassIn(own);
-    }
-
-    /// <summary>
-    /// Has the HUD's layer take up its picture's layout again: a layer that follows its picture takes that up only as it is
-    /// set to follow, not as the picture it is drawn in or that picture's layout changes.
-    /// </summary>
-    private void FollowAgain()
-    {
-        FollowViewportEnabled = false;
-        FollowViewportEnabled = true;
-    }
-
+    /// <summary>What a look draws under the HUD is drawn in the picture the HUD is drawn in: its own, or none for the game's.</summary>
     /// <inheritdoc/>
-    public override void _Process(double delta) => FitOwnPicture();
-
-    /// <summary>What marks the strip's item <paramref name="selected"/> on the visor goes about: its icon, and its count under it where it has one.</summary>
-    private (int Left, int Right, int Top, int Bottom)? MarkAbout(ContentLibrary content, HudStylesData styles, string selected) =>
-        _icons.Find(icon => icon.Selects == selected) is { } icon
-            ? (icon.At.X - 2, icon.At.X + content.LoadTexture(icon.Picture).GetWidth() + 1, styles.Marker.Top,
-                _counters.Exists(counter => counter.Amount == icon.Selects) ? styles.Marker.CountedBottom : styles.Marker.Bottom)
-            : null;
-
-    /// <summary>The bar of a station's work, while the visor shows one.</summary>
-    private StationBar? _stationBar;
-
-    /// <summary>
-    /// Follows the stations of <paramref name="room"/> for an update: one at work that the bar has words for has a bar, a new
-    /// one in place of another's that is done; and the bar goes once it has powered off, or at once where it is ending as a
-    /// pause takes over play, which would hold it as it is under the pause's screen (#5151).
-    /// </summary>
-    private void StepStationBar(GameSession session, Room room, StationBarLook look, bool steps)
-    {
-        if (!steps)
-            return;
-        Engine.World.Objects.IShowsWork? working = room.Objects.OfType<Engine.World.Objects.IShowsWork>()
-            .FirstOrDefault(thing => thing.WorkDone is not null && HasWordsFor(look.Data, thing.DoneMessage));
-        if (working is { WorkDone: < 1 } && _stationBar is { Clock.Ending: true })
-            End();
-        if (_stationBar is null)
-        {
-            if (working is null)
-                return;
-            _stationBar = new StationBar(session.Text, look, working.DoneMessage);
-            (_visor ?? throw new InvalidOperationException("A station's bar is shown on the visor alone.")).Drawn.AddChild(_stationBar);
-            _barTells = Menus.StationMessages.BarReplacesMessage(session, working.DoneMessage);
-        }
-
-        _stationBar.Step(working?.WorkDone, _barTells, VisorOptics.Moves(session.Configuration));
-        if (_stationBar.Clock.Gone || (_stationBar.Clock.Ending && session.PauseIsAsked))
-            End();
-
-        void End()
-        {
-            _stationBar?.QueueFree();
-            _stationBar = null;
-        }
-    }
-
-    /// <summary>Whether the bar shown tells that its station is done, in place of the station's message.</summary>
-    private bool _barTells;
+    protected override void OnOwnPictureChanged(SubViewport? own) => _stage?.DrawUnderIn(own);
 
     // The weapon readout and her energy in its figures, for the other styles than CLASSIC; the style and the WEAPON they were
     // begun for; and the update they were last stepped on.
+    /// <summary>What she has selected, as the readout at the bottom right shows it and plays out its changes.</summary>
     private WeaponReadout _readout = new();
-    private EnergyReadout _energyReadout = new();
-    private (HudStyle Style, ReadoutSize Weapon) _readoutsFor;
-    private long _readoutFrame = long.MinValue, _readoutHurt = long.MinValue / 2;
-    private readonly AreaControl _readoutControl = new() { Name = "ReadoutControl", Presses = new HashSet<GameAction> { Actions.ItemSelect }, Visible = false };
 
-    /// <summary>The channels of the readout's own sounds, one each, so that a tick does not cut off a count coming to nought.</summary>
-    private const string TickChannel = "hud_count_tick", EmptiedChannel = "hud_count_emptied";
+    /// <summary>Her energy in the readout's figures, which flash as she is hit.</summary>
+    private EnergyReadout _energyReadout = new();
+
+    /// <summary>The style and the WEAPON the two readouts were begun for; when either changes they begin afresh.</summary>
+    private (string Style, ReadoutSize Weapon) _readoutsFor;
+
+    /// <summary>The update the readouts last stepped on, so that they step once in it, and the update of the hit they last showed.</summary>
+    private long _readoutFrame = long.MinValue, _readoutHurt = long.MinValue / 2;
+
+    /// <summary>The control over the weapon readout, which steps what she has selected; there only while the readout is shown.</summary>
+    private readonly AreaControl _readoutControl = new() { Name = "ReadoutControl", Presses = new HashSet<GameAction> { Actions.ItemSelect }, Visible = false };
 
     /// <summary>
     /// Has the readouts read play, where it <paramref name="steps"/>, and draws them: her energy at the top left, and what
-    /// she has selected at the bottom right, at the size <paramref name="weapon"/> sets, <paramref name="visorInset"/> further in on the visor, clear of the touch controls. Gives the
-    /// column's place.
+    /// she has selected at the bottom right, at the size <paramref name="weapon"/> sets, <paramref name="styleInset"/> further in as the style has it, clear of the touch controls,
+    /// and <paramref name="moved"/> from there as the HUD moves with her. Gives the column's place.
     /// </summary>
+    /// <param name="session">The game, whose display says where the bottom right is and whose clock when she was last hurt.</param>
+    /// <param name="samus">The player, whose inventory, weapons and hurt are read.</param>
+    /// <param name="drawing">What the readouts are added to.</param>
+    /// <param name="look">The pictures, places and colours they are drawn with.</param>
+    /// <param name="left">What her energy's places are moved by, to the display's left edge and in from it.</param>
+    /// <param name="moved">How far from its place the column is drawn, as the HUD moves with her.</param>
+    /// <param name="styleInset">How much further in from the edges the style keeps the column, in pixels.</param>
+    /// <param name="energy">Her energy, tanks and all, and how many tanks are shown.</param>
+    /// <param name="selected">What she has selected, by name; empty for nothing.</param>
+    /// <param name="weapon">The size the player has the weapon readout at.</param>
+    /// <param name="steps">Whether this is the first showing of an update, on which the readouts move on.</param>
     private Rect2I DrawReadouts(
-        GameSession session, Player samus, HudDrawing drawing, ReadoutLook look, Vector2I left, int visorInset, (int Energy, int Tanks) energy, string selected, ReadoutSize weapon, bool steps)
+        GameSession session, Player samus, HudDrawing drawing, ReadoutLook look, Vector2I left, Vector2I moved, int styleInset, (double Energy, int Tanks) energy, string selected, ReadoutSize weapon, bool steps)
     {
         Inventory inventory = samus.Inventory;
         int scale = weapon == ReadoutSize.Large ? 2 : 1;
         Vector2I size = new Vector2I(WeaponReadoutRules.Column, WeaponReadoutRules.Height) * scale;
-        int inset = look.Data.Inset + visorInset;
+        int inset = look.Data.Inset + styleInset;
         Rect2I place = new(new Vector2I(session.Shown.Size.X - session.Shown.Margin.X - inset, session.Shown.Size.Y - inset) - size, size);
         place = _overlay?.Clear(place) ?? place;
         // The readout is a control too: pressing it steps what she has selected, as Select does.
@@ -782,20 +1125,21 @@ public partial class Hud : GameHud
             // A hit flashes her figures, once; energy lost any other way does not.
             _energyReadout.Step(samus.HurtAt != _readoutHurt && session.Clock.Updates - samus.HurtAt <= 1);
             _readoutHurt = samus.HurtAt;
-            ReadoutCues cues = _readout.Step(ReadingOf(samus, selected));
-            if (cues.HasFlag(ReadoutCues.Emptied))
-                session.Sounds.PlayMade(EmptiedChannel, session.Content.LoadSound(look.Data.EmptiedSound));
-            if (cues.HasFlag(ReadoutCues.Tick))
-                session.Sounds.PlayMade(TickChannel, session.Content.LoadSound(look.Data.TickSound));
+            _readout.Step(ReadingOf(samus, selected));
         }
 
-        _readout.Draw(drawing, look, place.Position, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
-        _energyReadout.Draw(drawing, look, left, energy.Energy, energy.Tanks, inventory.Amount(Amounts.ReserveEnergy),
-            inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank, inventory.Can(Abilities.AutoReserves));
+        _readout.Draw(drawing, look, place.Position + moved, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
+        int reserves = inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank;
+        bool auto = inventory.Can(Abilities.AutoReserves);
+        int from = drawing.All.Count, figures = _energyReadout.Draw(drawing, look, left, energy.Energy, energy.Tanks, inventory.Amount(Amounts.ReserveEnergy), reserves, auto);
+        if (_stage is not null)
+            _energyDrawn = new EnergyDrawn(inventory.Amount(Inventory.Energy), energy.Tanks, left, drawing, from, figures, reserves, reserves > 0 && auto ? drawing.All.Count - 1 : null, look);
         return place;
     }
 
     /// <summary>What the weapon readout reads of <paramref name="samus"/>: the things Select steps through are the game's own list of them, in its order.</summary>
+    /// <param name="samus">The player, whose items, ammunition, shots, charge, grapple's line and X-ray scope it reads.</param>
+    /// <param name="selected">What she has selected, by name; empty for nothing.</param>
     private static ReadoutInput ReadingOf(Player samus, string selected)
     {
         Inventory inventory = samus.Inventory;
@@ -811,7 +1155,36 @@ public partial class Hud : GameHud
             samus is IGrapples { LineIsOut: true } || samus is ILooksByXray { XrayIsOpen: true });
     }
 
+    /// <summary>Where the map's cells lie on the standard screen, as the HUD was last shown; none while it shows none.</summary>
+    public Rect2I? MapWindow => MinimapNode is { Visible: true } minimap
+        ? new Rect2I((Vector2I)(minimap.Position + Offset), MinimapCells * DigitWidth) : null;
+
+    /// <summary>The HUD's map as it is now, but as many as <paramref name="cells"/> about the same cell, for the map of a saved game to close onto it as (<see cref="HudPages.SaveMap"/>); none while it shows none.</summary>
+    /// <param name="session">The game, whose progress says what of the map is explored.</param>
+    /// <param name="room">The room she is in, whose area's map it is.</param>
+    /// <param name="cells">How many cells of it are made, across and down, both odd so that hers is in the middle.</param>
+    public HudMapPictures? MapOf(GameSession session, Room room, Vector2I cells)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(room);
+        if (MinimapNode is not { Visible: true } minimap)
+            return null;
+        var map = new MapView { Name = "HudCells", Window = cells, Centre = minimap.Centre, Reveals = minimap.Reveals };
+        map.Present(AreaMaps.Shown(session, Values.AreaFolder, room.Place.Area), session.Progress, session.Content, session.Text);
+        HudStylesData styles = StylesOf(session.Content);
+        Texture2D border = session.Content.LoadTexture(styles.MapBorder.Picture);
+        return new HudMapPictures(map, MinimapCells * DigitWidth, session.Content.LoadTexture(_minimapBacking), border,
+            new Rect2I(new Vector2I(styles.MapBorder.X, styles.MapBorder.Y) - _minimapAt, (Vector2I)border.GetSize()), new Color(styles.Edge));
+    }
+
+    /// <summary>Whether the map marks the cell Samus is in at this update of its blink, which goes by the short count.</summary>
+    /// <param name="session">The game, by whose clock it blinks.</param>
+    public static bool MarksHere(GameSession session) => session.Clock.ShortUpdates / BlinkUpdates % 2 == 0;
+
     /// <summary>Shows the map around the cell Samus is in, that cell shown as hers every other while.</summary>
+    /// <param name="session">The game, whose progress says what of the map is explored.</param>
+    /// <param name="room">The room she is in, whose place on its area's map, and hers in it, say which cell is hers.</param>
+    /// <param name="at">Where the map's top left goes, the display's right edge reckoned in.</param>
     private void ShowMinimap(GameSession session, Room room, Vector2I at)
     {
         if (MinimapNode is not { } minimap)
@@ -823,28 +1196,20 @@ public partial class Hud : GameHud
         minimap.Visible = room.MapShown && place.Area.Length > 0;
         if (!minimap.Visible)
             return;
-        minimap.Reveals = Assists.TesterAssists.Of(session).Now(session).MapReveal;
+        minimap.Reveals = session.Service<Assists.TesterAssists>().Now(session).MapReveal;
         // The map shown is the whole world's where it lies on one map (#4928), Samus's cell where her area lies on it.
-        Area area = Maps.AreaMaps.Shown(session, Values.AreaFolder, place.Area);
+        Area area = AreaMaps.Shown(session, Values.AreaFolder, place.Area);
         Player samus = room.Player;
         var within = new Vector2I(samus.Position.X.Whole / room.MapCellSize.X, samus.Position.Y.Whole / room.MapCellSize.Y);
-        minimap.Centre = Maps.AreaMaps.ShownCell(session, place) + within;
+        minimap.Centre = AreaMaps.ShownCell(session, place) + within;
 
-        // In the lower floor piece of a sloped hallway the cell above is explored with hers, as the cartridge has it
-        // as it reads the map around her: the hallway's upper corner is no place she can stand in. Progress keeps her
-        // cells as her area's own map has them.
-        Vector2I here = place.MapCell + within;
-        if (here.Y > 0 && session.Progress.IsExplored(place.Area, here.X, here.Y)
-            && area.CellAt(minimap.Centre.X, minimap.Centre.Y) is { ExploresAbove: true })
-        {
-            session.Progress.MarkExplored(place.Area, here.X, here.Y - 1);
-        }
         // The mark blinks by the short count, which a door's scroll starts over.
-        minimap.Here = session.Clock.ShortUpdates / BlinkUpdates % 2 == 0 ? minimap.Centre : null;
+        minimap.Here = MarksHere(session) ? minimap.Centre : null;
         minimap.Present(area, session.Progress, session.Content, session.Text);
     }
 
     /// <summary>Reads its values from its data file.</summary>
+    /// <param name="content">The game's content its data file is read from, any mods laid over it.</param>
     private void LoadValues(ContentLibrary content)
     {
         HudValues values = content.Data<HudValues>(DataFile);
@@ -852,3 +1217,16 @@ public partial class Hud : GameHud
         ContentLibrary.Made(DataFile, ReadValues);
     }
 }
+
+/// <summary>
+/// What the HUD's map is drawn of, off the strip: its cells, of which the HUD shows <paramref name="Size"/> pixels, what lies under each of them, and the border about them, on black
+/// of the border's size with an edge a pixel wide of <paramref name="Edge"/>, which lies at <paramref name="Border"/> from the
+/// cells' corner.
+/// </summary>
+/// <param name="Cells">The map's cells, in no tree yet, hers in their middle.</param>
+/// <param name="Size">How much of them the HUD shows, in pixels.</param>
+/// <param name="Backing">What lies under each cell.</param>
+/// <param name="BorderPicture">The edges of the map, its top and its right.</param>
+/// <param name="Border">Where that picture lies, from the corner of the cells the HUD shows.</param>
+/// <param name="Edge">The colour of the dark edge about it all.</param>
+public sealed record HudMapPictures(MapView Cells, Vector2I Size, Texture2D Backing, Texture2D BorderPicture, Rect2I Border, Color Edge);

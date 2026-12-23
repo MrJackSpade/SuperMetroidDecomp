@@ -52,5 +52,7 @@ public sealed class FirefleaXrayChecks
     }
 
     /// <summary>A share of a colour taken as many of thirty-one levels.</summary>
+    /// <param name="share">The share, from 0 to 1.</param>
+    /// <returns>The nearest level, as the SNES counts a colour's strength, 31 being all of it.</returns>
     private static int Of31(float share) => (int)Math.Round(share * 31);
 }

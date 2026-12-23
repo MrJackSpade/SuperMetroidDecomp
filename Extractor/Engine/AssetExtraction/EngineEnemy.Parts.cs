@@ -12,6 +12,7 @@ internal static partial class EngineEnemy
     internal const string PoseCue = "pose:";
 
     /// <summary>The name of the pose that goes with one of an enemy's frames: the frame's name as its picture's file has it.</summary>
+    /// <param name="frame">The old game's frame.</param>
     internal static string PoseName(EnemyFrameId frame) => EngineSheets.FileName(EnemySheetDefinitions.FrameName(frame));
 
     /// <summary>
@@ -19,6 +20,8 @@ internal static partial class EngineEnemy
     /// of the step's other cues: the old game's hitboxes belong to the frame shown, and the Godot game's parts are
     /// moved by cues.
     /// </summary>
+    /// <param name="timeline">The timeline, whose steps are changed in place.</param>
+    /// <returns>The same timeline.</returns>
     internal static TimelineData WithPoseCues(TimelineData timeline)
     {
         foreach (TimelineStepData step in timeline.Steps)
@@ -37,9 +40,14 @@ internal static partial class EngineEnemy
     /// on the box's left and top edges and not on its right and bottom ones (EnemyHitboxProbe.Overlaps), where the
     /// Godot rectangles are half-open the other way: the hurtbox is a pixel more at the left and at the top.
     /// </summary>
+    /// <param name="hitbox">The old hitbox, its edges in pixels from the enemy's place.</param>
     internal static Box ShotRect(EnemyCollisionHitbox hitbox) => ShotRect(hitbox.Left, hitbox.Top, hitbox.Right, hitbox.Bottom);
 
     /// <summary>The hurtbox a shot meets on the pixels the old probe meets it on a frame box with these edges.</summary>
+    /// <param name="left">The old box's left edge, in pixels from the enemy's place.</param>
+    /// <param name="top">Its top edge.</param>
+    /// <param name="right">Its right edge.</param>
+    /// <param name="bottom">Its bottom edge.</param>
     internal static Box ShotRect(int left, int top, int right, int bottom) => Box(left - 1, top - 1, right - left + 1, bottom - top + 1);
 
     /// <summary>
@@ -47,9 +55,14 @@ internal static partial class EngineEnemy
     /// her on the box's right and bottom edges and not on its left and top ones, so the hitbox is a pixel more at
     /// the right and at the bottom.
     /// </summary>
+    /// <param name="hitbox">The old hitbox, its edges in pixels from the enemy's place.</param>
     internal static Box TouchRect(EnemyCollisionHitbox hitbox) => TouchRect(hitbox.Left, hitbox.Top, hitbox.Right, hitbox.Bottom);
 
     /// <summary>The hitbox Samus's touch meets on the pixels the old probe meets her on a frame box with these edges.</summary>
+    /// <param name="left">The old box's left edge, in pixels from the enemy's place.</param>
+    /// <param name="top">Its top edge.</param>
+    /// <param name="right">Its right edge.</param>
+    /// <param name="bottom">Its bottom edge.</param>
     internal static Box TouchRect(int left, int top, int right, int bottom) => Box(left, top, right - left + 1, bottom - top + 1);
 }
 
@@ -63,12 +76,18 @@ internal sealed partial class EngineEnemy<TValues>
     /// are: every step of the timelines it has so far takes the pose of its picture, and each pose puts the scene's
     /// hurtboxes "Part1", "Part2" and so on, and its hitboxes "Part1Touch", "Part2Touch" and so on, where the old
     /// frame has its boxes: the one for a shot, the other for Samus's touch, which the old probe meets on different
-    /// edges (<see cref="ShotRect"/>, <see cref="TouchRect"/>). A picture whose frame the old game gives no boxes is
+    /// edges (<see cref="EngineEnemy.ShotRect(EnemyCollisionHitbox)"/>, <see cref="EngineEnemy.TouchRect(EnemyCollisionHitbox)"/>). A picture whose frame the old game gives no boxes is
     /// a pose with none. Where <paramref name="shot"/> is given, each pose says under "shots" what
     /// it names each box's reaction to a shot, and where <paramref name="touch"/> is given, under "touches" what it
     /// names each box's reaction to Samus's touch, both by the part's name. <paramref name="pose"/> makes the pose of
     /// the class its type reads from its colliders, shots and touches, and <paramref name="poses"/> are where they go.
     /// </summary>
+    /// <typeparam name="TPose">The class its type reads a pose as.</typeparam>
+    /// <param name="frames">The old hitboxes of each of its frames.</param>
+    /// <param name="poses">Gives, of its values, the poses by name, which are added to.</param>
+    /// <param name="pose">Makes a pose of its colliders by name and, where they are named, its shots and touches by part.</param>
+    /// <param name="shot">Names a box's reaction to a shot; null where the poses do not say it.</param>
+    /// <param name="touch">Names a box's reaction to Samus's touch; null where the poses do not say it.</param>
     internal EngineEnemy<TValues> PosedByFrame<TPose>(EnemyFrameCollision<EnemyCollisionHitbox> frames, Func<TValues, Dictionary<string, TPose>> poses,
         Func<Dictionary<string, Box>, Dictionary<string, string>?, Dictionary<string, string>?, TPose> pose, Func<EnemyReaction, string>? shot = null,
         Func<EnemyReaction, string>? touch = null)
@@ -114,6 +133,10 @@ internal sealed partial class EngineEnemy<TValues>
     /// Cuts the pictures of one of its timelines of what it spawns (<see cref="SpawnedLook{TFrame, TEvent}"/>) again
     /// in one of their sheet's shades, into the folder a set of its pictures named <paramref name="after"/> keeps them in.
     /// </summary>
+    /// <param name="after">What the set's folder is named with after the enemy's own.</param>
+    /// <param name="name">The timeline's name, which its pictures' folder has.</param>
+    /// <param name="frames">The frames the timeline shows.</param>
+    /// <param name="shade">The key of the shade they are cut in.</param>
     internal EngineEnemy<TValues> ShadedSpawnedSet(string after, string name, IEnumerable<EnemyProjectileFrameId> frames, string shade)
     {
         // They lie under the set's folder, and so flash in the colours written for the set (ShadedSet): what it spawns

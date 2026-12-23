@@ -35,6 +35,7 @@ public static partial class RoomLevelArtworkExtractor
     private sealed partial record LevelUse(RoomLevelId Level, AreaId Area);
 
     /// <summary>Every retail level's initial room visual layout, decoded from the cartridge.</summary>
+    /// <param name="bus">The cartridge the levels' compressed streams are read from.</param>
     /// <exception cref="InvalidDataException">A compressed level, its foreground or behaviour layer, row stride, or background is invalid.</exception>
     internal static RoomLevelArtworks Decode(ISnesAddressSpace bus)
     {
@@ -65,6 +66,9 @@ public static partial class RoomLevelArtworkExtractor
     }
 
     /// <summary>Decompresses and decodes one room level and keeps what its blocks show.</summary>
+    /// <param name="bus">The cartridge the level's stream is decompressed from.</param>
+    /// <param name="level">The level, which names the stream's address and is kept with what it decodes to.</param>
+    /// <param name="widthInBlocks">How many blocks make a row of it, which the stream does not say.</param>
     private static RoomLevelArtwork Decode(ISnesAddressSpace bus, RoomLevelId level, int widthInBlocks)
     {
         byte[] stream = RomDataReader.Decompress(bus, RoomLevelSourceDefinitions.Addresses[level]);

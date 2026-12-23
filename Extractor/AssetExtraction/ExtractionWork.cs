@@ -12,6 +12,9 @@ internal static partial class ExtractionWork
     /// Runs <paramref name="body"/> for each index of a range at once, each a piece of work, handed out one at a time in
     /// order (<see cref="OneAtATime"/>), on the scheduler of the work that runs the loop (<see cref="WhereCalled"/>).
     /// </summary>
+    /// <param name="from">The first index.</param>
+    /// <param name="to">The index after the last; where it is not above <paramref name="from"/>, nothing is run.</param>
+    /// <param name="body">The work of one index, run on whichever thread takes it, beside that of others.</param>
     internal static void For(int from, int to, Action<int> body) =>
         Parallel.ForEach(OneAtATime(from, to), WhereCalled, index =>
         {
@@ -32,6 +35,8 @@ internal static partial class ExtractionWork
     /// <c>Parallel.For</c> hands out a range, one thread can take several of the longest together while the others run out
     /// of work.
     /// </summary>
+    /// <param name="from">The first index handed out.</param>
+    /// <param name="to">The index after the last; where it is not above <paramref name="from"/>, there are none.</param>
     private static OrderablePartitioner<int> OneAtATime(int from, int to) =>
         Partitioner.Create(Enumerable.Range(from, Math.Max(0, to - from)), EnumerablePartitionerOptions.NoBuffering);
 }

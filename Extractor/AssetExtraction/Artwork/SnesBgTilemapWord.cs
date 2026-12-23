@@ -42,6 +42,11 @@ public readonly partial record struct SnesBgTilemapWord(ushort Raw)
     public bool FlipVertically => (FlipFlags & PictureFlip.Vertical) != 0;
 
     /// <summary>Encodes every documented SNES BG tilemap field into one lossless word.</summary>
+    /// <param name="characterIndex">The character, 0 through 1023, relative to the background's character base (bits 0-9).</param>
+    /// <param name="paletteIndex">The background palette, 0 through 7 (bits 10-12).</param>
+    /// <param name="priority">Whether the tile lies in the background's higher priority tier (bit 13).</param>
+    /// <param name="flips">The mirroring: left to right (bit 14) and top to bottom (bit 15).</param>
+    /// <exception cref="ArgumentOutOfRangeException">A value does not fit its field.</exception>
     public static SnesBgTilemapWord Create(
         int characterIndex,
         int paletteIndex,
@@ -62,11 +67,13 @@ public readonly partial record struct SnesBgTilemapWord(ushort Raw)
     }
 
     /// <summary>The entry bits that store <paramref name="flips"/>.</summary>
+    /// <param name="flips">The mirroring, already checked.</param>
     private static int FlipBits(PictureFlip flips) =>
         ((flips & PictureFlip.Horizontal) != 0 ? HorizontalFlipMask : 0) |
         ((flips & PictureFlip.Vertical) != 0 ? VerticalFlipMask : 0);
 
     /// <summary>Rejects flags outside the two reflection bits before packing a background word.</summary>
+    /// <param name="flips">The flags; any but the horizontal and vertical ones throws.</param>
     private static void ValidateFlips(PictureFlip flips)
     {
         if ((flips & ~(PictureFlip.Horizontal | PictureFlip.Vertical)) != 0)

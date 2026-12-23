@@ -21,7 +21,7 @@ internal static partial class FileSelectItemRows
     /// <summary>The copy and clear confirmations' rows: Yes above No.</summary>
     internal static MenuRowOrder<YesNoChoice> Confirmation { get; } = new([YesNoChoice.Yes, YesNoChoice.No]);
 
-    /// <summary>The for save slot of each slot.</summary>
+    /// <summary>The item that selects each save slot.</summary>
     private static IdentityTable<SaveSlot, FileSelectItem> ForSaveSlotBySlot => field ??= new(new Dictionary<SaveSlot, FileSelectItem>
     {
         [SaveSlot.A] = FileSelectItem.SlotA,
@@ -30,5 +30,6 @@ internal static partial class FileSelectItemRows
     });
 
     /// <summary>The item that selects <paramref name="slot"/>.</summary>
+    /// <param name="slot">The save slot, which has the same row on every page that lists the slots.</param>
     internal static FileSelectItem ForSaveSlot(SaveSlot slot) => ForSaveSlotBySlot[slot];
 }

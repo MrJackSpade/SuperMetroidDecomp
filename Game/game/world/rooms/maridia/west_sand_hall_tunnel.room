@@ -17,22 +17,15 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/west_sand_hall_tunnel_in_sandless_maridia.json"
   },
-  "ToCrabHole": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/crab_hole.room",
-   "leads_to_exit": "ToWestSandHallTunnel",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToWestSandHall"
   },
-  "ToWestSandHall": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/west_sand_hall.room",
-   "leads_to_exit": "ToWestSandHallTunnel",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/tunnel_doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToCrabHole"
   },
   "Sciser": {
    "definition": "enemies/sciser.json",
@@ -42,25 +35,38 @@
    "crawl_speed": 1.25,
    "look": "main_street"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToCrabHole"
+  "DoorToCrabHole": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToCrabHole",
+   "leads_to_room": "rooms/maridia/crab_hole.room",
+   "leads_to_exit": "ToWestSandHallTunnel",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToWestSandHall"
+  "DoorToWestSandHall": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToWestSandHall",
+   "leads_to_room": "rooms/maridia/west_sand_hall.room",
+   "leads_to_exit": "ToWestSandHallTunnel",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_teal.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
   },
   "Backdrop": {
    "kind": "backdrop",

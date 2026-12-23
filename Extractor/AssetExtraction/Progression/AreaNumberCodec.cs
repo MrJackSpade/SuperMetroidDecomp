@@ -15,6 +15,7 @@ public static partial class AreaNumberCodec
     ];
 
     /// <summary>The area at <paramref name="number"/> of a per-area table the extractor or export walks.</summary>
+    /// <param name="number">The cartridge's area number, 0 through 6.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="number"/> numbers no area.</exception>
     public static AreaId At(int number) =>
         (uint)number < (uint)Numbered.Length
@@ -22,6 +23,7 @@ public static partial class AreaNumberCodec
             : throw new ArgumentOutOfRangeException(nameof(number), number, "Numbers no area.");
 
     /// <summary>The number cartridge data gives <paramref name="area"/>.</summary>
+    /// <param name="area">One of the six areas of Zebes, numbered 0 through 5, or Ceres, 6.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="area"/> is not an area.</exception>
     public static int Encode(AreaId area)
     {

@@ -11,5 +11,7 @@ namespace Engine.Core;
 public interface ILiquidWatcher : ISessionService
 {
     /// <summary>The liquid of the room being played has just moved.</summary>
+    /// <param name="session">The session the room is played in.</param>
+    /// <param name="liquid">The liquid, where its move has left it.</param>
     void LiquidMoved(GameSession session, Liquid liquid);
 }

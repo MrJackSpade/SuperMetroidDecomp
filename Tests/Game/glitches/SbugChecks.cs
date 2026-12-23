@@ -5,7 +5,7 @@ using Game.Enemies;
 
 namespace Game.Tests.Glitches;
 
-/// <summary>An Sbug is harmless: every one the cartridge places ignores Samus, and passes through her and her shots.</summary>
+/// <summary>An Sbug is harmless: every one the cartridge places ignores Samus, and passes through her and her shots. It points the way it runs.</summary>
 public sealed class SbugChecks
 {
     /// <summary>An Sbug lying on Samus takes none of her energy and leaves her where she stands, and no shot of hers can hit it.</summary>
@@ -38,5 +38,40 @@ public sealed class SbugChecks
 
         Expect.Equal(256, play.Samus.Position.X.Whole, "she was not knocked back");
         Expect.False(sbug.IsHitBy(HitSide.Player), "her shots pass it by");
+    }
+
+    /// <summary>Along each of the eight headings an Sbug shows the timeline named for the way it runs (#5483).</summary>
+    [Check]
+    public void AnSbugShowsTheTimelineNamedForTheWayItRuns()
+    {
+        var start = PixelPosition.FromWhole(256, 120);
+        var made = new List<Sbug>();
+        GlitchRoom room = GlitchRoom.Open("sbug_headings", 32, 16, (_, row) => row == 14) with
+        {
+            Furnishing = () =>
+            {
+                made.Clear();
+                Godot.PackedScene scene = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/sbug/sbug.tscn");
+                for (int eighth = 0; eighth < 8; eighth++)
+                {
+                    Sbug sbug = scene.Instantiate<Sbug>();
+                    (sbug.Look, sbug.Position, sbug.Heading, sbug.Speed, sbug.ActivationDistance) = ("climb_default", start, eighth * 32, 2, 200);
+                    made.Add(sbug);
+                }
+
+                return made;
+            },
+        };
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(256, 203), Facing.Right);
+        for (int update = 0; update < 20; update++)
+            play.Step();
+        Expect.Equal(8, made.Count);
+        foreach (Sbug sbug in made)
+        {
+            int across = sbug.Position.X.Whole.CompareTo(start.X.Whole), down = sbug.Position.Y.Whole.CompareTo(start.Y.Whole);
+            Expect.True(across != 0 || down != 0, $"heading {sbug.Heading}: it has run");
+            string way = (down < 0 ? "_up" : down > 0 ? "_down" : "") + (across < 0 ? "_left" : across > 0 ? "_right" : "");
+            Expect.Equal("facing" + way, sbug.Playing, $"heading {sbug.Heading}");
+        }
     }
 }

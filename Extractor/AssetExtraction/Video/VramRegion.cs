@@ -17,6 +17,8 @@ internal readonly partial struct VramRegion
     internal readonly int first;
 
     /// <summary>Binds the VRAM words described by <paramref name="cell"/>.</summary>
+    /// <param name="vram">The video memory the view writes through to.</param>
+    /// <param name="cell">The words it covers; a range of colour or sprite memory throws.</param>
     public VramRegion(SnesVram vram, PpuLayoutCell cell)
         : this(Ensure.NotNull(vram), Ensure.NotNull(cell).Region == PpuLayoutRegion.Vram
             ? cell.Offset
@@ -25,6 +27,9 @@ internal readonly partial struct VramRegion
     }
 
     /// <summary>Binds an already validated physical word range.</summary>
+    /// <param name="vram">The video memory the view writes through to.</param>
+    /// <param name="first">The address of the region's first word.</param>
+    /// <param name="wordCount">How many words it covers.</param>
     private VramRegion(SnesVram vram, int first, int wordCount)
     {
         this.vram = vram;
@@ -39,6 +44,8 @@ internal readonly partial struct VramRegion
     internal int ByteCount => WordCount * sizeof(ushort);
 
     /// <summary>Copies consecutive bytes in, as the VRAM-targeting decompressor or a byte DMA does.</summary>
+    /// <param name="bytes">What is copied in, none of which may run past the region.</param>
+    /// <param name="byteOffset">How many bytes into the region the first goes.</param>
     public void Load(ReadOnlySpan<byte> bytes, int byteOffset = 0)
     {
         CheckBytes(byteOffset, bytes.Length);
@@ -46,6 +53,8 @@ internal readonly partial struct VramRegion
     }
 
     /// <summary>Rejects a byte span that crosses this region's physical allocation.</summary>
+    /// <param name="byteOffset">The span's first byte, counted from the region's start.</param>
+    /// <param name="byteCount">The span's length in bytes.</param>
     private void CheckBytes(int byteOffset, int byteCount)
     {
         if (byteOffset < 0 || byteCount < 0 || byteOffset + byteCount > ByteCount)

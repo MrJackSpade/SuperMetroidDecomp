@@ -405,22 +405,28 @@ public static partial class StockAttractDemoScenes
     internal static IReadOnlyList<AttractDemoSet> CompletedGamePlaylist { get; } = [FirstSet, SecondSet, ThirdSet, CompletionSet];
 
     /// <summary>The playlist the title cycles through: the completion set joins it only when the game was completed.</summary>
+    /// <param name="completionSetUnlocked">Whether the game has been completed, which adds the last set.</param>
     public static IReadOnlyList<AttractDemoSet> Playlist(bool completionSetUnlocked) =>
         completionSetUnlocked ? CompletedGamePlaylist : OrdinaryPlaylist;
 
     /// <summary>Camera origins use whole 256-pixel room screens.</summary>
+    /// <param name="screen">The screen whose top-left corner the camera starts at, counted from the room's own.</param>
     private static Position16<RoomPixels> CameraAtScreen(Position16<RoomScreens> screen) => screen.ToRoomPixels();
 
     /// <summary>The missiles <paramref name="tanks"/> missile tanks give.</summary>
+    /// <param name="tanks">How many missile tanks the scene has her hold; 0 for none.</param>
     private static int MissilesForTanks(int tanks) => tanks * CollectibleCapacityDefinitions.MissileTankMissiles;
 
     /// <summary>The super missiles <paramref name="tanks"/> super missile tanks give.</summary>
+    /// <param name="tanks">How many super missile tanks the scene has her hold; 0 for none.</param>
     private static int SuperMissilesForTanks(int tanks) => tanks * CollectibleCapacityDefinitions.SuperMissileTankSuperMissiles;
 
     /// <summary>The power bombs <paramref name="tanks"/> power bomb tanks give.</summary>
+    /// <param name="tanks">How many power bomb tanks the scene has her hold; 0 for none.</param>
     private static int PowerBombsForTanks(int tanks) => tanks * CollectibleCapacityDefinitions.PowerBombTankPowerBombs;
 
     /// <summary>Samus's energy capacity with <paramref name="tanks"/> energy tanks: her starting energy and each tank's.</summary>
+    /// <param name="tanks">How many energy tanks the scene has her hold, all full; 0 leaves her starting energy.</param>
     private static int HealthForEnergyTanks(int tanks) =>
         SamusEnergyDefinitions.StartingEnergy + tanks * SamusEnergyDefinitions.EnergyPerTank;
 }

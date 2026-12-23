@@ -5,6 +5,7 @@ using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Fx;
 using SuperMetroid.Core.Fx.ColourEffects;
 using SuperMetroid.Core.Rooms;
+using SuperMetroid.Core.Rooms.RoomObjects;
 using SuperMetroid.Core.World.RoomStates;
 
 namespace SuperMetroid.AssetExtraction.Engine;
@@ -17,6 +18,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The path of one colour effect's steps for one set of graphics, as the room scenes name it with the set left out.</summary>
+    /// <param name="graphicsFolder">The folder name of the set of graphics.</param>
+    /// <param name="effect">The effect, whose name is the file's.</param>
     private static string ColourStepsPath(string graphicsFolder, ColourEffectId effect) =>
         $"colours/{graphicsFolder}/{EngineSheets.FileName(effect.ToString())}.json";
 
@@ -32,7 +35,7 @@ public sealed partial class EngineAssetWriter
         // folder of the set's blocks, and each picture behind a room that runs it, whether a picture of its own or
         // one put together from the set's blocks.
         var shownOn = new SortedDictionary<(string Set, ColourEffectId Effect), SortedDictionary<string, string>>();
-        foreach ((RoomDefinition _, RoomStateSettings state) in EngineLayouts.States())
+        foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
         {
             foreach (ColourEffectId effect in RoomColourEffectsOf(state))
             {
@@ -41,7 +44,7 @@ public sealed partial class EngineAssetWriter
                 string set = GraphicsFolder(state);
                 if (!shownOn.TryGetValue((set, effect), out SortedDictionary<string, string>? places))
                     shownOn[(set, effect)] = places = new SortedDictionary<string, string>(StringComparer.Ordinal);
-                AddRoomPlaces(places, state);
+                AddRoomPlaces(places, room, state);
             }
         }
 
@@ -53,33 +56,47 @@ public sealed partial class EngineAssetWriter
     /// The colour effects a room loading <paramref name="state"/> runs: those its FX records name, and those an enemy's
     /// code spawns in it (Mother Brain's escape red flashes, #4341).
     /// </summary>
+    /// <param name="state">One state of a room; one with no FX runs only what its enemies spawn.</param>
     private static IEnumerable<ColourEffectId> RoomColourEffectsOf(RoomStateSettings state) =>
         (state.Fx?.Effects ?? []).SelectMany(record => record.ColourEffects).Concat(PaletteFxRoomShades.SpawnedByEnemiesIn(state));
 
     /// <summary>
     /// Adds the places one state of a room shows pictures of its own from, each with the sheet its pictures were cut
     /// from: the folder of its set's blocks, and the picture behind it, whether a picture of its own or one put
-    /// together from the set's blocks.
+    /// together from the set's blocks; and those of the still things drawn with those blocks, which the room's effects
+    /// may be shown on too: the things its level draws, in Mother Brain's room her way out, and in the first escape room its gate.
     /// </summary>
-    private static void AddRoomPlaces(IDictionary<string, string> places, RoomStateSettings state)
+    /// <param name="places">Each place's path in the tree, with its sheet's name; a place already there is given again.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="state">The state whose places are added.</param>
+    private static void AddRoomPlaces(IDictionary<string, string> places, RoomDefinition room, RoomStateSettings state)
     {
         string set = GraphicsFolder(state), blocks = state.GraphicsSet.ToString();
         places[$"tiles/{set}"] = blocks;
+        if (Places(state, setup => setup is MotherBrainEscapeRoomGateSetup))
+            places[$"{EscapeGateFolder}/{set}"] = blocks;
+        if (Places(state, setup => setup is ElevatorPlatformSetup))
+            places[FixturePictureFolder(ElevatorFrame, set)] = blocks;
         if (BackdropSheet(state) is { } backdrop)
             places[BackdropPath(state, state.Background!)] = backdrop;
         else if (state.Background is null)
             places[EngineLayouts.LevelBackgroundPath(state, set)] = blocks;
+        foreach (ThingInBlocks thing in EngineLayouts.ThingsInBlocks.Where(thing => thing.IsDrawnIn(room, state)))
+            places[FixturePictureFolder(thing.Pictured, set)] = blocks;
+        if (state.EnemyPopulation.Placements.Span.Any(placed => placed.DefinitionId == EnemyDefinitionId.MotherBrainBody))
+            places[$"{FixtureFolder(MotherBrainEscapeDoor)}/{set}"] = blocks;
     }
 
     /// <summary>The places the states of the rooms that place <paramref name="enemy"/> show pictures of their own from, each with its sheet.</summary>
+    /// <param name="enemy">The enemy looked for among what each state of each room places.</param>
     /// <exception cref="InvalidDataException">No room places the enemy.</exception>
     private static SortedDictionary<string, string> RoomPlacesOf(EnemyDefinitionId enemy)
     {
         var places = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        foreach ((RoomDefinition _, RoomStateSettings state) in EngineLayouts.States())
+        foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
         {
             if (state.EnemyPopulation.Placements.Span.Any(placed => placed.DefinitionId == enemy))
-                AddRoomPlaces(places, state);
+                AddRoomPlaces(places, room, state);
         }
 
         return places.Count > 0 ? places : throw new InvalidDataException($"No room places {enemy}.");
@@ -90,6 +107,8 @@ public sealed partial class EngineAssetWriter
     /// long as the frame shows, with the sound the animation asks for as the frame comes; a part of the animation
     /// played several times over is written out as often.
     /// </summary>
+    /// <param name="effect">The colour effect.</param>
+    /// <param name="places">Each place whose pictures it changes, with the sheet of the rooms' blocks they were cut from.</param>
     private ColourStepsData ColourSteps(ColourEffectId effect, IReadOnlyDictionary<string, string> places) =>
         ColourSteps(effect, shade => ShadeChange(shade, places));
 
@@ -97,6 +116,8 @@ public sealed partial class EngineAssetWriter
     /// The steps of one colour effect as its animation plays them, the colours of each frame being what
     /// <paramref name="coloursOf"/> gives for the frame's shade.
     /// </summary>
+    /// <param name="effect">The colour effect.</param>
+    /// <param name="coloursOf">Told the shade of each frame, and asked again for one that comes back.</param>
     private static ColourStepsData ColourSteps(ColourEffectId effect, Func<string, ColourChangeData> coloursOf)
     {
         (IReadOnlyList<PlayedColourStep> played, int? loopsTo) = PlayedColourSteps(effect);
@@ -110,12 +131,18 @@ public sealed partial class EngineAssetWriter
     /// One step a colour effect plays: the frame it shows, that frame's shade, the updates it is shown for, and the sound
     /// asked for as it begins, if any.
     /// </summary>
+    /// <param name="Frame">The effect's frame, by its number.</param>
+    /// <param name="Shade">The name of the shade the pictures are shown in while it lasts.</param>
+    /// <param name="Updates">The updates before the next step.</param>
+    /// <param name="Sound">The sound's name as the game's files give it, or null for none.</param>
     private readonly partial record struct PlayedColourStep(ColourEffectFrame Frame, string Shade, int Updates, string? Sound);
 
     /// <summary>
     /// The steps a colour effect plays, in order, each play of a phase that comes round written out, and the step it
     /// goes back to once past its last, for one that comes round again.
     /// </summary>
+    /// <param name="effect">The colour effect.</param>
+    /// <returns>The steps, and the place among them it goes back to, or null for an effect that ends.</returns>
     /// <exception cref="InvalidDataException">The effect plays a beat this does not know, asks for a sound after its last frame, or shows no frame.</exception>
     private static (IReadOnlyList<PlayedColourStep> Steps, int? LoopsTo) PlayedColourSteps(ColourEffectId effect)
     {
@@ -163,6 +190,7 @@ public sealed partial class EngineAssetWriter
     /// The frames of a colour effect that plays once through and asks for nothing as it plays, in order: the shade
     /// each shows and the updates it shows for, a part played several times over given as often.
     /// </summary>
+    /// <param name="effect">A colour effect that ends.</param>
     /// <exception cref="InvalidDataException">The effect comes round again, or plays a beat that is not a frame.</exception>
     private static IEnumerable<(SuperMetroid.Core.Assets.PictureShade Shade, int Updates)> ColourFramesPlayedOnce(ColourEffectId effect)
     {
@@ -241,6 +269,8 @@ public sealed partial class EngineAssetWriter
     private const int MostSwapsShown = 64;
 
     /// <summary>The colours a shade shows changed on a room's own pictures, place by place, each place's pictures cut from one sheet of the rooms' blocks.</summary>
+    /// <param name="shade">The shade, or several with a plus sign between them.</param>
+    /// <param name="places">Each place's path in the tree, with its sheet's name.</param>
     private ColourChangeData ShadeChange(string shade, IReadOnlyDictionary<string, string> places) =>
         ShadeChange(shade, RoomBlockFamily, places.ToDictionary(place => place.Key, place => (IReadOnlyList<string>)[place.Value], StringComparer.Ordinal));
 
@@ -271,6 +301,9 @@ public sealed partial class EngineAssetWriter
     /// (<see cref="EngineSheets.LaidTogetherShadeSwaps"/>): each place with every sheet its pictures were laid from and
     /// those of them the shade is of, each sheet named with its family.
     /// </summary>
+    /// <param name="shade">The shade, or several with a plus sign between them, a later one laid over an earlier.</param>
+    /// <param name="places">Each place's path in the tree, with the two lists of its sheets.</param>
+    /// <param name="keepsUnchanged">Whether the colours the shade sets as they are pictured are written too.</param>
     private ColourChangeData LaidTogetherShadeChange(
         string shade, IReadOnlyDictionary<string, (IReadOnlyList<(string Family, string Sheet)> Laid, IReadOnlyList<(string Family, string Sheet)> Shaded)> places,
         bool keepsUnchanged = false) =>
@@ -280,6 +313,9 @@ public sealed partial class EngineAssetWriter
             StringComparer.Ordinal));
 
     /// <summary>The change of colours written from each place's swaps, sheet by sheet, as <see cref="ShadeChange(string, string, IReadOnlyDictionary{string, IReadOnlyList{string}}, bool)"/> writes it.</summary>
+    /// <param name="shade">The shade, named in a failure.</param>
+    /// <param name="places">Each place's path in the tree, with the colours changed on each of its sheets.</param>
+    /// <exception cref="InvalidDataException">A place changes too many colours, or two of its sheets change one colour differently.</exception>
     private static ColourChangeData WrittenChange(string shade, IReadOnlyDictionary<string, IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)>> places)
     {
         static string Written(int colour) => colour.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);

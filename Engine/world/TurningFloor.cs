@@ -74,7 +74,7 @@ public partial class TurningFloor : Backdrop
             if (Texture is not { } texture)
                 return null;
             Rect2 drawn = Repeats ? Repeated : new Rect2(PictureAt, texture.GetSize());
-            Vector2[] corners = [drawn.Position, new(drawn.End.X, drawn.Position.Y), drawn.End, new(drawn.Position.X, drawn.End.Y)];
+            ReadOnlySpan<Vector2> corners = [drawn.Position, new(drawn.End.X, drawn.Position.Y), drawn.End, new(drawn.Position.X, drawn.End.Y)];
             var covers = new Rect2(Transform * corners[0], Vector2.Zero);
             foreach (Vector2 corner in corners)
                 covers = covers.Expand(Transform * corner);
@@ -89,6 +89,8 @@ public partial class TurningFloor : Backdrop
     private Rect2 Repeated => new(-_extent, _extent * 3);
 
     /// <summary>Loads the floor's picture and lays it level.</summary>
+    /// <param name="content">Where its picture and those of its parts are loaded from.</param>
+    /// <param name="roomSize">The room's width and height in pixels, which a floor with no picture is taken to be as large as.</param>
     internal override void Setup(ContentLibrary content, Vector2I roomSize)
     {
         base.Setup(content, roomSize);
@@ -101,6 +103,7 @@ public partial class TurningFloor : Backdrop
     }
 
     /// <summary>The floor is laid by its turn: no wave of the room's is shown on it.</summary>
+    /// <param name="wave">The wave the room asks its backdrops to show, passed over.</param>
     internal override void ShowWave(Ui.RowWave? wave)
     {
     }
@@ -109,6 +112,9 @@ public partial class TurningFloor : Backdrop
     /// The floor keeps the place its turn gave it, whatever the view does and whatever shakes the room; it is drawn only
     /// within <paramref name="area"/>, the room's area.
     /// </summary>
+    /// <param name="viewTopLeft">Where in the room the screen's corner lies, passed over.</param>
+    /// <param name="thrown">How far a shake throws the room's backdrops, passed over.</param>
+    /// <param name="area">What of the room it may be drawn over, in the room's pixels, which only a floor cut at its room goes by.</param>
     internal override void Follow(Vector2I viewTopLeft, Vector2I thrown, Rect2 area)
     {
         if (_roomArea == area)
@@ -117,6 +123,7 @@ public partial class TurningFloor : Backdrop
         Redraw();
     }
 
+    /// <summary>Has the floor drawn again as it now lies, with the light on it and what is added over it, each where there is one.</summary>
     private void Redraw()
     {
         QueueRedraw();
@@ -183,6 +190,10 @@ public partial class TurningFloor : Backdrop
     /// floor, with <paramref name="floorPixelsPerScreenPixel"/> of the floor to each pixel shown, and moved back by
     /// <paramref name="scroll"/>.
     /// </summary>
+    /// <param name="radians">How far it is turned from level, not from how it lies now.</param>
+    /// <param name="floorPixelsPerScreenPixel">How far away it is: above 1 it is shown smaller than its picture, below 1 larger. It is above zero.</param>
+    /// <param name="centre">The point of the floor that stays in its place but for the scroll, in the floor's pixels.</param>
+    /// <param name="scroll">How far it is moved left and up, in the pixels it is shown in.</param>
     public void Turn(double radians, double floorPixelsPerScreenPixel, Vector2 centre, Vector2 scroll)
     {
         if (!double.IsFinite(floorPixelsPerScreenPixel) || floorPixelsPerScreenPixel <= 0)
@@ -197,6 +208,9 @@ public partial class TurningFloor : Backdrop
     }
 
     /// <summary>Shows a part of the floor, by the name of its visual, with a picture; an empty picture shows nothing.</summary>
+    /// <param name="part">The name of a visual that lies under the floor and turns with it.</param>
+    /// <param name="picture">The path of the picture it shows from now on; empty for nothing.</param>
+    /// <exception cref="ArgumentException">The floor has no such part.</exception>
     public void ShowPart(string part, string picture)
     {
         ActorVisual visual = GetNodeOrNull<ActorVisual>(part)
@@ -205,6 +219,7 @@ public partial class TurningFloor : Backdrop
     }
 
     /// <summary>Draws the floor's picture on <paramref name="on"/> as the floor lies (<see cref="DrawPicture"/>), for its light and what is added over it; nothing before it has one.</summary>
+    /// <param name="on">A child of the floor drawing itself, which so lies and turns as the floor does.</param>
     private void DrawLaid(CanvasItem on)
     {
         if (Texture is { } texture)
@@ -217,6 +232,8 @@ public partial class TurningFloor : Backdrop
     /// turn uncovers nothing; and once a room places it, only what lies within the room's area as the floor is now laid
     /// and turned.
     /// </summary>
+    /// <param name="on">The floor, or a child of it, drawing itself.</param>
+    /// <param name="texture">What is laid over the floor, as large as its picture.</param>
     protected override void DrawPicture(CanvasItem on, Texture2D texture)
     {
         Vector2 size = texture.GetSize();

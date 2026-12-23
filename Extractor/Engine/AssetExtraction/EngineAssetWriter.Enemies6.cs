@@ -153,6 +153,10 @@ public sealed partial class EngineAssetWriter
     private void WriteBarriersAndFakeKraid()
     {
         // The Zebetites: one enemy that stands as each barrier in turn, a single column or a pair, and shows how drained it is.
+        // The single column is one thing 48 pixels tall and has one whole picture of itself at each level of drain, as the short
+        // one has of itself. At every level, and in the map of what glows, the tall picture has the very pixels of the short one
+        // three times, one above another. It is still not to be put together from three short ones: that it repeats is how it is
+        // drawn, and not that it is three things, and someone who draws it anew draws one tall Zebetite (#5574).
         static List<ZebetitePictureData> HealthPictures(EngineEnemy<ZebetiteValues> zebetite, ZebetiteBarrierForm form) =>
             EngineNames.List(ZebetiteHealthPictureDefinitions.ByForm[form].Select(shown => new ZebetitePictureData
             {

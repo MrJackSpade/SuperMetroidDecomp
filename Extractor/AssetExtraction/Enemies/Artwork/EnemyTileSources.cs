@@ -27,7 +27,7 @@ internal static partial class EnemyTileSources
         return Array.AsReadOnly(artworks);
     }
 
-    /// <summary>Every record of every compiled retail graphics set.</summary>
+    /// <summary>Every record of every compiled retail graphics set, and of the set of the enemies no retail set loads.</summary>
     private static IEnumerable<RoomEnemyGraphicsSetMember> Records() =>
-        RoomEnemyGraphicsSetLists.Retail.SelectMany(set => set.Records.ToArray());
+        RoomEnemyGraphicsSetLists.Members.Values.SelectMany(set => set.Records.ToArray());
 }

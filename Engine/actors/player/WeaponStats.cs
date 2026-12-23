@@ -30,8 +30,7 @@ namespace Engine.Actors;
 /// places. With "places" one firing takes that many of them together, however many projectiles it launches;
 /// without, each projectile takes one of its own. A place is given up once the projectile has ended and what it left
 /// on ending is gone. "most_out" is how many firings of the weapon itself may be out at once, whatever its pool has
-/// free. With "holds_place_unpaid" a firing the player cannot pay for still takes its places, held by nothing, and
-/// lengthens the wait by an update; those places come free only as the player's shots are reset on entering a room.
+/// free.
 /// </para>
 /// <code>
 /// {
@@ -114,14 +113,6 @@ public sealed class WeaponStats
     public int MostOut { get; private init; }
 
     /// <summary>
-    /// Whether a firing the player cannot pay for still takes its places in its pool, held by nothing, and lengthens
-    /// the wait by an update: those places come free only as the player's shots are reset on entering a room
-    /// (<see cref="Weapons.ResetWithRoom"/>). They are not a firing of the weapon out. This game's Power Bomb,
-    /// whose place the cartridge counts among the bombs before its routine finds none to lay ($90:C0E7).
-    /// </summary>
-    public bool HoldsPlaceUnpaid { get; private init; }
-
-    /// <summary>
     /// How many of the pool's places one firing takes, however many projectiles it launches; zero when each
     /// projectile takes a place of its own and gives it up by itself.
     /// </summary>
@@ -178,11 +169,13 @@ public sealed class WeaponStats
     public IReadOnlyList<WeaponShot> ChargedShots { get; private init; } = [];
 
     /// <summary>Whether the weapon charges for a player carrying <paramref name="inventory"/>.</summary>
+    /// <param name="inventory">The player's inventory, which says what is switched on.</param>
     public bool Charges(Inventory inventory) =>
         ChargeUpdates > 0 && (ChargeNeeds.Length == 0 || inventory.Can(ChargeNeeds)) && (VariantFor(inventory)?.Charges ?? true);
 
-    /// <summary>Reads a weapon from its data file.</summary>
     /// <summary>The weapon the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The game's content, the mods played with laid over it.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static WeaponStats Read(ContentLibrary content, string path)
     {
@@ -192,6 +185,7 @@ public sealed class WeaponStats
     }
 
     /// <summary>The weapon <paramref name="data"/> writes.</summary>
+    /// <param name="data">The weapon's values as its file writes them.</param>
     /// <exception cref="InvalidDataException">It gives a negative number, a hit that carries no kind, or a projectile that cannot be.</exception>
     public static WeaponStats From(WeaponStatsData data)
     {
@@ -212,7 +206,6 @@ public sealed class WeaponStats
             HeldCooldown = data.HeldCooldown ?? 0,
             PartChargeFires = data.PartChargeFires ?? false,
             PressCarriesOver = data.PressCarriesOver ?? false,
-            HoldsPlaceUnpaid = data.HoldsPlaceUnpaid ?? false,
             UnwaitedWithNoneOut = data.UnwaitedWithNoneOut ?? [],
             MaxLive = data.MaxLive ?? 0,
             Pool = data.Pool ?? data.Name,
@@ -244,12 +237,14 @@ public sealed class WeaponStats
     }
 
     /// <summary>The variant that applies for a player carrying <paramref name="inventory"/>, or null when the weapon's own shot does.</summary>
+    /// <param name="inventory">The player's inventory, which says what is switched on.</param>
     public WeaponVariant? VariantFor(Inventory inventory) => VariantFor(inventory.Can);
 
     /// <summary>
     /// The variant that applies with the equipment <paramref name="can"/> answers for switched on, or null when the
     /// weapon's own shot does: for a shot of the weapon that goes by equipment other than what the player has on now.
     /// </summary>
+    /// <param name="can">Whether what is named, as a variant names it, is on.</param>
     /// <exception cref="InvalidOperationException">Two variants that name as much equipment both apply.</exception>
     public WeaponVariant? VariantFor(Func<string, bool> can)
     {
@@ -277,6 +272,9 @@ public sealed class WeaponStats
     public Hit HitFor(Inventory inventory, bool charged) => HitFor(inventory.Can, charged);
 
     /// <summary>The hit one shot delivers with the equipment <paramref name="can"/> answers for switched on.</summary>
+    /// <param name="can">Whether what is named, as a variant or a property names it, is on.</param>
+    /// <param name="charged">Whether the shot is charged.</param>
+    /// <returns>The hit, with no direction and no source yet.</returns>
     public Hit HitFor(Func<string, bool> can, bool charged)
     {
         WeaponVariant? variant = VariantFor(can);
@@ -304,9 +302,13 @@ public sealed class WeaponStats
     }
 
     /// <summary>The projectiles one shot launches for a player carrying <paramref name="inventory"/>.</summary>
+    /// <param name="inventory">The player's inventory, which says what is switched on.</param>
+    /// <param name="charged">Whether the shot is charged.</param>
     public IReadOnlyList<WeaponShot> ShotsFor(Inventory inventory, bool charged) => ShotsFor(inventory.Can, charged);
 
     /// <summary>The projectiles one shot launches with the equipment <paramref name="can"/> answers for switched on.</summary>
+    /// <param name="can">Whether what is named, as a variant names it, is on.</param>
+    /// <param name="charged">Whether the shot is charged.</param>
     public IReadOnlyList<WeaponShot> ShotsFor(Func<string, bool> can, bool charged)
     {
         WeaponVariant? variant = VariantFor(can);
@@ -319,13 +321,26 @@ public sealed class WeaponStats
     /// How fast a shot is launched along each axis it flies on, <paramref name="diagonal"/>ly or straight, for a player
     /// carrying <paramref name="inventory"/>.
     /// </summary>
-    public Pixels SpeedFor(Inventory inventory, bool diagonal)
+    /// <param name="inventory">The player's inventory, which says what is switched on.</param>
+    /// <param name="diagonal">Whether it flies along both axes; otherwise along one.</param>
+    public Pixels SpeedFor(Inventory inventory, bool diagonal) => SpeedFor((inventory ?? throw new ArgumentNullException(nameof(inventory))).Can, diagonal);
+
+    /// <summary>
+    /// How fast a shot is launched along each axis it flies on, <paramref name="diagonal"/>ly or straight, with the
+    /// equipment <paramref name="can"/> answers for switched on.
+    /// </summary>
+    /// <param name="can">Whether what is named, as a variant names it, is on.</param>
+    /// <param name="diagonal">Whether it flies along both axes; otherwise along one.</param>
+    public Pixels SpeedFor(Func<string, bool> can, bool diagonal)
     {
-        WeaponVariant? variant = VariantFor(inventory);
+        WeaponVariant? variant = VariantFor(can);
         return diagonal ? variant?.DiagonalSpeed ?? DiagonalSpeed : variant?.Speed ?? Speed;
     }
 
     /// <summary>The cooldown after one shot for a player carrying <paramref name="inventory"/>.</summary>
+    /// <param name="inventory">The player's inventory, which says what is switched on.</param>
+    /// <param name="charged">Whether the shot is charged, whose cooldown is the weapon's own whatever variant applies.</param>
+    /// <returns>In updates.</returns>
     public int CooldownFor(Inventory inventory, bool charged) =>
         charged ? ChargedCooldown : VariantFor(inventory)?.Cooldown ?? Cooldown;
 
@@ -333,12 +348,20 @@ public sealed class WeaponStats
     /// The cooldown after a shot fired by holding the attack down, for a player carrying <paramref name="inventory"/>;
     /// zero when holding does not fire the weapon.
     /// </summary>
+    /// <param name="inventory">The player's inventory, which says what is switched on.</param>
     public int HeldCooldownFor(Inventory inventory) => VariantFor(inventory)?.HeldCooldown ?? HeldCooldown;
 
     /// <summary>The sound of one shot for a player carrying <paramref name="inventory"/>; empty for none.</summary>
-    public string SoundFor(Inventory inventory, bool charged)
+    /// <param name="inventory">The player's inventory, which says what is switched on.</param>
+    /// <param name="charged">Whether the shot is charged; one with no sound of its own then sounds as a plain one.</param>
+    public string SoundFor(Inventory inventory, bool charged) => SoundFor((inventory ?? throw new ArgumentNullException(nameof(inventory))).Can, charged);
+
+    /// <summary>The sound of one shot with the equipment <paramref name="can"/> answers for switched on; empty for none.</summary>
+    /// <param name="can">Whether what is named, as a variant names it, is on.</param>
+    /// <param name="charged">Whether the shot is charged; one with no sound of its own then sounds as a plain one.</param>
+    public string SoundFor(Func<string, bool> can, bool charged)
     {
-        WeaponVariant? variant = VariantFor(inventory);
+        WeaponVariant? variant = VariantFor(can);
         string plain = variant is { Sound.Length: > 0 } ? variant.Sound : Sound;
         if (!charged)
             return plain;
@@ -346,10 +369,12 @@ public sealed class WeaponStats
     }
 
     /// <summary>The speed along each axis of a shot fired diagonally at <paramref name="speed"/>.</summary>
+    /// <param name="speed">The speed it flies at straight, in pixels an update.</param>
     private static Pixels Diagonal(Pixels speed)
     {
-        // 181/256 is the sine of an eighth of a turn, to the nearest 256th.
-        long fractions = ((long)speed.Whole * Pixels.FractionsPerPixel + speed.Fraction) * 181 / 256;
+        // The sine of an eighth of a turn, what is finer than a part of a pixel dropped. A game whose diagonal is
+        // another share of the speed gives the diagonal speed in the weapon's data.
+        long fractions = (long)((((long)speed.Whole * Pixels.FractionsPerPixel) + speed.Fraction) * 0.7071067811865475244008443621m);
         return Pixels.FromParts((int)(fractions / Pixels.FractionsPerPixel), (int)(fractions % Pixels.FractionsPerPixel));
     }
 }

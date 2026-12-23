@@ -40,6 +40,8 @@ public sealed partial class SamusHurtColors
     }
 
     /// <summary>Copies <paramref name="colours"/>, rejecting a set without every colour.</summary>
+    /// <param name="colours">One set, which must have sixteen colours.</param>
+    /// <param name="name">What the set is called in an exception's message.</param>
     private static RgbColor[] Complete(RgbColor[] colours, string name)
     {
         if (colours.Length != SamusHurtColorFormat.ColorsPerPalette)

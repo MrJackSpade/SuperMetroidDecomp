@@ -6,14 +6,21 @@ namespace Engine.Mods;
 /// A state of the player's that is a mod's code (#4979), the file <paramref name="file"/>, which other code puts the player
 /// in: nothing moves them in it but what the code does, until it is finished with and they are at rest again.
 /// </summary>
+/// <param name="file">The file of code, by its path in the mod.</param>
 [ModKind("state")]
 [ModStandIn]
-public sealed partial class ScriptedState(string file) : PlayerState
+public sealed partial class ScriptedState(string file) : PlayerState, IPlayerLook
 {
+    /// <summary>What <see cref="Code"/> gives; null until it is first asked for, and once the player has left the state.</summary>
     private ModPart? _code;
+
+    /// <summary>The player in the state; null while none is.</summary>
     private Player? _owner;
+
+    /// <summary>Whether its code has finished with it, so that it ends as the update does.</summary>
     private bool _finished;
 
+    /// <summary>The state's code, opened the first time it is asked for with the player in it.</summary>
     private ModPart Code => _code ??= new ModPart(Player.Room.Content, file, this);
 
     /// <summary>The player.</summary>
@@ -58,6 +65,7 @@ public sealed partial class ScriptedState(string file) : PlayerState
     public override PlayerState? Ended(Player owner) => _finished ? owner.StateAtRest() : null;
 
     /// <summary>What the player asks for does not take them out of it: only its code ends it.</summary>
+    /// <param name="owner">The player in the state.</param>
     public override PlayerState? Asked(Player owner) => this;
 
     /// <inheritdoc/>

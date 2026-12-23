@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
@@ -21,29 +22,65 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain
 {
+    /// <summary>The steps of her seeming death, in order, until her brain lands on the floor.</summary>
     private enum Descent
     {
+        /// <summary>The wall behind Samus has just been shut, and the first pause is set.</summary>
         InitialPause,
+
+        /// <summary>A pause, at the end of which Samus is held as she is and the view is shut in.</summary>
         PauseBeforeLock,
+
+        /// <summary>A pause, at the end of which the music stops and her own is loaded.</summary>
         PauseBeforeMusic,
+
+        /// <summary>A pause, at the end of which Samus is let go.</summary>
         PauseBeforeUnlock,
+
+        /// <summary>A pause, at the end of which the room begins to flash and the acid to drain.</summary>
         PauseBeforeFlash,
+
+        /// <summary>Her brain greys a step at a time as her tank's pipes begin to fall.</summary>
         FadeToGrey,
+
+        /// <summary>Her brain is grey, and the rest of the pipes fall, the last carrying it down.</summary>
         CollapseTubes,
     }
 
+    /// <summary>The steps of her rising on her body, in order, until the second fight begins.</summary>
     private enum Ascent
     {
+        /// <summary>The wall behind her shows through, a few rows an update.</summary>
         DrawMural,
+
+        /// <summary>The colours of her second phase are shown.</summary>
         SetUpBody,
+
+        /// <summary>Her brain is set on her neck with the health of her second phase.</summary>
         SetUpBrain,
+
+        /// <summary>A pause in which nothing stirs.</summary>
         PauseForSuspense,
+
+        /// <summary>A pause, at the end of which her brain shows as a whole head.</summary>
         PrepareForRising,
+
+        /// <summary>A short pause before the long one.</summary>
         WaitBeforePause,
+
+        /// <summary>A long pause, at the end of which her body is under the floor and can be met.</summary>
         ContinuePausing,
+
+        /// <summary>Her body is shown crouched, the fight's music is asked for and the room begins to shake.</summary>
         StartRising,
+
+        /// <summary>She rises two pixels every fourth update, among dust.</summary>
         Rise,
+
+        /// <summary>She stands up from her crouch.</summary>
         WaitUntilStanding,
+
+        /// <summary>Her colours come back out of the grey, after which the second fight begins.</summary>
         ColoursReturn,
     }
 
@@ -54,13 +91,28 @@ public partial class MotherBrain
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenLocked { get; set; } = [];
 
+    /// <summary>One of the pipes of her tank that let go, as her data gives it.</summary>
+    /// <param name="Effect">The effect that shows it falling, by the data file of its timeline; null for a pipe from the top.</param>
+    /// <param name="Shot">The name of the shot a pipe from the top is launched as; null for one that falls as an enemy.</param>
+    /// <param name="X">How far across the room it starts, in pixels.</param>
+    /// <param name="Y">How far down the room it starts, in pixels.</param>
+    /// <param name="Floor">How far down the room it bursts, in pixels; nothing for the main one and for one from the top, which go by other rules.</param>
+    /// <param name="Patch">The terrain patch that clears where it stood.</param>
+    /// <param name="Wait">How many updates pass before the next lets go.</param>
+    /// <param name="Main">Whether it is the one that carries her brain down.</param>
+    /// <param name="Delay">How many updates it hangs before it falls, once it has let go.</param>
+    /// <param name="HalfSize">Half its width and height, by which it is solid to Samus, in pixels; null for one that is not.</param>
     private sealed record TubeDrop(string? Effect, string? Shot, int X, int Y, int Floor, string Patch, int Wait, bool Main, int Delay, Vector2I? HalfSize);
 
     /// <summary>How far below a pipe from the top its dust shows as it starts to fall, in pixels.</summary>
     private const int TopTubeDustBelow = 8;
 
+    /// <summary>A pipe on its way down, of those that fall as the cartridge's enemies do.</summary>
+    /// <param name="sprite">The effect that shows it.</param>
+    /// <param name="drop">Which of her pipes it is.</param>
     private sealed class FallingTube(Effect sprite, TubeDrop drop)
     {
+        /// <summary>The effect that shows it, whose place is where it is.</summary>
         public Effect Sprite { get; } = sprite;
 
         /// <summary>What Samus stands on as it falls, for a pipe solid to her: one of her own colliders, kept on the pipe.</summary>
@@ -72,20 +124,29 @@ public partial class MotherBrain
         /// </summary>
         public bool WaitsForNextUpdate { get; set; } = true;
 
+        /// <summary>Which of her pipes it is, with where it lands.</summary>
         public TubeDrop Drop { get; } = drop;
 
+        /// <summary>How fast it falls, a little faster each update.</summary>
         public Pixels Speed { get; set; }
 
+        /// <summary>How many more updates it hangs before it falls.</summary>
         public int Delay { get; set; }
 
+        /// <summary>How many more updates until it next trails dust.</summary>
         public int SmokeWait { get; set; }
 
+        /// <summary>The number in <see cref="TubeSmokeAcross"/> of the place its last dust was left at.</summary>
         public int SmokePuff { get; set; }
     }
 
+    /// <summary>How far from a falling pipe's middle each puff of its dust is left, in pixels right, the places taken in turn.</summary>
     private static readonly int[] TubeSmokeAcross = [-8, 2, -4, 6];
 
+    /// <summary>The pipes of her tank that let go, in order.</summary>
     private readonly List<TubeDrop> _tubeDrops = [];
+
+    /// <summary>The pipes on their way down now, those from the top, which are her shots, left out.</summary>
     private readonly List<FallingTube> _fallingTubes = [];
 
     /// <summary>One of the cartridge's enemy places after her own that her falling pipes take.</summary>
@@ -111,23 +172,60 @@ public partial class MotherBrain
     /// arrives with: none where no pipe has held it since her fall began.
     /// </summary>
     internal int PartOfAPixelLeftInFirstPlace => _pipePlaces.Count == 0 ? 0 : _pipePlaces[0].PartLeft;
+
+    /// <summary>Where the blasts of her seeming death go off in the room, taken in turn over and over.</summary>
     private readonly List<PixelPosition> _fakeDeathExplosions = [];
+    private Emitter<PixelPosition> _fakeDeathBlasts = new(FakeDeathBlastEvery, []);
+    private const int FakeDeathBlastEvery = 9;
+
+    /// <summary>Where the dust of her rising is left in the room, taken in turn over and over.</summary>
     private readonly List<PixelPosition> _ascentDust = [];
+
+    /// <summary>Where the wall shut behind Samus raises dust, all at once.</summary>
     private readonly List<PixelPosition> _sealedWallDust = [];
+
+    /// <summary>The terrain patches that shut the wall behind Samus.</summary>
     private readonly List<string> _sealedWallPatches = [];
+
+    /// <summary>The terrain patches that have the wall behind her show through, a row each, in order.</summary>
     private readonly List<string> _muralPatches = [];
+
+    /// <summary>The terrain patch of the ceiling, laid as the room begins to flash.</summary>
     private string _ceilingPatch = "";
+
+    /// <summary>The step of her seeming death she is at.</summary>
     private Descent _descent;
+    private readonly Hold _lock;
+
+    /// <summary>A Mother Brain, with the hold that stops Samus as its tank comes down.</summary>
+    public MotherBrain() => _lock = NewHold(new Hold());
+
+
+    /// <summary>The step of her rising she is at.</summary>
     private Ascent _ascent;
+
+    /// <summary>The number in <see cref="_tubeDrops"/> of the pipe that lets go next, or has and is yet to be cleared from the terrain.</summary>
     private int _nextTube;
+
+    /// <summary>The number in <see cref="_ascentDust"/> of the place the next dust is left at.</summary>
     private int _nextDust;
+
+    /// <summary>Whether that pipe has let go, so that where it stood is cleared on the next update.</summary>
     private bool _tubeFallen;
+
+    /// <summary>How many more updates until the next pipe lets go.</summary>
     private int _tubeWait;
-    private int _explosionWait;
-    private int _nextExplosion;
+
+    /// <summary>The number in <see cref="_muralPatches"/> of the next row to show through.</summary>
     private int _nextMural;
+
+    /// <summary>The step of her greying that comes next, and as her colours return how many steps of that are left.</summary>
     private int _greyStep;
+
+    /// <summary>How many more updates until that step.</summary>
     private int _greyWait;
+
+    /// <summary>Whether the room flashes, from after the pauses until her brain lands.</summary>
     private bool _flashing;
 
     /// <summary>
@@ -136,7 +234,11 @@ public partial class MotherBrain
     /// lands ("room_flash": "images", "image_updates" and "grey").
     /// </summary>
     private readonly List<Engine.Ui.ColourChange> _roomFlash = [];
+
+    /// <summary>How many updates each image of the room's flash is shown for.</summary>
     private int _roomFlashImageUpdates;
+
+    /// <summary>The steady grey the room keeps once her brain has landed.</summary>
     private Engine.Ui.ColourChange _roomGrey = Engine.Ui.ColourChange.None;
 
     /// <summary>How many updates her room has flashed.</summary>
@@ -155,6 +257,8 @@ public partial class MotherBrain
         Room.Recolour(RoomFlash, _roomFlash[_roomFlashed / _roomFlashImageUpdates % _roomFlash.Count]);
     }
 
+    /// <summary>Takes what her values give of her seeming death and her rising, and then of the fights after them.</summary>
+    /// <exception cref="InvalidDataException">A pipe is given half its width and not half its height.</exception>
     private void ReadFakeDeathValues()
     {
         _tubeDrops.Clear();
@@ -171,6 +275,8 @@ public partial class MotherBrain
             places.Clear();
             places.AddRange(given.Select(place => PixelPosition.FromWhole(place.X, place.Y)));
         }
+
+        _fakeDeathBlasts = new Emitter<PixelPosition>(FakeDeathBlastEvery, _fakeDeathExplosions);
 
         foreach ((List<string> patches, List<string> given) in new[] { (_sealedWallPatches, Values.SealedWallPatches), (_muralPatches, Values.MuralPatches) })
         {
@@ -203,6 +309,8 @@ public partial class MotherBrain
         _descent = Descent.InitialPause;
     }
 
+    /// <summary>Moves her seeming death on by one update; a pause that is set counts its first update at once.</summary>
+    /// <param name="samus">The player, held still for a part of it.</param>
     private void StepDescent(Player samus)
     {
         // The room flashes, and she does not; she only greys.
@@ -220,13 +328,9 @@ public partial class MotherBrain
                     break;
 
                 // The cartridge's lock here stops her as she is, in the air or mid-stride, and letting go has her go on.
-                samus.HoldAsTheyAre(shownStill: true);
+                _lock.TakeAsTheyAre(samus, shownStill: true);
                 // The view is shut in with the hold.
-                foreach (NodePath path in ToldWhenLocked)
-                {
-                    (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"Mother Brain is to tell \"{path}\" that her room is shut, but that is nothing that can be told."))
-                        .Triggered("close");
-                }
+                this.Tell(ToldWhenLocked, "close");
                 (_descent, PhaseTimer) = (Descent.PauseBeforeMusic, 33);
                 goto case Descent.PauseBeforeMusic;
 
@@ -241,8 +345,7 @@ public partial class MotherBrain
             case Descent.PauseBeforeUnlock:
                 if (--PhaseTimer > 0)
                     break;
-                if (samus.State is HeldState)
-                    samus.Release();
+                _lock.LetGo();
                 (_descent, PhaseTimer) = (Descent.PauseBeforeFlash, 9);
                 goto case Descent.PauseBeforeFlash;
 
@@ -285,13 +388,8 @@ public partial class MotherBrain
     /// <summary>A blast goes off every few updates, at places that come round in turn; as often as not it is only smoke.</summary>
     private void StepFakeDeathExplosions()
     {
-        if (_explosionWait > 0 && --_explosionWait > 0)
+        if (_fakeDeathBlasts.Step() is not { } at)
             return;
-        _explosionWait = 9;
-        if (_fakeDeathExplosions.Count == 0)
-            return;
-        PixelPosition at = _fakeDeathExplosions[_nextExplosion];
-        _nextExplosion = (_nextExplosion + 1) % _fakeDeathExplosions.Count;
         Leave((Random.Last.Number & 0xFFFF) < 16384 ? Values.SmokeEffect : Values.ExplosionEffect, at);
         Sound(Values.ExplosionSound);
     }
@@ -410,6 +508,7 @@ public partial class MotherBrain
     /// The solid a pipe that falls as one of the cartridge's enemies stands as, solid to Samus by its radius about
     /// where it starts; none for a pipe from the top, which is one of the cartridge's shots.
     /// </summary>
+    /// <param name="drop">The pipe, whose half size is the solid's.</param>
     private Collider? SolidFor(TubeDrop drop)
     {
         if (drop.HalfSize is not { } half)
@@ -421,6 +520,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Keeps a falling pipe's solid about the pipe, wherever she herself is.</summary>
+    /// <param name="tube">The pipe; one with no solid is left as it is.</param>
     private void KeepSolidOn(FallingTube tube)
     {
         if (tube.Solid is not { } solid || tube.Drop.HalfSize is not { } half)
@@ -445,6 +545,7 @@ public partial class MotherBrain
         _nextMural = 0;
     }
 
+    /// <summary>Moves her rising on by one update, at the end of which her second fight begins.</summary>
     private void StepAscent()
     {
         switch (_ascent)
@@ -502,8 +603,7 @@ public partial class MotherBrain
                 Play("crouched", restart: true);
                 Visual?.SetShown(true);
                 Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
-                if (FightMusic.Length > 0)
-                    Room.Session.Sounds.RequestMusic(FightMusic);
+                AskFightMusic();
                 Room.Shake(1, 256, ShakeWay.Both, ShakeReach.Tiles);
                 (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckRising, true, NeckMove.Raise, NeckMove.Lower);
                 _ascent = Ascent.Rise;

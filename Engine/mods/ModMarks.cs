@@ -5,11 +5,19 @@ namespace Engine.Mods;
 /// class and its bases is marked <see cref="ForModsAttribute"/> is theirs. What joins the two is written from the marks by
 /// <c>Shared/Generators/Mods</c>, and the types and the reference of it with them.
 /// </summary>
+/// <param name="name">What code and its reference call the kind, in lower-case words joined by underscores.</param>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class ModKindAttribute(string name) : Attribute
 {
     /// <summary>What code and its reference call the kind.</summary>
     public string Name { get; } = name;
+
+    /// <summary>
+    /// Whether things of the kind are a look's (#5311): offered to a look's code alone (<see cref="ModCodeFor.Looks"/>),
+    /// which is offered nothing else. What such a kind has gives and takes only things of kinds that are a look's too, so
+    /// that a look sees play and cannot touch it; the build fails on one that does otherwise.
+    /// </summary>
+    public bool ForLooks { get; init; }
 }
 
 /// <summary>
@@ -18,6 +26,7 @@ public sealed class ModKindAttribute(string name) : Attribute
 /// as <paramref name="name"/>. A value code gives back is read field by field, and one lacking a field, or giving one
 /// of another type, is refused, naming it.
 /// </summary>
+/// <param name="name">What code and its reference call the record.</param>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class ModRecordAttribute(string name) : Attribute
 {
@@ -29,6 +38,7 @@ public sealed class ModRecordAttribute(string name) : Attribute
 /// What code gives for things of this kind, written out as Luau's own types, for a kind whose code is given and gives tables,
 /// which do not cross by themselves (<see cref="ModValues"/>): the class calls it through code of its own.
 /// </summary>
+/// <param name="luau">The types as Luau writes them, with their comments.</param>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class ModCodeTypesAttribute(string luau) : Attribute
 {
@@ -40,6 +50,7 @@ public sealed class ModCodeTypesAttribute(string luau) : Attribute
 /// Mods' code may ask for this member, or call it, by <paramref name="name"/>, or by its own name in lower-case words
 /// joined by underscores. Its summary is what the makers of mods read.
 /// </summary>
+/// <param name="name">What code calls it; null for its own name so written.</param>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Method)]
 public sealed class ForModsAttribute(string? name = null) : Attribute
 {
@@ -55,6 +66,7 @@ public sealed class ForModsAttribute(string? name = null) : Attribute
 /// <paramref name="name"/>, or by its own name in lower-case words joined by underscores: code without a function of the
 /// name does as the base does. Its summary is what the makers of mods read.
 /// </summary>
+/// <param name="name">What code calls the function that answers it; null for its own name so written.</param>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Method)]
 public sealed class AsksModsAttribute(string? name = null) : Attribute
 {
@@ -74,6 +86,7 @@ public sealed class ModStandInAttribute : Attribute;
 /// What data and code call things by: a class of named constants, or a choice, told of in the reference under
 /// <paramref name="title"/> (#5074), with whatever else has the same one.
 /// </summary>
+/// <param name="title">The heading the names are listed under in the reference.</param>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum, Inherited = false)]
 public sealed class ModNamesAttribute(string title) : Attribute
 {
@@ -85,6 +98,8 @@ public sealed class ModNamesAttribute(string title) : Attribute
 /// This names a data file, or with <paramref name="within"/> a folder of them, that mods give (#5074): its summary is what the
 /// reference says of it, and <paramref name="written"/> the class it is written as; null where the summary says that.
 /// </summary>
+/// <param name="written">The class the file is written as; null for none.</param>
+/// <param name="within">For a folder, what of it the files are, after its name; empty for a file.</param>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
 public sealed class ModFileAttribute(Type? written, string within = "") : Attribute
 {

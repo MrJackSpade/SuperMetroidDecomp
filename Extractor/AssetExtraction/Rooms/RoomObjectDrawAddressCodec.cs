@@ -47,10 +47,13 @@ internal static partial class RoomObjectDrawAddressCodec
     private const int MuralRowStride = 30;
 
     /// <summary>The bank-$84 pointer to <paramref name="draw"/>.</summary>
+    /// <param name="draw">Any room object's frame, found by its family and its place in it.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> belongs to no family the cartridge stores.</exception>
     internal static ushort Of(RoomObjectDraw draw) => Source(draw).Offset;
 
     /// <summary>Where the cartridge stores <paramref name="draw"/>.</summary>
+    /// <param name="draw">The draw; one of no family the cartridge stores throws.</param>
+    /// <returns>The address of its draw list, in bank $84.</returns>
     private static SnesAddress Source(RoomObjectDraw draw) => draw switch
     {
         RoomObjectFrameDraw<BombBlockRestoreDraw> { Frame: var frame } => RoomObjectDrawSourceDefinitions.BombBlockRestore[frame],
@@ -99,6 +102,7 @@ internal static partial class RoomObjectDrawAddressCodec
     };
 
     /// <summary>A shot-block breakup frame, at its shape's stride from the shape's first frame.</summary>
+    /// <param name="shot">The block's shape and how far it has broken up.</param>
     private static SnesAddress ShotBlockBreakup(ShotBlockObjectDraws.BreakupDraw shot) => shot.Layout switch
     {
         BlockArrangement.Single => Offset(RoomObjectDrawSourceDefinitions.SingleBreakupFirst, BreakupIndex(shot.Stage) * OneBlockStride),
@@ -109,6 +113,7 @@ internal static partial class RoomObjectDrawAddressCodec
     };
 
     /// <summary>A shot-block shape's restoration draw.</summary>
+    /// <param name="shot">The block's shape; a single block's throws, as the cartridge holds no draw for it.</param>
     private static SnesAddress ShotBlockRestoration(ShotBlockObjectDraws.RestorationDraw shot) => shot.Layout switch
     {
         BlockArrangement.Horizontal => RoomObjectDrawSourceDefinitions.ShotBlockRestoreHorizontal,
@@ -119,6 +124,7 @@ internal static partial class RoomObjectDrawAddressCodec
     };
 
     /// <summary>An eye-door draw: the right door's draws follow the left's at a fixed offset.</summary>
+    /// <param name="eye">The way the door faces, which part of it is drawn, and the part's look.</param>
     private static SnesAddress EyeDoor(EyeDoorDraws.Draw eye)
     {
         int side = eye.Orientation == EyeDoorOrientation.Left ? 0 : RoomObjectDrawSourceDefinitions.EyeDoorRightOffset;
@@ -133,6 +139,7 @@ internal static partial class RoomObjectDrawAddressCodec
     }
 
     /// <summary>The position of a Grapple-block draw among the family's five records.</summary>
+    /// <param name="grapple">The block intact, at a stage of its breaking, or blank.</param>
     private static int GrappleIndex(GrappleBlockDraw grapple) => grapple switch
     {
         GrappleBlockDraw.Intact => 0,
@@ -144,6 +151,7 @@ internal static partial class RoomObjectDrawAddressCodec
     };
 
     /// <summary>The position of a breakup stage among a shape's four breakup records: rock, pieces, dust, gone.</summary>
+    /// <param name="stage">How far the block has broken up.</param>
     private static int BreakupIndex(BlockBreakupStage stage) => stage switch
     {
         BlockBreakupStage.Rock => 0,
@@ -157,10 +165,12 @@ internal static partial class RoomObjectDrawAddressCodec
     /// The position of a blue cap among its facing's five records in the cartridge: the closed cap drawn solid first, then
     /// the cap closed and sliding aside in order (#1627, #1994).
     /// </summary>
+    /// <param name="blue">The cap, of which only the look is read; a cleared one throws.</param>
     private static int BlueCapIndex(BlueDoorCaps.Draw blue) =>
         blue.Look == DoorCapLook.ClosedSolid ? 0 : 1 + DoorCapLookNames.TableIndex(blue.Look);
 
     /// <summary>The position of a cap facing in the cartridge's cap tables: left, right, up, down.</summary>
+    /// <param name="orientation">The way the cap faces.</param>
     private static int FacingIndex(ColoredDoorOrientation orientation) => orientation switch
     {
         ColoredDoorOrientation.Left => 0,
@@ -171,6 +181,7 @@ internal static partial class RoomObjectDrawAddressCodec
     };
 
     /// <summary>The position of a cap colour in the cartridge's coloured-cap table: yellow, green, red.</summary>
+    /// <param name="color">The cap's colour.</param>
     private static int ColorIndex(ColoredDoorColor color) => color switch
     {
         ColoredDoorColor.Yellow => 0,
@@ -180,5 +191,7 @@ internal static partial class RoomObjectDrawAddressCodec
     };
 
     /// <summary>An address <paramref name="bytes"/> past <paramref name="first"/>.</summary>
+    /// <param name="first">The address counted from.</param>
+    /// <param name="bytes">How many bytes past it; passing the bank's end throws.</param>
     private static SnesAddress Offset(SnesAddress first, int bytes) => new(first.Bank, checked((ushort)(first.Offset + bytes)));
 }

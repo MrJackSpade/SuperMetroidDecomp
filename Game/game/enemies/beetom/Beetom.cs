@@ -27,38 +27,95 @@ public partial class Beetom : Enemy
     protected override BeetomValues NewValues() => new();
 
     // The stages whose names begin with "Start" each take an update of their own, as the cartridge's do.
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It tells whether Samus is near enough to lunge at.</summary>
         Deciding,
+
+        /// <summary>She is not: it picks what to do by chance.</summary>
         ChoosingFarAway,
+
+        /// <summary>It begins to idle.</summary>
         StartIdling,
+
+        /// <summary>It begins to crawl the way it is heading.</summary>
         StartCrawling,
+
+        /// <summary>It begins a short hop.</summary>
         StartShortHop,
+
+        /// <summary>It begins a long hop.</summary>
         StartLongHop,
+
+        /// <summary>It turns to Samus and begins to lunge.</summary>
         StartLunge,
+
+        /// <summary>It has reached her and takes hold.</summary>
         StartClinging,
+
+        /// <summary>It lets go of whatever it was at, and begins to drop.</summary>
         StartDropping,
+
+        /// <summary>Shaken off, it begins to be flung.</summary>
         StartFlung,
+
+        /// <summary>It stays where it is for a while.</summary>
         Idling,
+
+        /// <summary>It crawls along the floor.</summary>
         Crawling,
+
+        /// <summary>It rises in a short hop.</summary>
         ShortHopRising,
+
+        /// <summary>It falls in one.</summary>
         ShortHopFalling,
+
+        /// <summary>It rises in a long hop.</summary>
         LongHopRising,
+
+        /// <summary>It falls in one.</summary>
         LongHopFalling,
+
+        /// <summary>It rises in a lunge.</summary>
         LungeRising,
+
+        /// <summary>It falls in one.</summary>
         LungeFalling,
+
+        /// <summary>It rides on Samus and saps her energy.</summary>
         Clinging,
+
+        /// <summary>It drops straight down until it lands, then crawls.</summary>
         Dropping,
+
+        /// <summary>Shaken off, it falls backward until it lands or meets a wall.</summary>
         Flung,
     }
 
+    /// <summary>What <see cref="Curve"/> gives; null until it is in a room.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The way it crawls or leaps, which may not be the way it faces.</summary>
     private Facing _heading;
+
+    /// <summary>The updates it goes on idling or crawling.</summary>
     private Countdown _wait;
+
+    /// <summary>How far along the speed curve its leap or fall is, in the curve's parts of a mark.</summary>
     private int _place;
+
+    /// <summary>How many more times Samus must change what she holds down to shake it off.</summary>
     private int _shakesLeft;
+
+    /// <summary>Whether it has hold of her: its next touch is then no fresh taking hold.</summary>
     private bool _clings;
+
+    /// <summary>What she held down when that last counted against it, or as it came into the room.</summary>
     private GameInput _lastInput = GameInput.None;
 
     /// <summary>
@@ -88,7 +145,7 @@ public partial class Beetom : Enemy
         switch (_doing)
         {
             case Doing.Deciding:
-                _doing = Math.Abs(Target.X.Whole - Position.X.Whole) < Values.LungeDistance ? Doing.StartLunge : Doing.ChoosingFarAway;
+                _doing = PlayerWithinAcross(Values.LungeDistance) ? Doing.StartLunge : Doing.ChoosingFarAway;
                 return;
 
             case Doing.ChoosingFarAway:
@@ -179,18 +236,18 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.Dropping:
-                if (!Drop(Pixels.FromNumber(Values.DropSpeed)))
+                if (!MoveDownBy(Pixels.FromNumber(Values.DropSpeed)).Blocked)
                     return;
                 _heading = Facing;
                 _doing = Doing.StartCrawling;
                 return;
 
             case Doing.Flung:
-                if (Drop(Curve.SpeedAt(_place)))
+                if (MoveDownBy(Curve.SpeedAt(_place)).Blocked)
                     _doing = Doing.Deciding;
                 else
                     SpeedUpFall(Values.FlungMarks);
-                if (!Stride(Facing.Opposite().Toward(Pixels.FromNumber(Values.FlungSpeed))))
+                if (!MoveAcrossBy(Facing.Opposite().Toward(Pixels.FromNumber(Values.FlungSpeed))).Blocked)
                     return;
                 Facing = Facing.Opposite();
                 _doing = Doing.StartDropping;
@@ -206,12 +263,8 @@ public partial class Beetom : Enemy
     {
         // As every enemy's touch on the cartridge, it meets a Samus still safe from her last hurt only while her body is
         // a weapon, and that meeting ends her safety.
-        Engine.Actors.Player samus = Room.Player;
-        bool bodyIsWeapon = samus.BodyPowers.Any(power => power.IsActive);
-        if (samus.IsInvincible && !bodyIsWeapon)
+        if (PlayerIsSafeFromBeingTaken())
             return;
-        if (bodyIsWeapon)
-            samus.BeInvincibleFor(0);
         if (!_clings)
         {
             _heading = Facing;
@@ -231,8 +284,7 @@ public partial class Beetom : Enemy
             return;
         }
 
-        if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
-            && Room.Player.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+        if (Feeding.SoundIsDue(Room, Values.FeedingSoundEvery, Values.FeedingSoundLeastEnergy))
             Sound(Values.FeedingSound);
         if (Updates % Values.BiteEvery == Values.BiteEvery - 1)
             Room.Player.Sap(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
@@ -283,6 +335,9 @@ public partial class Beetom : Enemy
     }
 
     /// <summary>Starts a leap the way it is heading: one that climbs <paramref name="height"/> pixels.</summary>
+    /// <param name="rising">What it is then doing: which leap it rises in.</param>
+    /// <param name="height">How high it climbs, in pixels.</param>
+    /// <param name="marks">How many marks an update the climb goes back along the curve, by which its start on it is found.</param>
     private void StartLeap(Doing rising, int height, int marks)
     {
         _place = Curve.PlaceForClimb(Pixels.FromWhole(height), marks * SpeedCurve.PartsPerMark);
@@ -305,7 +360,7 @@ public partial class Beetom : Enemy
         // was. What part of a pixel the move leaves it at stays.
         PixelOffset reach = PixelOffset.FromWhole(_heading == Facing.Left ? -Values.LedgeReach : Values.LedgeReach, 0);
         Position += reach;
-        bool floorAhead = Drop(Pixels.FromWhole(1));
+        bool floorAhead = MoveDownBy(Pixels.FromWhole(1)).Blocked;
         Position -= reach;
         if (!floorAhead)
         {
@@ -315,16 +370,18 @@ public partial class Beetom : Enemy
             return;
         }
 
-        if (!Stride(_heading.Toward(Pixels.FromNumber(Values.CrawlSpeed))))
+        if (!MoveAcrossBy(_heading.Toward(Pixels.FromNumber(Values.CrawlSpeed))).Blocked)
             return;
         _heading = _heading.Opposite();
         _doing = Doing.StartCrawling;
     }
 
     /// <summary>Rises one update of a leap; a ceiling drops it, and the top of the leap turns it to falling.</summary>
+    /// <param name="marks">How many of the curve's marks slower it rises each update.</param>
+    /// <param name="falling">What it does from the leap's top on.</param>
     private void Rise(int marks, Doing falling)
     {
-        if (Drop(-Curve.SpeedAt(_place)))
+        if (MoveDownBy(-Curve.SpeedAt(_place)).Blocked)
         {
             _doing = Doing.StartDropping;
             return;
@@ -338,9 +395,10 @@ public partial class Beetom : Enemy
     }
 
     /// <summary>Falls one update of a leap; the floor sets it deciding again.</summary>
+    /// <param name="marks">How many of the curve's marks faster it falls each update.</param>
     private void Fall(int marks)
     {
-        if (Drop(Curve.SpeedAt(_place)))
+        if (MoveDownBy(Curve.SpeedAt(_place)).Blocked)
         {
             _doing = Doing.Deciding;
             return;
@@ -350,13 +408,15 @@ public partial class Beetom : Enemy
     }
 
     /// <summary>Moves a fall on along the curve, as far as its fastest mark.</summary>
+    /// <param name="marks">How many marks it moves on by.</param>
     private void SpeedUpFall(int marks) =>
         _place = Math.Min(Values.FastestMark * SpeedCurve.PartsPerMark, _place + marks * SpeedCurve.PartsPerMark);
 
     /// <summary>Moves across one update of a leap; a wall turns it round and drops it.</summary>
+    /// <param name="speed">How fast it goes the way it is heading, in pixels an update.</param>
     private void LeapAcross(double speed)
     {
-        if (!Stride(_heading.Toward(Pixels.FromNumber(speed))))
+        if (!MoveAcrossBy(_heading.Toward(Pixels.FromNumber(speed))).Blocked)
             return;
         Facing = Facing.Opposite();
         _doing = Doing.StartDropping;
@@ -380,34 +440,15 @@ public partial class Beetom : Enemy
         }
 
         // Thrown against a wall, it comes back off it twice as far.
-        if (Stride(_heading.Opposite().Toward(Pixels.FromWhole(Values.ThrownDistance))))
+        if (MoveAcrossBy(_heading.Opposite().Toward(Pixels.FromWhole(Values.ThrownDistance))).Blocked)
         {
             Facing = _heading.Opposite();
-            Stride(_heading.Toward(Pixels.FromWhole(2 * Values.ThrownDistance)));
+            MoveAcrossBy(_heading.Toward(Pixels.FromWhole(2 * Values.ThrownDistance)));
         }
 
         _clings = false;
         _doing = Doing.StartFlung;
     }
-
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool Drop(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>Moves it across by <paramref name="distance"/>, sloped ground no part of the move; returns whether a wall stopped it.</summary>
-    private bool Stride(Pixels distance) => Room.Mover.MoveAcross(MovingBody(), distance, MovesAcross).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Beetom \"{Name}\" has no body collider.");
 
     /// <summary>The speed curve its leaps follow.</summary>
     private SpeedCurve Curve => _curve ?? throw new InvalidOperationException($"The Beetom \"{Name}\" is not in a room.");

@@ -1,0 +1,12 @@
+// A piece broken off an enemy as it dies: falling, coming to rest, darkening as it settles. Thrown in the colours of fire,
+// lit a little, as they are and darkened.
+{
+  "palette": [[0.98, 0.65, 0.15, 1.0], [0.97, 0.53, 0.0, 1.0], [0.68, 0.37, 0.0, 1.0]],
+  "cooling": 125,
+  "step": 60,
+  "size": 2,
+  "depth": "in_front_of_things",
+  "gravity": 0.12,
+  "drag": 0.98,
+  "strike": "rest"
+}

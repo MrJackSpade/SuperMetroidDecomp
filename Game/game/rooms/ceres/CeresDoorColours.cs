@@ -21,6 +21,7 @@ public partial class CeresDoorColours : RoomSequence
     [Export]
     public Godot.Collections.Array<NodePath> Doors { get; set; } = [];
 
+    /// <summary>The change of colours the doors are given, read as the room is set up; null before.</summary>
     private ColourChange? _colours;
 
     /// <summary>The doors' visuals not yet given the colours: those that show no picture of theirs yet.</summary>
@@ -59,6 +60,9 @@ public partial class CeresDoorColours : RoomSequence
     }
 
     /// <summary>It plays until every door has its colours.</summary>
+    /// <param name="room">The room whose doors they are; they were found as it was set up.</param>
+    /// <param name="elapsed">How many updates have gone by since then; each is played alike.</param>
+    /// <returns>Whether no door is still waiting to be seen.</returns>
     protected override bool Play(Room room, int elapsed)
     {
         ShowWhereShown();

@@ -20,21 +20,41 @@ public partial class Fly : Enemy
     /// <inheritdoc/>
     protected override FlyValues NewValues() => new();
 
+    /// <summary>A quarter and a half of a turn, in 256ths of a turn.</summary>
     private const int QuarterTurn = 64, HalfTurn = 128;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It wheels in its figure of eight, and once rested dives when Samus is near across.</summary>
         Wheeling,
+
+        /// <summary>It flies straight at where Samus was, until it passes the height she was at.</summary>
         Diving,
+
+        /// <summary>It flies on across and back up, for as long as it dived.</summary>
         Climbing,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>How far round the circle it wheels on it is, in 256ths of a turn, never a whole turn.</summary>
     private int _angle;
+
+    /// <summary>Whether its angle counts down, round the second circle of its eight, and not up, round the first.</summary>
     private bool _anticlockwise;
+
+    /// <summary>The updates of wheeling left before it may dive again; over when it has yet to dive.</summary>
     private Countdown _rest = Countdown.Over;
+
+    /// <summary>The updates left of its climb out of a dive.</summary>
     private Countdown _climb;
+
+    /// <summary>How many updates its dive has taken, which its climb is timed by.</summary>
     private int _divedFor;
+
+    /// <summary>The pixel row of the room Samus was on as it began its dive, which it pulls out past.</summary>
     private int _targetRow;
 
     /// <inheritdoc/>
@@ -52,14 +72,14 @@ public partial class Fly : Enemy
                 {
                     _rest = _rest.Stepped();
                 }
-                else if (Math.Abs(Position.X.Whole - Target.X.Whole) < Values.Reach)
+                else if (PlayerWithinAcross(Values.Reach))
                 {
                     // As the cartridge has it: the aim between whole pixels, counting up from right, and each speed
                     // along it in 256ths of a pixel, across by its cosine and down by its sine a half turn on.
                     int aim = CartridgeAngles.AimAngle(Target.X.Whole - Position.X.Whole, Target.Y.Whole - Position.Y.Whole);
                     Velocity = new PixelVelocity(
-                        FromTwoFiftySixths(CartridgeAngles.SpeedAlong(Values.DiveAcrossSpeed * 256, aim + QuarterTurn)),
-                        FromTwoFiftySixths(CartridgeAngles.SpeedAlong(Values.DiveDownSpeed * 256, aim + HalfTurn)));
+                        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(Values.DiveAcrossSpeed * 256, aim + QuarterTurn)),
+                        CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(Values.DiveDownSpeed * 256, aim + HalfTurn)));
                     _targetRow = Target.Y.Whole;
                     _divedFor = 0;
                     _doing = Doing.Diving;
@@ -69,8 +89,8 @@ public partial class Fly : Enemy
                 // Its wheeling turns one way round a circle and then the other way round the next, which draws the eight.
                 // A pixel along the sine across and along the sine a quarter turn back down, in 256ths of a pixel.
                 Position += new PixelOffset(
-                    FromTwoFiftySixths(CartridgeAngles.SpeedAlong(256, _angle)),
-                    FromTwoFiftySixths(CartridgeAngles.SpeedAlong(256, _angle - QuarterTurn)));
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, _angle)),
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, _angle - QuarterTurn)));
                 _angle = Turns.Wrap(_angle + (_anticlockwise ? -Values.WheelStep : Values.WheelStep));
                 if (_angle == 0)
                     _anticlockwise = !_anticlockwise;
@@ -101,7 +121,4 @@ public partial class Fly : Enemy
                 throw new InvalidOperationException($"Undefined fly stage {_doing}.");
         }
     }
-
-    /// <summary>A distance given in 256ths of a pixel.</summary>
-    private static Pixels FromTwoFiftySixths(int twoFiftySixths) => Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 0xFF) << 8);
 }

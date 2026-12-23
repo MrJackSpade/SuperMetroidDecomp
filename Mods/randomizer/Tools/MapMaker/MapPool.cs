@@ -48,6 +48,7 @@ public sealed partial class MapPool
     /// <summary>The maps the text of <see cref="File"/> <paramref name="text"/> gives.</summary>
     /// <exception cref="JsonReadException">It cannot be read.</exception>
     /// <exception cref="InvalidDataException">It gives no maps, or a map is not written as the remarks say.</exception>
+    /// <param name="text">The file's whole text, as this wrote it.</param>
     public static List<PoolMap> Read(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -59,6 +60,8 @@ public sealed partial class MapPool
     }
 
     /// <summary>The pool of <paramref name="maps"/>, whose rooms take the cells <paramref name="shapes"/> gives.</summary>
+    /// <param name="shapes">The cells of each room that takes others than its scene gives it, as <see cref="Shapes"/> writes them.</param>
+    /// <param name="maps">Every map the pool is to hold, in the order they are written.</param>
     public static MapPool Of(IReadOnlyDictionary<string, string> shapes, IReadOnlyList<PoolMap> maps)
     {
         ArgumentNullException.ThrowIfNull(shapes);
@@ -90,6 +93,7 @@ public sealed partial class MapPool
 
     /// <summary>The map <paramref name="written"/> writes.</summary>
     /// <exception cref="InvalidDataException">It is not written as the remarks say.</exception>
+    /// <param name="written">One of <see cref="Maps"/>, whose numbers are places in this pool's own lists.</param>
     private PoolMap MapOf(string written)
     {
         string[] halves = written.Split(';');
@@ -142,10 +146,12 @@ public sealed class PoolMap
     public Dictionary<string, string> Leads { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The scene of the room a map names <paramref name="room"/>.</summary>
+    /// <param name="room">The name, as <c>crateria/landing_site</c>.</param>
     public static string SceneOf(string room) => RoomsFolder + room + SceneEnding;
 
     /// <summary>The name a map gives the room of the scene <paramref name="scene"/>.</summary>
     /// <exception cref="InvalidDataException">The scene is not one of <see cref="RoomsFolder"/>'s.</exception>
+    /// <param name="scene">The room's file by its path in the world, as <c>rooms/crateria/landing_site.room</c>.</param>
     public static string NameOf(string scene)
     {
         ArgumentNullException.ThrowIfNull(scene);

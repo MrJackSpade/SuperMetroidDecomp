@@ -29,6 +29,10 @@ namespace SuperMetroid.AssetExtraction.Frontend.Map;
 public sealed partial class DecodedAreaMapPresentation
 {
     /// <summary>Takes the catalog the game binds and the characters, colours and documents only the extractor reads.</summary>
+    /// <param name="game">What the game is given of the screens.</param>
+    /// <param name="characters">The characters the screens' pictures are painted from.</param>
+    /// <param name="colours">The colours the sheets and pictures are pre-coloured in.</param>
+    /// <param name="documents">The screens' pages, compositions and texts.</param>
     internal DecodedAreaMapPresentation(ScreenContent game, DecodedPresentationCharacters characters,
         DecodedPresentationColours colours, DecodedPresentations documents)
     {
@@ -70,11 +74,10 @@ public sealed partial class DecodedAreaMapPresentation
         HighlightColours = Ensure.NotNull(colours.HighlightColours);
     }
 
-    /// <summary>The staff credits, cartridge data (#1693), which the extractor pictures into the ending's credits rows (#1467).</summary>
     /// <summary>The screens' content the game reads, which the sheets are named and placed by.</summary>
     public ScreenContent Game { get; }
 
-    /// <summary>The staff credits.</summary>
+    /// <summary>The staff credits, cartridge data (#1693), which the extractor pictures into the ending's credits rows (#1467).</summary>
     public CreditsPresentation StaffCredits { get; }
 
     /// <summary>

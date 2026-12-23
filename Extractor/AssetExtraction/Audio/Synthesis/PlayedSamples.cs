@@ -21,6 +21,8 @@ internal readonly partial struct PlayedSamples : IFrameSource
     private readonly int period;
 
     /// <summary>Follows <paramref name="sample"/> into <paramref name="entry"/>.</summary>
+    /// <param name="sample">The sample keyed on, played once from its first frame.</param>
+    /// <param name="entry">The sample played after it, and the frame each round of its loop starts from.</param>
     internal PlayedSamples(ManagedPcmSample sample, PcmLoopEntry entry)
     {
         start = Frames(sample);
@@ -84,11 +86,13 @@ internal readonly partial struct PlayedSamples : IFrameSource
     }
 
     /// <summary>Whether <paramref name="other"/> plays the same frames from the same key-on: the same arrays and loop.</summary>
+    /// <param name="other">The frames compared with; equal frames in other arrays do not count as the same.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool SameAs(in PlayedSamples other) =>
         ReferenceEquals(start, other.start) && ReferenceEquals(loop, other.loop) && loopStart == other.loopStart && period == other.period;
 
     /// <summary>The sample's frames as the array that holds them.</summary>
+    /// <param name="sample">The sample, whose array is given without copying it.</param>
     /// <exception cref="InvalidDataException">The sample's frames are not array-backed.</exception>
     private static short[] Frames(ManagedPcmSample sample) =>
         MemoryMarshal.TryGetArray(sample.Samples, out ArraySegment<short> segment) && segment.Offset == 0 && segment.Array is { } array && array.Length == segment.Count

@@ -82,6 +82,8 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
     /// Whether a block of the state's terrain collides as <paramref name="collision"/> and selects <paramref name="reaction"/>,
     /// the reaction that kind reads; null for a kind that reads none, which any block of the kind holds.
     /// </summary>
+    /// <param name="collision">The way the block collides.</param>
+    /// <param name="reaction">The reaction, or null.</param>
     internal bool Holds(RoomCollisionType collision, BlockReaction? reaction) =>
         Terrain.Any(block => block.Collision == collision && Equals(block.Behavior.ReactionUnder(collision), reaction));
 
@@ -128,6 +130,7 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
     /// Whether the state's terrain holds a shootable block whose reaction selects a blue-door cap facing
     /// <paramref name="facing"/>, or a Wave shot's straddled read sets one off, as a beam opens a blue cap.
     /// </summary>
+    /// <param name="facing">The way the cap faces.</param>
     internal bool HoldsBlueDoorCap(ColoredDoorOrientation facing) => Terrain.Concat(StraddledShots).Any(block =>
         block.Collision is RoomCollisionType.ShootableBlock or RoomCollisionType.ShootableAir &&
         block.Behavior.TryGetBlueDoorOrientation(out ColoredDoorOrientation cap) && cap == facing);
@@ -165,6 +168,7 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
     /// Whether a collectible whose kind and presentation <paramref name="placed"/> accepts can lie in the state: one any state of
     /// its room places (<see cref="Collectibles"/>).
     /// </summary>
+    /// <param name="placed">Asked of each collectible in turn, until it accepts one.</param>
     internal bool PlacesCollectible(Func<InWorldCollectibleKind, CollectiblePresentation, bool> placed)
     {
         Ensure.NotNull(placed);
@@ -177,6 +181,7 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
     }
 
     /// <summary>Whether the state's population places a placement whose setup <paramref name="placed"/> accepts.</summary>
+    /// <param name="placed">Asked of each placement's setup in turn, until it accepts one.</param>
     internal bool Places(Func<RoomObjectPlacementSetup, bool> placed)
     {
         Ensure.NotNull(placed);
@@ -192,11 +197,14 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
     /// Whether the state's terrain holds a shootable block whose reaction the shot-block dispatcher handles as one of
     /// <paramref name="kinds"/>, or a Wave shot's straddled read sets off one of them that a beam breaks.
     /// </summary>
+    /// <param name="kinds">The shot-block reactions looked for.</param>
     private bool HoldsShotBlocks(HashSet<ShotBlockReaction> kinds) =>
         Terrain.Any(block => SelectsShotBlock(block, kinds)) ||
         StraddledShots.Any(block => SelectsShotBlock(block, kinds) && SelectsShotBlock(block, BeamBreaks));
 
     /// <summary>Whether <paramref name="block"/> collides as shootable and its reaction is a shot block of one of <paramref name="kinds"/>.</summary>
+    /// <param name="block">How the block collides, and the reaction it selects.</param>
+    /// <param name="kinds">The shot-block reactions looked for.</param>
     private static bool SelectsShotBlock(RoomTerrainReaction block, HashSet<ShotBlockReaction> kinds) =>
         block.Collision is RoomCollisionType.ShootableBlock or RoomCollisionType.ShootableAir &&
         ShotBlockReactions.Of(block.Behavior.Shootable) is { } reaction && kinds.Contains(reaction);
@@ -209,6 +217,12 @@ internal sealed partial record InventoriedRoomState(TilesetDefinition Tileset, A
     /// background scrolls over its level data, as the room streams it; otherwise the background shows a library background
     /// or nothing of the level.
     /// </summary>
+    /// <param name="room">The room; the collectibles of all its states count, not of this one alone.</param>
+    /// <param name="state">The room state.</param>
+    /// <param name="level">The block each cell of its foreground and background shows.</param>
+    /// <param name="terrain">How each of its foreground's blocks collides and reacts.</param>
+    /// <param name="straddledShots">The shootable reactions; kept, not copied.</param>
+    /// <param name="entrances">Every door that leads into the room, each kept once.</param>
     internal static InventoriedRoomState Of(RoomDefinition room, RoomStateSettings state, RoomLevelArtwork level,
         RoomLevel terrain, IReadOnlySet<RoomTerrainReaction> straddledShots, IEnumerable<DoorDefinition> entrances)
     {

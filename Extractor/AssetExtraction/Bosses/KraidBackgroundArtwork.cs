@@ -40,6 +40,8 @@ public sealed partial class KraidBackgroundArtwork
     public RoomCharacterAtlas RoomBackgroundTiles { get; }
 
     /// <summary>The extracted head image <paramref name="frame"/> shows, without changing its timing or hitboxes.</summary>
+    /// <param name="frame">The head pose; one with no tilemap throws.</param>
+    /// <returns>The image's 352 tiles, eleven rows of 32.</returns>
     internal ReadOnlySpan<BackgroundTile> HeadTiles(KraidHeadFrame frame) =>
         heads.TryGetValue(frame, out KraidHeadTilemapAtlas? image)
             ? image.Tiles.Span

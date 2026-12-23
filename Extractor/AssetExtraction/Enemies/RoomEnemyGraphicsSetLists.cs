@@ -1,5 +1,6 @@
 using SuperMetroid.AssetExtraction.World.RoomStates;
 using SuperMetroid.Core;
+using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.World.RoomStates;
 
 namespace SuperMetroid.AssetExtraction.Enemies;
@@ -29,9 +30,21 @@ internal static partial class RoomEnemyGraphicsSetLists
         ..CeresRoomEnemyGraphicsSetDefinitions.Build(),
     ], ListCount, RecordCount, RoomEnemyGraphicsSetDefinitions.SessionStart);
 
-    /// <summary>The members each set rooms draw under loads, by set: every retail set's, and the session start's, which loads none.</summary>
+    /// <summary>
+    /// The enemies the cartridge holds and no retail set loads, which a mod may place (#5472). The cartridge gives them no
+    /// palette rows; the first of the enemies' own hold their colours as any others would.
+    /// </summary>
+    private static readonly RoomEnemyGraphicsSetMembers UnplacedEnemies = new(RoomEnemyGraphicsSetDefinitions.UnplacedEnemies,
+    [
+        new(EnemyDefinitionId.Bang, row: 1), new(EnemyDefinitionId.Reflec, row: 2),
+    ]);
+
+    /// <summary>
+    /// The members each set sheets are composed under loads, by set: every retail set's, the session start's, which loads
+    /// none, and those of the enemies no retail set loads.
+    /// </summary>
     internal static IReadOnlyDictionary<RoomEnemyGraphicsSetDefinition, RoomEnemyGraphicsSetMembers> Members { get; } =
-        Retail.Append(new RoomEnemyGraphicsSetMembers(RoomEnemyGraphicsSetDefinitions.SessionStart, []))
+        Retail.Append(new RoomEnemyGraphicsSetMembers(RoomEnemyGraphicsSetDefinitions.SessionStart, [])).Append(UnplacedEnemies)
             .ToDictionary(set => set.Set);
 
     /// <summary>Every retail graphics set, in the game's list order.</summary>
@@ -40,10 +53,12 @@ internal static partial class RoomEnemyGraphicsSetLists
 
     /// <summary>
     /// Every graphics set rooms draw under: each retail set a room state that places enemies names, in the game's list
-    /// order, then the session start's, which a room that places none draws under.
+    /// order, then the session start's, which a room that places none draws under; and last the set of the enemies no retail
+    /// set loads, which a mod's room may place.
     /// </summary>
     internal static IReadOnlyList<RoomEnemyGraphicsSetDefinition> DrawnUnder { get; } =
-        [.. All.Where(set => RoomStateDefinitions.All.Any(state => DrawnUnderIn(state) == set)), RoomEnemyGraphicsSetDefinitions.SessionStart];
+        [.. All.Where(set => RoomStateDefinitions.All.Any(state => DrawnUnderIn(state) == set)), RoomEnemyGraphicsSetDefinitions.SessionStart,
+            RoomEnemyGraphicsSetDefinitions.UnplacedEnemies];
 
     /// <summary>
     /// The graphics set each retail population draws under (#1599), by the population's name: the set each room state
@@ -52,6 +67,7 @@ internal static partial class RoomEnemyGraphicsSetLists
     internal static IReadOnlyDictionary<string, RoomEnemyGraphicsSetDefinition> PopulationSets { get; } = PopulationSetsOf(RoomStateDefinitions.All);
 
     /// <summary>The graphics set room state <paramref name="state"/>'s header names, whether or not its population loads it.</summary>
+    /// <param name="state">The room state.</param>
     /// <exception cref="InvalidDataException">The state is no retail state.</exception>
     internal static RoomEnemyGraphicsSetDefinition Of(RoomStateSettings state) =>
         RoomStateEnemyGraphicsSetDefinitions.ByState.TryGetValue(Ensure.NotNull(state), out RoomEnemyGraphicsSetDefinition? set) ? set
@@ -61,10 +77,12 @@ internal static partial class RoomEnemyGraphicsSetLists
     /// The graphics set room state <paramref name="state"/>'s enemies and spawned objects draw under: the set it names, or
     /// the session start's when it places no enemies, since the room load skips the set of a state with none (#1560).
     /// </summary>
+    /// <param name="state">The room state.</param>
     internal static RoomEnemyGraphicsSetDefinition DrawnUnderIn(RoomStateSettings state) =>
         Ensure.NotNull(state).EnemyPopulation.Placements.IsEmpty ? RoomEnemyGraphicsSetDefinitions.SessionStart : Of(state);
 
     /// <summary>The set each population <paramref name="states"/> place enemies with draws under, by population name.</summary>
+    /// <param name="states">The room states; those that place no enemies are passed over.</param>
     /// <exception cref="InvalidDataException">Two states place one population under different sets.</exception>
     private static Dictionary<string, RoomEnemyGraphicsSetDefinition> PopulationSetsOf(IEnumerable<RoomStateSettings> states)
     {
@@ -80,6 +98,7 @@ internal static partial class RoomEnemyGraphicsSetLists
     }
 
     /// <summary>The members <paramref name="set"/> loads, as the retail catalogue names them.</summary>
+    /// <param name="set">A retail set, or the session start's.</param>
     /// <exception cref="InvalidDataException">No set rooms draw under has that name.</exception>
     internal static RoomEnemyGraphicsSetMembers MembersOf(RoomEnemyGraphicsSetDefinition set) => MembersOf(set, Members);
 
@@ -87,6 +106,8 @@ internal static partial class RoomEnemyGraphicsSetLists
     /// The members <paramref name="set"/> loads, as <paramref name="catalogue"/> holds them by set: the retail
     /// catalogue for an extraction's sets, or a fixture's own for the set it seeds.
     /// </summary>
+    /// <param name="set">The set whose members are wanted, which the catalogue must hold.</param>
+    /// <param name="catalogue">Each set's records.</param>
     /// <exception cref="InvalidDataException">The catalogue holds no members for the set.</exception>
     internal static RoomEnemyGraphicsSetMembers MembersOf(RoomEnemyGraphicsSetDefinition set,
         IReadOnlyDictionary<RoomEnemyGraphicsSetDefinition, RoomEnemyGraphicsSetMembers> catalogue)

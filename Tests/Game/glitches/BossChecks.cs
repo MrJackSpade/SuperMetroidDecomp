@@ -173,6 +173,11 @@ public sealed class BossChecks
     }
 
     /// <summary>A boss's room as Classic's probes set it up: where Samus stands facing right, the view, what she has, and the boss.</summary>
+    /// <param name="Room">The scene of the boss's room.</param>
+    /// <param name="At">Her middle as the case begins, in the room's pixels.</param>
+    /// <param name="View">The room's place at the screen's top left corner, in pixels.</param>
+    /// <param name="Equip">Gives her the equipment and amounts of every case of the fight.</param>
+    /// <param name="Boss">Finds the boss, or the one of several the capture followed, among the room's enemies.</param>
     private sealed record BossFight(string Room, PixelPosition At, (int X, int Y) View, Action<Samus> Equip, Func<Room, Enemy> Boss);
 
     /// <summary>Phantoon's room: Samus at 128,187 with the Varia Suit, no beams, 100 missiles and 999 energy.</summary>
@@ -216,6 +221,9 @@ public sealed class BossChecks
         room => room.Enemies.Single(enemy => enemy.Name == "PirateGoldNinja"));
 
     /// <summary>Gives her <paramref name="amount"/> of <paramref name="name"/>, and as much to hold.</summary>
+    /// <param name="samus">She who is given it.</param>
+    /// <param name="name">Which of the game's amounts, energy or a kind of ammunition.</param>
+    /// <param name="amount">How much she then has and can hold; 0 for none of it.</param>
     private static void Fill(Samus samus, string name, int amount)
     {
         samus.Inventory.SetCapacity(name, amount);
@@ -246,6 +254,9 @@ public sealed class BossChecks
         }, "wave-phantoon-418.zip");
 
     /// <summary>Plays each case of one of Classic's Phantoon captures (in <c>phantoon.zip</c>) as <see cref="RunBossFights"/> does.</summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="cases">How many cases it must hold.</param>
+    /// <param name="setUp">What each case sets besides, given its key's numbers, her and Phantoon; null for nothing.</param>
     private static void RunPhantoonFights(string entry, int cases, Action<int[], Samus, Enemy>? setUp = null) =>
         RunBossFights(entry, cases, PhantoonFight, setUp, "phantoon.zip");
 
@@ -257,6 +268,11 @@ public sealed class BossChecks
     /// of what the enemies launch and leave, the lights of her special attack out, where they are, in no order, and her
     /// Power Bombs: all match the original CPU's on every update.
     /// </summary>
+    /// <param name="entry">The capture's name within the archive.</param>
+    /// <param name="cases">How many cases it must hold.</param>
+    /// <param name="fight">The room, her place and what she has, the same for every case.</param>
+    /// <param name="setUp">What each case sets besides, once the boss is awake, given its key's numbers, her and the boss; null for nothing.</param>
+    /// <param name="zip">The archive among the checks' fixtures.</param>
     private static void RunBossFights(string entry, int cases, BossFight fight, Action<int[], Samus, Enemy>? setUp = null, string zip = "boss-x-plasma-402.zip")
     {
         string[] lines = Lines(zip, entry);
@@ -328,6 +344,7 @@ public sealed class BossChecks
     }
 
     /// <summary>Where something holding one of the places of what the enemies launch and leave is.</summary>
+    /// <param name="holder">A shot, a drop or an effect; anything else fails the check.</param>
     private static PixelPosition PlaceHolderAt(IRoomEntity holder) => holder switch
     {
         Projectile projectile => projectile.Position,

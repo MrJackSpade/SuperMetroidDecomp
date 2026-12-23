@@ -15,8 +15,10 @@ public sealed partial class ScriptedSequence : RoomSequence
     [Export]
     public string CodeFile { get; set; } = "";
 
+    /// <summary>What <see cref="Code"/> gives; null until it is first asked for, and once the sequence has left the tree.</summary>
     private ModPart? _code;
 
+    /// <summary>The code of <see cref="CodeFile"/>, opened the first time it is asked for.</summary>
     private ModPart Code => _code ??= new ModPart(Room.Content, CodeFile, this);
 
     /// <inheritdoc/>

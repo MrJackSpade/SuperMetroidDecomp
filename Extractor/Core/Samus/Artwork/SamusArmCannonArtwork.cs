@@ -24,6 +24,7 @@ public sealed partial class SamusArmCannonArtwork
     }
 
     /// <summary>Where <paramref name="pose"/> draws the cover.</summary>
+    /// <param name="pose">The pose Samus is drawn in.</param>
     /// <exception cref="ArgumentOutOfRangeException">The pose has no placement.</exception>
     public SamusArmCannonPlacement Placement(SamusPoseId pose) => placements.TryGetValue(pose, out SamusArmCannonPlacement? placement)
         ? placement

@@ -21,19 +21,29 @@ public abstract partial record XrayRevealVisualBlocks
     public abstract IReadOnlyList<RoomCellPicture> InReadingOrder { get; }
 
     /// <summary>The one block a single-block copy shows.</summary>
+    /// <param name="block">The tileset block pictured over the hidden one.</param>
     internal static OneBlock One(RoomCellPicture block) => new(block);
 
     /// <summary>The two blocks side by side a wide copy shows.</summary>
+    /// <param name="left">The picture laid over the block that selects the reveal.</param>
+    /// <param name="right">The picture laid over the block to its right.</param>
     internal static WidePair Wide(RoomCellPicture left, RoomCellPicture right) => new(left, right);
 
     /// <summary>The two blocks one above the other a tall copy shows.</summary>
+    /// <param name="top">The picture laid over the block that selects the reveal.</param>
+    /// <param name="bottom">The picture laid over the block below it.</param>
     public static XrayRevealVisualBlocks Tall(RoomCellPicture top, RoomCellPicture bottom) => new TallPair(top, bottom);
 
     /// <summary>The four blocks a square copy shows.</summary>
+    /// <param name="topLeft">The picture laid over the block that selects the reveal.</param>
+    /// <param name="topRight">The picture laid over the block to its right.</param>
+    /// <param name="bottomLeft">The picture laid over the block below it.</param>
+    /// <param name="bottomRight">The picture laid over the block diagonally right and below it.</param>
     internal static SquareOfFour Square(RoomCellPicture topLeft, RoomCellPicture topRight, RoomCellPicture bottomLeft, RoomCellPicture bottomRight) =>
         new(topLeft, topRight, bottomLeft, bottomRight);
 
     /// <summary>How many blocks a copy shape shows.</summary>
+    /// <param name="shape">The copy shape: one block, a wide or tall pair, or a square.</param>
     public static int CountFor(XrayRevealCopyShape shape) => Counts[shape];
 
     /// <summary>How many blocks each copy shape shows.</summary>
@@ -58,6 +68,8 @@ public abstract partial record XrayRevealVisualBlocks
         });
 
     /// <summary>The blocks a copy shape shows, from its blocks in reading order.</summary>
+    /// <param name="shape">The copy shape the blocks fill.</param>
+    /// <param name="blocks">Exactly as many pictures as the shape shows, left to right and then down.</param>
     /// <exception cref="ArgumentNullException"><paramref name="blocks"/> is null.</exception>
     /// <exception cref="InvalidDataException">The count of <paramref name="blocks"/> is not the count <paramref name="shape"/> shows.</exception>
     public static XrayRevealVisualBlocks ForShape(XrayRevealCopyShape shape, IReadOnlyList<RoomCellPicture> blocks)

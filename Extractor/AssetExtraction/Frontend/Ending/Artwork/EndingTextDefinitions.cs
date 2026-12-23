@@ -57,9 +57,14 @@ public static partial class EndingTextDefinitions
         CopyrightCompanyWidth, EndingTextStyle.CopyrightLarge);
 
     /// <summary>Centers a field within 32 cells, leaving an odd spare column on the right.</summary>
+    /// <param name="width">The field's width in cells.</param>
+    /// <returns>The field's first column.</returns>
     /// <remarks>Odd spare columns leave the extra cell on the right, matching native tilemaps.</remarks>
     private static int CenteredColumn(int width) => (TilemapWidth - width) / 2;
     /// <summary>Places an ending-text field at a native centered column with the selected font style.</summary>
+    /// <param name="row">The field's first row on its panel or screen.</param>
+    /// <param name="width">Its width in cells.</param>
+    /// <param name="style">The style of its letters.</param>
     private static EndingTextRegionDefinition Centered(int row, int width, EndingTextStyle style) =>
         new(row, CenteredColumn(width), width, style);
 

@@ -18,6 +18,7 @@ internal static partial class EscapeTimerSheetComposer
     private const int MaximumParts = 128;
 
     /// <summary>Composes the label and the ten digits in glyph order, coloured as a room load leaves the sprite rows.</summary>
+    /// <param name="bus">The cartridge the timer's spritemaps, characters and the sprite colours are read from.</param>
     internal static ComposedSpriteSheet Compose(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -38,6 +39,11 @@ internal static partial class EscapeTimerSheetComposer
     }
 
     /// <summary>Reads one timer spritemap's parts, with characters counted from the timer artwork's first.</summary>
+    /// <param name="bus">The cartridge the spritemap's count and parts are read from.</param>
+    /// <param name="address">
+    /// The SNES address of the spritemap: a word counting its parts, then five bytes a part (a word with the horizontal
+    /// offset and the size, a byte of vertical offset, and the OBJ attribute word).
+    /// </param>
     private static System.Collections.Immutable.ImmutableArray<SpriteFramePart> ReadSpritemap(ISnesAddressSpace bus, int address)
     {
         int count = RomDataReader.ReadWordFixedBank(bus, address);

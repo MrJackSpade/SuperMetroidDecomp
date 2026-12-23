@@ -6,6 +6,7 @@ namespace SuperMetroid.Core.Bosses.Torizo;
 internal static partial class TorizoCollision
 {
     /// <summary>The body hitboxes of Torizo frame <paramref name="frame"/>.</summary>
+    /// <param name="frame">The picture its body shows now.</param>
     /// <exception cref="InvalidDataException"><paramref name="frame"/> is not one of Torizo's frames.</exception>
     internal static TorizoHitboxList HitboxesAt(EnemyFrameId frame) =>
         TorizoCollisionDefinitions.FrameHitboxes.TryGetValue(frame, out TorizoHitboxList? hitboxes)

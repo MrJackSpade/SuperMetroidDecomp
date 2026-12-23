@@ -67,10 +67,13 @@ internal static partial class RidleyFireballAnimations
         };
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <param name="frame">The fireball's or the afterburn's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, RidleyFireballCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) =>
         new AnimationBeat<EnemyProjectileFrameId, RidleyFireballCue>.Frame(frame, duration);
 
     /// <summary>Raises <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the fireball or afterburn does as the beat passes.</param>
     private static AnimationBeat<EnemyProjectileFrameId, RidleyFireballCue>.Unpaused Cue(RidleyFireballCue cue) =>
         new AnimationBeat<EnemyProjectileFrameId, RidleyFireballCue>.Event(cue);
 }

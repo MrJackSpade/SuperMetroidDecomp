@@ -15,20 +15,17 @@ namespace Game.Enemies;
 /// she can be hurt, starting its smoke over each time, and stops shots or not as it did on its last move.
 /// </summary>
 /// <remarks>Its data names "smoke_timeline", whose cue "end" takes it away.</remarks>
-public partial class MotherBrainTurretBullet : Projectile
+public partial class MotherBrainTurretBullet : ValuedProjectile<MotherBrainTurretBulletValues>
 {
-    private MotherBrainTurretBulletValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public MotherBrainTurretBulletValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private PixelVelocity _speed;
+
+    /// <summary>Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.</summary>
     private bool _shotDown;
+
+    /// <summary>Whether it has touched Samus unshot, and so has one more move to make.</summary>
     private bool _touchedSamus;
+
+    /// <summary>Its age at the last move it made, after touching Samus, by which it goes on stopping shots or not; null while it still moves.</summary>
     private int? _lastMovedAt;
 
     /// <inheritdoc/>
@@ -50,7 +47,6 @@ public partial class MotherBrainTurretBullet : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         // It moves itself, so that it meets a block by its middle alone.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -93,12 +89,5 @@ public partial class MotherBrainTurretBullet : Projectile
         if (cue != "end")
             throw new InvalidOperationException($"A turret's bullet does not know the cue \"{cue}\".");
         Leave(room);
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        MotherBrainTurretBulletValues values = content.Data<MotherBrainTurretBulletValues>(DataFile);
-        _values = values;
     }
 }

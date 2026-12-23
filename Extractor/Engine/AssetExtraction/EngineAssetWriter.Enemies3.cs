@@ -1,5 +1,7 @@
+using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Alcoon;
+using SuperMetroid.Core.Enemies.Bang;
 using SuperMetroid.Core.Enemies.Cacatac;
 using SuperMetroid.Core.Enemies.Evir;
 using SuperMetroid.Core.Enemies.FuneNamihe;
@@ -7,6 +9,8 @@ using SuperMetroid.Core.Enemies.Hibashi;
 using SuperMetroid.Core.Enemies.Kzan;
 using SuperMetroid.Core.Enemies.Polyp;
 using SuperMetroid.Core.Enemies.Projectiles;
+using SuperMetroid.Core.Enemies.Reflec;
+using SuperMetroid.Core.Enemies.Stoke;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
@@ -18,6 +22,11 @@ public sealed partial class EngineAssetWriter
     /// by a picture for the way it was thrown. One thrown to a side is shown as <paramref name="left"/> or
     /// <paramref name="right"/>, which differ by whether the Cacatac is on the floor or the ceiling.
     /// </summary>
+    /// <param name="cacatac">The Cacatac's file, which the spike's timelines are written with.</param>
+    /// <param name="projectile">The spike's own data, filled in.</param>
+    /// <param name="name">How the names of its timelines begin, before the way each is thrown.</param>
+    /// <param name="left">The old spike shown for one thrown left.</param>
+    /// <param name="right">The old spike shown for one thrown right.</param>
     private static void CacatacSpike(EngineEnemy<CacatacValues> cacatac, ProjectileData projectile, string name, CacatacSpikeDirection left, CacatacSpikeDirection right)
     {
         (string Direction, CacatacSpikeDirection Spike)[] thrown =
@@ -38,6 +47,8 @@ public sealed partial class EngineAssetWriter
     /// What a Fune's or a Namihe's fireball is: it flies level through everything and is gone once out of view, shown
     /// by its pictures for the side it flies to.
     /// </summary>
+    /// <param name="fune">The file of whichever of the two throws it, which its timelines are written with.</param>
+    /// <param name="projectile">The fireball's own data, filled in.</param>
     private static void FuneFireball(EngineEnemy<FuneValues> fune, ProjectileData projectile)
     {
         fune.SpawnedTimeline("fireball_left", FuneNamiheFireballAnimations.Segments, FuneNamiheFireballAnimations.StartingAt[FuneNamiheFireballSegment.Left], EngineEnemy.EndsOnly);
@@ -123,6 +134,101 @@ public sealed partial class EngineAssetWriter
                 },
                 ("idle", CacatacSegment.OnFloorIdle), ("attack", CacatacSegment.OnFloorAttack),
                 ("idle_ceiling", CacatacSegment.OnCeilingIdle), ("attack_ceiling", CacatacSegment.OnCeilingAttack))
+            .Write();
+
+        // The Bang, which no room of the cartridge places and a mod may (#5472): its core is its own timeline, and its shell and
+        // its electricity are parts beside it, enemies of their own on the cartridge. Each of the two that grow sounds as it
+        // does, but only the core's having grown is heard: it is what sets all three to what follows.
+        Enemy<BangValues>("enemies/bang.json", EnemyDefinitionId.Bang).BodyColliders(Ordinary)
+            .With(v => v.WaitUpdates = BangMovementDefinitions.MovementDelay)
+            .With(v => v.AccelerationStep = EngineNames.Number(BangMovementDefinitions.AccelerationStep))
+            .With(v => v.OffTargetTurn = (int)BangMovementDefinitions.OffTargetTurn.RawValue)
+            .With(v => v.KickSpeed = EngineNames.Number(BangMovementDefinitions.ShotKickSpeed))
+            .With(v => v.KickAcceleration = EngineNames.Number(BangMovementDefinitions.ShotKickAcceleration))
+            .With(v => v.DeathWithShotsFull = DeathFile(EnemyDeathExplosion.SamusContact))
+            .Looks(BangAnimations.Segments, BangAnimations.StartingWith,
+                static (BangCue cue) => cue switch
+                {
+                    BangCue.SoundGrowth => EngineNames.SoundCue(EnemySound.SuitAcquired),
+                    BangCue.Grown => "grown",
+                    _ => throw new InvalidDataException($"A Bang's animation raises {cue}, which this does not know."),
+                },
+                ("core_idling_0", BangSegment.CoreIdling0),
+                ("core_growing_0", BangSegment.CoreGrowing0),
+                ("core_idling_1", BangSegment.CoreIdling1),
+                ("core_growing_1", BangSegment.CoreGrowing1),
+                ("core_idling_2", BangSegment.CoreIdling2),
+                ("core_growing_2", BangSegment.CoreGrowing2),
+                ("core_idling_3", BangSegment.CoreIdling3),
+                ("core_growing_3", BangSegment.CoreGrowing3),
+                ("core_idling_4", BangSegment.CoreIdling4),
+                ("core_growing_4", BangSegment.CoreGrowing4))
+            .Looks(BangAnimations.Segments, BangAnimations.StartingWith,
+                static (BangCue cue) => cue switch
+                {
+                    BangCue.SoundGrowth => EngineNames.SoundCue(EnemySound.SuitAcquired),
+                    BangCue.Grown => null,
+                    _ => throw new InvalidDataException($"A Bang's animation raises {cue}, which this does not know."),
+                },
+                ("shell_idling_0", BangSegment.ShellIdling0),
+                ("shell_growing_0", BangSegment.ShellGrowing0),
+                ("shell_idling_1", BangSegment.ShellIdling1),
+                ("shell_growing_1", BangSegment.ShellGrowing1),
+                ("shell_idling_2", BangSegment.ShellIdling2),
+                ("shell_growing_2", BangSegment.ShellGrowing2),
+                ("shell_idling_3", BangSegment.ShellIdling3),
+                ("shell_growing_3", BangSegment.ShellGrowing3),
+                ("shell_idling_4", BangSegment.ShellIdling4),
+                ("shell_growing_4", BangSegment.ShellGrowing4))
+            .Looks(BangAnimations.Segments, BangAnimations.StartingWith,
+                ("no_electricity", BangSegment.NoElectricity), ("electricity", BangSegment.Electricity))
+            .Write();
+
+        // The Reflec, which no room of the cartridge places and a mod may (#5472): one picture for each way it faces, and the
+        // glow that goes through its colours.
+        EngineEnemy<ReflecValues> reflec = Enemy<ReflecValues>("enemies/reflec.json", EnemyDefinitionId.Reflec).BodyColliders(Ordinary)
+            .With(v => v.UnhittableUpdates = ReflecTurnDefinitions.UnhittableUpdates)
+            .With(v => v.TurnSound = EngineNames.Sound(EnemySound.DudShot))
+            .Looks(ReflecAnimations.Segments, ReflecAnimations.StartingWith,
+                ("facing_left", ReflecSegment.FacingLeft), ("facing_up_left", ReflecSegment.FacingUpLeft),
+                ("facing_up", ReflecSegment.FacingUp), ("facing_up_right", ReflecSegment.FacingUpRight),
+                ("facing_right", ReflecSegment.FacingRight), ("facing_down_right", ReflecSegment.FacingDownRight),
+                ("facing_down", ReflecSegment.FacingDown), ("facing_down_left", ReflecSegment.FacingDownLeft));
+        reflec.With(v => v.Glow = new ColourStepsData
+        {
+            Steps = EngineNames.List(ReflecGlowDefinitions.Cycle.Select(level => new ColourStepData
+            {
+                Updates = ReflecGlowDefinitions.StepUpdates,
+                Colours = ShadeChange(ReflecGlowDefinitions.Shade(level).Key, SheetFamilies.AssetFamilyNames.EnemySheetDirectoryName, reflec.Places),
+            })),
+            LoopsTo = 0,
+        });
+        reflec.Write();
+
+        // The Stoke, which no room of the cartridge places and a mod may (#5472): its walk says which way it walks, and
+        // its fireball flies level through everything and is gone once out of view, the same picture whichever way it flies.
+        Enemy<StokeValues>("enemies/stoke.json", EnemyDefinitionId.Stoke).BodyColliders(Ordinary)
+            .With(v => v.AttackChances = StokeAttackDefinitions.Attacks.TakingValues)
+            .With(v => v.FloorReach = StokeMovementDefinitions.FloorReach)
+            .With(v => v.MouthDrop = StokeFireballDefinitions.MouthDrop)
+            .Shot("fireball", RoomEnemyProjectileKind.StokeFireball, static (stoke, shot, projectile) =>
+            {
+                shot.Speed = EngineNames.Distance(StokeFireballDefinitions.Speed);
+                projectile.Timeline = stoke.SpawnedTimeline("fireball", StokeFireballAnimations.Segments,
+                    StokeFireballAnimations.StartingAt[StokeFireballSegment.Flying], EngineEnemy.EndsOnly);
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+                EngineEnemy.GoneOutOfView(projectile);
+            })
+            .Looks(StokeAnimations.Segments, StokeAnimations.StartingWith,
+                static (StokeCue cue) => cue.Kind switch
+                {
+                    StokeCueKind.Walk => "walk:" + EngineNames.Side(cue.Direction),
+                    StokeCueKind.SpitFireball => "fire:" + EngineNames.Side(cue.Direction),
+                    _ => throw new InvalidDataException($"A Stoke's animation raises {cue}, which this does not know."),
+                },
+                ("walking_left", StokeSegment.WalkingLeft), ("walking_right", StokeSegment.WalkingRight),
+                ("attacking_left", StokeSegment.AttackingLeft), ("attacking_right", StokeSegment.AttackingRight))
             .Write();
 
         // The Fune and the Namihe: one Godot type, each with its own pictures.

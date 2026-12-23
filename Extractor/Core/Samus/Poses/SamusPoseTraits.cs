@@ -6,6 +6,7 @@ namespace SuperMetroid.Core.Samus.Poses;
 internal static partial class SamusPoseTraits
 {
     /// <summary>The definition of <paramref name="pose"/>.</summary>
+    /// <param name="pose">The pose, current or prospective.</param>
     /// <exception cref="InvalidOperationException">The pose is undefined.</exception>
     internal static SamusPoseDefinition Of(SamusPoseId pose) =>
         SamusPoseDefinitions.Poses[pose];
@@ -15,6 +16,8 @@ internal static partial class SamusPoseTraits
         SamusPoseFamilyDefinitions.Members.ToFrozenDictionary(entry => entry.Key, entry => entry.Value.ToFrozenSet());
 
     /// <summary>Whether <paramref name="pose"/> belongs to <paramref name="family"/>.</summary>
+    /// <param name="pose">The pose looked for; an undefined one is in no family.</param>
+    /// <param name="family">A set of poses the game treats alike.</param>
     /// <exception cref="KeyNotFoundException">The family lists no poses.</exception>
     internal static bool IsIn(SamusPoseId pose, SamusPoseFamily family) => Families[family].Contains(pose);
 }

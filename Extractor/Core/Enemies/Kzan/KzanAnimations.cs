@@ -27,8 +27,10 @@ internal static partial class KzanAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Only <c>Idle</c>: Kzan looks the same waiting and falling.</param>
     internal static Animation<KzanSegment> StartingWith(KzanSegment segment) => StartingAt[segment];
 
     /// <summary>Shows <paramref name="frame"/> for good (#2337): a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">Kzan's one picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 }

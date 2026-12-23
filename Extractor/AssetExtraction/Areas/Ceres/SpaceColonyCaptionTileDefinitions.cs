@@ -21,6 +21,8 @@ internal static partial class SpaceColonyCaptionTileDefinitions
     ];
 
     /// <summary>The high-priority tile, in colour variant 0, of the caption character at <paramref name="row"/> and <paramref name="column"/>.</summary>
+    /// <param name="row">The character's row in the object characters, laid out sixteen to a row.</param>
+    /// <param name="column">Its column in that row, 0 through 15.</param>
     private static BackgroundTile Caption(int row, int column) => new(CharacterSheetGrid.Cell(row, column), 0, highPriority: true);
 
     /// <summary>Native SPACE COLONY glyphs, each a high-priority tile in colour variant 0.

@@ -56,6 +56,9 @@ internal static partial class FloorSheetComposer
     }
 
     /// <summary>The picture of the whole floor whose cells, row by row, are <paramref name="map"/>, showing <paramref name="tilePixels"/>' tiles.</summary>
+    /// <param name="name">The frame the picture is extracted as, which also names it in a rejection.</param>
+    /// <param name="map">The tile each of the floor's 16384 cells shows, one byte each.</param>
+    /// <param name="tilePixels">The tiles' pixels, one colour index each, tile after tile.</param>
     /// <exception cref="InvalidDataException">The map is not every cell of the floor.</exception>
     internal static FloorPicture Whole(string name, ReadOnlySpan<byte> map, ReadOnlySpan<byte> tilePixels) => map.Length == CellCount
         ? new FloorPicture(name, map.ToArray(), Side, 0, 0, tilePixels.ToArray())
@@ -65,6 +68,11 @@ internal static partial class FloorSheetComposer
     /// Whether some cell of the floor whose cells, row by row, are <paramref name="map"/> shows a pixel of
     /// <paramref name="tilePixels"/>' tiles: a tile pixel of colour zero shows nothing.
     /// </summary>
+    /// <param name="name">What the floor is called in a rejection.</param>
+    /// <param name="map">The tile each of the floor's 16384 cells shows, one byte each.</param>
+    /// <param name="tilePixels">
+    /// The tiles' pixels, one colour index each, tile after tile; a tile past those given shows nothing.
+    /// </param>
     /// <exception cref="InvalidDataException">The map is not every cell of the floor.</exception>
     internal static bool ShowsAnything(string name, ReadOnlySpan<byte> map, ReadOnlySpan<byte> tilePixels)
     {
@@ -96,6 +104,8 @@ internal static partial class FloorSheetComposer
     /// <paramref name="palette"/>'s colours. Pictures showing the same cells alike are one, each under its own name and origin
     /// (#1513).
     /// </summary>
+    /// <param name="pictures">The whole floor and the states drawn over parts of it, at least one, in the sheet's order.</param>
+    /// <param name="palette">The colours the tiles' pixels index: the first 256 are read.</param>
     /// <exception cref="InvalidDataException">A picture is not whole rows of cells, leaves the floor, or two share a name.</exception>
     internal static ComposedSpriteSheet Compose(IReadOnlyList<FloorPicture> pictures, ReadOnlySpan<RgbColor> palette)
     {
@@ -125,6 +135,7 @@ internal static partial class FloorSheetComposer
     /// Checks that every two of <paramref name="pictures"/>, drawn over one floor, cover either the same cells or none in
     /// common, so a picture drawn where another lies replaces it whichever was drawn first.
     /// </summary>
+    /// <param name="pictures">The pictures of one floor's changing parts, without the whole floor's own, which overlaps them all.</param>
     /// <exception cref="InvalidDataException">Two pictures partly overlap.</exception>
     internal static void RequireSeparateParts(IReadOnlyList<FloorPicture> pictures)
     {
@@ -143,6 +154,13 @@ internal static partial class FloorSheetComposer
     }
 
     /// <summary>Paints tile <paramref name="tile"/>'s pixels with their top-left at (<paramref name="left"/>, <paramref name="top"/>).</summary>
+    /// <param name="canvas">The picture painted on.</param>
+    /// <param name="left">The canvas column of the tile's left edge, in pixels.</param>
+    /// <param name="top">The canvas row of the tile's top edge, in pixels.</param>
+    /// <param name="tile">The tile, 0 through 255.</param>
+    /// <param name="tilePixels">
+    /// The tiles' pixels, one colour index each, tile after tile; a tile past those given paints colour zero.
+    /// </param>
     private static void PaintTile(RoomTileCanvas canvas, int left, int top, int tile, ReadOnlySpan<byte> tilePixels)
     {
         for (int pixel = 0; pixel < TileBytes; pixel++)

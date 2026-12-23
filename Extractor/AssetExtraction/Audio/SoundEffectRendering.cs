@@ -29,15 +29,24 @@ internal static partial class SoundEffectRendering
     /// Prepares <paramref name="renderer"/>, attached to <paramref name="observer"/>, having uploaded the common and
     /// <paramref name="context"/> banks on frame 0 (rendered when <paramref name="synthesize"/>,
     /// otherwise only sequenced) and queued <paramref name="library"/>'s request
-    /// <paramref name="command"/> for frame 1, over <paramref name="catalog"/>.
+    /// <paramref name="command"/> for frame 1, once <paramref name="loaded"/>, when given, has changed what the loads
+    /// left in the sound program's memory.
     /// </summary>
+    /// <param name="renderer">A renderer that has advanced no frame yet; it is left at frame 1, before the request applies.</param>
+    /// <param name="context">The music bank loaded over the common one, or null for the common one alone.</param>
+    /// <param name="library">The library the request is sent to.</param>
+    /// <param name="command">The request byte.</param>
+    /// <param name="observer">Follows the request through the driver from here on.</param>
+    /// <param name="synthesize">Whether PCM is to be rendered, so that the DSP is clocked from frame 0; false for the driver alone.</param>
+    /// <param name="loaded">Changes what the loads left in the sound program's memory before the request; null changes nothing.</param>
     internal static void Start(
         SpcAudioClipRenderer renderer,
         AudioBank? context,
         SoundEffectLibrary library,
         int command,
         SoundEffectObserver observer,
-        bool synthesize)
+        bool synthesize,
+        Action<SpcRam>? loaded = null)
     {
         renderer.Observe(observer);
         renderer.LoadBank(AudioAssetCatalogDefinitions.Common.AudioSet);
@@ -47,6 +56,7 @@ internal static partial class SoundEffectRendering
             renderer.RenderFrame(new short[SpcAudioClipRenderer.NativeSamplesPerFrame]);
         else
             renderer.AdvanceSequencerFrame();
+        loaded?.Invoke(renderer.Player.ram);
         renderer.RequestSound(SoundEffectCommands.Decode(library, command));
     }
 
@@ -54,6 +64,10 @@ internal static partial class SoundEffectRendering
     /// Renders frames, appending the samples from the observed start on to <paramref name="pcm"/>,
     /// until <paramref name="done"/> holds for the frame just rendered.
     /// </summary>
+    /// <param name="renderer">The renderer, prepared by <see cref="Start"/>.</param>
+    /// <param name="observer">Knows the sample the driver accepted the request on.</param>
+    /// <param name="pcm">The interleaved stereo samples collected.</param>
+    /// <param name="done">Asked after each frame, with its samples. At least one frame is rendered.</param>
     internal static void RenderFromStart(SpcAudioClipRenderer renderer, SoundEffectObserver observer, List<short> pcm, Func<short[], bool> done)
     {
         short[] frame = new short[SpcAudioClipRenderer.NativeSamplesPerFrame];
@@ -66,6 +80,11 @@ internal static partial class SoundEffectRendering
     /// Renders frames as <see cref="RenderFromStart"/> does until <paramref name="finished"/> yields its result for the
     /// frame just rendered, and returns that result.
     /// </summary>
+    /// <typeparam name="T">What is waited for.</typeparam>
+    /// <param name="renderer">The renderer, prepared by <see cref="Start"/>.</param>
+    /// <param name="observer">Knows the sample the driver accepted the request on.</param>
+    /// <param name="pcm">The interleaved stereo samples collected.</param>
+    /// <param name="finished">Asked after each frame, with its samples; null to go on.</param>
     private static T RenderUntil<T>(SpcAudioClipRenderer renderer, SoundEffectObserver observer, List<short> pcm, Func<short[], T?> finished)
         where T : class
     {
@@ -81,6 +100,10 @@ internal static partial class SoundEffectRendering
     }
 
     /// <summary>Renders one frame into <paramref name="frame"/>, appending its samples from the observed start to <paramref name="pcm"/>.</summary>
+    /// <param name="renderer">The renderer, advanced one frame.</param>
+    /// <param name="observer">Knows the sample the driver accepted the request on; until it has, nothing is appended.</param>
+    /// <param name="pcm">The interleaved stereo samples collected.</param>
+    /// <param name="frame">A buffer of one native frame, overwritten whole.</param>
     private static void RenderFrameFromStart(SpcAudioClipRenderer renderer, SoundEffectObserver observer, List<short> pcm, short[] frame)
     {
         renderer.RenderFrame(frame);
@@ -94,18 +117,26 @@ internal static partial class SoundEffectRendering
 
     /// <summary>
     /// Renders a one-shot effect through its logical end and the silent frame after its release, keeping what the
-    /// render reads of the state its loads leave in <paramref name="footprint"/>.
+    /// render reads of the state its loads leave in <paramref name="footprint"/>, and changing that state with
+    /// <paramref name="loaded"/> before the request, when given.
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="context">The music bank loaded over the common one, or null for the common one alone.</param>
+    /// <param name="library">The library the effect belongs to.</param>
+    /// <param name="command">The effect's request byte.</param>
+    /// <param name="rate">The rate the clip is rendered at and its length given in.</param>
+    /// <param name="footprint">Filled with what the render reads of the state its loads leave; null keeps none.</param>
+    /// <param name="loaded">Changes what the loads left in the sound program's memory before the request; null changes nothing.</param>
     /// <exception cref="InvalidDataException">The effect never ends, or never starts.</exception>
     internal static OneShot RenderOneShot(
         ExtractedAudioAssetCatalog catalog, AudioBank? context, SoundEffectLibrary library, int command, ClipRate rate,
-        RenderFootprint? footprint = null)
+        RenderFootprint? footprint = null, Action<SpcRam>? loaded = null)
     {
         var renderer = new SpcAudioClipRenderer(catalog, rate);
         if (footprint is not null)
             renderer.KeepFootprint(footprint);
         var observer = new SoundEffectObserver(renderer, library, command);
-        Start(renderer, context, library, command, observer, synthesize: true);
+        Start(renderer, context, library, command, observer, synthesize: true, loaded);
         bool silentAfterEnd = false;
         var pcm = new List<short>();
         SoundEffectSpan lifetime = RenderUntil(renderer, observer, pcm, frame =>
@@ -131,6 +162,12 @@ internal static partial class SoundEffectRendering
     /// Each channel's first repeated state of a never-ending effect, found with the sequencer alone: a layer of the
     /// effect for each, rendered by <see cref="RenderLayer"/>.
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="context">The music bank loaded over the common one, or null for the common one alone.</param>
+    /// <param name="library">The library the effect belongs to.</param>
+    /// <param name="command">The effect's request byte.</param>
+    /// <param name="allocatedChannels">How many channels the effect's policy allocates, every one of which must loop.</param>
+    /// <returns>The channels' loops in channel order, in native stereo frames from the effect's start.</returns>
     /// <exception cref="InvalidDataException">The effect ends, or a channel the effect allocated ends instead of looping.</exception>
     internal static IReadOnlyList<ChannelLoop> FindChannelLoops(
         ExtractedAudioAssetCatalog catalog,
@@ -163,6 +200,13 @@ internal static partial class SoundEffectRendering
     /// start to its E2, retimed at a rate other than the S-DSP's own (<see cref="RetimedLayer"/>). What the render reads
     /// of the state its loads leave is kept in <paramref name="footprint"/>; null keeps none.
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="context">The music bank loaded over the common one, or null for the common one alone.</param>
+    /// <param name="library">The library the effect belongs to.</param>
+    /// <param name="command">The effect's request byte.</param>
+    /// <param name="loop">The channel's voice and its first two arrivals at one state, found with the same bank loaded.</param>
+    /// <param name="rate">The rate the clip is rendered at and its loop given in.</param>
+    /// <param name="footprint">Filled with what the render reads of the state its loads leave; null keeps none.</param>
     internal static LoopingLayer RenderLayer(
         ExtractedAudioAssetCatalog catalog,
         AudioBank? context,
@@ -188,6 +232,13 @@ internal static partial class SoundEffectRendering
     /// number of frames to the round's length at the rate. The layer loops from the frame its loop comes round on; each
     /// round lasts that whole number of frames, less than a frame from the cartridge's.
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="context">The music bank loaded over the common one, or null for the common one alone.</param>
+    /// <param name="library">The library the effect belongs to.</param>
+    /// <param name="command">The effect's request byte.</param>
+    /// <param name="loop">The channel's voice and its first two arrivals at one state, in native stereo frames.</param>
+    /// <param name="rate">The rate, other than the DSP's own.</param>
+    /// <param name="footprint">Filled with what the render reads of the state its loads leave; null keeps none.</param>
     private static LoopingLayer RetimedLayer(
         ExtractedAudioAssetCatalog catalog,
         AudioBank? context,
@@ -228,6 +279,14 @@ internal static partial class SoundEffectRendering
     /// <paramref name="rate"/>, and the native sample it started on; what the render reads of the state its loads leave
     /// is kept in <paramref name="footprint"/>.
     /// </summary>
+    /// <param name="catalog">The decoded audio the effect plays from.</param>
+    /// <param name="context">The music bank loaded over the common one, or null for the common one alone.</param>
+    /// <param name="library">The library the effect belongs to.</param>
+    /// <param name="command">The effect's request byte.</param>
+    /// <param name="voices">The voices heard in the clip, a bit for each of the eight; the others run unheard.</param>
+    /// <param name="span">How long a clip to cut, in native stereo frames.</param>
+    /// <param name="rate">The rate the clip is cut at.</param>
+    /// <param name="footprint">Filled with what the render reads of the state its loads leave; null keeps none.</param>
     private static (short[] Clip, long Start) RenderSpan(
         ExtractedAudioAssetCatalog catalog,
         AudioBank? context,

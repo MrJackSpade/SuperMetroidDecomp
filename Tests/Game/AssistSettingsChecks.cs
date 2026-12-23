@@ -7,6 +7,7 @@ namespace Game.Tests;
 /// <summary>Checks of the tester's settings as their file keeps them.</summary>
 public sealed class AssistSettingsChecks
 {
+    /// <summary>A settings file as version 1.1.0 wrote it is read, its assists that are gone passed over, and the map's reveal is written by its name again.</summary>
     [Check]
     public void TheSettingsATesterHoldsAreReadAsTheyWereWritten()
     {

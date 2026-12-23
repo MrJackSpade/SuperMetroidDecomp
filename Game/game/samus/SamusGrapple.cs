@@ -37,8 +37,8 @@ namespace Game;
 /// It is shown by the cartridge's own pictures, in her colours, in front of every tile of the room: a chain of the line's pictures from where it leaves
 /// her toward its end, one for every so many pixels of its counted length and at least one, each showing the
 /// picture before its neighbour's in a pattern that steps on as one; and its end's picture at its end, stepping
-/// through its own. Which set of the line's pictures shows is by the line's angle. Nothing of it shows on the
-/// update it is given up or let go.
+/// through its own. The line's pictures are of a straight line and of a diagonal one, and which of the two shows, and how
+/// it is turned, is by the line's angle (#5506). Nothing of it shows on the update it is given up or let go.
 /// </para>
 /// </remarks>
 public partial class SamusGrapple : Node2D
@@ -97,6 +97,7 @@ public partial class SamusGrapple : Node2D
     [Export]
     public int PickupDelay { get; set; } = 16;
 
+    /// <summary>What the line is doing.</summary>
     private enum Phase
     {
         /// <summary>Not out.</summary>
@@ -112,10 +113,19 @@ public partial class SamusGrapple : Node2D
         Latched,
     }
 
+    /// <summary>Whose line it is, from the first firing or the first asking to drop her; null before.</summary>
     private Samus? _samus;
+
+    /// <summary>What the line is doing.</summary>
     private Phase _phase;
+
+    /// <summary>Where the line's end is in the room: as it reached out, or in the middle of the block it holds.</summary>
     private PixelPosition _tip;
+
+    /// <summary>The way the line was fired across: -1 for left, 1 for right, 0 for neither.</summary>
     private int _across;
+
+    /// <summary>The way the line was fired down: -1 for up, 1 for down, 0 for neither.</summary>
     private int _down;
 
     /// <summary>The way she faced as the line was fired: a line fired straight up or down is another line facing the other way.</summary>
@@ -150,31 +160,63 @@ public partial class SamusGrapple : Node2D
 
     /// <summary>The least her body reaches above and below its middle for the line's end to stand her; lower, it crouches her.</summary>
     private const int StandsFromHalfHeight = 17;
+
+    /// <summary>What the line holds that is no block, an enemy say, which is told as it is let go; null for a block or nothing.</summary>
     private ILatchable? _held;
+
+    /// <summary>The block of the terrain the line holds; null where it holds none.</summary>
     private Block? _heldBlock;
+
+    /// <summary>The numbers of the swing, read with her values; null before.</summary>
     private GrappleSwingRules? _swing;
 
     /// <summary>
     /// The line's pictures: how many pixels of its length each stands for, the updates each picture of its pattern
-    /// shows and its first, the sets of its pictures with the set each angle step shows, its end's pictures and the
+    /// shows and its first, the ways it is shown with the way each angle step shows, its end's pictures and the
     /// updates each shows, and where a picture's corner lies from its middle.
     /// </summary>
+    /// <param name="Spacing">How many pixels lie from one of the line's pictures to the next.</param>
+    /// <param name="PictureUpdates">How many updates each picture of the line's pattern shows.</param>
+    /// <param name="FirstPictureUpdates">How many updates the first shows as a line is fired.</param>
+    /// <param name="Rope">The ways the line is shown, by how it may run.</param>
+    /// <param name="RopeOfAngle">Which of those ways each of the 256 angle steps shows, clockwise from straight up.</param>
+    /// <param name="End">The pictures of the line's end, by their paths, gone through round and round.</param>
+    /// <param name="EndUpdates">How many updates each of those shows.</param>
+    /// <param name="Offset">Where the corner of any of them lies from its middle, in pixels.</param>
     private sealed record LinePictures(
-        int Spacing, int PictureUpdates, int FirstPictureUpdates, IReadOnlyList<IReadOnlyList<string>> Rope, IReadOnlyList<int> RopeOfAngle,
+        int Spacing, int PictureUpdates, int FirstPictureUpdates, IReadOnlyList<RopeWay> Rope, IReadOnlyList<int> RopeOfAngle,
         IReadOnlyList<string> End, int EndUpdates, Vector2I Offset);
 
+    /// <summary>One way the line is shown: its pictures and how they are turned about their middles.</summary>
+    /// <param name="Pictures">The pictures of the line's pattern, by their paths, which other ways may show turned otherwise.</param>
+    /// <param name="Turn">The turn they are shown by.</param>
+    private sealed record RopeWay(IReadOnlyList<string> Pictures, PictureTurn Turn);
+
+    /// <summary>The line's pictures, read with her values; null before.</summary>
     private LinePictures? _line;
+
+    /// <summary>What draws the line's pictures, from her outward, made as a longer line needs them and kept.</summary>
     private readonly List<ActorVisual> _links = [];
+
+    /// <summary>What draws the line's end; null until a line is first shown.</summary>
     private ActorVisual? _end;
 
     /// <summary>Where the line's pattern and its end's pictures stand, and the updates each has left.</summary>
     private int _ropePicture;
+
+    /// <summary>How many more updates the line's pattern stands where it is.</summary>
     private int _ropeLeft;
+
+    /// <summary>Which of its pictures the line's end shows, from 0.</summary>
     private int _endPicture;
+
+    /// <summary>How many more updates the line's end shows that picture.</summary>
     private int _endLeft;
 
     /// <summary>The line's angle step and its length as whoever holds her by it last gave them, for its pictures.</summary>
     private int _lineAngle;
+
+    /// <summary>The length the line is drawn at, in pixels: as it is counted reaching out, then as the swing has it.</summary>
     private int _lineLength;
 
     /// <summary>Whether the line is out: reaching, given up and not yet ended, or latched.</summary>
@@ -222,6 +264,8 @@ public partial class SamusGrapple : Node2D
     private GrapplingState? _swingAsked;
 
     /// <summary>Whether <paramref name="samus"/> holds on to the line: it has hold of something, the attack is held, and the grapple beam is still what she has in hand.</summary>
+    /// <param name="samus">Samus, by what she holds and has in her hand.</param>
+    /// <param name="grapple">Her grapple beam.</param>
     internal static bool HoldsOn(Samus samus, SamusGrapple grapple) =>
         grapple.IsLatched && samus.Input.IsHeld(GameAction.Attack) && samus.InHand(Abilities.Grapple);
 
@@ -229,6 +273,7 @@ public partial class SamusGrapple : Node2D
     internal void EndSwing() => Swinging = null;
 
     /// <summary>Takes its values from Samus's data.</summary>
+    /// <param name="data">The grapple's values, its swing's and its line's pictures among them.</param>
     /// <exception cref="InvalidDataException">The values cannot be used.</exception>
     public void ReadValues(SamusGrappleData data)
     {
@@ -248,22 +293,29 @@ public partial class SamusGrapple : Node2D
         GrappleLineData line = data.Line;
         _line = new LinePictures(
             line.Spacing, line.PictureUpdates, line.FirstPictureUpdates,
-            [.. line.Rope.Select(set => (IReadOnlyList<string>)[.. set])],
+            [.. line.Rope.Select(way => new RopeWay([.. way.Pictures], TurnOf(way.Turn)))],
             [.. line.RopeOfAngle],
             [.. line.End], line.EndUpdates,
             new Vector2I(line.Offset.X, line.Offset.Y));
+
+        static PictureTurn TurnOf(int written) => ((PictureTurn)written & ~PictureTurns.Every) == 0
+            ? (PictureTurn)written
+            : throw new InvalidDataException($"Samus's grapple beam turns its line's pictures by {written}, which is no turn of a picture.");
     }
 
     /// <summary>
     /// The line's angle step, clockwise from straight up as her place lies from what holds it, and its length, as
     /// the state that holds her by it has them: its pictures go by these.
     /// </summary>
+    /// <param name="angleStep">The angle in 256ths of a turn; one past a whole turn is brought within it.</param>
+    /// <param name="length">The length in pixels; with none only the line's end is shown.</param>
     public void ShowLineAs(int angleStep, int length) => (_lineAngle, _lineLength) = (Turns.Wrap(angleStep), length);
 
     /// <summary>
     /// Fires the line the way <paramref name="samus"/> aims, if it is not already out and has no drop of her still
     /// to make (<see cref="Drop"/>). It begins to reach out on the next update.
     /// </summary>
+    /// <param name="samus">Samus, from whose arm it goes.</param>
     public void Fire(Samus samus)
     {
         if (!IsOut && !_standsHerAsItEnds)
@@ -276,6 +328,7 @@ public partial class SamusGrapple : Node2D
     /// next the line ends, heard as any line's end is, and she is stood where she is
     /// (<see cref="StandWhereSheIs"/>).
     /// </summary>
+    /// <param name="samus">Samus, dropped on her next update whatever she is then doing.</param>
     public void Drop(Samus samus)
     {
         _samus = samus;
@@ -284,6 +337,7 @@ public partial class SamusGrapple : Node2D
     }
 
     /// <summary>Begins a line the way <paramref name="samus"/> aims, from nothing: it reaches out from the next update.</summary>
+    /// <param name="samus">Samus, whose beams take the firing line's colours and whose flight off a swing it ends.</param>
     private void Begin(Samus samus)
     {
         _samus = samus;
@@ -320,6 +374,7 @@ public partial class SamusGrapple : Node2D
     /// cartridge's does, it is given up as it is begun, reaches out nowhere, and ends on the next update, heard as any
     /// line's end.
     /// </summary>
+    /// <param name="samus">Samus in the turn; with a line of hers out nothing happens.</param>
     public void FireAimingNowhere(Samus samus)
     {
         if (IsOut)
@@ -351,6 +406,7 @@ public partial class SamusGrapple : Node2D
     /// drawn from where she now is. Its own step, the reaching out and the taking hold, is played before the enemies
     /// act (<see cref="StepBeforeEnemies"/>).
     /// </summary>
+    /// <param name="samus">Samus where this update's move left her.</param>
     public void Step(Samus samus)
     {
         ForgetSwingNotTaken(samus);
@@ -363,6 +419,7 @@ public partial class SamusGrapple : Node2D
     /// gave her its own pose there, which outranks it: the swing goes on all the same, on the pose she has
     /// (<see cref="SwingHerAsSheIs"/>), as the cartridge's does in the grapple speed keep.
     /// </summary>
+    /// <param name="samus">Samus, who no longer waits to be put in the pose.</param>
     private void ForgetSwingNotTaken(Samus samus)
     {
         if (_swingAsked is not { } asked)
@@ -377,6 +434,7 @@ public partial class SamusGrapple : Node2D
     /// the pickup has lain its delay. A pickup is judged as its own turn of this update will find it: a turn older,
     /// and not at all on the update its time ends.
     /// </summary>
+    /// <param name="samus">Samus, whose room's pickups are gone through.</param>
     private void TakePickups(Samus samus)
     {
         if (!IsOut)
@@ -399,6 +457,7 @@ public partial class SamusGrapple : Node2D
     /// end in substeps, asking the block there after each. Letting go of the attack, its reach, or a block that stops
     /// it at the last substep gives it up, and it ends on the update after.
     /// </summary>
+    /// <param name="samus">Samus, before this update moves her.</param>
     public void StepBeforeEnemies(Samus samus)
     {
         // The update a line is fired on only begins it, and one let go on this update ends on the next.
@@ -592,6 +651,8 @@ public partial class SamusGrapple : Node2D
     /// with the flight off a swing moving her in its place (<see cref="GrappleReleaseBeneathAPose"/>), or drops her as the
     /// line ends on the next update if the swing hangs still; a stop her hand comes to leaves her in its pose.
     /// </summary>
+    /// <param name="samus">Samus, in the pose she keeps.</param>
+    /// <param name="swing">The line's swing, stepped once here.</param>
     private void SwingHerAsSheIs(Samus samus, GrappleSwing swing)
     {
         if (!HoldsOn(samus, this))
@@ -615,6 +676,7 @@ public partial class SamusGrapple : Node2D
     }
 
     /// <summary>Drops her as the line ends: her speeds cleared and standing, as a swing let go of hanging still drops her.</summary>
+    /// <param name="samus">Samus, stood at once and falling from rest, on the ground or not.</param>
     private void DropHer(Samus samus)
     {
         _dropsHerAsItEnds = false;
@@ -629,12 +691,14 @@ public partial class SamusGrapple : Node2D
     /// end reaches play its answer to the line in place of its own turn, and these answers leave it to its frozen
     /// routine, which only lets it go on the turn after (<c>$A0:9E9A</c>, <c>$A0:9FDF</c>).
     /// </summary>
+    /// <param name="enemy">The enemy the line's end reached; null, for what is no enemy, stops nothing.</param>
     private static void StopShort(Enemy? enemy) => enemy?.HoldOff(turns: 2, timelineTurns: 1);
 
     /// <summary>
     /// Whether <paramref name="state"/> is one a line cannot reach out of: the cartridge's kinds of movement that
     /// give the line up (<c>$9B:B861</c>'s table), as far as her states name them.
     /// </summary>
+    /// <param name="state">What she is doing as the line takes its step.</param>
     private static bool CannotReachOutOf(PlayerState state) => state is SpinJumpingState or WallJumpingState or CrawlingState
         or TurningState or AirTurningState or ChangingPostureState or KnockedBackState or DamageBoostState or ShinesparkState;
 
@@ -646,6 +710,7 @@ public partial class SamusGrapple : Node2D
     /// is low, aiming as she aimed; an aim straight down is let go. The body is taken where she is, about its middle,
     /// with no feeling for room, as the cartridge sets the pose: a low body over a floor crouches a pixel into it.
     /// </summary>
+    /// <param name="samus">Samus, stood or crouched by how high her body is; held by something, she stays held.</param>
     private void StandWhereSheIs(Samus samus)
     {
         _standsHerAsItEnds = false;
@@ -702,6 +767,9 @@ public partial class SamusGrapple : Node2D
     }
 
     /// <summary>Takes hold of something and hands Samus to her swing.</summary>
+    /// <param name="samus">Samus, who swings from the line, is held in place by it, or hangs in the claws that hold her.</param>
+    /// <param name="held">What it takes hold of; null where that is a block.</param>
+    /// <param name="block">The block it takes hold of; null where that is none.</param>
     private void Latch(Samus samus, ILatchable? held, Block? block)
     {
         _held = held;
@@ -741,6 +809,7 @@ public partial class SamusGrapple : Node2D
     /// end, a spacing apart along the way from the one to the other, the part of a pixel kept from one to the next.
     /// Given up or let go, nothing of it shows.
     /// </summary>
+    /// <param name="samus">Samus where she now is, by where the line leaves her and by her colours.</param>
     private void ShowLine(Samus samus)
     {
         if (_line is not { } line)
@@ -757,7 +826,7 @@ public partial class SamusGrapple : Node2D
 
         if (shown)
         {
-            IReadOnlyList<string> pictures = line.Rope[line.RopeOfAngle[_lineAngle]];
+            (IReadOnlyList<string> pictures, PictureTurn turn) = line.Rope[line.RopeOfAngle[_lineAngle]];
             if (--_ropeLeft == 0)
                 (_ropePicture, _ropeLeft) = ((_ropePicture + 1) % pictures.Count, line.PictureUpdates);
             // The line is laid from where its flare lies: swinging, the point her body hangs from; held in place and
@@ -773,7 +842,9 @@ public partial class SamusGrapple : Node2D
             {
                 // Each link beyond the one by her shows the picture before its neighbour's.
                 int picture = ((_ropePicture - link) % pictures.Count + pictures.Count) % pictures.Count;
-                Place(samus, LinkAt(samus, link, line), pictures[picture], (int)Math.Floor((double)x / Pixels.FractionsPerPixel), (int)Math.Floor((double)y / Pixels.FractionsPerPixel));
+                ActorVisual visual = LinkAt(samus, link, line);
+                visual.Turned = turn;
+                Place(samus, visual, pictures[picture], (int)Math.Floor((double)x / Pixels.FractionsPerPixel), (int)Math.Floor((double)y / Pixels.FractionsPerPixel));
                 x += across;
                 y += down;
             }
@@ -791,6 +862,9 @@ public partial class SamusGrapple : Node2D
     }
 
     /// <summary>The picture of the line's link of a number, made the first time it is wanted.</summary>
+    /// <param name="samus">Samus, from whose room's content a new one loads its pictures.</param>
+    /// <param name="link">The link's number, from 0 at her end of the line.</param>
+    /// <param name="line">The line's pictures, for where a new one's corner lies.</param>
     private ActorVisual LinkAt(Samus samus, int link, LinePictures line)
     {
         while (_links.Count <= link)
@@ -798,6 +872,10 @@ public partial class SamusGrapple : Node2D
         return _links[link];
     }
 
+    /// <summary>Makes what draws one picture of the line, a link or its end, in front of every tile of the room.</summary>
+    /// <param name="samus">Samus, from whose room's content it loads its pictures.</param>
+    /// <param name="name">What the node is named.</param>
+    /// <param name="line">The line's pictures, for where a picture's corner lies from its middle.</param>
     private ActorVisual NewPicture(Samus samus, string name, LinePictures line)
     {
         // The cartridge draws the line and its end in front of every tile of the room, the block it holds too (#3753).
@@ -808,6 +886,11 @@ public partial class SamusGrapple : Node2D
     }
 
     /// <summary>Shows a picture of the line with its middle at a place in the room, in her colours.</summary>
+    /// <param name="samus">Samus, from whose place the picture is put and whose colours it takes.</param>
+    /// <param name="picture">What draws it.</param>
+    /// <param name="path">The picture's path in the assets.</param>
+    /// <param name="x">How far across the room its middle goes, in pixels.</param>
+    /// <param name="y">How far down the room its middle goes, in pixels.</param>
     private static void Place(Samus samus, ActorVisual picture, string path, int x, int y)
     {
         picture.Show(path);

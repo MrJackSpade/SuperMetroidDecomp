@@ -38,7 +38,7 @@ public partial class HiddenArea : RoomObject
 
     /// <summary>
     /// What reveals it wherever the player is: true as the room is entered, the Climb's escape route, revealed from Mother
-    /// Brain's defeat on, so that it is there already as Samus comes to it in the escape (#4617); or come true as the room
+    /// Brain's defeat on, so that it is there already as the player comes to it in the escape (#4617); or come true as the room
     /// is played, what lies above Spore Spawn, revealed as it is beaten (#5189). None for one revealed by its places alone.
     /// </summary>
     [Export]

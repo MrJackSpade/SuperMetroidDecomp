@@ -6,12 +6,15 @@ namespace SuperMetroid.Core.Enemies.Artwork;
 /// A family's extracted frames mapped to their ordered collision elements (components or hitboxes); a frame outside the
 /// table has no collision.
 /// </summary>
+/// <typeparam name="TElement">What a frame collides by in this family: one component, or one hitbox.</typeparam>
 internal sealed partial class EnemyFrameCollision<TElement> : IEnumerable<KeyValuePair<EnemyFrameId, TElement[]>>
 {
     /// <summary>Each frame's collision elements, in order.</summary>
     private readonly Dictionary<EnemyFrameId, TElement[]> _elements = [];
 
     /// <summary>Records <paramref name="frame"/>'s collision elements; a frame is recorded once.</summary>
+    /// <param name="frame">A frame not recorded yet; a repeat throws.</param>
+    /// <param name="elements">All it collides by, in the family's order, kept without copying.</param>
     internal void Add(EnemyFrameId frame, TElement[] elements) => _elements.Add(frame, elements);
 
     /// <inheritdoc/>

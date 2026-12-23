@@ -31,6 +31,7 @@ public static partial class RoomObjectMotherBrainFakeDeathFrames
     internal static RoomObjectFrameFamily<RoomObjectDraw> Family { get; } = CreateFamily();
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static MotherBrainFakeDeathFrames Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -80,5 +81,6 @@ public static partial class RoomObjectMotherBrainFakeDeathFrames
     }
 
     /// <summary>The published name of the mural's row <paramref name="row"/>, counted from its top row: its row number from one.</summary>
+    /// <param name="row">The row, 0 through 11.</param>
     private static string MuralRowId(int row) => $"mural-row-{row + 1}";
 }

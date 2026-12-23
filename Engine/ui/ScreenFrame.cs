@@ -13,6 +13,7 @@ public partial class ScreenFrame : ScreenLayer
     /// <summary>The layer it is drawn on: over every layer of the screen it frames, under the screen's darkness.</summary>
     public const int FrameLayer = 50;
 
+    /// <summary>What draws the black.</summary>
     private readonly Bars _bars = new() { Name = "Bars" };
 
     /// <summary>A frame over the layers beneath <see cref="FrameLayer"/>.</summary>
@@ -25,10 +26,13 @@ public partial class ScreenFrame : ScreenLayer
     /// <summary>What draws the frame: the display, less the standard screen.</summary>
     private sealed partial class Bars : Node2D
     {
+        /// <summary>The whole display, as it was last drawn for, in pixels from the standard screen's corner.</summary>
         private Rect2 _whole;
 
+        /// <inheritdoc/>
         public override void _EnterTree() => _Process(0);
 
+        /// <inheritdoc/>
         public override void _Process(double delta)
         {
             Rect2 whole = WholeDisplayAround(this);
@@ -38,6 +42,7 @@ public partial class ScreenFrame : ScreenLayer
             QueueRedraw();
         }
 
+        /// <inheritdoc/>
         public override void _Draw()
         {
             Vector2 standard = GameSession.StandardScreen;

@@ -18,8 +18,10 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class ReduxTourianDoorsChecks
 {
+    /// <summary>The scene of the room the baby Metroid drains her in.</summary>
     private const string BigBoy = "rooms/tourian/big_boy.room";
 
+    /// <summary>The scene of the room before it, with a Torizo of dust.</summary>
     private const string DustTorizo = "rooms/tourian/dust_torizo.room";
 
     /// <summary>The fact the option has the baby Metroid record as it lets her go.</summary>
@@ -100,6 +102,7 @@ public sealed class ReduxTourianDoorsChecks
     /// What stands in Big Boy's room as she comes back into it from the left, with the music where it is Tourian's, whether
     /// coming into it first recorded that she had, and the music of Dust Torizo's and of Blue Hopper's rooms after.
     /// </summary>
+    /// <param name="mod">The Redux mod, with TOURIAN DOORS on or off.</param>
     private static string WayBack(ProjectMod mod)
     {
         Progress progress;
@@ -141,12 +144,14 @@ public sealed class ReduxTourianDoorsChecks
     }
 
     /// <summary>The cap at the right door of the room <paramref name="play"/> is in.</summary>
+    /// <param name="play">The play, in one of the two rooms, whose cap has the same name in both.</param>
     private static Barrier Cap(GlitchPlay play) => play.Room.GetNode<Barrier>("BlueCap");
 
     /// <summary>
     /// Brings her into the room through its right door, turns her to the door and shoots it for a while; gives whether
     /// it opened.
     /// </summary>
+    /// <param name="play">The play, in the room whose right door leads to Blue Hopper's.</param>
     private static bool ShotOpen(GlitchPlay play)
     {
         play.RestartThrough("ToBlueHopper", Facing.Left);
@@ -161,6 +166,7 @@ public sealed class ReduxTourianDoorsChecks
     /// Brings her into Big Boy's room through its right door, walks her left into the baby Metroid's arena and stands
     /// her there until it has drained her and let her go, with <paramref name="mods"/> laid.
     /// </summary>
+    /// <param name="mods">The project's mods, with TOURIAN DOORS on or off.</param>
     private static Drain Drained(IReadOnlyList<ProjectMod> mods)
     {
         using var play = new GlitchPlay(BigBoy, PixelPosition.FromWhole(960, 136), Facing.Left, projectMods: mods,
@@ -198,6 +204,12 @@ public sealed class ReduxTourianDoorsChecks
     /// <summary>
     /// What happened at Big Boy's right door as the baby Metroid drained her, as <see cref="Drained"/> finds.
     /// </summary>
+    /// <param name="Cap">The cap's data file.</param>
+    /// <param name="SealedOnEntry">Whether it was held shut soon after she came in.</param>
+    /// <param name="SealedWhileDrained">Whether it was held shut on every update until she was let go.</param>
+    /// <param name="Recorded">Whether the baby Metroid's letting her go is recorded.</param>
+    /// <param name="EnergyAtRecord">Her energy as she was let go.</param>
+    /// <param name="SealedAfter">Whether the cap was still held shut ten updates later.</param>
     private sealed record Drain(string Cap, bool SealedOnEntry, bool SealedWhileDrained, bool Recorded,
         int EnergyAtRecord, bool SealedAfter);
 }

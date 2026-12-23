@@ -1,5 +1,5 @@
-# Builds the C# assembly of one of the repository's Godot projects: the game (Game), the checks (Tests/Windows) or the
-# diagnostic (Diagnostic/Windows). The one way a Godot project is built from the command line.
+# Builds the C# assembly of one of the repository's Godot projects: the game (Game), the checks (Tests/Windows), the engine
+# alone with its own checks (Tests/EngineOnly) or the diagnostic (Diagnostic/Windows). The one way a Godot project is built from the command line.
 # Usage: pwsh -File Tools/build-godot.ps1 -Project <the project's folder, from the repository's root> [-Optimized]
 # Nothing is built when nothing it is built from has changed since the last build began, built the same way: the project
 # file, every C# source of the Godot code (the engine, the game, the diagnostic and the checks) and of the shared code

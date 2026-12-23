@@ -1,0 +1,11 @@
+// The thick of a sliver of Mother Brain's glass: the same glass, a shade deeper.
+{
+  "palette": [[0.56, 0.8, 0.92, 0.7], [0.44, 0.66, 0.8, 0.55]],
+  "cooling": 140,
+  "step": 40,
+  "size": 1,
+  "depth": "in_front_of_things",
+  "gravity": 0.14,
+  "drag": 0.99,
+  "strike": "rest"
+}

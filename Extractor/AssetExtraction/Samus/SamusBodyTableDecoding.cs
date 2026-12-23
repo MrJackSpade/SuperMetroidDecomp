@@ -162,6 +162,8 @@ internal static partial class SamusBodyTableDecoding
     }
 
     /// <summary>Whether the spritemap table holds an entry for the frame <paramref name="frame"/> places after <paramref name="first"/>.</summary>
+    /// <param name="first">The table entry of the pose half's first frame, from $92:9263 or $92:945D.</param>
+    /// <param name="frame">Frames from the start of the pose's animation; one past what the body sheets cover is not held.</param>
     private static bool Covers(int first, int frame) =>
         first < EntryCount && frame < Math.Min(SamusBodySheetDefinitions.AnimationFrames, EntryCount - first);
 
@@ -170,6 +172,12 @@ internal static partial class SamusBodyTableDecoding
     /// selector steps past the chosen group's first without a per-group bound, so several authored frames land in the
     /// next group; the physical record is resolved, not a per-group index.
     /// </summary>
+    /// <param name="starts">The first record of each definition group, for the half looked up.</param>
+    /// <param name="firstRecord">The lowest record any group starts at; a record below it is refused.</param>
+    /// <param name="set">The group number of the frame selector.</param>
+    /// <param name="position">How many records past the group's first the selector names.</param>
+    /// <param name="record">Receives the record's number among all the definitions.</param>
+    /// <returns>Whether the selector names a group and a record that exist.</returns>
     private static bool TryRecord(int[] starts, int firstRecord, int set, int position, out int record)
     {
         if ((uint)set >= (uint)starts.Length)
@@ -182,6 +190,8 @@ internal static partial class SamusBodyTableDecoding
     }
 
     /// <summary>Reads the seven-byte body definition <paramref name="record"/> and the characters its two transfers move.</summary>
+    /// <param name="bus">The cartridge, whose definitions follow each other from $92:CBEE: a 24-bit source, then two word sizes.</param>
+    /// <param name="record">The definition's number, from 0.</param>
     /// <exception cref="InvalidDataException">The definition's source or sizes are invalid.</exception>
     private static SamusBodyTileTransfer ReadDefinition(ISnesAddressSpace bus, int record)
     {
@@ -204,6 +214,8 @@ internal static partial class SamusBodyTableDecoding
     }
 
     /// <summary>Extracts a bounded bank-$92 Samus map, decoding its five-byte records into stored sprite parts.</summary>
+    /// <param name="bus">The cartridge, whose bank $92 holds the map: a word count, then an X word, a Y byte and an attribute word a part.</param>
+    /// <param name="pointer">The map's bank-local address; one before $90ED throws.</param>
     private static SpriteVisualPiece[] ReadSpritemap(ISnesAddressSpace bus, int pointer)
     {
         ICartridgeSource cartridge = bus;
@@ -223,21 +235,32 @@ internal static partial class SamusBodyTableDecoding
     }
 
     /// <summary>Reads a contiguous little-endian pointer table from the cartridge.</summary>
+    /// <param name="cartridge">The cartridge the words are read from.</param>
+    /// <param name="start">The full address of the table's first word.</param>
+    /// <param name="count">How many words the table has.</param>
     private static ushort[] ReadPointers(ICartridgeSource cartridge, int start, int count) =>
         [.. Enumerable.Range(0, count).Select(i => cartridge.ReadCartridgeWord(start + i * 2))];
 
     /// <summary>Reads <paramref name="count"/> placement bytes from <paramref name="start"/>, signed or not.</summary>
+    /// <param name="bus">The cartridge the bytes are read from.</param>
+    /// <param name="start">The full address of the table's first byte.</param>
+    /// <param name="count">How many bytes the table has.</param>
+    /// <param name="signed">Whether a byte from $80 up is a negative number.</param>
     private static int[] ReadBytes(ICartridgeSource bus, int start, int count, bool signed) =>
         [.. Enumerable.Range(0, count).Select(index => bus.ReadCartridgeByte(start + index))
             .Select(value => signed ? (int)unchecked((sbyte)value) : value)];
 
     /// <summary>The record of the body DMA definition at bank-$92 <paramref name="pointer"/>.</summary>
+    /// <param name="pointer">A bank-local address, which must be a whole number of seven-byte records from $CBEE.</param>
+    /// <returns>The definition's number, from 0.</returns>
     private static int BodyRecord(ushort pointer) =>
         pointer >= SamusSourceDefinitions.FirstBodyDefinition && (pointer - SamusSourceDefinitions.FirstBodyDefinition) % SamusSourceDefinitions.BodyDefinitionBytes == 0
             ? (pointer - SamusSourceDefinitions.FirstBodyDefinition) / SamusSourceDefinitions.BodyDefinitionBytes
             : throw new InvalidDataException($"Samus body definition group ${pointer:X4} is not a record.");
 
     /// <summary>The frame selector at bank-$92 <paramref name="pointer"/>.</summary>
+    /// <param name="pointer">A bank-local address, which must be a whole number of four-byte selectors from $DB48.</param>
+    /// <returns>The selector's number, from 0.</returns>
     private static int BodyFrame(ushort pointer) =>
         pointer >= SamusSourceDefinitions.FirstBodyFrame && (pointer - SamusSourceDefinitions.FirstBodyFrame) % 4 == 0 &&
         (pointer - SamusSourceDefinitions.FirstBodyFrame) / 4 < FrameCount

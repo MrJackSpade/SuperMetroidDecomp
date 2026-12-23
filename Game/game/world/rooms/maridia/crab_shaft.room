@@ -18,32 +18,19 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/crab_shaft_in_sandless_maridia.json"
   },
-  "ToAqueduct": {
-   "kind": "door",
-   "at": [496, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/aqueduct.room",
-   "leads_to_exit": "ToCrabShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [96, 48]
   },
-  "ToMtEverest": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/mt_everest.room",
-   "leads_to_exit": "ToCrabShaft",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 864],
+   "doorway_of": "ToAqueduct"
   },
-  "ToPseudoPlasmaSpark": {
-   "kind": "door",
-   "at": [96, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/maridia/pseudo_plasma_spark.room",
-   "leads_to_exit": "ToCrabShaft",
-   "arrival_offset": [32, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToMtEverest"
   },
   "Sciser": {
    "definition": "enemies/sciser.json",
@@ -74,22 +61,45 @@
    "always_active": true,
    "look": "main_street"
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [480, 864],
-   "remembered": "plain",
-   "closes_behind_entry": "ToAqueduct",
-   "remembered_as": "crab_shaft_green_door_facing_left"
+  "DoorToAqueduct": {
+   "kind": "standard_door",
+   "at": [496, 864],
+   "facing": "left",
+   "way_out": "ToAqueduct",
+   "leads_to_room": "rooms/maridia/aqueduct.room",
+   "leads_to_exit": "ToCrabShaft",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "crab_shaft_green_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [96, 32],
-   "closes_behind_entry": "ToPseudoPlasmaSpark"
+  "DoorToPseudoPlasmaSpark": {
+   "kind": "standard_door",
+   "at": [96, 0],
+   "facing": "down",
+   "way_out": "ToPseudoPlasmaSpark",
+   "leads_to_room": "rooms/maridia/pseudo_plasma_spark.room",
+   "leads_to_exit": "ToCrabShaft",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToMtEverest"
+  "DoorToMtEverest": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToMtEverest",
+   "leads_to_room": "rooms/maridia/mt_everest.room",
+   "leads_to_exit": "ToCrabShaft",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x0": {
    "kind": "camera_zone",
@@ -138,15 +148,13 @@
    "at_entry": "ToAqueduct"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_teal.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
   },
   "Backdrop": {
    "kind": "backdrop",

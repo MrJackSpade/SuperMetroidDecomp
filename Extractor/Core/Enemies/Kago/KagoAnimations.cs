@@ -26,9 +26,11 @@ internal static partial class KagoAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The slow pulse, or the fast one after a hit.</param>
     internal static Animation<KagoSegment> StartingWith(KagoSegment segment) => StartingAt[segment];
 
     /// <summary>The hive's four poses at rest, swelling, swollen and swelling again, each shown for <paramref name="updates"/>.</summary>
+    /// <param name="updates">A quarter of the pulse: fewer beats faster.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Pulsing(int updates) =>
     [
         Show(EnemyFrameId.KagoHiveAtRest, updates),
@@ -38,5 +40,7 @@ internal static partial class KagoAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How swollen the hive is at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 }

@@ -9,6 +9,7 @@
   "view_above_while_rising": 160,
   "things": {
     "Terrain": { "kind": "terrain", "layout_file": "rooms/crateria/bomb_torizo_in_lower_crateria.json" },
+    "Doorway": { "definition": "objects/doorway_right.json", "at": [32, 96], "doorway_of": "FromExampleArena" },
     "FromExampleArena": {
       "kind": "door", "at": [0, 96], "travel": "left", "samus_step": 0.78125,
       "leads_to_room": "rooms/crateria/landing_site.room", "leads_to_exit": "ToCrateriaTube", "arrival_offset": [40, 40],

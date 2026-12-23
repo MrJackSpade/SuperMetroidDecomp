@@ -10,5 +10,6 @@ namespace SuperMetroid.Core.Bosses.MotherBrain.Artwork;
 public static partial class BabyMetroidShades
 {
     /// <summary>The Baby Metroid's membrane at pulse phase <paramref name="pulse"/> (#2259).</summary>
+    /// <param name="pulse">The phase, whose place in the cycle is the shade's step.</param>
     public static PictureShade Membrane(BabyMetroidMembranePulse pulse) => new("shitroid-membrane", pulse.Step);
 }

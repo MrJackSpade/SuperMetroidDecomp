@@ -9,6 +9,7 @@ namespace Rebirth.Json;
 /// </summary>
 public sealed class JsonWriter
 {
+    /// <summary>The JSON written so far.</summary>
     private readonly StringBuilder _text = new();
 
     /// <summary>For each object or array open, whether it is an object and how many values it holds so far.</summary>
@@ -30,6 +31,7 @@ public sealed class JsonWriter
     /// A writer that writes each name and value on a line of its own, indented, when <paramref name="indented"/>
     /// holds, and otherwise all of it on one line with no spaces (<see cref="JsonLineAttribute"/>).
     /// </summary>
+    /// <param name="indented">Whether the JSON is laid out to be read, not one line of a file or a stream of them.</param>
     public JsonWriter(bool indented) => _indented = indented;
 
     /// <summary>Opens an object.</summary>
@@ -55,6 +57,8 @@ public sealed class JsonWriter
     public void EndArray() => End(isObject: false, ']');
 
     /// <summary>Writes the name of the object's next property; its value is written next.</summary>
+    /// <param name="name">What the property is called, escaped as text is; nothing checks that it is not given twice.</param>
+    /// <exception cref="InvalidOperationException">No object is open, or the name before has had no value.</exception>
     public void Name(string name)
     {
         if (_open.Count == 0 || !_open.Peek().IsObject || _afterName)
@@ -66,6 +70,7 @@ public sealed class JsonWriter
     }
 
     /// <summary>Writes text.</summary>
+    /// <param name="value">The words themselves, which are put in quotes and escaped where they must be.</param>
     public void String(string value)
     {
         BeforeValue();
@@ -73,6 +78,7 @@ public sealed class JsonWriter
     }
 
     /// <summary>Writes a whole number.</summary>
+    /// <param name="value">A number of any signed type, every digit of which is written.</param>
     public void Number(long value)
     {
         BeforeValue();
@@ -80,6 +86,7 @@ public sealed class JsonWriter
     }
 
     /// <summary>Writes a whole number.</summary>
+    /// <param name="value">A number of any unsigned type, every digit of which is written.</param>
     public void Number(ulong value)
     {
         BeforeValue();
@@ -87,6 +94,8 @@ public sealed class JsonWriter
     }
 
     /// <summary>Writes a number, as the shortest text that reads back as the same number.</summary>
+    /// <param name="value">A finite number; infinity and what is no number have no way to be written.</param>
+    /// <exception cref="InvalidOperationException">It is not finite.</exception>
     public void Number(double value)
     {
         if (!double.IsFinite(value))
@@ -96,6 +105,8 @@ public sealed class JsonWriter
     }
 
     /// <summary>Writes a number, as the shortest text that reads back as the same number.</summary>
+    /// <param name="value">A finite number, written in the digits a <see cref="float"/> needs and not the more a <see cref="double"/> would.</param>
+    /// <exception cref="InvalidOperationException">It is not finite.</exception>
     public void Number(float value)
     {
         if (!float.IsFinite(value))
@@ -105,6 +116,7 @@ public sealed class JsonWriter
     }
 
     /// <summary>Writes an exact number.</summary>
+    /// <param name="value">The number, written with just the decimal places it carries.</param>
     public void Number(decimal value)
     {
         BeforeValue();
@@ -112,6 +124,7 @@ public sealed class JsonWriter
     }
 
     /// <summary>Writes true or false.</summary>
+    /// <param name="value">Which of the two words is written.</param>
     public void Boolean(bool value)
     {
         BeforeValue();
@@ -162,6 +175,10 @@ public sealed class JsonWriter
             _text.Append('\n').Append(' ', _open.Count * 2);
     }
 
+    /// <summary>Closes the object or array opened last, on a line of its own where it holds anything and the JSON is indented.</summary>
+    /// <param name="isObject">Whether it is an object that is to be closed, which must be what is open.</param>
+    /// <param name="close">The letter that closes it.</param>
+    /// <exception cref="InvalidOperationException">Another kind is open, or none, or a name has had no value.</exception>
     private void End(bool isObject, char close)
     {
         if (_open.Count == 0 || _open.Peek().IsObject != isObject || _afterName)
@@ -172,6 +189,8 @@ public sealed class JsonWriter
         _text.Append(close);
     }
 
+    /// <summary>Writes text or a name in quotes, its quotes, backslashes and control characters escaped and every other letter as it is.</summary>
+    /// <param name="value">The words themselves.</param>
     private void WriteString(string value)
     {
         _text.Append('"');

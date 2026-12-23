@@ -9,9 +9,12 @@ namespace Game.Tests.Movies;
 /// </summary>
 internal sealed class CapturedMusicLoadTime : IMusicLoadTime
 {
+    /// <summary>The frames the cartridge waited on its sound program inside the update about to be played; nought for most.</summary>
     private int _frames;
 
     /// <summary>Takes the movie's updates and which of them is about to be played.</summary>
+    /// <param name="updates">Every update of the movie, in order.</param>
+    /// <param name="playing">The place in <paramref name="updates"/> of the one about to be played, from nought.</param>
     public void Expect(IReadOnlyList<MovieUpdate> updates, int playing) =>
         _frames = updates[playing].WaitedFramesAfter - (playing > 0 ? updates[playing - 1].WaitedFramesAfter : 0);
 

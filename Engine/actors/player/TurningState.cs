@@ -10,7 +10,7 @@ namespace Engine.Actors;
 /// gravity builds on the player's speed down through it, and the ground stops the move but not the speed, which stays
 /// with them until something sets it afresh.
 /// </summary>
-public sealed class TurningState : PlayerState
+public class TurningState : PlayerState
 {
     /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
     public override string? MovesWhenThrown => TurningMoves;
@@ -23,6 +23,7 @@ public sealed class TurningState : PlayerState
     public TurningState(bool crouched = false) => Crouched = crouched;
 
     /// <summary>A turn on the ground, standing, that leads to <paramref name="then"/> when its time is up and not to standing.</summary>
+    /// <param name="then">The state that follows the turn.</param>
     public TurningState(PlayerState then)
     {
         ArgumentNullException.ThrowIfNull(then);
@@ -59,6 +60,7 @@ public sealed class TurningState : PlayerState
     /// Standing, a jump can be asked for, and the new way held keeps the turn. Crouched, anything held keeps it. With
     /// neither, the player stops reversing. A turn that takes no jump is asked for none.
     /// </summary>
+    /// <param name="owner">The turning player, who already faces the new way.</param>
     public override PlayerState? Asked(Player owner)
     {
         if (Crouched)
@@ -86,6 +88,7 @@ public sealed class TurningState : PlayerState
     }
 
     /// <summary>The turn's time goes on while something moves the player in its place.</summary>
+    /// <param name="owner">The turning player, whose medium holds the turn's pictures.</param>
     public override void WhileMovedInItsPlace(Player owner) => _left = _left.Stepped(owner);
 
     /// <inheritdoc/>
@@ -98,9 +101,11 @@ public sealed class TurningState : PlayerState
     }
 
     /// <summary>A jump asked for on the last update of the turn is not lost to its end.</summary>
+    /// <param name="asked">The state the input asked for: the jump, or one the game's player chose (<see cref="Player.ChooseState"/>).</param>
     public override bool EndGivesWayTo(PlayerState asked) => true;
 
     /// <summary>With the new way let go, the turn goes on, but the player no longer reverses: they are steered.</summary>
+    /// <param name="owner">The turning player, already moved on this update.</param>
     public override PlayerState? Unasked(Player owner)
     {
         owner.Steering = Steering.Steered;
@@ -109,5 +114,6 @@ public sealed class TurningState : PlayerState
     }
 
     /// <summary>Left and right held together are read as the way turned to, which the player now faces: the turn is kept.</summary>
+    /// <param name="owner">The turning player, who already faces the new way.</param>
     public override int ReadsBothAcross(Player owner) => Forward(owner);
 }

@@ -22,6 +22,7 @@ public static partial class GameOverBabyShades
         });
 
     /// <summary>The Baby shown in its <paramref name="colours"/> colours.</summary>
+    /// <param name="colours">Idling, or crying in one of its three poses.</param>
     /// <exception cref="ArgumentOutOfRangeException">The colouring has no written name.</exception>
     public static PictureShade Colours(GameOverBabyColouring colours) => new(ColourKeys[colours], 0);
 }

@@ -11,9 +11,12 @@ namespace SuperMetroid.Core.Escape;
 public readonly partial record struct EscapeTypewriterGlyph(Position16<PlanePixels> Corner, string Picture)
 {
     /// <summary>The name of the picture of <paramref name="character"/> as <paramref name="message"/>'s typewriter types it.</summary>
+    /// <param name="message">Whose room's sheet the picture is on, Ceres's or Zebes's.</param>
+    /// <param name="character">The character as the message spells it, which ends the name.</param>
     public static string PictureOf(EscapeTypewriterMessageId message, char character) =>
         $"{EscapeTypewriterMessageIdKeys.Written.Of(message)}Typed.{character}";
 
     /// <summary>Whether typing <paramref name="character"/> writes a glyph; a space only moves the typing position right.</summary>
+    /// <param name="character">A character of a message's line; only the space has no picture.</param>
     public static bool Types(char character) => character != ' ';
 }

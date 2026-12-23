@@ -9,12 +9,14 @@ namespace SuperMetroid.Core.Frontend.Title;
 public readonly partial record struct TitleFloorZoom
 {
     /// <summary>The title zoom <paramref name="zoom"/>, no larger than the floor's own size.</summary>
+    /// <param name="zoom">A zoom already known to show the floor at its own size or larger.</param>
     private TitleFloorZoom(FloorZoom zoom) => FloorZoom = zoom;
 
     /// <summary>The zoom, no larger than the floor's own size.</summary>
     public FloorZoom FloorZoom { get; }
 
     /// <summary>A scene's starting zoom, checked once as the title's catalog builds.</summary>
+    /// <param name="zoom">The zoom the scene is authored to open at; a smaller value shows the floor larger.</param>
     /// <exception cref="ArgumentOutOfRangeException">The zoom shows the floor smaller than its own size.</exception>
     public static TitleFloorZoom Starting(FloorZoom zoom) =>
         zoom <= FloorZoom.OwnSize

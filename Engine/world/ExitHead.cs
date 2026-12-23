@@ -6,18 +6,21 @@ namespace Engine.World;
 /// One its scene holds (<paramref name="SceneHolds"/>, #5242) is the scene's own barrier, shut and opened as the scene has it,
 /// which the world's maps draw as this.
 /// </summary>
-/// <param name="DataFile">The barrier's data file, whose name says its colour on the maps.</param>
+/// <param name="DataFile">The barrier's data file, which the maps tell its kind by.</param>
 /// <param name="RememberedAs">What its opening is remembered by, which the exit it leads to may share, so that one opened is open from both sides; empty for one shut again on each visit.</param>
 /// <param name="PlainOnce">The fact that, once recorded, has it set up as one opened and remembered; empty for none.</param>
 /// <param name="SceneHolds">Whether the barrier its scene puts there stands as the scene has it, and this only says how the maps draw it.</param>
 public sealed record ExitHead(string DataFile, string RememberedAs, string PlainOnce, bool SceneHolds = false)
 {
+    /// <summary>What parts its file, the fact and its memory as a save writes them.</summary>
     private const char Bar = '|';
 
     /// <summary>It as a save keeps it: its file, the fact and its memory, which may hold a bar itself, a bar between them; whether its scene holds it is kept apart (<see cref="Core.SavedLayout.SceneHeads"/>).</summary>
     public string Written => $"{DataFile}{Bar}{PlainOnce}{Bar}{RememberedAs}";
 
     /// <summary>The one <paramref name="written"/> writes, which its scene holds where <paramref name="sceneHolds"/>.</summary>
+    /// <param name="written">It as a save keeps it (<see cref="Written"/>).</param>
+    /// <param name="sceneHolds">Whether the save keeps it among those the scene holds.</param>
     /// <exception cref="InvalidDataException">It writes none.</exception>
     public static ExitHead Read(string written, bool sceneHolds = false)
     {

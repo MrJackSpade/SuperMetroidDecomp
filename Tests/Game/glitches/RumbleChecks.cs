@@ -57,6 +57,8 @@ public sealed class RumbleChecks
     }
 
     /// <summary>Gives her <paramref name="ammunition"/>, chosen, fires it at the wall, and gives the first rumble its explosion asks for.</summary>
+    /// <param name="play">The play, she facing a wall.</param>
+    /// <param name="ammunition">What she fires, by the name of its amount.</param>
     private static Rumble FirstFelt(GlitchPlay play, string ammunition)
     {
         Samus samus = play.Samus;
@@ -75,6 +77,8 @@ public sealed class RumbleChecks
     }
 
     /// <summary>Every node beneath <paramref name="node"/>.</summary>
+    /// <param name="node">The node looked under, which is not itself among them.</param>
+    /// <returns>Each before what is under it.</returns>
     private static IEnumerable<Godot.Node> Descendants(Godot.Node node)
     {
         foreach (Godot.Node child in node.GetChildren())

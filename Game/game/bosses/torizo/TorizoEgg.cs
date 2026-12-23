@@ -22,23 +22,37 @@ public partial class TorizoEgg : CuedProjectile
     /// <inheritdoc/>
     protected override TorizoEggValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It bounces about as an egg, and hatches where it is.</summary>
         Bouncing,
+
+        /// <summary>The hatchling charges level until a wall stops it.</summary>
         Charging,
+
+        /// <summary>The hatchling drops to the floor.</summary>
         Dropping,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The way the Torizo faced as it was laid, which says the timeline it hatches by.</summary>
     private Facing _laid = Facing.Left;
+
+    /// <summary>The way it goes across: turned about by each wall it bounces off.</summary>
     private Facing _facing = Facing.Left;
+
+    /// <summary>How many updates it has bounced for.</summary>
     private int _age;
 
     /// <summary>Tells it which way the Torizo faced as it was laid.</summary>
+    /// <param name="facing">The way it faced, and the egg first goes.</param>
     public void Laid(Facing facing) => (_laid, _facing) = (facing, facing);
 
     /// <inheritdoc/>
-    protected override void OnOwnCue(Room room, string[] cue)
+    protected override void OnOwnCue(Room room, Cue cue)
     {
         switch (cue[0])
         {

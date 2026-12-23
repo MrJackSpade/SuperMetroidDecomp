@@ -18,30 +18,20 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/below_spazer_in_red_brinstar_kraid.json"
   },
-  "ToSkreeBoost": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/skree_boost.room",
-   "leads_to_exit": "ToBelowSpazer",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToSpazer"
   },
-  "ToSpazer": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/spazer.room",
-   "leads_to_exit": "ToBelowSpazer",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 352],
+   "doorway_of": "ToWestTunnel"
   },
-  "ToWestTunnel": {
-   "kind": "door",
-   "at": [496, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/west_tunnel.room",
-   "leads_to_exit": "ToBelowSpazer",
-   "arrival_offset": [-24, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToSkreeBoost"
   },
   "YappingMaw": {
    "definition": "enemies/yapping_maw.json",
@@ -60,22 +50,45 @@
    "speed": 0.125,
    "look": "noob_bridge"
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [480, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToSpazer",
-   "remembered_as": "below_spazer_green_door_facing_left"
+  "DoorToSpazer": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToSpazer",
+   "leads_to_room": "rooms/brinstar/spazer.room",
+   "leads_to_exit": "ToBelowSpazer",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "below_spazer_green_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToSkreeBoost"
+  "DoorToSkreeBoost": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToSkreeBoost",
+   "leads_to_room": "rooms/brinstar/skree_boost.room",
+   "leads_to_exit": "ToBelowSpazer",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 352],
-   "closes_behind_entry": "ToWestTunnel"
+  "DoorToWestTunnel": {
+   "kind": "standard_door",
+   "at": [496, 352],
+   "facing": "left",
+   "way_out": "ToWestTunnel",
+   "leads_to_room": "rooms/maridia/west_tunnel.room",
+   "leads_to_exit": "ToBelowSpazer",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -257,19 +270,13 @@
    "at_entry": "ToSpazer"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 446,
    "high_surface": 446,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

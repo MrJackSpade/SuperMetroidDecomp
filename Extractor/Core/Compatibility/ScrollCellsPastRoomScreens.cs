@@ -28,6 +28,7 @@ public sealed partial class ScrollCellsPastRoomScreens<TCell>
         _byLayout = Ensure.NotNull(byLayout);
 
     /// <summary>The cells the explicit layout named <paramref name="layout"/> writes past the room's screens, in order.</summary>
+    /// <param name="layout">The name the room state gives its scroll layout.</param>
     /// <exception cref="ArgumentOutOfRangeException">No explicit layout has the name.</exception>
     public IReadOnlyList<TCell> After(string layout) => Ensure.Listed(_byLayout, layout);
 }

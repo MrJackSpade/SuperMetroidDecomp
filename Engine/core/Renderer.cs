@@ -8,6 +8,8 @@ namespace Engine.Core;
 /// them as it starts, before any of the game runs, from its project settings; a renderer the game chooses is written
 /// where Godot reads them then (<see cref="StartWith"/>), and the game is drawn with it from its next start.
 /// </summary>
+/// <param name="Method">Godot's name for the rendering method, such as "gl_compatibility" or "forward_plus".</param>
+/// <param name="Driver">Godot's name for the graphics driver, such as "opengl3" or "vulkan".</param>
 public sealed record Renderer(string Method, string Driver)
 {
     /// <summary>The project's own: Godot's Compatibility renderer on the system's OpenGL driver.</summary>
@@ -29,10 +31,10 @@ public sealed record Renderer(string Method, string Driver)
     /// The file Godot reads its renderer from as it starts, before the game runs: the settings it lays over the exported
     /// game's own from beside the program, which move with the game (#4791). It is Godot's, and may hold settings of
     /// another's making, which are left as they are; the player's choice is kept with the options. An Android app writes
-    /// nothing beside its program: there it is the file in the app's own storage that the project has Godot read besides
-    /// (<c>application/config/project_settings_override.android</c>, #4898).
+    /// nothing beside its program, nor does a macOS one: there it is the file in Godot's user folder that the project has
+    /// Godot read besides (<c>application/config/project_settings_override.android</c>, #4898, and <c>.macos</c>, #5359).
     /// </summary>
-    private static string StartupFile => IsAndroid
+    private static string StartupFile => IsAndroid || IsMac
         ? ProjectSettings.GlobalizePath(ProjectSettings.GetSettingWithOverride("application/config/project_settings_override").AsString())
         : Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? throw new InvalidOperationException("The game's executable has no folder."), "override.cfg");
 
@@ -40,9 +42,13 @@ public sealed record Renderer(string Method, string Driver)
     private const string Section = "rendering";
 
     /// <summary>The platform's name in the names of Godot's settings that differ by platform.</summary>
-    private static string Platform => OS.HasFeature("windows") ? "windows" : IsAndroid ? "android" : "linuxbsd";
+    private static string Platform => OS.HasFeature("windows") ? "windows" : IsAndroid ? "android" : IsMac ? "macos" : "linuxbsd";
 
+    /// <summary>Whether this is the Android game.</summary>
     private static bool IsAndroid => OS.HasFeature("android");
+
+    /// <summary>Whether this is the game on macOS.</summary>
+    private static bool IsMac => OS.HasFeature("macos");
 
     /// <summary>Whether the renderer is chosen in the game: on a computer or an Android device, where the game is drawn.</summary>
     public static bool AreChosen => (OS.HasFeature("pc") || IsAndroid) && DisplayServer.GetName() != "headless";
@@ -58,7 +64,7 @@ public sealed record Renderer(string Method, string Driver)
 
     /// <summary>
     /// The renderers this machine's game can start with: on Windows, OpenGL, Direct3D 11, Vulkan and Direct3D 12; on
-    /// Linux, OpenGL and Vulkan; on Android, every one Godot has there: OpenGL, and Vulkan by its Mobile renderer and by
+    /// Linux and macOS, OpenGL and Vulkan; on Android, every one Godot has there: OpenGL, and Vulkan by its Mobile renderer and by
     /// Forward+. A device with no Vulkan to start with is drawn with OpenGL, by Godot's own choice (<see cref="Running"/>).
     /// </summary>
     public static IReadOnlyList<Renderer> Offered { get; } = OS.HasFeature("windows") ? [OpenGl, Direct3D11, Vulkan, Direct3D12]
@@ -71,12 +77,14 @@ public sealed record Renderer(string Method, string Driver)
     public static Renderer? StartedWith { get; private set; }
 
     /// <summary>Notes the renderer the game's own start had Godot start with as this run began.</summary>
+    /// <param name="renderer">The renderer; null for Godot's own choice.</param>
     public static void NoteStarted(Renderer? renderer) => StartedWith = renderer;
 
     /// <summary>
     /// Whether <paramref name="chosen"/>, or the computer's own for none, is other than the renderer the game started
     /// with, and so is drawn with from its next start.
     /// </summary>
+    /// <param name="chosen">The renderer the player has chosen; null for none.</param>
     public static bool AwaitsStart(Renderer? chosen) => (chosen ?? ForMachine()) != StartedWith;
 
     /// <summary>Ends the program and starts it again with the arguments it was started with: Godot reads its renderer only as it starts.</summary>
@@ -93,6 +101,13 @@ public sealed record Renderer(string Method, string Driver)
     /// <exception cref="InvalidOperationException">Windows could not split the command line.</exception>
     private static string[] StartArguments()
     {
+        if (IsMac)
+        {
+            // The first is the program.
+            nint all = Marshal.ReadIntPtr(_NSGetArgv());
+            return [.. Enumerable.Range(1, Marshal.ReadInt32(_NSGetArgc()) - 1).Select(at => Marshal.PtrToStringUTF8(Marshal.ReadIntPtr(all, at * nint.Size))!)];
+        }
+
         if (!OS.HasFeature("windows"))
         {
             // Each argument is ended by a nought; the first is the program.
@@ -113,12 +128,28 @@ public sealed record Renderer(string Method, string Driver)
         }
     }
 
+    /// <summary>Where macOS keeps the count of the program's arguments.</summary>
+    [DllImport("libSystem.dylib")]
+    private static extern nint _NSGetArgc();
+
+    /// <summary>Where macOS keeps the place of the program's arguments.</summary>
+    [DllImport("libSystem.dylib")]
+    private static extern nint _NSGetArgv();
+
+    /// <summary>The command line the program was started with, whole, as Windows holds it: UTF-16 text ended by a nought, not to be freed.</summary>
     [DllImport("kernel32.dll")]
     private static extern nint GetCommandLineW();
 
+    /// <summary>Windows' own splitting of a command line into its arguments, the program the first.</summary>
+    /// <param name="commandLine">Where the command line is, as UTF-16 text ended by a nought.</param>
+    /// <param name="count">How many arguments there are, the program among them.</param>
+    /// <returns>Where the arguments' places are, one after another, to be freed with <see cref="LocalFree"/>; 0 where it failed.</returns>
     [DllImport("shell32.dll", SetLastError = true)]
     private static extern nint CommandLineToArgvW(nint commandLine, out int count);
 
+    /// <summary>Frees memory Windows gave.</summary>
+    /// <param name="memory">Where the memory is.</param>
+    /// <returns>0 once it is freed, or <paramref name="memory"/> where it could not be.</returns>
     [DllImport("kernel32.dll")]
     private static extern nint LocalFree(nint memory);
 
@@ -143,6 +174,7 @@ public sealed record Renderer(string Method, string Driver)
     /// with: its own swap of OpenGL for Direct3D 11 on the graphics cards it lists is turned off. Answers whether that
     /// changed the file. Nothing is written where Godot does not read it (<see cref="StartsAsChosen"/>).
     /// </summary>
+    /// <param name="renderer">The renderer; null for Godot's own choice.</param>
     /// <exception cref="IOException">The file could not be read, written or removed.</exception>
     public static bool StartWith(Renderer? renderer)
     {
@@ -164,6 +196,8 @@ public sealed record Renderer(string Method, string Driver)
     /// Puts into <paramref name="settings"/> those of Godot's that start it with <paramref name="renderer"/>, and takes out
     /// the ones another renderer had there, or all of them for none; every other setting is left. Answers whether any changed.
     /// </summary>
+    /// <param name="settings">What the file Godot reads as it starts holds.</param>
+    /// <param name="renderer">The renderer; null for Godot's own choice.</param>
     internal static bool SetIn(ConfigFile settings, Renderer? renderer)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -195,8 +229,14 @@ public sealed record Renderer(string Method, string Driver)
     /// the other there.
     /// </summary>
     private const string AngleSwap = "gl_compatibility/force_angle_on_devices";
+
+    /// <summary>The setting that holds the rendering method on this platform.</summary>
     private static string MethodSetting => IsAndroid ? "renderer/rendering_method.mobile" : "renderer/rendering_method";
+
+    /// <summary>The setting that holds the Compatibility renderer's driver on this platform.</summary>
     private static string CompatibilityDriver => $"gl_compatibility/driver.{Platform}";
+
+    /// <summary>The setting that holds the driver of Forward+ and Mobile on this platform.</summary>
     private static string DeviceDriver => $"rendering_device/driver.{Platform}";
 
     /// <summary>Godot's rendering settings that start it with this renderer.</summary>

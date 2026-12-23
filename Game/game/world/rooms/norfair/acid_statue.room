@@ -22,21 +22,15 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/acid_statue_in_heated_norfair.json"
   },
-  "ToGoldenTorizo": {
-   "kind": "door",
-   "at": [752, 608],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/golden_torizo.room",
-   "leads_to_exit": "ToAcidStatue",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToMainHall"
   },
-  "ToMainHall": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/main_hall.room",
-   "leads_to_exit": "ToAcidStatue",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 608],
+   "doorway_of": "ToGoldenTorizo"
   },
   "ChozoStatue": {
    "definition": "enemies/chozo_statue_lower_norfair.json",
@@ -58,40 +52,59 @@
   },
   "Holtz": {
    "definition": "enemies/holtz.json",
-   "at": [512, 616]
+   "at": [512, 616],
+   "group": "Holtz"
   },
   "HoltzFlames": {
    "definition": "enemies/holtz_flames.json",
    "at": [512, 616],
-   "leader": "Holtz"
+   "group": "Holtz"
   },
   "Holtz2": {
    "definition": "enemies/holtz.json",
-   "at": [432, 592]
+   "at": [432, 592],
+   "group": "Holtz2"
   },
   "HoltzFlames2": {
    "definition": "enemies/holtz_flames.json",
    "at": [432, 592],
-   "leader": "Holtz2"
+   "group": "Holtz2"
   },
   "Holtz3": {
    "definition": "enemies/holtz.json",
-   "at": [596, 589]
+   "at": [596, 589],
+   "group": "Holtz3"
   },
   "HoltzFlames3": {
    "definition": "enemies/holtz_flames.json",
    "at": [596, 589],
-   "leader": "Holtz3"
+   "group": "Holtz3"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToMainHall"
+  "DoorToMainHall": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToMainHall",
+   "leads_to_room": "rooms/norfair/main_hall.room",
+   "leads_to_exit": "ToAcidStatue",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 608],
-   "closes_behind_entry": "ToGoldenTorizo"
+  "DoorToGoldenTorizo": {
+   "kind": "standard_door",
+   "at": [752, 608],
+   "facing": "left",
+   "way_out": "ToGoldenTorizo",
+   "leads_to_room": "rooms/norfair/golden_torizo.room",
+   "leads_to_exit": "ToAcidStatue",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen2x0": {
    "kind": "camera_zone",
@@ -219,7 +232,9 @@
    "at_entry": "ToGoldenTorizo"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
    "type_file": "liquids/acid.json",
    "low_surface": 722,
    "high_surface": 722,
@@ -228,64 +243,16 @@
    },
    "tide_reach": 8
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid",
-   "present_when": {
-    "entered_at": "ToGoldenTorizo"
-   }
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer",
-   "present_when": {
-    "entered_at": "ToGoldenTorizo"
-   }
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true,
-   "present_when": {
-    "entered_at": "ToGoldenTorizo"
-   }
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase",
-   "present_when": {
-    "entered_at": "ToGoldenTorizo"
-   }
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToGoldenTorizo"
-   }
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToGoldenTorizo"
-   }
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow",
+  "RoomHeat": {
+   "kind": "room_heat",
    "present_when": {
     "entered_at": "ToGoldenTorizo"
    }
   },
   "Liquid2": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
    "type_file": "liquids/acid.json",
    "low_surface": 722,
    "high_surface": 200,
@@ -312,7 +279,8 @@
    "move_delay": 32
   },
   "Liquid3": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "quakes": "rumbling",
    "type_file": "liquids/acid.json",
    "low_surface": 722,
    "high_surface": 722,
@@ -331,113 +299,14 @@
     ]
    }
   },
-  "BoilingLook2": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid2",
+  "RoomHeat2": {
+   "kind": "room_heat",
    "present_when": {
     "none": [
      {
       "entered_at": "ToGoldenTorizo"
      }
     ]
-   }
-  },
-  "HeatShimmer2": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToGoldenTorizo"
-     }
-    ]
-   }
-  },
-  "Heat2": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true,
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToGoldenTorizo"
-     }
-    ]
-   }
-  },
-  "NorfairForegroundAndHeatPhase2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToGoldenTorizo"
-     }
-    ]
-   }
-  },
-  "NorfairGreenForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToGoldenTorizo"
-     }
-    ]
-   }
-  },
-  "NorfairPurpleForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToGoldenTorizo"
-     }
-    ]
-   }
-  },
-  "NorfairDarkForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToGoldenTorizo"
-     }
-    ]
-   }
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"],
-   "present_when": {
-    "entered_at": "ToGoldenTorizo"
-   }
-  },
-  "HeatGlow2": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase2", "NorfairGreenForegroundHeatGlow2", "NorfairPurpleForegroundHeatGlow2", "NorfairDarkForegroundHeatGlow2"],
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToGoldenTorizo"
-     }
-    ]
-   }
-  },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "starts_when": {
-    "all": []
    }
   },
   "Backdrop": {

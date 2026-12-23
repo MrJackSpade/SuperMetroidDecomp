@@ -9,12 +9,15 @@ namespace SuperMetroid.Core.Frontend.Pause;
 internal static partial class PauseFramePictures
 {
     /// <summary>The frame name of <paramref name="area"/>'s backdrop, its area lettering included, without the button rows.</summary>
+    /// <param name="area">The area Samus is in, whose name the backdrop spells.</param>
     internal static string BackdropFrame(AreaId area) => $"Pause.Backdrop.{AreaIdKeys.Written.Of(area)}";
 
     /// <summary>The frame name of the button rows without their labels.</summary>
     internal const string ButtonRowsFrame = "Pause.ButtonRows";
 
     /// <summary>The frame name of <paramref name="label"/>, lit or dim.</summary>
+    /// <param name="label">One of the labels of the frame's button rows.</param>
+    /// <param name="shade">Lit while the highlight is on it, dim otherwise.</param>
     internal static string ButtonFrame(PauseButtonLabel label, PauseButtonLabelShade shade) =>
         $"Pause.Button.{PauseButtonLabelKeys.Written.Of(label)}.{PauseButtonLabelShadeKeys.Written.Of(shade)}";
 }

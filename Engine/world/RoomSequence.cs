@@ -47,6 +47,7 @@ public abstract partial class RoomSequence : Node, IPlaced, ITriggerTarget
     /// </summary>
     public virtual bool PlaysBeforeView => false;
 
+    /// <summary>The room it was set up in; null before.</summary>
     private Room? _room;
 
     /// <summary>The room the sequence is of, from the room's setting up on.</summary>
@@ -54,6 +55,7 @@ public abstract partial class RoomSequence : Node, IPlaced, ITriggerTarget
     protected Room Room => _room ?? throw new InvalidOperationException($"The sequence \"{Name}\" is in no room that has been set up.");
 
     /// <summary>Puts the sequence at its start, and starts it if its condition says so.</summary>
+    /// <param name="room">The room it is of, with everything else of it already there.</param>
     internal void Setup(Room room)
     {
         _room = room;
@@ -84,6 +86,7 @@ public abstract partial class RoomSequence : Node, IPlaced, ITriggerTarget
     }
 
     /// <summary>Plays the sequence's part of the opening of an update, if it is running and has one.</summary>
+    /// <param name="room">The room it is of, whose liquid has just moved.</param>
     internal void OpenUpdate(Room room)
     {
         if (IsRunning && this is IOpeningStep opening)
@@ -91,6 +94,7 @@ public abstract partial class RoomSequence : Node, IPlaced, ITriggerTarget
     }
 
     /// <summary>Plays the sequence's part of a step of the room's animated blocks outside play, if it is running and has one.</summary>
+    /// <param name="room">The room it is of, which a passage between rooms is stepping in part.</param>
     internal void StepBlocks(Room room)
     {
         if (IsRunning && this is IStepsWithBlocks blocks)
@@ -98,6 +102,7 @@ public abstract partial class RoomSequence : Node, IPlaced, ITriggerTarget
     }
 
     /// <summary>Plays one update of the sequence if it is running.</summary>
+    /// <param name="room">The room it is of, in whose session's progress its fact is recorded as it finishes.</param>
     internal void Step(Room room)
     {
         if (!IsRunning)
@@ -122,6 +127,7 @@ public abstract partial class RoomSequence : Node, IPlaced, ITriggerTarget
     protected abstract bool Play(Room room, int elapsed);
 
     /// <summary>Plays the sequence's part of an update on which the room is held still, if it is running.</summary>
+    /// <param name="room">The room held still, handed on to <see cref="WhileRoomHeld"/>.</param>
     internal void StepHeld(Room room)
     {
         if (IsRunning)

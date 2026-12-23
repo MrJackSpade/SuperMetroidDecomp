@@ -11,6 +11,8 @@ internal readonly partial record struct CyclingSequence<T>
     private readonly IReadOnlyList<T> values;
 
     /// <summary>Stands at <paramref name="position"/> of <paramref name="values"/>, as <see cref="StartOf"/> and <see cref="At"/> place it.</summary>
+    /// <param name="values">The values in the order they are taken; kept, not copied.</param>
+    /// <param name="position">The place of the one taken next, already known to be among them.</param>
     private CyclingSequence(IReadOnlyList<T> values, int position)
     {
         this.values = values;
@@ -27,10 +29,13 @@ internal readonly partial record struct CyclingSequence<T>
     internal CyclingSequence<T> Next => new(values, Position + 1 == values.Count ? 0 : Position + 1);
 
     /// <summary>The first place of <paramref name="values"/>.</summary>
+    /// <param name="values">The values in the order they are taken, at least one.</param>
     /// <exception cref="ArgumentException">There are no values to take in turn.</exception>
     internal static CyclingSequence<T> StartOf(IReadOnlyList<T> values) => At(values, 0);
 
     /// <summary>The place <paramref name="position"/> of <paramref name="values"/>, counted from the first.</summary>
+    /// <param name="values">The values in the order they are taken, at least one.</param>
+    /// <param name="position">The place of the value to take next, from 0 to the last.</param>
     /// <exception cref="ArgumentException">There are no values to take in turn.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The position lies outside the values.</exception>
     internal static CyclingSequence<T> At(IReadOnlyList<T> values, int position)

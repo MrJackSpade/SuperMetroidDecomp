@@ -1,6 +1,7 @@
 namespace Engine.Input;
 
 /// <summary>The player's devices as a source of the control schemes' inputs: the buttons they hold (<see cref="DeviceInputSource"/>), by the player's buttons for each input (<see cref="InputMapping"/>).</summary>
+/// <param name="devices">The devices, already told what to watch (<see cref="DeviceInputSource.Watch"/>) before they are first asked.</param>
 public sealed class MappedDevices(DeviceInputSource devices) : IInputSource
 {
     /// <inheritdoc/>

@@ -20,6 +20,8 @@ internal static partial class PauseEquipmentPageLayout
     internal const int Columns = PauseEquipmentBaseDefinitions.Columns;
 
     /// <summary>The equipment page's tiles, row by row, as the cartridge writes them for <paramref name="page"/>.</summary>
+    /// <param name="maps">The extracted menus and map, which hold the page's artwork.</param>
+    /// <param name="page">What the page shows: each label's state, the wireframe, the reserves and the arrow.</param>
     internal static BackgroundTile[] LayOut(DecodedAreaMapPresentation maps, ShownEquipmentPage page)
     {
         Ensure.NotNull(maps);
@@ -74,6 +76,7 @@ internal static partial class PauseEquipmentPageLayout
     /// its cells the part does not write, each label's picture is the whole label in one state, and Hyper's column covers
     /// every beam label it blanks.
     /// </summary>
+    /// <param name="maps">The extracted menus and map, which hold the page's artwork.</param>
     /// <exception cref="InvalidDataException">
     /// The extractor's equipment artwork places two parts over each other, or a part within another's bounds, in a way the pictures
     /// cannot keep apart.
@@ -161,6 +164,7 @@ internal static partial class PauseEquipmentPageLayout
         private readonly HashSet<int> dynamic = [.. Footprints.Dynamic];
 
         /// <summary>The parts of <paramref name="maps"/>' equipment artwork.</summary>
+        /// <param name="maps">The extracted menus and map.</param>
         /// <exception cref="InvalidDataException">Two parts overlap in a way the pictures cannot keep apart.</exception>
         internal static PageParts Of(DecodedAreaMapPresentation maps)
         {
@@ -179,6 +183,10 @@ internal static partial class PauseEquipmentPageLayout
         /// after it, in <paramref name="later"/>, may write a cell there: that part's picture covers the cell again, as the
         /// cartridge's later write does.
         /// </summary>
+        /// <param name="name">The picture's name.</param>
+        /// <param name="page">The page laid out with the part as the picture shows it.</param>
+        /// <param name="cells">The cells the part writes, counted row by row from 0.</param>
+        /// <param name="later">The cells parts placed after it write.</param>
         /// <exception cref="InvalidDataException">The part's bounds cover a cell a part placed before it writes.</exception>
         internal ScreenPictureSubject Part(string name, BackgroundTile[] page, IReadOnlyCollection<int> cells, HashSet<int> later)
         {
@@ -208,6 +216,7 @@ internal static partial class PauseEquipmentPageLayout
     private sealed partial record PageFootprints(int[] Dynamic, int[] HyperColumn, int[] Wireframe, int[] Reserve, int[] Mode, int[] Tank, int[] Arrow)
     {
         /// <summary>The footprints of <paramref name="maps"/>' equipment artwork.</summary>
+        /// <param name="maps">The extracted menus and map.</param>
         /// <exception cref="InvalidDataException">Two parts overlap in a way the pictures cannot keep apart.</exception>
         internal static PageFootprints Of(DecodedAreaMapPresentation maps)
         {

@@ -95,6 +95,8 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
     }
 
     /// <summary>Asks the program for what <paramref name="argument"/> asks it, which <paramref name="what"/> says, and gives its answer.</summary>
+    /// <param name="argument">The one argument the program is started with, which has it print something and end.</param>
+    /// <param name="what">What the answer is, in words, for the error where the program gives none.</param>
     private static string Ask(string argument, string what)
     {
         using Process program = Start(argument);
@@ -110,6 +112,7 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
     /// Starts the program with <paramref name="arguments"/>, its output read by the game as UTF-8, as the program writes it, and its input held open for
     /// as long as the game keeps it: the program ends itself when that closes.
     /// </summary>
+    /// <param name="arguments">The program's arguments, each passed whole however it is spelt: the ROM's file and the folder to make the assets in, or a question.</param>
     private static Process Start(params string[] arguments)
     {
         var start = new ProcessStartInfo(Program)

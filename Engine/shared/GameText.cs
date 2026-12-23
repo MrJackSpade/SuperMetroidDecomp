@@ -9,9 +9,16 @@ namespace Engine.Shared;
 /// <remarks><code>{ "missile_tank": "MISSILE TANK", "save_prompt": "Would you like to save?" }</code></remarks>
 public sealed class GameText
 {
+    /// <summary>Where the words are from, which an error names: their data file's path, or what whoever made them calls it.</summary>
     private readonly string _file;
+
+    /// <summary>The words, by name.</summary>
     private readonly Dictionary<string, string> _texts;
 
+    /// <summary>The words <paramref name="texts"/> gives, from <paramref name="file"/>.</summary>
+    /// <param name="file">Where they are from, for what is said of a name that is not there.</param>
+    /// <param name="texts">The words, by name.</param>
+    /// <param name="layout">The words whose layouts these use; null for these themselves.</param>
     private GameText(string file, Dictionary<string, string> texts, GameText? layout)
     {
         _file = file;
@@ -30,6 +37,7 @@ public sealed class GameText
     public IReadOnlyCollection<string> Names => _texts.Keys;
 
     /// <summary>These words, laid out on the game's screens as <paramref name="layout"/>'s are.</summary>
+    /// <param name="layout">The words, of another language, the screens were laid out for.</param>
     public GameText LaidOutAs(GameText layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -37,6 +45,8 @@ public sealed class GameText
     }
 
     /// <summary>The words in a language's data file, read once.</summary>
+    /// <param name="content">The library the file is read from.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     public static GameText Read(ContentLibrary content, string path)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -53,6 +63,8 @@ public sealed class GameText
     /// The words <paramref name="words"/> gives by name: words from somewhere other than the assets, which
     /// <paramref name="source"/> names when a name is not there.
     /// </summary>
+    /// <param name="source">What an error calls the place they are from; not blank.</param>
+    /// <param name="words">The words, by name, which are copied.</param>
     public static GameText Of(string source, IReadOnlyDictionary<string, string> words)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -61,6 +73,8 @@ public sealed class GameText
     }
 
     /// <summary>Reads the words of the object <paramref name="reader"/> is at, each under its name, from the file <paramref name="source"/>.</summary>
+    /// <param name="source">The file's path within the assets tree.</param>
+    /// <param name="reader">The reader, left after the object.</param>
     /// <exception cref="Rebirth.Json.JsonReadException">The object is not one of words by name, or gives a name twice.</exception>
     private static GameText Read(string source, Rebirth.Json.JsonReader reader)
     {
@@ -76,12 +90,15 @@ public sealed class GameText
     }
 
     /// <summary>Whether there are words under <paramref name="name"/>.</summary>
+    /// <param name="name">The words' name, as their file writes it.</param>
     public bool Has(string name) => _texts.ContainsKey(name);
 
     /// <summary>The words named <paramref name="name"/>; null where there are none.</summary>
+    /// <param name="name">The words' name, as their file writes it.</param>
     public string? Find(string name) => _texts.GetValueOrDefault(name);
 
     /// <summary>The words under <paramref name="name"/>.</summary>
+    /// <param name="name">The words' name, as their file writes it.</param>
     /// <exception cref="ContentException">The file has no words under that name.</exception>
     public string Get(string name) =>
         _texts.TryGetValue(name, out string? text) ? text : throw new ContentException(_file, $"has no words named \"{name}\".");
@@ -90,6 +107,8 @@ public sealed class GameText
     /// The words under <paramref name="name"/> with each of <paramref name="fills"/> written in place of its placeholder, the
     /// placeholder's name in braces (<c>"PRESS L1 {seconds}"</c>): a language puts each where its words have it.
     /// </summary>
+    /// <param name="name">The words' name, as their file writes it.</param>
+    /// <param name="fills">Each placeholder's name, without its braces, and what is written there.</param>
     /// <exception cref="ContentException">The file has no words under that name, or they have no place for one of the fills.</exception>
     public string Get(string name, params ReadOnlySpan<(string Placeholder, string Words)> fills)
     {
@@ -110,6 +129,8 @@ public sealed class GameText
     /// <paramref name="fills"/> gives it: words laid on a screen that writes what it knows into whichever of its words have a
     /// place for it, as the choice of saved game writes the saved games' letters into its questions.
     /// </summary>
+    /// <param name="name">The words' name, as their file writes it.</param>
+    /// <param name="fills">What is written in each place, by the placeholder's name; one the words have no place for is passed over.</param>
     /// <exception cref="ContentException">The file has no words under that name, or they have a placeholder the fills do not give.</exception>
     public string Fill(string name, IReadOnlyDictionary<string, string> fills)
     {

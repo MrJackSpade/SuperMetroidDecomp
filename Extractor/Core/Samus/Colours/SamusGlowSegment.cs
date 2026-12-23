@@ -7,6 +7,8 @@ namespace SuperMetroid.Core.Samus.Colours;
 public readonly partial record struct SamusGlowSegment
 {
     /// <summary>The sequence of <paramref name="glow"/> in <paramref name="suit"/>, or alike in every suit when none.</summary>
+    /// <param name="glow">What makes her glow.</param>
+    /// <param name="suit">The suit she wears, or null for a glow that looks the same in all of them.</param>
     private SamusGlowSegment(SamusGlow glow, SamusSuit? suit)
     {
         Glow = glow;
@@ -20,9 +22,12 @@ public readonly partial record struct SamusGlowSegment
     public SamusSuit? Suit { get; }
 
     /// <summary>The sequence of <paramref name="glow"/>, a glow alike in every suit.</summary>
+    /// <param name="glow">The glow; one that differs by suit is not refused here but names no sequence.</param>
     public static SamusGlowSegment Of(SamusGlow glow) => new(glow, suit: null);
 
     /// <summary>The sequence of <paramref name="glow"/> in <paramref name="suit"/>, for a glow that differs by suit.</summary>
+    /// <param name="glow">A glow whose colours depend on the suit beneath it.</param>
+    /// <param name="suit">The suit she wears.</param>
     public static SamusGlowSegment In(SamusGlow glow, SamusSuit suit) => new(glow, suit);
 
     /// <inheritdoc/>

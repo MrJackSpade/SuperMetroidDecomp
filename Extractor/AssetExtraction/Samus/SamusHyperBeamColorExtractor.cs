@@ -17,6 +17,7 @@ public static partial class SamusHyperBeamColorExtractor
             CartridgeColours.RowAsShown(bus, Address(frame), SamusHyperBeamColorFormat.ColorsPerFrame))]);
 
     /// <summary>Where the cartridge holds the Hyper Beam's suit colours shown at <paramref name="frame"/>: later frames descend.</summary>
+    /// <param name="frame">The cycle's frame, 0 through 9; frame 0 lies at $9B:A360 and each later one $20 bytes lower.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is past the cycle's frames.</exception>
     internal static int Address(int frame) => (uint)frame < SamusHyperBeamColorFormat.FrameCount
         ? SamusSourceDefinitions.HyperBeamPalettes.Value - frame * SamusSourceDefinitions.HyperBeamPaletteStride

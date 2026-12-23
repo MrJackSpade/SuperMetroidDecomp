@@ -8,6 +8,7 @@ namespace SuperMetroid.Core.Hud;
 public sealed partial record HudMinimapCellImage(MapCell Cell, MinimapShade Shade) : HudImage
 {
     /// <summary>The image of how the minimap shows <paramref name="cell"/>.</summary>
+    /// <param name="cell">A map cell with the shade the minimap has already chosen for it.</param>
     public static HudMinimapCellImage Of(MinimapMapCell cell) => new(Ensure.NotNull(cell).Cell, cell.Shade);
 
     /// <inheritdoc/>

@@ -23,6 +23,7 @@ public sealed class RoomLoadedAtOnce : IRoomLoadPace
     /// <summary>The one there is.</summary>
     public static RoomLoadedAtOnce Instance { get; } = new();
 
+    /// <summary>Made once, as <see cref="Instance"/>: it keeps nothing, so one serves for all.</summary>
     private RoomLoadedAtOnce()
     {
     }

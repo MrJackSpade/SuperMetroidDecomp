@@ -14,6 +14,7 @@ internal static partial class ColourEffectShownFrames
     /// written-out orders (<see cref="ColourEffectListedOrders"/>, #2567), then by frame. Samus
     /// in heat shows none of her own: her suit's pulse is the effect that shows her shimmer's frames.
     /// </summary>
+    /// <param name="effects">The effects, in any order; their order does not change the answer's.</param>
     /// <exception cref="InvalidOperationException">An effect plays a beat of no defined kind.</exception>
     internal static ShownColourEffectFrame[] ShownBy(IEnumerable<ColourEffectId> effects)
     {
@@ -39,6 +40,7 @@ internal static partial class ColourEffectShownFrames
     /// The steps <paramref name="effect"/> plays, in its own frames: the beats of each run its animation plays, each run
     /// once, in the order the animation first plays them, which numbers its frames from zero in the order it shows them.
     /// </summary>
+    /// <param name="effect">The effect, whose cues are among the steps.</param>
     internal static IEnumerable<AnimationBeat<int, ColourEffectCue>> Steps(ColourEffectId effect) =>
         ColourEffectAnimations.Definition(effect).Frames.OwnSegments.Distinct()
             .SelectMany(segment => ColourEffectAnimations.Segments.Beats(segment));

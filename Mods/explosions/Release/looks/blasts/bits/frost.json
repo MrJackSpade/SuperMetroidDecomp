@@ -1,0 +1,3 @@
+// A speck of frost off a frozen enemy shattering: white, cooling to pale blues a step every twelve updates, drifting slowly down
+// and passing through what it meets. It gives its own light.
+{ "palette": [[0.972549, 0.972549, 0.941176, 1.0], [0.909804, 0.972549, 1.0, 1.0], [0.690196, 0.878431, 0.972549, 1.0]], "cooling": 60, "step": 12, "size": 1, "depth": "blasts", "gravity": 0.02, "drag": 0.96, "lit": false }

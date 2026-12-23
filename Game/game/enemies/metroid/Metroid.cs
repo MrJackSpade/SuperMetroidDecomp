@@ -30,22 +30,44 @@ public partial class Metroid : Enemy
     [Export]
     public int IceDamageToFreeze { get; set; }
 
+    /// <summary>The moves it makes as a bomb shakes it loose, one an update, in pixels: a small square back to where it was.</summary>
     private static readonly (int X, int Y)[] EscapeMoves = [(2, 0), (0, 2), (-2, 0), (0, -2)];
 
+    /// <summary>How it is moving.</summary>
     private enum Moving
     {
+        /// <summary>It is pulled toward Samus, gathering speed.</summary>
         Homing,
+
+        /// <summary>It touches her, and closes on her head.</summary>
         Closing,
+
+        /// <summary>It is fastened on her head and goes where she goes.</summary>
         Attached,
+
+        /// <summary>A bomb has shaken it loose, and it makes its few moves away.</summary>
         Escaping,
     }
 
+    /// <summary>The sounds of its eight cries, by name, of which its cue "cry" sounds one at random.</summary>
     private readonly List<string> _cries = [];
+
+    /// <summary>How it is moving.</summary>
     private Moving _moving;
+
+    /// <summary>How many of <see cref="EscapeMoves"/> it has yet to make; they count down while it is frozen too.</summary>
     private int _escapeMovesLeft;
+
+    /// <summary>How much more ice damage freezes it; none once it has frozen, so that any ice then freezes it again.</summary>
     private int _iceLeft;
+
+    /// <summary>Whether what emptied its health was a missile or a super missile, which has it scatter more drops.</summary>
     private bool _killedByMissile;
+
+    /// <summary>What steps the timeline of its visual "Electricity"; null until it has entered its room.</summary>
     private TimelinePlayer? _electricity;
+
+    /// <summary>What steps the timeline of its visual "Shell"; null until it has entered its room.</summary>
     private TimelinePlayer? _shell;
 
     /// <inheritdoc/>
@@ -74,6 +96,8 @@ public partial class Metroid : Enemy
     {
         if (cue == "cry")
             Sound(_cries[Random.Draw().Part(0, 3)]);
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>
@@ -83,7 +107,7 @@ public partial class Metroid : Enemy
         // then is its own affair. A hit that does it no harm, frozen or not, only strikes it, as the cartridge's own
         // answer to a shot marks the shot without an impact: no dud is shown, and a plasma beam flies on.
         Reaction reaction = base.ReactionTo(hit, part) with { Touches = true };
-        return IsFrozen || IsPowerBomb(hit) ? reaction : reaction with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never };
+        return IsFrozen || IsPowerBomb(hit) ? reaction : reaction.TakingNothing();
     }
 
     /// <inheritdoc/>
@@ -100,12 +124,14 @@ public partial class Metroid : Enemy
     }
 
     /// <summary>Whether <paramref name="hit"/> is a power bomb's blast.</summary>
+    /// <param name="hit">Any hit that landed on it, told by its kinds.</param>
     private static bool IsPowerBomb(Hit hit) => hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>
     /// What a hit that landed on it does unfrozen, beside any harm: a bomb shakes it loose from Samus, a power bomb's
     /// blast does no more to it, holding on or loose, and anything else knocks it back and may freeze it.
     /// </summary>
+    /// <param name="hit">The hit: its kinds say what it does, and its damage how much of its ice counts toward freezing it.</param>
     private void Struck(Hit hit)
     {
         if (IsFrozen)
@@ -162,6 +188,7 @@ public partial class Metroid : Enemy
     /// Drains one update's share of an energy from her, lessened by her suit, at once: a part more than it holds over
     /// takes a whole energy, with no hurt, flash or knockback.
     /// </summary>
+    /// <param name="samus">The player it touches, whose suit lessens the share and whose energy is lost.</param>
     private void Drain(Player samus)
     {
         int taken = _drained.Take(Values.DrainHundredths, ((IDrained)samus).SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
@@ -189,8 +216,7 @@ public partial class Metroid : Enemy
 
         if (_moving != Moving.Escaping)
         {
-            if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
-                && samus.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+            if (Feeding.SoundIsDue(Room, Values.FeedingSoundEvery, Values.FeedingSoundLeastEnergy))
                 Sound(Values.FeedingSound);
             Drain(samus);
         }
@@ -273,11 +299,7 @@ public partial class Metroid : Enemy
         // placed by a fresh random number. Killed by a power bomb's blast it leaves only its death's own.
         if (!_killedByMissile)
             return;
-        for (int drop = 0; drop < Values.DropCount; drop++)
-        {
-            RandomDraw draw = Random.Draw();
-            Drop(Drops, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
-        }
+        DropScattered(Drops, Values.DropCount, new Engine.Shared.Scatter(PixelOffset.FromWhole(-16, -16), 0, 5, 8, 5), PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole));
     }
 
     /// <inheritdoc/>
@@ -291,30 +313,21 @@ public partial class Metroid : Enemy
     }
 
     /// <summary>Flies one update at the given speeds, down and then across, each stopped dead by whatever it meets.</summary>
+    /// <param name="across">Its speed right, in pixels an update; left when less than nothing.</param>
+    /// <param name="down">Its speed down, in pixels an update; up when less than nothing.</param>
     private void Fly(Pixels across, Pixels down)
     {
         Velocity = new PixelVelocity(Velocity.X, down);
-        if (Room.Mover.MoveDown(MovingBody(), down, Moves).Blocked)
+        if (MoveDownBy(down).Blocked)
             Velocity = Velocity.WithY(Pixels.Zero);
         Velocity = Velocity.WithX(across);
-        if (Room.Mover.MoveAcross(MovingBody(), across, MovesAcross).Blocked)
+        if (MoveAcrossBy(across).Blocked)
             Velocity = Velocity.WithX(Pixels.Zero);
     }
 
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Metroid \"{Name}\" has no body collider.");
-
     /// <summary>One of its outer visuals' timelines started again and shown from its first step.</summary>
+    /// <param name="player">What steps the visual's timeline now; null for none, which gives none back.</param>
+    /// <param name="visual">The visual that shows it, by its node's name.</param>
     private TimelinePlayer? Restarted(TimelinePlayer? player, string visual)
     {
         if (player is null)
@@ -329,12 +342,17 @@ public partial class Metroid : Enemy
     /// down, as the cartridge's arithmetic rounds it: a distance of 53 pulls by 13 of them, and one of 53 the other
     /// way by 14.
     /// </summary>
+    /// <param name="distance">How far past its aim it is along one axis, in whole pixels, right or down; what is given back is taken from its speed.</param>
     internal static Pixels Pull(int distance) => Pixels.FromWhole(distance >> 2).Share(1, 256);
 
     /// <summary>A speed held within the fastest either way.</summary>
+    /// <param name="speed">The speed along one axis, in pixels an update.</param>
+    /// <param name="fastest">The most it may be, right or left, down or up; not below nothing.</param>
     internal static Pixels Limited(Pixels speed, Pixels fastest) => speed >= fastest ? fastest : speed < -fastest ? -fastest : speed;
 
     /// <summary>The whole-pixel speed it closes at along one axis: flat out toward its aim, the distance counted round a 256-pixel span.</summary>
+    /// <param name="aim">Where in the room its aim is along the axis, in pixels.</param>
+    /// <param name="at">Where in the room it is itself along the axis, in pixels.</param>
     private int Closing(int aim, int at)
     {
         int apart = (((aim - at) % 256) + 256) % 256;
@@ -344,6 +362,8 @@ public partial class Metroid : Enemy
     }
 
     /// <summary>Moves one of its outer visuals on by one update.</summary>
+    /// <param name="player">What steps the visual's timeline; null for none, which moves nothing.</param>
+    /// <param name="visual">The visual that shows it, by its node's name.</param>
     private void Step(TimelinePlayer? player, string visual)
     {
         if (player is null || GetNodeOrNull<ActorVisual>(visual) is not { } shown)

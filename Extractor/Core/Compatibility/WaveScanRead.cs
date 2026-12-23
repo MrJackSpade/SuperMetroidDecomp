@@ -59,5 +59,6 @@ public readonly partial record struct WaveScanRead(int Block, bool StraddlesNext
     }
 
     /// <summary>A place of the scan within its cycle of halves.</summary>
+    /// <param name="halves">A place counted in halves of a block, zero or more, which may have run past the 65536th.</param>
     private static int WithinPlaces(int halves) => halves % HalfPlaces;
 }

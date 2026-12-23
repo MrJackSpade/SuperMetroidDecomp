@@ -37,9 +37,12 @@ public sealed partial class ProjectileObjectPages
     private sealed partial record BeamPageVariant(SamusBeamCombination Beam) : SpriteArtworkVariant;
 
     /// <summary>The page bound for a beam combination.</summary>
+    /// <param name="beam">The combination; one with no characters of its own throws.</param>
+    /// <returns>The page, composed the first time it is asked for and the same one after.</returns>
     public SpriteArtwork For(SamusBeamCombination beam) => pages.GetOrAdd(beam, Compose);
 
     /// <summary>Places the combination's beam characters and both trail sheets over the base page.</summary>
+    /// <param name="beam">The beams fired together, whose characters are placed and whose page is named for them.</param>
     private SpriteArtwork Compose(SamusBeamCombination beam)
     {
         var id = new SpriteArtworkId(SpriteArtworkKind.ProjectileObjects, new BeamPageVariant(beam));

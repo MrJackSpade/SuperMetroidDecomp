@@ -49,6 +49,8 @@ public sealed partial class SamusChargeColors
     }
 
     /// <summary>Copies <paramref name="rows"/>, rejecting a set without every suit, phase and colour.</summary>
+    /// <param name="rows">One charge sequence's colours by suit, then by phase and colour.</param>
+    /// <param name="name">What the sequence is called in an exception's message.</param>
     private static Dictionary<SamusSuit, RgbColor[][]> Complete(Dictionary<SamusSuit, RgbColor[][]> rows, string name)
     {
         var copy = new Dictionary<SamusSuit, RgbColor[][]>();

@@ -59,6 +59,10 @@ public sealed partial class EngineAssetWriter
     private const string GreenBrinstarWayDown = "way_down";
 
     /// <summary>The blocks of a rectangle of a room, its left column, top row, width and height in blocks, row by row.</summary>
+    /// <param name="left">The first column, from 0 at the room's left edge.</param>
+    /// <param name="top">The first row, from 0 at the room's top edge.</param>
+    /// <param name="width">How many columns it covers.</param>
+    /// <param name="height">How many rows it covers.</param>
     private static IEnumerable<Position16<RoomBlocks>> Blocks(int left, int top, int width, int height)
     {
         for (int y = top; y < top + height; y++)

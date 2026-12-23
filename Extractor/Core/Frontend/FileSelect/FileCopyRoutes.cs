@@ -42,11 +42,15 @@ internal static partial class FileCopyRoutes
     });
 
     /// <summary>The slot <paramref name="route"/> copies from.</summary>
+    /// <param name="route">The copy, whose first-named slot is answered.</param>
     internal static SaveSlot SourceOf(FileCopyRoute route) => Sources[route];
 
     /// <summary>The slot <paramref name="route"/> copies onto.</summary>
+    /// <param name="route">The copy, whose second-named slot is answered.</param>
     internal static SaveSlot DestinationOf(FileCopyRoute route) => Destinations[route];
 
     /// <summary>The arrow <paramref name="route"/> shows.</summary>
+    /// <param name="route">The copy, whose arrow runs from the one slot to the other.</param>
+    /// <returns>The arrow's shape and its screen row.</returns>
     internal static FileCopyArrowPlacement ArrowOf(FileCopyRoute route) => Arrows[route];
 }

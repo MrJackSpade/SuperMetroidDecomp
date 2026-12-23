@@ -9,6 +9,7 @@ namespace SuperMetroid.Core.Bosses.Ridley;
 public readonly partial record struct RidleyTailAngle : IComparable<RidleyTailAngle>
 {
     /// <summary>Holds the angle in steps from straight down.</summary>
+    /// <param name="stepsFromStraightDown">256ths of a turn, counterclockwise positive, whole turns included.</param>
     private RidleyTailAngle(int stepsFromStraightDown) => StepsFromStraightDown = stepsFromStraightDown;
 
     /// <summary>The angle in steps of the turn from straight down, counterclockwise positive, counted without
@@ -19,9 +20,12 @@ public readonly partial record struct RidleyTailAngle : IComparable<RidleyTailAn
     public static RidleyTailAngle StraightDown => default;
 
     /// <summary>The angle turned <paramref name="steps"/> steps of the turn counterclockwise.</summary>
+    /// <param name="steps">256ths of a turn; a negative count turns it clockwise.</param>
     public RidleyTailAngle TurnedCounterclockwise(int steps) => new(StepsFromStraightDown + steps);
 
     /// <summary>Orders angles from clockwise to counterclockwise.</summary>
+    /// <param name="other">The angle compared by its whole count, so one a turn further round is greater, not equal.</param>
+    /// <returns>Negative when this angle is the more clockwise, positive when the more counterclockwise, 0 when they are the same.</returns>
     public int CompareTo(RidleyTailAngle other) => StepsFromStraightDown.CompareTo(other.StepsFromStraightDown);
 
     /// <inheritdoc />

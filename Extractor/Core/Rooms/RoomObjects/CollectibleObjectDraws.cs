@@ -18,6 +18,7 @@ internal static partial class CollectibleObjectDraws
     internal static RoomObjectDrawFamily<CollectibleDraw> Family { get; } = new("collectible", ShapeOf);
 
     /// <summary>How the block <paramref name="draw"/> writes collides.</summary>
+    /// <param name="draw">A collectible's frame, whose group settles the collision.</param>
     /// <exception cref="InvalidOperationException">The draw is no collectible's frame.</exception>
     internal static RoomCollisionType CollisionOf(CollectibleDraw draw) => Collision(GroupOf(draw));
 
@@ -29,6 +30,7 @@ internal static partial class CollectibleObjectDraws
     /// item's own picture (#1538), has no extracted picture of its own, and writes its pair's block for that look, which is
     /// gameplay terrain (<see cref="CollectiblePairBlock"/>, #2354).
     /// </summary>
+    /// <param name="draw">The frame looked for among both looks of every block pair.</param>
     internal static RoomTerrainBlock? BlockPairTerrain(CollectibleDraw draw)
     {
         foreach (CollectibleBlockPairs.Pair pair in CollectibleBlockPairs.InTurn)
@@ -45,6 +47,7 @@ internal static partial class CollectibleObjectDraws
     }
 
     /// <summary>The kind of draw <paramref name="draw"/> is.</summary>
+    /// <param name="draw">A collectible's frame.</param>
     /// <exception cref="InvalidOperationException">The draw is no collectible's frame.</exception>
     internal static DrawGroup GroupOf(CollectibleDraw draw) => draw switch
     {
@@ -63,6 +66,7 @@ internal static partial class CollectibleObjectDraws
 
 
     /// <summary>How the block a draw of <paramref name="group"/> writes collides.</summary>
+    /// <param name="group">The kind of draw, every frame of which collides alike.</param>
     private static RoomCollisionType Collision(DrawGroup group) => group switch
     {
         DrawGroup.Empty => RoomCollisionType.Air,
@@ -75,6 +79,8 @@ internal static partial class CollectibleObjectDraws
     };
 
     /// <summary>The draw of <paramref name="look"/> of the tank kind <paramref name="kind"/>, in its own blocks.</summary>
+    /// <param name="kind">An energy, missile, super missile or power bomb tank.</param>
+    /// <param name="look">Which of the tank's two alternating looks to draw.</param>
     /// <exception cref="InvalidDataException">The kind is no tank.</exception>
     internal static RoomObjectFrameDraw<CollectibleDraw> TankFrame(InWorldCollectibleKind kind, CollectibleLook look) =>
         TankLooks.TryGetValue(kind, out CollectibleLookDraws tank)
@@ -85,10 +91,13 @@ internal static partial class CollectibleObjectDraws
     /// The draw of <paramref name="look"/> into the block pair <paramref name="pair"/> an item that shows its own picture
     /// took (<see cref="CollectibleBlockPairs"/>).
     /// </summary>
+    /// <param name="pair">The pair of blocks the item was given when the room loaded it.</param>
+    /// <param name="look">Which of the item's two looks, and so which block of the pair, to draw.</param>
     internal static RoomObjectFrameDraw<CollectibleDraw> BlockPairFrame(CollectibleBlockPairs.Pair pair, CollectibleLook look) =>
         Family.Of(BlockPairLooks[pair].Of(look));
 
     /// <summary>The terrain a collectible frame writes: the block its collision names.</summary>
+    /// <param name="frame">The frame, always one block at the item's own.</param>
     private static RoomBlockShape ShapeOf(CollectibleDraw frame) => RoomBlockShapes.Block(CollisionOf(frame));
 
 }

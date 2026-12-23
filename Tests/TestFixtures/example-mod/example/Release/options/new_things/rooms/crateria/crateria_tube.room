@@ -1,1 +1,3 @@
-{ "things": { "ToLandingSite": { "leads_to_room": "rooms/crateria/example_hall.room", "leads_to_exit": "ToCrateriaTubeFromHall" } } }
+version https://git-lfs.github.com/spec/v1
+oid sha256:853cf69d580bdb4228628d1760e83920c2d9b5e6323e600f019314a692130487
+size 138

@@ -10,6 +10,7 @@ public sealed partial class IntroFinalLineTilemap
     private readonly BackgroundTile[] tiles;
 
     /// <summary>Keeps the map tiles.</summary>
+    /// <param name="tiles">The tiles, 32 to a row; kept, not copied.</param>
     internal IntroFinalLineTilemap(BackgroundTile[] tiles) => this.tiles = tiles;
 
     /// <summary>Native cell order: 32 columns in each of four consecutive rows.</summary>

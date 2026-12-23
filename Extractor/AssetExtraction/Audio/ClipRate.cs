@@ -21,6 +21,7 @@ internal sealed partial record ClipRate(int FramesPerUpdate)
     internal bool IsNative => FramesPerUpdate == ManagedSnesDsp.NativeStereoFramesPerVideoFrame;
 
     /// <summary>The frame at this rate that native sample <paramref name="native"/>, counted from frame 0, falls on.</summary>
+    /// <param name="native">The native stereo sample's place in the render.</param>
     internal long Frame(long native)
     {
         long update = Math.DivRem(native, ManagedSnesDsp.NativeStereoFramesPerVideoFrame, out long within);
@@ -28,9 +29,12 @@ internal sealed partial record ClipRate(int FramesPerUpdate)
     }
 
     /// <summary>The native moment of frame <paramref name="frame"/> at this rate, in native samples from frame 0.</summary>
+    /// <param name="frame">The stereo frame's place in the render at this rate.</param>
     internal double NativeAt(long frame) => frame * (double)ManagedSnesDsp.NativeStereoFramesPerVideoFrame / FramesPerUpdate;
 
     /// <summary>A beat length in native samples as a beat length in this rate's frames, exactly.</summary>
+    /// <param name="native">So many native samples for so many beats.</param>
+    /// <returns>The same length in this rate's frames, in lowest terms.</returns>
     internal BeatLength Beat(BeatLength native)
     {
         long frames = checked(native.Frames * FramesPerUpdate);

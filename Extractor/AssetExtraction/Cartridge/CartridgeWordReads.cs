@@ -25,12 +25,15 @@ public static partial class CartridgeWordReads
     /// The signed value of a cartridge word (#1521): its sixteen bits read as two's complement, so a word from 32768 up
     /// is negative. A difference of two words compared this way is the game's signed word comparison.
     /// </summary>
+    /// <param name="word">The word; any bits past its sixteen are dropped.</param>
     public static int SignedWord(int word) => unchecked((short)word);
 
     /// <summary>Adds cartridge byte-combination operations to import sources; fixed-bank variants wrap at $FFFF.</summary>
+    /// <param name="cartridge">The cartridge read, a byte at a time.</param>
     extension(ICartridgeSource cartridge)
     {
         /// <summary>Reads the little-endian cartridge word at <paramref name="cpuAddress"/> on the linear 24-bit bus.</summary>
+        /// <param name="cpuAddress">The 24-bit SNES address of the low byte.</param>
         public ushort ReadCartridgeWord(int cpuAddress)
         {
             Ensure.NotNull(cartridge);
@@ -40,6 +43,7 @@ public static partial class CartridgeWordReads
 
 
         /// <summary>Reads the little-endian 24-bit cartridge value at <paramref name="cpuAddress"/>, every byte staying in the bank.</summary>
+        /// <param name="cpuAddress">The 24-bit SNES address of the lowest byte.</param>
         public int ReadCartridgeLongFixedBank(int cpuAddress)
         {
             ushort low = cartridge.ReadCartridgeWordFixedBank(cpuAddress);
@@ -47,6 +51,7 @@ public static partial class CartridgeWordReads
         }
 
         /// <summary>Reads the little-endian cartridge word at <paramref name="cpuAddress"/>, its high byte wrapping within the bank.</summary>
+        /// <param name="cpuAddress">The 24-bit SNES address of the low byte.</param>
         public ushort ReadCartridgeWordFixedBank(int cpuAddress)
         {
             Ensure.NotNull(cartridge);

@@ -26,5 +26,6 @@ public static partial class FileCopyArrowDefinitions
         [FileCopyArrowShape.ShortDown, FileCopyArrowShape.ShortUp, FileCopyArrowShape.LongDown, FileCopyArrowShape.LongUp];
 
     /// <summary>The sheet frame showing arrow shape <paramref name="shape"/>.</summary>
+    /// <param name="shape">Short or long, pointing up or down.</param>
     public static string FrameName(FileCopyArrowShape shape) => $"CopyArrow.{FileCopyArrowShapeKeys.Written.Of(shape)}";
 }

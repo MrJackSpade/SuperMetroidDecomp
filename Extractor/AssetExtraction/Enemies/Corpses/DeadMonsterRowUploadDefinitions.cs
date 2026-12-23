@@ -32,9 +32,11 @@ internal static partial class DeadMonsterRowUploadDefinitions
     }.ToFrozenDictionary();
 
     /// <summary>Where the cartridge holds <paramref name="list"/>.</summary>
+    /// <param name="list">A dead monster's list; one with no place in the table throws.</param>
     internal static NativeList Native(CorpseRowUploadList list) => Ensure.Listed(NativeLists, list);
 
     /// <summary>The rows <paramref name="list"/> uploads, in native descriptor order.</summary>
+    /// <param name="list">The Sidehopper's, Zoomer's, Ripper's or Skree's list the corpse names.</param>
     /// <exception cref="InvalidDataException">The cartridge has no such row upload list.</exception>
     internal static ImmutableArray<CorpseRowUpload> ForList(CorpseRowUploadList list)
     {
@@ -51,26 +53,35 @@ internal static partial class DeadMonsterRowUploadDefinitions
     }
 
     /// <summary>The rows of Sidehopper corpse <paramref name="variant"/>.</summary>
+    /// <param name="variant">0 for the Baby Metroid's victim, 1 for the one already dead.</param>
     private static ImmutableArray<CorpseRowUpload> SidehopperRows(int variant) =>
         Rows(5, 0xa0, (ushort)(0x7000 + variant * 0x90),
             variant == 0 ? (ushort)0x60 : (ushort)0x40, variant == 0 ? (ushort)0x20 : (ushort)0);
 
     /// <summary>The rows of Zoomer corpse <paramref name="variant"/>.</summary>
+    /// <param name="variant">0 or 2 for one on its back, 1 for the upright one.</param>
     private static ImmutableArray<CorpseRowUpload> ZoomerRows(int variant) =>
         Rows(2, 0x60, (ushort)(0x7530 + variant * 0x30));
 
     /// <summary>The rows of Ripper corpse <paramref name="variant"/>.</summary>
+    /// <param name="variant">0 for the level one, 1 for the tilted one.</param>
     private static ImmutableArray<CorpseRowUpload> RipperRows(int variant) =>
         Rows(2, 0x60, (ushort)(0x7500 + variant * 0xc0));
 
     /// <summary>The rows of Skree corpse <paramref name="variant"/>: the first begins on the next VRAM tile row, later ones on row zero.</summary>
+    /// <param name="variant">Which of the three, 0 through 2.</param>
     private static ImmutableArray<CorpseRowUpload> SkreeRows(int variant) =>
         Rows(4, 0x40, (ushort)(variant == 0 ? 0x7150 : 0x7000 + variant * 0x70));
 
     /// <summary>
-    /// Consecutive staged tile rows placed in 32-tile VRAM rows, in native descriptor order; sidehoppers clip their
+    /// Consecutive staged tile rows placed in VRAM rows of sixteen characters, in native descriptor order; sidehoppers clip their
     /// first row to <paramref name="firstSize"/> bytes and shift it by <paramref name="firstDestinationOffset"/>.
     /// </summary>
+    /// <param name="count">How many rows of characters.</param>
+    /// <param name="stride">The bytes of each row, 32 a character.</param>
+    /// <param name="destination">The VRAM word address of the first row; each later one is $100 words, sixteen characters, on.</param>
+    /// <param name="firstSize">The bytes of the first row, or 0 for as many as the others.</param>
+    /// <param name="firstDestinationOffset">The VRAM words the first row lands past <paramref name="destination"/>.</param>
     private static ImmutableArray<CorpseRowUpload> Rows(int count, int stride, int destination,
         int firstSize = 0, int firstDestinationOffset = 0)
     {

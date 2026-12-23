@@ -10,8 +10,10 @@ public sealed partial class GunshipLiftoffArtworkCatalog
     internal readonly IReadOnlyDictionary<ArtworkId, RoomCharacterAtlas> frames;
 
     /// <summary>Validates five complete native-size atlases, one per takeoff transfer, and copies them.</summary>
+    /// <param name="frames">The characters of each takeoff transfer, by its asset.</param>
     internal GunshipLiftoffArtworkCatalog(IReadOnlyDictionary<ArtworkId, RoomCharacterAtlas> frames) => this.frames = GunshipLiftoffArtwork.Validated(frames);
 
     /// <summary>Returns the current editable characters for a typed pending VRAM transfer.</summary>
+    /// <param name="asset">The transfer's asset; one that is no takeoff transfer throws.</param>
     public ReadOnlyMemory<byte> Resolve(ArtworkId asset) => GunshipLiftoffArtwork.Resolve(frames, asset);
 }

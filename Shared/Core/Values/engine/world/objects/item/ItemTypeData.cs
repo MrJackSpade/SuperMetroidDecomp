@@ -31,6 +31,9 @@ public sealed partial class ItemTypeData
     /// <summary>The message it shows.</summary>
     public string? Message { get; set; }
 
+    /// <summary>The message shown in that one's place the first time an item of this type is taken; that one every time when not given.</summary>
+    public string? FirstMessage { get; set; }
+
     /// <summary>Its picture.</summary>
     public string? Picture { get; set; }
 

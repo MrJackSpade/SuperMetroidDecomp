@@ -23,6 +23,7 @@ internal static partial class PhantoonSheetShades
     private const int GroupColours = 16;
 
     /// <summary>The shades of his body sheet.</summary>
+    /// <param name="bosses">The bosses' artwork, which holds his colours.</param>
     internal static IReadOnlyList<SheetShade> Body(BossSourceArtwork bosses)
     {
         PhantoonColorCatalog phantoon = bosses.PhantoonColors;
@@ -33,6 +34,7 @@ internal static partial class PhantoonSheetShades
     }
 
     /// <summary>The shades of his room's pictures: the room once the power has come on.</summary>
+    /// <param name="bosses">The bosses' artwork, which holds the powered room's colours among his.</param>
     internal static IReadOnlyList<SheetShade> PowerOn(BossSourceArtwork bosses)
     {
         PhantoonColorCatalog phantoon = bosses.PhantoonColors;
@@ -43,6 +45,8 @@ internal static partial class PhantoonSheetShades
     }
 
     /// <summary>The sixteen colours of his body showing <paramref name="look"/>.</summary>
+    /// <param name="phantoon">His extracted colours.</param>
+    /// <param name="look">The settled colouring: a health band's, black, white or faded out.</param>
     private static RgbColor[] Colours(PhantoonColorCatalog phantoon, PhantoonBodyLook look) => look.Band is { } band
         // A health colouring shows its band's colours; the others are named by their kind.
         ? [.. Enumerable.Range(0, PhantoonColorFormat.HealthBandColorCount).Select(colour => phantoon.ResolveHealth(band, colour))]

@@ -71,54 +71,126 @@ public partial class Magdollite : Enemy
     [Export]
     public NodePath ListedSecondAfter { get; set; } = new();
 
+    /// <summary>What its head is doing.</summary>
     private enum HeadDoing
     {
+        /// <summary>It watches from the surface, and looks now and then whether Samus is within range.</summary>
         Waiting,
+
+        /// <summary>It sinks, until its timeline's cue "submerged".</summary>
         Submerging,
+
+        /// <summary>It has sunk, and lets the pillar go on its next turn.</summary>
         Submerged,
+
+        /// <summary>It stays under until the pillar has come back down.</summary>
         WaitingForArm,
+
+        /// <summary>The pillar is back down, and it starts to come up on its next turn.</summary>
         ArmLanded,
+
+        /// <summary>It comes up, until its timeline's cue "surfaced".</summary>
         Emerging,
+
+        /// <summary>It is up, and watches again from its next turn.</summary>
         Surfaced,
     }
 
+    /// <summary>What its pillar is doing.</summary>
     private enum PillarDoing
     {
+        /// <summary>It is down, and waits for the head to let it go.</summary>
         Dormant,
+
+        /// <summary>The head has let it go, and it is put at its start, one length long.</summary>
         Released,
+
+        /// <summary>It rises, growing as it goes.</summary>
         Rising,
+
+        /// <summary>It stands as high as Samus, or as it can, while the hand throws.</summary>
         AtApex,
+
+        /// <summary>It sinks back, shrinking.</summary>
         Falling,
     }
 
+    /// <summary>What the hand on top of its pillar is doing.</summary>
     private enum HandDoing
     {
+        /// <summary>It waits for the head to sink.</summary>
         WaitingForAttack,
+
+        /// <summary>It flings its lava, until its timeline's cue "thrown".</summary>
         Throwing,
+
+        /// <summary>It has thrown, and sends the pillar down on its next turn.</summary>
         Thrown,
+
+        /// <summary>It rides the pillar up, until the pillar stops.</summary>
         RisingWithPillar,
+
+        /// <summary>It rides the pillar down, until the head watches again.</summary>
         FallingWithPillar,
     }
 
+    /// <summary>What its head is doing.</summary>
     private HeadDoing _head;
+
+    /// <summary>What its pillar is doing.</summary>
     private PillarDoing _pillar;
+
+    /// <summary>What its hand is doing.</summary>
     private HandDoing _hand;
+
+    /// <summary>The height in the room it was placed at, in pixels, which its head and its pillar are put back by.</summary>
     private int _originY;
+
+    /// <summary>The height in the room of its pillar's foot.</summary>
     private Pixels _pillarY;
+
+    /// <summary>How many whole pixels the pillar has risen since it was let go, less what it has come back down.</summary>
     private int _risen;
+
+    /// <summary>How many lengths long the pillar is; none until it is first let go.</summary>
     private int _lengths;
+
+    /// <summary>Where in the room the hand is, in pixels.</summary>
     private (int X, int Y) _handAt;
+
+    /// <summary>Where the hand was as its throw began, in pixels: its timeline's shifts are measured from there, and it goes back there after.</summary>
     private (int X, int Y) _throwFrom;
+
+    /// <summary>The way it throws, settled as the throw begins.</summary>
     private Facing _throws;
+
+    /// <summary>The updates left before the head next looks whether Samus is within range.</summary>
     private Countdown _cooldown;
+
+    /// <summary>Whether its pillar and hand are seen: from the head's cue "sink_and_show" to its cue "surface_and_hide".</summary>
     private bool _partsShown;
+
+    /// <summary>What steps the timeline of the pillar at its length; null until it has entered its room.</summary>
     private TimelinePlayer? _pillarPlayer;
+
+    /// <summary>What steps the hand's timeline; null until it has entered its room.</summary>
     private TimelinePlayer? _handPlayer;
+
+    /// <summary>Whether its pillar grows one more length on reaching its full height, as its data says for where it is listed.</summary>
     private bool _growsAtFullHeight;
+
+    /// <summary>The steps of its glow, in the order it goes round through them.</summary>
     private readonly List<ColourChange> _glow = [];
+
+    /// <summary>The same steps for the lava it throws, one for each of its own.</summary>
     private readonly List<ColourChange> _lavaGlow = [];
+
+    /// <summary>The lava it has thrown that may still fly; what has ended is dropped as the glow next steps.</summary>
     private readonly List<Projectile> _lava = [];
-    private int _glowShown;
+    private ColourSteps? _round;
+
+    /// <summary>Its glow going round its steps, by its own count of updates.</summary>
+    private ColourSteps Round => _round ?? throw new InvalidOperationException($"The Magdollite \"{Name}\" is in no room.");
 
     /// <summary>The name its glow's colours are shown under.</summary>
     private const string GlowColours = "Glow";
@@ -130,6 +202,8 @@ public partial class Magdollite : Enemy
     /// A power bomb's blast strikes its overlay, then its rising body, before its head, as the blast sweeps the
     /// room's enemies last listed first.
     /// </summary>
+    /// <param name="hit">The hit, whose kinds tell a power bomb's blast.</param>
+    /// <param name="part">The collider of the creature's it met: its one hurtbox.</param>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         if (!IsDead && hit.Carries(new HitKind(Data.HitKinds.PowerBomb)))
@@ -143,6 +217,8 @@ public partial class Magdollite : Enemy
     /// listed after the creature, and the body's are its own overlay and the first of those. (A part's own death, its
     /// burst and what it would drop, is not carried: the head's hit deletes both parts on the same blast.)
     /// </summary>
+    /// <param name="hit">The blast's hit, whose damage each part with health left loses.</param>
+    /// <param name="part">The collider it met, by which the reaction both parts share with the head is found.</param>
     private void StrikeTrailingParts(Hit hit, Collider part)
     {
         int damage = DamageOf(ReactionTo(hit, part), hit);
@@ -162,6 +238,7 @@ public partial class Magdollite : Enemy
     }
 
     /// <summary>Takes the enemy at <paramref name="listed"/> out of the room with no death, if the room places one there and it still lives.</summary>
+    /// <param name="listed">The path from this enemy to that one, as the room gives it; empty for none.</param>
     private void TakeOut(NodePath listed)
     {
         if (!listed.IsEmpty && GetNodeOrNull<Enemy>(listed) is { IsDead: false } next)
@@ -195,10 +272,12 @@ public partial class Magdollite : Enemy
         Play(TowardPlayer == Facing.Left ? "idle_left" : "idle_right");
         _pillarPlayer = new TimelinePlayer(Timelines.Get("pillar_1"));
         _handPlayer = new TimelinePlayer(Timelines.Get("cap"));
-        ShowParts();
+        ShowPillarParts();
         // Its glow goes round from the moment its room is set up, and shows its first step at once.
         _lava.Clear();
-        ShowGlow(0);
+        _round = ColourSteps.Round(_glow, Values.GlowUpdates, GlowColours);
+        _round.GoTo(0);
+        ShowGlow();
     }
 
     /// <summary>
@@ -207,17 +286,16 @@ public partial class Magdollite : Enemy
     /// </summary>
     private void StepGlow()
     {
-        int step = (Updates + 1) / Values.GlowUpdates % _glow.Count;
-        if (step != _glowShown)
-            ShowGlow(step);
+        if (Round.GoTo(Updates + 1))
+            ShowGlow();
     }
 
-    /// <summary>Shows a step of its glow on all of it and on the lava it has thrown that still flies.</summary>
-    private void ShowGlow(int step)
+    /// <summary>Shows the step of its glow it has come to on all of it and on the lava it has thrown that still flies.</summary>
+    private void ShowGlow()
     {
-        _glowShown = step;
+        int step = Round.At;
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
-            _glow[step].ShowOn(visual, GlowColours);
+            Round.Now.ShowOn(visual, GlowColours);
         _lava.RemoveAll(lava => !IsInstanceValid(lava) || lava.HasEnded);
         foreach (Projectile lava in _lava)
             _lavaGlow[step].ShowOn(lava, GlowColours);
@@ -226,7 +304,7 @@ public partial class Magdollite : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "move":
@@ -253,13 +331,16 @@ public partial class Magdollite : Enemy
             case "surfaced":
                 _head = HeadDoing.Surfaced;
                 break;
+            default:
+                base.OnCue(cue);
+                break;
         }
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
-        string side = TowardPlayer == Facing.Left ? "left" : "right";
+        string side = TowardPlayer.Word();
         switch (_head)
         {
             case HeadDoing.Waiting:
@@ -267,7 +348,7 @@ public partial class Magdollite : Enemy
                 if (_cooldown.IsRunning)
                     break;
                 _cooldown = Countdown.Of(Values.AttackPollUpdates);
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Range)
+                if (!PlayerWithinAcross(Range))
                     break;
                 Play($"submerge_{side}", restart: true);
                 _head = HeadDoing.Submerging;
@@ -288,7 +369,7 @@ public partial class Magdollite : Enemy
 
         StepPillar();
         StepHand();
-        ShowParts();
+        ShowPillarParts();
         StepGlow();
     }
 
@@ -296,12 +377,14 @@ public partial class Magdollite : Enemy
     protected override void WhileHurt() => StepGlow();
 
     /// <summary>The whole number a cue carries after its name.</summary>
-    private static int Number(string[] parts, int at) => int.Parse(parts[at], CultureInfo.InvariantCulture);
+    private static int Number(Cue parts, int at) => parts.Whole(at);
 
     /// <summary>How far above the pillar's foot the hand sits when the pillar is <paramref name="lengths"/> long.</summary>
+    /// <param name="lengths">How many lengths the pillar is; none counts as one.</param>
     private int HandAbove(int lengths) => Values.PillarLength / 2 + Values.PillarLength * Math.Max(1, lengths);
 
     /// <summary>Puts the head and the pillar's foot at one height.</summary>
+    /// <param name="y">The height in the room, in whole pixels; each keeps the part of a pixel it had.</param>
     private void SetHeadAndPillar(int y)
     {
         Position = new PixelPosition(Position.X, Position.Y.WithWhole(y));
@@ -399,14 +482,15 @@ public partial class Magdollite : Enemy
     }
 
     /// <summary>Acts on one cue of the hand's timeline.</summary>
+    /// <param name="cue">The cue as the timeline writes it: its name, and any numbers it carries after colons.</param>
     private void OnHandCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "throw_sound":
                 // Heard while the hand is in the enemies' view, which reaches further below the screen than the screen.
-                if (EnemyView.Contains(Room, _handAt.X, _handAt.Y))
+                if (Room.IsInView(_handAt.X, _handAt.Y))
                     Sound(Values.ThrowSound);
                 break;
             case "cooldown":
@@ -421,17 +505,19 @@ public partial class Magdollite : Enemy
                 // start, and goes round with it while it flies.
                 if (lava.GetParent() != Room)
                     break;
-                _lavaGlow[_glowShown].ShowOn(lava, GlowColours);
+                _lavaGlow[Round.At].ShowOn(lava, GlowColours);
                 _lava.Add(lava);
                 break;
             case "thrown":
                 _hand = HandDoing.Thrown;
                 break;
+            default:
+                throw Cue.Unknown(cue, $"The Magdollite \"{Name}\"'s hand");
         }
     }
 
     /// <summary>Moves the pillar's and hand's pictures on, puts them where they are, and sizes the hurtbox to cover head to hand.</summary>
-    private void ShowParts()
+    private void ShowPillarParts()
     {
         if (_pillarPlayer is not null && GetNodeOrNull<ActorVisual>("Pillar") is { } pillar)
         {

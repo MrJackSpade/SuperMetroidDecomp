@@ -9,13 +9,14 @@ namespace Engine.Input;
 /// (<see cref="DeviceInputSource"/>), a device's layout (<see cref="ControllerInput"/>), the player's buttons
 /// (<see cref="InputMapping"/>), the schemes, and whatever reads what they answer (<see cref="GameInput"/>).
 /// </summary>
+/// <param name="session">The session, whose game says which schemes there are and which play goes by.</param>
 public sealed class ControlSchemes(GameSession session)
 {
     /// <summary>The scheme play is in this update (<see cref="BeginUpdate"/>), which settles its commands; none between updates.</summary>
     private ControlScheme? _playing;
 
     /// <summary>The player's buttons for the schemes' inputs.</summary>
-    public InputMapping Mapping { get; } = new(session.Options);
+    public InputMapping Mapping { get; } = new(session.Options, () => session.Definition.FirstScheme(session));
 
     /// <summary>
     /// The scheme play goes by now: the one the game says, or its first, which is its own, while a mod's failure is told of,
@@ -27,9 +28,11 @@ public sealed class ControlSchemes(GameSession session)
     public ControlScheme Menus => session.Definition.MenuScheme;
 
     /// <summary>The inputs of the menus' scheme that are read: those <paramref name="play"/> has none of the same name for.</summary>
+    /// <param name="play">The scheme play goes by.</param>
     private IEnumerable<SchemeInput> MenuInputs(ControlScheme play) => Menus.Inputs.Where(input => !play.Has(input.Name));
 
     /// <summary>The inputs read now that any of <paramref name="buttons"/> gives, by name.</summary>
+    /// <param name="buttons">The devices' buttons, each as a binding writes it (<see cref="Options.Bindings"/>).</param>
     public IReadOnlySet<string> InputsGivenBy(IReadOnlySet<string> buttons)
     {
         ArgumentNullException.ThrowIfNull(buttons);
@@ -43,6 +46,7 @@ public sealed class ControlSchemes(GameSession session)
     }
 
     /// <summary>What the player wants in an update, by what they did in it (<paramref name="sample"/>). Called once an update.</summary>
+    /// <param name="sample">The schemes' inputs that are down and those newly pressed, the pointer and the fingers.</param>
     public GameInput IntentsOf(InputSample sample)
     {
         ArgumentNullException.ThrowIfNull(sample);
@@ -66,6 +70,7 @@ public sealed class ControlSchemes(GameSession session)
     /// The scheme is the one play is in as the update began (<see cref="BeginUpdate"/>), which mods laid since have not
     /// changed.
     /// </remarks>
+    /// <param name="intents">The update's intents.</param>
     /// <exception cref="InvalidOperationException">No update has begun.</exception>
     public GameInput CommandsOf(GameInput intents)
     {

@@ -27,6 +27,8 @@ internal partial class RoomObjectDrawFamily<TFrame> where TFrame : struct
     internal string Name { get; }
 
     /// <summary>The shape <paramref name="shapes"/> give <paramref name="frame"/>.</summary>
+    /// <param name="shapes">A family's table of block shapes by frame.</param>
+    /// <param name="frame">The frame looked up in it.</param>
     /// <exception cref="InvalidOperationException">The frame has no shape.</exception>
     internal static RoomBlockShape Defined(IReadOnlyDictionary<TFrame, RoomBlockShape> shapes, TFrame frame) =>
         Ensure.NotNull(shapes).TryGetValue(frame, out RoomBlockShape? shape)
@@ -34,9 +36,11 @@ internal partial class RoomObjectDrawFamily<TFrame> where TFrame : struct
             : throw new InvalidOperationException($"Undefined {typeof(TFrame).Name} {frame}.");
 
     /// <summary>The draw of <paramref name="frame"/>.</summary>
+    /// <param name="frame">One of this family's frames; its shape is looked up only when it is drawn.</param>
     internal RoomObjectFrameDraw<TFrame> Of(TFrame frame) => new(this, frame);
 
     /// <summary>The block shape <paramref name="frame"/> draws.</summary>
+    /// <param name="frame">One of this family's frames.</param>
     /// <exception cref="InvalidOperationException">The frame has no shape.</exception>
     internal RoomBlockShape Shape(TFrame frame) => _shape(frame);
 }

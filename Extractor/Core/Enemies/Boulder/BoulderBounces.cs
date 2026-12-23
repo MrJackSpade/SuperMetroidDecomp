@@ -7,6 +7,7 @@ public static partial class BoulderBounces
     public static int ImpactCount => BoulderBounceDefinitions.ImpactRestarts.Length;
 
     /// <summary>The curve place the impact after <paramref name="impactsSoFar"/> earlier ones restarts the bounce from.</summary>
+    /// <param name="impactsSoFar">How often it has hit the ground before this impact: 0 at the first.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="impactsSoFar"/> is negative or not below <see cref="ImpactCount"/>.</exception>
     public static QuadraticSpeedCurvePlace RestartPlace(int impactsSoFar) =>
         impactsSoFar >= 0 && impactsSoFar < BoulderBounceDefinitions.ImpactRestarts.Length

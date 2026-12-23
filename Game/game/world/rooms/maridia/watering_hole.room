@@ -17,6 +17,11 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/watering_hole_in_sandless_maridia.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToNorthwestMaridiaBug"
+  },
   "ShownToDisplay1x1": {
    "kind": "screen_shown_to_display",
    "at": [256, 256]
@@ -24,14 +29,6 @@
   "ShownToDisplay1x2": {
    "kind": "screen_shown_to_display",
    "at": [256, 512]
-  },
-  "ToNorthwestMaridiaBug": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/northwest_maridia_bug.room",
-   "leads_to_exit": "ToWateringHole",
-   "arrival_offset": [-24, 40]
   },
   "Choot": {
    "definition": "enemies/choot.json",
@@ -60,10 +57,18 @@
    "at": [184, 632],
    "remembered_as": "watering_hole_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToNorthwestMaridiaBug"
+  "DoorToNorthwestMaridiaBug": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToNorthwestMaridiaBug",
+   "leads_to_room": "rooms/maridia/northwest_maridia_bug.room",
+   "leads_to_exit": "ToWateringHole",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x1": {
    "kind": "camera_zone",
@@ -87,20 +92,14 @@
    "acts_by_room_object": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_indigo.json",
    "low_surface": 437,
    "high_surface": 437,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

@@ -14,6 +14,9 @@ public sealed partial class BeamTileCatalog
     /// <summary>Gets the optional extracted fixed-color cycle used by the Hyper Beam visual effect.</summary>
     public HyperBeamFxColours? HyperBeamFxColors { get; }
     /// <summary>Keeps every combination's extracted atlas, each read as extracted.</summary>
+    /// <param name="sheets">Each combination's characters; kept, not copied.</param>
+    /// <param name="palettes">The beams' colours, or null for none.</param>
+    /// <param name="hyperBeamFxColors">The Hyper Beam's colour cycle, or null for none.</param>
     internal BeamTileCatalog(IReadOnlyDictionary<SamusBeamCombination, BeamTileAtlas> sheets, BeamPaletteSet? palettes,
         HyperBeamFxColours? hyperBeamFxColors)
     {
@@ -23,6 +26,9 @@ public sealed partial class BeamTileCatalog
     }
 
     /// <summary>Builds a catalog from file-context-validated atlases without decoding PNGs twice.</summary>
+    /// <param name="sheets">Every pictured combination's characters and no other's, or it throws; copied.</param>
+    /// <param name="palettes">The beams' colours.</param>
+    /// <param name="hyperBeamFxColors">The Hyper Beam's colour cycle.</param>
     internal static BeamTileCatalog FromAtlases(IReadOnlyDictionary<SamusBeamCombination, BeamTileAtlas> sheets, BeamPaletteSet palettes,
         HyperBeamFxColours hyperBeamFxColors)
     {
@@ -34,6 +40,7 @@ public sealed partial class BeamTileCatalog
     }
 
     /// <summary>The immutable 256-byte planar transfer of a beam combination's characters.</summary>
+    /// <param name="beam">The combination; one with no characters of its own throws.</param>
     public ReadOnlyMemory<byte> Resolve(SamusBeamCombination beam) =>
         Ensure.Listed(sheets, beam).Characters;
 

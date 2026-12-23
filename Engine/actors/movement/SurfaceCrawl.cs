@@ -61,8 +61,13 @@ public sealed class SurfaceCrawl
     /// <summary>The way it presses down: toward the floor or ceiling it clings to, or the way it crawls along a wall.</summary>
     private int _down = 1;
 
+    /// <summary>How many updates in a row it has found no surface.</summary>
     private int _misses;
+
+    /// <summary>How fast it is falling, in pixels an update, while it falls.</summary>
     private Pixels _fallSpeed;
+
+    /// <summary>Whether what it let go of was a wall, which it presses toward again once it lands.</summary>
     private bool _onWallBeforeFall;
 
     /// <summary>The side the surface it clings to is on.</summary>
@@ -75,6 +80,8 @@ public sealed class SurfaceCrawl
     /// Puts the crawler on a surface, going one way round: clockwise is rightward along a floor, down a wall on its
     /// left, leftward along a ceiling and up a wall on its right.
     /// </summary>
+    /// <param name="side">The side of it the surface is on.</param>
+    /// <param name="clockwise">Whether it goes round clockwise; otherwise the other way.</param>
     public void Start(Clings side, bool clockwise)
     {
         Side = side;
@@ -94,6 +101,9 @@ public sealed class SurfaceCrawl
     /// Puts the crawler on a surface pressing a given way across and down, whatever the surface. One that presses away
     /// from its surface finds nothing there and turns about, a face at a time, until it finds something to cling to.
     /// </summary>
+    /// <param name="side">The side of it the surface is taken to be on.</param>
+    /// <param name="leftward">Whether it presses left; otherwise right.</param>
+    /// <param name="upward">Whether it presses up; otherwise down.</param>
     public void Start(Clings side, bool leftward, bool upward)
     {
         Side = side;
@@ -135,6 +145,9 @@ public sealed class SurfaceCrawl
     /// Moves <paramref name="mover"/> for one update. With <paramref name="pursued"/> given, a crawler that is free to
     /// go either way along its surface goes toward that place.
     /// </summary>
+    /// <param name="mover">What crawls, by its moving body, in its room.</param>
+    /// <param name="pursued">The place in the room it turns toward as it goes along its surface; null for one that goes on the way it goes.</param>
+    /// <returns>What it met on this update, and whether it turned a corner or landed.</returns>
     public MoveReport Step(IMoves mover, PixelPosition? pursued = null)
     {
         if (IsFalling)
@@ -147,6 +160,8 @@ public sealed class SurfaceCrawl
     }
 
     /// <summary>Crawls along a wall: presses across into it, then moves up or down along it.</summary>
+    /// <param name="mover">What crawls.</param>
+    /// <param name="pursued">The place whose height it turns toward; null for none.</param>
     private MoveReport StepOnWall(IMoves mover, PixelPosition? pursued)
     {
         Mover room = mover.Room.Mover;
@@ -189,6 +204,8 @@ public sealed class SurfaceCrawl
     }
 
     /// <summary>Crawls along a floor or ceiling: presses down or up into it, then moves across along it.</summary>
+    /// <param name="mover">What crawls.</param>
+    /// <param name="pursued">The place it turns toward across; null for none.</param>
     private MoveReport StepOnFloorOrCeiling(IMoves mover, PixelPosition? pursued)
     {
         Mover room = mover.Room.Mover;
@@ -232,6 +249,7 @@ public sealed class SurfaceCrawl
     /// now: up out of a floor's slope its feet are in, then down from a ceiling's its head is in. Returns whether that
     /// moved it; lying exactly against such ground it is held and not moved.
     /// </summary>
+    /// <param name="mover">What crawls, which is moved up or down.</param>
     private static bool RestOnSlope(IMoves mover)
     {
         Pixels before = mover.Position.Y;
@@ -246,6 +264,8 @@ public sealed class SurfaceCrawl
     /// things by their middle lets only its share through. The ground asked is what lies at the middle of the face it
     /// presses with, where it is after pressing: the bottom row of its body on a floor, the top row on a ceiling.
     /// </summary>
+    /// <param name="mover">What crawls, where it is after pressing.</param>
+    /// <returns>In pixels; less than nothing for leftward.</returns>
     private Pixels Along(IMoves mover)
     {
         PixelRect here = mover.MovingBody.RoomRect;
@@ -257,9 +277,11 @@ public sealed class SurfaceCrawl
     /// A way of pressing turned about. One with no speed cannot be turned: its speed either way is nothing, which
     /// presses rightward and downward, so on a ceiling or against a wall on its left it finds nothing and lets go.
     /// </summary>
+    /// <param name="way">The way it pressed, 1 for right or down, -1 for left or up.</param>
     private int Turned(int way) => Speed.IsZero ? 1 : -way;
 
     /// <summary>Falls until something stops it, and then crawls on from where it landed.</summary>
+    /// <param name="mover">What fell.</param>
     private MoveReport StepFalling(IMoves mover)
     {
         MoveOptions fall = Moves;
@@ -282,6 +304,7 @@ public sealed class SurfaceCrawl
     }
 
     /// <summary>Gives the mover the facing and speed its crawl has, for whoever shows it.</summary>
+    /// <param name="mover">What crawls; nothing here moves it by that speed.</param>
     private void Show(IMoves mover)
     {
         mover.Velocity = new PixelVelocity(Speed * _across, Speed * _down);

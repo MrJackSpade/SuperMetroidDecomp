@@ -56,6 +56,7 @@ public sealed partial class ManagedPcmSample
     public int? LoopSampleIndex { get; }
 
     /// <summary>Whether <paramref name="other"/> plays the same: the same rate, loop and PCM.</summary>
+    /// <param name="other">The sample compared with; its identity may be another.</param>
     internal bool PlaysAs(ManagedPcmSample other) =>
         ReferenceEquals(this, other)
         || (SampleRate == other.SampleRate && LoopSampleIndex == other.LoopSampleIndex && samples.AsSpan().SequenceEqual(other.samples));

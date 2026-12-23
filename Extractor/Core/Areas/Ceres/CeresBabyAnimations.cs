@@ -47,6 +47,7 @@ internal static partial class CeresBabyAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The loop the baby plays first, resting or expressive; the other follows in turn.</param>
     internal static Animation<P> StartingWith(P segment) => StartingAt[segment];
 
     /// <summary>The horizontal, round, vertical, round squish, each pose held for its beat's duration.</summary>
@@ -65,6 +66,7 @@ internal static partial class CeresBabyAnimations
     ];
 
     /// <summary>The shade that accompanies <paramref name="pose"/> in the expressive loop.</summary>
+    /// <param name="pose">The shape the baby is squished to as its colours pulse.</param>
     private static CeresBabyShade Shade(F pose) => pose switch
     {
         F.Horizontal => CeresBabyShade.HorizontalSquish,
@@ -74,10 +76,13 @@ internal static partial class CeresBabyAnimations
     };
 
     /// <summary>Shows <paramref name="pose"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="pose">The shape shown: horizontal, round or vertical.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<F, CeresBabyCue> Show(F pose, int duration) =>
         new AnimationBeat<F, CeresBabyCue>.Frame(pose, duration);
 
     /// <summary>Raises <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the baby does as the beat passes: cry, change colours or check for motion.</param>
     private static AnimationBeat<F, CeresBabyCue> Cue(CeresBabyCue cue) =>
         new AnimationBeat<F, CeresBabyCue>.Event(cue);
 }

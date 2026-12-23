@@ -58,26 +58,32 @@ internal static partial class IntroSheetInks
     };
 
     /// <summary>The background colour runs <paramref name="scene"/> shows, in rising order.</summary>
+    /// <param name="scene">The narration, a flashback or the laboratory, whichever is fading.</param>
     /// <exception cref="ArgumentOutOfRangeException">The scene is not one the opening crossfades.</exception>
     internal static IReadOnlyList<InkRange> BackgroundRuns(IntroCrossfadeScene scene) => BackgroundScenes.TryGetValue(scene, out InkRange[]? runs)
         ? runs
         : throw new ArgumentOutOfRangeException(nameof(scene), scene, "Not a crossfaded opening scene.");
 
     /// <summary>The sprite colour runs <paramref name="scene"/> shows, in rising order.</summary>
+    /// <param name="scene">The scene whose own sprites are fading, Samus's beam among the narration's.</param>
     /// <exception cref="ArgumentOutOfRangeException">The scene is not one the opening crossfades.</exception>
     internal static IReadOnlyList<InkRange> SpriteRuns(IntroCrossfadeScene scene) => SpriteScenes.TryGetValue(scene, out InkRange[]? runs)
         ? runs
         : throw new ArgumentOutOfRangeException(nameof(scene), scene, "Not a crossfaded opening scene.");
 
     /// <summary>The background colours <paramref name="scene"/> shows.</summary>
+    /// <param name="scene">The scene whose runs are given ink by ink.</param>
     /// <exception cref="ArgumentOutOfRangeException">The scene is not one the opening crossfades.</exception>
     internal static IEnumerable<int> Background(IntroCrossfadeScene scene) => BackgroundRuns(scene).SelectMany(run => run.Inks);
 
     /// <summary>The sprite colours <paramref name="scene"/> shows.</summary>
+    /// <param name="scene">The scene; its inks are counted among the sprites', from 0 through 127.</param>
     /// <exception cref="ArgumentOutOfRangeException">The scene is not one the opening crossfades.</exception>
     internal static IEnumerable<int> Sprite(IntroCrossfadeScene scene) => SpriteRuns(scene).SelectMany(run => run.Inks);
 
     /// <summary>The sprite set <paramref name="colouring"/> draws in.</summary>
+    /// <param name="colouring">The actor's colouring.</param>
+    /// <returns>The set, 0 through 7.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The colouring is not an opening colouring.</exception>
     internal static int SpriteSet(IntroSpriteColouring colouring) => Sets.TryGetValue(colouring, out int set)
         ? set

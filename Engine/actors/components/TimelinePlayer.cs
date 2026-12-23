@@ -22,6 +22,8 @@ public sealed class TimelinePlayer
     public bool IsFollowed => _followedBy is not null;
 
     /// <summary>A player at the start of <paramref name="timeline"/>, its first step held <paramref name="longer"/> updates more than its own.</summary>
+    /// <param name="timeline">What it plays.</param>
+    /// <param name="longer">How many updates are added to the first step's own; 0 for none.</param>
     public TimelinePlayer(FrameTimeline timeline, int longer = 0)
     {
         Play(timeline);
@@ -32,6 +34,9 @@ public sealed class TimelinePlayer
     /// A player picking <paramref name="timeline"/> up at the start of one of its steps, with the first
     /// <paramref name="cuesPassed"/> of that step's cues already behind it.
     /// </summary>
+    /// <param name="timeline">What it plays.</param>
+    /// <param name="step">The step it starts at, counted from 0, which has all its updates still to come.</param>
+    /// <param name="cuesPassed">How many of that step's cues, from its first, do not come.</param>
     public static TimelinePlayer Resuming(FrameTimeline timeline, int step, int cuesPassed)
     {
         ArgumentNullException.ThrowIfNull(timeline);
@@ -70,6 +75,7 @@ public sealed class TimelinePlayer
     public bool IsAtStepStart { get; private set; }
 
     /// <summary>Starts <paramref name="timeline"/> from its first step.</summary>
+    /// <param name="timeline">What it plays from now, in place of whatever it was playing or was to follow.</param>
     public void Play(FrameTimeline timeline)
     {
         ArgumentNullException.ThrowIfNull(timeline);
@@ -87,6 +93,7 @@ public sealed class TimelinePlayer
     /// its timeline played out, the timeline begins at once, and that step's cues never come; what is shown stays
     /// until the next update is played.
     /// </summary>
+    /// <param name="timeline">What follows, in place of any other set to follow before it.</param>
     public void FollowWith(FrameTimeline timeline)
     {
         ArgumentNullException.ThrowIfNull(timeline);
@@ -103,10 +110,29 @@ public sealed class TimelinePlayer
     }
 
     /// <summary>
+    /// Shows <paramref name="timeline"/>'s first step at once, held for the updates the step it is on had left: as a
+    /// picture number set over a running hold, the hold left as it was. None of the cues left of the timeline it leaves
+    /// come, nor the first step's. With its timeline played out, the timeline begins at once.
+    /// </summary>
+    /// <param name="timeline">What it plays from now; its second step comes once the time left has run out.</param>
+    public void ShowFirstStepForTimeLeft(FrameTimeline timeline)
+    {
+        ArgumentNullException.ThrowIfNull(timeline);
+        (bool over, bool atStart, int left) = (IsOver, IsAtStepStart, _updatesLeft);
+        (Timeline, _followedBy, IsOver) = (timeline, null, false);
+        Begin(0);
+        if (over)
+            return;
+        (_updatesLeft, _pendingCues, IsAtStepStart) = (left, [], atStart);
+    }
+
+    /// <summary>
     /// Has <paramref name="timeline"/> begin from its first step once what is showing has been held
     /// <paramref name="updates"/> more updates, whatever time its step had left: none of the cues left of the
     /// timeline it leaves come, and the timeline's first cues come on the update after the last held.
     /// </summary>
+    /// <param name="timeline">What begins once the hold is over.</param>
+    /// <param name="updates">How many updates the picture showing is held, at least 1.</param>
     public void FollowAfterHolding(FrameTimeline timeline, int updates)
     {
         ArgumentNullException.ThrowIfNull(timeline);
@@ -119,6 +145,7 @@ public sealed class TimelinePlayer
     /// Plays one update and returns the cues reached in it: those of the step the update falls in, the first time an
     /// update falls in it. A step that begins as it ends is held <paramref name="longer"/> updates more than its own.
     /// </summary>
+    /// <param name="longer">How many updates are added to a step that begins now, as in a liquid that slows its owner; 0 for none.</param>
     public IReadOnlyList<string> Step(int longer = 0)
     {
         if (IsOver)
@@ -166,6 +193,7 @@ public sealed class TimelinePlayer
     }
 
     /// <summary>Begins a step.</summary>
+    /// <param name="index">The step of the timeline, counted from 0, whose updates and cues are all still to come.</param>
     private void Begin(int index)
     {
         StepIndex = index;

@@ -23,6 +23,9 @@ internal sealed partial class ExtractionSteps
     private long _done;
 
     /// <summary>Steps <paramref name="steps"/> times through <paramref name="step"/> over pieces weighing <paramref name="total"/> together.</summary>
+    /// <param name="total">The weight of every piece together, in any unit the pieces share; zero tells every step at once.</param>
+    /// <param name="steps">How many steps to tell over the whole of the work.</param>
+    /// <param name="step">Called once for each step, on the thread whose piece reached it.</param>
     /// <exception cref="ArgumentOutOfRangeException">The total or the steps are below zero.</exception>
     internal ExtractionSteps(long total, int steps, Action step)
     {
@@ -38,6 +41,7 @@ internal sealed partial class ExtractionSteps
     }
 
     /// <summary>Takes a piece of <paramref name="weight"/> as done, and tells each step its weight crosses.</summary>
+    /// <param name="weight">The piece's weight, as it was counted in the total.</param>
     /// <exception cref="ArgumentOutOfRangeException">The weight is below zero.</exception>
     internal void Done(long weight)
     {
@@ -49,5 +53,6 @@ internal sealed partial class ExtractionSteps
     }
 
     /// <summary>How many steps the work has reached at <paramref name="done"/> of its weight; never more than all of them.</summary>
+    /// <param name="done">The weight of the pieces done.</param>
     private long Reached(long done) => _total == 0 ? _steps : Math.Min(done, _total) * _steps / _total;
 }

@@ -19,11 +19,15 @@ internal sealed partial record BgCharacterUpload(BgArtworkIdentity Identity, BgC
     internal BgCharacterPlacement Placement { get; } = new(Identity, Set, FirstCharacter, Set.CharactersIn(Bytes.Length));
 
     /// <summary>Whether the artwork covers <paramref name="character"/> of <paramref name="set"/>.</summary>
+    /// <param name="set">The set the character is of; one of the other set is never covered.</param>
+    /// <param name="character">The character's number in that set.</param>
     internal bool Covers(BgCharacterSet set, int character) => Placement.Covers(set, character);
 
     /// <summary>What shows at <paramref name="character"/>, which the artwork covers: it, from that character's place in it.</summary>
+    /// <param name="character">A number in the set, not checked to be covered.</param>
     internal BgArtworkShown ShownAt(int character) => Placement.ShownAt(character);
 
     /// <summary>Binds the artwork.</summary>
+    /// <param name="bindings">The room load's bindings, which it joins as the newest.</param>
     internal void BindTo(BgArtworkBindings bindings) => Placement.BindTo(bindings);
 }

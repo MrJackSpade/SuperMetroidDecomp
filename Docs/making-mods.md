@@ -26,7 +26,7 @@ plugs into those same five things.
 ## Before you begin
 
 - The game, version 2.1.0 or later, started once so that its assets are made. They are in the folder `assets` beside it: plain
-  JSON, PNG and OGG. Whatever you want to change or copy is there to be read.
+  JSON, PNG, OGG and TrueType fonts. Whatever you want to change or copy is there to be read.
 - A text editor. One that checks Luau can be given [the types](mod-api/rebirth.d.luau).
 
 ## Your first mod
@@ -159,7 +159,7 @@ Play any game, and it is there at the Landing Site.
 | To | See |
 | --- | --- |
 | add items, rooms, rules, sounds, a way to play, a page of your own | [Adding to the game](modding-new-things.md) |
-| change what is there: pictures, music, words, values | [Making mods](modding.md) |
+| change what is there: pictures, music, words, fonts, values | [Making mods](modding.md) |
 | give it options, previews and tags, and publish it | [Making mods](modding.md#options) |
 | look up a function, a file, a setting or a name | [The reference](mod-api/README.md) |
 | read one mod that does each thing | [The Example mod](../csharp/test-fixtures/example-mod/example/1.1.0), kept with the game's checks |

@@ -10,6 +10,10 @@ public sealed class PictureSizeChecks
     private const int Width = 3, Height = 2;
 
     /// <summary>A picture of <paramref name="width"/> by <paramref name="height"/>, every pixel <paramref name="colour"/>.</summary>
+    /// <param name="width">How many pixels across.</param>
+    /// <param name="height">How many pixels down.</param>
+    /// <param name="colour">The colour, by which a picture redrawn is told from the one extracted.</param>
+    /// <returns>It as a PNG file's bytes.</returns>
     private static byte[] Picture(int width, int height, Color colour)
     {
         Image picture = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);

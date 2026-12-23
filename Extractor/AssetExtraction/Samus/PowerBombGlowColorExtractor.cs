@@ -22,6 +22,8 @@ public static partial class PowerBombGlowColorExtractor
         new(Read(Ensure.NotNull(bus), PowerBombGlowSequence.PreExplosion), Read(bus, PowerBombGlowSequence.Explosion));
 
     /// <summary>One sequence's colours: three channel bytes each, each on the fade scale.</summary>
+    /// <param name="bus">The cartridge the sequence's red, green and blue bytes are read from.</param>
+    /// <param name="sequence">The flash before the explosion, or the explosion.</param>
     private static RgbColor[] Read(ISnesAddressSpace bus, PowerBombGlowSequence sequence)
     {
         byte[] source = RomDataReader.ReadFixedBank(bus, PowerBombColorSources.Start(sequence),

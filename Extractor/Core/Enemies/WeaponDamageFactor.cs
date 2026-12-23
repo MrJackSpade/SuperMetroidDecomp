@@ -11,6 +11,7 @@ public readonly partial record struct WeaponDamageFactor
     private const int HalvesPerWholeDamage = 2;
 
     /// <summary>Keeps the factor as the halves of the weapon's damage a hit deals, zero or more.</summary>
+    /// <param name="halves">1 for half damage, 2 for full, 4 for double; a negative count throws.</param>
     internal WeaponDamageFactor(int halves) => _halves = Ensure.AtLeastZero(halves);
 
     /// <summary>The halves of the weapon's damage a hit deals, zero or more.</summary>
@@ -32,6 +33,7 @@ public readonly partial record struct WeaponDamageFactor
     /// The damage a hit by a weapon of <paramref name="weaponDamage"/>, zero or more, deals: half the weapon's damage,
     /// rounded down, once for each half of the factor.
     /// </summary>
+    /// <param name="weaponDamage">The shot's or bomb's own damage, before the enemy's vulnerability.</param>
     /// <exception cref="ArgumentOutOfRangeException">The weapon damage is negative.</exception>
     public int DamageFrom(int weaponDamage) => Ensure.AtLeastZero(weaponDamage) / HalvesPerWholeDamage * _halves;
 }

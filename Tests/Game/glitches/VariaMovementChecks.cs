@@ -22,6 +22,10 @@ public sealed class VariaMovementChecks
     private static GlitchRoom Shaft() => GlitchRoom.Open("varia_shaft", 32, 48, (_, row) => row >= 46);
 
     /// <summary>A play in the shaft, high up, with TAS SYNC off and <paramref name="option"/> set as asked.</summary>
+    /// <param name="room">The room she is put in, as <see cref="Shaft"/> makes it, 32 blocks wide with its floor 46 down.</param>
+    /// <param name="option">Gives the player's settings with the option set on or off.</param>
+    /// <param name="on">Whether it is on.</param>
+    /// <param name="y">Her middle's place down the room, in pixels.</param>
     private static GlitchPlay HighUp(GlitchRoom room, Func<PlaySettings, bool, PlaySettings> option, bool on, int y = 64)
     {
         var play = new GlitchPlay(room, PixelPosition.FromWhole(256, y), Facing.Right);
@@ -30,9 +34,15 @@ public sealed class VariaMovementChecks
     }
 
     /// <summary>Speedkeep set on or off.</summary>
+    /// <param name="play">The player's settings of play, which are copied.</param>
+    /// <param name="on">Whether it is on in the copy.</param>
     private static PlaySettings Speedkeep(PlaySettings play, bool on) => play with { Speedkeep = on };
 
     /// <summary>Plays updates with <paramref name="held"/> held until <paramref name="done"/>.</summary>
+    /// <param name="play">The play stepped, one update at least.</param>
+    /// <param name="done">What is waited for, asked after each update.</param>
+    /// <param name="held">The actions held on every one of them.</param>
+    /// <param name="what">What a failure says was not seen.</param>
     private static void StepUntil(GlitchPlay play, Func<bool> done, GameAction[] held, string what)
     {
         for (int update = 0; update < Most; update++)
@@ -45,6 +55,7 @@ public sealed class VariaMovementChecks
         throw new CheckFailedException($"Not seen within {Most} updates: {what}.");
     }
 
+    /// <summary>Landing from a fall with the way held, she runs on with her speed across with speedkeep on; with it off, or on under TAS SYNC, the landing takes that speed from her.</summary>
     [Check]
     public void WithSpeedkeepALandingWithSpeedAcrossRunsOn()
     {
@@ -74,6 +85,7 @@ public sealed class VariaMovementChecks
         Expect.True(held.Samus.Velocity.X.IsZero, "under TAS SYNC the landing takes her speed across, as on the cartridge");
     }
 
+    /// <summary>Jump pressed in a fall puts her in a spin with respin on, and leaves her falling with it off.</summary>
     [Check]
     public void WithRespinAFreshPressOfJumpInAFallSpinsHer()
     {
@@ -91,6 +103,7 @@ public sealed class VariaMovementChecks
         }
     }
 
+    /// <summary>Spinning in a fall as fast as the Space Jump's window allows or faster, jump pressed again has her rise with the infinite Space Jump on, and not with it off.</summary>
     [Check]
     public void WithTheInfiniteSpaceJumpAFastFallCanStillBeSpaceJumpedOutOf()
     {

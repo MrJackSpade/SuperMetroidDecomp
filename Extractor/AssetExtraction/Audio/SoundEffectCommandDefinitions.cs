@@ -142,6 +142,7 @@ internal static partial class SoundEffectCommandDefinitions
         [EnemySound.MetroidDrain] = 0x50,
         [EnemySound.ShotCoven] = 0x51,
         [EnemySound.BabyMetroidRemorse] = 0x52,
+        [EnemySound.ShotStoke] = 0x53,
         [EnemySound.ShotBeetom] = 0x55,
         [EnemySound.SuitAcquired] = 0x56,
         [EnemySound.DudShot] = 0x57,

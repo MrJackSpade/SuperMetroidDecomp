@@ -37,6 +37,7 @@ namespace Engine.Ui;
 /// </remarks>
 public sealed class MessageBoxStyle
 {
+    /// <summary>A style to be filled from its data (<see cref="From"/>).</summary>
     private MessageBoxStyle()
     {
     }
@@ -86,9 +87,9 @@ public sealed class MessageBoxStyle
     /// <summary>What a message the game writes is drawn with.</summary>
     public MessageLettering Lettering { get; private init; } = null!;
 
-    /// <summary>Reads a style from its data file.</summary>
-    /// <exception cref="ContentException">A value is missing or cannot be what it must be.</exception>
     /// <summary>The style of message box the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The library the file is read from.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static MessageBoxStyle Read(ContentLibrary content, string path)
     {
@@ -98,6 +99,7 @@ public sealed class MessageBoxStyle
     }
 
     /// <summary>The style of message box <paramref name="data"/> writes.</summary>
+    /// <param name="data">The style as its data file writes it.</param>
     /// <exception cref="InvalidDataException">Its window does not open in whole steps, or nothing follows its closing.</exception>
     public static MessageBoxStyle From(MessageBoxStyleData data)
     {
@@ -146,7 +148,7 @@ public sealed class MessageBoxStyle
         string[] lines = text.Get(notice.Words).Split('\n');
         if (lines.Length != notice.Lines.Count)
             throw new ContentException(notice.Picture, $"is the box of {notice.Lines.Count} lines of words, and \"{notice.Words}\" is {lines.Length}.");
-        PixelFont lettering = PixelFont.Read(content, notice.Lettering);
+        LetterFont lettering = LetterFont.Read(content, notice.Lettering);
         for (int line = 0; line < lines.Length; line++)
             shown.AddChild(new PixelText { Name = $"Line{line}", Font = lettering, Text = lines[line], Position = new Vector2(notice.Lines[line].X, notice.Lines[line].Y) });
         PlacedWords.Lay(shown, notice.Answers, content, text);
@@ -158,6 +160,10 @@ public sealed class MessageBoxStyle
     /// Where the answer <paramref name="yes"/> of the question <paramref name="message"/> is written in
     /// <paramref name="shown"/>, as <see cref="Notice"/> laid it out; none where it is not written there.
     /// </summary>
+    /// <param name="message">The question, by name.</param>
+    /// <param name="shown">The question as it is laid out now, whichever answer it marks.</param>
+    /// <param name="yes">Whether the answer looked for is yes, not no.</param>
+    /// <returns>The answer's place and size within <paramref name="shown"/>, in pixels.</returns>
     /// <exception cref="InvalidOperationException">The box shows no such question, or its notice has not two answers.</exception>
     public Rect2? AnswerArea(string message, Control shown, bool yes)
     {

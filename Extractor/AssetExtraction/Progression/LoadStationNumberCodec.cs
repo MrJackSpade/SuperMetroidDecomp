@@ -53,6 +53,8 @@ public static partial class LoadStationNumberCodec
     };
 
     /// <summary>The station numbered <paramref name="number"/> in <paramref name="area"/>'s station list, or null when the list numbers none.</summary>
+    /// <param name="area">The area whose list is searched; the same number names another station in each.</param>
+    /// <param name="number">The station's number in the cartridge's list.</param>
     public static LoadStation? Find(AreaId area, int number) =>
         LoadStationDefinitions.All.SingleOrDefault(station => station.Area == area && Numbers[station] == number);
 }

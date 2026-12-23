@@ -21,6 +21,8 @@ it as a PNG first.
   sheet patched in would show them.
 - The import makes her body. A picture the sheet does not draw stays the game's own, as do her arm cannon, the grapple
   beam, her shots and her death.
+- Rolling as the Morph Ball, she shows the sheet's own rolling pictures, turned as far as she has rolled, in place of
+  the game's own ball. A sheet that leaves some of them undrawn keeps the game's ball.
 - On the mod's page under **INSTALLED**, **ENABLED** switches it on and off. While it is off, Samus is the game's own.
 - Importing a sheet of the same file name again takes the place of the mod installed, keeping its place in the order
   and whether it is on.
@@ -51,6 +53,10 @@ my-samus/
 Many of her names show one drawing, as it is or turned over: a pose held for several frames, or facing left and facing
 right. To draw such a picture once for every name that shows it, give the mod a `pictures.json` and the stored file
 instead ([Pictures](modding.md#pictures)).
+
+Swinging on the grapple beam, she is shown sixteen pictures to a side for the thirty-two ways she hangs:
+`grapple_swing_right_pose_main_0.png` to `..._main_15.png`, and the same for `left`. The other sixteen ways are those
+turned half round by the game.
 
 A picture may be drawn larger than its size in the game: it is shown at that size, so a picture of 288 by 288 shows four
 times the detail.

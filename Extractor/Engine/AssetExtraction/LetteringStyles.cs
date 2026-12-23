@@ -17,15 +17,19 @@ internal static class LetteringStyles
     /// <summary>The collection's bold style, which a bold lettering no font draws takes its letters from, by size.</summary>
     public const string Bold = "snes";
 
+    /// <summary>Every style carried, by name, read the first time one is asked for.</summary>
     private static readonly Lazy<IReadOnlyDictionary<string, LetteringStyle>> All = new(Read);
 
     /// <summary>The style named <paramref name="name"/>.</summary>
+    /// <param name="name">Its file's name without the ending; one the extractor does not carry throws.</param>
     public static LetteringStyle Named(string name) =>
         All.Value.TryGetValue(name, out LetteringStyle? style) ? style : throw new InvalidOperationException($"The extractor carries no style of lettering {name}.");
 
     /// <summary>The styles of the collection, which a lettering is matched to by the shapes of its letters.</summary>
     public static IEnumerable<LetteringStyle> Collection => All.Value.Values.Where(style => style.Name is not Thin and not Narrow);
 
+    /// <summary>Reads every style the extractor carries, by name in the order of the names.</summary>
+    /// <exception cref="InvalidOperationException">It carries none, or one of them could not be opened.</exception>
     private static IReadOnlyDictionary<string, LetteringStyle> Read()
     {
         System.Reflection.Assembly carrier = typeof(LetteringStyles).Assembly;
@@ -47,8 +51,13 @@ internal static class LetteringStyles
 /// <summary>A style of lettering: each character's shape, the pixels it draws, in rows of one height for the style.</summary>
 internal sealed class LetteringStyle
 {
+    /// <summary>The shape of each character it draws.</summary>
     private readonly Dictionary<char, Shape> _shapes;
 
+    /// <summary>A style as its file gives it, which <see cref="Parse"/> alone makes.</summary>
+    /// <param name="name">Its file's name without the ending.</param>
+    /// <param name="rows">How many rows of pixels each character is drawn in.</param>
+    /// <param name="shapes">The shape of each character it draws.</param>
     private LetteringStyle(string name, int rows, Dictionary<char, Shape> shapes)
     {
         Name = name;
@@ -63,12 +72,16 @@ internal sealed class LetteringStyle
     public int Rows { get; }
 
     /// <summary>The shape of <paramref name="character"/> in its rows, if it draws one.</summary>
+    /// <param name="character">The character looked for, small letters apart from capitals.</param>
+    /// <returns>The shape, or null where the style does not draw it.</returns>
     public Shape? ShapeOf(char character) => _shapes.TryGetValue(character, out Shape? shape) ? shape : null;
 
     /// <summary>
     /// Reads a style's file: "rows" and its count, then each character on a line of its own followed by a line of "#" and
     /// "." for each row; lines beginning "# " are comments.
     /// </summary>
+    /// <param name="name">What the style is called, which is not in the file.</param>
+    /// <param name="text">What the file holds; empty lines are passed over.</param>
     /// <exception cref="InvalidDataException">The file is not so.</exception>
     public static LetteringStyle Parse(string name, string text)
     {
@@ -104,8 +117,12 @@ internal sealed class LetteringStyle
 /// The pixels a character draws, trimmed to where it draws: its rows and columns from its first drawn to its last, and
 /// where in the rows it was drawn in its top-left lay.
 /// </summary>
+/// <param name="drawn">Which pixels it draws, by row and then column, already trimmed.</param>
+/// <param name="top">The row its top lay at.</param>
+/// <param name="left">The column its left lay at.</param>
 internal sealed class Shape(bool[,] drawn, int top, int left)
 {
+    /// <summary>Which pixels of its span it draws, by row and then column.</summary>
     private readonly bool[,] _drawn = drawn;
 
     /// <summary>The row its top lay at.</summary>
@@ -121,9 +138,12 @@ internal sealed class Shape(bool[,] drawn, int top, int left)
     public int Width => _drawn.GetLength(1);
 
     /// <summary>Whether it draws the pixel at (<paramref name="x"/>, <paramref name="y"/>) of its span.</summary>
+    /// <param name="x">The column, from the leftmost it draws in.</param>
+    /// <param name="y">The row, from the topmost it draws in.</param>
     public bool this[int x, int y] => _drawn[y, x];
 
     /// <summary>The shape of what <paramref name="drawn"/> draws, trimmed; null where it draws nothing.</summary>
+    /// <param name="drawn">Which pixels are drawn, by row and then column, of a whole cell.</param>
     public static Shape? OfOrNone(bool[,] drawn)
     {
         int rows = drawn.GetLength(0), columns = drawn.GetLength(1);
@@ -156,9 +176,11 @@ internal sealed class Shape(bool[,] drawn, int top, int left)
 
     /// <summary>The shape of what <paramref name="drawn"/> draws, trimmed.</summary>
     /// <exception cref="InvalidDataException">It draws nothing.</exception>
+    /// <param name="drawn">Which pixels are drawn, by row and then column, of a whole cell.</param>
     public static Shape Of(bool[,] drawn) => OfOrNone(drawn) ?? throw new InvalidDataException("A character of a style draws nothing.");
 
     /// <summary>Whether it draws as <paramref name="other"/> does, pixel for pixel, wherever each lay.</summary>
+    /// <param name="other">The shape it is compared with; one of another size is not the same.</param>
     public bool SameAs(Shape other)
     {
         if (other.Height != Height || other.Width != Width)
@@ -192,6 +214,7 @@ internal sealed class Shape(bool[,] drawn, int top, int left)
     /// This shape <paramref name="height"/> rows high: rows taken out, or rows drawn twice, as <see cref="Rows"/> chooses,
     /// where it is not; its top kept.
     /// </summary>
+    /// <param name="height">How many rows it is to span.</param>
     public Shape Fitted(int height)
     {
         int[] rows = Rows(Enumerable.Range(0, Height).Select(RowOf).ToArray(), height);
@@ -206,6 +229,7 @@ internal sealed class Shape(bool[,] drawn, int top, int left)
     }
 
     /// <summary>Row <paramref name="y"/>, as text of "#" and ".".</summary>
+    /// <param name="y">The row, from the topmost it draws in.</param>
     private string RowOf(int y) => new([.. Enumerable.Range(0, Width).Select(x => _drawn[y, x] ? '#' : '.')]);
 
     /// <summary>
@@ -213,6 +237,9 @@ internal sealed class Shape(bool[,] drawn, int top, int left)
     /// the same as the one above it, the nearest the middle, then the row nearest the middle; drawing twice the row
     /// nearest three fifths of the way down that is neither the top nor the bottom.
     /// </summary>
+    /// <param name="rows">Each row as text, compared only to find one the same as the row above it.</param>
+    /// <param name="height">How many rows there are to be.</param>
+    /// <returns>The number of the row drawn at each height, from 0; one drawn twice is there twice.</returns>
     public static int[] Rows(IReadOnlyList<string> rows, int height)
     {
         var kept = Enumerable.Range(0, rows.Count).ToList();

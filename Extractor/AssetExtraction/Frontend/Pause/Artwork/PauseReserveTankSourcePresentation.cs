@@ -17,6 +17,9 @@ public sealed partial class PauseReserveTankSourcePresentation
     private readonly Dictionary<PauseReserveTankVisual, SpriteComposition> frames;
 
     /// <summary>Stores the anchors, frame art, and the sprite set the strip's frames are composed in.</summary>
+    /// <param name="anchors">Where the strip's tanks stand on the screen, in order.</param>
+    /// <param name="frames">Each visual's composition.</param>
+    /// <param name="spriteSet">The sprite palette, 0 through 7.</param>
     internal PauseReserveTankSourcePresentation(Offset16<ScreenPixels>[] anchors,
         Dictionary<PauseReserveTankVisual, SpriteComposition> frames, int spriteSet)
     {
@@ -32,6 +35,8 @@ public sealed partial class PauseReserveTankSourcePresentation
     internal int SpriteSet { get; }
 
     /// <summary>One reserve visual's composition as a whole frame (#1392).</summary>
+    /// <param name="visual">Which of the ten pictures the reserve strip is drawn with.</param>
+    /// <param name="frameName">The frame's name on the pause sheet.</param>
     internal SpriteFrame ToFrame(PauseReserveTankVisual visual, string frameName) =>
         frames.TryGetValue(visual, out SpriteComposition? composition) ? composition.ToFrame(frameName, 0)
             : throw new InvalidOperationException($"Undefined PauseReserveTankVisual {visual}.");

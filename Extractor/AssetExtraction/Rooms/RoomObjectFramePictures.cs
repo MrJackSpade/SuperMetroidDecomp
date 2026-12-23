@@ -49,9 +49,11 @@ internal sealed partial class RoomObjectFramePictures
     private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, RoomObjectFrameImage>> _pictures;
 
     /// <summary>Keeps each family's pictures.</summary>
+    /// <param name="pictures">The pictures, by family name and then by frame name; kept, not copied.</param>
     private RoomObjectFramePictures(IReadOnlyDictionary<string, IReadOnlyDictionary<string, RoomObjectFrameImage>> pictures) => _pictures = pictures;
 
     /// <summary>Pictures every family's frames from the cartridge.</summary>
+    /// <param name="bus">The cartridge every family's draw lists are read from; null throws.</param>
     /// <exception cref="InvalidDataException">A frame's draw list differs from what the game draws.</exception>
     internal static RoomObjectFramePictures Decode(ISnesAddressSpace bus)
     {
@@ -60,6 +62,7 @@ internal sealed partial class RoomObjectFramePictures
     }
 
     /// <summary>The pictures of the frames of the family named <paramref name="family"/>, by frame name.</summary>
+    /// <param name="family">The family's name, one of <see cref="Families"/>'.</param>
     /// <exception cref="ArgumentException">No room object's family has that name.</exception>
     internal IReadOnlyDictionary<string, RoomObjectFrameImage> Of(string family) =>
         _pictures.TryGetValue(family, out IReadOnlyDictionary<string, RoomObjectFrameImage>? pictures)
@@ -67,6 +70,8 @@ internal sealed partial class RoomObjectFramePictures
             : throw new ArgumentException($"No room object's family is named {family}.", nameof(family));
 
     /// <summary>The picture of the frame named <paramref name="frame"/> of the family named <paramref name="family"/>.</summary>
+    /// <param name="family">The family's name, one of <see cref="Families"/>'.</param>
+    /// <param name="frame">The frame's published name.</param>
     /// <exception cref="InvalidDataException">The family has no such frame.</exception>
     internal RoomObjectFrameImage Picture(string family, string frame) =>
         Of(family).TryGetValue(frame, out RoomObjectFrameImage? picture)
@@ -74,9 +79,16 @@ internal sealed partial class RoomObjectFramePictures
             : throw new InvalidDataException($"The room object family {family} has no frame {frame}.");
 
     /// <summary>A family whose frames are pictured from the cartridge.</summary>
+    /// <typeparam name="TFrame">What names a frame of the object.</typeparam>
+    /// <param name="name">The family's name.</param>
+    /// <param name="family">The room object's frames.</param>
     private static RoomObjectFramePictureFamily Of<TFrame>(string name, RoomObjectFrameFamily<TFrame> family)
         where TFrame : notnull => new(name, bus => RoomObjectFrameExtractor.Pictures(bus, family));
     /// <summary>A family whose cartridge is checked by <paramref name="check"/> before its frames are pictured.</summary>
+    /// <typeparam name="TFrame">What names a frame of the object.</typeparam>
+    /// <param name="name">The family's name.</param>
+    /// <param name="family">The room object's frames.</param>
+    /// <param name="check">Given the cartridge, throws when it differs from what the game draws.</param>
     private static RoomObjectFramePictureFamily Checked<TFrame>(string name, RoomObjectFrameFamily<TFrame> family,
         Action<ISnesAddressSpace> check) where TFrame : notnull =>
         new(name, bus =>

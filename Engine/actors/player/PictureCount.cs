@@ -12,10 +12,19 @@ namespace Engine.Actors;
 /// </summary>
 public readonly record struct PictureCount
 {
+    /// <summary>How many updates each picture is held of itself, in order; null for a count that is over.</summary>
     private readonly IReadOnlyList<int>? _lengths;
+
+    /// <summary>Which picture is showing, counted from 0.</summary>
     private readonly int _picture;
+
+    /// <summary>The updates left of the picture showing, what its medium holds it longer by among them.</summary>
     private readonly int _left;
 
+    /// <summary>A count part of the way through its pictures.</summary>
+    /// <param name="lengths">How many updates each picture is held of itself.</param>
+    /// <param name="picture">The picture showing, counted from 0.</param>
+    /// <param name="left">The updates left of it.</param>
     private PictureCount(IReadOnlyList<int> lengths, int picture, int left) => (_lengths, _picture, _left) = (lengths, picture, left);
 
     /// <summary>A count with nothing left.</summary>
@@ -54,6 +63,7 @@ public readonly record struct PictureCount
     /// The count one update on. A picture whose time is up gives way to the next, held as long as
     /// <paramref name="owner"/>'s pictures are held on this update; after the last, the count is over.
     /// </summary>
+    /// <param name="owner">The player whose pictures they are, where they now are.</param>
     public PictureCount Stepped(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);

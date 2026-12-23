@@ -34,6 +34,7 @@ public static partial class RoomObjectBombTorizoHandFrames
         RoomObjectFrameExtractor.DrawFamily("Bomb Torizo hand", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -48,6 +49,7 @@ public static partial class RoomObjectBombTorizoHandFrames
     }
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the Bomb Torizo hand draws.</summary>
+    /// <param name="draw">The hand intact, or the blocks it leaves cleared.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a Bomb Torizo hand draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a Bomb Torizo hand draw.");
@@ -57,6 +59,9 @@ public static partial class RoomObjectBombTorizoHandFrames
     /// cell colliding as the game's block shape for the frame says (#1608). The run form is the cartridge's; the game
     /// draws the shape.
     /// </summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is the hand's.</returns>
     internal static bool TryGet(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         if (!RoomObjectDrawIdentity.TryShape(BombTorizoHandDraws.Family, request, out RoomBlockShape? described))
@@ -70,9 +75,11 @@ public static partial class RoomObjectBombTorizoHandFrames
     }
 
     /// <summary>Gets the stable artwork ID for a supported hand draw.</summary>
+    /// <param name="request">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw request) =>
         VisualId(RoomObjectDrawIdentity.FrameOf<BombTorizoHandDraw>(request, "Bomb Torizo hand draw with a visual ID"));
 
     /// <summary>Maps an intact or cleared hand draw to its stable artwork ID.</summary>
+    /// <param name="frame">Whether the hand is intact or cleared.</param>
     internal static string VisualId(BombTorizoHandDraw frame) => BombTorizoHandDrawKeys.Written.Of(frame);
 }

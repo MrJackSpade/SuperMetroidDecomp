@@ -133,8 +133,14 @@ internal static partial class MagdolliteHeadAnimations
 
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The head, or the mound it leaves, at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, MagdolliteHeadCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, MagdolliteHeadCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">
+    /// What the beat does as it passes: move the head, alone or with the pillar, show or hide the other parts, put them
+    /// back where they started, or end the submerge or emerge.
+    /// </param>
     private static AnimationBeat<EnemyFrameId, MagdolliteHeadCue> Cue(MagdolliteHeadCue cue) => new AnimationBeat<EnemyFrameId, MagdolliteHeadCue>.Event(cue);
 }

@@ -17,37 +17,25 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/pants_in_sandy_maridia.json"
   },
-  "ToEastPants": {
-   "kind": "door",
-   "at": [240, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/east_pants.room",
-   "leads_to_exit": "ToPants",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 864],
+   "doorway_of": "ToEastPants"
   },
-  "ToEastSandHall": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/east_sand_hall.room",
-   "leads_to_exit": "ToPants",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 608],
+   "doorway_of": "ToShaktool"
   },
-  "ToPants": {
-   "kind": "door",
-   "at": [256, 864],
-   "travel": "left",
-   "leads_to_room": "rooms/maridia/pants.room",
-   "leads_to_exit": "ToEastPants",
-   "arrival_offset": [40, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToEastSandHall"
   },
-  "ToShaktool": {
-   "kind": "door",
-   "at": [496, 608],
-   "leads_to_room": "rooms/maridia/shaktool.room",
-   "leads_to_exit": "ToEastPants",
-   "arrival_offset": [-24, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [288, 864],
+   "doorway_of": "ToPants"
   },
   "MaridiaFly": {
    "definition": "enemies/maridia_fly.json",
@@ -121,23 +109,59 @@
    "big_hop_distance": 8,
    "look": "pants"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 608]
+  "DoorToShaktool": {
+   "kind": "standard_door",
+   "at": [496, 608],
+   "facing": "left",
+   "way_out": "ToShaktool",
+   "leads_to_room": "rooms/maridia/shaktool.room",
+   "leads_to_exit": "ToEastPants",
+   "samus_step": 0,
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "closes_behind": false
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 864],
-   "closes_behind_entry": "ToEastSandHall"
+  "DoorToEastSandHall": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToEastSandHall",
+   "leads_to_room": "rooms/maridia/east_sand_hall.room",
+   "leads_to_exit": "ToPants",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 864],
-   "closes_behind_entry": "ToEastPants"
+  "DoorToEastPants": {
+   "kind": "standard_door",
+   "at": [240, 864],
+   "facing": "left",
+   "way_out": "ToEastPants",
+   "leads_to_room": "rooms/maridia/east_pants.room",
+   "leads_to_exit": "ToPants",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap4": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [272, 864]
+  "DoorToPants": {
+   "kind": "standard_door",
+   "at": [256, 864],
+   "way_out": "ToPants",
+   "leads_to_room": "rooms/maridia/pants.room",
+   "leads_to_exit": "ToEastPants",
+   "samus_step": 0,
+   "parts": {
+    "BlueCap4": {
+     "kind": "door_cap",
+     "closes_behind": false
+    }
+   }
   },
   "Screen0x1": {
    "kind": "camera_zone",
@@ -362,19 +386,13 @@
    "at_entry": "ToEastPants"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_green.json",
    "low_surface": 688,
    "high_surface": 688,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "MaridiaSandPits": {
    "kind": "colour_effect",

@@ -3,8 +3,14 @@ using OggVorbisEncoder.Setup;
 
 namespace OggVorbisEncoder;
 
+/// <summary>What is worked out from a codebook as the setup gives it.</summary>
 public static class StaticCodeBookExtensions
 {
+    /// <summary>
+    ///     How many values each element of an entry may have, where the entries are every way of choosing one for each: the
+    ///     greatest number that, multiplied by itself for each element, is no more than the number of entries.
+    /// </summary>
+    /// <param name="book">The book, of which the number of entries and of elements is read.</param>
     public static int GetQuantVals(this IStaticCodeBook book)
     {
         var vals = (int)Math.Floor(Math.Pow(book.LengthList.Length, 1f / book.Dimensions));

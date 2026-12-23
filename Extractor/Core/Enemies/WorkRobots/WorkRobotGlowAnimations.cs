@@ -39,6 +39,8 @@ internal static partial class WorkRobotGlowAnimations
     internal static IReadOnlyList<WorkRobotGlowPlace> Places { get; } = [.. Cycle.Distinct()];
 
     /// <summary>Shows <paramref name="place"/> for <paramref name="updates"/> updates.</summary>
+    /// <param name="place">How far the glow is between its two ends.</param>
+    /// <param name="updates">Longer at the ends than at the places passed between them.</param>
     private static AnimationBeat<WorkRobotGlowPlace, NoAnimationCue> Show(WorkRobotGlowPlace place, int updates) =>
         new AnimationBeat<WorkRobotGlowPlace, NoAnimationCue>.Frame(place, updates);
 }

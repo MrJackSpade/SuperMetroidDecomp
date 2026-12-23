@@ -10,6 +10,10 @@ namespace Engine.Tests.Audio;
 /// <summary>Checks of where the director has each channel heard from: toward what made its sound, across the display.</summary>
 public sealed class AudioDirectorChecks
 {
+    /// <summary>
+    /// A channel is panned by where its sound's maker is across the display, all the way at an edge and no further past it, and
+    /// follows the maker as it moves; a sound with no maker is heard in the middle.
+    /// </summary>
     [Check]
     public void AChannelIsHeardFromWhereItsSoundsMakerStandsAcrossTheDisplay()
     {
@@ -42,6 +46,7 @@ public sealed class AudioDirectorChecks
         Expect.Equal(0f, output.Pans["enemies"]);
     }
 
+    /// <summary>A hundred sounds made on one channel and then stopped, with one on another, leave two to be taken: the other's sound, and that channel's stop.</summary>
     [Check]
     public void SoundsMadeWithNothingToTakeThemKeepOnlyTheLastForEachChannel()
     {
@@ -60,6 +65,7 @@ public sealed class AudioDirectorChecks
         Expect.True(made[1].Sound is null);
     }
 
+    /// <summary>A channel's gain changed after its sound is made reaches the output; one changed before a sound is made on it does not, and none is left to be taken.</summary>
     [Check]
     public void AMadeChannelsGainChangeIsHeardAndASoundPlayedAfterItKeepsItsOwn()
     {
@@ -78,6 +84,23 @@ public sealed class AudioDirectorChecks
         Expect.Equal(0, game.Session.Sounds.TakeMadeGains().Count);
     }
 
+    /// <summary>A sound the game made is heard at the pitch it was asked at, and one read from a file at its own.</summary>
+    [Check]
+    public void AMadeSoundIsHeardAtThePitchItWasAskedAtAndAFileSoundAtItsOwn()
+    {
+        using var game = new StandInGame();
+        game.Assets.WithBytes("sounds/beep.ogg", LayeredSoundChecks.Fixture("tone.ogg"));
+        AudioStream beep = game.Session.Content.LoadSound("sounds/beep.ogg");
+        var output = new HeardPans();
+        var director = new AudioDirector(game.Session, output);
+        game.Session.Sounds.PlayMade("chime", beep, pitch: 1.5f);
+        game.Session.Sounds.Request("beep", channel: "enemies");
+        director.Step();
+        Expect.Equal(1.5f, output.Pitches["chime"]);
+        Expect.Equal(1f, output.Pitches["enemies"]);
+    }
+
+    /// <summary>With the game's stereo off a maker at the display's edge is heard in the middle, and from the edge as soon as it is on.</summary>
     [Check]
     public void WithoutStereoEveryChannelIsHeardAsItIs()
     {
@@ -99,6 +122,7 @@ public sealed class AudioDirectorChecks
         Expect.Equal(1f, output.Pans["enemies"]);
     }
 
+    /// <summary>Played through Godot itself, a channel has a bus of its own that sends to the main one and is panned, and that is gone once the director is.</summary>
     [Check]
     public void EachChannelOfThePlayersIsPannedOnABusOfItsOwnRemovedWithTheDirector()
     {
@@ -136,9 +160,11 @@ public sealed class AudioDirectorChecks
         public Dictionary<string, float> Pans { get; } = [];
 
         /// <inheritdoc/>
-        public void Play(string channel, AudioStream sound, bool music = false, float gain = 1, double from = 0)
-        {
-        }
+        public void Play(string channel, AudioStream sound, bool music = false, float gain = 1, double from = 0, float pitch = 1) =>
+            Pitches[channel] = pitch;
+
+        /// <summary>Each channel's pitch, as last played.</summary>
+        public Dictionary<string, float> Pitches { get; } = [];
 
         /// <inheritdoc/>
         public void SetGain(string channel, float gain) => Gains[channel] = gain;

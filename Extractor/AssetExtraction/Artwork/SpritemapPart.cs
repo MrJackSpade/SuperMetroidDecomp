@@ -17,6 +17,7 @@ public readonly partial record struct SpritemapPart(SnesSpritemapXWord X, SnesSp
             Attributes.PaletteIndex, Attributes.Depth);
 
     /// <summary>The record that stores <paramref name="part"/>.</summary>
+    /// <param name="part">The piece; an offset, character or palette the record has no bits for throws.</param>
     public static SpritemapPart From(SpritePart part) =>
         new(SnesSpritemapXWord.Create(part.Offset.X, part.Large), SnesSpritemapYByte.Create(part.Offset.Y), SnesObjAttributeWord.From(part));
 }

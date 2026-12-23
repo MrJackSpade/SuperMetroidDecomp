@@ -2,8 +2,13 @@
 
 namespace OggVorbisEncoder.Setup.Templates;
 
+/// <summary>
+///     The floors every setup chooses among, and the books each is written by, named for how many lines the floor has and how
+///     many posts between its two ends.
+/// </summary>
 public static class SharedFloors
 {
+    /// <summary>The books of the floor of 128 lines and 4 posts: the one that chooses for its class, and the four chosen among.</summary>
     private static readonly IStaticCodeBook[] Floor128X4Books =
     {
         new Line128X4Class0(),
@@ -13,6 +18,7 @@ public static class SharedFloors
         new Line128X4Sub3()
     };
 
+    /// <summary>The books of the floor of 256 lines and 4 posts: the one that chooses for its class, and the four chosen among.</summary>
     private static readonly IStaticCodeBook[] Floor256X4Books =
     {
         new Line256X4Class0(),
@@ -22,6 +28,7 @@ public static class SharedFloors
         new Line256X4Sub3()
     };
 
+    /// <summary>The books of the floor of 128 lines and 7 posts: those that choose for its two classes, and three chosen among for each.</summary>
     private static readonly IStaticCodeBook[] Floor128X7Books =
     {
         new Line128X7Class0(),
@@ -34,6 +41,7 @@ public static class SharedFloors
         new Line128X7_1Sub3()
     };
 
+    /// <summary>The books of the floor of 256 lines and 7 posts: those that choose for its two classes, and three chosen among for each.</summary>
     private static readonly IStaticCodeBook[] Floor256X7Books =
     {
         new Line256X7Class0(),
@@ -46,6 +54,10 @@ public static class SharedFloors
         new Line256X7_1Sub3()
     };
 
+    /// <summary>
+    ///     The books of the floor of 128 lines and 11 posts: those that choose for classes 1 to 3, and then the books of
+    ///     classes 0 to 3, class 0 having one and nothing to choose.
+    /// </summary>
     private static readonly IStaticCodeBook[] Floor128X11Books =
     {
         new Line128X11Class1(),
@@ -62,6 +74,7 @@ public static class SharedFloors
         new Line128X11_3Sub3()
     };
 
+    /// <summary>The books of the floor of 128 lines and 17 posts, laid out as those of 11 posts are.</summary>
     private static readonly IStaticCodeBook[] Floor128X17Books =
     {
         new Line128X17Class1(),
@@ -78,6 +91,7 @@ public static class SharedFloors
         new Line128X17_3Sub3()
     };
 
+    /// <summary>Other books for the same floor of 256 lines and 4 posts, for low bit rates.</summary>
     private static readonly IStaticCodeBook[] Floor256X4LowBooks =
     {
         new Line256X4LowClass0(),
@@ -87,6 +101,10 @@ public static class SharedFloors
         new Line256X4LowSub3()
     };
 
+    /// <summary>
+    ///     The books of the floor of 1024 lines and 27 posts: those that choose for classes 1 to 4, and then the books of
+    ///     classes 0 to 4, class 0 having one and nothing to choose.
+    /// </summary>
     private static readonly IStaticCodeBook[] Floor1024X27Books =
     {
         new Line1024X27Class1(),
@@ -106,6 +124,7 @@ public static class SharedFloors
         new Line1024X27_4Sub3()
     };
 
+    /// <summary>The books of the floor of 2048 lines and 27 posts, laid out as those of 1024 lines are.</summary>
     private static readonly IStaticCodeBook[] Floor2048X27Books =
     {
         new Line2048X27Class1(),
@@ -125,6 +144,7 @@ public static class SharedFloors
         new Line2048X27_4Sub3()
     };
 
+    /// <summary>The books of the floor of 512 lines and 17 posts, laid out as those of 128 lines and 11 posts are.</summary>
     private static readonly IStaticCodeBook[] Floor512X17Books =
     {
         new Line512X17Class1(),
@@ -141,6 +161,7 @@ public static class SharedFloors
         new Line512X17_3Sub3()
     };
 
+    /// <summary>The books of each of <see cref="Floor"/> but the last, which has none, in the same order.</summary>
     public static readonly IStaticCodeBook[][] FloorBooks =
     {
         Floor128X4Books,
@@ -155,6 +176,10 @@ public static class SharedFloors
         Floor512X17Books
     };
 
+    /// <summary>
+    ///     The floors, whose books are numbered within the floor's own list until a stream copies one. No setup chooses the
+    ///     last, which is for a channel of low effects alone.
+    /// </summary>
     public static readonly Floor[] Floor =
     {
         /* 0: 128 x 4 */

@@ -22,6 +22,7 @@ internal sealed partial record StationAccessRule(
     StationReward Reward)
 {
     /// <summary>The columns from the station block to its access block on <paramref name="side"/>.</summary>
+    /// <param name="side">The side of the station the access block stands on, not the way Samus faces.</param>
     /// <exception cref="InvalidOperationException"><paramref name="side"/> is undefined.</exception>
     internal int ColumnsToAccessOn(HorizontalDirection side) => side switch
     {

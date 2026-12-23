@@ -4,6 +4,7 @@ using Engine.Shared;
 
 namespace Engine.Actors;
 
+/// <summary>What stands between an enemy's own members and mods' code: plain readings of it and plain orders to it.</summary>
 /// <content>What mods' code is offered of an enemy that is no member as it stands.</content>
 public abstract partial class Enemy
 {
@@ -68,5 +69,5 @@ public abstract partial class Enemy
     [ForMods("leave_effect")]
     private void LeaveEffectAt(string file, PixelPosition at) => LeaveEffect(file, at);
 
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The enemy \"{Name}\" has no collider \"Body\" to move by.");
+    protected Collider MovingBody() => Body ?? throw new InvalidOperationException($"The enemy \"{Name}\" has no collider \"Body\" to move by.");
 }

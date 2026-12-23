@@ -31,10 +31,19 @@ public partial class Tripper : Enemy
     [Export]
     public int FastestMark { get; set; } = 16;
 
+    /// <summary>The curve it sinks and climbs by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>The height in the room it rides at, in pixels: with no one on it, it climbs until it is above this.</summary>
     private int _restsAt;
+
+    /// <summary>Where on its curve it is, in 256ths of a mark: the speed there is how far down or up it moves.</summary>
     private int _place;
+
+    /// <summary>Whether Samus's weight was on it on the last update; a change starts its speed over.</summary>
     private bool _wasSinking;
+
+    /// <summary>Whether it counts as showing its moving picture, and not its still one.</summary>
     private bool _showsMoving;
 
     /// <inheritdoc/>
@@ -46,6 +55,7 @@ public partial class Tripper : Enemy
     }
 
     /// <summary>Its touch does nothing: the cartridge's ignores hers, and it is only something to stand on.</summary>
+    /// <param name="part">Its collider that meets her, which makes no difference.</param>
     protected override void Touch(Collider part)
     {
     }
@@ -100,30 +110,18 @@ public partial class Tripper : Enemy
     }
 
     /// <summary>Shows it heading the way it faces, moving up or down or not, unless it already counts as showing that.</summary>
+    /// <param name="moving">Whether it is to show its moving picture, and not its still one.</param>
     private void Show(bool moving)
     {
         if (moving == _showsMoving)
             return;
         _showsMoving = moving;
-        Play($"{(moving ? "moving" : "still")}_{(Facing == Facing.Left ? "left" : "right")}", restart: true);
+        Play($"{(moving ? "moving" : "still")}_{Facing.Word()}", restart: true);
     }
 
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
     /// <summary>Moves it across by <paramref name="distance"/>, sloped ground no part of the move; returns whether a wall stopped it.</summary>
-    private bool GoAcross(Pixels distance) => Room.Mover.MoveAcross(MovingBody(), distance, MovesAcross).Blocked;
+    private bool GoAcross(Pixels distance) => MoveAcrossBy(distance).Blocked;
 
     /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool GoDown(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Tripper \"{Name}\" has no body collider.");
+    private bool GoDown(Pixels distance) => MoveDownBy(distance).Blocked;
 }

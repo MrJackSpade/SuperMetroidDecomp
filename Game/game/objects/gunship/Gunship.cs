@@ -18,16 +18,15 @@ namespace Game.Objects;
 /// leaves the planet.
 /// </summary>
 /// <remarks>
-/// Its visuals are "Top" and "Bottom", its two halves, which show the pictures its data names "top" and "bottom",
-/// and "Pad", its hatch, which plays the timelines its data names "pad_closed", "pad_opening" and "pad_closing".
-/// Its data also says how far its bottom half lies below its top one and its hatch above it, and lists the
-/// "dust_effects" its engines raise, one for each place they rise from. Its lights glow for as long as its room is
-/// there: its data names the steps of that change of colours ("glow"), which it adds to the room's effects as it is
-/// set up and shows on its three visuals. The hull she stands on is the room's own
-/// terrain; where the gunship stands is the place of its top half at rest.
+/// Its visuals are "Hull", which shows the picture its data names "hull", and "Pad", its hatch behind that, which plays
+/// the timelines its data names "pad_closed", "pad_opening" and "pad_closing". Its data also says how far its hatch lies
+/// above its hull, and lists the "dust_effects" its engines raise, one for each place they rise from to its right, which are mirrored to its
+/// left. Its lights glow for as long as its room is there: its data names the steps of that change of colours ("glow"), which it adds to the room's effects as it is
+/// set up and shows on its two visuals. The hull she stands on is the room's own
+/// terrain; where the gunship stands is the place of its hull's upper half at rest.
 /// <para>
-/// Lit (the experiment of #3999): its visor and its band of lights shine on its halves ("BottomGlow", "TopGlow", which
-/// throw no light), the band in the red its glow shows; and the band throws its light down, red, black to full as strong
+/// Lit (the experiment of #3999): its visor and its band of lights shine on its hull ("HullGlow", which
+/// throws no light), the band in the red its glow shows; and the band throws its light down, red, black to full as strong
 /// as it is bright, so it pulses with the glow: from every pixel of the band light falls downward, widening as it goes
 /// and fading with distance, so the light spreads down from the band's whole length as a soft fan below the hull (a
 /// picture of it made once from the band's pixels in its glow's map). Presentation alone: nothing of play reads it.
@@ -55,12 +54,17 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         new(Color.Color8(0x00, 0x63, 0x29), Color.Color8(0x00, 0x63, 0x18)),
     ];
 
-    /// <summary>The colour its band of lights is pictured in, and the region of its bottom half's picture it lies in.</summary>
+    /// <summary>The colour its band of lights is pictured in, and the region of its hull's picture it lies in.</summary>
     private static readonly Color BandPictured = Colors.Black;
+
+    /// <summary>The region of its hull's picture the band lies in, by which it is told from others in the same colour.</summary>
     private const int BandRegion = 1;
 
     /// <summary>The red of the band's light: the owner's, "the original was just black to red", not the band's pink.</summary>
     private static readonly Color Red = new(1f, 0.06f, 0.02f);
+
+    /// <summary>How many rows at the foot of its hull's picture the band's light is made about: its middle is theirs.</summary>
+    private const int BandRows = 48;
 
     /// <summary>How strongly the band's light falls at its brightest.</summary>
     private const float BandStrength = 4f;
@@ -70,20 +74,26 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// pixel it falls; and over how many pixels it fades to a third.
     /// </summary>
     private const int BandFall = 120, BandSide = 72;
+
+    /// <summary>How much wider the band's light spreads for each pixel it falls, and over how many pixels it fades to a third.</summary>
     private const float BandSpread = 0.6f, BandFade = 42;
 
     /// <summary>
     /// For each picture's glow map, the picture of the light its band throws down; and that picture for each band, by
     /// where its pixels lie. The light is made once a band, and the maps whose band lies the same share it, as all the
-    /// gunship's do: made again for each of its six maps, it held the frame 20 ms each time the band first showed in a
+    /// gunship's do: made again for each map, it held the frame 20 ms each time the band first showed in a
     /// map, and each new picture had Godot build its atlas of lights' pictures again (#4326).
     /// </summary>
     private static readonly PerPicture<ImageTexture> BandFans = new();
 
+    /// <summary>
+    /// The pictures of the light thrown down made so far, by the size of the part of the map the light is made about and
+    /// where the band's pixels lie in it.
+    /// </summary>
     private static readonly Dictionary<string, ImageTexture> FansByBand = new(StringComparer.Ordinal);
 
-    /// <summary>Where its bottom half's visual is, named once and not made from its text each frame.</summary>
-    private static readonly NodePath BottomPath = "Bottom";
+    /// <summary>Where its hull's visual is, named once and not made from its text each frame.</summary>
+    private static readonly NodePath HullPath = "Hull";
 
     /// <summary>The band's light, made once.</summary>
     private readonly PointLight2D _bandLight = new() { Name = "BandLight", Height = 40, ShadowEnabled = false, Enabled = false };
@@ -107,44 +117,89 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     [Export]
     public string SavesAt { get; set; } = "";
 
+    /// <summary>What it is doing: its landing, its rest, a visit of hers, and its leaving, in order; it bobs in those from the landing hatch to the engines.</summary>
     private enum Phase
     {
+        /// <summary>Coming down out of the sky with her aboard.</summary>
         DescendToLand,
+
+        /// <summary>Settling at its landing height, sinking a little and rising again.</summary>
         LandingBrakes,
+
+        /// <summary>Its hatch opening for her to arrive by.</summary>
         WaitForLandingHatch,
+
+        /// <summary>Raising her out onto the hull.</summary>
         RaiseArrival,
+
+        /// <summary>Its hatch closing behind her, after which she is let go and the game is saved.</summary>
         FinishLanding,
+
+        /// <summary>Hovering, until she asks to be taken in.</summary>
         Idle,
+
+        /// <summary>Its hatch opening to take her in.</summary>
         WaitForHatchToOpen,
+
+        /// <summary>Lowering her in.</summary>
         LowerSamus,
+
+        /// <summary>Its hatch closing over her.</summary>
         WaitForHatchToClose,
+
+        /// <summary>Refilling her; or, once the escape has begun, stopping the countdown to leave.</summary>
         RefillOrLeave,
+
+        /// <summary>Asking her whether to save.</summary>
         AskToSave,
+
+        /// <summary>Saving, where the HUD tells of it in place of a message.</summary>
         Saving,
+
+        /// <summary>Its hatch opening to let her out.</summary>
         WaitForExitHatch,
+
+        /// <summary>Raising her out onto the hull again.</summary>
         RaiseSamus,
+
+        /// <summary>Its hatch closing behind her, after which she is let go.</summary>
         FinishExit,
+
+        /// <summary>A moment before its engines catch.</summary>
         WaitForEngines,
+
+        /// <summary>Shaking on the ground as they catch, raising dust.</summary>
         FireUpEngines,
+
+        /// <summary>Rising at one speed.</summary>
         SteadyLiftoff,
+
+        /// <summary>Rising faster and faster.</summary>
         AcceleratingLiftoff,
+
+        /// <summary>Gone from the planet, what follows it told to start; it still rises.</summary>
         Away,
     }
 
     /// <summary>How far each update of its settling moves it, and how far each beat of its bobbing does.</summary>
     private static readonly int[] LandingBrakes = [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1];
+
+    /// <summary>How far down each beat of its bobbing moves it, in pixels, over and over.</summary>
     private static readonly int[] Bobs = [1, -1, -1, 1];
-    private static readonly int[] DustAcross = [64, 72, 80, -64, -72, -80];
+
+    /// <summary>How far across from Samus the clouds of dust rise to each side, in pixels, in the order of its data's dust effects.</summary>
+    private static readonly int[] DustAcross = [64, 72, 80];
 
     /// <summary>How many updates its hatch takes to open or close, and each beat of its bobbing lasts.</summary>
     private const int HatchUpdates = 144, BobUpdates = 16;
 
-    /// <summary>How far above her middle its top half sits while she is aboard.</summary>
+    /// <summary>How far above her middle its place sits while she is aboard.</summary>
     private const int TopAboveSamus = 17;
 
     /// <summary>How much of each thing she carries the ship gives her each update she is aboard.</summary>
     private const int RefillEach = 2;
 
+    /// <summary>What it is doing now.</summary>
     private Phase _phase;
 
     /// <summary>
@@ -159,15 +214,34 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// <inheritdoc/>
     public string DoneMessage => SavedMessage;
 
+    /// <summary>How many updates are left of the hatch's opening or closing, of the saving, or of the wait before the engines.</summary>
     private int _timer;
+
+    /// <summary>The height in the room at which it rests, in whole pixels: where the room's scene has it.</summary>
     private int _restY;
+
+    /// <summary>Which beat of its bobbing comes next, of <see cref="Bobs"/>.</summary>
     private int _bob;
+
+    /// <summary>How many updates there are until that beat.</summary>
     private int _bobWait;
+
+    /// <summary>How many updates there are until its hover is heard again.</summary>
     private int _hoverWait;
+
+    /// <summary>Which update of its settling comes next, of <see cref="LandingBrakes"/>.</summary>
     private int _brake;
+
+    /// <summary>How many updates it has shaken for as its engines catch.</summary>
     private int _rumble;
+
+    /// <summary>How fast it rises as it leaves, in pixels an update, once it gathers speed.</summary>
     private Pixels _escapeSpeed;
+
+    /// <summary>The hatch's timeline as it plays; null for a hatch whose data names none.</summary>
     private TimelinePlayer? _pad;
+
+    /// <summary>The effects of the dust its engines raise to its right, one for each place of <see cref="DustAcross"/>.</summary>
     private readonly List<string> _dustEffects = [];
 
     /// <inheritdoc/>
@@ -177,7 +251,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         _dustEffects.Clear();
         _dustEffects.AddRange(Values.DustEffects);
         if (_dustEffects.Count != DustAcross.Length)
-            throw new InvalidDataException($"The gunship must name {DustAcross.Length} dust effects, one for each place its engines raise dust.");
+            throw new InvalidDataException($"The gunship must name {DustAcross.Length} dust effects, one for each place its engines raise dust to a side.");
     }
 
     /// <inheritdoc/>
@@ -185,13 +259,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     {
         _restY = Position.Y.Whole;
         (_phase, _bob, _bobWait, _hoverWait) = (Phase.Idle, 0, 1, 71);
-        GetNodeOrNull<ActorVisual>("Top")?.Show(Values.TopPicture);
-        if (GetNodeOrNull<ActorVisual>("Bottom") is { } bottom)
-        {
-            bottom.Position = new Vector2(0, Values.BottomBelowTop);
-            bottom.Show(Values.BottomPicture);
-        }
-
+        GetNodeOrNull<ActorVisual>("Hull")?.Show(Values.HullPicture);
         if (GetNodeOrNull<ActorVisual>("Pad") is { } pad)
             pad.Position = new Vector2(0, -Values.PadAboveTop);
         ShowPad(Values.PadClosed);
@@ -211,7 +279,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     public override void _Process(double delta)
     {
         base._Process(delta);
-        if (GetNodeOrNull<ActorVisual>(BottomPath) is not { } bottom)
+        if (GetNodeOrNull<ActorVisual>(HullPath) is not { } hull)
             return;
         if (_bandLight.GetParent() is null)
         {
@@ -220,24 +288,26 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         }
 
         // The band's red as its glow shows it now, its light as strong as that is bright.
-        Color red = bottom.ShownAs(BandPictured, BandRegion);
+        Color red = hull.ShownAs(BandPictured, BandRegion);
         float level = Math.Max(red.R, Math.Max(red.G, red.B));
-        _bandLight.Enabled = bottom.IsVisibleInTree() && bottom.ShownEmission is not null && level > 0 && Room.Session.Light.Shows(Look.Lighting);
-        if (!_bandLight.Enabled || bottom.ShownEmission is not { } map)
+        _bandLight.Enabled = hull.IsVisibleInTree() && hull.ShownEmission is not null && level > 0 && Room.Session.Light.Shows(Look.Lighting);
+        if (!_bandLight.Enabled || hull.ShownEmission is not { } map)
             return;
         _bandLight.Texture = BandFan(map);
         // The light thrown down is red, black to full as the band pulses: the band's own reds lean to pink (their blue).
         _bandLight.Color = Red;
         _bandLight.Energy = BandStrength * level * Room.Session.Light.Given;
-        _bandLight.GlobalPosition = bottom.ToGlobal(bottom.ShownMiddle);
+        // At the middle of the rows it is made about, at the foot of the hull's picture.
+        _bandLight.GlobalPosition = hull.ToGlobal(hull.ShownMiddle + new Vector2(0, (map.GetSize().Y - BandRows) / 2));
     }
 
     /// <summary>
-    /// The light the band throws down, as a picture centred on its bottom half's picture's middle: from each pixel of the
-    /// band (its pictured colour in the glow's map) light falls straight down, spreading wider as it goes and fading
-    /// with distance, against its brightest place and lifted (its square root), so it reads well below the band. Made
+    /// The light the band throws down, as a picture centred on the middle of the last <see cref="BandRows"/> rows of its
+    /// hull's picture: from each pixel of the band (its pictured colour in the glow's map) light falls straight down,
+    /// spreading wider as it goes and fading with distance, against its brightest place and lifted (its square root), so it reads well below the band. Made
     /// once a band (<see cref="BandFans"/>).
     /// </summary>
+    /// <param name="map">The glow's map of the picture its hull shows, in which the band is black.</param>
     /// <exception cref="InvalidOperationException">The map shows no band.</exception>
     private static ImageTexture BandFan(Texture2D map)
     {
@@ -254,24 +324,26 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
             {
                 int at = 4 * (y * mapWidth + x);
                 if (mapPixels[at + 3] > 0 && mapPixels[at] == BandPictured.R8 && mapPixels[at + 1] == BandPictured.G8 && mapPixels[at + 2] == BandPictured.B8)
-                    band.Add((x, y));
+                    band.Add((x, y - (mapHeight - BandRows)));
             }
         }
 
         if (band.Count == 0)
             throw new InvalidOperationException("The gunship's glow map shows no band of lights to throw light down from.");
-        string lies = $"{mapWidth}x{mapHeight}:{string.Join(';', band)}";
+        string lies = $"{mapWidth}x{BandRows}:{string.Join(';', band)}";
         if (!FansByBand.TryGetValue(lies, out ImageTexture? fan))
-            FansByBand[lies] = fan = FanOf(band, mapWidth, mapHeight);
+            FansByBand[lies] = fan = FanOf(band, mapWidth);
         return BandFans[map] = fan;
     }
 
-    /// <summary>The light a band of pixels lying in a map so wide and high throws down (<see cref="BandFan"/>).</summary>
-    private static ImageTexture FanOf(List<(int X, int Y)> band, int mapWidth, int mapHeight)
+    /// <summary>The light a band of pixels lying in the last <see cref="BandRows"/> rows of a map so wide throws down (<see cref="BandFan"/>).</summary>
+    /// <param name="band">Where each of the band's pixels lies in those rows, one at least.</param>
+    /// <param name="mapWidth">How many pixels wide the map is.</param>
+    private static ImageTexture FanOf(List<(int X, int Y)> band, int mapWidth)
     {
-        // Centred on the picture's middle: as far above it as below, so the light's middle is the picture's.
-        int width = mapWidth + 2 * BandSide, half = mapHeight / 2 + BandFall, height = 2 * half;
-        int left = BandSide, top = half - mapHeight / 2;
+        // Centred on the middle of those rows: as far above it as below, so the light's middle is theirs.
+        int width = mapWidth + 2 * BandSide, half = BandRows / 2 + BandFall, height = 2 * half;
+        int left = BandSide, top = half - BandRows / 2;
         // How much each pixel of the band throws on each pixel it falls by and lies across from it, the same for every
         // pixel of the band: worked out once, not again for each (that held the frame 21 ms as the gunship was first
         // seen leaving, #4326).
@@ -487,9 +559,9 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
                 if (++_rumble == 64)
                 {
                     // Each cloud is one of the enemies' shots on the cartridge: it holds one of the room's places while
-                    // it plays, and is not made with none free.
-                    for (int cloud = 0; cloud < DustAcross.Length; cloud++)
-                        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, _dustEffects[cloud]), samus.Position + PixelOffset.FromWhole(DustAcross[cloud], 80), holdsPlace: true));
+                    // it plays, and is not made with none free. Those to the right come first.
+                    RaiseDust(samus, toLeft: false);
+                    RaiseDust(samus, toLeft: true);
                 }
 
                 if (_rumble >= 128)
@@ -508,8 +580,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
                 if (Position.Y.Whole >= _restY - 863)
                     break;
                 _phase = Phase.Away;
-                foreach (NodePath path in ToldWhenAway)
-                    (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"The gunship is to tell \"{path}\" to start once it is away, but that is nothing that can be told.")).Triggered("start");
+                this.Tell(ToldWhenAway, "start");
                 break;
 
             case Phase.Away:
@@ -522,6 +593,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     }
 
     /// <summary>With Samus standing on its hatch, a press of down takes her in.</summary>
+    /// <param name="samus">Samus, who must be standing within 8 pixels of the ship's middle; she is turned to face forward.</param>
     private void TakeSamusIn(Player samus)
     {
         if (!samus.Input.WasPressed(GameAction.Down) || samus.State is not (StandingState or StandingForwardState))
@@ -532,7 +604,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         samus.ChangeState(new FacingForwardState(turned: true));
 
         // Going aboard ends an elevator's ride and disarms its door.
-        ElevatorJourney.Of(Room.Session).End();
+        Room.Session.Service<ElevatorJourney>().End();
 
         // She is put over the ship's middle, keeping her part of a pixel, and the view does not follow that.
         if (samus.Position.X.Whole != Position.X.Whole)
@@ -545,12 +617,12 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         _phase = Phase.WaitForHatchToOpen;
     }
 
-    /// <summary>Gives her a little of everything she is short of. Returns whether she is still short of anything.</summary>
     /// <summary>
     /// Her answer has come back: a yes saves, and either way the pad opens to let her out, with its sound. It is
     /// acted on as it comes back, on the turn that asked, and the pad's wait counts from the ship's next turn: the
     /// cartridge's ship asks, saves and opens its pad in one turn (<c>$A2:AB1F</c>).
     /// </summary>
+    /// <param name="yes">What she answered; no where the ship has no question to ask.</param>
     private void Answered(bool yes)
     {
         if (yes)
@@ -566,6 +638,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     }
 
     /// <summary>Her answer has come back, where the HUD tells of the saving: a yes saves, as a station does as its work begins, with its sound, and she waits it out.</summary>
+    /// <param name="yes">What she answered; a no lets her out at once.</param>
     private void BeginSaving(bool yes)
     {
         if (!yes)
@@ -588,6 +661,9 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         Room.Session.RequestSave(Room.SceneFilePath, SavesAt);
     }
 
+    /// <summary>Gives her <see cref="RefillEach"/> of her energy and of each kind of ammunition, her reserves taking the energy she has no room for.</summary>
+    /// <param name="samus">Samus, whose inventory is filled, no further than full.</param>
+    /// <returns>Whether she is still short of anything.</returns>
     private static bool Refill(Player samus)
     {
         Inventory inventory = samus.Inventory;
@@ -604,6 +680,27 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         return shortOfAny;
     }
 
+    /// <summary>
+    /// Raises the clouds of dust of one side of the ship, from the nearest out. They are drawn to its right: to its left
+    /// each is the one of its right mirrored.
+    /// </summary>
+    /// <param name="samus">Samus, aboard, whom the clouds rise about.</param>
+    /// <param name="toLeft">Whether they rise to the ship's left.</param>
+    private void RaiseDust(Player samus, bool toLeft)
+    {
+        for (int cloud = 0; cloud < DustAcross.Length; cloud++)
+        {
+            int across = toLeft ? -DustAcross[cloud] : DustAcross[cloud];
+            var dust = Effect.Of(FrameTimeline.Read(Room.Content, _dustEffects[cloud]), samus.Position + PixelOffset.FromWhole(across, 80), holdsPlace: true);
+            if (!Room.Spawn(dust))
+                continue;
+            foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(dust))
+                visual.Mirror(toLeft);
+        }
+    }
+
+    /// <summary>Rises with her a little faster than on the update before, up to nearly ten pixels an update, where its speed drops back to nine and grows again.</summary>
+    /// <param name="samus">Samus, who is moved, the ship being set about her.</param>
     private void Accelerate(Player samus)
     {
         _escapeSpeed += Pixels.FromNumber(0.25);
@@ -613,11 +710,14 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         PlaceAbout(samus);
     }
 
-    /// <summary>Sets the ship about Samus: its top a set height above her whole place, keeping its own part of a pixel.</summary>
+    /// <summary>Sets the ship about Samus: its place a set height above her whole place, keeping its own part of a pixel.</summary>
+    /// <param name="samus">Samus, aboard, whose height alone the ship is set by.</param>
     private void PlaceAbout(Player samus) =>
         Position = new PixelPosition(Position.X, Position.Y.WithWhole(samus.Position.Y.Whole - TopAboveSamus));
 
     /// <summary>Moves the ship, and Samus with it.</summary>
+    /// <param name="samus">Samus, aboard, moved as far as the ship is.</param>
+    /// <param name="down">How far, less than nothing for up.</param>
     private void MoveWithSamus(Player samus, Pixels down)
     {
         Position += new PixelOffset(Pixels.Zero, down);
@@ -634,6 +734,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         _bob = (_bob + 1) % Bobs.Length;
     }
 
+    /// <summary>Its hatch opens, with its sound, <see cref="_timer"/> counting it open.</summary>
     private void OpenHatch()
     {
         ShowPad(Values.PadOpening);
@@ -652,15 +753,11 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         Sound(Values.PadClosingSound);
     }
 
+    /// <summary>Starts a timeline of its hatch, shown from its next update.</summary>
+    /// <param name="timeline">Where it lies in the assets tree; empty to leave the hatch as it is.</param>
     private void ShowPad(string timeline)
     {
         if (timeline.Length > 0)
             _pad = new TimelinePlayer(FrameTimeline.Read(Room.Content, timeline));
-    }
-
-    private void Sound(string sound)
-    {
-        if (sound.Length > 0)
-            Room.Session.Sounds.Request(sound, channel: "objects", from: this);
     }
 }

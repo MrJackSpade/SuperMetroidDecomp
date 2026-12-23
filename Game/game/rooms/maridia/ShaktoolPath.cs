@@ -33,8 +33,8 @@ public partial class ShaktoolPath : RoomSequence
             return false;
         if (room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding))
         {
-            int columns = Math.Max(1, (room.Terrain.WidthInPixels + Camera.Screen - 1) / Camera.Screen);
-            int rows = Math.Max(1, (room.Terrain.HeightInPixels + Camera.Screen - 1) / Camera.Screen);
+            int columns = Math.Max(1, (room.Terrain.WidthInPixels + SuperMetroid.RoomScreen - 1) / SuperMetroid.RoomScreen);
+            int rows = Math.Max(1, (room.Terrain.HeightInPixels + SuperMetroid.RoomScreen - 1) / SuperMetroid.RoomScreen);
             for (int row = 0; row < rows; row++)
             {
                 for (int column = 0; column < columns; column++)

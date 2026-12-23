@@ -13,6 +13,7 @@ namespace SuperMetroid.AssetExtraction.Audio;
 internal sealed partial record SoundEffectProgramScan(bool RepeatsForever, IReadOnlyList<byte> Instruments)
 {
     /// <summary>Scans <paramref name="program"/>'s instructions.</summary>
+    /// <param name="program">One channel's decoded program.</param>
     internal static SoundEffectProgramScan Scan(AudioSoundProgramMetadata program)
     {
         Ensure.NotNull(program);
@@ -27,20 +28,24 @@ internal sealed partial record SoundEffectProgramScan(bool RepeatsForever, IRead
             [.. instruments]);
     }
 
-    /// <summary>
-    /// The instruments this program keys that <paramref name="table"/> and <paramref name="samples"/> cannot play, with
-    /// percussion at the power-on percussion base: an index past the table, an entry the upload leaves empty (#2603), whose
-    /// zero pitch and envelope sound nothing, or a BRR source <paramref name="samples"/> does not map. A noise instrument
-    /// keys source zero.
-    /// </summary>
     /// <summary>The instrument records this program keys, a percussion instrument at the power-on percussion base.</summary>
     internal IEnumerable<int> Records() => Instruments.Select(instrument => RecordOf(instrument));
 
     /// <summary>The record <paramref name="instrument"/> keys: its own, or for percussion its record past the percussion base.</summary>
+    /// <param name="instrument">The instrument byte a note packet selects; bit seven set makes it percussion.</param>
+    /// <returns>The record's index in the bank's instrument table.</returns>
     private static int RecordOf(int instrument) => SpcDriverBytes.IsPercussion(instrument)
         ? unchecked((byte)(instrument + SpcDriverDefinitions.Instruments.PercussionBias))
         : instrument;
 
+    /// <summary>
+    /// The instruments this program keys that a loaded bank cannot play, with percussion at the power-on percussion base:
+    /// one whose record lies past the table or was left empty by the upload (#2603), whose zero pitch and envelope sound
+    /// nothing, or whose sample the bank does not load. A noise instrument needs source zero loaded.
+    /// </summary>
+    /// <param name="table">The bank's instrument records, by index.</param>
+    /// <param name="samples">The bank's samples, by source number.</param>
+    /// <returns>Each such instrument with what is wrong with it, in words for an error; none where all can be played.</returns>
     internal IEnumerable<string> UnplayableInstruments(IReadOnlyList<AudioInstrumentMetadata> table, ManagedPcmSampleBank samples)
     {
         Ensure.NotNull(table);

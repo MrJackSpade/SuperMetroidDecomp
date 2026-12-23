@@ -44,6 +44,9 @@ public sealed partial class SamusShownFrames
     /// path of the game shows that frame: the frame itself when it is one of the pose's picture frames, otherwise the
     /// pose's nearest picture frame at or before it.
     /// </summary>
+    /// <param name="pose">The pose she is drawn in.</param>
+    /// <param name="frame">The frame her animation stands on.</param>
+    /// <param name="picture">The frame whose picture is drawn; the default frame when the answer is false.</param>
     internal bool TryPictureFrame(SamusPoseId pose, SamusAnimationFrame frame, out SamusAnimationFrame picture)
     {
         picture = default;
@@ -52,6 +55,7 @@ public sealed partial class SamusShownFrames
     }
 
     /// <summary>The picture frames of <paramref name="pose"/>, in its animation's order: the frames the pose shows as their own pictures.</summary>
+    /// <param name="pose">The pose; one her body never shows has no pictures.</param>
     internal IEnumerable<SamusAnimationFrame> Pictures(SamusPoseId pose) =>
         pictureFrames.TryGetValue(pose, out IReadOnlyDictionary<SamusAnimationFrame, SamusAnimationFrame>? frames)
             ? frames.Where(pair => pair.Key == pair.Value).Select(pair => pair.Key).Order(SamusAnimationDelays.AnimationForPose(pose).FrameOrder)

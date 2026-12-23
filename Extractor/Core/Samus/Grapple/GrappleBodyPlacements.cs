@@ -11,6 +11,8 @@ internal static partial class GrappleBodyPlacements
     /// turn, so the number measures the direction's angle in those shares, and the offsets are laid out one for each share
     /// around the turn.
     /// </summary>
+    /// <param name="direction">The direction nearest the rope's angle.</param>
+    /// <param name="facing">The way she faces; anything but left reads the right-facing offsets.</param>
     internal static Offset16<RoomPixels> Offset(GrappleSwingDirection direction, SamusFacingDirection facing) =>
         (facing is SamusFacingDirection.Left ? LeftOffsets : RightOffsets)[direction.Number];
 }

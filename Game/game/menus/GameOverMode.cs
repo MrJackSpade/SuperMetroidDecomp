@@ -3,6 +3,7 @@ using Game.Settings;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Looks;
 using Engine.Shared;
 using Engine.Ui;
 using Game.Data;
@@ -17,11 +18,10 @@ namespace Game.Menus;
 /// screen out, the larva holding its look, and yes goes back to the saved game by the map of where it was saved,
 /// no to the title. A yes for the game saved on arriving at Ceres starts it at once, with no fade; one for the game
 /// saved as Ceres was left fades out and takes it up with Ceres blowing up. Its fades go a level of brightness an update.
-/// With the HUD on the visor (the VISOR style) the page is the visor's light too, in its own colours:
-/// where it would fade in, its lines power on in turn, as the HUD's parts do, and it takes no answer until the last is
-/// lit; where an answer would fade it out, its lines power off in turn, last first, within the fade's updates. While play
-/// is held to the cartridge's its lines power on within the cartridge's fade, so that it takes an answer when the
-/// cartridge does; and with REDUCED MOTION on it fades in and out as the cartridge's page does, all its lines lit.
+/// With a mod's style of the HUD whose look draws pages (<see cref="HudStage.ForPage"/>) the page is that look's to draw: where it
+/// would fade in, its lines come on, all by the end of the cartridge's fade; where an answer would fade it out, they go within the
+/// fade's updates; and it takes an answer when the cartridge does. With REDUCED MOTION on it fades in and out as the cartridge's
+/// page does, all its lines shown.
 /// </summary>
 /// <remarks>
 /// Its data names its "music", its "backdrop" colour, its "page" picture, the sound of the cursor moving
@@ -37,25 +37,55 @@ public partial class GameOverMode : GameMode
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "menus/game_over.json";
 
+    /// <summary>What a cue of the larva's timeline begins with; the name of the sound it asks for follows.</summary>
     private const string SoundCue = "sound:";
 
+    /// <summary>What <see cref="DataFile"/> says of the screen; null until it is shown.</summary>
     private GameOverData? _data;
+
+    /// <summary>The larva, crying over its egg; null until the screen is shown.</summary>
     private CinematicSprite? _baby;
+
+    /// <summary>The larva's egg, drawn at the same place as it; null until the screen is shown.</summary>
     private CinematicSprite? _egg;
+
+    /// <summary>What stands beside the answer chosen; null until the screen is shown.</summary>
     private CinematicSprite? _cursor;
 
     /// <summary>An answer a tap gave, waiting out its flash (#4838).</summary>
     private readonly TapTake _tapTake = new();
+
+    /// <summary>What the screen comes up out of black and goes back into it by, unseen as it comes up where a look brings the page's lines on; null until it is shown.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>Whether the cursor is on yes.</summary>
     private bool _yes = true;
+
+    /// <summary>The answer given, true to go on with the saved game; null until one is.</summary>
     private bool? _continues;
-    private SaveMapMode? _map;
+
+    /// <summary>The map of where the game was saved, which a yes leads to; null for a game the map marks no place of, which is loaded.</summary>
+    private GameMode? _map;
+
+    /// <summary>How many levels of brightness its fades go through, an update to each.</summary>
     private int _levels;
+
+    /// <summary>How many updates the larva still holds its look for, once an answer is given.</summary>
     private int _holdLeft;
+
+    /// <summary>How many of the black updates it begins with have passed.</summary>
     private int _blackUpdates;
+
+    /// <summary>Whether it has been set up: the music stopped, the title's set asked for and the larva started.</summary>
     private bool _setUp;
+
+    /// <summary>Whether the update after the set-up, on which nothing happens, has passed.</summary>
     private bool _setUpWaitedOut;
+
+    /// <summary>Whether its own music has been asked for, after which it comes up and takes answers.</summary>
     private bool _musicAsked;
+
+    /// <summary>What the sounds are given as the update now taken closes: nothing on one that finishes a wait for a frame of the display.</summary>
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
 
     /// <inheritdoc/>
@@ -69,13 +99,13 @@ public partial class GameOverMode : GameMode
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
         Node shown = layer;
-        if (Session.Configuration.Get<DisplaySettings>().OnVisor)
+        _stage = HudStyles.Of(Session).StageOf(Session, HudPages.GameOver);
+        if (_stage is not null)
         {
-            _visor = new VisorGlass();
-            layer.AddChild(_visor);
-            // Nothing of the page shows until its lines begin to power on, where it would begin to fade in.
-            _visor.Visible = false;
-            shown = _visor.Drawn;
+            layer.AddChild(_stage);
+            // Nothing of the page shows until its lines begin to come on, where it would begin to fade in.
+            _stage.Visible = false;
+            shown = _stage.Drawn!;
         }
 
         _page = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
@@ -87,9 +117,9 @@ public partial class GameOverMode : GameMode
         shown.AddChild(_baby);
         shown.AddChild(_egg);
         shown.AddChild(_cursor);
-        // On the visor the page powers on in place of fading in: the fade still counts its updates, unseen, until an
-        // answer fades the screen out.
-        _powersOn = _visor is not null && VisorOptics.Moves(Session.Configuration);
+        // Drawn by a mod's look the page comes on line by line in place of fading in: the fade still counts its updates,
+        // unseen, until an answer fades the screen out.
+        _powersOn = _stage is not null && !Session.Configuration.Get<DisplaySettings>().ReducedMotion;
         _fade = new ScreenFade { Name = "Fade", Layer = 20, Visible = !_powersOn };
         AddChild(_fade);
         // Its fades go a level of brightness an update, by the engine's own stepped fade.
@@ -150,9 +180,9 @@ public partial class GameOverMode : GameMode
         }
 
         StepSprites();
-        if (_visor is not null)
-            _visor.Visible = true;
-        DressVisor();
+        if (_stage is not null)
+            _stage.Visible = true;
+        ShowPage();
         if (_continues is { } continues)
         {
             fade.Step();
@@ -172,17 +202,13 @@ public partial class GameOverMode : GameMode
             return this;
         }
 
-        // Powering on, the page takes no answer until its last line has lit.
-        if (_powersOn && _visorUpdates < _litUpdates)
-            return this;
-
         // The pointer marks the answer it moves onto, yes above no, and a press there gives it (#4627).
         CinematicSprite cursor = _cursor ?? throw NotShown();
         int[] rowsDown = [Place("cursor_yes").Y.Whole, Place("cursor_no").Y.Whole];
-        (int? pointed, bool taken) = input.Pointer.Asks(CursorRows.At(input.Pointer.Beside(cursor), rowsDown));
+        (int? pointed, bool taken) = input.Pointer.Asks(CursorRows.At(input.Pointer.Beside(cursor), rowsDown, OptionsMenuLook.ScreenWidth));
 
         // A tap flashes what it takes, and takes it once the flash has played (#4838).
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown, pointed ?? throw new InvalidOperationException("A tap took no answer.")));
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown, pointed ?? throw new InvalidOperationException("A tap took no answer."), OptionsMenuLook.ScreenWidth));
         // An update the cursor moves in gives no answer but the pointer's press.
         bool moved = true;
         if (pointed is { } answer && answer == 0 != _yes)
@@ -216,45 +242,41 @@ public partial class GameOverMode : GameMode
     /// </summary>
     private bool WaitsOutDisplayFrame => _blackUpdates == Data().EntryBlackUpdates - 1 || (_setUp && !_setUpWaitedOut);
 
-    // On the visor: the glass the page is lit on, whether its lines power on and off, the page, its lines, how many
-    // updates they have been powering on of how many, how many apart, and how many they have been powering off.
-    private VisorGlass? _visor;
+    // Drawn by the look of a mod's style of the HUD: the stage the page is laid on, whether its lines come on and go one by
+    // one, the page, its lines, and how many updates they have been coming on and going.
+    /// <summary>The stage a mod's look draws the page on; null where the page is drawn as the cartridge's.</summary>
+    private HudStage? _stage;
+
+    /// <summary>Whether the page's lines come on and go one by one in place of fading in: with a look that draws it, and motion not reduced.</summary>
     private bool _powersOn;
+
+    /// <summary>The page's picture, with its words; null until the screen is shown.</summary>
     private Sprite2D? _page;
-    private List<Rect2I>? _lines;
-    private int _visorUpdates;
-    private int _litUpdates;
-    private float _apart;
-    private int _offUpdates = -1;
+
+    /// <summary>The page's lines, laid the first time a look is shown them; null until then.</summary>
+    private List<HudLine>? _lines;
+
+    /// <summary>How many updates the look has been shown the page for.</summary>
+    private int _shownFor;
+
+    /// <summary>How many updates the lines have been going for; below nothing until an answer is given, and where they do not go one by one.</summary>
+    private int _endingFor = -1;
 
     /// <summary>
-    /// Lights the page on the visor, its lines powering on in turn from the update it would begin to fade in: the
-    /// title, the larva in its egg, the two lines under it, and each answer with the cursor's place beside it.
+    /// Says how the page stands to the look that draws it, from the update it would begin to fade in: wholly shown by the end of
+    /// the cartridge's fade, whose updates it takes, and gone, last line first, within the fade out.
     /// </summary>
-    private void DressVisor()
+    private void ShowPage()
     {
-        if (_visor is null || !_visor.IsInsideTree())
+        if (_stage is null || !_stage.IsInsideTree())
             return;
-        List<Rect2I> lines = _lines ??= LinesOfPage();
-        if (!_powersOn)
-        {
-            _visor.Light(VisorGlass.Page(lines, VisorGlass.LongOn, 0), Hud.StylesOf(Session.Content).LightMargin);
-            return;
-        }
-
-        // An answer powers the page off, last line first, in place of fading it out: the fade still counts its updates.
-        if (_continues is not null)
-            _offUpdates++;
-        _visor.Light(VisorGlass.Page(lines, _musicAsked ? _visorUpdates++ / 60f : -1f, _apart / 60, _offUpdates < 0 ? -1f : _offUpdates / 60f, 1 / 60f),
-            Hud.StylesOf(Session.Content).LightMargin);
+        if (_powersOn && _continues is not null)
+            _endingFor++;
+        _stage.Show(new HudPage(HudPages.GameOver, _lines ??= LinesOfPage(), _shownFor++, _levels, _endingFor < 0 ? null : _endingFor));
     }
 
-    /// <summary>
-    /// The lines of the page as the visor lights them, laid once; and with them how many updates apart they power on, and by
-    /// which the last is lit: at the visor's own pace, or, while play is held to the cartridge's, by the end of its fade.
-    /// </summary>
-    /// <exception cref="ContentException">They are more than the visor lights.</exception>
-    private List<Rect2I> LinesOfPage()
+    /// <summary>The lines of the page as a look draws them, laid once.</summary>
+    private List<HudLine> LinesOfPage()
     {
         Sprite2D page = _page ?? throw NotShown();
         var lines = new List<Rect2I>();
@@ -265,27 +287,22 @@ public partial class GameOverMode : GameMode
         }
 
         // The larva's egg, and the cursor's two places, join the lines they lie among.
-        GameOverVisorData visor = (_data ?? throw NotShown()).Visor;
+        GameOverLinesData reach = Data().Lines;
         PixelPosition baby = Place("baby");
-        Rect2I egg = new(baby.X.Whole - visor.EggHalfWidth, baby.Y.Whole - visor.EggAbove, visor.EggHalfWidth * 2, visor.EggHeight);
-        int reach = visor.CursorReach;
-        Rect2I yesCursor = new(Place("cursor_yes").X.Whole - reach, Place("cursor_yes").Y.Whole - reach, reach * 2, reach * 2);
-        Rect2I noCursor = new(Place("cursor_no").X.Whole - reach, Place("cursor_no").Y.Whole - reach, reach * 2, reach * 2);
-        List<Rect2I> parts = VisorLines(lines, egg, [yesCursor, noCursor]);
-        if (parts.Count > VisorGlass.MostParts)
-            throw new ContentException(DataFile, $"lays the game over page in {parts.Count} lines, and the visor lights {VisorGlass.MostParts}.");
-        (_apart, _litUpdates) = Settings.CartridgePlay.Holds(Session)
-            ? (Math.Max(0, (_levels - VisorOptics.OpenSeconds * 60) / (parts.Count - 1)), _levels)
-            : ((float)visor.LinesApart, (int)Math.Ceiling((parts.Count - 1) * visor.LinesApart + visor.SettledUpdates));
-        return parts;
+        Rect2I egg = new(baby.X.Whole - reach.EggHalfWidth, baby.Y.Whole - reach.EggAbove, reach.EggHalfWidth * 2, reach.EggHeight);
+        Rect2I Cursor(string at) => new(Place(at).X.Whole - reach.Cursor, Place(at).Y.Whole - reach.Cursor, reach.Cursor * 2, reach.Cursor * 2);
+        return [.. PageLines(lines, egg, [Cursor("cursor_yes"), Cursor("cursor_no")]).Select(line => new HudLine(line.Position.X, line.Position.Y, line.Size.X, line.Size.Y, 0))];
     }
 
     /// <summary>
-    /// The parts the visor lights the page in, top to bottom: each row of <paramref name="lines"/> (lines that share rows,
-    /// as an answer and the words after it, are one part), <paramref name="egg"/> a part of its own, and each of
+    /// The lines a look draws the page in, top to bottom: each row of <paramref name="lines"/> (lines that share rows,
+    /// as an answer and the words after it, are one), <paramref name="egg"/> one of its own, and each of
     /// <paramref name="cursors"/> joined to the row it lies beside.
     /// </summary>
-    public static List<Rect2I> VisorLines(IEnumerable<Rect2I> lines, Rect2I egg, IEnumerable<Rect2I> cursors)
+    /// <param name="lines">Where each of the page's words lies on the standard screen, in any order.</param>
+    /// <param name="egg">Where the larva and its egg lie.</param>
+    /// <param name="cursors">Where the cursor lies beside each answer; one beside no row is left out.</param>
+    public static List<Rect2I> PageLines(IEnumerable<Rect2I> lines, Rect2I egg, IEnumerable<Rect2I> cursors)
     {
         static bool Level(Rect2I a, Rect2I b) => a.Position.Y < b.End.Y && b.Position.Y < a.End.Y;
         var rows = new List<Rect2I>();
@@ -331,6 +348,7 @@ public partial class GameOverMode : GameMode
     }
 
     /// <summary>Moves the cursor onto yes, or onto no, with the sound of it moving.</summary>
+    /// <param name="yes">True for yes, to go on with the saved game; false for no.</param>
     private void Choose(bool yes)
     {
         _yes = yes;
@@ -340,13 +358,17 @@ public partial class GameOverMode : GameMode
         Session.Sounds.Request(Data().MoveSound, channel: "menu");
     }
 
+    /// <summary>Where one of the data's named places is on the standard screen.</summary>
+    /// <param name="name">"baby", "cursor_yes" or "cursor_no".</param>
     private PixelPosition Place(string name)
     {
         PlaceData at = Data().Places[name];
         return PixelPosition.FromWhole(at.X, at.Y);
     }
 
+    /// <summary>What <see cref="DataFile"/> says of the screen; an error before it is shown.</summary>
     private GameOverData Data() => _data ?? throw NotShown();
 
+    /// <summary>The error of using the screen before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The game over screen has not been shown.");
 }

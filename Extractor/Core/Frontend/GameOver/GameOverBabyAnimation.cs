@@ -39,6 +39,7 @@ internal static partial class GameOverBabyAnimation
     /// The Baby crying <paramref name="cry"/>: its poses twice through in their cry colours, quickening and then slowing
     /// again, the cry heard as the first pose ends.
     /// </summary>
+    /// <param name="cry">Which of its three cries is heard, 6 updates in; the poses are the same for each.</param>
     private static AnimationBeat<GameOverBabyLook, GameOverBabySound>[] Crying(GameOverBabySound cry) =>
     [
         Show(F.Closed, C.ClosedCry, 6),
@@ -53,6 +54,9 @@ internal static partial class GameOverBabyAnimation
     ];
 
     /// <summary>Shows <paramref name="frame"/> in <paramref name="colours"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How far open the Baby is.</param>
+    /// <param name="colours">Its idle colours, or the cry's for that pose.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<GameOverBabyLook, GameOverBabySound> Show(F frame, C colours, int duration) =>
         new AnimationBeat<GameOverBabyLook, GameOverBabySound>.Frame(new(frame, colours), duration);
 }

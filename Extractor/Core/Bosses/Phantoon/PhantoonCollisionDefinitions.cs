@@ -37,6 +37,10 @@ internal static partial class PhantoonCollisionDefinitions
     internal static readonly EnemyCollisionHitbox CenterTentacle = Centered(CenterTentacleHalfWidth, top: 53, bottom: 69);
 
     /// <summary>A body rectangle that Samus touches and shoots.</summary>
+    /// <param name="left">The left edge, in pixels right of his position.</param>
+    /// <param name="top">The top edge, in pixels below his position.</param>
+    /// <param name="right">The right edge, in pixels right of his position.</param>
+    /// <param name="bottom">The bottom edge, in pixels below his position.</param>
     private static EnemyCollisionHitbox Contact(int left, int top, int right, int bottom) =>
         new(left, top, right, bottom, PhantoonReactions.Touch, PhantoonReactions.Shot);
 
@@ -45,6 +49,9 @@ internal static partial class PhantoonCollisionDefinitions
     /// right edge. The side tentacles reflect exactly around the same axis; each rectangle's vertical bounds are
     /// independent.
     /// </summary>
+    /// <param name="halfWidth">Pixels from his position to the left edge.</param>
+    /// <param name="top">The top edge, in pixels below his position.</param>
+    /// <param name="bottom">The bottom edge, in pixels below his position.</param>
     private static EnemyCollisionHitbox Centered(int halfWidth, int top, int bottom) =>
         Contact(-halfWidth, top, halfWidth - 1, bottom);
 }

@@ -16,6 +16,7 @@ internal static partial class RoomTilesetSources
     /// Reads every graphics set's tileset entry. Sets several graphics sets share must name one source; the Tourian
     /// statue ghost, which no tileset names, is the library background's.
     /// </summary>
+    /// <param name="cartridge">The cartridge the tileset table and its entries are read from; null throws.</param>
     /// <exception cref="InvalidDataException">Two graphics sets that share a set name different sources for it.</exception>
     internal static RoomTilesetSourceMap Read(ICartridgeSource cartridge)
     {
@@ -39,10 +40,17 @@ internal static partial class RoomTilesetSources
     }
 
     /// <summary>The long pointer <paramref name="offset"/> bytes into the tileset entry at <paramref name="entry"/>.</summary>
+    /// <param name="cartridge">The cartridge the entry's pointer is read from.</param>
+    /// <param name="entry">The address of a graphics set's entry.</param>
+    /// <param name="offset">Where in the entry the three-byte pointer lies.</param>
     private static SnesAddress Source(ICartridgeSource cartridge, SnesAddress entry, int offset) =>
         SnesAddress.FromBusAddress(RomDataReader.ReadLongFixedBank(cartridge, entry.AddWithinBank(offset)));
 
     /// <summary>Records <paramref name="set"/>'s source, which every graphics set that shares it must agree on.</summary>
+    /// <typeparam name="TSet">What names the sets: of characters, blocks or palettes.</typeparam>
+    /// <param name="sources">The sources so far; written in place.</param>
+    /// <param name="set">The characters, blocks or palette a graphics set loads.</param>
+    /// <param name="source">Its compressed data's address; another than the one recorded throws.</param>
     private static void Add<TSet>(Dictionary<TSet, SnesAddress> sources, TSet set, SnesAddress source) where TSet : struct, Enum
     {
         if (sources.TryGetValue(set, out SnesAddress named) && named != source)

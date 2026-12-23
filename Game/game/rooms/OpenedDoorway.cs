@@ -1,5 +1,4 @@
 using Engine.World;
-using Godot;
 
 namespace Game.Rooms;
 
@@ -8,15 +7,7 @@ namespace Game.Rooms;
 /// it: Mother Brain's way out before her death has opened it, and the first escape room's way back to her. Map Rando
 /// opens both (its <c>mb_left_entrance.asm</c> and <c>patch.rs</c>).
 /// </summary>
-public partial class OpenedDoorway : RoomSequence
+/// <remarks>Its patch is the one that opens the doorway (<see cref="SetupPatch.Patch"/>).</remarks>
+public partial class OpenedDoorway : SetupPatch
 {
-    /// <summary>The patch of the room's terrain that opens the doorway.</summary>
-    [Export]
-    public string Patch { get; set; } = "";
-
-    /// <inheritdoc/>
-    protected override void OnStarted() => Room.Terrain.ApplyPatch(Patch);
-
-    /// <inheritdoc/>
-    protected override bool Play(Room room, int elapsed) => true;
 }

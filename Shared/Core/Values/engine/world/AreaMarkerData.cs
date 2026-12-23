@@ -19,6 +19,13 @@ public sealed partial class AreaMarkerData
     /// <summary>A picture of its own.</summary>
     public string? Picture { get; set; }
 
+    /// <summary>
+    /// How its own picture, and its changed one, is turned in itself from the way its file has it, as a number: 1 flipped
+    /// left for right, 2 top for bottom, 4 rows made columns, added together and done in the order 4, 2, 1; not given, as
+    /// the file has it.
+    /// </summary>
+    public int? Turn { get; set; }
+
     /// <summary>How far across its own picture lies in its cell.</summary>
     public int? X { get; set; }
 

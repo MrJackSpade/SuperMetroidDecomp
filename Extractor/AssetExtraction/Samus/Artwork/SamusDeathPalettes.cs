@@ -93,6 +93,9 @@ public sealed partial class SamusDeathPalettes
         SamusWhiteoutShade.All.ToDictionary(shade => shade, shade => WhiteoutColor(shade.Step)));
 
     /// <summary>The colour at <paramref name="palette"/> and <paramref name="color"/> of one family's death-flash steps.</summary>
+    /// <param name="steps">One suit's rows, or the suitless body's, a row a step.</param>
+    /// <param name="palette">The death-flash step, 0 through 9.</param>
+    /// <param name="color">The ink in the row, 0 through 15.</param>
     private static RgbColor Step(RgbColor[][] steps, int palette, int color)
     {
         if ((uint)palette >= steps.Length)
@@ -103,5 +106,6 @@ public sealed partial class SamusDeathPalettes
     }
 
     /// <summary>Copies one family's death-flash steps.</summary>
+    /// <param name="steps">The rows, each cloned so that the caller's can change without these.</param>
     private static RgbColor[][] Copy(RgbColor[][] steps) => [.. steps.Select(step => (RgbColor[])step.Clone())];
 }

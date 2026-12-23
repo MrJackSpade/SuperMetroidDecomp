@@ -8,7 +8,7 @@ namespace Engine.World;
 /// the open room, none within rock (<see cref="TerrainShadows.Depth"/>), in front of all the room's tiles (the open part of a
 /// rock's edge tile glows as the mid-ground beside it does) and behind what stands in the room, over its
 /// backdrop, so a beam crossing open space shows where nothing in the room stands for it to light. Only the lights
-/// that reach it show in it (<see cref="Mask"/>: Samus's visor and lamps like hers), and what casts shadows stops
+/// that reach it show in it (<see cref="Mask"/>: the player's visor and lamps like theirs), and what casts shadows stops
 /// them as it stops all light. It covers the room's terrain; its terrain makes it, and makes the air over the tiles'
 /// pieces drawn in front apart (<see cref="FrontAirLight"/>).
 /// <para>
@@ -28,8 +28,14 @@ public partial class AirLight : Node2D
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName DepthUniform = "depth";
+
+    /// <summary>The uniform that holds how much of a light the air gives back.</summary>
     private static readonly StringName GlowUniform = "glow";
+
+    /// <summary>The uniform that holds the light the world's fields hold for the air.</summary>
     private static readonly StringName LightUniform = "light_air";
+
+    /// <summary>The uniform that holds the room's size, in its pixels.</summary>
     private static readonly StringName RoomSizeUniform = "room_size";
 
     /// <summary>The light mask of the air: a light that shows in it reaches this.</summary>
@@ -48,6 +54,7 @@ public partial class AirLight : Node2D
     /// Has <paramref name="lamp"/> show in the air, the air over the tiles drawn in front too, and its shadows fall
     /// there: what is lit takes a light's shadows only where its own light mask is among those the light casts shadows for.
     /// </summary>
+    /// <param name="lamp">The light, which goes on reaching and casting shadows on all it did.</param>
     public static void ShowIn(PointLight2D lamp)
     {
         ArgumentNullException.ThrowIfNull(lamp);
@@ -55,6 +62,7 @@ public partial class AirLight : Node2D
         lamp.ShadowItemCullMask |= Mask | FrontMask;
     }
 
+    /// <summary>The shader that gives back a share of the light in the open room, and nothing within rock.</summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add, unshaded;
@@ -87,12 +95,19 @@ public partial class AirLight : Node2D
         }
         """;
 
+    /// <summary>The shader of <see cref="Code"/>, one for every room's air.</summary>
     private static readonly Shader Surface = KeptShaders.Of(Code);
 
+    /// <summary>The way this room's air is drawn.</summary>
     private readonly ShaderMaterial _look = new() { Shader = Surface };
+
+    /// <summary>What hands its look the light the world's fields hold for the air.</summary>
     private readonly LightFields.Reader _light;
+
+    /// <summary>The room's size, in its pixels; nothing until its terrain gives it (<see cref="Follow"/>).</summary>
     private Vector2 _size;
 
+    /// <summary>The air of a room, showing nothing until its terrain gives it the room's rock.</summary>
     public AirLight()
     {
         Material = _look;
@@ -106,6 +121,8 @@ public partial class AirLight : Node2D
     }
 
     /// <summary>Takes how deep each of the room's pixels lies in rock, over a room <paramref name="size"/> pixels across: none of it is air.</summary>
+    /// <param name="depth">The picture of it, stretched over the room: none in the open, more the deeper in.</param>
+    /// <param name="size">The room's size.</param>
     internal void Follow(Texture2D depth, Vector2 size)
     {
         _look.SetShaderParameter(DepthUniform, depth);
@@ -115,6 +132,7 @@ public partial class AirLight : Node2D
     }
 
     /// <summary>Has it read the rock where a pixel of the room, shown turned by <paramref name="turn"/>, lies with the room level.</summary>
+    /// <param name="turn">Where the turn puts each place of the level room, in the room's pixels.</param>
     internal void Turn(Transform2D turn) => TerrainLight.ShowUnturn(_look, turn.AffineInverse());
 
     /// <inheritdoc/>

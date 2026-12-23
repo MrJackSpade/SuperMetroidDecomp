@@ -32,6 +32,7 @@ public static partial class RoomObjectDownwardGateFrames
         RoomObjectFrameExtractor.DrawFamily("Downward gate", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -43,11 +44,15 @@ public static partial class RoomObjectDownwardGateFrames
     }
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the downward gate draws.</summary>
+    /// <param name="draw">The gate's column so far lowered, or a trigger on one of its sides in one of four colours.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a downward gate draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a downward gate draw.");
 
     /// <summary>Builds the draw list of a recognized column or trigger draw from its geometry.</summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is a downward gate's.</returns>
     internal static bool TryGet(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         bool found = RoomObjectDrawIdentity.TryFrame(request, out DownwardGateDraw gate);
@@ -67,6 +72,7 @@ public static partial class RoomObjectDownwardGateFrames
     }
 
     /// <summary>Maps a draw to its published artwork identity: the column by how far it is lowered, a trigger by its colour and side (#1994).</summary>
+    /// <param name="request">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw request)
     {
         if (!RoomObjectDrawIdentity.TryFrame(request, out DownwardGateDraw gate))

@@ -31,6 +31,7 @@ internal static class ModelSettings
     /// <summary>Where Samus begins, the room and node of sm-json-data, and the skill the way to a first item is judged by, wall jumps allowed.</summary>
     public static readonly (int Room, int Node) Start = (8, 5);
 
+    /// <summary>The skill the way to a first item is judged by, as Map Rando's file of those ways names it.</summary>
     public const string Skill = "Basic";
 
     /// <summary>How much each thing of a map is worth.</summary>
@@ -47,6 +48,7 @@ internal static class ModelSettings
     /// <summary>How many rooms each area is to have, as shares of all, and the cell its middle is to be near.</summary>
     public static readonly float[] AreaRooms = [150, 200, 200, 100, 200, 100], AreaX = [16, 10, 40, 48, 40, 16], AreaY = [12, 32, 64, 12, 32, 24];
 
+    /// <summary>The numbers of the two areas that wet and hot rooms are wanted in (<see cref="World.Areas"/>).</summary>
     public const int Maridia = 4, Norfair = 2;
 
     /// <summary>The settings as the model is told them (GENERATION_VARIABLE_FLOAT_FIELDS), without the last two, where Samus begins and the skill, which it is told as one of so many each.</summary>

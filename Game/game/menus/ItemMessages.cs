@@ -23,7 +23,7 @@ namespace Game.Menus;
 /// Reserve Tank are written out so for the first of each kind alone; every later one shows the cartridge's message
 /// (#4523, #4569, #4588). With the player's ITEM DESCRIPTIONS off, every item message is the cartridge's (#4787).
 /// </summary>
-public static class ItemMessages
+public static partial class ItemMessages
 {
     /// <summary>
     /// The messages whose description is written out only for the first of their kind, each with its item's type; a
@@ -39,6 +39,9 @@ public static class ItemMessages
     };
 
     /// <summary>What an item's message says: its title, the lines that describe it, and how it is used now.</summary>
+    /// <param name="Title">The item's name.</param>
+    /// <param name="Description">What it is, a line apiece, with names in braces still in them; none for a message that is the cartridge's.</param>
+    /// <param name="Use">The line that says how it is used, or the cartridge's own line; none where there is neither.</param>
     private sealed record Said(string Title, IReadOnlyList<string> Description, IReadOnlyList<string> Use);
 
     /// <summary>
@@ -46,6 +49,8 @@ public static class ItemMessages
     /// off, and for a tank after the first of its kind, it is the cartridge's: its line,
     /// <c>&lt;message&gt;_cartridge</c>, under its title, or the title alone for one whose cartridge message has no line.
     /// </summary>
+    /// <param name="session">The game: its text, whether ITEM DESCRIPTIONS is on, and what Samus carries, which tells the first tank of a kind.</param>
+    /// <param name="message">The message's name, which its words' names begin with; the same as its item's type.</param>
     private static Said? SaidBy(GameSession session, string message)
     {
         GameText text = session.Text;
@@ -62,6 +67,9 @@ public static class ItemMessages
     }
 
     /// <summary>The message named <paramref name="message"/> written out for the cartridge's box, or null for a message that is no item's.</summary>
+    /// <param name="session">The game, whose text, control scheme and bindings it is written by.</param>
+    /// <param name="message">The message's name, which its words' names begin with.</param>
+    /// <param name="lettering">Where the pictures of the item's icon and of the buttons are found.</param>
     public static WrittenMessage? Write(GameSession session, string message, MessageLettering lettering)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -71,18 +79,28 @@ public static class ItemMessages
         // A direction is its word, as the cartridge writes it.
         IReadOnlyList<WrittenPiece> Line(string line) =>
         [
-            .. Parts(message, line).Select(part => part.Named.Length == 0 ? WrittenPiece.Of(part.Words)
+            .. MessageLettering.Parts(message, line).Select(part => part.Named.Length == 0 ? WrittenPiece.Of(part.Words)
                 : part.Named == IconName ? WrittenPiece.PictureAt(lettering.IconOf(message))
                 : Directions.Contains(part.Named) ? WrittenPiece.Of(session.Text.Get($"word_{part.Named}"))
-                : Glyph(session, lettering, part.Named) is { } glyph ? WrittenPiece.PictureAt(glyph)
+                : Glyph(session, lettering, part.Named) is { } glyph ? Button(glyph)
                 : NamedButton(session, part.Named) is { } button ? WrittenPiece.Of(button.Drawn, button.Size) : null).OfType<WrittenPiece>(),
         ];
+
+        WrittenPiece Button(string glyph)
+        {
+            ButtonPicture button = ButtonPicture.Of(session.Content, session.Text, glyph);
+            return WrittenPiece.Of(button, button.PictureSize);
+        }
     }
 
     /// <summary>
     /// The message named <paramref name="message"/> for the visor's band, or null for a message that is no item's: the item's
     /// picture with it, each button as the key <paramref name="look"/> gives its glyph, and a direction as its arrow's.
     /// </summary>
+    /// <param name="session">The game, whose text, control scheme and bindings it is written by, and whose room gives the item's picture.</param>
+    /// <param name="message">The message's name, which its words' names begin with.</param>
+    /// <param name="lettering">Says which glyph each button has, and where the item's icon is.</param>
+    /// <param name="look">The band's data, whose picture of a key stands for each glyph; a glyph with none is an error.</param>
     public static BandMessage? ForBand(GameSession session, string message, MessageLettering lettering, VisorMessagesData look)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -93,12 +111,18 @@ public static class ItemMessages
 
         IReadOnlyList<BandPiece> Line(string line) =>
         [
-            .. Parts(message, line).Select(part => part.Named.Length == 0 ? new BandPiece(part.Words)
+            .. MessageLettering.Parts(message, line).Select(part => part.Named.Length == 0 ? new BandPiece(part.Words)
                 : part.Named == IconName ? Picture(lettering.IconOf(message))
-                : Glyph(session, lettering, part.Named) is { } glyph ? Picture(look.Keys.TryGetValue(glyph, out string? key) ? key
-                    : throw new Engine.Content.ContentException(VisorBand.DataFile, $"has no key for the button {glyph}."))
+                : Glyph(session, lettering, part.Named) is { } glyph ? Key(KeyOfGlyph(look, glyph)) with { Glyph = glyph }
                 : NamedButton(session, part.Named) is { } button ? new BandPiece("", button.Drawn, button.Size) : new BandPiece("")),
         ];
+
+        // The letter on a key is cut out of it, so that the glass shows through.
+        BandPiece Key(string path)
+        {
+            ButtonPicture key = ButtonPicture.CutOut(session.Content, session.Text, path);
+            return new BandPiece("", key, key.PictureSize);
+        }
 
         BandPiece Picture(string path)
         {
@@ -107,11 +131,19 @@ public static class ItemMessages
         }
     }
 
+    /// <summary>The picture of the key that stands for the button whose glyph is <paramref name="glyph"/>.</summary>
+    /// <param name="look">The band's data, which gives a key for each glyph.</param>
+    /// <param name="glyph">The path of the glyph's picture; one with no key is an error.</param>
+    private static string KeyOfGlyph(VisorMessagesData look, string glyph) =>
+        look.Keys.TryGetValue(glyph, out string? key) ? key : throw new Engine.Content.ContentException(VisorBand.DataFile, $"has no key for the button {glyph}.");
+
     /// <summary>
     /// The picture of the item <paramref name="message"/> announces as it lay in the room, in the room's set of
     /// graphics: its type's one picture, or the first of the timeline that shows it. None for a message no item's type
     /// names (its type's file is <c>items/&lt;message&gt;.json</c>) or for an item with no picture.
     /// </summary>
+    /// <param name="session">The game, whose room in play gives the graphics; with none in play there is no picture.</param>
+    /// <param name="message">The message's name, by which the item's type is found.</param>
     private static Godot.Texture2D? PictureOf(GameSession session, string message)
     {
         // An item's pictures are named for the graphics of the room it lies in: with no room in play there are none to name.
@@ -129,8 +161,10 @@ public static class ItemMessages
     /// <summary>
     /// Whether the item of the type in <paramref name="typeFile"/>, its message showing as it has just been collected, is the
     /// first of its kind: the amount it expands holds no more than Samus starts with and it added. She starts with energy
-    /// alone (<see cref="Engine.Actors.Player.StartingEnergy"/>).
+    /// alone (<see cref="Rebirth.Values.PlayerValues.StartingEnergy"/>).
     /// </summary>
+    /// <param name="session">The game, whose player's capacity already holds what the item added.</param>
+    /// <param name="typeFile">The data file of the tank's type, which says what it expands and by how much.</param>
     private static bool FirstOfItsKind(GameSession session, string typeFile)
     {
         ItemType type = ItemType.Read(session.Content, typeFile);
@@ -142,6 +176,8 @@ public static class ItemMessages
     /// The name of the words that say how the item <paramref name="message"/> announces is used now; null where none do, as
     /// where those there are name an input the scheme played with has not.
     /// </summary>
+    /// <param name="session">The game: its text, the control scheme played with, and whether AUTO RUN is on.</param>
+    /// <param name="message">The message's name; AUTO RUN's words for it are looked for first, then MORPH's, the scheme's, and those for all.</param>
     private static string? ControlsOf(GameSession session, string message)
     {
         GameText text = session.Text;
@@ -153,91 +189,45 @@ public static class ItemMessages
             .. scheme is Schemes.SamusScheme { MorphIsMapped: true } ? [morph] : (string[])[],
             $"{message}_controls_{scheme.Name.ToLowerInvariant()}", message + "_controls",
         ];
-        return names.FirstOrDefault(name => text.Has(name) && Named(text.Get(name)).All(input => input == IconName || scheme.Has(input) || session.Schemes.Menus.Has(input)));
+        return names.FirstOrDefault(name => text.Has(name) && MessageLettering.Named(text.Get(name)).All(input => input == IconName || scheme.Has(input) || session.Schemes.Menus.Has(input)));
     }
 
     /// <summary>What stands in words for the item's icon.</summary>
     private const string IconName = "icon";
 
-    /// <summary>What <paramref name="words"/> name in braces.</summary>
-    private static IEnumerable<string> Named(string words) => words.Split('{').Skip(1).Select(part => part.Split('}')[0]);
-
-    /// <summary>The buttons that give the input named <paramref name="input"/>, of the scheme played with or of the menus'.</summary>
-    private static IReadOnlyList<string> ButtonsOf(GameSession session, string input)
-    {
-        ControlSchemes schemes = session.Schemes;
-        return schemes.Play.Has(input) ? schemes.Mapping.ButtonsOf(schemes.Play, input) : schemes.Mapping.MenuButtonsOf(schemes.Play, schemes.Menus, input);
-    }
-
     /// <summary>The ways a direction may be, by name.</summary>
     private static readonly string[] Directions = ["up", "down", "left", "right"];
 
-    /// <summary>The parts of a line of <paramref name="message"/>'s words: words, and the name of each thing in braces.</summary>
-    /// <exception cref="InvalidOperationException">A brace is not closed.</exception>
-    private static List<(string Words, string Named)> Parts(string message, string line)
-    {
-        var parts = new List<(string, string)>();
-        for (int at = 0; at < line.Length;)
-        {
-            int open = line.IndexOf('{', at);
-            if (open != at)
-                parts.Add((open < 0 ? line[at..] : line[at..open], ""));
-            if (open < 0)
-                break;
-            int close = line.IndexOf('}', open);
-            if (close < 0)
-                throw new InvalidOperationException($"The words of the message \"{message}\" open a brace they do not close: \"{line}\".");
-            parts.Add(("", line[(open + 1)..close]));
-            at = close + 1;
-        }
-
-        return parts;
-    }
+    /// <summary>What the options name the button the input named <paramref name="named"/> is on, on what is played with; nothing where it has no name.</summary>
+    /// <param name="session">The game, whose bindings are read, a controller's named where one is played on.</param>
+    /// <param name="named">The input's name, as the words have it in braces.</param>
+    private static string NameOfButton(GameSession session, string named) =>
+        ButtonMapping.NameOf(session.Options, session.Text, MessageLettering.ButtonsOf(session, named), onController: Controllers.Played is not null);
 
     /// <summary>The button the input named <paramref name="named"/> is on, named as the options name it; none for a face button bound before #4896, which is named nothing (#5046).</summary>
+    /// <param name="session">The game, whose bindings are read, a controller's named where one is played on.</param>
+    /// <param name="named">The input's name, as the words have it in braces.</param>
+    /// <returns>The name written in the menus' small lettering, and how large it is in pixels.</returns>
     private static (Godot.Control Drawn, Godot.Vector2I Size)? NamedButton(GameSession session, string named)
     {
-        string button = ButtonMapping.NameOf(session.Options, session.Text, ButtonsOf(session, named), onController: Controllers.Played is not null);
+        string button = NameOfButton(session, named);
         return button.Length == 0 ? null
             : (OptionsMenuLook.Words("Button", button, OptionsMenuLook.Lettering.Small, 0, 0),
                 new Godot.Vector2I(button.Length * OptionsMenuLook.CellWidth, OptionsMenuLook.CellHeight(OptionsMenuLook.Lettering.Small)));
     }
 
     /// <summary>
-    /// The glyph a message draws for the input named <paramref name="action"/>: played on a controller, that of
-    /// the controller button bound to it as the controller played on prints it (<see cref="FaceButtons.GlyphOf"/>), none where
-    /// no button it has a glyph for is bound; without one, and where its control has a face button bound before #4896
-    /// (<see cref="Options.IsOldFaceButton"/>) and none since, the cartridge's glyph of the control the action is on, as long as
-    /// the scheme played with has it on the same buttons as the cartridge's controls do.
-    /// Confirming is not bound to a controller's button: its glyph is of the button the menus confirm on
-    /// (<see cref="FaceButtons.MenuButton"/>), whatever an options file from before #4896 binds it to. A direction is
-    /// always its arrow.
+    /// The glyph a message draws for the input named <paramref name="action"/>, as the lettering draws an input's
+    /// (<see cref="MessageLettering.GlyphOfInput"/>): where no controller's button names one, the cartridge's glyph of the
+    /// control the action is on, as long as the scheme played with has it on the same buttons as the cartridge's controls do.
     /// </summary>
-    private static string? Glyph(GameSession session, MessageLettering lettering, string action)
-    {
-        // A direction is its arrow however it is given: a pad's way, a stick's, or a key.
-        if (action is "up" or "down" or "left" or "right")
-            return lettering.GlyphOf(action);
-        IReadOnlyList<string> bound = ButtonsOf(session, action);
-        string? cartridges = !session.Schemes.Play.Has(action) || bound.SequenceEqual(session.Schemes.Mapping.ButtonsOf(session.Definition.FirstScheme(session), action))
-            ? lettering.GlyphOf(session.Options.ControlOf(action)) : null;
-        if (Controllers.Played is not int controller)
-            return cartridges;
-        FaceLabels labels = ControllerInput.LabelsOf(session.Options, controller);
-        IReadOnlyList<string> buttons = FaceButtons.MenuButton(new GameAction(action), labels) is { } menu ? [menu] : bound;
-        if (buttons.Any(Options.IsOldFaceButton) && !buttons.Any(button => Options.FacePlaceOf(button) is not null))
-            return cartridges;
-        return buttons
-            .Select(button => ControllerNumberOf(button) is int number ? FaceButtons.GlyphOf(labels, number) : null)
-            .Select(name => name is null ? null : lettering.GlyphOf(name))
-            .FirstOrDefault(glyph => glyph is not null);
-    }
-
-    /// <summary>
-    /// The controller button <paramref name="button"/> binds, where it lies: a face button's place, or any other
-    /// button's number; none for a key, an axis or a face button bound before #4896.
-    /// </summary>
-    private static int? ControllerNumberOf(string button) =>
-        Options.FacePlaceOf(button) ?? (button.StartsWith("pad:", StringComparison.Ordinal) && !Options.IsOldFaceButton(button)
-            && int.TryParse(button["pad:".Length..], System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : null);
+    /// <param name="session">The game, whose schemes and bindings say which button the input is on.</param>
+    /// <param name="lettering">Where the glyphs are found; a button it has none for is passed over.</param>
+    /// <param name="action">The input's name, as the words have it in braces.</param>
+    /// <returns>The path of the glyph's picture; null where there is none to draw.</returns>
+    private static string? Glyph(GameSession session, MessageLettering lettering, string action) =>
+        lettering.GlyphOfInput(session, action, () =>
+            !session.Schemes.Play.Has(action)
+            || MessageLettering.ButtonsOf(session, action).SequenceEqual(session.Schemes.Mapping.ButtonsOf(session.Definition.FirstScheme(session), action))
+                ? lettering.GlyphOf(Schemes.CartridgeControls.ControlOf(session.Options, action)) : null);
 }

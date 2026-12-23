@@ -47,15 +47,22 @@ public partial class SpacetimePinch : Node2D
         }
         """;
 
+    /// <summary>Has Godot copy the picture as drawn so far, which the tear shows out of place; it copies only while the tear shows.</summary>
     private readonly BackBufferCopy _read = new()
     {
         Name = "ReadScreen", CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ZAsRelative = false, ZIndex = RoomDepth.Overlay + 1, Visible = false,
     };
 
+    /// <summary>The tear's look, told each frame how far it reaches and how strong it is.</summary>
     private readonly ShaderMaterial _look = new() { Shader = KeptShaders.Of(PinchCode) };
+
+    /// <summary>The square about her the tear is drawn in, over everything of the room.</summary>
     private readonly Node2D _area = new() { Name = "Area", ZAsRelative = false, ZIndex = RoomDepth.Overlay + 1, Visible = false };
+
+    /// <summary>How far the square reaches each way from her, in pixels, as last drawn.</summary>
     private float _reach;
 
+    /// <summary>A tear not yet shown, its parts put under it.</summary>
     public SpacetimePinch()
     {
         AddChild(_read);

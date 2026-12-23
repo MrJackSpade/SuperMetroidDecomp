@@ -20,11 +20,21 @@ namespace Engine.World;
 /// </remarks>
 public sealed class PatchSequence
 {
+    /// <summary>The steps in turn: the patch each applies, the one it takes back first, how many updates it stands and its sound, each name empty for none.</summary>
     private readonly IReadOnlyList<(string Patch, string Reverts, int Updates, string Sound)> _steps;
+
+    /// <summary>The wait it begins with, kept for one played again (<see cref="FromStart"/>).</summary>
     private readonly int _delay;
+
+    /// <summary>Which step is played next; past the last once it is over.</summary>
     private int _next;
+
+    /// <summary>How many updates are left until the next step is played, the one it is played on among them; at zero it is played at once.</summary>
     private int _wait;
 
+    /// <summary>A change ready to be played from its start.</summary>
+    /// <param name="steps">Its steps in turn, as <see cref="_steps"/> holds them, already checked.</param>
+    /// <param name="delay">The update its first step is played on, counted from one; zero plays it on the first too.</param>
     private PatchSequence(IReadOnlyList<(string Patch, string Reverts, int Updates, string Sound)> steps, int delay)
     {
         _steps = steps;
@@ -38,8 +48,9 @@ public sealed class PatchSequence
     /// <summary>
     /// A change of one step that applies <paramref name="patch"/> at the terrain's own turn of the update it is played
     /// on, after the player has moved: for what sets a change off in an earlier part of the update, as the cartridge's
-    /// room objects make theirs once Samus has moved.
+    /// room objects make theirs once the player has moved.
     /// </summary>
+    /// <param name="patch">The patch, by its name in the room's layout.</param>
     public static PatchSequence Applying(string patch)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(patch);
@@ -47,6 +58,7 @@ public sealed class PatchSequence
     }
 
     /// <summary>A change of one step that takes <paramref name="patch"/> back at the terrain's own turn of the update it is played on, as <see cref="Applying"/> applies one.</summary>
+    /// <param name="patch">The patch, by its name in the room's layout.</param>
     public static PatchSequence Reverting(string patch)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(patch);
@@ -57,6 +69,7 @@ public sealed class PatchSequence
     public bool IsOver => _next >= _steps.Count;
 
     /// <summary>The change <paramref name="data"/> writes.</summary>
+    /// <param name="data">The change as a data file writes it; a delay left out is none.</param>
     /// <exception cref="InvalidDataException">The change has no steps, a step but the last stands for no updates or names no patch, or it begins before it is played.</exception>
     public static PatchSequence From(PatchSequenceData data)
     {
@@ -83,6 +96,7 @@ public sealed class PatchSequence
     }
 
     /// <summary>Plays one update: plays the next step when the one before it has stood its time, taking back the patch it reverts and then applying its own.</summary>
+    /// <param name="room">The room that plays it, whose terrain is changed and whose session is asked for the step's sound.</param>
     internal void Step(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);

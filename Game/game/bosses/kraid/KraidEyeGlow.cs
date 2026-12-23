@@ -12,8 +12,8 @@ namespace Game.Enemies;
 /// yellow as they glow before he roars; white in the flash of a hit. Each is as bright as that colour's strongest
 /// channel, squared, so an eye's darker ring glows dimmer than its middle; a glint white, as bright as the brightest eye.
 /// A light in the brightest eye's colour falls about them, shaped as the eyes spread out and softened, and shows in the
-/// room's air. While he dies, or his head shows a picture with no eyes, nothing glows. Presentation alone: nothing of
-/// play reads it.
+/// room's air; with SOFT FLASHES it moves by a fifth of its strength an update at most (<see cref="Engine.World.SteadyLight"/>).
+/// While he dies, or his head shows a picture with no eyes, nothing glows. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class KraidEyeGlow : Node2D
 {
@@ -22,9 +22,17 @@ public partial class KraidEyeGlow : Node2D
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName BrightestUniform = "brightest";
+
+    /// <summary>The uniform of how many of the colours given his eyes are pictured in.</summary>
     private static readonly StringName EyesUniform = "eyes";
+
+    /// <summary>The uniform of the colour each eye shows now, in the order of <see cref="PicturedUniform"/>.</summary>
     private static readonly StringName NowUniform = "now";
+
+    /// <summary>The uniform of the colour each eye is pictured in, by which its pixels are told.</summary>
     private static readonly StringName PicturedUniform = "pictured";
+
+    /// <summary>The uniform of how strongly all of it glows, the world's dark undone.</summary>
     private static readonly StringName StrengthUniform = "strength";
 
     /// <summary>How strongly his eyes glow on themselves, the world's dark undone.</summary>
@@ -39,6 +47,10 @@ public partial class KraidEyeGlow : Node2D
     /// <summary>The most colours his eyes are pictured in.</summary>
     private const int MostEyes = 8;
 
+    /// <summary>
+    /// The look's shader, drawn with his head's emission map: a pixel in a colour an eye is pictured in takes the colour
+    /// that eye shows now, every other the brightness of the brightest eye, and each is added on by its own strength squared.
+    /// </summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add, unshaded;
@@ -67,10 +79,13 @@ public partial class KraidEyeGlow : Node2D
     /// <summary>The look, compiled once.</summary>
     private static readonly Shader Look = KeptShaders.Of(Code);
 
+    /// <summary>The material this node is drawn with, given his eyes' colours each frame they glow.</summary>
     private readonly ShaderMaterial _look = new() { Shader = Look };
+
     /// <summary>His eyes' light, one for each picture of them (<see cref="Engine.World.LightPerPicture"/>).</summary>
     private Engine.World.LightPerPicture? _lights;
 
+    /// <summary>His eyes' lights, made the first time they are asked for.</summary>
     private Engine.World.LightPerPicture Lights => _lights ??= new Engine.World.LightPerPicture(this, MakeLight);
 
     /// <summary>
@@ -85,6 +100,9 @@ public partial class KraidEyeGlow : Node2D
 
     /// <summary>The emission map of the picture his head shows now; none while nothing glows.</summary>
     private Texture2D? _shown;
+
+    /// <summary>His eyes' light's strength, steadied with SOFT FLASHES across every picture of them.</summary>
+    private readonly Engine.World.SteadyLight _steady = new();
 
     /// <inheritdoc/>
     public override void _Ready()
@@ -104,6 +122,7 @@ public partial class KraidEyeGlow : Node2D
         if (_shown is not { } map)
         {
             Lights.Off();
+            _steady.Dark();
             return;
         }
 
@@ -121,10 +140,17 @@ public partial class KraidEyeGlow : Node2D
         (ZIndex, ZAsRelative) = (head.ZIndex, head.ZAsRelative);
 
         PointLight2D light = Lights.Of(Engine.World.GlowLight.ShapeOf(map).Light);
-        light.Color = brightest > 0 ? new Color(brightestEye.Now.R / brightest, brightestEye.Now.G / brightest, brightestEye.Now.B / brightest) : Colors.Black;
-        light.Energy = LightStrength * brightest * brightest * given;
+        // With SOFT FLASHES his eyes' flashes rise and fall by a fifth of their strength an update, going dark as gradually
+        // as they came, in the colour they last shone in.
+        GameSession session = kraid.Room.Session;
+        float energy = _steady.Energy(session.Light, session.PlayedUpdates, LightStrength * brightest * brightest * given, LightStrength * given);
+        if (brightest > 0)
+            light.Color = new Color(brightestEye.Now.R / brightest, brightestEye.Now.G / brightest, brightestEye.Now.B / brightest);
+        else if (energy <= 0)
+            light.Color = Colors.Black;
+        light.Energy = energy;
         light.Position = head.Position + head.ShownMiddle;
-        light.Enabled = brightest > 0;
+        light.Enabled = brightest > 0 || energy > 0;
     }
 
     /// <inheritdoc/>

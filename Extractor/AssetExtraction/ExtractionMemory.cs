@@ -35,6 +35,7 @@ internal static class ExtractionMemory
     /// of. A piece is never kept from being done alone, however much it holds. Whole rooms' pixels worked on every core
     /// at once were the most the making of the assets ever held; a device with 16 GB still works as many at once (#4898).
     /// </summary>
+    /// <param name="bytes">The most the piece holds at once, in bytes, as its caller reckons it.</param>
     internal static InHand Holding(long bytes)
     {
         lock (HeldGate)
@@ -48,6 +49,7 @@ internal static class ExtractionMemory
     }
 
     /// <summary>A piece of work counted in hand (<see cref="Holding"/>) until this is disposed of.</summary>
+    /// <param name="bytes">What the piece was counted as holding, taken off again when this is disposed of.</param>
     internal readonly struct InHand(long bytes) : IDisposable
     {
         /// <inheritdoc />

@@ -19,22 +19,15 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/red_brinstar_firefleas_in_red_brinstar_kraid.json"
   },
-  "ToRedTower": {
-   "kind": "door",
-   "at": [2032, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/red_tower.room",
-   "leads_to_exit": "ToRedBrinstarFirefleas",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [2016, 96],
+   "doorway_of": "ToRedTower"
   },
-  "ToXrayScope": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/xray_scope.room",
-   "leads_to_exit": "ToRedBrinstarFirefleas",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToXrayScope"
   },
   "Fireflea": {
    "definition": "enemies/fireflea.json",
@@ -110,17 +103,32 @@
    "at": [936, 192],
    "activation_distance": 80
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_right.json",
-   "at": [16, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToXrayScope",
-   "remembered_as": "red_brinstar_firefleas_red_door_facing_right"
+  "DoorToXrayScope": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToXrayScope",
+   "leads_to_room": "rooms/brinstar/xray_scope.room",
+   "leads_to_exit": "ToRedBrinstarFirefleas",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "red_brinstar_firefleas_red_door_facing_right"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [2016, 96],
-   "closes_behind_entry": "ToRedTower"
+  "DoorToRedTower": {
+   "kind": "standard_door",
+   "at": [2032, 96],
+   "facing": "left",
+   "way_out": "ToRedTower",
+   "leads_to_room": "rooms/brinstar/red_tower.room",
+   "leads_to_exit": "ToRedBrinstarFirefleas",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen2x1": {
    "kind": "camera_zone",

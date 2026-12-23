@@ -18,6 +18,7 @@ internal sealed partial class HidingUnpausedAnimationSegments<TSegment, TFrame, 
     where TEvent : notnull
 {
     /// <summary>Creates the segments of an enum identity; every member of <typeparamref name="TSegment"/> must be present.</summary>
+    /// <param name="segments">Each member's beats, hidden stretches among them, in the order they play; copied.</param>
     /// <exception cref="ArgumentException">
     /// <typeparamref name="TSegment"/> is not an enum, so it names no members to require, or a segment is missing.
     /// </exception>
@@ -30,6 +31,8 @@ internal sealed partial class HidingUnpausedAnimationSegments<TSegment, TFrame, 
     /// Creates the segments; every one of <paramref name="required"/> must be present, and a held frame must end its
     /// segment, since nothing plays after it.
     /// </summary>
+    /// <param name="segments">Each segment's beats, hidden stretches among them, in the order they play; copied.</param>
+    /// <param name="required">The segments the family's animations rely on being there.</param>
     /// <exception cref="ArgumentException">A required segment is missing, or a segment plays on past a held frame.</exception>
     internal HidingUnpausedAnimationSegments(IReadOnlyDictionary<TSegment, IUnpausedHidingAnimationBeat<TFrame, TEvent>[]> segments, IEnumerable<TSegment> required)
         : base(segments, required)

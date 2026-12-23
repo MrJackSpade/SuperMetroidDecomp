@@ -13,6 +13,7 @@ public static partial class CeresFloorActors
         [CeresFloorActor.ElevatorPlatform, CeresFloorActor.BabyCapsule, CeresFloorActor.RidleyWings];
 
     /// <summary>The actor <paramref name="frame"/> is a picture of.</summary>
+    /// <param name="frame">A picture of the elevator platform, the Baby's capsule or Ridley's wings.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is not a picture of the floor's actors.</exception>
     public static CeresFloorActor Of(CeresFloorActorPicture frame) => frame switch
     {

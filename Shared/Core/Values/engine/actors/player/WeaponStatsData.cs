@@ -40,9 +40,6 @@ public sealed partial class WeaponStatsData
     /// <summary>Whether a press carries over.</summary>
     public bool? PressCarriesOver { get; set; }
 
-    /// <summary>Whether it holds its place unpaid.</summary>
-    public bool? HoldsPlaceUnpaid { get; set; }
-
     /// <summary>The pools it does not wait on with none out.</summary>
     public List<string>? UnwaitedWithNoneOut { get; set; }
 

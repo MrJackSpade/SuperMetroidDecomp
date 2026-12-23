@@ -13,31 +13,127 @@
  "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "things": {
+  "WalledPipeJoint": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [0, 208]
+  },
+  "WalledPipeLength": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 224]
+  },
+  "WalledPipeLength2": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 240]
+  },
+  "WalledPipeLength3": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [0, 256]
+  },
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/maridia/energy_refill_room_door_on_left_in_blue_refill.json"
+   "layout_file": "rooms/maridia/energy_refill_room_door_on_left_in_blue_refill.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToDraygonSave": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/draygon_save.room",
-   "leads_to_exit": "ToMaridiaEnergyRefill",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToDraygonSave"
+  },
+  "PipeLength": {
+   "definition": "objects/pipe_length.json",
+   "at": [64, 0]
+  },
+  "PipeJoint": {
+   "definition": "objects/pipe_joint.json",
+   "at": [64, 16]
+  },
+  "PipeMouth": {
+   "definition": "objects/pipe_mouth.json",
+   "at": [64, 32]
+  },
+  "PipeLength2": {
+   "definition": "objects/pipe_length.json",
+   "at": [32, 0]
+  },
+  "PipeLength3": {
+   "definition": "objects/pipe_length.json",
+   "at": [32, 16]
+  },
+  "PipeJoint2": {
+   "definition": "objects/pipe_joint.json",
+   "at": [32, 32]
+  },
+  "PipeMouth2": {
+   "definition": "objects/pipe_mouth.json",
+   "at": [32, 48]
+  },
+  "FloorVent": {
+   "definition": "objects/floor_vent.json",
+   "at": [64, 192]
+  },
+  "PipeLength4": {
+   "definition": "objects/pipe_length.json",
+   "at": [96, 0]
+  },
+  "PipeLength5": {
+   "definition": "objects/pipe_length.json",
+   "at": [96, 16]
+  },
+  "PipeJoint3": {
+   "definition": "objects/pipe_joint.json",
+   "at": [96, 32]
+  },
+  "PipeCap": {
+   "definition": "objects/pipe_cap.json",
+   "at": [96, 48]
+  },
+  "PipeJointUpsideDownCutOnRight": {
+   "definition": "objects/pipe_joint_upside_down_cut_on_right.json",
+   "at": [48, 224]
+  },
+  "PipeCollar": {
+   "definition": "objects/pipe_collar.json",
+   "at": [64, 208]
+  },
+  "PipeJointUpsideDown": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [64, 240]
+  },
+  "PipeLengthUpsideDown": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [64, 256]
+  },
+  "PipeJointUpsideDown2": {
+   "definition": "objects/pipe_joint_upside_down.json",
+   "at": [208, 224]
+  },
+  "PipeLengthUpsideDown2": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [208, 240]
+  },
+  "PipeLengthUpsideDown3": {
+   "definition": "objects/pipe_length_upside_down.json",
+   "at": [208, 256]
   },
   "EnergyStation": {
    "definition": "objects/energy_station.json",
    "at": [112, 160]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToDraygonSave"
+  "DoorToDraygonSave": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToDraygonSave",
+   "leads_to_room": "rooms/maridia/draygon_save.room",
+   "leads_to_exit": "ToMaridiaEnergyRefill",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Backdrop": {
    "kind": "backdrop",
-   "picture": "backdrops/{graphics}/level_energy_refill_room_door_on_left.png"
+   "picture": "backdrops/{graphics}/station_columns.png"
   }
  }
 }

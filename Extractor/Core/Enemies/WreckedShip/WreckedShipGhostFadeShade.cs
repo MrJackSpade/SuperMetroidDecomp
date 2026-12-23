@@ -10,6 +10,7 @@ namespace SuperMetroid.Core.Enemies.WreckedShip;
 internal static partial class WreckedShipGhostFadeShade
 {
     /// <summary>The shade naming the colours <paramref name="fade"/> shows.</summary>
+    /// <param name="fade">The fade, of which only the last effect and its count of steps are read.</param>
     internal static PictureShade Of(WreckedShipGhostFade fade) => new(EffectName(fade.ChangedBy), fade.StepsChanged);
 
     /// <summary>The effect name of each change.</summary>
@@ -22,5 +23,6 @@ internal static partial class WreckedShipGhostFadeShade
     });
 
     /// <summary>The name the extractor gives <paramref name="change"/>'s shades.</summary>
+    /// <param name="change">Dark, brightening, materializing or vanishing.</param>
     private static string EffectName(WreckedShipGhostFade.Effect change) => EffectNameByChange[change];
 }

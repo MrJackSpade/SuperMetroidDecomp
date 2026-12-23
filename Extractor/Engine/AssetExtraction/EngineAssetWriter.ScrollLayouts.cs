@@ -27,6 +27,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A scroll state as the Godot game names it.</summary>
+    /// <param name="state">Whether the camera may show a screen, and whether only aligned to its top.</param>
     private static ScreenScroll ScrollStateName(RoomScrollState state) => state switch
     {
         RoomScrollState.Closed => ScreenScroll.Closed,

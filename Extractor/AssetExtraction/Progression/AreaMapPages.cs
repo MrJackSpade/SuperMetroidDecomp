@@ -23,6 +23,8 @@ public static partial class AreaMapPages
     private const int FirstCellBit = 1 << 7;
 
     /// <summary>Returns the byte of the paged exploration bits that contains one map bit.</summary>
+    /// <param name="cell">The map cell; one off the 64-by-32 map throws.</param>
+    /// <returns>The byte's place in an area's 256, the second page's 128 after the first's.</returns>
     public static int GetBitByteIndex(Position16<MapTiles> cell)
     {
         ValidateCoordinate(cell);
@@ -32,6 +34,7 @@ public static partial class AreaMapPages
     }
 
     /// <summary>Returns the index of one map tile in the paged map layout.</summary>
+    /// <param name="cell">The map cell; one off the 64-by-32 map throws.</param>
     public static int GetTilemapWordIndex(Position16<MapTiles> cell)
     {
         ValidateCoordinate(cell);
@@ -40,6 +43,7 @@ public static partial class AreaMapPages
     }
 
     /// <summary>Returns the MSB-first mask used by both one-bit map planes.</summary>
+    /// <param name="mapX">The cell's column on the map, 0 through 63; any other throws.</param>
     public static int GetBitMask(int mapX)
     {
         if ((uint)mapX >= AreaMapSize.WidthInMapTiles)
@@ -48,6 +52,7 @@ public static partial class AreaMapPages
     }
 
     /// <summary>Rejects coordinates outside the two 32-by-32 map pages.</summary>
+    /// <param name="cell">The map cell; one off the 64-by-32 map throws.</param>
     private static void ValidateCoordinate(Position16<MapTiles> cell)
     {
         if ((uint)cell.X >= AreaMapSize.WidthInMapTiles)

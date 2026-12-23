@@ -31,5 +31,6 @@ internal static partial class BoulderAnimations
     internal static Dictionary<BoulderSegment, Animation<BoulderSegment>> StartingAt { get; } = Segments.EachLooping(P.Left, P.Right);
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Which way it rolls.</param>
     internal static Animation<BoulderSegment> StartingWith(BoulderSegment segment) => StartingAt[segment];
 }

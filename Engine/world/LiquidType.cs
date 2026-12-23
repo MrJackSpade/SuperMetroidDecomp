@@ -61,8 +61,9 @@ public sealed class LiquidType
     /// <summary>The sound of something coming out through its surface, by name; empty for none.</summary>
     public string SplashOutSound { get; private init; } = "";
 
-    /// <summary>Reads a liquid type from its data file.</summary>
     /// <summary>The kind of liquid the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The library the file is read through, with any mods laid over it.</param>
+    /// <param name="path">The file's path in the assets, which an error names.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static LiquidType Read(ContentLibrary content, string path)
     {
@@ -72,6 +73,7 @@ public sealed class LiquidType
     }
 
     /// <summary>The kind of liquid <paramref name="data"/> writes.</summary>
+    /// <param name="data">The file's values; what it leaves out neither slows, hurts, drifts nor splashes.</param>
     /// <exception cref="InvalidDataException">It gives one of a surface and a body, or a share of speed or a damage that makes no sense.</exception>
     public static LiquidType From(LiquidTypeData data)
     {

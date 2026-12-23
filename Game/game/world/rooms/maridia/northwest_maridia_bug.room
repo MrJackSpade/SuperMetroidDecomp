@@ -13,9 +13,29 @@
  "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "things": {
+  "PaddingAbove": {
+   "kind": "hidden_area",
+   "hides": [[0, -48, 1024, 48]],
+   "cover_from": [0, 0, 1024, 16]
+  },
+  "PaddingBelow": {
+   "kind": "hidden_area",
+   "hides": [[0, 512, 1024, 16]],
+   "cover_from": [0, 496, 1024, 16]
+  },
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/maridia/northwest_maridia_bug_in_sandless_maridia.json"
+  },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 352],
+   "doorway_of": "ToPseudoPlasmaSpark"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToWateringHole"
   },
   "ShownToDisplay1x0": {
    "kind": "screen_shown_to_display",
@@ -24,23 +44,6 @@
   "ShownToDisplay1x1": {
    "kind": "screen_shown_to_display",
    "at": [256, 256]
-  },
-  "ToPseudoPlasmaSpark": {
-   "kind": "door",
-   "at": [1008, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/pseudo_plasma_spark.room",
-   "leads_to_exit": "ToNorthwestMaridiaBug",
-   "arrival_offset": [-24, 40]
-  },
-  "ToWateringHole": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 1.25,
-   "leads_to_room": "rooms/maridia/watering_hole.room",
-   "leads_to_exit": "ToNorthwestMaridiaBug",
-   "arrival_offset": [40, 40]
   },
   "Owtch": {
    "definition": "enemies/owtch.json",
@@ -103,15 +106,31 @@
    "definition": "enemies/maridia_fly.json",
    "at": [864, 320]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToWateringHole"
+  "DoorToWateringHole": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToWateringHole",
+   "leads_to_room": "rooms/maridia/watering_hole.room",
+   "leads_to_exit": "ToNorthwestMaridiaBug",
+   "samus_step": 1.25,
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 352],
-   "closes_behind_entry": "ToPseudoPlasmaSpark"
+  "DoorToPseudoPlasmaSpark": {
+   "kind": "standard_door",
+   "at": [1008, 352],
+   "facing": "left",
+   "way_out": "ToPseudoPlasmaSpark",
+   "leads_to_room": "rooms/maridia/pseudo_plasma_spark.room",
+   "leads_to_exit": "ToNorthwestMaridiaBug",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x0": {
    "kind": "camera_zone",
@@ -149,20 +168,14 @@
    "acts_by_room_object": true
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_indigo.json",
    "low_surface": 437,
    "high_surface": 437,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

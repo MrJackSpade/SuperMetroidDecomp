@@ -17,6 +17,7 @@ namespace Game.Compatibility;
 /// </remarks>
 public sealed class ShotInheritance
 {
+    /// <summary>The place of each way's record, in the order the cartridge keeps them.</summary>
     private const int Left = 0, Right = 1, Up = 2, Down = 3;
 
     /// <summary>The parts of a pixel an inherited speed is counted in.</summary>
@@ -25,9 +26,13 @@ public sealed class ShotInheritance
     /// <summary>The whole pixels an inherited speed holds before they come round.</summary>
     private const int WholeCycle = 256;
 
+    /// <summary>How far her last move each way went, by the way's place, less than nothing leftward and upward; nothing where cleared.</summary>
     private readonly Pixels[] _moved = new Pixels[4];
 
     /// <summary>Records a move across or down: how far it set out to go, negative leftward or upward, and how far it went.</summary>
+    /// <param name="across">Whether the move is across, or up or down.</param>
+    /// <param name="asked">How far it set out to go, whose sign says which way's record it is; nothing counts as rightward or downward.</param>
+    /// <param name="moved">How far it went, which is what is recorded.</param>
     public void Record(bool across, Pixels asked, Pixels moved) =>
         _moved[across ? (asked.IsNegative ? Left : Right) : asked.IsNegative ? Up : Down] = moved;
 
@@ -38,6 +43,10 @@ public sealed class ShotInheritance
     /// The speed a shot leaves at, fired the way given (-1, 0 or 1 across and down) at <paramref name="own"/> along
     /// each axis it flies on, with <paramref name="viewSpeedDown"/> the view's speed down on its last update.
     /// </summary>
+    /// <param name="across">Which way it flies across: 1 right, -1 left, 0 neither.</param>
+    /// <param name="down">Which way it flies up or down: 1 down, -1 up, 0 neither.</param>
+    /// <param name="own">The shot's own speed along each axis, given as its size.</param>
+    /// <param name="viewSpeedDown">How far the view last moved down in an update; less than nothing for up.</param>
     public PixelVelocity Launch(int across, int down, Pixels own, Pixels viewSpeedDown)
     {
         Pixels x = across > 0 ? Inherited(Right, viewSpeedDown) + own : across < 0 ? Inherited(Left, viewSpeedDown) - own : Pixels.Zero;
@@ -46,12 +55,17 @@ public sealed class ShotInheritance
     }
 
     /// <summary>The parts of a pixel, 256 to the pixel, of what the record at <paramref name="place"/> gives a shot.</summary>
+    /// <param name="place">The way's place among the records.</param>
+    /// <param name="viewSpeedDown">The view's speed down, whose part of a pixel the first record is read with.</param>
     private int InheritedParts(int place, Pixels viewSpeedDown)
     {
         Pixels before = place == 0 ? viewSpeedDown : _moved[place - 1];
         return WholeInCycle(_moved[place]) * SpeedParts + before.Fraction / (Pixels.FractionsPerPixel / SpeedParts);
     }
 
+    /// <summary>What a shot left, right or down takes of the record at <paramref name="place"/>, in pixels an update.</summary>
+    /// <param name="place">The way's place among the records.</param>
+    /// <param name="viewSpeedDown">The view's speed down, whose part of a pixel the first record is read with.</param>
     private Pixels Inherited(int place, Pixels viewSpeedDown) => FromParts(InheritedParts(place, viewSpeedDown));
 
     /// <summary>
@@ -59,6 +73,7 @@ public sealed class ShotInheritance
     /// would inherit, rounded down, and taken as a rise: a quarter that reads as downward is moved a quarter of the
     /// speed's whole range further up.
     /// </summary>
+    /// <param name="viewSpeedDown">The view's speed down, handed on to <see cref="InheritedParts"/>.</param>
     private Pixels Rising(Pixels viewSpeedDown)
     {
         if (WholeInCycle(_moved[Up]) == 0)
@@ -69,12 +84,15 @@ public sealed class ShotInheritance
     }
 
     /// <summary>The whole pixels of a record within their cycle of 256, read as -128 to 127.</summary>
+    /// <param name="moved">The record: how far a move went.</param>
     private static int WholeInCycle(Pixels moved)
     {
         int place = ((moved.Whole % WholeCycle) + WholeCycle) % WholeCycle;
         return place >= WholeCycle / 2 ? place - WholeCycle : place;
     }
 
+    /// <summary>A speed given in 256ths of a pixel, as pixels.</summary>
+    /// <param name="parts">How many 256ths, less than nothing for left or up.</param>
     private static Pixels FromParts(int parts)
     {
         int whole = (int)Math.Floor(parts / (double)SpeedParts);

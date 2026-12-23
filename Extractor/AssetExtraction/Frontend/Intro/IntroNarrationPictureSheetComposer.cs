@@ -27,6 +27,8 @@ internal static partial class IntroNarrationPictureSheetComposer
     private const int CharacterBytes = IntroFontAtlasFormat.ByteCount / IntroFontAtlasFormat.TileCount;
 
     /// <summary>Composes the sheet from the extracted intro artwork and narration font.</summary>
+    /// <param name="intro">The opening's artwork: its card, its final line and its colours.</param>
+    /// <param name="font">The narration's font.</param>
     internal static ComposedSpriteSheet Compose(DecodedIntroCinematicArtwork intro, IntroFontCharacters font)
     {
         Ensure.NotNull(intro);
@@ -48,6 +50,7 @@ internal static partial class IntroNarrationPictureSheetComposer
     /// <paramref name="font"/> with each Japanese glyph replaced by the font's own blank glyph, as
     /// <c>BlankOut_JapanText_Tiles</c> repeats it over them.
     /// </summary>
+    /// <param name="font">The two-bit characters from tile number zero, the font's own after the tiles before it; left as it is.</param>
     private static byte[] Blanked(byte[] font)
     {
         byte[] blanked = (byte[])font.Clone();
@@ -63,6 +66,9 @@ internal static partial class IntroNarrationPictureSheetComposer
     }
 
     /// <summary>The picture of <paramref name="tiles"/>, rows of <paramref name="columns"/> cells, over <paramref name="characters"/>.</summary>
+    /// <param name="columns">The picture's width in cells.</param>
+    /// <param name="tiles">Its tiles, row by row.</param>
+    /// <param name="characters">The two-bit characters from tile number zero; a tile past them paints nothing.</param>
     private static RoomTileCanvas Painted(int columns, ReadOnlySpan<BackgroundTile> tiles, byte[] characters)
     {
         var canvas = RoomTileCanvas.OfCharacters(columns, tiles.Length / columns);

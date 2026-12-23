@@ -1,8 +1,10 @@
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Input;
 using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
+using Engine.World.Objects;
 using Game.Data;
 using Game.Enemies;
 
@@ -14,6 +16,7 @@ namespace Game.Tests.Randomizer;
 /// </summary>
 public sealed class ObjectiveChecks
 {
+    /// <summary>The room whose right side the columns of wall stand on.</summary>
     private const string MotherBrainsRoom = "rooms/tourian/mother_brain.room";
 
     /// <summary>
@@ -40,6 +43,50 @@ public sealed class ObjectiveChecks
         using Glitches.GlitchPlay none = Begun([]);
         none.RestartThrough("ToRinkaShaft", Facing.Left);
         Expect.False(none.Room.Terrain.IsSolidIn(new PixelRect(54 * 16, 64, 64, 96), Engine.Collision.SlopeTreatment.Ignore), "with no objectives nothing bars the way");
+    }
+
+    /// <summary>
+    /// The four columns are one picture, each seen while its patch is applied and no other time; where one stands its cells
+    /// are solid, show nothing of their own, are lit as no rock and still stop the light that falls on them (#5548).
+    /// </summary>
+    [Check]
+    public void EachColumnOfWallIsTheOnePictureShownWhereItsPatchIsApplied()
+    {
+        IReadOnlyList<LayoutObjective> bosses = RandomizerMod.Objectives("bosses");
+        for (int done = 0; done <= bosses.Count; done++)
+        {
+            using Glitches.GlitchPlay play = Begun(bosses);
+            foreach (LayoutObjective objective in bosses.Take(done))
+                play.Session.Progress.Record(objective.Done);
+            play.RestartThrough("ToRinkaShaft", Facing.Left);
+            Room room = play.Room;
+            Terrain terrain = room.Terrain;
+            bool[] rock = terrain.SolidPixels(), stopsLight = terrain.BlockingPixels();
+            for (int column = 0; column < 4; column++)
+            {
+                string which = $"{done} done, column {column + 1}";
+                int left = (57 - column) * 16;
+                Fixture barrier = room.GetNode<Fixture>($"Barrier{column + 1}");
+                ActorVisual visual = barrier.GetNode<ActorVisual>("Visual");
+                barrier._Process(0);
+                Expect.Equal(column >= done, barrier.Visible, which);
+                Expect.Equal(PixelPosition.FromWhole(left, 64), barrier.Position, which);
+                Expect.Equal("objects/objective_barrier/mother_brain/objective_barrier.png", room.Content.Named(visual.Picture), which);
+                Expect.Equal(new Godot.Vector2(16, 96), visual.ShownPicture!.GetSize(), which);
+                if (column < done)
+                    continue;
+                for (int row = 4; row < 10; row++)
+                    Expect.Equal("tiles/clear.png", terrain.PictureShownAt(row, left / 16), which);
+                for (int y = 64; y < 160; y++)
+                {
+                    for (int x = left; x < left + 16; x++)
+                    {
+                        Expect.False(rock[y * terrain.WidthInPixels + x], $"{which} is lit as no rock");
+                        Expect.True(stopsLight[y * terrain.WidthInPixels + x], $"{which} stops light");
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>However Samus came to her, Mother Brain's first form does not fall until every objective is done.</summary>
@@ -74,12 +121,14 @@ public sealed class ObjectiveChecks
             RoomPlace place = play.Session.Layout.PlaceOf(room);
             foreach (string look in new[] { "areas", "hud/areas" })
             {
-                AreaMarker[] crosses = [.. Maps.AreaMaps.Shown(play.Session, look, place.Area).Markers.Where(marker => marker.Unless == fact && marker.Picture == "areas/objective.png")];
+                AreaMarker[] crosses = [.. AreaMaps.Shown(play.Session, look, place.Area).Markers.Where(marker => marker.Unless == fact && marker.Picture == "areas/objective.png")];
                 Expect.Equal(string.Join(" ", cells.Select(cell => place.MapCell + cell)), string.Join(" ", crosses.Select(cross => cross.Place)), $"{fact}: the cells crossed on {look}");
             }
         }
     }
 
+    /// <summary>A randomizer game in Mother Brain's room, its world the cartridge's but for the objectives.</summary>
+    /// <param name="objectives">What must be done before the way to her opens; empty for a game with none.</param>
     private static Glitches.GlitchPlay Begun(IReadOnlyList<LayoutObjective> objectives)
     {
         var play = new Glitches.GlitchPlay(MotherBrainsRoom, PixelPosition.FromWhole(48, 180), Facing.Right);

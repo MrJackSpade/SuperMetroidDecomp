@@ -22,6 +22,7 @@ public sealed partial class EndingSpaceBackdrops
     }
 
     /// <summary>The backdrop <paramref name="frame"/> of the space's colours shows.</summary>
+    /// <param name="frame">A frame of the one colour effect that colours the space; any other has no backdrop.</param>
     /// <exception cref="InvalidDataException">The frame's backdrop is not extracted.</exception>
     public RgbColor Of(ColourEffectFrame frame) => backdrops.TryGetValue(frame, out RgbColor backdrop)
         ? backdrop

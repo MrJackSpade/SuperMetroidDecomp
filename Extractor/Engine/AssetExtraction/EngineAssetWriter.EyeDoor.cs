@@ -25,67 +25,65 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// Writes the eye of an eye door. The old game made it of the room's own blocks, so its pictures are written for
-    /// every set of graphics; it faces left or right, and one path with the side's name left open names both.
+    /// every set of graphics a room with one is drawn with. The eye is one sprite and the growth round its door another,
+    /// each drawn as it faces left, which the Godot game mirrors for one that faces right (#5573).
     /// </summary>
+    /// <exception cref="InvalidDataException">The old game's eye that faces right is not the one that faces left mirrored.</exception>
     private void WriteEyeDoorEye()
     {
         const string directory = AssetFamilyNames.RoomObjectEyeDoorVisualDirectoryName;
         const string file = "enemies/eye_door_eye.json";
         string folder = file[..file.LastIndexOf('.')];
-        EyeDoorOrientation[] sides = [EyeDoorOrientation.Left, EyeDoorOrientation.Right];
-        static string SideName(EyeDoorOrientation side) => side == EyeDoorOrientation.Left ? "left" : "right";
+        PlacedSets placed = SetsPlacing("the eye of an eye door", static setup => setup is EyeDoorEyeSetup);
+        const int block = EngineRoomObjects.Block;
+        (int left, int top, int columns, int rows) = RoomObjects.Bounds(directory, RoomObjectEyeDoorFrames.VisualId(EyeDoorDraws.Of(EyeDoorOrientation.Left, EyeDoorObjectFrame.ClosedEye)));
+        if (rows != 1 + EyeDoorDefinitions.EyeExtensionRows)
+            throw new InvalidDataException("The eye door's eye is not drawn as tall as the old game makes it.");
 
-        // The picture of one of the old game's draws, as one path for both sides: either both sides show the one
-        // picture, or the two sides' pictures are named alike but for the side.
-        string BothSides(Func<EyeDoorOrientation, RoomObjectDraw> draw)
+        // The Godot game mirrors what faces left to face right: the old game's own drawing of that must be the same.
+        void RequireMirrored(string facingLeft, string facingRight)
         {
-            string[] frames = [.. sides.Select(side => RoomObjectEyeDoorFrames.VisualId(draw(side)))];
-            if (frames.Distinct(StringComparer.Ordinal).Count() == 1)
-                return RoomObjects.Picture(directory, frames[0], folder);
-            string? shared = null;
-            for (int index = 0; index < sides.Length; index++)
+            foreach (string graphicsSet in placed.Rooms.Keys)
             {
-                string side = SideName(sides[index]);
-                if (!frames[index].StartsWith(side + "-", StringComparison.Ordinal))
-                    throw new InvalidDataException($"The eye door's frame {frames[index]} is not named for its side, {side}.");
-                string named = RoomObjects.Picture(directory, frames[index], folder).Replace($"/{side}_", "/{side}_", StringComparison.Ordinal);
-                if (shared is not null && shared != named)
-                    throw new InvalidDataException($"The eye door's pictures {shared} and {named} are not one picture named for each side.");
-                shared = named;
+                if (!RoomObjects.DrawsTurned(graphicsSet, directory, facingRight, facingLeft, PictureTurn.FlipX))
+                    throw new InvalidDataException($"The eye door's {facingRight} is not its {facingLeft} mirrored in the graphics {graphicsSet}.");
             }
-
-            return shared!;
         }
 
+        // The frame of one of the old game's draws as it faces left, which the one that faces right is mirrored, or is itself.
+        string FacingLeft(Func<EyeDoorOrientation, RoomObjectDraw> draw)
+        {
+            string facingLeft = RoomObjectEyeDoorFrames.VisualId(draw(EyeDoorOrientation.Left)), facingRight = RoomObjectEyeDoorFrames.VisualId(draw(EyeDoorOrientation.Right));
+            if (facingLeft != facingRight)
+                RequireMirrored(facingLeft, facingRight);
+            return facingLeft;
+        }
+
+        static string WithoutSide(string frame) => frame.StartsWith("left-", StringComparison.Ordinal)
+            ? frame["left-".Length..]
+            : throw new InvalidDataException($"The eye door's frame {frame} is not named for the side it faces.");
+
         // The closed blue cap it flashes to as it goes. The eye draws it itself, over the door behind it, as the old
-        // eye draws it over the door's own blocks: a cap opened meanwhile does not show between the flashes.
+        // eye draws it over the door's own blocks: a cap opened meanwhile does not show between the flashes. A cap is drawn
+        // as it faces left, as the eye is, and is mirrored with it.
         string BlueCapPicture()
         {
-            string? shared = null;
-            foreach (EyeDoorOrientation each in sides)
-            {
-                string side = SideName(each);
-                if (EyeDoorDraws.BlueCapFacing(each).ToString().ToLowerInvariant() != side)
-                    throw new InvalidDataException($"The eye door facing {side} flashes to a blue cap that faces another way.");
-                string frame = $"{side}-closed";
-                (int capLeft, int capTop, _, _) = RoomObjects.Bounds(AssetFamilyNames.RoomObjectBlueDoorVisualDirectoryName, frame);
-                (int eyeLeft, int eyeTop, _, _) = RoomObjects.Bounds(directory, RoomObjectEyeDoorFrames.VisualId(EyeDoorDraws.Of(each, EyeDoorObjectFrame.ClosedEye)));
-                if ((capLeft, capTop) != (eyeLeft, eyeTop))
-                    throw new InvalidDataException($"The blue cap the eye door facing {side} flashes to does not start where the eye's pictures do.");
-                string named = RoomObjects.Picture(AssetFamilyNames.RoomObjectBlueDoorVisualDirectoryName, frame, DoorCapFolder)
-                    .Replace($"/{side}_", "/{side}_", StringComparison.Ordinal);
-                if (shared is not null && shared != named)
-                    throw new InvalidDataException($"The blue cap pictures {shared} and {named} are not one picture named for each side.");
-                shared = named;
-            }
-
-            return shared!.Contains("{side}", StringComparison.Ordinal)
-                ? shared
-                : throw new InvalidDataException($"The blue cap picture {shared} is not named for its side.");
+            if (EyeDoorDraws.BlueCapFacing(EyeDoorOrientation.Left) != ColoredDoorOrientation.Left || EyeDoorDraws.BlueCapFacing(EyeDoorOrientation.Right) != ColoredDoorOrientation.Right)
+                throw new InvalidDataException("An eye door flashes to a blue cap that faces another way than it.");
+            (int capLeft, int capTop, _, _) = RoomObjects.Bounds(AssetFamilyNames.RoomObjectBlueDoorVisualDirectoryName, "left-closed");
+            if ((capLeft, capTop) != (left, top))
+                throw new InvalidDataException("The blue cap the eye door flashes to does not start where the eye's pictures do.");
+            return CapPicture("blue", new DoorCapShown(DoorCapLook.ClosedSolid, DoorCapShownPaint.Blue));
         }
 
         // The eye's own frames, and the blue cap it flashes to.
-        string EyePicture(EyeDoorObjectFrame frame) => frame == EyeDoorObjectFrame.BlueCap ? BlueCapPicture() : BothSides(side => EyeDoorDraws.Of(side, frame));
+        string EyePicture(EyeDoorObjectFrame frame)
+        {
+            if (frame == EyeDoorObjectFrame.BlueCap)
+                return BlueCapPicture();
+            string shown = FacingLeft(side => EyeDoorDraws.Of(side, frame));
+            return RoomObjects.Picture(directory, shown, folder, name: WithoutSide(shown), placed: placed);
+        }
 
         // Whether a shot can land on the eye while it shows a frame: only where the old game makes its block one that shots trigger.
         static bool LidUp(EyeDoorObjectFrame frame)
@@ -117,8 +115,10 @@ public sealed partial class EngineAssetWriter
         // As it goes, the old eye has moved to the block above, the door's topmost, and draws from there.
         int destroyedRise = Offset16<RoomBlocks>.OneUp.Y * EngineRoomObjects.Block;
 
-        // One of the eye's sequences: each frame's picture, whether its lid is up, and "done" as it runs out.
-        TimelineData Sequence(Animation<EyeDoorSegment> animation, int rise)
+        // One of the eye's sequences: each frame's picture, whether its lid is up, and "done" as it runs out. The door
+        // cleared is one drawing for both sides and is shown the same way on both: for an eye that faces right, which is
+        // mirrored, it is turned over beforehand.
+        TimelineData Sequence(Animation<EyeDoorSegment> animation, int rise = 0, EyeDoorOrientation facing = EyeDoorOrientation.Left)
         {
             (List<IAnimationBeat<EyeDoorObjectFrame, EyeDoorAction>> lead, List<IAnimationBeat<EyeDoorObjectFrame, EyeDoorAction>>? cycle) =
                 EngineTimelines.Played(EyeDoorSequenceDefinitions.Segments, animation);
@@ -151,6 +151,8 @@ public sealed partial class EngineAssetWriter
                             step.Cues = cues;
                         if (rise != 0 && shown.Length > 0)
                             step.Offset = At(0, rise);
+                        if (frame.Shown == EyeDoorObjectFrame.OpeningClear && facing == EyeDoorOrientation.Right)
+                            step.Turn = (int)PictureTurn.FlipX;
                         steps.Add(step);
                         break;
                     default:
@@ -165,32 +167,18 @@ public sealed partial class EngineAssetWriter
             return new TimelineData { Steps = steps };
         }
 
-        // The growth round the door: one path for both sides and both parts.
-        string PartPicture(EyeDoorPartPose pose)
+        // The growth round the door, one sprite: its middle part lies on the block above the eye and its bottom part on the
+        // one below, with nothing where the eye is.
+        string GrowthPicture(EyeDoorPartPose pose)
         {
-            string? shared = null;
-            foreach ((EyeDoorBodyPart part, string partName) in new[] { (EyeDoorBodyPart.Middle, "middle"), (EyeDoorBodyPart.Bottom, "bottom") })
-            {
-                string named = BothSides(side => EyeDoorDraws.Of(new EyeDoorPart(part, side), pose))
-                    .Replace($"_{partName}_", "_{part}_", StringComparison.Ordinal);
-                if (shared is not null && shared != named)
-                    throw new InvalidDataException($"The eye door's pictures {shared} and {named} are not one picture named for each part.");
-                shared = named;
-            }
-
-            return shared!.Contains("{part}", StringComparison.Ordinal) && shared.Contains("{side}", StringComparison.Ordinal)
-                ? shared
-                : throw new InvalidDataException($"The eye door's picture {shared} is not named for its part and side.");
+            string middle = FacingLeft(side => EyeDoorDraws.Of(new EyeDoorPart(EyeDoorBodyPart.Middle, side), pose));
+            string bottom = FacingLeft(side => EyeDoorDraws.Of(new EyeDoorPart(EyeDoorBodyPart.Bottom, side), pose));
+            string name = WithoutSide(middle).Replace("middle-", "growth-", StringComparison.Ordinal);
+            return RoomObjects.Column(directory, [(middle, 0), (bottom, 1 + rows)], folder, name, 1 + rows + 1, placed);
         }
 
         TimelineData PartTimeline(Animation<EyeDoorPartSegment> animation) =>
-            EngineTimelines.Of(EyeDoorSequenceDefinitions.PartSegments, animation, PartPicture, static (NoAnimationCue _) => null);
-
-        // The middle part lies on the block above the eye and the bottom part two below it, where its scene has them:
-        // the eye is as tall as the old game makes it, its own block and those below that answer for it.
-        (int left, int top, int columns, int rows) = RoomObjects.Bounds(directory, RoomObjectEyeDoorFrames.VisualId(EyeDoorDraws.Of(EyeDoorOrientation.Left, EyeDoorObjectFrame.ClosedEye)));
-        if (rows != 1 + EyeDoorDefinitions.EyeExtensionRows)
-            throw new InvalidDataException("The eye door's eye is not drawn as tall as the old game makes it.");
+            EngineTimelines.Of(EyeDoorSequenceDefinitions.PartSegments, animation, GrowthPicture, static (NoAnimationCue _) => null);
 
         DustExplosionPlacement scattered = EyeDoorEffectDefinitions.ScatteredSmokePlacement, centred = EyeDoorEffectDefinitions.CenteredSmokePlacement;
         if (centred.XScatter.Width != 0 || centred.YScatter.Width != 0)
@@ -278,7 +266,6 @@ public sealed partial class EngineAssetWriter
 
         if (EyeDoorEffectDefinitions.LeftSweatLaunch.Y != EyeDoorEffectDefinitions.RightSweatLaunch.Y)
             throw new InvalidDataException("The eye door's sweat falls at one speed to the left and another to the right.");
-        const int block = EngineRoomObjects.Block;
         _tree.WriteData(file, new EyeDoorEyeValues
         {
             HitsToDestroy = EyeDoorSequenceDefinitions.HitThreshold,
@@ -287,7 +274,8 @@ public sealed partial class EngineAssetWriter
             SpitSound = EngineNames.Sound(EyeDoorDefinitions.ProjectileSound),
             SmokeEffect = DustFile(EyeDoorEffectDefinitions.ScatteredSmokeAnimation),
             PuffEffect = DustFile(EyeDoorEffectDefinitions.CenteredSmokeAnimation),
-            PictureOffset = At(left * block, top * block),
+            // Its visuals stand on the middle of its door, which they are mirrored about.
+            PictureOffset = At(left * block - columns * block / 2, top * block),
             WakeReach = At(EyeDoorSequenceDefinitions.WakeReach.X, EyeDoorSequenceDefinitions.WakeReach.Y),
             InFrontReach = At(EyeDoorSequenceDefinitions.InFrontReach.X, EyeDoorSequenceDefinitions.InFrontReach.Y),
             PulseReach = At(EyeDoorSequenceDefinitions.PulseReach.X, EyeDoorSequenceDefinitions.PulseReach.Y),
@@ -316,12 +304,13 @@ public sealed partial class EngineAssetWriter
             },
             Timelines = new(StringComparer.Ordinal)
             {
-                ["closed"] = Sequence(EyeDoorSequenceDefinitions.Closed, 0),
-                ["opening"] = Sequence(EyeDoorSequenceDefinitions.Opening, 0),
-                ["watching"] = Sequence(EyeDoorSequenceDefinitions.Watching, 0),
-                ["blinking"] = Sequence(EyeDoorSequenceDefinitions.Blinking, 0),
-                ["flinching"] = Sequence(EyeDoorSequenceDefinitions.Flinching, 0),
-                ["destroyed"] = Sequence(EyeDoorSequenceDefinitions.Destroyed, destroyedRise),
+                ["closed"] = Sequence(EyeDoorSequenceDefinitions.Closed),
+                ["opening"] = Sequence(EyeDoorSequenceDefinitions.Opening),
+                ["watching"] = Sequence(EyeDoorSequenceDefinitions.Watching),
+                ["blinking"] = Sequence(EyeDoorSequenceDefinitions.Blinking),
+                ["flinching"] = Sequence(EyeDoorSequenceDefinitions.Flinching),
+                ["destroyed_left"] = Sequence(EyeDoorSequenceDefinitions.Destroyed, destroyedRise),
+                ["destroyed_right"] = Sequence(EyeDoorSequenceDefinitions.Destroyed, destroyedRise, EyeDoorOrientation.Right),
                 ["part_still"] = PartTimeline(EyeDoorSequenceDefinitions.Still),
                 ["part_pulse_left"] = PartTimeline(EyeDoorSequenceDefinitions.Pulse[EyeDoorOrientation.Left]),
                 ["part_pulse_right"] = PartTimeline(EyeDoorSequenceDefinitions.Pulse[EyeDoorOrientation.Right]),

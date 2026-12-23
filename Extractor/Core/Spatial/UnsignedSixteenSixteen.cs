@@ -9,6 +9,8 @@ namespace SuperMetroid.Core.Spatial;
 public readonly partial record struct UnsignedSixteenSixteen
 {
     /// <summary>Holds the two parts, each checked to lie in 0 through 65535.</summary>
+    /// <param name="whole">The whole pixels.</param>
+    /// <param name="fraction">The 65536ths of a pixel past them.</param>
     public UnsignedSixteenSixteen(int whole, int fraction)
     {
         Whole = Ensure.BetweenInclusive(0, ushort.MaxValue, whole);
@@ -25,6 +27,7 @@ public readonly partial record struct UnsignedSixteenSixteen
     public uint RawValue => ((uint)Whole << 16) | (uint)Fraction;
 
     /// <summary>Splits an unsigned 32-bit value into its whole part and fraction.</summary>
+    /// <param name="rawValue">The whole part in the high sixteen bits, the fraction in the low sixteen.</param>
     public static UnsignedSixteenSixteen FromRaw(uint rawValue) =>
         new(unchecked((ushort)(rawValue >> 16)), unchecked((ushort)rawValue));
 
@@ -32,6 +35,7 @@ public readonly partial record struct UnsignedSixteenSixteen
     public static UnsignedSixteenSixteen Zero => default;
 
     /// <summary>A distance of <paramref name="wholePixels"/> whole pixels and no fraction, 0 through 65535.</summary>
+    /// <param name="wholePixels">The pixels; a negative count throws.</param>
     public static UnsignedSixteenSixteen FromWholePixels(int wholePixels) => new(wholePixels, 0);
 
     /// <summary>
@@ -39,6 +43,8 @@ public readonly partial record struct UnsignedSixteenSixteen
     /// of two from 1 through 65536 so the fraction is kept exactly, as <see cref="SignedSixteenSixteen.FromPixelFraction"/>
     /// reads a displacement.
     /// </summary>
+    /// <param name="numerator">How many of the pixel's parts, zero or more.</param>
+    /// <param name="denominator">How many equal parts the pixel is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The numerator is negative, or the denominator is no power of two from 1 through 65536.
     /// </exception>
@@ -50,12 +56,15 @@ public readonly partial record struct UnsignedSixteenSixteen
     private const int FractionsPerPixel = 65536;
 
     /// <summary>Whether this speed is slower than <paramref name="other"/>, comparing whole pixels and fraction together.</summary>
+    /// <param name="other">The speed compared with; an equal one answers false.</param>
     public bool IsSlowerThan(UnsignedSixteenSixteen other) => RawValue < other.RawValue;
 
     /// <summary>
     /// Adds two values: a fraction sum that passes a whole moves the whole part by one, and the whole part wraps at its
     /// sixteen bits.
     /// </summary>
+    /// <param name="left">One speed or distance.</param>
+    /// <param name="right">What is added to it, such as an update's acceleration.</param>
     public static UnsignedSixteenSixteen operator +(UnsignedSixteenSixteen left, UnsignedSixteenSixteen right) =>
         FromRaw(unchecked(left.RawValue + right.RawValue));
 }

@@ -66,6 +66,10 @@ internal static partial class CeresSceneActors
     }
 
     /// <summary>Records every pose <paramref name="program"/> shows as drawn in <paramref name="colouring"/>.</summary>
+    /// <param name="poses">The scene's poses so far, added to; one already there keeps its first colouring.</param>
+    /// <param name="scene">The scene, in words, for the error.</param>
+    /// <param name="program">The actor's animation, followed through every one it runs on into.</param>
+    /// <param name="colouring">The colouring the actor draws in.</param>
     /// <exception cref="InvalidDataException">
     /// The scene already draws one of the poses in a colouring of another sprite set: one picture cannot show both.
     /// </exception>

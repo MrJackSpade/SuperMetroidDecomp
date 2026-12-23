@@ -19,6 +19,8 @@ internal static partial class RoomLoadPalettes
     /// The sprite colours as a room load leaves them (#1512): the starting sprite colours, with the common sprites' and
     /// the enemy projectiles' groups loaded over them.
     /// </summary>
+    /// <param name="palettes">The starting colours and the common sprites' colours, which are left as they are.</param>
+    /// <returns>A new array of the eight sprite groups' 128 colours, group after group.</returns>
     internal static RgbColor[] SpriteColours(GameplayBasePalette palettes)
     {
         Ensure.NotNull(palettes);

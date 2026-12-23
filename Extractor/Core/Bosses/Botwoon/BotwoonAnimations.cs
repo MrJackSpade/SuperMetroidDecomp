@@ -113,9 +113,11 @@ internal static partial class BotwoonAnimations
         Animation<BotwoonSpitSegment>.Looping([SpitSegments.Whole(BotwoonSpitSegment.Flight)]);
 
     /// <summary>The head animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The head moving or spitting a way, or hidden in the wall.</param>
     internal static Animation<BotwoonHeadAnimationSegment> HeadStartingWith(BotwoonHeadAnimationSegment segment) => HeadStartingAt[segment];
 
     /// <summary>The body segment animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A link or the tail cap facing a way, or one hidden in the wall.</param>
     internal static Animation<BotwoonBodyAnimationSegment> BodyStartingWith(BotwoonBodyAnimationSegment segment) => BodyStartingAt[segment];
 
     /// <summary>The head radius of each facing.</summary>
@@ -135,9 +137,11 @@ internal static partial class BotwoonAnimations
     /// The head's collision half-extents facing <paramref name="facing"/>: tall vertically, wide
     /// horizontally and square on the diagonals.
     /// </summary>
+    /// <param name="facing">The way the head points, one of the eight.</param>
     internal static Extent16<RoomPixels> HeadRadius(CompassDirection facing) => HeadRadiusByFacing[facing];
 
     /// <summary>The animation that starts at body segment <paramref name="segment"/>: a body link cycles, a tail cap or hidden segment holds.</summary>
+    /// <param name="segment">The segment played whole, whose kind says whether it loops.</param>
     private static Animation<B> BodyAnimation(B segment) => segment.Kind == BotwoonBodyAnimationSegmentKind.Body
         ? Animation<B>.Looping([BodySegments.Whole(segment)])
         // The remaining members, BotwoonBodyAnimationSegmentKind.Tail and BotwoonBodyAnimationSegmentKind.Hidden.
@@ -162,6 +166,7 @@ internal static partial class BotwoonAnimations
     private static AnimationBeat<BotwoonHeadFrame, BotwoonHeadCue>[] HiddenHead() => [HeadFrame(BotwoonHeadFrame.Hidden, 1)];
 
     /// <summary>Raises a facing-radius update before showing the closed mouth, which is held.</summary>
+    /// <param name="facing">The way the head moves, which its picture and its radius follow.</param>
     private static AnimationBeat<BotwoonHeadFrame, BotwoonHeadCue>[] MovingHead(CompassDirection facing) =>
     [
         HeadEvent(new BotwoonHeadCue.ApplyFacingRadius(facing)),
@@ -169,6 +174,7 @@ internal static partial class BotwoonAnimations
     ];
 
     /// <summary>Holds aim, raises radius/sound/volley events, then opens the mouth with a longer leftward hold, which is held.</summary>
+    /// <param name="facing">The way he spits; left keeps the mouth open 25 updates, any other 16.</param>
     private static AnimationBeat<BotwoonHeadFrame, BotwoonHeadCue>[] SpittingHead(CompassDirection facing) =>
     [
         HeadFrame(BotwoonHeadFrame.Closed(facing), MouthClosedBeforeSpit),
@@ -180,14 +186,19 @@ internal static partial class BotwoonAnimations
     ];
 
     /// <summary>Shows head frame <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">His mouth closed or open facing a way, or the empty frame of the hidden head.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<BotwoonHeadFrame, BotwoonHeadCue> HeadFrame(BotwoonHeadFrame frame, int duration) =>
         new AnimationBeat<BotwoonHeadFrame, BotwoonHeadCue>.Frame(frame, duration);
 
     /// <summary>Raises head event <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the fight does as the beat passes: size the head for its facing, sound the spit or fire it.</param>
     private static AnimationBeat<BotwoonHeadFrame, BotwoonHeadCue> HeadEvent(BotwoonHeadCue cue) =>
         new AnimationBeat<BotwoonHeadFrame, BotwoonHeadCue>.Event(cue);
 
     /// <summary>Shows projectile frame <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <param name="frame">The picture of a body link, the tail cap or the spit.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, NoAnimationCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) =>
         new AnimationBeat<EnemyProjectileFrameId, NoAnimationCue>.Frame(frame, duration);
 }

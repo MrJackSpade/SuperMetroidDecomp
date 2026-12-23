@@ -102,6 +102,8 @@ public sealed partial record RoomObjectVisualCatalogSet
     /// Every catalog, decoded from the cartridge as the assets hold it, from which the extractor learns the blocks the
     /// room objects write (#1636).
     /// </summary>
+    /// <param name="bus">The cartridge, from which the setup blocks are read.</param>
+    /// <param name="frames">Every room object's frames, already pictured from it.</param>
     /// <exception cref="InvalidDataException">A draw list or a setup's level word differs from what the game draws.</exception>
     internal static RoomObjectVisualCatalogSet Decode(SuperMetroid.AssetExtraction.Cartridge.ISnesAddressSpace bus, RoomObjectFramePictures frames)
     {

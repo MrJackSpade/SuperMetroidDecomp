@@ -17,21 +17,26 @@ namespace Game.Enemies;
 /// cuts through what it is made to cut as it moves, and so it digs its way along. Only its saws can be shot, each with
 /// health of its own: its arms and its head take no notice of Samus or her shots, as the cartridge's do. The first saw
 /// destroyed takes the whole machine with it.
+/// <para>It has an attack, which the cartridge holds and cut off from ever beginning ($AA:DAE4, $AA:D99F), and which it makes
+/// only where <see cref="Attacks"/> says so, for mods (#5472): now and then as it curls, the chain stops, its head recoils and
+/// fires three orbs the way it points, and its arms recoil after it, before it goes on.</para>
 /// </summary>
 /// <remarks>
 /// <code>
-/// "parts": [ { "angle": 0, "turn": 0, "look": "saw", "bob": "saw_bob" }, ... ],
+/// "parts": [ { "angle": 0, "turn": 0, "look": "saw", "bob": "saw_bob", "attack": "saw_attack" }, ... ],
 /// "orbit": [ 0, 0.29, ... ]
 /// </code>
 /// "parts" lists its seven parts in order: the angle each starts at about the part before it and how fast it turns,
-/// both in 256ths of an angle step, the timeline it shows, and the timeline it plays when the chain stops at a wall.
+/// both in 256ths of an angle step, the timeline it shows, the timeline it plays when the chain stops at a wall, and the
+/// one it plays when the chain stops to attack.
 /// A part's timeline may hold steps with no picture, which leave the part as it was shown; its cues are "lower" and
-/// "raise", which nudge the part a pixel away from the way the chain will go and back, and "resume", which sets the
-/// chain moving again. "orbit" is how far across a part sits from the one before it at each of the 256 angle steps,
-/// straight up at nothing and turning clockwise; how far down is the same a quarter turn behind. Its head plays
-/// "head_up", "head_up_right" and so on round the eight ways it can point. The visuals named "Part1" through "Part7"
-/// are its parts in order, the hurtboxes "Hurtbox1" and "Hurtbox7" what a shot lands on, its first part and its last,
-/// and the hitboxes "Saw1" and "Saw2" its saws.
+/// "raise", which nudge the part a pixel away from the way the chain will go and back, "recoil" and "recover", which
+/// nudge it a pixel away from the way the head points and back, "fire_orbs", which fires "orb_lead", "orb_middle" and
+/// "orb_last" from the head, and "resume", which sets the chain moving again. "orbit" is how far across a part sits
+/// from the one before it at each of the 256 angle steps, straight up at nothing and turning clockwise; how far down is
+/// the same a quarter turn behind. Its head plays "head_up", "head_up_right" and so on round the eight ways it can
+/// point. The visuals named "Part1" through "Part7" are its parts in order, the hurtboxes "Hurtbox1" and "Hurtbox7"
+/// what a shot lands on, its first part and its last, and the hitboxes "Saw1" and "Saw2" its saws.
 /// </remarks>
 public partial class Shaktool : Enemy
 {
@@ -45,30 +50,79 @@ public partial class Shaktool : Enemy
     [Export]
     public bool StartsClockwise { get; set; } = true;
 
-    private const int Parts = 7;
-    private const int Head = Parts / 2;
-    private const int StepParts = 256;
-    private const int TurnParts = Turns.PerTurn * StepParts;
-    private static readonly string[] Ways = ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"];
+    /// <summary>Whether it now and then stops as it curls and fires three orbs from its head. The game's own does not.</summary>
+    [Export]
+    public bool Attacks { get; set; }
 
+    /// <summary>How many parts its chain has.</summary>
+    private const int Parts = 7;
+
+    /// <summary>Which of its parts, counted from nought, is its head: the middle one.</summary>
+    private const int Head = Parts / 2;
+    private const int PartsPerStep = 256;
+    private const int TurnParts = Turns.PerTurn * PartsPerStep;
+
+    /// <summary>The angle each part starts at about the part before it, from its data, in 256ths of an angle step.</summary>
     private readonly int[] _startAngle = new int[Parts];
+
+    /// <summary>How far each part's angle turns an update as the chain curls at first, from its data, in 256ths of an angle step.</summary>
     private readonly int[] _startTurn = new int[Parts];
+
+    /// <summary>The timeline each part shows, by name, from its data.</summary>
     private readonly string[] _look = new string[Parts];
+
+    /// <summary>The timeline each part nods by when the chain stops at a wall, by name, from its data.</summary>
     private readonly string[] _bob = new string[Parts];
+
+    /// <summary>The timeline each part plays when the chain stops to attack, by name, from its data.</summary>
+    private readonly string[] _attack = new string[Parts];
+
+    /// <summary>How far across a part sits from the one before it at each of the 256 angle steps, from its data.</summary>
     private readonly Pixels[] _orbit = new Pixels[Turns.PerTurn];
+
+    /// <summary>The angle each part is at about the part before it, clockwise from straight up, in 256ths of an angle step.</summary>
     private readonly int[] _angle = new int[Parts];
+
+    /// <summary>How far each part's angle turns an update while the chain curls, in 256ths of an angle step; set anew at every wall.</summary>
     private readonly int[] _turn = new int[Parts];
+
+    /// <summary>Where in the room each part is.</summary>
     private readonly PixelPosition[] _at = new PixelPosition[Parts];
+
+    /// <summary>What steps each part's timeline; null for the head, whose timeline is the enemy's own.</summary>
     private readonly TimelinePlayer?[] _players = new TimelinePlayer?[Parts];
+
+    /// <summary>The health of each part, its own and full as it enters its room.</summary>
     private readonly Health[] _health = new Health[Parts];
+
+    /// <summary>Whether the chain is stopped, at a wall or to attack, until the cue "resume" of a part's timeline.</summary>
     private bool _paused;
+
+    /// <summary>Whether the chain has curled far enough and straightens out ahead, every part turning alike.</summary>
     private bool _straightening;
+
+    /// <summary>Whether the chain turns end for end at the next wall its far saw meets, and does not curl back the other way.</summary>
     private bool _turnsEndForEndNext = true;
+
+    /// <summary>Whether its chain curls clockwise now.</summary>
     private bool _clockwise;
+
+    /// <summary>Whether its head points the opposite way along the chain, as it does each other time the chain has turned end for end.</summary>
     private bool _headReversed;
-    private bool _headNodsNext;
+
+    /// <summary>The timeline its head starts on its next turn, the chain having stopped; none otherwise.</summary>
+    private string? _headPlaysNext;
+
+    /// <summary>The way its head was last turned, of the eight clockwise from straight up.</summary>
+    private int _headWay;
+
+    /// <summary>The angle the chain curls toward from the last wall, at which every part comes to point alike, in 256ths of an angle step.</summary>
     private int _target;
+
+    /// <summary>How far the far saw has turned in this curl, in 256ths of an angle step, by which the chain knows when to straighten.</summary>
     private int _curled;
+
+    /// <summary>The picture its head was last shown in, kept over the steps of its timeline that show none.</summary>
     private string _headPicture = "";
 
     /// <summary>The part the latest hit landed on.</summary>
@@ -87,6 +141,7 @@ public partial class Shaktool : Enemy
             _startTurn[part] = parts[part].Turn;
             _look[part] = parts[part].Look;
             _bob[part] = parts[part].Bob;
+            _attack[part] = parts[part].Attack;
         }
 
         List<Pixels> orbit = Values.Orbit;
@@ -140,6 +195,7 @@ public partial class Shaktool : Enemy
     /// The machine dies where the part that was struck lies, as the cartridge's struck part died where it was and
     /// the rest were taken away: its death and what it leaves are there, not at its head.
     /// </summary>
+    /// <param name="hit">The hit that emptied that part's health, which makes no difference here.</param>
     protected override bool DiesAtOnce(Hit hit)
     {
         Position = _at[_struck];
@@ -147,6 +203,7 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>Which of its parts, counted from nought, <paramref name="hurtbox"/> is.</summary>
+    /// <param name="hurtbox">The collider a hit landed on, named "Hurtbox" and the part's number from one; any other is an error.</param>
     private int PartOf(Collider hurtbox)
     {
         for (int index = 0; index < Parts; index++)
@@ -184,10 +241,10 @@ public partial class Shaktool : Enemy
         {
             if (part == Head)
             {
-                if (_headNodsNext)
+                if (_headPlaysNext is { } stopped)
                 {
-                    Play(_bob[Head], restart: true);
-                    _headNodsNext = false;
+                    Play(stopped, restart: true);
+                    _headPlaysNext = null;
                 }
 
                 if (!_paused)
@@ -217,24 +274,29 @@ public partial class Shaktool : Enemy
     {
         int back = Wrapped(_angle[Head] + TurnParts / 2);
         int midway = Wrapped(back + Wrapped(_angle[Head + 1] - back) / 2 + (_headReversed ? TurnParts / 2 : 0));
-        Play($"head_{Ways[Turns.Wrap(midway / StepParts + 8) * Ways.Length / Turns.PerTurn]}");
+        _headWay = Turns.Wrap(midway / PartsPerStep + 8) * CartridgeAngles.EightWays.Count / Turns.PerTurn;
+        Play($"head_{CartridgeAngles.EightWays[_headWay]}");
     }
 
     /// <summary>An angle in 256ths of a step brought into one turn.</summary>
+    /// <param name="angle">The angle, any number of turns either way.</param>
     private static int Wrapped(int angle) => ((angle % TurnParts) + TurnParts) % TurnParts;
 
     /// <summary>How far a part sits from the one before it at an angle: straight up at nothing, turning clockwise.</summary>
+    /// <param name="angle">The angle, in 256ths of an angle step, of which only whole steps count.</param>
     private PixelOffset Reach(int angle)
     {
-        int steps = angle / StepParts;
+        int steps = angle / PartsPerStep;
         return new PixelOffset(_orbit[Turns.Wrap(steps)], _orbit[Turns.Wrap(steps - Turns.PerTurn / 4)]);
     }
 
     /// <summary>The room a part takes up when it is at <paramref name="at"/>.</summary>
+    /// <param name="at">Where in the room the part's middle is.</param>
     private PixelRect PartRect(PixelPosition at) =>
         new(at.X.Whole - Values.PartHalfSize, at.Y.Whole - Values.PartHalfSize, Values.PartHalfSize * 2, Values.PartHalfSize * 2);
 
     /// <summary>Puts a part where its angle has it about the part before, and turns its angle on.</summary>
+    /// <param name="part">Which part, counted from nought; never the first, which has none before it.</param>
     private void Orbit(int part)
     {
         _at[part] = _at[part - 1] + Reach(_angle[part]);
@@ -266,7 +328,7 @@ public partial class Shaktool : Enemy
         _at[tail] = orbited;
         if (_straightening)
             return;
-        if (_target / StepParts == _angle[tail] / StepParts)
+        if (_target / PartsPerStep == _angle[tail] / PartsPerStep)
         {
             // Every part now points the way the chain was aiming: it turns as one, and the count of its curl starts over.
             for (int part = 0; part < Parts; part++)
@@ -275,13 +337,34 @@ public partial class Shaktool : Enemy
                 _turn[part] = _startTurn[part];
             }
 
-            _curled = Values.StraightenRestart * StepParts;
+            _curled = Values.StraightenRestart * PartsPerStep;
             _turnsEndForEndNext = true;
         }
 
         _curled += _turn[tail];
-        if (_curled >= Values.StraightenAt * StepParts)
+        if (_curled >= Values.StraightenAt * PartsPerStep)
             _straightening = true;
+
+        // One number is drawn on every update that comes to here, and settles whether the chain stops to attack.
+        if (Attacks && (Random.Draw().Number & (uint)Values.AttackChanceBits) == 0)
+            StopFor(_attack);
+    }
+
+    /// <summary>
+    /// Stops the chain for each part to play a timeline of its own, until one's cue sets it moving again: the far saw from
+    /// this update, the parts before it, whose turns this update are over, from the next.
+    /// </summary>
+    /// <param name="timelines">Each part's timeline, by name.</param>
+    private void StopFor(string[] timelines)
+    {
+        _headPlaysNext = timelines[Head];
+        for (int part = 0; part < Parts; part++)
+        {
+            if (part != Head)
+                _players[part] = new TimelinePlayer(Timelines.Get(timelines[part]));
+        }
+
+        _paused = true;
     }
 
     /// <summary>
@@ -289,6 +372,10 @@ public partial class Shaktool : Enemy
     /// of the room. Before each pixel it cuts what it is about to run into (<see cref="CutAhead"/>), and passes through
     /// what it has broken. Returns whether it was stopped.
     /// </summary>
+    /// <param name="at">Where the saw is, which is moved as far as it gets.</param>
+    /// <param name="across">How far right it goes, in whole pixels, left when less than nothing; nothing when it goes down.</param>
+    /// <param name="down">How far down it goes, in whole pixels, up when less than nothing; nothing when it goes across.</param>
+    /// <param name="slopes">Whether sloped ground stops it, as it does going down, or is passed over, as it is going across.</param>
     private bool MovePart(ref PixelPosition at, int across, int down, SlopeTreatment slopes)
     {
         for (int moved = 0; moved < Math.Abs(across) + Math.Abs(down); moved++)
@@ -317,6 +404,10 @@ public partial class Shaktool : Enemy
     /// the top of an edge it leads with across or from the left of one it leads with up or down, up to the first tile
     /// that stops it and is not cut. So the cartridge's far saw breaks the blocks its move reaches, and only those.
     /// </summary>
+    /// <param name="body">The square the saw takes up once it is moved that pixel.</param>
+    /// <param name="across">1 when it goes right, -1 when left, 0 when it goes up or down.</param>
+    /// <param name="down">1 when it goes down, -1 when up, 0 when it goes across.</param>
+    /// <param name="slopes">What sloped ground is to the move, by which a tile stops it or not.</param>
     private void CutAhead(PixelRect body, int across, int down, SlopeTreatment slopes)
     {
         Hit cut = new(1, HitSide.Enemies, new HitKind(HitKinds.Saw)) { Source = this };
@@ -337,6 +428,8 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>The tile a pixel lies in, counted from the room's top left, below nought too.</summary>
+    /// <param name="pixel">How far right or down the room the pixel is, less than nothing for one outside it to the left or above.</param>
+    /// <param name="size">How many pixels a tile is along it.</param>
     private static int TileOf(int pixel, int size) => pixel >= 0 ? pixel / size : (pixel - size + 1) / size;
 
     /// <summary>Answers the far saw meeting a wall: the chain turns end for end, or the next time curls back the other way.</summary>
@@ -355,23 +448,19 @@ public partial class Shaktool : Enemy
 
         // It curls again, its count of the curl started over, as the cartridge's far saw's is at every wall.
         (_straightening, _curled) = (false, 0);
-        // Every part stops and nods: the far saw from this update, the parts before it, whose turns this update are
-        // over, from the next.
-        _headNodsNext = true;
         // The chain now aims a quarter turn on from where its far saw lies from the near one: the cartridge's aim
         // between their whole pixels, which counts up from right, turned to count clockwise from up.
         int aim = CartridgeAngles.AimAngle(_at[Parts - 1].X.Whole - _at[0].X.Whole, _at[Parts - 1].Y.Whole - _at[0].Y.Whole);
-        int bearing = Turns.Wrap(Turns.PerTurn / 4 - aim) * StepParts;
+        int bearing = Turns.Wrap(Turns.PerTurn / 4 - aim) * PartsPerStep;
         _target = Wrapped(bearing + (_clockwise ? TurnParts / 4 : -TurnParts / 4));
         for (int part = Parts - 1; part >= 0; part--)
         {
             int left = Wrapped(_clockwise ? _target - _angle[part] : _angle[part] - _target);
-            _turn[part] = left / StepParts * StepParts / Values.ConvergenceShares;
-            if (part != Head)
-                _players[part] = new TimelinePlayer(Timelines.Get(_bob[part]));
+            _turn[part] = left / PartsPerStep * PartsPerStep / Values.ConvergenceShares;
         }
 
-        _paused = true;
+        // Every part stops and nods.
+        StopFor(_bob);
     }
 
     /// <summary>Turns the chain end for end: the saws change places, and each part takes the mirrored angle of its opposite number.</summary>
@@ -394,18 +483,29 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>The angle straight opposite, in whole steps.</summary>
-    private static int Opposite(int angle) => Wrapped(angle + TurnParts / 2) / StepParts * StepParts;
+    private static int Opposite(int angle) => Wrapped(angle + TurnParts / 2) / PartsPerStep * PartsPerStep;
 
     /// <summary>Acts on a cue of one part's timeline.</summary>
+    /// <param name="part">Which part, counted from nought.</param>
+    /// <param name="cue">The cue, "lower", "raise", "recoil", "recover", "fire_orbs" or "resume"; any other is an error.</param>
     private void OnPartCue(int part, string cue)
     {
         switch (cue)
         {
             case "lower":
-                Nudge(part, _target / StepParts + Turns.PerTurn / 2);
+                Nudge(part, _target / PartsPerStep + Turns.PerTurn / 2);
                 break;
             case "raise":
-                Nudge(part, _target / StepParts);
+                Nudge(part, _target / PartsPerStep);
+                break;
+            case "recoil":
+                Nudge(part, HeadAngle + Turns.PerTurn / 2);
+                break;
+            case "recover":
+                Nudge(part, HeadAngle);
+                break;
+            case "fire_orbs":
+                FireOrbs();
                 break;
             case "resume":
                 _paused = false;
@@ -415,21 +515,46 @@ public partial class Shaktool : Enemy
         }
     }
 
+    /// <summary>The way its head was last turned, in angle steps clockwise from straight up.</summary>
+    private int HeadAngle => _headWay * Turns.PerTurn / CartridgeAngles.EightWays.Count;
+
+    /// <summary>
+    /// Fires the three orbs of its attack from its head, the way that points: the first flies at once and the others set off
+    /// after it. Each needs a place among what the room's enemies launch, and is not fired without one.
+    /// </summary>
+    private void FireOrbs()
+    {
+        int across = Math.Sign(CartridgeAngles.SignedSine(HeadAngle)), down = Math.Sign(CartridgeAngles.SignedSine(HeadAngle - Turns.PerTurn / 4));
+        int reach = across != 0 && down != 0 ? Values.OrbReachAslant : Values.OrbReach;
+        PixelPosition from = _at[Head] + PixelOffset.FromWhole(across * reach, down * reach);
+        Pixels speed = Shot("orb_lead").Speed;
+        int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
+        var velocity = new PixelVelocity(
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, HeadAngle)),
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, HeadAngle - Turns.PerTurn / 4)));
+        ShaktoolOrb lead = Orb("orb_lead");
+        Orb("orb_middle").Follow(lead);
+        Orb("orb_last").Follow(lead);
+
+        ShaktoolOrb Orb(string shot) => Fire(shot, from, velocity) as ShaktoolOrb
+            ?? throw new InvalidOperationException($"The shot \"{shot}\" of Shaktool \"{Name}\" is no orb.");
+    }
+
     /// <summary>
     /// Moves a part a pixel the way an angle points: straight up at nothing, turning clockwise. As on the cartridge, a
     /// pixel along the sine across and along the sine a quarter turn behind down, in 256ths of a pixel.
     /// </summary>
+    /// <param name="part">Which part, counted from nought.</param>
+    /// <param name="angle">The angle, in whole angle steps, 256 to a turn.</param>
     private void Nudge(int part, int angle)
     {
         _at[part] += new PixelOffset(
-            FromTwoFiftySixths(CartridgeAngles.SpeedAlong(256, angle)),
-            FromTwoFiftySixths(CartridgeAngles.SpeedAlong(256, angle - Turns.PerTurn / 4)));
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, angle)),
+            CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, angle - Turns.PerTurn / 4)));
     }
 
-    /// <summary>A distance given in 256ths of a pixel.</summary>
-    private static Pixels FromTwoFiftySixths(int twoFiftySixths) => Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 0xFF) << 8);
-
     /// <summary>Moves a part's picture on, acting on its cues.</summary>
+    /// <param name="part">Which part, counted from nought; the head has no player of its own, and is not moved.</param>
     private void StepPart(int part)
     {
         if (_players[part] is not { } player)

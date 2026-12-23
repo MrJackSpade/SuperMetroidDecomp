@@ -6,29 +6,41 @@ namespace MapMaker;
 /// Where two open ends are as near, which of them is named is whichever came to be so near first, as there: the model is
 /// told it, so the order things are added in is theirs.
 /// </summary>
+/// <param name="parts">How many parts the rooms have, all together.</param>
 internal sealed class Distances(int parts)
 {
     /// <summary>No way leads there.</summary>
     public const byte None = byte.MaxValue;
 
+    /// <summary>How far each part is to each: a row of them for each part it is from.</summary>
     private readonly byte[] _far = new byte[parts * parts];
+
+    /// <summary>The parts of the rooms laid, in the order they were; what is past <see cref="_actives"/> is left over.</summary>
     private readonly int[] _active = new int[parts];
+
+    /// <summary>How many parts the rooms laid have.</summary>
     private int _actives;
 
     /// <summary>How far each part is to the farthest it leads to, and from the farthest that leads to it.</summary>
     public byte[] ToFarthest { get; } = new byte[parts];
 
+    /// <summary>How far each part is from the farthest that leads to it; <see cref="None"/> for a part not laid.</summary>
     public byte[] FromFarthest { get; } = new byte[parts];
 
     /// <summary>The nearest of some parts to each part: how far to it and from it.</summary>
+    /// <param name="parts">How many parts the rooms have, all together.</param>
     internal sealed class Nearest(int parts)
     {
+        /// <summary>Whether each part is one of those the nearest is looked for among.</summary>
         public bool[] Is { get; } = new bool[parts];
 
+        /// <summary>How far each part is to the nearest it leads to; <see cref="None"/> for none.</summary>
         public byte[] To { get; } = new byte[parts];
 
+        /// <summary>How far each part is from the nearest that leads to it; <see cref="None"/> for none.</summary>
         public byte[] From { get; } = new byte[parts];
 
+        /// <summary>Forgets every one, as a map is begun.</summary>
         public void Clear()
         {
             Array.Clear(Is);
@@ -36,6 +48,8 @@ internal sealed class Distances(int parts)
             Array.Fill(From, None);
         }
 
+        /// <summary>Takes on what another holds, which it goes on without.</summary>
+        /// <param name="other">Another of as many parts.</param>
         public void CopyFrom(Nearest other)
         {
             other.Is.CopyTo(Is, 0);
@@ -44,30 +58,39 @@ internal sealed class Distances(int parts)
         }
     }
 
+    /// <summary>How near each part is to a room to save in.</summary>
     public Nearest Save { get; } = new(parts);
 
+    /// <summary>How near each part is to what refills Samus, the ship among it.</summary>
     public Nearest Refill { get; } = new(parts);
 
     /// <summary>How many open ends each part has; and of each part how far the nearest part with one is, to it and from it, and which that is, -1 for none.</summary>
     private readonly int[] _open = new int[parts];
 
+    /// <summary>How far each part is to the nearest part with an open end that it leads to; <see cref="None"/> for none.</summary>
     public byte[] ToOpen { get; } = new byte[parts];
 
+    /// <summary>How far each part is from the nearest part with an open end that leads to it; <see cref="None"/> for none.</summary>
     public byte[] FromOpen { get; } = new byte[parts];
 
+    /// <summary>The part <see cref="ToOpen"/> is to, of each part.</summary>
     public int[] ToOpenPart { get; } = new int[parts];
 
+    /// <summary>The part <see cref="FromOpen"/> is from, of each part.</summary>
     public int[] FromOpenPart { get; } = new int[parts];
 
     /// <summary>The parts of the rooms laid, in the order they were.</summary>
     public ReadOnlySpan<int> Active => _active.AsSpan(0, _actives);
 
     /// <summary>How many doors are passed from one part to another; <see cref="None"/> where no way leads.</summary>
+    /// <param name="from">The number of the part set out from.</param>
+    /// <param name="to">The number of the part got to.</param>
     public byte this[int from, int to] => _far[from * parts + to];
 
     /// <summary>The most doors passed from any part to any it leads to.</summary>
     public int Diameter => _actives == 0 ? 0 : Active.ToArray().Max(part => ToFarthest[part]);
 
+    /// <summary>Forgets every room, as a map is begun.</summary>
     public void Clear()
     {
         Array.Fill(_far, None);
@@ -83,6 +106,8 @@ internal sealed class Distances(int parts)
         Array.Fill(FromOpenPart, -1);
     }
 
+    /// <summary>Takes on another's distances, so that a room can be tried here and leave those as they are.</summary>
+    /// <param name="other">Another of as many parts.</param>
     public void CopyFrom(Distances other)
     {
         other._far.CopyTo(_far, 0);
@@ -100,6 +125,8 @@ internal sealed class Distances(int parts)
     }
 
     /// <summary>Adds a room, each of <paramref name="joined"/> a part of it joined by a door to a part laid (add_room_part_distances).</summary>
+    /// <param name="piece">The room, none of whose parts is laid yet.</param>
+    /// <param name="joined">Each door of it that meets one laid: the part of it the door is of, and the part laid beyond.</param>
     public void Add(Piece piece, ReadOnlySpan<(int Part, int Other)> joined)
     {
         int before = _actives;
@@ -134,6 +161,7 @@ internal sealed class Distances(int parts)
     }
 
     /// <summary>Counts an open end of a part (add_frontier_part).</summary>
+    /// <param name="open">The number of the part the end is of; its first is what brings others nearer one.</param>
     public void AddOpen(int open)
     {
         if (++_open[open] > 1)
@@ -149,6 +177,7 @@ internal sealed class Distances(int parts)
     }
 
     /// <summary>Counts an open end of a part no more (remove_frontier_part).</summary>
+    /// <param name="open">The number of the part the end is of; where it was its last, those it was nearest look for another.</param>
     public void RemoveOpen(int open)
     {
         if (--_open[open] > 0)
@@ -163,6 +192,9 @@ internal sealed class Distances(int parts)
     }
 
     /// <summary>The nearest part with an open end, the first by its number of those as near; one no way leads to where every one is so.</summary>
+    /// <param name="part">The part the nearest is sought for.</param>
+    /// <param name="to">Whether the way asked of is from the part to the end, or from the end to the part.</param>
+    /// <returns>How far it is, and which; -1 where no part has an open end.</returns>
     private (byte Distance, int Part) NearestOpen(int part, bool to)
     {
         (byte distance, int nearest) = (None, -1);
@@ -178,6 +210,9 @@ internal sealed class Distances(int parts)
         return (distance, nearest);
     }
 
+    /// <summary>Makes a part one of those the nearest is looked for among, and has every part laid look to it.</summary>
+    /// <param name="nearest">Those it joins: the saves or the refills.</param>
+    /// <param name="marked">The part's number.</param>
     private void Mark(Nearest nearest, int marked)
     {
         nearest.Is[marked] = true;
@@ -189,6 +224,10 @@ internal sealed class Distances(int parts)
     }
 
     /// <summary>Adds a room joined by one door alone, which brings no two parts laid nearer (add_single_attachment_room_distances).</summary>
+    /// <param name="piece">The room, its parts among those laid already.</param>
+    /// <param name="part">The part of it the door is of.</param>
+    /// <param name="other">The part laid that the door leads to.</param>
+    /// <param name="before">How many parts were laid before the room's own.</param>
     private void AddByOneDoor(Piece piece, int part, int other, int before)
     {
         int count = piece.PartCount, first = piece.FirstPart, at = part - first;
@@ -230,6 +269,10 @@ internal sealed class Distances(int parts)
         }
     }
 
+    /// <summary>Writes how far one part is to another where that is nearer than was written, and what it changes of the farthest; the nearest are not looked to.</summary>
+    /// <param name="from">The part set out from.</param>
+    /// <param name="to">The part got to.</param>
+    /// <param name="distance">How many doors are passed.</param>
     private void Write(int from, int to, byte distance)
     {
         if (distance >= this[from, to])
@@ -242,6 +285,8 @@ internal sealed class Distances(int parts)
     }
 
     /// <summary>Adds the way through a door from one part to another, and every nearer way by it (add_graph_distance_edge).</summary>
+    /// <param name="from">The part the door is left from.</param>
+    /// <param name="to">The part it is come into.</param>
     private void AddDoor(int from, int to)
     {
         if (1 < this[from, to])
@@ -263,6 +308,9 @@ internal sealed class Distances(int parts)
     }
 
     /// <summary>Brings one part nearer to another, and what is kept of the two with it (set_graph_distance).</summary>
+    /// <param name="from">The part set out from.</param>
+    /// <param name="to">The part got to.</param>
+    /// <param name="distance">How many doors are passed now, no more than before.</param>
     private void Set(int from, int to, byte distance)
     {
         byte old = this[from, to];
@@ -309,6 +357,9 @@ internal sealed class Distances(int parts)
         }
     }
 
+    /// <summary>Two distances together: <see cref="None"/> where either is, or where they come to as many.</summary>
+    /// <param name="one">The way's first stretch, in doors.</param>
+    /// <param name="other">The stretch from there on, in doors too.</param>
     private static byte Sum(byte one, byte other) =>
         one == None || other == None ? None : (byte)Math.Min(one + other, None);
 }

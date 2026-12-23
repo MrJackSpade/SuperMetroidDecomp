@@ -14,10 +14,10 @@ namespace Game.Menus;
 /// What the title shows at rest, over its backdrop (<see cref="TitleRest"/>): PRESS START centred over the copyright
 /// (TAP TO START, played by touch), unseen as the title comes to rest, then fading in and blinking slowly; MODS, SETTINGS and
 /// QUIT in the bottom right corner of the display, wherever its edges lie on a display wider than the standard screen,
-/// and UPDATE in its top right once a newer full release is known, the settings' red dot pulsing before it, fading in with the prompt, each marked in white by the glyph of the game's own button it is taken by, as the game's
+/// and UPDATE in its top right once a newer full release is known, fading in with the prompt, each marked in white by the glyph of the game's own button it is taken by, as the game's
 /// messages mark them (<see cref="TitleRest.MarkOf"/>); and the box that asks whether to quit, in the cartridge's
 /// heading frame, YES or NO marked by the settings' red bullet, which hides the rest while it asks. Its words are laid a
-/// letter at a time, each as wide as it is drawn (<see cref="Tight"/>), and outlined in black so that they read over
+/// letter at a time, each as wide as it is drawn (<see cref="Tight(string, string, OptionsMenuLook.Lettering, int, int)"/>), and outlined in black so that they read over
 /// the lab. It says which of these the pointer stands over.
 /// </summary>
 public partial class TitleRestLook : Node2D
@@ -49,12 +49,19 @@ public partial class TitleRestLook : Node2D
     /// <summary>How far left of a choice's words the bullet that marks it chosen stands.</summary>
     private const int CursorLeft = 10;
 
+    /// <summary>What the box is filled with: black, a little of the title showing through.</summary>
     private static readonly Color BoxFill = new(0, 0, 0, 0.85f);
 
+    /// <summary>The eight ways a pixel lies about another, by which words are outlined.</summary>
     private static readonly Vector2[] Around = [new(-1, -1), new(0, -1), new(1, -1), new(-1, 0), new(1, 0), new(-1, 1), new(0, 1), new(1, 1)];
+
+    /// <summary>How tall a cell of the menus' small lettering is, in pixels, which the corner's words stand in.</summary>
     private static readonly int SmallHeight = OptionsMenuLook.CellHeight(OptionsMenuLook.Lettering.Small);
 
+    /// <summary>The game, whose words, pictures and bindings are shown.</summary>
     private readonly GameSession _session;
+
+    /// <summary>The options' data, which names the picture of the box's frame.</summary>
     private readonly OptionsMenuData _data;
 
     /// <summary>The lettering of the game's messages, whose glyphs of its buttons mark the corner; none for a game that names no message style.</summary>
@@ -64,30 +71,53 @@ public partial class TitleRestLook : Node2D
     /// The lettering of the corner's words: the pause screen's equipment headings', narrower and lighter than the menus';
     /// the menus' small where the pause screen has none.
     /// </summary>
-    private readonly PixelFont? _cornerFont;
+    private readonly LetterFont? _cornerFont;
 
-    /// <summary>What the pause screen shows, whose options page's bullet marks the box's choice and UPDATE.</summary>
+    /// <summary>What the pause screen shows, whose options page's bullet marks the box's choice.</summary>
     private readonly PauseData _pause;
+
+    /// <summary>What holds PRESS START, faded and blinking as a whole.</summary>
     private readonly Node2D _prompt = new() { Name = "Prompt" };
+
+    /// <summary>What holds the corner's buttons and UPDATE, each under a node of its spot's name.</summary>
     private readonly Node2D _corner = new() { Name = "Corner" };
+
+    /// <summary>The box that asks whether to quit, seen only while it asks.</summary>
     private readonly Node2D _box = new() { Name = "QuitBox", Visible = false };
+
+    /// <summary>Where each button and each of the box's answers is taken by the pointer; one not laid now is not there.</summary>
     private readonly Dictionary<TitleSpot, Rect2> _spots = [];
 
     /// <summary>Where the corner's buttons lie, which a press near them, missing, does nothing for.</summary>
     private readonly List<Rect2> _buttons = [];
+
+    /// <summary>Where the words YES and NO begin in the box, by which the bullet is placed.</summary>
     private Vector2 _yesAt, _noAt;
+
+    /// <summary>How far below a choice's top the bullet's picture is placed, for its dot to stand level with the words' middle.</summary>
     private int _bulletDown;
+
+    /// <summary>The bullet beside the answer chosen; null until the box is laid.</summary>
     private Sprite2D? _cursor;
+
+    /// <summary>How the corner was marked as it was last laid; null before that.</summary>
     private TitleMark? _mark;
+
+    /// <summary>Whether UPDATE was offered as the corner was last laid.</summary>
     private bool _updateShown;
 
+    /// <summary>Where the whole display lay about the standard screen as the corner was last laid.</summary>
     private Rect2 _display;
+
+    /// <summary>How many updates the title has rested, by which the prompt fades in and blinks.</summary>
     private int _age;
 
     /// <summary>How far the lit entrance has brought PRESS START and the corner in, while it plays (<see cref="TitleEntrance"/>).</summary>
     private TitleEntranceLook? _entering;
 
     /// <summary>The look of the title at rest, hidden until <see cref="Show"/>, with the options' data, whose heading frame its box has.</summary>
+    /// <param name="session">The game, whose letterings and pause screen's pieces it is drawn with.</param>
+    /// <param name="data">The options' data, already read.</param>
     public TitleRestLook(GameSession session, OptionsMenuData data)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -95,7 +125,7 @@ public partial class TitleRestLook : Node2D
         string style = session.Definition.MessageBoxFile;
         _lettering = style.Length == 0 ? null : MessageBoxStyle.Read(session.Content, style).Lettering;
         _pause = PauseFile.Read(session.Content);
-        _cornerFont = _pause.Equipment.Base.Words.FirstOrDefault() is { Lettering.Length: > 0 } heading ? PixelFont.Read(session.Content, heading.Lettering) : null;
+        _cornerFont = _pause.Equipment.Base.Words.FirstOrDefault() is { Lettering.Length: > 0 } heading ? LetterFont.Read(session.Content, heading.Lettering) : null;
         Name = "Rest";
         Visible = false;
         AddChild(_prompt);
@@ -105,6 +135,8 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>Shows the title's rest as <paramref name="rest"/> has it, UPDATE in the top right where <paramref name="updateOffered"/>.</summary>
+    /// <param name="rest">Whether the box asks, which hides the rest, and which answer is chosen in it.</param>
+    /// <param name="updateOffered">Whether a newer full release is known.</param>
     public void Show(TitleRest rest, bool updateOffered)
     {
         // PRESS START and the corner are unseen as the title first comes to rest, and fade in from there.
@@ -127,6 +159,8 @@ public partial class TitleRestLook : Node2D
     /// Plays an update: PRESS START and the corner fade in, then PRESS START blinks; and the rest is laid anew if a
     /// controller came or went, a release came to be known or the display changed its size.
     /// </summary>
+    /// <param name="rest">Where the title stands now, shown again where the rest is laid anew.</param>
+    /// <param name="updateOffered">Whether a newer full release is known by now.</param>
     public void Step(TitleRest rest, bool updateOffered)
     {
         _age++;
@@ -139,6 +173,7 @@ public partial class TitleRestLook : Node2D
     /// Shows PRESS START and the corner as far as the lit entrance has brought them in, <paramref name="look"/>: PRESS
     /// START rising into its place as it fades in, then the corner, then UPDATE; nothing blinks until it ends.
     /// </summary>
+    /// <param name="look">The entrance on this update, held until the next or until <see cref="Entered"/>.</param>
     public void Entering(TitleEntranceLook look)
     {
         _entering = look;
@@ -164,26 +199,25 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>Whether the rest was laid for another mark, another offer or another display than now.</summary>
+    /// <param name="updateOffered">Whether a newer full release is known now.</param>
     private bool Stale(bool updateOffered) =>
         MarkNow() != _mark || updateOffered != _updateShown || ScreenLayer.WholeDisplayAround(this) != _display;
 
     /// <summary>
-    /// Where <paramref name="picture"/> stands, by its corner, in the bottom left corner of <paramref name="display"/>:
-    /// its ink as far in from the display's left edge as the corner's buttons' from its right, and sitting on the line
+    /// Where words whose letters fill <paramref name="ink"/> stand, by their place, in the bottom left corner of <paramref name="display"/>:
+    /// their ink as far in from the display's left edge as the corner's buttons' from its right, and sitting on the line
     /// their words sit on. The copyright, at rest.
     /// </summary>
-    public PixelPosition BottomLeftOf(Rect2 display, Texture2D picture)
+    /// <param name="display">Where the whole display lies about the standard screen, in its pixels.</param>
+    /// <param name="ink">Where the letters are drawn, from the words' place.</param>
+    public PixelPosition BottomLeftOf(Rect2 display, Rect2I ink)
     {
-        ArgumentNullException.ThrowIfNull(picture);
-        // Read back once per picture: reading a picture's pixels from the screen's memory stalls the frame.
-        if (_inkOf?.Picture != picture)
-            _inkOf = (picture, picture.GetImage().GetUsedRect());
-        Rect2I ink = _inkOf.Value.Ink;
         int line = CornerWordsY(display) + WordsInk.End;
         return PixelPosition.FromWhole(Mathf.CeilToInt(display.Position.X) + CornerInset - ink.Position.X, line - ink.End.Y);
     }
 
     /// <summary>Where the words of the corner's buttons at the foot of <paramref name="display"/> stand down: their cells' tops.</summary>
+    /// <param name="display">Where the whole display lies about the standard screen, in its pixels.</param>
     private static int CornerWordsY(Rect2 display) => Mathf.FloorToInt(display.End.Y) - CornerInset - SmallHeight;
 
     /// <summary>
@@ -194,23 +228,9 @@ public partial class TitleRestLook : Node2D
     {
         get
         {
-            if (_cornerFont is not { } font || font.RegionOf('H') is not { } region)
-                return (0, SmallHeight);
-            if (_wordsInkOf?.Font != font)
-            {
-                Image picture = font.Picture.GetImage();
-                picture.Decompress();
-                Rect2I ink = picture.GetRegion((Rect2I)region).GetUsedRect();
-                _wordsInkOf = (font, (ink.Position.Y, ink.End.Y));
-            }
-
-            return _wordsInkOf.Value.Ink;
+            return _cornerFont?.InkOf('H') is { } ink ? (ink.Position.Y, ink.End.Y) : (0, SmallHeight);
         }
     }
-
-    /// <summary>The ink last read from a picture and from the corner's font, kept so neither is read back every update.</summary>
-    private (Texture2D Picture, Rect2I Ink)? _inkOf;
-    private (PixelFont Font, (int Top, int End) Ink)? _wordsInkOf;
 
     /// <summary>
     /// How many bars of the title's theme have passed, while it plays (<see cref="TitleEntrance.BarsAt"/>): PRESS
@@ -219,6 +239,7 @@ public partial class TitleRestLook : Node2D
     public double? Bars { get; set; }
 
     /// <summary>How much PRESS START shows <paramref name="bars"/> bars into the theme: on for the first three quarters of each half bar.</summary>
+    /// <param name="bars">Counted from the theme's first bar's hit, less than nothing before it.</param>
     public static float PromptOnTheBeat(double bars)
     {
         double half = bars * 2 - Math.Floor(bars * 2);
@@ -226,6 +247,7 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>How much PRESS START shows <paramref name="age"/> updates into the rest: none while it waits, rising as it fades in, then all or none as it blinks.</summary>
+    /// <param name="age">0 as the title comes to rest.</param>
     public static float PromptAlpha(int age)
     {
         int since = age - PromptWait;
@@ -235,12 +257,14 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>How much the corner shows <paramref name="age"/> updates into the rest: as PRESS START fades in, and all of it after.</summary>
+    /// <param name="age">0 as the title comes to rest.</param>
     public static float CornerAlpha(int age) => Math.Clamp((float)(age - PromptWait) / PromptFadeIn, 0, 1);
 
     /// <summary>
     /// The spot the pointer stands over: while the box asks, YES or NO, if either; otherwise a corner button, nothing
     /// for a near miss of one, or anywhere else. None while it has not been seen.
     /// </summary>
+    /// <param name="pointer">The update's pointer, whether it moved or not.</param>
     public TitleSpot? SpotOf(Pointer pointer)
     {
         ArgumentNullException.ThrowIfNull(pointer);
@@ -260,6 +284,7 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>Flashes <paramref name="spot"/>, which a tap took (#4838).</summary>
+    /// <param name="spot">A button or one of the box's answers; anywhere else flashes nothing.</param>
     public void Flash(TitleSpot spot)
     {
         if (_spots.TryGetValue(spot, out Rect2 area))
@@ -272,6 +297,11 @@ public partial class TitleRestLook : Node2D
     /// as wide as the font's widest letters take less of their cell, so that a narrow letter, as I is, leaves no gap
     /// about it. Says how wide they are.
     /// </summary>
+    /// <param name="name">What the node that holds them is called.</param>
+    /// <param name="words">In any case: they are shown in capitals, a letter the font has not as half a cell of room.</param>
+    /// <param name="lettering">Which size of the menus' lettering.</param>
+    /// <param name="x">How far across, in the pixels of what they are added to.</param>
+    /// <param name="y">How far down.</param>
     public static (Node2D Words, int Width) Tight(string name, string words, OptionsMenuLook.Lettering lettering, int x, int y)
     {
         ArgumentNullException.ThrowIfNull(words);
@@ -304,30 +334,28 @@ public partial class TitleRestLook : Node2D
     /// cell's corner at (<paramref name="x"/>, <paramref name="y"/>), laid a letter at a time a pixel apart, each as wide
     /// as it is drawn in the font's picture. Says how wide they are.
     /// </summary>
-    public static (Node2D Words, int Width) Tight(string name, string words, PixelFont font, int x, int y)
+    /// <param name="name">What the node that holds them is called.</param>
+    /// <param name="words">In any case: they are shown in capitals, a letter the font has not as half a cell of room.</param>
+    /// <param name="font">The font, whose picture's pixels are read to find each letter's own width.</param>
+    /// <param name="x">How far across, in the pixels of what they are added to.</param>
+    /// <param name="y">How far down.</param>
+    public static (Node2D Words, int Width) Tight(string name, string words, LetterFont font, int x, int y)
     {
         ArgumentNullException.ThrowIfNull(words);
         ArgumentNullException.ThrowIfNull(font);
         var laid = new Node2D { Name = name, Position = new Vector2(x, y) };
         var letters = new Node2D { Name = "Letters" };
-        Image picture = font.Picture.GetImage();
-        picture.Decompress();
         int pen = 0;
         foreach (char letter in words.ToUpperInvariant())
         {
-            if (!font.Has(letter) || font.RegionOf(letter) is not { } region
-                || picture.GetRegion((Rect2I)region).GetUsedRect() is not { Size.X: > 0 } ink)
+            if (!font.Has(letter) || font.InkOf(letter) is not { } ink)
             {
                 pen += font.Cell.X / 2;
                 continue;
             }
 
-            letters.AddChild(new Sprite2D
-            {
-                Name = "Letter", Texture = font.Picture, Centered = false, RegionEnabled = true, TextureFilter = TextureFilterEnum.Nearest,
-                RegionRect = new Rect2(region.Position + new Vector2(ink.Position.X, 0), ink.Size.X, font.Cell.Y),
-                Position = new Vector2(pen, 0),
-            });
+            // The letter's own text node, moved left by the clear part of its cell so its ink begins at the pen.
+            letters.AddChild(new PixelText { Name = "Letter", Font = font, Text = letter.ToString(), Position = new Vector2(pen - ink.Position.X, 0) });
             pen += ink.Size.X + 1;
         }
 
@@ -336,6 +364,9 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>Where a letter of <paramref name="font"/> at <paramref name="size"/> is drawn across its cell, from its left; none for one it draws nothing of.</summary>
+    /// <param name="font">The font, and then those it falls back on, the first that has the letter being the one asked.</param>
+    /// <param name="size">The height the font is drawn at, in pixels.</param>
+    /// <param name="letter">As it is drawn, its case counting.</param>
     private static (float Left, float Right)? InkOf(Font font, int size, char letter)
     {
         TextServer server = TextServerManager.GetPrimaryInterface();
@@ -353,6 +384,8 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>Puts <paramref name="drawn"/> in <paramref name="parent"/>, over copies of it in black a pixel round it each way: its outline.</summary>
+    /// <param name="parent">What the copies and then the thing itself are added to.</param>
+    /// <param name="drawn">What is outlined, with all it holds, in no parent yet.</param>
     private static void Outline(Node parent, CanvasItem drawn)
     {
         foreach (Vector2 way in Around)
@@ -391,6 +424,7 @@ public partial class TitleRestLook : Node2D
     }
 
     /// <summary>Fades PRESS START and the corner as far as the lit entrance has brought them in, <paramref name="look"/>.</summary>
+    /// <param name="look">The entrance on the update last shown, whose shares of the prompt, the corner and UPDATE are read.</param>
     private void FadeEntering(TitleEntranceLook look)
     {
         _prompt.Modulate = new Color(1, 1, 1, look.Prompt);
@@ -410,9 +444,11 @@ public partial class TitleRestLook : Node2D
     /// <summary>
     /// Lays the prompt, TAP TO START where there are no buttons to mark the corner by; and the corner's buttons in the
     /// display's bottom right corner, from the right: QUIT, SETTINGS before it, and MODS before that; and UPDATE in its top right corner where
-    /// it is offered, the settings' red dot before it, as a notice of something new. Each is its glyph, if any, then its words, and is taken anywhere along it, a little
+    /// it is offered. Each is its glyph, if any, then its words, and is taken anywhere along it, a little
     /// round it.
     /// </summary>
+    /// <param name="mark">Whether each has its glyph, which decides the prompt's words too.</param>
+    /// <param name="updateOffered">Whether UPDATE is laid.</param>
     private void Lay(TitleMark mark, bool updateOffered)
     {
         (_mark, _updateShown, _display) = (mark, updateOffered, ScreenLayer.WholeDisplayAround(this));
@@ -442,6 +478,12 @@ public partial class TitleRestLook : Node2D
     /// Lays one of the corner's buttons, its glyph and words, ending at <paramref name="edge"/>, its words
     /// <paramref name="y"/> down, and says where its glyph and words lie.
     /// </summary>
+    /// <param name="spot">Which button it is, by which the pointer takes it.</param>
+    /// <param name="control">The game's own button that takes it, whose glyph marks it.</param>
+    /// <param name="words">What the game's text has its words under.</param>
+    /// <param name="mark">Whether it has a glyph before its words.</param>
+    /// <param name="edge">In the standard screen's pixels, where its words' right end stands.</param>
+    /// <param name="y">Where the tops of its words' cells are.</param>
     private Rect2 LayButton(TitleSpot spot, string control, string words, TitleMark mark, int edge, int y)
     {
         var holder = new Node2D { Name = spot.ToString() };
@@ -449,21 +491,22 @@ public partial class TitleRestLook : Node2D
         (Node2D laid, int wordsWidth) = _cornerFont is { } font
             ? Tight("Words", _session.Text.Get(words), font, 0, y)
             : Tight("Words", _session.Text.Get(words), OptionsMenuLook.Lettering.Small, 0, y);
-        Texture2D? glyph = mark == TitleMark.Glyph && _lettering?.GlyphOf(_session.Options.ControlOf(control)) is { } picture
-            ? Keycap(Fitted(White(_session.Content.LoadTexture(picture)), WordsInk.End - WordsInk.Top))
-            : null;
-        int markWidth = glyph is null ? 0 : glyph.GetWidth() + MarkGap;
+        string? key = mark == TitleMark.Glyph && _lettering?.GlyphOf(Schemes.CartridgeControls.ControlOf(_session.Options, control)) is { } button ? KeyOf(button) : null;
+        Texture2D? keycap = key is null ? null : _session.Content.LoadTexture(key);
+        int markWidth = keycap is null ? 0 : keycap.GetWidth() + MarkGap;
         int left = edge - wordsWidth - markWidth;
-        if (glyph is not null)
+        if (key is not null && keycap is not null)
         {
-            var marked = new Node2D { Name = spot + "Glyph" };
-            Rect2I ink = glyph.GetImage().GetUsedRect();
-            Outline(marked, new TextureRect
+            // The key stands in the middle of the words' letters, from their tops to the line they sit on. It is outlined as they
+            // are, and its letters are black on it.
+            var marked = new Node2D { Name = spot + "Glyph", Position = new Vector2(left, y + (WordsInk.Top + WordsInk.End - keycap.GetHeight()) / 2) };
+            Outline(marked, new TextureRect { Name = "Glyph", Texture = keycap, MouseFilter = Control.MouseFilterEnum.Ignore });
+            if (ButtonPicture.LettersOf(_session.Content, _session.Text, key) is { } letters)
             {
-                Name = "Glyph", Texture = glyph, MouseFilter = Control.MouseFilterEnum.Ignore,
-                // The glyph stands in the middle of the words' letters, from their tops to the line they sit on.
-                Position = new Vector2(left, y + (WordsInk.Top + WordsInk.End - ink.Position.Y - ink.End.Y) / 2),
-            });
+                letters.Modulate = Colors.Black;
+                marked.AddChild(letters);
+            }
+
             holder.AddChild(marked);
         }
 
@@ -475,68 +518,21 @@ public partial class TitleRestLook : Node2D
         return area;
     }
 
-    /// <summary>
-    /// <paramref name="glyph"/> as tall as the words' letters, <paramref name="height"/>, where its letters stand a pixel
-    /// taller, as SEL's do: a row just above their middle taken out, so it stands centred on the words' line, which half
-    /// a pixel cannot do. Any other glyph as it is.
-    /// </summary>
-    internal static ImageTexture Fitted(ImageTexture glyph, int height)
+    /// <summary>SELECT's key, whose letters stand a pixel taller than the corner's words, and the one a pixel less tall, which stands centred on the words' line, as half a pixel cannot be.</summary>
+    private const string SelectKey = "messages/lettering/key_select.png", LowSelectKey = "messages/lettering/key_select_low.png";
+
+    /// <summary>The white key the visor shows <paramref name="button"/> as (<see cref="VisorMessagesData.Keys"/>), which marks a button of the corner: SELECT's the less tall of its two.</summary>
+    /// <param name="button">The button's glyph, by its picture's path.</param>
+    /// <exception cref="ContentException">The visor has no key for it.</exception>
+    private string KeyOf(string button)
     {
-        Image image = glyph.GetImage();
-        Rect2I ink = image.GetUsedRect();
-        if (ink.Size.Y != height + 1)
-            return glyph;
-        int dropped = ink.Position.Y + (ink.Size.Y - 1) / 2 - 1;
-        Image fitted = Image.CreateEmpty(image.GetWidth(), image.GetHeight() - 1, false, image.GetFormat());
-        for (int y = 0; y < fitted.GetHeight(); y++)
-            fitted.BlitRect(image, new Rect2I(0, y < dropped ? y : y + 1, image.GetWidth(), 1), new Vector2I(0, y));
-        return ImageTexture.CreateFromImage(fitted);
+        string key = VisorBand.DataOf(_session.Content).Keys.TryGetValue(button, out string? shown) ? shown
+            : throw new ContentException(VisorBand.DataFile, $"has no key for the button {button}.");
+        return key == SelectKey ? LowSelectKey : key;
     }
 
-    /// <summary>
-    /// <paramref name="glyph"/>'s letters as a key: a white key with its corners cut round, a pixel taller than the letters
-    /// above and below and two wider each side, the letters cut out of it, so a button reads apart from the words
-    /// beside it, which stand plain.
-    /// </summary>
-    internal static ImageTexture Keycap(ImageTexture glyph)
-    {
-        Image image = glyph.GetImage();
-        Rect2I ink = image.GetUsedRect();
-        int width = ink.Size.X + 2 * KeySide, height = ink.Size.Y + 2 * KeyTop;
-        Image key = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                bool corner = (x == 0 || x == width - 1) && (y == 0 || y == height - 1);
-                // In range before reading: a release build's GetPixel does not check, and reads past the image.
-                bool letter = x >= KeySide && x < width - KeySide && y >= KeyTop && y < height - KeyTop
-                    && image.GetPixel(ink.Position.X + x - KeySide, ink.Position.Y + y - KeyTop) is { A: > 0 };
-                key.SetPixel(x, y, corner || letter ? Colors.Transparent : Colors.White);
-            }
-        }
-
-        return ImageTexture.CreateFromImage(key);
-    }
-
-    /// <summary>How far a key stands out from its letters: at each side, and above and below.</summary>
-    private const int KeySide = 2, KeyTop = 1;
-
-    /// <summary>
-    /// <paramref name="picture"/>, a glyph's letters in colour on black, as its letters in white on nothing: a glyph in
-    /// the white of the words beside it, outlined as they are.
-    /// </summary>
-    private static ImageTexture White(Texture2D picture)
-    {
-        Image image = picture.GetImage();
-        image.Decompress();
-        image.Convert(Image.Format.Rgba8);
-        for (int y = 0; y < image.GetHeight(); y++)
-            for (int x = 0; x < image.GetWidth(); x++)
-                image.SetPixel(x, y, image.GetPixel(x, y) is { A: > 0 } ink && ink.Luminance > 0 ? Colors.White : Colors.Transparent);
-        return ImageTexture.CreateFromImage(image);
-    }
-
+    /// <summary>Takes away everything laid under a node, at once, so that what is laid next can have the same names.</summary>
+    /// <param name="parent">The prompt or the corner.</param>
     private static void Clear(Node parent)
     {
         foreach (Node laid in parent.GetChildren())
@@ -583,5 +579,6 @@ public partial class TitleRestLook : Node2D
         _spots[TitleSpot.No] = new Rect2(_box.Position + _noAt - new Vector2(2 * OptionsMenuLook.CellWidth, 6), noWidth + 3 * OptionsMenuLook.CellWidth, high + 12);
     }
 
+    /// <summary>The error of showing the rest before its box has been laid.</summary>
     private static InvalidOperationException NotLaid() => new("The title's rest has not been laid.");
 }

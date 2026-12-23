@@ -18,6 +18,7 @@ internal static partial class KraidRoomObjectDraws
             frame => RoomObjectDrawFamily<BlockBreakupStage>.Defined(KraidRoomObjectDrawDefinitions.CrumbleShapes, frame.Stage));
 
     /// <summary>A crumbling block showing <paramref name="stage"/> of its breakup.</summary>
+    /// <param name="stage">How far the ceiling or spike block has broken up.</param>
     internal static RoomObjectFrameDraw<CrumbleDraw> Crumble(BlockBreakupStage stage) => CrumbleFamily.Of(new CrumbleDraw(stage));
 
     /// <summary>

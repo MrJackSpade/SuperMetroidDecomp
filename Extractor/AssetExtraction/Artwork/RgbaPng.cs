@@ -49,6 +49,11 @@ public static partial class RgbaPng
     }
 
     /// <summary>The PNG file of an image of <paramref name="channels"/> bytes a pixel, of the colour type given.</summary>
+    /// <param name="size">The image's width and height; both are positive.</param>
+    /// <param name="image">The image's samples, row by row from the top, with nothing between the rows.</param>
+    /// <param name="channels">The bytes of a pixel: 4 for RGBA, 1 for greyscale.</param>
+    /// <param name="colourType">The header's colour type, <see cref="RgbaColourType"/> or <see cref="GreyColourType"/>.</param>
+    /// <param name="buffers">The working buffers of the thread encoding the image.</param>
     internal static byte[] EncodeRows(Extent16<ImagePixels> size, ReadOnlySpan<byte> image, int channels, byte colourType, RgbaPngBuffers buffers)
     {
         int stride = size.X * channels;
@@ -87,12 +92,17 @@ public static partial class RgbaPng
     private const int ChunkTypeLength = 4;
 
     /// <summary>The bytes a chunk of <paramref name="dataLength"/> data bytes takes with its length, type and CRC.</summary>
+    /// <param name="dataLength">The bytes of the chunk's data alone; zero for the end chunk.</param>
     private static int ChunkBytes(int dataLength) => sizeof(uint) + ChunkTypeLength + dataLength + sizeof(uint);
 
     /// <summary>The bytes of a PNG header chunk.</summary>
     internal const int HeaderLength = 13;
 
     /// <summary>The PNG Paeth predictor.</summary>
+    /// <param name="left">The same channel's byte of the pixel to the left, or 0 in a row's first pixel.</param>
+    /// <param name="up">The byte above, or 0 in the first row.</param>
+    /// <param name="upLeft">The byte above the one to the left, or 0 where either is.</param>
+    /// <returns>Whichever of the three lies nearest to left plus up less up-left, the earlier of equals.</returns>
     internal static int Paeth(int left, int up, int upLeft)
     {
         int estimate = left + up - upLeft;
@@ -101,6 +111,9 @@ public static partial class RgbaPng
     }
 
     /// <summary>Writes one chunk with its length and CRC at the start of <paramref name="destination"/>.</summary>
+    /// <param name="destination">What is left of the file, with room for at least the chunk.</param>
+    /// <param name="type">The chunk's four-letter type name, in ASCII.</param>
+    /// <param name="data">The chunk's data; empty for the end chunk.</param>
     /// <returns>The rest of <paramref name="destination"/>, after the chunk.</returns>
     private static Span<byte> WriteChunk(Span<byte> destination, ReadOnlySpan<byte> type, ReadOnlySpan<byte> data)
     {
@@ -112,6 +125,8 @@ public static partial class RgbaPng
     }
 
     /// <summary>The PNG CRC-32 of a chunk's type and data.</summary>
+    /// <param name="type">The chunk's four-letter type name, which the checksum begins with.</param>
+    /// <param name="data">The chunk's data; its length is no part of the checksum.</param>
     internal static uint Crc(ReadOnlySpan<byte> type, ReadOnlySpan<byte> data)
     {
         uint crc = uint.MaxValue;

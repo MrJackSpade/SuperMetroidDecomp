@@ -19,6 +19,7 @@ public abstract partial record DoorBlockExit
     public bool IsElevatorRide => this is ToElevator;
 
     /// <summary>A door block leading through <paramref name="door"/>.</summary>
+    /// <param name="door">The door into another room; never null, as the elevator ride has an exit of its own.</param>
     public static DoorBlockExit Physical(DoorDefinition door) => new ThroughDoor(Ensure.NotNull(door));
 
     /// <summary>A door block leading to the elevator ride.</summary>

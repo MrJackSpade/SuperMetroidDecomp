@@ -21,6 +21,7 @@ public partial class VisualFront : Node2D
     /// </summary>
     public VisualFront() => LightMask = 0;
 
+    /// <summary>The light about its outline, made on its first frame in the game; never made in the editor.</summary>
     private World.EdgeLight? _edges;
 
     /// <inheritdoc/>
@@ -35,6 +36,8 @@ public partial class VisualFront : Node2D
         }
 
         LightMask = visual.LitAsOneBody ? visual.LightMask : 0;
+        // Mirrored with its visual's picture, it is lit about its outline on the side that then faces each light (#5603).
+        _edges.Mirrored = visual.ShownMirrored;
         _edges.Visible = !visual.GivesOwnLight && !visual.LitAsOneBody;
     }
 

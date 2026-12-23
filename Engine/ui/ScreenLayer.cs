@@ -14,6 +14,7 @@ public partial class ScreenLayer : CanvasLayer
     public ScreenLayer() => FollowViewportEnabled = true;
 
     /// <summary>The whole display, in the coordinates <paramref name="item"/> is placed in: its parent's.</summary>
+    /// <param name="item">Something drawn, which must be in the tree.</param>
     public static Rect2 WholeDisplayAround(CanvasItem item)
     {
         ArgumentNullException.ThrowIfNull(item);

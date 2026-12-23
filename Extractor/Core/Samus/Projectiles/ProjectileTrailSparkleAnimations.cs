@@ -65,6 +65,7 @@ internal static partial class ProjectileTrailSparkleAnimations
     /// The beats <paramref name="sparkle"/>'s animation plays from its start to its end, in order, each run laid out as
     /// often as it plays.
     /// </summary>
+    /// <param name="sparkle">The segment the sparkle's animation starts at, which names it.</param>
     internal static IReadOnlyList<AnimationBeat<F, ProjectileTrailCue>> PlayedBeats(ProjectileTrailSegment sparkle) =>
         Segments.PlayedBeats(StartingAt[sparkle]);
 
@@ -72,6 +73,8 @@ internal static partial class ProjectileTrailSparkleAnimations
     /// An ice sparkle's animation, falling with <paramref name="fall"/> and <paramref name="scatteredFall"/>: clustered,
     /// twinkling, a fall, twinkling again, the scattered falls and a last fall before it fades.
     /// </summary>
+    /// <param name="fall">The fall played once between the twinkles and once before the fade.</param>
+    /// <param name="scatteredFall">The fall played over and over between those two.</param>
     private static Animation<R> IceSparkle(R fall, R scatteredFall) => new(
         [
             Segments.Repeated(R.IceClustered, IceClusteredShows),
@@ -85,10 +88,13 @@ internal static partial class ProjectileTrailSparkleAnimations
         AnimationEnd.Stops);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The picture of the sparkle.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<F, ProjectileTrailCue> Show(F frame, int duration) =>
         new AnimationBeat<F, ProjectileTrailCue>.Frame(frame, duration);
 
     /// <summary>Raises <paramref name="cue"/> before the next frame shows.</summary>
+    /// <param name="cue">What the beat does as it passes: moves the trail's left or right sparkle a pixel down.</param>
     private static AnimationBeat<F, ProjectileTrailCue> Cue(ProjectileTrailCue cue) =>
         new AnimationBeat<F, ProjectileTrailCue>.Event(cue);
 }

@@ -29,6 +29,9 @@ internal sealed partial class PaintedPictures(SpriteImageColours kind)
     private readonly List<string> blank = [];
 
     /// <summary>Takes what <paramref name="canvas"/> holds as the whole picture of the frame <paramref name="name"/>, placed from <paramref name="origin"/>.</summary>
+    /// <param name="name">The frame's name.</param>
+    /// <param name="canvas">The painted picture.</param>
+    /// <param name="origin">The frame's origin, from the picture's top-left pixel.</param>
     /// <exception cref="InvalidDataException">A frame of the name was taken before.</exception>
     internal void Add(string name, RoomTileCanvas canvas, Offset16<ImagePixels> origin = default) =>
         AddFrame(name, pictures, new InkedPicture(Ensure.NotNull(canvas).Size, canvas.Inks), origin);
@@ -94,6 +97,7 @@ internal sealed partial class PaintedPictures(SpriteImageColours kind)
     }
 
     /// <summary>The sheet of every picture taken, coloured in <paramref name="colours"/>.</summary>
+    /// <param name="colours">The colour of each ink, copied into the sheet.</param>
     internal ComposedSpriteSheet ToSheet(RgbColor[] colours) => new([.. pictures, .. inFront], new SpriteSheetDocument
     {
         Palette = kind,
@@ -103,6 +107,10 @@ internal sealed partial class PaintedPictures(SpriteImageColours kind)
     });
 
     /// <summary>Adds <paramref name="picture"/> to <paramref name="order"/>, shown by the frame <paramref name="name"/>.</summary>
+    /// <param name="name">The frame's name.</param>
+    /// <param name="order">The sheet's pictures, or its parts in front.</param>
+    /// <param name="picture">The picture; the one already held is added where it is the same.</param>
+    /// <param name="origin">The frame's origin, from the picture's top-left pixel.</param>
     /// <exception cref="InvalidDataException">A frame of the name was taken before.</exception>
     private void AddFrame(string name, List<InkedPicture> order, InkedPicture picture, Offset16<ImagePixels> origin)
     {
@@ -113,6 +121,7 @@ internal sealed partial class PaintedPictures(SpriteImageColours kind)
     }
 
     /// <summary>The picture held that is the same as <paramref name="picture"/>, which is held from now on where none is.</summary>
+    /// <param name="picture">The picture looked for.</param>
     private InkedPicture Held(InkedPicture picture)
     {
         if (held.TryGetValue(picture, out InkedPicture? same))

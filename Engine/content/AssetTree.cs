@@ -21,6 +21,8 @@ namespace Engine.Content;
 internal sealed class AssetTree
 {
     /// <summary>The file a path reads, as an absolute path, and whether a folder laid over the tree holds it.</summary>
+    /// <param name="File">The file's absolute path; for one of the project's own, its path under <see cref="OwnFiles.Folder"/>.</param>
+    /// <param name="Laid">Whether a folder laid over the tree holds it; false for the tree's own and the project's.</param>
     internal readonly record struct Entry(string File, bool Laid);
 
     /// <summary>The key by which a data file names the one it is made from.</summary>
@@ -44,6 +46,12 @@ internal sealed class AssetTree
     /// <summary>What each data file has been read as, once, by its path and the type it was read as (<see cref="Read"/>).</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Path, Type Type), object> _read = new();
 
+    /// <summary>A tree of what has been found, its data files made whole with what each is made from.</summary>
+    /// <param name="files">The file each path reads.</param>
+    /// <param name="given">Each data file's values, layers laid together, before what it is made from is laid under them.</param>
+    /// <param name="pictures">The pictures' names, the folders' laid over the tree's.</param>
+    /// <param name="holders">For each path any folder laid over the tree holds, those folders, first first; empty for the tree alone.</param>
+    /// <param name="tree">The tree alone, beneath the folders; null for the tree alone itself.</param>
     private AssetTree(Dictionary<string, Entry> files, Dictionary<string, string> given, PictureNames pictures, Dictionary<string, List<string>> holders, AssetTree? tree)
     {
         (_files, _given, Pictures, _holders, _tree) = (files, given, pictures, holders, tree);
@@ -57,6 +65,8 @@ internal sealed class AssetTree
     public PictureNames Pictures { get; }
 
     /// <summary>The tree at <paramref name="root"/>, an absolute path, alone, over <paramref name="own"/>, the project's own data files by their paths: every file of it found, every data file read, and its pictures' names.</summary>
+    /// <param name="root">The assets folder.</param>
+    /// <param name="own">The text of each of the project's own data files, by its path in the tree.</param>
     /// <exception cref="ContentException">The pictures' names cannot be read, or a data file cannot be laid over the project's own.</exception>
     public static AssetTree Of(string root, IReadOnlyDictionary<string, string> own)
     {
@@ -80,6 +90,7 @@ internal sealed class AssetTree
     /// The tree with the folders at <paramref name="folders"/>, absolute paths, laid over it, the first over the rest, in
     /// place of any laid over it before: every file of each found, and every data file each holds laid over the tree's.
     /// </summary>
+    /// <param name="folders">The folders, as mods' are; none for the tree alone.</param>
     /// <exception cref="ContentException">A data file's layers are not JSON documents that lay over one another, or a folder's pictures' names cannot be read.</exception>
     public AssetTree LaidOver(IReadOnlyList<string> folders)
     {
@@ -121,9 +132,12 @@ internal sealed class AssetTree
 
 #if TOOLS
     /// <summary>The values of the data file at <paramref name="path"/> as the tree alone gives them; null where it has none.</summary>
+    /// <param name="path">The data file's path in the tree.</param>
     internal string? BeneathLayers(string path) => (_tree ?? this)._given.GetValueOrDefault(path);
 
     /// <summary>The tree alone, its file at <paramref name="path"/>, which is the project's own, being <paramref name="text"/>.</summary>
+    /// <param name="path">The file's path in the tree, new to it or not.</param>
+    /// <param name="text">What the file now holds.</param>
     internal AssetTree WithOwn(string path, string text)
     {
         AssetTree tree = _tree ?? this;
@@ -133,6 +147,9 @@ internal sealed class AssetTree
 #endif
 
     /// <summary>The values of the data file at <paramref name="path"/>, <paramref name="layers"/> laid over one another, the first of them held by <paramref name="folders"/>.</summary>
+    /// <param name="path">The file's path in the tree, which an error names.</param>
+    /// <param name="layers">The text of each layer, the topmost first.</param>
+    /// <param name="folders">The folders that hold the first of the layers, in the same order; the layers past them are the game's own.</param>
     private static string Laid(string path, IReadOnlyList<string> layers, IReadOnlyList<string> folders)
     {
         try
@@ -177,6 +194,9 @@ internal sealed class AssetTree
         }
     }
 
+    /// <summary>The values a data file gives of its own, parsed; an empty object for a file whose JSON is no object.</summary>
+    /// <param name="path">The file's path in the tree.</param>
+    /// <exception cref="ContentException">It is not JSON.</exception>
     private JsonObject Parsed(string path)
     {
         try
@@ -193,9 +213,21 @@ internal sealed class AssetTree
     /// The failure of the value at <paramref name="at"/> of the data file <paramref name="path"/>, a path of names and
     /// indexes in it: where a mod laid over the tree gives the value, or the nearest object that should, it says where.
     /// </summary>
+    /// <param name="path">The data file's path in the tree.</param>
+    /// <param name="at">The value's place in the file, as "shots.spit.kinds[0]".</param>
+    /// <param name="problem">What is wrong with it.</param>
+    /// <param name="cause">What was thrown as it was found; null for nothing.</param>
+    /// <returns>The exception, for the caller to throw.</returns>
     public ContentException Wrong(string path, string at, string problem, Exception? cause = null) =>
         new(path, problem, cause) { InMod = WhereGiven(path, at) };
 
+    /// <summary>
+    /// Where a folder laid over the tree gives the value at <paramref name="at"/>: of those that hold the file, the one
+    /// that goes furthest along the path to it, the first of them where several go as far.
+    /// </summary>
+    /// <param name="path">The data file's path in the tree.</param>
+    /// <param name="at">The value's place in the file, names and indexes.</param>
+    /// <returns>The folder, the file and the line; null where none gives the whole of the path and the game's own file is there to be wrong itself.</returns>
     private ModPlace? WhereGiven(string path, string at)
     {
         (int Depth, ModPlace? Place) best = (-1, null);
@@ -229,19 +261,27 @@ internal sealed class AssetTree
     /// Whether the file at <paramref name="path"/> is a data file: one written as JSON, but the pictures' names, which are
     /// the pictures' own form, and the pictures' tags, which are for tools and never read (<see cref="PictureNames.TagsFile"/>).
     /// </summary>
+    /// <param name="path">The file's path in the tree; a room's file counts too.</param>
     internal static bool IsData(string path) =>
         (path.EndsWith(".json", StringComparison.Ordinal) && path is not (PictureNames.File or PictureNames.TagsFile))
         || path.EndsWith(World.RoomBuilder.Ending, StringComparison.Ordinal);
 
     /// <summary>Every file under <paramref name="folder"/>, by its path below the folder, its folders parted by "/", with its absolute path.</summary>
+    /// <param name="folder">The folder, as an absolute path.</param>
     private static IEnumerable<(string Path, string File)> FilesOf(string folder) =>
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Select(file => (Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'), file));
 
     /// <summary>The file <paramref name="path"/> reads, if any does.</summary>
+    /// <param name="path">A path in the tree, its folders parted by "/".</param>
+    /// <param name="entry">The file, and whether it is laid over the tree.</param>
+    /// <returns>Whether there is one.</returns>
     public bool TryGetFile(string path, out Entry entry) => _files.TryGetValue(path, out entry);
 
     /// <summary>The values of the data file at <paramref name="path"/>, as the text of one JSON document, if there is one.</summary>
+    /// <param name="path">The data file's path in the tree.</param>
+    /// <param name="text">Its values whole, with those of what it is made from.</param>
+    /// <returns>Whether there is one.</returns>
     public bool TryGetData(string path, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out string text) => _data.TryGetValue(path, out text);
 
     /// <summary>
@@ -249,6 +289,10 @@ internal sealed class AssetTree
     /// read once, as it is first asked for, and the same every time after, from any thread. A tree laid over anew
     /// (<see cref="LaidOver"/>) reads again.
     /// </summary>
+    /// <typeparam name="T">What it is made into.</typeparam>
+    /// <param name="path">The data file's path in the tree.</param>
+    /// <param name="type">What it is kept under beside its path, so that one file may be read as several types.</param>
+    /// <param name="read">Makes it of the text of its values.</param>
     /// <exception cref="ContentException">There is no such data file.</exception>
     /// <exception cref="JsonReadException">Its values are not what <paramref name="read"/> reads.</exception>
     public T Read<T>(string path, Type type, Func<string, T> read)
@@ -259,6 +303,8 @@ internal sealed class AssetTree
     /// What the data file at <paramref name="path"/> holds in the tree and in each folder laid over it, the tree's first and
     /// the folder laid over all the rest last: for what is made of all of them in turn and not of their values laid together.
     /// </summary>
+    /// <param name="path">The data file's path in the tree; one that is nowhere gives nothing.</param>
+    /// <returns>Each layer's text, and the folder that holds it; null for the tree's own.</returns>
     public IEnumerable<(string Text, string? Folder)> LayersOf(string path)
     {
         if ((_tree ?? this)._given.TryGetValue(path, out string? own))
@@ -270,9 +316,11 @@ internal sealed class AssetTree
     }
 
     /// <summary>The data files that have <paramref name="text"/> in them, by their paths.</summary>
+    /// <param name="text">What is looked for in the text of their values, letter for letter.</param>
     public IEnumerable<string> DataHolding(string text) => _data.Where(file => file.Value.Contains(text, StringComparison.Ordinal)).Select(file => file.Key);
 
     /// <summary>The paths below <paramref name="folder"/> of every file under it, its folders parted by "/".</summary>
+    /// <param name="folder">A folder's path in the tree, a closing "/" or none.</param>
     public IEnumerable<string> FilesWithin(string folder)
     {
         string prefix = folder.TrimEnd('/') + "/";

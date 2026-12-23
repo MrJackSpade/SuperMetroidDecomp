@@ -55,6 +55,8 @@ public sealed partial class MapStaticPalettes
         world.ToDictionary(pair => pair.Key, pair => pair.Value[BackdropColour]));
 
     /// <summary>Requires a whole 256-colour image.</summary>
+    /// <param name="image">A screen's colours.</param>
+    /// <returns><paramref name="image"/> itself.</returns>
     /// <exception cref="ArgumentException">The image does not hold 256 colours.</exception>
     private static RgbColor[] Whole(RgbColor[] image)
     {

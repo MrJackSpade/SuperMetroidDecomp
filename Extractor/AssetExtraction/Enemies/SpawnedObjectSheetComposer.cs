@@ -57,6 +57,10 @@ internal static partial class SpawnedObjectSheetComposer
     /// those of the <paramref name="common"/> spawners the set's rooms run, then each spawner's own sheet and Mother Brain's
     /// tank glass's.
     /// </summary>
+    /// <param name="layout">Where the set's tiles land, which gives each spawner's character index.</param>
+    /// <param name="drawn">The enemies drawn under the set.</param>
+    /// <param name="rowOf">The sprite palette row each enemy draws in, 0 through 7.</param>
+    /// <param name="common">The objects of the common spawners the set's rooms run.</param>
     internal static IReadOnlyList<SpawnedObjectSheetPlan> Plans(GraphicsSetCharacterLayout layout, IReadOnlyList<EnemyDefinitionId> drawn,
         Func<EnemyDefinitionId, int> rowOf, IReadOnlyList<CommonSpawnedObjects> common)
     {
@@ -106,6 +110,11 @@ internal static partial class SpawnedObjectSheetComposer
     /// gives, hold on every sheet coloured in that row, the character-zero sheet among them. The sheet is coloured in the
     /// set's colours with each spawner's row holding the colours its frames first show in, as its spawner's are (#1513).
     /// </summary>
+    /// <param name="enemies">The extracted enemy artwork, which holds the projectiles' and actors' compositions.</param>
+    /// <param name="plan">The sheet's owner, spawners, first characters and row.</param>
+    /// <param name="characters">The set's OBJ characters under each look.</param>
+    /// <param name="shades">The shades of the set's enemies and objects.</param>
+    /// <param name="rowOf">The sprite palette row each enemy draws in, 0 through 7.</param>
     internal static SpawnedObjectSheetSource Sources(EnemyTileSourceArtwork enemies, SpawnedObjectSheetPlan plan, SetCharacters characters,
         EnemySheetShades shades, Func<EnemyDefinitionId, int> rowOf)
     {
@@ -194,10 +203,14 @@ internal static partial class SpawnedObjectSheetComposer
     /// The Ceres elevator arrival's poses whose pictures <paramref name="plan"/>'s sheet holds, each once in their written-out
     /// order: those of its common spawners, which only the shared sheet has (#2425).
     /// </summary>
+    /// <param name="plan">The sheet's plan, of which the common spawners are read.</param>
     private static IEnumerable<CeresElevatorArrivalPose> ElevatorArrivalPoses(SpawnedObjectSheetPlan plan) =>
         InListedOrder(plan.Common.SelectMany(spawner => spawner.ArrivalPoses), ArrivalPoseOrder);
 
     /// <summary>Each of <paramref name="items"/> once, in <paramref name="order"/>.</summary>
+    /// <typeparam name="T">What the items are.</typeparam>
+    /// <param name="items">The items, in any order and with any repeated.</param>
+    /// <param name="order">Every item there can be, in order; an item it lacks is dropped.</param>
     internal static IEnumerable<T> InListedOrder<T>(IEnumerable<T> items, IReadOnlyList<T> order)
     {
         HashSet<T> held = [.. items];
@@ -208,6 +221,8 @@ internal static partial class SpawnedObjectSheetComposer
     /// The frames the encounters of <paramref name="spawners"/> draw themselves at character zero, which the character-zero
     /// shared sheet holds, each once in the order of their written names (#2567).
     /// </summary>
+    /// <param name="spawners">The sheet's spawners.</param>
+    /// <param name="shared">Whether the sheet is the shared one; any other holds no such frame.</param>
     internal static IEnumerable<EnemyFrameId> EncounterFrames(IEnumerable<EnemyDefinitionId> spawners, bool shared) =>
         shared ? spawners.Where(EncounterFrameDefinitions.ByEnemy.ContainsKey).SelectMany(enemy => EncounterFrameDefinitions.ByEnemy[enemy])
             .Distinct().OrderBy(EnemySheetDefinitions.EncounterFrameName, StringComparer.Ordinal) : [];
@@ -216,6 +231,9 @@ internal static partial class SpawnedObjectSheetComposer
     /// The row the encounter drawing <paramref name="frame"/> draws it in, for a frame its encounter draws in its own row: its
     /// enemy's, as the cartridge ORs the palette index the encounter's initialization stores into every part.
     /// </summary>
+    /// <param name="frame">The frame an encounter draws itself; one none of the sheet's encounters draws throws.</param>
+    /// <param name="spawners">The sheet's spawners, among them the encounter's enemy.</param>
+    /// <param name="rowOf">The sprite palette row each enemy draws in, 0 through 7.</param>
     /// <exception cref="InvalidDataException">Two of the sheet's encounters draw the frame in different rows.</exception>
     private static int EncounterRow(EnemyFrameId frame, IEnumerable<EnemyDefinitionId> spawners, Func<EnemyDefinitionId, int> rowOf)
     {
@@ -231,6 +249,7 @@ internal static partial class SpawnedObjectSheetComposer
     /// spawner's own-graphics spawns; on the shared sheet, the room-graphics spawns of the set's enemies and the objects of
     /// the common spawners its rooms run.
     /// </summary>
+    /// <param name="plan">The sheet's plan.</param>
     internal static SpawnedObjects Spawned(SpawnedObjectSheetPlan plan)
     {
         IEnumerable<SpawnedObjects> sources = SpawnedObjectFrameDefinitions.BySheet.TryGetValue(plan.Owner, out SpawnedObjects? owned)
@@ -246,6 +265,7 @@ internal static partial class SpawnedObjectSheetComposer
     /// The enemies of <paramref name="plan"/> that spawn each of its frames with the room's graphics, by frame name: on the
     /// shared sheet, each of its shared spawners for every projectile frame and effect-actor frame it spawns there.
     /// </summary>
+    /// <param name="plan">The sheet's plan; any but the shared sheet's lists no shared spawners.</param>
     private static SharedSpawnerFrames SharedSpawnersOf(SpawnedObjectSheetPlan plan)
     {
         var spawnersOf = new Dictionary<string, List<EnemyDefinitionId>>(StringComparer.Ordinal);
@@ -270,6 +290,7 @@ internal static partial class SpawnedObjectSheetComposer
     /// The row the effect actors showing <paramref name="frame"/> draw it in (#2641): the row their spawn ORs into every part
     /// (<see cref="EffectActorPaletteRowDefinitions.Rows"/>), or none, so its parts show their own rows.
     /// </summary>
+    /// <param name="frame">A frame at least one effect actor shows; one that none does throws.</param>
     /// <exception cref="InvalidDataException">Two effect actors showing the frame draw it in different rows.</exception>
     private static int EffectActorRow(EnemyFrameId frame)
     {
@@ -284,6 +305,7 @@ internal static partial class SpawnedObjectSheetComposer
     /// The enemy frames the room effect actors of <paramref name="kinds"/> show, each once in the order of their written names
     /// (#2567); the empty frame draws nothing.
     /// </summary>
+    /// <param name="kinds">The kinds of actor.</param>
     internal static IEnumerable<EnemyFrameId> EffectActorFrames(IEnumerable<RoomEffectActorKind> kinds) =>
         kinds.SelectMany(kind => RoomEffectActorAnimations.Segments.FramesOf(RoomEffectActorAnimations.StartingWith(kind)))
             .Select(picture => picture.EnemyFrame).OfType<EnemyFrameId>().Where(frame => !CommonEnemyEmptyFrames.DrawsNothing(frame)).Distinct()

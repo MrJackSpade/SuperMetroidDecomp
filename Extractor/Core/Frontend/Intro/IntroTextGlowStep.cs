@@ -10,6 +10,7 @@ public readonly partial record struct IntroTextGlowStep
     private const int StepCount = 4;
 
     /// <summary>The step at <paramref name="step"/> of the glow.</summary>
+    /// <param name="step">0, as the letter is typed, through 3, as it stays; not checked here.</param>
     private IntroTextGlowStep(int step) => Step = step;
 
     /// <summary>The step's place in the glow, from zero: the step of its extracted shade.</summary>

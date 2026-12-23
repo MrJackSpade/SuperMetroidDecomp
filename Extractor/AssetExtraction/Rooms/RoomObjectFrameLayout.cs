@@ -31,6 +31,8 @@ internal readonly partial record struct RoomObjectFrameLayout(RoomObjectDraw Dra
     }
 
     /// <summary>Where the run after <paramref name="run"/> starts, or the origin after the last run, which ends the list.</summary>
+    /// <param name="run">The run, counted from 0 in write order.</param>
+    /// <returns>The place, in blocks from the draw's origin.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="run"/> is not one of the frame's runs.</exception>
     internal Offset16<RoomBlocks> NextStart(int run)
     {

@@ -38,7 +38,7 @@ namespace Game.Enemies;
 /// not show (<see cref="Engine.Ui.ColourChange"/>); and "colours", her colours as her fight changes them
 /// (<see cref="MotherBrainColours"/>). All her places are in the room's own pixels.</para>
 /// </remarks>
-public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components.IDarkened
+public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.IDarkened, IGoesOnAfterPause
 {
     /// <inheritdoc/>
     public override MotherBrainValues Values => (MotherBrainValues)base.Values;
@@ -47,9 +47,14 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     protected override MotherBrainValues NewValues() => new();
 
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
+    /// <param name="hit">The shot's hit; one that is a beam is stopped.</param>
+    /// <param name="part">The part of her the shot met, which makes no difference.</param>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
-    /// <summary>The music of her fight, by name.</summary>
+    /// <inheritdoc/>
+    /// <remarks>She has once she has risen on her feet, not while she is only a brain in her tank.</remarks>
+    public override bool HasRisenToFight => CurrentStage is Stage.SecondPhase or Stage.LateFight;
+
     /// <summary>How many updates a push of hers leaves Samus unhittable, as the cartridge's push does whether or not she already was.</summary>
     [Export]
     public int PushUnhittableUpdates { get; set; } = 96;
@@ -57,10 +62,6 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// <summary>How many updates a push of hers knocks Samus back for.</summary>
     [Export]
     public int PushKnockbackUpdates { get; set; } = 5;
-
-    /// <summary>The music of the fight, by name.</summary>
-    [Export]
-    public string FightMusic { get; set; } = "";
 
     /// <summary>Where her body stands once it has risen, in the room's pixels, before it rises.</summary>
     [Export]
@@ -73,57 +74,113 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// <summary>The forms she takes in turn.</summary>
     internal enum Form
     {
+        /// <summary>A brain in a glass tank, hurt by missiles alone.</summary>
         Glass,
+
+        /// <summary>Seeming dead, and then rising on her body: nothing hurts her.</summary>
         FakeDeath,
+
+        /// <summary>On her feet; so again while she stands grey and lifeless and until the giant Metroid is dead.</summary>
         SecondPhase,
+
+        /// <summary>Being drained by the giant Metroid, when her steps are heard.</summary>
         Drained,
+
+        /// <summary>Come back to life, with the giant Metroid dead: her last form.</summary>
         ThirdPhase,
     }
 
     /// <summary>The stages of her fight up to its last part.</summary>
     internal enum Stage
     {
+        /// <summary>She is in her tank (<see cref="StepGlass"/>).</summary>
         Glass,
+
+        /// <summary>She seems to die, and her brain comes down (<see cref="StepDescent"/>).</summary>
         Descent,
+
+        /// <summary>She rises on her body (<see cref="StepAscent"/>).</summary>
         Ascent,
+
+        /// <summary>She fights on her feet (<see cref="StepSecondPhase"/>).</summary>
         SecondPhase,
+
+        /// <summary>Everything from her great beam to her death (<see cref="StepLateFight"/>).</summary>
         LateFight,
     }
 
     /// <summary>How her body stands.</summary>
     internal enum Pose
     {
+        /// <summary>She stands upright and still, as she must to begin a step or an attack of her body's.</summary>
         Standing,
+
+        /// <summary>She is in the midst of a step.</summary>
         Walking,
+
+        /// <summary>She is on her way down into a crouch, or up out of one.</summary>
         Crouching,
+
+        /// <summary>She is crouched.</summary>
         Crouched,
+
+        /// <summary>She fires the beam from her hand.</summary>
         DeathBeam,
+
+        /// <summary>She leans down over Samus.</summary>
         Leaning,
     }
 
     /// <summary>What a joint of her neck is doing.</summary>
     internal enum NeckMove
     {
+        /// <summary>It keeps its angle.</summary>
         None,
+
+        /// <summary>It turns down as far as it goes, and then bobs up.</summary>
         BobDown,
+
+        /// <summary>It turns up as far as it goes, and then bobs down.</summary>
         BobUp,
+
+        /// <summary>It turns down as far as it goes, and stays there.</summary>
         Lower,
+
+        /// <summary>It turns up as far as it goes, and stays there.</summary>
         Raise,
     }
 
+    /// <summary>A rectangle of hers that pushes Samus away, its edges from the place of the part it belongs to, in pixels.</summary>
+    /// <param name="Left">Its left edge; left of the place, where less than nothing.</param>
+    /// <param name="Top">Its top edge; above the place, where less than nothing.</param>
+    /// <param name="Right">Its right edge.</param>
+    /// <param name="Bottom">Its bottom edge.</param>
     private sealed record Contact(int Left, int Top, int Right, int Bottom);
 
+    /// <summary>How far along the lower part of her neck each of its three joints lies from her shoulder, in pixels.</summary>
     private static readonly int[] NeckLowerLengths = [2, 10, 20];
+
+    /// <summary>How far along the upper part of her neck each of its two joints lies from the lower part's end, in pixels.</summary>
     private static readonly int[] NeckUpperLengths = [10, 20];
+
+    /// <summary>The places her brain and neck shake between, each for two updates.</summary>
     private static readonly PixelOffset[] ShakeOffsets = [PixelOffset.FromWhole(0, 0), PixelOffset.FromWhole(-1, 1), PixelOffset.FromWhole(0, -1), PixelOffset.FromWhole(1, 1)];
 
     /// <summary>How fast her neck turns, in 256ths of a step of angle an update.</summary>
     private const int NeckSlow = 64, NeckRising = 80, NeckSteady = 256, NeckQuick = 512, NeckFast = 1280, NeckTakenAback = 1792, NeckRecoil = 2304, NeckDyingDrool = 128;
 
+    /// <summary>The rectangles that push Samus away, by the part they belong to: "body", "brain" and "neck".</summary>
     private readonly Dictionary<string, List<Contact>> _contacts = new(StringComparer.Ordinal);
+
+    /// <summary>Where the joints of her neck are in the room, from her shoulder to her head.</summary>
     private readonly PixelPosition[] _neck = new PixelPosition[5];
+
+    /// <summary>What <see cref="Shapes"/> gives; null until her values are read.</summary>
     private ColliderPoses? _shapes;
+
+    /// <summary>Her brain's hurtbox as her scene has it, taken to lie from her head and not from her body.</summary>
     private PixelRect _brainRect;
+
     /// <summary>The form she is in.</summary>
     internal Form CurrentForm { get; set; }
     /// <summary>The stage of her fight up to its last part.</summary>
@@ -132,12 +189,19 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     internal Pose CurrentPose { get; set; }
     /// <summary>What is left of her brain's health.</summary>
     internal int HeadHealth { get; set; }
+
+    /// <summary>What her brain is playing; null before it first plays anything.</summary>
     private TimelinePlayer? _headTimeline;
+
+    /// <summary>The name of the timeline her brain last started, for the errors that name it.</summary>
     private string _headPlaying = "";
 
     /// <summary>Whether her brain is playing its part of the update's end, where a timeline it starts goes straight on.</summary>
     private bool _brainPlaying;
+
+    /// <summary>Whether her brain is seen, as it is until her corpse has crumbled away.</summary>
     private bool _headShown = true;
+
     /// <summary>Whether her brain is shown on her neck.</summary>
     internal bool BrainOnNeck { get; set; }
     /// <summary>Whether her body pushes Samus away.</summary>
@@ -181,6 +245,8 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     internal bool Drools { get; set; }
     /// <summary>Whether she breathes out her small purple breath.</summary>
     internal bool Breathes { get; set; }
+
+    /// <summary>What <see cref="Colours"/> gives; null until her values are read.</summary>
     private MotherBrainColours? _colours;
 
     /// <summary>Her colours as her fight changes them, read with her data.</summary>
@@ -269,7 +335,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
             // In the tank only missiles tell, and each one that reaches her counts against the glass too.
             if (!missile)
                 return LeaveDud(hit);
-            Room.Enemies.OfType<MotherBrainGlass>().FirstOrDefault(glass => !glass.IsDead)?.CountHeadShot();
+            GroupMembersOf<MotherBrainGlass>().FirstOrDefault()?.CountHeadShot();
         }
         else
         {
@@ -298,6 +364,8 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     }
 
     /// <summary>What a hit on her head does to her walking, once she is out of the tank.</summary>
+    /// <param name="hit">The hit, whether or not it does her harm.</param>
+    /// <param name="missile">Whether it is a missile's or a super missile's.</param>
     private void OnLaterHeadHit(Hit hit, bool missile)
     {
         if (CurrentStage == Stage.LateFight)
@@ -319,7 +387,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "pose":
@@ -336,9 +404,10 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
                 break;
 
             case "step":
+                // A footfall shakes the room and makes no sound. The cartridge meant her drained steps to crunch, but
+                // stores the sound's number where it should have asked for it ($A9:95B1), so none is ever heard: the
+                // drain is heard as her scream alone (#4661).
                 Room.Shake(1, 4, ShakeWay.Down, ShakeReach.Tiles);
-                if (CurrentForm == Form.Drained)
-                    Sound(Values.FootstepSound);
                 Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
                 break;
 
@@ -430,9 +499,10 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     private bool _brainMeetsShots;
 
     /// <summary>In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.</summary>
+    /// <param name="samus">The player, whose place across the room is asked.</param>
     private void StepGlass(Player samus)
     {
-        bool glassGone = !Room.Enemies.OfType<MotherBrainGlass>().Any(glass => !glass.IsDead);
+        bool glassGone = !GroupMembersOf<MotherBrainGlass>().Any();
         if (!glassGone)
             return;
         if (Room.ShakeStrength > 0 && BrainShake == 0)
@@ -449,7 +519,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// <summary>She seems to die: her turrets are put out, her Rinkas' sources stop, the music falls silent and she sinks.</summary>
     private void SeemToDie()
     {
-        foreach (MotherBrainTurret turret in Room.Enemies.OfType<MotherBrainTurret>().ToList())
+        foreach (MotherBrainTurret turret in GroupMembersOf<MotherBrainTurret>().ToList())
             turret.PutOut();
         foreach (RinkaSpawner source in Room.GetChildren().OfType<RinkaSpawner>())
             source.Triggered("stop");
@@ -462,6 +532,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// Moves her head with her neck, when she has one, and puts her brain's shape where her head is. What shakes her
     /// brain moves only its picture.
     /// </summary>
+    /// <param name="samus">The player, whose height her neck's bobbing goes by.</param>
     private void PlaceHead(Player samus)
     {
         if (BrainOnNeck)
@@ -490,6 +561,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// has had its turn. So what a cue of her brain's fires first takes a turn on the next update, and a cue that
     /// reads the random number reads the update's last.
     /// </summary>
+    /// <param name="room">The room she is in, whose player her brain's cues act on.</param>
     public void StepClosing(Room room)
     {
         if (IsDead)
@@ -549,6 +621,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// picture's first update, and one that opens with a cue waits for her brain's part of the update's end. Started
     /// by a cue of her brain's, it is gone straight on into there.
     /// </summary>
+    /// <param name="timeline">The name of the timeline, begun again where her brain is playing it already.</param>
     private void PlayHead(string timeline)
     {
         _headPlaying = timeline;
@@ -564,6 +637,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// Plays one update of her brain's timeline and acts on the cues it reaches, going on into a timeline a cue
     /// starts. Gives the step that update belongs to, which is the picture her brain shows; null with no timeline.
     /// </summary>
+    /// <param name="samus">The player, whom some of the cues aim at.</param>
     private TimelineStep? PlayBrain(Player samus)
     {
         TimelineStep? shown = null;
@@ -590,6 +664,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     }
 
     /// <summary>Turns the two parts of her neck, each as it has been told.</summary>
+    /// <param name="samus">The player: her head bobs up again once it is as low as they are.</param>
     private void StepNeckAngles(Player samus)
     {
         const int Step = 256;
@@ -681,6 +756,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     }
 
     /// <summary>Pushes Samus away from whichever part of her she has walked into, and hurts her if she is past the body's front.</summary>
+    /// <param name="samus">The player, pushed by one part of her at most: her body first, then her brain, then her neck.</param>
     private void PushSamusAway(Player samus)
     {
         if (BodyTouches && Pushes(samus, "body", Position))
@@ -696,6 +772,11 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         }
     }
 
+    /// <summary>Pushes Samus to the right and knocks her back if a part of her reaches her, and hurts her past the front of the body.</summary>
+    /// <param name="samus">Samus, whose body is measured against the part and who is moved if it reaches her.</param>
+    /// <param name="part">The part, by its name among her contacts: "body", "brain" or "neck".</param>
+    /// <param name="origin">Where that part is in the room, from which its rectangles lie.</param>
+    /// <returns>Whether it reached her.</returns>
     private bool Pushes(Player samus, string part, PixelPosition origin)
     {
         if (!_contacts.TryGetValue(part, out List<Contact>? rects))
@@ -739,6 +820,8 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// one of the room's places while it plays and is not made with none free. It is gone on an update of its own that
     /// finds it outside the view, as the cartridge's dust and blasts are.
     /// </summary>
+    /// <param name="effect">The data file of the effect's timeline; empty for nothing to be left.</param>
+    /// <param name="at">Where in the room it is left.</param>
     private void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
@@ -764,8 +847,11 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// thing it lies, each pixel of it a 256th of a pixel an update. The blast never moves by it; whatever next takes
     /// the place and sets no speed of its own starts with it, as on the cartridge.
     /// </summary>
+    /// <param name="from">How far the blast lies from what it follows; its whole pixels alone count.</param>
     private static PixelVelocity SpeedLeftByFollowing(PixelOffset from) =>
         new(Pixels.FromNumber(from.X.Whole / 256.0), Pixels.FromNumber(from.Y.Whole / 256.0));
 
+    /// <summary>The whole number a part of a cue writes.</summary>
+    /// <param name="text">The part between two of the cue's colons.</param>
     private static int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 }

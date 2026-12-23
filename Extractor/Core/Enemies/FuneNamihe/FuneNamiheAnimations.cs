@@ -39,9 +39,16 @@ internal static partial class FuneNamiheAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A Fune or a Namihe facing one way, idle or active; an active one spits once and rests idle.</param>
     internal static Animation<FuneNamiheSegment> StartingWith(FuneNamiheSegment segment) => StartingAt[segment];
 
     /// <summary>A Fune's spit over a facing's mouth poses, <paramref name="mouthClosed"/>, <paramref name="mouthOpening"/>, <paramref name="mouthHalfOpen"/>, <paramref name="mouthOpen"/>, <paramref name="facing"/>, <paramref name="mouthWide"/>: its mouth opens, it fires and spits, and its mouth closes again.</summary>
+    /// <param name="mouthClosed">Shown first, for 16 updates.</param>
+    /// <param name="mouthOpening">The mouth parting, and the last picture as it closes.</param>
+    /// <param name="mouthHalfOpen">Shown on the way open and on the way shut.</param>
+    /// <param name="mouthOpen">Shown just before the shot, and after the widest.</param>
+    /// <param name="facing">The way the fireball leaves.</param>
+    /// <param name="mouthWide">Shown as the fireball leaves, for 16 updates.</param>
     private static AnimationBeat<EnemyFrameId, FuneNamiheCue>[] FuneSpit(EnemyFrameId mouthClosed, EnemyFrameId mouthOpening, EnemyFrameId mouthHalfOpen, EnemyFrameId mouthOpen, HorizontalDirection facing, EnemyFrameId mouthWide) =>
     [
         Show(mouthClosed, 16),
@@ -58,6 +65,13 @@ internal static partial class FuneNamiheAnimations
     ];
 
     /// <summary>A Namihe's spit over a facing's mouth poses, <paramref name="mouthClosed"/>, <paramref name="mouthOpening"/>, <paramref name="mouthHalfOpen"/>, <paramref name="mouthOpen"/>, <paramref name="mouthWide"/>, <paramref name="facing"/>, <paramref name="mouthWidest"/>: its mouth opens wide, it fires and spits, and its mouth closes again.</summary>
+    /// <param name="mouthClosed">Shown first, for 8 updates as every picture is.</param>
+    /// <param name="mouthOpening">The mouth parting; it is not passed again on the way shut.</param>
+    /// <param name="mouthHalfOpen">Shown on the way open and last on the way shut.</param>
+    /// <param name="mouthOpen">Shown on the way open and on the way shut.</param>
+    /// <param name="mouthWide">Shown just before the shot, and after the widest.</param>
+    /// <param name="facing">The way the fireball leaves.</param>
+    /// <param name="mouthWidest">Shown as the fireball leaves.</param>
     private static AnimationBeat<EnemyFrameId, FuneNamiheCue>[] NamiheSpit(EnemyFrameId mouthClosed, EnemyFrameId mouthOpening, EnemyFrameId mouthHalfOpen, EnemyFrameId mouthOpen, EnemyFrameId mouthWide, HorizontalDirection facing, EnemyFrameId mouthWidest) =>
     [
         Show(mouthClosed, 8),
@@ -75,11 +89,15 @@ internal static partial class FuneNamiheAnimations
     ];
 
     /// <summary>A still picture (#2275): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The closed mouth of an idle one; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, FuneNamiheCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, FuneNamiheCue>.HeldFrame(frame);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How far its mouth is open at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, FuneNamiheCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, FuneNamiheCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: fire, play the spit sound or go back to waiting.</param>
     private static AnimationBeat<EnemyFrameId, FuneNamiheCue> Cue(FuneNamiheCue cue) => new AnimationBeat<EnemyFrameId, FuneNamiheCue>.Event(cue);
 }

@@ -7,9 +7,11 @@ namespace Engine.World;
 /// <param name="Strength">How far the view is thrown, in pixels.</param>
 /// <param name="Updates">How many updates the shake lasts.</param>
 /// <param name="Way">The way the view is thrown about.</param>
+/// <param name="Reach">What of the room the shake throws: its tiles, its backdrops, what its enemies have launched and left.</param>
 public sealed record RoomShake(int Strength, int Updates, ShakeWay Way, ShakeReach Reach)
 {
     /// <summary>The shake <paramref name="data"/> writes.</summary>
+    /// <param name="data">The shake as a data file writes it; one that gives no way throws the room across.</param>
     /// <exception cref="InvalidDataException">It has no strength or no length.</exception>
     public static RoomShake From(RoomShakeData data)
     {
@@ -21,6 +23,7 @@ public sealed record RoomShake(int Strength, int Updates, ShakeWay Way, ShakeRea
     }
 
     /// <summary>Starts the shake in <paramref name="room"/>.</summary>
+    /// <param name="room">The room to shake, in place of whatever shake it had.</param>
     public void Start(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);

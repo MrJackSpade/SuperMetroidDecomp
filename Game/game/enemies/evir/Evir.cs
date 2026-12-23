@@ -43,9 +43,16 @@ public partial class Evir : Enemy
     [Export]
     public string Spit { get; set; } = "";
 
+    /// <summary>Its spine ball; null until it is in a room, and where the room had no place free for one.</summary>
     private EvirSpit? _spit;
+
+    /// <summary>What plays its arms' timeline; null until it is in a room.</summary>
     private TimelinePlayer? _arms;
+
+    /// <summary>The updates until it turns back in its bobbing.</summary>
     private Countdown _bob;
+
+    /// <summary>Whether it bobs down, or up as it does first.</summary>
     private bool _bobsDown;
 
     /// <summary>Where it holds its spine ball.</summary>
@@ -62,6 +69,12 @@ public partial class Evir : Enemy
         _bob = Countdown.Of((FirstBobUpdates >= 0 ? FirstBobUpdates : BobUpdates / 2) + 1);
         _spit = (EvirSpit)Room.Content.MakeEnemy(Spit);
         _spit.Holder = this;
+
+        // The two are a group of their own: the ball goes, with no death, when the Evir is destroyed.
+        if (Group.Length == 0)
+            Group = Name.ToString();
+        _spit.Group = Group;
+        _spit.WhenGroupMemberDies = GroupEnd.Vanishes;
         _spit.Position = Grip;
         if (!Room.Spawn(_spit))
             _spit = null;
@@ -107,10 +120,8 @@ public partial class Evir : Enemy
             _spit.BeginStatus(Frozen, StatusUpdatesLeft);
     }
 
-    /// <inheritdoc/>
-    protected override void OnDied() => _spit?.GoWithHolder();
-
     /// <summary>Turns to face Samus, body and arms.</summary>
+    /// <param name="restart">Whether its body's timeline starts over though it plays already; its arms' starts over only as they turn.</param>
     private void FaceSamus(bool restart)
     {
         Facing = TowardPlayer;

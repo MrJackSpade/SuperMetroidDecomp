@@ -1,0 +1,11 @@
+// A spark of an enemy's death: a white-hot flash flung out round it, gone almost at once. It gives its own light, and passes
+// over what it meets.
+{
+  "palette": [[0.973, 0.973, 0.941, 1.0], [0.973, 0.941, 0.596, 1.0], [0.973, 0.784, 0.188, 1.0]],
+  "cooling": 8,
+  "step": 3,
+  "size": 1,
+  "depth": "blasts",
+  "drag": 0.86,
+  "lit": false
+}

@@ -11,6 +11,8 @@ namespace SuperMetroid.AssetExtraction.Cartridge;
 public readonly partial record struct SnesAddress
 {
     /// <summary>Creates an address from its exact native bank and offset fields.</summary>
+    /// <param name="bank">The bank, bits 16-23 of the address.</param>
+    /// <param name="offset">The address within the bank, bits 0-15.</param>
     public SnesAddress(byte bank, ushort offset)
     {
         Value = (bank << 16) | offset;
@@ -20,11 +22,14 @@ public readonly partial record struct SnesAddress
     /// Creates an address from a bank number and an offset within it held at domain width, checking each against its
     /// native field: a bank outside a byte or an offset outside a word is a caller defect, never a silent truncation.
     /// </summary>
+    /// <param name="bank">The bank number, 0 through 255; any other throws.</param>
+    /// <param name="offset">The address within the bank, 0 through 65535; any other throws.</param>
     public static SnesAddress InBank(int bank, int offset) => new(
         (byte)Ensure.BetweenInclusive(0, byte.MaxValue, bank),
         (ushort)Ensure.BetweenInclusive(0, ushort.MaxValue, offset));
 
     /// <summary>Retains a packed address after the public factory has checked its 24-bit range.</summary>
+    /// <param name="checkedValue">The packed address: the bank in bits 16-23, the offset in bits 0-15.</param>
     private SnesAddress(int checkedValue)
     {
         Value = checkedValue;
@@ -43,6 +48,7 @@ public readonly partial record struct SnesAddress
     public bool IsUpperLoRomWindow => Offset >= SnesBusLayout.RomWindowStart;
 
     /// <summary>Validates and preserves an already-packed CPU-bus address.</summary>
+    /// <param name="address">The bank in bits 16-23, the offset in bits 0-15; anything past 24 bits throws.</param>
     public static SnesAddress FromBusAddress(int address)
     {
         if ((uint)address > SnesBusLayout.MaximumAddress)
@@ -54,6 +60,7 @@ public readonly partial record struct SnesAddress
     /// Adds to only the native sixteen-bit offset, wrapping at the bank boundary while
     /// retaining the original bank exactly.
     /// </summary>
+    /// <param name="byteCount">The bytes to move on by; a negative count moves back.</param>
     public SnesAddress AddWithinBank(int byteCount) =>
         new(Bank, unchecked((ushort)(Offset + byteCount)));
 

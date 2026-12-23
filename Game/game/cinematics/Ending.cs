@@ -23,8 +23,8 @@ namespace Game.Cinematics;
 /// After Ridley is killed aboard Ceres it begins at the credits (<see cref="StartsAtCredits"/>).
 /// </summary>
 /// <remarks>
-/// It is written across three files: this one is its order of events, its floor and the things it shows; the others
-/// are the credits and waiting, and Samus's reward and sign-off. Its data names the timelines of what it shows, its
+/// This file is its order of events, its floor and the things it shows; its others are the escape from the planet, the
+/// credits and waiting, Samus's reward and sign-off, and what follows it in the game. Its data names the timelines of what it shows, its
 /// pictures, and the names of its words.
 /// </remarks>
 public partial class Ending : Cinematic
@@ -51,6 +51,8 @@ public partial class Ending : Cinematic
     public bool StartsAtCredits { get; set; }
 
     /// <summary>The ending of <paramref name="session"/>'s game, telling of it what it has come to now; from its credits on where <paramref name="startsAtCredits"/> says.</summary>
+    /// <param name="session">The session whose game is over: its settings, its time played, what its player carries and what happened in it.</param>
+    /// <param name="startsAtCredits">Whether nothing of Zebes's end is seen before the credits.</param>
     public static Ending Of(GameSession session, bool startsAtCredits = false)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -68,65 +70,165 @@ public partial class Ending : Cinematic
         };
     }
 
+    /// <summary>The parts of the ending, in order: which file plays each goes by where it lies among them.</summary>
     private enum Phase
     {
+        /// <summary>The updates before anything is set up.</summary>
         Setup,
+
+        /// <summary>The first clouds are set up behind the black, until their music has come.</summary>
         WaitingForEscapeMusic,
+
+        /// <summary>The screen fades in on the clouds at the sides.</summary>
         FadingInSideClouds,
+
+        /// <summary>The gunship climbs between them, the view drawing back.</summary>
         SideClouds,
+
+        /// <summary>The screen fades out on them.</summary>
         FadingOutSideClouds,
+
+        /// <summary>The screen fades in on the clouds above and below.</summary>
         FadingInTopAndBottomClouds,
+
+        /// <summary>The gunship climbs between those.</summary>
         TopAndBottomClouds,
+
+        /// <summary>The screen fades out on them.</summary>
         FadingOutTopAndBottomClouds,
+
+        /// <summary>The screen fades in on the planet from space, which comes in over what lay behind it meanwhile.</summary>
         FadingInExplosion,
+
+        /// <summary>The planet goes on coming in, with the screen fully lit.</summary>
         ExplosionCrossfade,
+
+        /// <summary>The planet is seen whole for a moment.</summary>
         ExplosionHold,
+
+        /// <summary>The planet blows apart, until its timelines say that is over.</summary>
         ExplosionAnimation,
+
+        /// <summary>The screen is white, for a while before the credits' music is asked for.</summary>
         WaitingForCreditsMusic,
+
+        /// <summary>The credits' music is waited for.</summary>
         WaitingForCreditsMusicToCome,
+
+        /// <summary>The gunship comes spinning out of the white, fast and shaking.</summary>
         PlanetEscapeFast,
+
+        /// <summary>It slows, still turning.</summary>
         PlanetEscapeSlow,
+
+        /// <summary>It flies by, gathering speed.</summary>
         PlanetEscapeAccelerating,
+
+        /// <summary>The mission's result and clear time are typed over it.</summary>
         CompletionText,
+
+        /// <summary>The screen fades out on them.</summary>
         FadingOutToCredits,
+
+        /// <summary>The credits roll.</summary>
         Credits,
+
+        /// <summary>The screen stays dark after them.</summary>
         PostCreditsBlank,
+
+        /// <summary>The screen comes up on the shooting stars.</summary>
         PostCreditsFadeIn,
+
+        /// <summary>The backdrop Samus waits against comes in over the stars.</summary>
         ShootingStars,
+
+        /// <summary>Samus is seen as a wavering glow over the backdrop.</summary>
         WaitingBackdrop,
+
+        /// <summary>The result's panel is shown alone.</summary>
         WaitingSamus,
+
+        /// <summary>Samus is revealed as she waits, the copyright shown half way.</summary>
         RewardReveal,
+
+        /// <summary>She makes her gesture.</summary>
         Gesture,
+
+        /// <summary>She leaps, falls back and lands, until she fires.</summary>
         Jump,
+
+        /// <summary>Her shot comes at the view.</summary>
         Shot,
+
+        /// <summary>The white it leaves clears.</summary>
         WhiteFlash,
+
+        /// <summary>Her emblem comes together.</summary>
         Logo,
+
+        /// <summary>The share of items found is typed and held.</summary>
         ItemPercentage,
+
+        /// <summary>It moves down the screen.</summary>
         ItemPercentageDrop,
+
+        /// <summary>Her sign-off is typed, and stays until start is pressed.</summary>
         FinalMessage,
     }
 
+    /// <summary>The ways the things the ending shows move, and when they go.</summary>
     private enum Motion
     {
+        /// <summary>It stays where it is.</summary>
         Still,
+
+        /// <summary>A cloud at the right side: it hangs until the view has drawn back, then slides left and up.</summary>
         SideCloudFromRight,
+
+        /// <summary>A cloud at the left side: the same, right and down.</summary>
         SideCloudFromLeft,
+
+        /// <summary>A cloud above: it hangs until the view is found near enough, as it is when these clouds are set up, and then moves down.</summary>
         CloudDown,
+
+        /// <summary>A cloud below: the same, up.</summary>
         CloudUp,
+
+        /// <summary>Something that lies over the planet: it stays still, and is gone once the planet is.</summary>
         ExplosionLayer,
+
+        /// <summary>The stars seen past the blast: they drift by as the gunship flies away, and go as the result is typed.</summary>
         FlyawayStars,
+
+        /// <summary>The afterglow of the blast: it stays still, and goes as the result is typed.</summary>
         FinaleExit,
+
+        /// <summary>The animals' pod: it flies off to the right, and is gone past the screen's edge.</summary>
         AnimalPod,
     }
 
     /// <summary>One thing the ending shows, with the way it moves.</summary>
+    /// <param name="role">What it is in the ending, by which it is found again; several things may have one role.</param>
+    /// <param name="sprite">What shows it.</param>
+    /// <param name="motion">The way it moves.</param>
     private sealed class Actor(string role, CinematicSprite sprite, Motion motion)
     {
+        /// <summary>What it is in the ending.</summary>
         public string Role => role;
+
+        /// <summary>What shows it, whose place is where it is.</summary>
         public CinematicSprite Sprite => sprite;
+
+        /// <summary>The way it moves.</summary>
         public Motion Motion => motion;
+
+        /// <summary>Whether what it waited for before it moves has come: for a cloud, the view far or near enough; for the stars, the end of the blast.</summary>
         public bool Released { get; set; }
+
+        /// <summary>Whether the stars have begun to drift.</summary>
         public bool Moving { get; set; }
+
+        /// <summary>How fast the stars drift right, a little slower each update.</summary>
         public Pixels Speed { get; set; }
 
         /// <summary>
@@ -156,18 +258,38 @@ public partial class Ending : Cinematic
 
     /// <summary>How the gunship is shaken from side to side as it leaves fast, and then slowly.</summary>
     private static readonly double[] FastShake = [0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5];
+
+    /// <summary>How far the slow shake moves the gunship each update, in pixels of the floor, taken round and round.</summary>
     private static readonly double[] SlowShake = [1, 1, 1, -1, -1, 1, 1, -1];
 
+    /// <summary>The things put up, in the order they play.</summary>
     private readonly List<Actor> _actors = [];
+
+    /// <summary>What its data file gives it; null until it begins.</summary>
     private EndingData? _data;
+
+    /// <summary>The timelines of what it shows, by the names its data gives them.</summary>
     private TimelineSet _timelines = TimelineSet.None;
+
+    /// <summary>The part of the ending it is in.</summary>
     private Phase _phase;
+
+    /// <summary>How many more updates that part, or the step of it that is under way, lasts.</summary>
     private int _wait;
+
+    /// <summary>How many of the set-up's updates have been waited out.</summary>
     private int _setupWaited;
+
+    /// <summary>What the sounds do as this update closes: nothing on one that finishes a wait of the set-up's.</summary>
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
+
+    /// <summary>How many updates have been played since the set-up, by which some steps come every second or fourth.</summary>
     private int _frame;
 
+    /// <summary>The fade of the whole screen to and from black; null until it begins.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>The wash of white over the whole screen; null until it begins.</summary>
     private ScreenFade? _white;
 
     /// <summary>The circle that fills as shoot or start is held to skip the credits.</summary>
@@ -176,9 +298,16 @@ public partial class Ending : Cinematic
     /// <summary>How many updates in a row shoot or start is held to end the credits' roll: five seconds.</summary>
     private const int SkipHeldUpdates = 300;
 
+    /// <summary>What holds everything it shows but the washes and the hold's circle; null until it begins.</summary>
     private CanvasLayer? _picture;
+
+    /// <summary>The plain colour behind everything: black, or the colour of space as the planet blows apart; null until it begins.</summary>
     private ColorRect? _backdrop;
+
+    /// <summary>The floor that turns and draws near or away: the clouds, the planet, the gunship and then her shot; null until it begins.</summary>
     private TurningFloor? _floor;
+
+    /// <summary>What holds the things put up; null until it begins.</summary>
     private Node2D? _sprites;
 
     /// <summary>
@@ -189,23 +318,56 @@ public partial class Ending : Cinematic
 
     /// <summary>Where the things put up are drawn among the picture's parts, over the floor and the blast's picture, unless a floor is in front of them.</summary>
     private int _spritesPlace;
+
+    /// <summary>The picture of the planet's blast; null until the ending begins, and unseen until the blast.</summary>
     private ActorVisual? _explosionPicture;
+
+    /// <summary>The blast's glow, added over its picture; null until the ending begins.</summary>
     private ActorVisual? _explosionGlow;
+
+    /// <summary>The lines of the mission's result, by the names of their words, each unseen until it is typed.</summary>
     private readonly Dictionary<string, PixelText> _resultTexts = [];
+
+    /// <summary>The figures of the clear time; null until the ending begins.</summary>
     private PixelText? _clearTime;
 
+    /// <summary>The corner of the view on the floor, across and down, in pixels.</summary>
     private double _floorX, _floorY;
+
+    /// <summary>How far off the floor is seen: how many 256ths of a pixel of it each pixel of the screen shows, so that less is nearer.</summary>
     private int _floorSize = 256;
+
+    /// <summary>How far the floor is turned, in 256ths of a turn, counted on without end either way.</summary>
     private int _floorAngle;
+
+    /// <summary>The point of the floor's view that stays put as it turns.</summary>
     private Vector2 _floorCentre = AtmosphereCentre;
+
+    /// <summary>How many updates the planet has been coming in for.</summary>
     private int _crossfade;
+
+    /// <summary>The number of the shake's step the gunship takes next.</summary>
     private int _shake;
+
+    /// <summary>Whether the gunship is shaken slowly, or fast.</summary>
     private bool _slowShake;
+
+    /// <summary>How fast the view moves across the floor as the gunship flies by, in pixels an update: right at first, and then left.</summary>
     private double _planetSpeed;
+
+    /// <summary>How many more updates the white the blast left is held before it clears.</summary>
     private int _whiteHold;
+
+    /// <summary>The name of the result's line being typed.</summary>
     private string _typing = "";
+
+    /// <summary>How many characters of the line being typed are shown, the result's or her last words'.</summary>
     private int _typed;
+
+    /// <summary>How many more updates until its next letter.</summary>
     private int _typeWait;
+
+    /// <summary>How many figures of the clear time are shown.</summary>
     private int _digitsShown;
 
     /// <summary>The steps of white the wash over the screen has left, how many updates each takes, and how many until the next.</summary>
@@ -254,7 +416,7 @@ public partial class Ending : Cinematic
         {
             var text = new PixelText
             {
-                Name = words, Font = PixelFont.Read(Session.Content, line.Font), Position = new Vector2(line.X, line.Y),
+                Name = words, Font = LetterFont.Read(Session.Content, line.Font), Position = new Vector2(line.X, line.Y),
                 Text = Session.Text.Get(words), VisibleCharacters = 0, Visible = false,
             };
             _picture.AddChild(text);
@@ -266,7 +428,7 @@ public partial class Ending : Cinematic
             throw new ContentException(DataFile, "puts up fewer than one of the clear time's figures at a step.");
         _clearTime = new PixelText
         {
-            Name = "ClearTime", Font = PixelFont.Read(Session.Content, figures.Font), Position = new Vector2(figures.X, figures.Y),
+            Name = "ClearTime", Font = LetterFont.Read(Session.Content, figures.Font), Position = new Vector2(figures.X, figures.Y),
             VisibleCharacters = 0, Visible = false,
         };
         _picture.AddChild(_clearTime);
@@ -371,6 +533,15 @@ public partial class Ending : Cinematic
     /// and the stars. Over the floor (<paramref name="overFloor"/>) it is drawn in front of the floor even where the others
     /// pass behind it.
     /// </summary>
+    /// <param name="role">What it is in the ending, by which it is found again.</param>
+    /// <param name="timeline">The name of its timeline.</param>
+    /// <param name="x">How far across the standard screen it starts, in pixels; it may be beyond an edge.</param>
+    /// <param name="y">How far down the standard screen it starts, in pixels.</param>
+    /// <param name="motion">The way it moves.</param>
+    /// <param name="shownBeyond">The sides of the standard screen a wider display shows it again beyond.</param>
+    /// <param name="turnsOverBeyond">Whether it is mirrored there.</param>
+    /// <param name="overFloor">Whether it is in front of the floor whatever the others are.</param>
+    /// <returns>The thing, which plays last of those put up.</returns>
     private Actor Spawn(string role, string timeline, int x, int y, Motion motion, SidesBeyond shownBeyond = SidesBeyond.None,
         bool turnsOverBeyond = false, bool overFloor = false)
     {
@@ -389,6 +560,7 @@ public partial class Ending : Cinematic
         return actor;
     }
 
+    /// <summary>Takes away everything put up.</summary>
     private void ClearActors()
     {
         foreach (Actor actor in _actors)
@@ -432,6 +604,7 @@ public partial class Ending : Cinematic
     }
 
     /// <summary>Moves one thing by its way of moving, and returns whether it is still there.</summary>
+    /// <param name="actor">The thing, whose way of moving also says when it goes.</param>
     private bool Move(Actor actor)
     {
         CinematicSprite sprite = actor.Sprite;
@@ -499,6 +672,11 @@ public partial class Ending : Cinematic
     /// The things put up are drawn in front of the floor, or behind it where <paramref name="inFrontOfThings"/> says, as the
     /// old game's flight away draws its actors behind the gunship.
     /// </summary>
+    /// <param name="file">The picture's path in the assets tree.</param>
+    /// <param name="centre">The point of the view that stays put as the floor turns.</param>
+    /// <param name="repeats">Whether the picture goes on, over and over, beyond its edges.</param>
+    /// <param name="addsOverFront">Whether its colour is added again over itself and all in front of it.</param>
+    /// <param name="inFrontOfThings">Whether it is drawn in front of the things put up.</param>
     private void ShowFloorPicture(string file, Vector2 centre, bool repeats, bool addsOverFront = false, bool inFrontOfThings = false)
     {
         TurningFloor floor = _floor ?? throw NotEntered();
@@ -528,6 +706,11 @@ public partial class Ending : Cinematic
             new Vector2((float)Math.Floor(_floorX), (float)Math.Floor(_floorY)));
     }
 
+    /// <summary>Puts the floor where a shot begins with it.</summary>
+    /// <param name="x">How far across it the view's corner is, in whole pixels.</param>
+    /// <param name="y">How far down it the view's corner is, in pixels.</param>
+    /// <param name="size">How far off it is seen, in 256ths of a pixel of it for each pixel of the screen.</param>
+    /// <param name="angle">How far it is turned, in 256ths of a turn.</param>
     private void SetFloor(double x, double y, int size, int angle)
     {
         // Setting the floor's place keeps the part of a pixel it had across.
@@ -536,6 +719,7 @@ public partial class Ending : Cinematic
     }
 
     /// <summary>Washes the screen fully white; it clears a step on the first update it is stepped and every <paramref name="pace"/> updates after.</summary>
+    /// <param name="pace">How many updates each step of its clearing takes.</param>
     private void BeginWhiteWash(int pace)
     {
         (_washLeft, _washPace, _washWait) = (WashLevels, pace, 1);
@@ -551,16 +735,20 @@ public partial class Ending : Cinematic
         (_white ?? throw NotEntered()).Cover(_washLeft, WashLevels);
     }
 
+    /// <summary>The fade of the whole screen, once the ending has begun.</summary>
     private ScreenFade Fade() => _fade ?? throw NotEntered();
 
+    /// <summary>What its data file gives it, once it has begun.</summary>
     private EndingData Data() => _data ?? throw NotEntered();
 
+    /// <summary>The error of asking for any part of it before it has begun, or before that part is set up.</summary>
     private static InvalidOperationException NotEntered() => new("The ending has not begun.");
 
     /// <summary>
     /// How many of the hundred things to find an inventory holds: each tank and expansion, and each piece of
     /// equipment and beam that is found rather than given.
     /// </summary>
+    /// <param name="inventory">What the player carries, its tanks and expansions counted by how much of each amount it can hold.</param>
     public static int CountItems(Engine.Actors.Inventory inventory)
     {
         ArgumentNullException.ThrowIfNull(inventory);

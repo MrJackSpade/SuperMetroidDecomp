@@ -86,6 +86,7 @@ public static partial class GameOverPresentationExtractor
     }
 
     /// <summary>Compares each look of the Baby's animation, its duration, sprite and colours, its cries and its loop with the cartridge.</summary>
+    /// <param name="bus">The cartridge, whose bank $82 holds the animation's records.</param>
     /// <remarks>
     /// Walks the cartridge's record stream from its first record alongside the animation's beats: each six-byte frame
     /// record is followed by the next record, or by a two-byte cry callback and then the next record, and the last by the

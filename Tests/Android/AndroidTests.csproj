@@ -4,15 +4,17 @@
        folders of its res:// (project.godot, filesystem/resource_folders); it compiles only what the movie needs of them.
        The game's own start is the game's: the movie starts the loop itself. -->
   <Import Project="../../Engine/GodotProject.props" />
+  <Import Project="../../Game/GameValues.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Engine</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Engine/**/*.cs" />
+    <!-- The checks start their loops in code: the player's start of the game is not theirs. -->
+    <Compile Include="../../Engine/**/*.cs" Exclude="../../Engine/core/GameLoop.PlayerStart.cs" />
     <!-- The game is never played as a movie; in the checks a game says it is (Tests/Game/movies/CartridgePlay.Movies.cs). -->
-    <Compile Include="../../Game/game/**/*.cs" Exclude="../../Game/game/GameStart.cs;../../Game/game/settings/CartridgePlay.Game.cs" />
+    <Compile Include="../../Game/game/**/*.cs" Exclude="../../Game/game/settings/CartridgePlay.Game.cs" />
     <!-- A movie, as it is played on the device, given its folders there: not the checkout's, nor how a computer runs one. -->
     <Compile Include="../Game/movies/**/*.cs" Exclude="../Game/movies/MovieFolders.Checkout.cs;../Game/movies/MovieRunner.cs;../Game/movies/MovieShots.cs;../Game/movies/MovieTiming.cs" />
     <Compile Include="../Game/ProjectDefinition.cs;../Game/GameHosting.cs;../Game/tools/recorder/RecordedLook.cs" />
@@ -30,4 +32,5 @@
   </ItemGroup>
   <Import Project="../../Shared/Scripting/Rebirth.Luau.targets" />
   <Import Project="../../Engine/GodotProject.targets" />
+  <Import Project="../../Game/ModVersions.targets" />
 </Project>

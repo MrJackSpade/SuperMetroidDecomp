@@ -10,6 +10,7 @@ internal static partial class DoorCapOrientations
         [ColoredDoorOrientation.Left, ColoredDoorOrientation.Right, ColoredDoorOrientation.Up, ColoredDoorOrientation.Down];
 
     /// <summary>The orientation's word in a cap's editable visual identity.</summary>
+    /// <param name="orientation">The way the cap faces.</param>
     internal static string VisualName(ColoredDoorOrientation orientation) => orientation switch
     {
         ColoredDoorOrientation.Left => "left",

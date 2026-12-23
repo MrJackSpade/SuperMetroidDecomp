@@ -16,6 +16,7 @@ internal static partial class SamusArmCannonCoverFrameCodec
     internal const int ClosedFrame = 0;
 
     /// <summary>The cartridge's frame number of <paramref name="frame"/> in a direction's cover list, 1 through 3.</summary>
+    /// <param name="frame">How far the cover is open, one of the three pictures of <see cref="InOpeningOrder"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is not a cover picture.</exception>
     internal static int CartridgeFrame(SamusArmCannonCoverFrame frame) => frame switch
     {

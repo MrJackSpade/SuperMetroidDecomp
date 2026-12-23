@@ -203,6 +203,8 @@ public static partial class FileSelectPresentationExtractor
     }
 
     /// <summary>Decodes a bank-local text stream into relative cells, honoring row breaks until its end marker.</summary>
+    /// <param name="bus">The cartridge the stream's tilemap words and controls are read from.</param>
+    /// <param name="pointer">The stream's address within bank $81.</param>
     private static RawPatch ReadPatch(ISnesAddressSpace bus, int pointer)
     {
         var cells = new List<RawPatchCell>();
@@ -226,6 +228,9 @@ public static partial class FileSelectPresentationExtractor
     }
 
     /// <summary>Places a relative text patch at a tilemap byte anchor and rejects cells escaping the page.</summary>
+    /// <param name="page">The page's tilemap words, row by row; written in place.</param>
+    /// <param name="patch">The text's tilemap words, each at its cell from the text's first.</param>
+    /// <param name="byteOffset">The byte of the page's tilemap the text's first cell lands at, two bytes a cell.</param>
     private static void Apply(ushort[] page, RawPatch patch, int byteOffset)
     {
         Position16<CharacterCells> anchor = Point(byteOffset);
@@ -247,6 +252,8 @@ public static partial class FileSelectPresentationExtractor
     }
 
     /// <summary>Derives one slot's energy, health, no-data, and time anchors from native tilemap offsets.</summary>
+    /// <param name="energyOffset">The tilemap byte offset of the slot's energy label.</param>
+    /// <param name="timeOffset">The tilemap byte offset of the slot's time value.</param>
     private static FileSelectSlotFieldDocument Slot(int energyOffset, int timeOffset) => new()
     {
         EnergyAnchor = Shown(energyOffset),
@@ -256,10 +263,12 @@ public static partial class FileSelectPresentationExtractor
     };
 
     /// <summary>A decoded text patch's tiles, each where it lies from the patch's anchor.</summary>
+    /// <param name="patch">The decoded text.</param>
     private static FileSelectCompiledPatch Compiled(RawPatch patch) =>
         new([.. patch.Cells.Select(cell => new FileSelectCompiledPatchCell(cell.Offset, BackgroundTileWords.ToTile(cell.Word.Raw)))]);
 
     /// <summary>The tiles of a page's little-endian tilemap words.</summary>
+    /// <param name="bytes">The words, the low byte of each first; an odd count throws.</param>
     private static BackgroundTile[] Tiles(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length % sizeof(ushort) != 0)
@@ -271,6 +280,7 @@ public static partial class FileSelectPresentationExtractor
     }
 
     /// <summary>The tiles of a page's tilemap words, in row-major order.</summary>
+    /// <param name="words">The background tilemap words.</param>
     private static BackgroundTile[] Tiles(ReadOnlySpan<ushort> words)
     {
         var tiles = new BackgroundTile[words.Length];
@@ -281,6 +291,7 @@ public static partial class FileSelectPresentationExtractor
 
 
     /// <summary>Maps a tilemap byte offset to column and row within the file-select page width.</summary>
+    /// <param name="byteOffset">The offset from the page's start, two bytes a cell.</param>
     private static Position16<CharacterCells> Point(int byteOffset)
     {
         int cell = byteOffset / sizeof(ushort);
@@ -289,10 +300,15 @@ public static partial class FileSelectPresentationExtractor
     }
 
     /// <summary>The page pixel the game shows a field at whose tilemap byte offset is <paramref name="byteOffset"/>.</summary>
+    /// <param name="byteOffset">The offset from the page's start, two bytes a cell.</param>
+    /// <returns>The top-left pixel of the cell there.</returns>
     private static Position16<PlanePixels> Shown(int byteOffset) => Point(byteOffset).CornerPixel<PlanePixels>();
 
     /// <summary>Decoded relative tile cells from one native file-select text patch.</summary>
+    /// <param name="Cells">The cells in the stream's order.</param>
     private sealed partial record RawPatch(RawPatchCell[] Cells);
     /// <summary>One patch tile word and its row/column offset from the destination anchor.</summary>
+    /// <param name="Offset">The columns and rows from the text's first cell.</param>
+    /// <param name="Word">The background tilemap word.</param>
     private readonly partial record struct RawPatchCell(Offset16<CharacterCells> Offset, SnesBgTilemapWord Word);
 }

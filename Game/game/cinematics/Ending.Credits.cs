@@ -22,13 +22,29 @@ public partial class Ending
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName GlowsOverUniform = "glowsOver";
+
+    /// <summary>The uniform of the backdrop's size, in the game's pixels.</summary>
     private static readonly StringName GlowsOverSizeUniform = "glowsOverSize";
+
+    /// <summary>The uniform of the picture of Samus that wavers.</summary>
     private static readonly StringName PictureUniform = "picture";
+
+    /// <summary>The uniform of that picture's size, in the game's pixels.</summary>
     private static readonly StringName PictureSizeUniform = "pictureSize";
+
+    /// <summary>The uniform of how far across the wave moves a line at its widest, in pixels.</summary>
     private static readonly StringName ReachUniform = "reach";
+
+    /// <summary>The uniform of how far up the picture has slid, in pixels.</summary>
     private static readonly StringName ScrollUniform = "scroll";
+
+    /// <summary>The uniform of how far the wave has turned, in turns.</summary>
     private static readonly StringName TurnUniform = "turn";
 
+    /// <summary>
+    /// The shader of Samus's wavering picture: each line of it is moved across by a sine down the screen, the whole slid up,
+    /// and it is added over the backdrop alone, where the backdrop's picture is drawn.
+    /// </summary>
     private const string WaveCode = """
         shader_type canvas_item;
         render_mode blend_add;
@@ -87,17 +103,43 @@ public partial class Ending
     /// <summary>How long a shooting star flies unseen before it shows.</summary>
     private const int StarLeadIn = 32;
 
+    /// <summary>
+    /// The shooting stars as they fly, in the order of <see cref="ShootingStars"/>: where each is and how fast it goes, in
+    /// 256ths of a pixel, how many updates its flight has played, and how many it still waits.
+    /// </summary>
     private readonly List<(int X, int Y, int SpeedX, int SpeedY, int Age, int Delay)> _stars = [];
+
+    /// <summary>What shows each of the shooting stars, in the same order.</summary>
     private readonly List<Sprite2D> _starSprites = [];
+
+    /// <summary>What holds the shooting stars; null until the credits are over.</summary>
     private Node2D? _starField;
+
+    /// <summary>The roll of the credits; null until they begin.</summary>
     private Node2D? _credits;
+
+    /// <summary>The backdrop Samus is seen waiting against; null until the credits are over.</summary>
     private Sprite2D? _waitingBackdrop;
+
+    /// <summary>What draws her wavering picture; null until the credits are over.</summary>
     private ColorRect? _wavySamus;
+
+    /// <summary>What holds the words of the panel shown, the result's or the copyright's; null until the credits are over.</summary>
     private Node2D? _panel;
+
+    /// <summary>How far the credits have rolled up, in pixels.</summary>
     private double _scrolled;
+
+    /// <summary>How many updates the part of the waiting under way has played.</summary>
     private int _age;
+
+    /// <summary>How far Samus's reveal has got, in steps of thirty-two.</summary>
     private int _revealStep;
+
+    /// <summary>Whether the copyright has been shown, half way through her reveal.</summary>
     private bool _copyrightShown;
+
+    /// <summary>Whether it is being shown now, alone.</summary>
     private bool _copyrightHolds;
 
     /// <summary>The credits begin: everything of the flight is put away and the roll starts from below the screen.</summary>
@@ -194,6 +236,7 @@ public partial class Ending
     }
 
     /// <summary>Sets up what follows the credits, in the dark: the stars, the backdrop Samus waits against, and her wavering picture.</summary>
+    /// <param name="fade">The fade of the whole screen, which goes black at once.</param>
     private void SetUpPostCredits(ScreenFade fade)
     {
         (_credits ?? throw NotEntered()).Visible = false;
@@ -233,8 +276,11 @@ public partial class Ending
         }
     }
 
+    /// <summary>What holds the shooting stars, once the credits are over.</summary>
     private Node2D StarField() => _starField ?? throw NotEntered();
 
+    /// <summary>Shows Samus's wavering picture as it stands: its wave turning on, and the picture sliding up two pixels an update.</summary>
+    /// <param name="age">The update of her wavering this is, the first being one, on which the wave is still flat.</param>
     private void ShowWavySamus(int age)
     {
         ColorRect samus = _wavySamus ?? throw NotEntered();
@@ -245,6 +291,9 @@ public partial class Ending
         wave.SetShaderParameter(ScrollUniform, age * 2f);
     }
 
+    /// <summary>Shows a panel of words in place of the one shown before, or none.</summary>
+    /// <param name="words">The panel's words, each placed from its corner; null to take the panel away.</param>
+    /// <param name="y">How far down the standard screen the panel is, in pixels.</param>
     private void ShowPanel(IReadOnlyList<PlacedWordsData>? words, int y)
     {
         Node2D panel = _panel ?? throw NotEntered();
@@ -300,6 +349,7 @@ public partial class Ending
     /// Shows the reveal, with the backdrop, Samus and the stars and no panel; or, while the copyright is held, the
     /// copyright alone.
     /// </summary>
+    /// <param name="revealing">Whether the reveal is shown, or the copyright.</param>
     private void ShowRevealing(bool revealing)
     {
         ShowPanel(revealing ? null : Data().CopyrightPanelWords, 96);
@@ -375,6 +425,9 @@ public partial class Ending
     /// A star's look once its flight has played <paramref name="age"/> updates: unseen through its lead-in, then faint,
     /// and for one that brightens, bright, dim and full, each for its period.
     /// </summary>
+    /// <param name="age">How many updates of its flight it has played.</param>
+    /// <param name="period">How many updates each of its looks lasts; none for one that stays faint.</param>
+    /// <returns>The number of its picture, from 0, the faintest, to 3; -1 while it is unseen.</returns>
     private static int StarLook(int age, int period) =>
         age < StarLeadIn ? -1 : period == 0 ? 0 : Math.Min(3, (age - StarLeadIn) / period);
 }

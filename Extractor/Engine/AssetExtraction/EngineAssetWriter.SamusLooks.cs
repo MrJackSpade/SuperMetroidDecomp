@@ -35,6 +35,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>The two sides she faces, as her timelines are named for them.</summary>
     private static readonly string[] SamusSides = ["right", "left"];
 
+    /// <summary>What <see cref="SamusPictures"/> cut; null until it is first asked for.</summary>
     private EngineSheetPictures? _samusPictures;
 
     /// <summary>What the assets hold of Samus's body: which picture each frame of each pose shows, and how high it sits.</summary>
@@ -48,25 +49,80 @@ public sealed partial class EngineAssetWriter
     /// name. Every colouring of her, her suits' own among them, is a change of those colours ("samus/colours.json"),
     /// so each picture some of whose colours are changed by region has its map of regions beside it.
     /// </summary>
+    /// <remarks>A frame of her swing on the grapple beam that is another turned half round has no picture of its own (<see cref="SamusHalfRound"/>).</remarks>
     private EngineSheetPictures SamusPictures => _samusPictures ??= _sheets.CutNamed(
-        _tree, SpriteFamily, SamusBodyPlace, SamusBodySheet, _sheets.FramesOf(SpriteFamily, SamusBodySheet), shade: null, EngineSheets.FileName,
-        regionMaps: true);
+        _tree, SpriteFamily, SamusBodyPlace, SamusBodySheet, SamusBodyFrames.Where(frame => !SamusHalfRound.ContainsKey(frame)), shade: null, EngineSheets.FileName,
+        regionMaps: true, roomFor: SamusBodyFrames);
+
+    /// <summary>The names of every frame of her body's sheet.</summary>
+    private IReadOnlyCollection<string> SamusBodyFrames => _sheets.FramesOf(SpriteFamily, SamusBodySheet);
+
+    /// <summary>What <see cref="SamusHalfRound"/> found; null until it is first asked for.</summary>
+    private Dictionary<string, string>? _samusHalfRound;
+
+    /// <summary>
+    /// The frames of her swing on the grapple beam that draw another of them turned half round about her canvas's middle, by
+    /// name, each with the frame whose picture it is shown by (#5526). The swing's frames go round by equal shares of a
+    /// turn, a whole turn after a whole turn, so the frame half round from one is that many frames after it.
+    /// Where the two are not drawn alike, pixel for pixel, each keeps its own picture.
+    /// </summary>
+    private Dictionary<string, string> SamusHalfRound
+    {
+        get
+        {
+            if (_samusHalfRound is not null)
+                return _samusHalfRound;
+            EngineSheetPictures canvas = _sheets.CutNamed(
+                _tree, SpriteFamily, SamusBodyPlace, SamusBodySheet, [], shade: null, EngineSheets.FileName, roomFor: SamusBodyFrames);
+            var found = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (P pose in new[] { P.GrappleSwingRightPose, P.GrappleSwingLeftPose })
+            {
+                string Name(int frame) => new SamusBodyFrame(pose, new SamusAnimationFrame(Seg.Main, frame)).Name;
+                int frames = SamusPoseTraits.Of(pose).Animation.Segment(Seg.Main).Delays.Count;
+                for (int frame = GrappleSwingDirection.Count / 2; frame < frames; frame++)
+                {
+                    string own = Name(frame), other = Name(frame - GrappleSwingDirection.Count / 2);
+                    if (!SamusBodyFrames.Contains(own) || !SamusBodyFrames.Contains(other) || found.ContainsKey(other)
+                        || _sheets.HasRegions(SpriteFamily, SamusBodySheet, own) || _sheets.HasRegions(SpriteFamily, SamusBodySheet, other)
+                        || _sheets.CanvasPixels(SpriteFamily, SamusBodySheet, own, canvas) is not { } shown
+                        || _sheets.CanvasPixels(SpriteFamily, SamusBodySheet, other, canvas) is not { } drawn)
+                        continue;
+                    var turned = new RgbaPixel[drawn.Length];
+                    PictureTurns.Turn<RgbaPixel>(drawn, canvas.Width, canvas.Height, PictureTurn.FlipX | PictureTurn.FlipY, turned);
+                    if (turned.AsSpan().SequenceEqual(shown))
+                        found.Add(own, other);
+                }
+            }
+
+            return _samusHalfRound = found;
+        }
+    }
 
     /// <summary>The picture of one frame of her body's sheet; empty for a frame that shows nothing.</summary>
+    /// <param name="frame">The frame's name on the sheet.</param>
     private string SamusPicture(string frame) =>
         _sheets.ShowsNothing(SpriteFamily, SamusBodySheet, frame) ? "" : SamusPictures.Of(frame);
 
     /// <summary>One step of a timeline of hers: a frame of a pose's animation shown for so many updates.</summary>
+    /// <param name="Pose">The old pose.</param>
+    /// <param name="Frame">The frame, by its segment and its place in that segment.</param>
+    /// <param name="Updates">How many updates it is shown for, above nought.</param>
     private readonly partial record struct SamusStep(P Pose, SamusAnimationFrame Frame, int Updates);
 
     /// <summary>One step as a timeline writes it: the picture the frame shows, lifted as the assets lift it.</summary>
+    /// <param name="step">The step; one shown for no updates, or whose frame has no picture, throws.</param>
     private TimelineStepData SamusStepWritten(SamusStep step)
     {
         if (step.Updates <= 0)
             throw new InvalidDataException($"Samus's pose {step.Pose} shows its frame {step.Frame} for no updates, which a timeline cannot.");
         if (!SamusBody.ShownFrames.TryPictureFrame(step.Pose, step.Frame, out SamusAnimationFrame picture))
             throw new InvalidDataException($"The installation has no picture for Samus's pose {step.Pose} at its frame {step.Frame}.");
-        var written = new TimelineStepData { Picture = SamusPicture(new SamusBodyFrame(step.Pose, picture).Name), Updates = step.Updates };
+        string frame = new SamusBodyFrame(step.Pose, picture).Name;
+
+        // Turned in itself, where its canvas lies, and not about her place, which the swing lifts it from.
+        TimelineStepData written = SamusHalfRound.TryGetValue(frame, out string? drawn)
+            ? new() { Pieces = [new TimelinePieceData { Picture = SamusPicture(drawn), Turn = (int)(PictureTurn.FlipX | PictureTurn.FlipY) }], Updates = step.Updates }
+            : new() { Picture = SamusPicture(frame), Updates = step.Updates };
 
         // The old game draws the picture so many pixels above her place.
         int rise = SamusBody.Gameplay.OriginRise(step.Pose, picture);
@@ -76,6 +132,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A timeline of her body's pictures.</summary>
+    /// <param name="steps">Its steps as they are written; none at all throws.</param>
+    /// <param name="loopsTo">The step it goes back to after its last, from 0, or null where it ends there.</param>
     private TimelineData SamusTimeline(IEnumerable<TimelineStepData> steps, int? loopsTo)
     {
         List<TimelineStepData> written = [.. steps];
@@ -92,10 +150,13 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A timeline of steps of her poses.</summary>
+    /// <param name="played">The steps, and the one it goes back to after the last, or null where it ends there.</param>
     private TimelineData SamusTimeline((List<SamusStep> Steps, int? LoopsTo) played) =>
         SamusTimeline(played.Steps.Select(SamusStepWritten), played.LoopsTo);
 
     /// <summary>The frames of one segment of a pose's animation, each for its own length.</summary>
+    /// <param name="pose">The old pose whose animation it is.</param>
+    /// <param name="segment">The segment, which the pose's animation must have.</param>
     private static List<SamusStep> SamusSegment(P pose, Seg segment)
     {
         SamusAnimationSegment played = SamusPoseTraits.Of(pose).Animation.Segment(segment);
@@ -171,9 +232,15 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>One frame of a pose held for good.</summary>
+    /// <param name="pose">The old pose.</param>
+    /// <param name="frame">The one frame of its animation shown.</param>
+    /// <returns>A single step that goes back to itself.</returns>
     private static (List<SamusStep> Steps, int? LoopsTo) SamusHeld(P pose, SamusAnimationFrame frame) => ([new SamusStep(pose, frame, 1)], 0);
 
     /// <summary>How far above her middle a pose's shots start; the two sides' poses must agree.</summary>
+    /// <param name="right">The pose of the look facing right.</param>
+    /// <param name="left">The pose of the same look facing left.</param>
+    /// <returns>The height in pixels.</returns>
     private static int SamusShotHeight(P right, P left)
     {
         int height = SamusPoseTraits.Of(right).ProjectileHeight;
@@ -183,6 +250,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>How far above her middle the shots of all of <paramref name="poses"/> start; they must agree.</summary>
+    /// <param name="named">What the poses are of, in words, for the error.</param>
+    /// <param name="poses">The poses, at least one.</param>
+    /// <returns>The height in pixels.</returns>
     private static int SamusShotHeight(string named, params P[] poses)
     {
         int height = SamusPoseTraits.Of(poses[0]).ProjectileHeight;
@@ -193,10 +263,12 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// Where the arm cannon's cover lies at each step of a timeline, or null when none of its steps shows the cover:
-    /// for each step an empty group where the pose draws no cover, and otherwise its place from hers, lifted as the pose's
-    /// art is, the way it aims and whether it lies in front of her body. The aims used are gathered into
+    /// for each step an empty group where the pose draws no cover, and otherwise the place of its middle from hers, lifted as
+    /// the pose's art is, the way it aims and whether it lies in front of her body. The aims used are gathered into
     /// <paramref name="aims"/>.
     /// </summary>
+    /// <param name="steps">The timeline's steps.</param>
+    /// <param name="aims">The ways the cover has been found to aim so far; added to.</param>
     private List<ArmCannonPlaceData>? ArmCannonPlaces(List<SamusStep> steps, HashSet<SamusProjectileDirection> aims)
     {
         var places = new List<ArmCannonPlaceData>();
@@ -216,8 +288,9 @@ public sealed partial class EngineAssetWriter
             aims.Add(aim);
             places.Add(new ArmCannonPlaceData
             {
-                X = offset.X,
-                Y = offset.Y - SamusBody.Gameplay.ArtOrigin(step.Pose),
+                // The old game places the cover by its corner.
+                X = offset.X + ArmCannonCoverSize / 2,
+                Y = offset.Y - SamusBody.Gameplay.ArtOrigin(step.Pose) + ArmCannonCoverSize / 2,
                 Aim = EngineSheets.FileName(aim.ToString()),
                 // The old game lists its sprites frontmost first: a cover drawn before her body lies in front of it.
                 InFront = placement.DrawOrder == SamusArmCannonDrawOrder.BeforeBody,
@@ -228,23 +301,71 @@ public sealed partial class EngineAssetWriter
         return shows ? places : null;
     }
 
+    /// <summary>How many pixels the arm cannon's cover is across and down: one small sprite of the old game's.</summary>
+    private const int ArmCannonCoverSize = 8;
+
+    /// <summary>
+    /// What turns the pictures of the arm cannon's cover to aim <paramref name="aim"/>: those drawn straight up as she faces
+    /// right, or for a diagonal those drawn up and to the right.
+    /// </summary>
+    /// <param name="aim">The way the cover aims.</param>
+    private static PictureTurn ArmCannonTurn(SamusProjectileDirection aim) => aim switch
+    {
+        SamusProjectileDirection.UpFacingRight or SamusProjectileDirection.UpRight => PictureTurn.None,
+        SamusProjectileDirection.UpFacingLeft or SamusProjectileDirection.UpLeft => PictureTurn.FlipX,
+        SamusProjectileDirection.DownFacingRight => PictureTurn.FlipY,
+        SamusProjectileDirection.DownFacingLeft => PictureTurn.FlipX | PictureTurn.FlipY,
+        SamusProjectileDirection.Right or SamusProjectileDirection.DownRight => PictureTurn.SwapAxes | PictureTurn.FlipX,
+        SamusProjectileDirection.Left or SamusProjectileDirection.DownLeft => PictureTurn.SwapAxes,
+        _ => throw new InvalidDataException($"The arm cannon's cover has no turn to aim {aim}."),
+    };
+
+    /// <summary>
+    /// The drawing of the arm cannon's cover shown aiming <paramref name="aim"/>, by the word its pictures are named with:
+    /// one for the ways straight along an axis and one for the diagonals. Slightly open, the old game draws it otherwise aiming
+    /// left and right than up and down, no turn of the one being the other, so that is a drawing of its own.
+    /// </summary>
+    /// <param name="aim">The way the cover aims.</param>
+    /// <param name="frame">How far open it is.</param>
+    private static string ArmCannonDrawing(SamusProjectileDirection aim, SamusArmCannonCoverFrame frame) => aim switch
+    {
+        SamusProjectileDirection.UpRight or SamusProjectileDirection.UpLeft or SamusProjectileDirection.DownRight or SamusProjectileDirection.DownLeft => "diagonal",
+        SamusProjectileDirection.Right or SamusProjectileDirection.Left when frame == SamusArmCannonCoverFrame.SlightlyOpen => "level",
+        _ => "straight",
+    };
+
     /// <summary>
     /// The arm cannon's cover: how long what she has selected must stay as it is before the cover opens or closes, what
-    /// opens it, its pictures for each way it aims (slightly, half and fully open), where their corner lies from the
-    /// cover's place, and its <paramref name="places"/> by timeline.
+    /// opens it, its pictures for each way it aims (slightly, half and fully open) and how the game turns them there, where
+    /// their corner lies from the cover's middle, and its <paramref name="places"/> by timeline. The pictures lie as they are
+    /// drawn aiming up, or up and to the right, and every aim the old game draws is held to them turned (#5507).
     /// </summary>
+    /// <param name="places">Where the cover lies at each step of each timeline that shows it, by the timeline's name.</param>
+    /// <param name="aims">Every way the cover aims in those, each of which gets its three pictures; the first of each drawing's is the one written.</param>
+    /// <exception cref="InvalidDataException">A frame of the cover is not one small sprite from its place, or not the picture it shares, turned.</exception>
     private ArmCannonData ArmCannonWritten(Dictionary<string, List<ArmCannonPlaceData>> places, IReadOnlyCollection<SamusProjectileDirection> aims)
     {
-        const string prefix = "ArmCannon.";
         SamusArmCannonCoverFrame[] opening = [SamusArmCannonCoverFrame.SlightlyOpen, SamusArmCannonCoverFrame.HalfOpen, SamusArmCannonCoverFrame.FullyOpen];
-        string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusOverlays];
-        EngineSheetPictures cut = _sheets.CutNamed(
-            _tree, SpriteFamily, "samus/arm_cannon", sheet,
-            aims.SelectMany(aim => opening.Select(frame => SamusOverlaySheetDefinitions.ArmCannonFrame(aim, frame))),
-            shade: null, frame => EngineSheets.FileName(frame[prefix.Length..]), regionMaps: true);
-        var pictures = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        // The picture of an aim in one stage of the opening, turned back to lie as the one it shares does.
+        string Picture(SamusProjectileDirection aim, SamusArmCannonCoverFrame opened)
+        {
+            string frame = SamusOverlaySheetDefinitions.ArmCannonFrame(aim, opened);
+            if (_sheets.SpriteSize(SpriteSheetId.SamusOverlays, frame) != (ArmCannonCoverSize, ArmCannonCoverSize, 0, 0))
+                throw new InvalidDataException($"The arm cannon's cover {frame} is not one sprite of {ArmCannonCoverSize} by {ArmCannonCoverSize} pixels with its corner at its place.");
+            return SharedSprite(
+                SpriteSheetId.SamusOverlays, frame, PictureTurns.Undoing(ArmCannonTurn(aim)),
+                $"samus/arm_cannon/{ArmCannonDrawing(aim, opened)}_{EngineSheets.FileName(opened.ToString())}.png");
+        }
+
+        var shown = new Dictionary<string, ArmCannonAimData>(StringComparer.Ordinal);
         foreach (SamusProjectileDirection aim in aims)
-            pictures[EngineSheets.FileName(aim.ToString())] = EngineNames.List(opening.Select(frame => cut.Of(SamusOverlaySheetDefinitions.ArmCannonFrame(aim, frame))));
+        {
+            shown[EngineSheets.FileName(aim.ToString())] = new ArmCannonAimData
+            {
+                Pictures = EngineNames.List(opening.Select(opened => Picture(aim, opened))),
+                Turn = (int)ArmCannonTurn(aim),
+            };
+        }
 
         // What she has selected, as the Godot game names it.
         static string Selection(HudItem item) => item switch
@@ -262,8 +383,8 @@ public sealed partial class EngineAssetWriter
         {
             SteadyUpdates = SamusArmCannonDefinitions.StableSelectionUpdates,
             OpenedBy = EngineNames.List(Enum.GetValues<HudItem>().Where(SamusArmCannonOpening.Opens).Select(item => Selection(item))),
-            Offset = new() { X = cut.OffsetX, Y = cut.OffsetY },
-            Pictures = pictures,
+            Offset = new() { X = -ArmCannonCoverSize / 2, Y = -ArmCannonCoverSize / 2 },
+            Aims = shown,
             Places = places,
         };
     }
@@ -274,6 +395,10 @@ public sealed partial class EngineAssetWriter
     /// a pose of its own, and into <paramref name="coverPlaces"/> where the arm cannon's cover lies at each step of each
     /// timeline that shows it, gathering the ways it aims into <paramref name="coverAims"/>.
     /// </summary>
+    /// <param name="timelines">Her timelines by name; added to.</param>
+    /// <param name="heights">The shots' heights in pixels, by look, or by look and aim; added to.</param>
+    /// <param name="coverPlaces">The cover's places by the name of the timeline; added to.</param>
+    /// <param name="coverAims">The ways the cover aims; added to.</param>
     private void WriteSamusLooks(
         Dictionary<string, TimelineData> timelines, Dictionary<string, int> heights, Dictionary<string, List<ArmCannonPlaceData>> coverPlaces,
         HashSet<SamusProjectileDirection> coverAims)
@@ -419,10 +544,11 @@ public sealed partial class EngineAssetWriter
         Look("grapple_crouching", "diagonal_down", P.GrappleCrouchingDownRightPose, P.GrappleCrouchingDownLeftPose);
         Look("grapple_crouching", "down", P.GrappleStandingDownLeftPose, P.GrappleStandingDownLeftPose);
 
-        // Against a wall, holding on by the line.
-        Look("grapple_wall_contact", null, P.GrappleWallContactRightPose, P.GrappleWallContactLeftPose);
+        // Against a wall, holding on by the line: each pose is named for the side she is on, and faces the other way.
+        Look("grapple_wall_contact", null, P.GrappleWallContactLeftPose, P.GrappleWallContactRightPose);
 
-        // Swinging, she is shown one of so many ways by the way the line runs from her.
+        // Swinging, she is shown one of so many ways by the way the line runs from her. Half the ways are the other half
+        // turned half round, and are shown by their pictures (SamusHalfRound).
         for (int way = 0; way < GrappleSwingDirection.Count; way++)
         {
             SamusAnimationFrame frame = new GrappleSwingPicture(GrappleSwingDirection.FromNumber(way)).AnimationFrame;
@@ -590,6 +716,12 @@ public sealed partial class EngineAssetWriter
     /// up, which are on a sheet of their own and each name the step of her death's colours they are shown in, and
     /// how the death is played.
     /// </summary>
+    /// <remarks>
+    /// The sheet has the breaking up for each side, the left's an exact mirror of the right's about her place (#5525). The right's
+    /// are written, and the game mirrors them where she died facing left. The pieces that fly off her are sprites of their own,
+    /// which the steps show beside her body (<see cref="WriteSuitBreaking"/>).
+    /// </remarks>
+    /// <param name="timelines">Her timelines by name, to which her death's three are added: the pose for each side, and the breaking up.</param>
     private void WriteSamusDeath(Dictionary<string, TimelineData> timelines)
     {
         string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusDeath];
@@ -597,10 +729,11 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<IAnimationBeat<SamusDeathExplosionFrame, NoAnimationCue>> explosion =
             [.. SamusDeathAnimations.ExplosionSegments.Beats(SamusDeathExplosionSegment.Explosion)];
         // Cut once, in their sheet's own colours, as her body's are: her colours are changed where they are drawn.
-        EngineSheetPictures pictures = _sheets.CutNamed(
-            _tree, SpriteFamily, SamusDeathPlace, sheet, _sheets.FramesOf(SpriteFamily, sheet), shade: null, EngineSheets.FileName, regionMaps: true);
-        foreach ((string side, P pose, HorizontalDirection facing) in new[]
-            { ("right", P.DeathSequenceRightPose, HorizontalDirection.Right), ("left", P.DeathSequenceLeftPose, HorizontalDirection.Left) })
+        // The names of the files say nothing of a side, being for both.
+        (EngineSheetPictures canvas, Dictionary<string, (string? Picture, List<TimelinePieceData>? Pieces)> breaking) = WriteSuitBreaking(
+            sheet, [.. SamusDeathSheetDefinitions.Explosion.Select(frame =>
+                (SamusDeathSheetDefinitions.ExplosionFrame(HorizontalDirection.Right, frame), EngineSheets.FileName($"Explosion.{frame}")))]);
+        foreach ((string side, P pose) in new[] { ("right", P.DeathSequenceRightPose), ("left", P.DeathSequenceLeftPose) })
         {
             // The pose: the picture a ball begins it on, then the upright one, which every other death begins on and
             // which holds. Every picture of the pose lasts as long as the others.
@@ -610,27 +743,29 @@ public sealed partial class EngineAssetWriter
                     SamusStepWritten(new SamusStep(pose, SamusDeathSequenceDefinitions.UprightStart, SamusDeathSequenceDefinitions.InitialFrameHold)),
                 ],
                 loopsTo: 1));
-            var steps = new List<TimelineStepData>();
-            foreach (IAnimationBeat<SamusDeathExplosionFrame, NoAnimationCue> beat in explosion)
-            {
-                if (beat is not AnimationBeat<SamusDeathExplosionFrame, NoAnimationCue>.Frame shown)
-                    throw new InvalidDataException($"The breaking up of Samus's suit has a beat this does not know: {beat.GetType().Name}.");
-                string path = pictures.Of(SamusDeathSheetDefinitions.ExplosionFrame(facing, shown.Shown));
-                steps.Add(new TimelineStepData
-                {
-                    Picture = path,
-                    Updates = shown.Duration,
-
-                    // These pictures lie on a canvas of their own; the step puts them where that canvas lies.
-                    Offset = new() { X = pictures.OffsetX - SamusPictures.OffsetX, Y = pictures.OffsetY - SamusPictures.OffsetY },
-
-                    // The step of her death's colours the cartridge's table shows the picture in.
-                    Cues = [$"shade:{deathSteps.ExplosionShade(shown.Shown).Step}"],
-                });
-            }
-
-            timelines.Add($"death_explosion_{side}", SamusTimeline(steps, null));
         }
+
+        var steps = new List<TimelineStepData>();
+        foreach (IAnimationBeat<SamusDeathExplosionFrame, NoAnimationCue> beat in explosion)
+        {
+            if (beat is not AnimationBeat<SamusDeathExplosionFrame, NoAnimationCue>.Frame shown)
+                throw new InvalidDataException($"The breaking up of Samus's suit has a beat this does not know: {beat.GetType().Name}.");
+            (string? picture, List<TimelinePieceData>? pieces) = breaking[SamusDeathSheetDefinitions.ExplosionFrame(HorizontalDirection.Right, shown.Shown)];
+            steps.Add(new TimelineStepData
+            {
+                Picture = picture,
+                Pieces = pieces,
+                Updates = shown.Duration,
+
+                // These pictures lie on a canvas of their own; the step puts them where that canvas lies.
+                Offset = new() { X = canvas.OffsetX - SamusPictures.OffsetX, Y = canvas.OffsetY - SamusPictures.OffsetY },
+
+                // The step of her death's colours the cartridge's table shows the picture in.
+                Cues = [$"shade:{deathSteps.ExplosionShade(shown.Shown).Step}"],
+            });
+        }
+
+        timelines.Add("death_explosion", SamusTimeline(steps, null));
 
         var flash = new List<DeathFlashStepData>();
         foreach (IAnimationBeat<SamusDeathShade, NoAnimationCue> beat in SamusDeathAnimations.FlashSegments.Beats(SamusDeathFlashSegment.Flash))
@@ -667,17 +802,47 @@ public sealed partial class EngineAssetWriter
     /// <summary>The place of the grapple beam's own pictures.</summary>
     private const string SamusGrapplePlace = "samus/grapple";
 
+    /// <summary>How many pixels each of the grapple beam's own pictures is across and down: one small sprite of the old game's.</summary>
+    private const int GrapplePictureSize = 8;
+
     /// <summary>
-    /// The grapple beam's own pictures and how they are shown: the line's, a set for each way it can lie and be
-    /// mirrored with the set each angle step shows, in the order its pattern steps through them; its end's; how long
-    /// each shows; how many pixels of the line each of the line's pictures stands for; and where a picture's corner
-    /// lies from its middle.
+    /// What turns the pictures of the grapple beam's line to lie as the old game draws a line that lies so and is mirrored so:
+    /// the straight ones, drawn level, laid over their diagonal for a line near upright, and either drawing then mirrored.
     /// </summary>
+    /// <param name="lies">Whether the line is drawn level, diagonal or upright.</param>
+    /// <param name="mirrored">How it is mirrored there.</param>
+    private static PictureTurn GrappleRopeTurn(GrappleRopeOrientation lies, SpriteMirror mirrored) =>
+        (lies == GrappleRopeOrientation.Vertical ? PictureTurn.SwapAxes : PictureTurn.None)
+        | (mirrored.HasFlag(SpriteMirror.Horizontal) ? PictureTurn.FlipX : PictureTurn.None)
+        | (mirrored.HasFlag(SpriteMirror.Vertical) ? PictureTurn.FlipY : PictureTurn.None);
+
+    /// <summary>
+    /// The grapple beam's own pictures and how they are shown: the line's, for each way it can lie and be mirrored, in the
+    /// order its pattern steps through them, with the turn they are shown by, and the way each angle step shows; its end's;
+    /// how long each shows; how many pixels of the line each of the line's pictures stands for; and where a picture's corner
+    /// lies from its middle. The line is two drawings, one straight and one diagonal, and every way the old game draws it is
+    /// held to them turned (#5506).
+    /// </summary>
+    /// <exception cref="InvalidDataException">A frame is not one small sprite about its middle, or not the picture it shares, turned.</exception>
     private GrappleLineData SamusGrappleLine()
     {
-        string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.Grapple];
-        EngineSheetPictures pictures = _sheets.CutNamed(
-            _tree, SpriteFamily, SamusGrapplePlace, sheet, _sheets.FramesOf(SpriteFamily, sheet), shade: null, EngineSheets.FileName, regionMaps: true);
+        // Each is laid about its middle, so that turned about it a picture lies where it lay.
+        string Centred(string frame)
+        {
+            const int middle = GrapplePictureSize / 2;
+            return _sheets.SpriteSize(SpriteSheetId.Grapple, frame) == (GrapplePictureSize, GrapplePictureSize, middle, middle)
+                ? frame
+                : throw new InvalidDataException($"The grapple beam's {frame} is not one sprite of {GrapplePictureSize} by {GrapplePictureSize} pixels about its middle.");
+        }
+
+        // The picture of a way the line lies at one step of its pattern, turned back to lie as the one it shares does.
+        string RopePicture(GrappleRopeOrientation lies, SpriteMirror mirrored, GrappleRopePicture shown)
+        {
+            string drawing = lies == GrappleRopeOrientation.Diagonal ? "diagonal" : "straight";
+            return SharedSprite(
+                SpriteSheetId.Grapple, Centred(GrappleSheets.RopeFrame(lies, shown, mirrored)), PictureTurns.Undoing(GrappleRopeTurn(lies, mirrored)),
+                $"{SamusGrapplePlace}/rope_{drawing}_{EngineSheets.FileName(shown.ToString())}.png");
+        }
 
         static AnimationBeat<T, NoAnimationCue>.Frame Shown<T>(IAnimationBeat<T, NoAnimationCue> beat)
             where T : struct => beat as AnimationBeat<T, NoAnimationCue>.Frame
@@ -687,62 +852,98 @@ public sealed partial class EngineAssetWriter
         if (rope.Select(beat => beat.Duration).Distinct().Count() != 1 || end.Select(beat => beat.Duration).Distinct().Count() != 1)
             throw new InvalidDataException("The grapple beam's pictures do not each show for the same time, which its data gives as one number.");
 
-        // The sets of the line's pictures, and the set each angle step shows: by the way it lies and how it is mirrored there.
-        var sets = new List<List<string>>();
-        var setOfAngle = new List<int>();
+        // The ways the line is shown, and the way each angle step shows: by how it lies and how it is mirrored there.
+        var ways = new List<GrappleRopeWayData>();
+        var wayOfAngle = new List<int>();
         var known = new Dictionary<(GrappleRopeOrientation, SpriteMirror), int>();
         for (int step = 0; step < RotationAngle.StepsPerTurn; step++)
         {
             RotationAngle angle = RotationAngle.FromSteps(step);
             (GrappleRopeOrientation Lies, SpriteMirror Mirrored) key = (GrappleRopeOrientations.For(angle), SamusGrappleBeamDrawing.RopeMirror(angle));
-            if (!known.TryGetValue(key, out int set))
+            if (!known.TryGetValue(key, out int way))
             {
-                set = known.Count;
-                known.Add(key, set);
-                var paths = new List<string>();
-                foreach (AnimationBeat<GrappleRopePicture, NoAnimationCue>.Frame beat in rope)
-                    paths.Add(pictures.Of(GrappleSheets.RopeFrame(key.Lies, beat.Shown, key.Mirrored)));
-                sets.Add(paths);
+                way = known.Count;
+                known.Add(key, way);
+                ways.Add(new GrappleRopeWayData
+                {
+                    Pictures = EngineNames.List(rope.Select(beat => RopePicture(key.Lies, key.Mirrored, beat.Shown))),
+                    Turn = (int)GrappleRopeTurn(key.Lies, key.Mirrored),
+                });
             }
 
-            setOfAngle.Add(set);
+            wayOfAngle.Add(way);
         }
 
-        var ends = new List<string>();
-        foreach (AnimationBeat<GrappleEndpointFrame, NoAnimationCue>.Frame beat in end)
-            ends.Add(pictures.Of(GrappleSheets.EndpointFrame(beat.Shown)));
+        List<string> ends = EngineNames.List(end.Select(beat =>
+        {
+            string frame = Centred(GrappleSheets.EndpointFrame(beat.Shown));
+            return SharedSprite(SpriteSheetId.Grapple, frame, $"{SamusGrapplePlace}/{EngineSheets.FileName(frame)}.png");
+        }));
         return new GrappleLineData
         {
             Spacing = GrappleBeamDefinitions.Rendering.SegmentSpacing,
             PictureUpdates = rope[0].Duration,
             FirstPictureUpdates = GrappleBeamDefinitions.Rendering.FirstSegmentAnimationDelay,
-            Rope = sets,
-            RopeOfAngle = setOfAngle,
+            Rope = ways,
+            RopeOfAngle = wayOfAngle,
             End = ends,
             EndUpdates = end[0].Duration,
-            Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY },
+            Offset = new() { X = -GrapplePictureSize / 2, Y = -GrapplePictureSize / 2 },
         };
     }
 
     /// <summary>The data file of the timeline of one of the puffs and splashes Samus raises.</summary>
+    /// <param name="kind">Which puff or splash, whose name the file takes.</param>
     internal static string SamusParticleFile(SamusParticleKind kind) => $"samus/effects/{EngineSheets.FileName(kind.ToString())}.json";
+
+    /// <summary>The pictures cut of each puff and splash of hers, once they are asked for.</summary>
+    private readonly Dictionary<SamusParticleKind, EngineSheetPictures> _samusParticlePictures = [];
+
+    /// <summary>
+    /// The pictures of one of the puffs and splashes Samus raises, cut the first time they are asked for into a folder named
+    /// as its timeline's file is. Those another effect shows too (<see cref="ShowsPicturesOf"/>) are kept for it.
+    /// </summary>
+    /// <param name="kind">Which puff or splash; one that never ends throws.</param>
+    private EngineSheetPictures SamusParticlePictures(SamusParticleKind kind)
+    {
+        if (_samusParticlePictures.TryGetValue(kind, out EngineSheetPictures? cut))
+            return cut;
+        string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusAtmosphere];
+        string file = SamusParticleFile(kind);
+        IEnumerable<string> frames = SamusParticleBeats(kind).Select(beat => beat.ShownFrame).Where(frame => frame.HasValue)
+            .Select(frame => SamusAtmosphereSheetDefinitions.FrameName(frame!.Value)).Distinct(StringComparer.Ordinal);
+        EngineSheetPictures pictures = _sheets.CutNamed(_tree, SpriteFamily, file[..file.LastIndexOf('.')], sheet, frames, null, EngineSheets.FileName);
+        KeepForOthers(file, pictures, pictures.Paths.Keys, frame => SpriteDrawing(sheet, frame));
+        _samusParticlePictures.Add(kind, pictures);
+        return pictures;
+    }
+
+    /// <summary>The beats one of the puffs and splashes Samus raises plays, once, and is gone.</summary>
+    /// <param name="kind">Which puff or splash.</param>
+    /// <exception cref="InvalidDataException">It never ends.</exception>
+    private static List<IAnimationBeat<SamusAtmosphereFrame, NoAnimationCue>> SamusParticleBeats(SamusParticleKind kind)
+    {
+        (List<IAnimationBeat<SamusAtmosphereFrame, NoAnimationCue>> lead, List<IAnimationBeat<SamusAtmosphereFrame, NoAnimationCue>>? cycle) =
+            EngineTimelines.Played(SamusParticleAnimations.Segments, SamusParticleAnimations.Animations[kind]);
+        return cycle is null ? lead : throw new InvalidDataException($"Samus's {kind} never ends, which an effect left in a room must.");
+    }
 
     /// <summary>Writes the puffs and splashes Samus raises: her landing's dust, and what she throws up crossing a liquid's surface.</summary>
     private void WriteSamusParticles()
     {
-        string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusAtmosphere];
-        foreach ((SamusParticleKind kind, Animation<SamusParticleKind> animation) in SamusParticleAnimations.Animations)
+        foreach (SamusParticleKind kind in SamusParticleAnimations.Animations.Keys)
         {
-            (List<IAnimationBeat<SamusAtmosphereFrame, NoAnimationCue>> lead, List<IAnimationBeat<SamusAtmosphereFrame, NoAnimationCue>>? cycle) =
-                EngineTimelines.Played(SamusParticleAnimations.Segments, animation);
-            if (cycle is not null)
-                throw new InvalidDataException($"Samus's {kind} never ends, which an effect left in a room must.");
             string file = SamusParticleFile(kind);
-            IEnumerable<string> frames = lead.Select(beat => beat.ShownFrame).Where(frame => frame.HasValue)
-                .Select(frame => SamusAtmosphereSheetDefinitions.FrameName(frame!.Value)).Distinct(StringComparer.Ordinal);
-            EngineSheetPictures pictures = _sheets.CutNamed(_tree, SpriteFamily, file[..file.LastIndexOf('.')], sheet, frames, null, EngineSheets.FileName);
+            if (kind == SamusParticleKind.DivingSplash)
+            {
+                _tree.WriteData(file, DivingSplash(file).Serialize());
+                continue;
+            }
+
+            // Lava's spray shows the very frames her dust does, for other lengths, and so her dust's pictures (#5528).
+            EngineSheetPictures pictures = SamusParticlePictures(kind == SamusParticleKind.LavaSpray ? SamusParticleKind.Dust : kind);
             TimelineData timeline = EngineTimelines.Of<SamusAtmosphereFrame, NoAnimationCue>(
-                lead, null, frame => pictures.Of(SamusAtmosphereSheetDefinitions.FrameName(frame)), static _ => null);
+                SamusParticleBeats(kind), null, frame => pictures.Of(SamusAtmosphereSheetDefinitions.FrameName(frame)), static _ => null);
             timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
 
             // One that drifts the same way wherever it is raised, as her dust rises, moves on each update it is shown.
@@ -751,6 +952,46 @@ public sealed partial class EngineAssetWriter
                 timeline.Steps = Drifted(kind, timeline, drifting.Drift.X, drifting.Drift.Y);
             _tree.WriteData(file, timeline.Serialize());
         }
+    }
+
+    /// <summary>
+    /// The timeline of the splash Samus throws up as she dives, written with its pictures: the spouts it goes up in, which
+    /// change shape, and the droplets it throws, one cluster of them that lies to either side and falls (#5536). Each of the
+    /// old game's pictures that draws the droplets has them taken out, and its step shows them over what is left of it.
+    /// </summary>
+    /// <param name="file">The timeline's file, whose path without its ending is the pictures' folder.</param>
+    /// <exception cref="InvalidDataException">A picture draws the droplets otherwise than twice.</exception>
+    private TimelineData DivingSplash(string file)
+    {
+        string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusAtmosphere], folder = file[..file.LastIndexOf('.')];
+        TimelineData timeline = EngineTimelines.Of<SamusAtmosphereFrame, NoAnimationCue>(
+            SamusParticleBeats(SamusParticleKind.DivingSplash), null, SamusAtmosphereSheetDefinitions.FrameName, static _ => null);
+        string[] frames = [.. timeline.Steps.Select(step => step.Picture!).Distinct(StringComparer.Ordinal)];
+
+        // In the picture of the droplets alone, the one cluster lies to the left of the splash's place and the other to its right.
+        string alone = SamusAtmosphereSheetDefinitions.FrameName(SamusAtmosphereFrame.DivingSplashDroplets);
+        PictureOfAShownDrawing droplets = WriteSprite($"{folder}/droplets.png", SpriteDrawing(sheet, alone).LeftOfPlace(), PictureSource.Cut(SpriteFamily, sheet, alone));
+        Dictionary<string, (List<TimelinePieceData> Pieces, Drawing? Left)> shown = frames.ToDictionary(
+            frame => frame, frame => SpritesIn(SpriteDrawing(sheet, frame), [droplets]), StringComparer.Ordinal);
+
+        // The spouts all lie on the one canvas, with or without droplets about them.
+        EngineSheetPictures spouts = _sheets.CutNamed(
+            _tree, SpriteFamily, folder, sheet, frames.Where(frame => shown[frame].Pieces.Count == 0), null, EngineSheets.FileName, roomFor: frames);
+        foreach ((string frame, (List<TimelinePieceData> pieces, Drawing? rest)) in shown)
+        {
+            if (pieces.Count is not (0 or 2))
+                throw new InvalidDataException($"The diving splash's picture {frame} draws its droplets {pieces.Count} times, not to either side.");
+            if (rest is null)
+                continue;
+            string picture = $"{folder}/{EngineSheets.FileName(frame)}.png";
+            if (pieces.Count > 0)
+                WriteDrawing(picture, rest, (spouts.OffsetX, spouts.OffsetY, spouts.Width, spouts.Height), PictureSource.Cut(SpriteFamily, sheet, frame));
+            pieces.Insert(0, new TimelinePieceData { Picture = picture, X = spouts.OffsetX, Y = spouts.OffsetY });
+        }
+
+        foreach (TimelineStepData step in timeline.Steps)
+            ShowSprites(step, shown[step.Picture!].Pieces);
+        return timeline;
     }
 
     /// <summary>Samus's particles that move the same way, or not at all, wherever they are raised.</summary>
@@ -765,6 +1006,10 @@ public sealed partial class EngineAssetWriter
     /// shown, its first among them, as the cartridge moves it before it draws it: each update a step of its own, placed so
     /// much further than the one before.
     /// </summary>
+    /// <param name="kind">Which particle, for the errors.</param>
+    /// <param name="timeline">Its timeline as it would play in one place; left as it is.</param>
+    /// <param name="x">The pixels it moves right on each update, or left where below nought.</param>
+    /// <param name="y">The pixels it moves down on each update, or up where below nought.</param>
     /// <exception cref="InvalidDataException">The timeline loops or rests, or a step shows nothing or raises a cue.</exception>
     private static List<TimelineStepData> Drifted(SamusParticleKind kind, TimelineData timeline, int x, int y)
     {

@@ -18,6 +18,7 @@ public abstract partial class GameMode : Node
         _session ?? throw new InvalidOperationException($"{GetType().Name} has not taken control of a session yet.");
 
     /// <summary>Gives this mode control. The session calls this once, before the mode's first update.</summary>
+    /// <param name="session">The session it belongs to from now on.</param>
     internal void TakeControl(GameSession session)
     {
         if (_session is not null)
@@ -98,5 +99,6 @@ public abstract partial class GameMode : Node
     /// Runs one update of this mode and returns the mode in control for the next update: itself to carry on, or a new
     /// mode to hand over to.
     /// </summary>
+    /// <param name="input">What the player wants on this update.</param>
     public abstract GameMode Step(GameInput input);
 }

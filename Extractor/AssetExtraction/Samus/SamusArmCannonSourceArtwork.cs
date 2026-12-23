@@ -20,6 +20,9 @@ public sealed partial class SamusArmCannonSourceArtwork
     private readonly FrozenDictionary<SamusProjectileDirection, SamusArmCannonCoverOrientation> orientations;
 
     /// <summary>Holds the complete descriptors, cover appearances and cover orientations.</summary>
+    /// <param name="descriptors">The bank-$90 drawing descriptors, from which the placements come.</param>
+    /// <param name="appearances">Each aim's packed attributes from $90:C791, as a small sprite part.</param>
+    /// <param name="orientations">The orientation whose pictures each aim's tile list uploads.</param>
     internal SamusArmCannonSourceArtwork(SamusArmCannonDescriptors descriptors,
         IReadOnlyDictionary<SamusProjectileDirection, SpritePart> appearances,
         IReadOnlyDictionary<SamusProjectileDirection, SamusArmCannonCoverOrientation> orientations)
@@ -39,15 +42,19 @@ public sealed partial class SamusArmCannonSourceArtwork
     /// The placements the poses show (#1638): each pose's drawing order and directions, and its cover's displacement
     /// at every animation frame the pose shows as <paramref name="shown"/> decided it, where the drawing window holds one.
     /// </summary>
+    /// <param name="shown">The animation frames each pose shows a picture at, the only ones given a displacement.</param>
     internal SamusArmCannonLayout ShownLayout(SuperMetroid.Core.Samus.Drawing.SamusShownFrames shown) => Descriptors.ShownLayout(shown);
 
     /// <summary>Gets the cover's character, palette, depth, and mirroring for aim <paramref name="direction"/>.</summary>
+    /// <param name="direction">One of the ten aims the cartridge keeps an attribute word for.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="direction"/> is no aim.</exception>
     public SpritePart CoverAppearance(SamusProjectileDirection direction) => appearances.TryGetValue(direction, out SpritePart appearance)
         ? appearance
         : throw new ArgumentOutOfRangeException(nameof(direction), direction, "No cover is drawn for the aim.");
 
     /// <summary>The cover picture aim <paramref name="direction"/> shows at opening frame <paramref name="frame"/> (#2556).</summary>
+    /// <param name="direction">The aim, which gives the picture's orientation.</param>
+    /// <param name="frame">How far the cover is open, which gives the picture within that orientation.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="direction"/> is no aim or <paramref name="frame"/> no cover picture.</exception>
     internal SamusArmCannonCoverTile CoverTile(SamusProjectileDirection direction, SamusArmCannonCoverFrame frame) =>
         !SamusArmCannonCoverFrameCodec.InOpeningOrder.Contains(frame)

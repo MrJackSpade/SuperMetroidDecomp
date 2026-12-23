@@ -7,7 +7,7 @@ namespace SuperMetroid.Core.Enemies.Shaktool;
 /// a full turn. Both saws start as their primary pieces, the head facing down and the four arms as their normal pieces;
 /// the leading saw anchors the chain, and the head, the final saw and the arms each move their own way. As the chain
 /// recovers from striking a wall, the saws bob as their primary and final pieces, the head bobs, and each arm bobs as the
-/// back or front piece of its side.
+/// back or front piece of its side; and through the attack each likewise recoils in its own time.
 /// </summary>
 internal static partial class ShaktoolSegmentDefinitions
 {
@@ -15,43 +15,43 @@ internal static partial class ShaktoolSegmentDefinitions
     internal static readonly ShaktoolSegmentDefinition LeadingSaw =
         new(EnemyContact.None, EnemyStacking.InFrontOfSamus,
             RotationAngle.Zero, ShaktoolSegment.SawHandPrimaryPiece,
-            ShaktoolSegmentMotion.Idle, RotationAngle.Zero, ShaktoolSegment.SawHandHeadBobPrimaryPiece, AnchorsChain: true, IsSaw: true);
+            ShaktoolSegmentMotion.Idle, RotationAngle.Zero, ShaktoolSegment.SawHandHeadBobPrimaryPiece, ShaktoolSegment.SawHandAttackPrimaryPiece, AnchorsChain: true, IsSaw: true);
 
     /// <summary>The outer arm on the leading saw's side, next to the saw.</summary>
     internal static readonly ShaktoolSegmentDefinition LeadingOuterArm =
         new(EnemyContact.IgnoresSamus, EnemyStacking.JustBehindSamus,
             RotationAngle.FromSteps(248), ShaktoolSegment.ArmPieceNormal,
-            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(1, 8), ShaktoolSegment.ArmPieceHeadBobBack);
+            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(1, 8), ShaktoolSegment.ArmPieceHeadBobBack, ShaktoolSegment.ArmPieceAttackBack);
 
     /// <summary>The inner arm on the leading saw's side, next to the head.</summary>
     internal static readonly ShaktoolSegmentDefinition LeadingInnerArm =
         new(EnemyContact.IgnoresSamus, EnemyStacking.JustBehindSamus,
             RotationAngle.FromSteps(232), ShaktoolSegment.ArmPieceNormal,
-            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(3, 8), ShaktoolSegment.ArmPieceHeadBobFront);
+            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(3, 8), ShaktoolSegment.ArmPieceHeadBobFront, ShaktoolSegment.ArmPieceAttackFront);
 
     /// <summary>The head at the chain's centre, which orients itself along the chain.</summary>
     internal static readonly ShaktoolSegmentDefinition Head =
         new(EnemyContact.IgnoresSamus, EnemyStacking.InFrontOfSamus,
             RotationAngle.FromSteps(208), ShaktoolSegment.HeadAimingDown,
-            ShaktoolSegmentMotion.OrbitAndOrientCenter, RotationAngle.FromStepFraction(3, 4), ShaktoolSegment.HeadHeadBob);
+            ShaktoolSegmentMotion.OrbitAndOrientCenter, RotationAngle.FromStepFraction(3, 4), ShaktoolSegment.HeadHeadBob, ShaktoolSegment.HeadAttack);
 
     /// <summary>The inner arm on the trailing saw's side, next to the head.</summary>
     internal static readonly ShaktoolSegmentDefinition TrailingInnerArm =
         new(EnemyContact.IgnoresSamus, EnemyStacking.JustBehindSamus,
             RotationAngle.FromSteps(176), ShaktoolSegment.ArmPieceNormal,
-            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(5, 4), ShaktoolSegment.ArmPieceHeadBobFront);
+            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(5, 4), ShaktoolSegment.ArmPieceHeadBobFront, ShaktoolSegment.ArmPieceAttackFront);
 
     /// <summary>The outer arm on the trailing saw's side, next to the saw.</summary>
     internal static readonly ShaktoolSegmentDefinition TrailingOuterArm =
         new(EnemyContact.IgnoresSamus, EnemyStacking.JustBehindSamus,
             RotationAngle.FromSteps(152), ShaktoolSegment.ArmPieceNormal,
-            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(13, 8), ShaktoolSegment.ArmPieceHeadBobBack);
+            ShaktoolSegmentMotion.OrbitPreviousSegment, RotationAngle.FromStepFraction(13, 8), ShaktoolSegment.ArmPieceHeadBobBack, ShaktoolSegment.ArmPieceAttackBack);
 
     /// <summary>The trailing saw, which drives the chain and reverses it at walls.</summary>
     internal static readonly ShaktoolSegmentDefinition TrailingSaw =
         new(EnemyContact.None, EnemyStacking.InFrontOfSamus,
             RotationAngle.FromSteps(136), ShaktoolSegment.SawHandPrimaryPiece,
-            ShaktoolSegmentMotion.DriveTailAndReverseAtWalls, RotationAngle.FromStepFraction(15, 8), ShaktoolSegment.SawHandHeadBobFinalPiece, IsSaw: true);
+            ShaktoolSegmentMotion.DriveTailAndReverseAtWalls, RotationAngle.FromStepFraction(15, 8), ShaktoolSegment.SawHandHeadBobFinalPiece, ShaktoolSegment.SawHandAttackFinalPiece, IsSaw: true);
 
     /// <summary>The seven segments in chain order, leading saw first.</summary>
     internal static readonly ShaktoolSegmentDefinition[] Segments =

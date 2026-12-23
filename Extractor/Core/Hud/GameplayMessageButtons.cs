@@ -12,6 +12,7 @@ public static partial class GameplayMessageButtons
     /// holds, so the first matching button wins even for a binding that holds several buttons, or
     /// <see cref="ControllerButton.None"/>, the empty set of buttons, when it holds none of them.
     /// </summary>
+    /// <param name="binding">The buttons an action is bound to, as a set.</param>
     public static ControllerButton Shown(ControllerButton binding)
     {
         foreach (ControllerButton button in Buttons.GlyphOrder)
@@ -23,6 +24,7 @@ public static partial class GameplayMessageButtons
     }
 
     /// <summary>The binding whose button <paramref name="messageId"/>'s panel names, or null for a panel that names none.</summary>
+    /// <param name="messageId">The message on show, such as an item's that says how to use it.</param>
     public static GameplayMessagePanelButtonBinding? PanelBinding(GameplayMessageId messageId) =>
         GameplayMessageBoxDefinitions.Message(messageId).PanelBinding;
 }

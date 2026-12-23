@@ -10,6 +10,7 @@ namespace Engine.Tests.Core;
 /// <summary>Checks of what is kept outside a game being played: save slots, options, the game's words and recorded inputs.</summary>
 public sealed class SavingChecks
 {
+    /// <summary>A slot with nothing in it throws as it is read, and one written gives back every part of the save.</summary>
     [Check]
     public void ASlotGivesBackWhatWasWrittenToIt()
     {
@@ -35,6 +36,7 @@ public sealed class SavingChecks
         Expect.Equal("Save", read.EntryPoint);
     }
 
+    /// <summary>A save of the first release is read, what it has not left out and what is no longer kept passed over, and is written again under the same names.</summary>
     [Check]
     public void ASlotWrittenBeforeTheGameWroteItsOwnJsonIsRead()
     {
@@ -54,7 +56,6 @@ public sealed class SavingChecks
         Expect.True(read.Facts.SequenceEqual(["one"]));
         Expect.Equal(12L, read.PlayUpdates);
         Expect.True(read.GameUpdates is null, "an older save counts no updates of the game");
-        Expect.Equal(0, read.OldSettings.Count);
 
         saves.Write(1, read);
         string written = File.ReadAllText(Path.Combine(folder, "slot1.json"));
@@ -62,6 +63,7 @@ public sealed class SavingChecks
         Expect.False(written.Contains("GameUpdates", StringComparison.Ordinal), "what the save does not hold is not written");
     }
 
+    /// <summary>A copy of a slot stays when the slot is cleared, and of three slots there is none numbered 0 or 4.</summary>
     [Check]
     public void SlotsAreCopiedAndClearedAndNumberedFromOne()
     {
@@ -78,6 +80,7 @@ public sealed class SavingChecks
         Expect.Throws<ArgumentOutOfRangeException>(() => saves.Has(4));
     }
 
+    /// <summary>With no saves folder, forgetting the completion and clearing a slot do nothing, and make none.</summary>
     [Check]
     public void RecordsAreDroppedBeforeTheSavesFolderIsMade()
     {
@@ -96,6 +99,7 @@ public sealed class SavingChecks
         Expect.False(Directory.Exists(folder));
     }
 
+    /// <summary>A folder with the name of the completion's record, of the slot chosen or of a slot gives way to the file when that is written.</summary>
     [Check]
     public void AFolderWhereARecordIsKeptIsDeletedForIt()
     {
@@ -116,6 +120,7 @@ public sealed class SavingChecks
         Expect.Equal("kept", saves.Read(2).Room);
     }
 
+    /// <summary>A slot whose file is no save throws as it is read, and does not pass for an empty one.</summary>
     [Check]
     public void ASlotThatCannotBeReadSaysSo()
     {
@@ -125,6 +130,10 @@ public sealed class SavingChecks
         Expect.Throws<InvalidDataException>(() => saves.Read(1));
     }
 
+    /// <summary>
+    /// A save taken of a session and laid on it begun again brings back its facts, its map, its updates of play, its equipment
+    /// on or off as it was, and its amounts with their capacities.
+    /// </summary>
     [Check]
     public void ASavedGameIsPutBackIntoASession()
     {
@@ -156,6 +165,7 @@ public sealed class SavingChecks
         session.Player.Free();
     }
 
+    /// <summary>With no file each control has the game's standard buttons, or else the engine's; saved and read, one changed is as changed, and one taken out standard again.</summary>
     [Check]
     public void OptionsAreKeptInTheirFile()
     {
@@ -176,6 +186,7 @@ public sealed class SavingChecks
         Expect.True(read.Bindings[GameAction.Attack.Name].SequenceEqual(["key:Z", "face:2"]));
     }
 
+    /// <summary>A left bound in a file of the first release is dropped for the standard one while its jump is kept; one bound since is kept.</summary>
     [Check]
     public void DirectionsOfAnOlderFileTakeTheStandardOfNow()
     {
@@ -194,6 +205,7 @@ public sealed class SavingChecks
         Expect.True(Options.Load(file, new Dictionary<string, List<string>>()).Bindings[GameAction.Left.Name].SequenceEqual(["key:A"]), "a left the player set is kept");
     }
 
+    /// <summary>A binding of each kind is read as it is written, a key's name in any case; one of no such key, button, axis or kind throws.</summary>
     [Check]
     public void ABindingThatCannotBeReadSaysSo()
     {
@@ -204,6 +216,7 @@ public sealed class SavingChecks
             Expect.Throws<InvalidDataException>(() => InputMapping.Read(bad));
     }
 
+    /// <summary>Words are given by their name, and a name there are none of throws.</summary>
     [Check]
     public void TheGamesWordsAreAskedForByName()
     {
@@ -212,6 +225,7 @@ public sealed class SavingChecks
         Expect.Throws<ContentException>(() => game.Session.Text.Get("no such words"));
     }
 
+    /// <summary>With another language named the words are its file's, and the languages offered are the files there are.</summary>
     [Check]
     public void TheWordsComeFromTheLanguageTheGameNames()
     {
@@ -222,6 +236,7 @@ public sealed class SavingChecks
         Expect.Equal("english french", string.Join(' ', game.Session.Languages), "the languages are the files of the languages folder");
     }
 
+    /// <summary>A recording's stretches play out an update at a time, each input newly pressed on its first alone, and once its last is given it is over and nothing is held.</summary>
     [Check]
     public void ARecordingGivesItsInputsUpdateByUpdateThenNothing()
     {
@@ -249,6 +264,7 @@ public sealed class SavingChecks
         Expect.False(source.Next().IsHeld(GameAction.Right));
     }
 
+    /// <summary>A recording with a stretch that lasts no updates throws as it is read.</summary>
     [Check]
     public void ARecordingWithAStretchOfNoUpdatesIsRefused()
     {

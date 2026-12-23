@@ -63,9 +63,13 @@ internal static partial class YappingMawAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">An attack or a cooldown aimed one way; the chewing only follows a cooldown.</param>
     internal static Animation<YappingMawSegment> StartingWith(YappingMawSegment segment) => StartingAt[segment];
 
     /// <summary>A bite over an aim's jaws, <paramref name="jawsWide"/>, <paramref name="jawsClosing"/>, <paramref name="jawsShut"/>: wide, closing, the bite's sound, shut, and closing again.</summary>
+    /// <param name="jawsWide">Shown first, for 5 updates.</param>
+    /// <param name="jawsClosing">Shown for 3 on each side of the bite.</param>
+    /// <param name="jawsShut">Shown for 80 from the bite's sound on.</param>
     private static AnimationBeat<EnemyFrameId, YappingMawCue>[] Bite(EnemyFrameId jawsWide, EnemyFrameId jawsClosing, EnemyFrameId jawsShut) =>
     [
         Show(jawsWide, 5),
@@ -76,6 +80,8 @@ internal static partial class YappingMawAnimations
     ];
 
     /// <summary>A side aim's cooldown: it holds Samus <paramref name="aim"/> and shows its shut jaws, <paramref name="jawsShut"/>.</summary>
+    /// <param name="aim">The slanting way the maw reaches, by which Samus's place in its jaws is set.</param>
+    /// <param name="jawsShut">The jaws of that aim, for 4 updates.</param>
     private static AnimationBeat<EnemyFrameId, YappingMawCue>[] SideCooldown(YappingMawAim aim, EnemyFrameId jawsShut) =>
     [
         Cue(new YappingMawCue.HoldSamus(aim)),
@@ -83,6 +89,9 @@ internal static partial class YappingMawAnimations
     ];
 
     /// <summary>Chewing over a reach's jaws, <paramref name="jawsShut"/>, <paramref name="jawsClosing"/>, <paramref name="jawsWide"/>.</summary>
+    /// <param name="jawsShut">Shown first, for 80 updates.</param>
+    /// <param name="jawsClosing">Shown for 3 as the jaws open and again as they close.</param>
+    /// <param name="jawsWide">Shown for 5 between, before the bite's sound ends the cycle.</param>
     private static AnimationBeat<EnemyFrameId, YappingMawCue>[] Chewing(EnemyFrameId jawsShut, EnemyFrameId jawsClosing, EnemyFrameId jawsWide) =>
     [
         Show(jawsShut, 80),
@@ -93,8 +102,11 @@ internal static partial class YappingMawAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its jaws at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, YappingMawCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, YappingMawCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: set where it holds Samus, or play the bite's sound.</param>
     private static AnimationBeat<EnemyFrameId, YappingMawCue> Cue(YappingMawCue cue) => new AnimationBeat<EnemyFrameId, YappingMawCue>.Event(cue);
 }

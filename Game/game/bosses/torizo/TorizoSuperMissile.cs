@@ -21,10 +21,14 @@ public partial class TorizoSuperMissile : CuedProjectile
     /// <inheritdoc/>
     protected override TorizoSuperMissileValues NewValues() => new();
 
+    /// <summary>The Torizo in whose hand it is; null until it is told.</summary>
     private Torizo? _holder;
+
+    /// <summary>Whether it has been thrown.</summary>
     private bool _thrown;
 
     /// <summary>Puts it in a Torizo's hand.</summary>
+    /// <param name="torizo">The Torizo that caught it, with whose hand it goes until it is thrown.</param>
     public void HeldBy(Torizo torizo)
     {
         _holder = torizo;
@@ -32,7 +36,7 @@ public partial class TorizoSuperMissile : CuedProjectile
     }
 
     /// <inheritdoc/>
-    protected override void OnOwnCue(Room room, string[] cue)
+    protected override void OnOwnCue(Room room, Cue cue)
     {
         switch (cue[0])
         {
@@ -44,8 +48,8 @@ public partial class TorizoSuperMissile : CuedProjectile
                 int kept = Turns.PerTurn / 4 - (cue[1] == "left" ? fromUp + Turns.PerTurn / 2 : fromUp);
                 int speedIn256ths = Values.ThrowSpeed * 256;
                 Speed = new PixelVelocity(
-                    From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 4)),
-                    From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 2)));
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 4)),
+                    CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 2)));
                 break;
             case "throw":
                 _thrown = true;
@@ -80,7 +84,4 @@ public partial class TorizoSuperMissile : CuedProjectile
         if (IsRunaway(Speed.Y))
             Leave(room);
     }
-
-    /// <summary>A distance counted in 256ths of a pixel.</summary>
-    private static Pixels From256ths(int twoFiftySixths) => Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 255) * 256);
 }

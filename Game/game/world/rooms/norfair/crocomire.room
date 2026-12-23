@@ -29,42 +29,33 @@
   "frozen": 300
  },
  "player_in_view": [96, 160],
- "priority_screens": [[0, 0], [1, 0]],
  "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/norfair/crocomire_in_crocomire.json"
   },
-  "ToCrocomireSpeedway": {
-   "kind": "door",
-   "at": [864, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "shows_tiles_through": false,
-   "size": [64, 16],
-   "leads_to_room": "rooms/norfair/crocomire_speedway.room",
-   "leads_to_exit": "ToCrocomire",
-   "arrival_offset": [32, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToPostCrocomireFarming"
   },
-  "ToPostCrocomireFarming": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "shows_tiles_through": false,
-   "leads_to_room": "rooms/norfair/post_crocomire_farming.room",
-   "leads_to_exit": "ToCrocomire",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_down.json",
+   "at": [864, 48]
   },
   "Crocomire": {
    "definition": "bosses/crocomire.json",
    "at": [1152, 120],
-   "bridge_crumble_patches": ["bridge_crumbles_1", "bridge_crumbles_2"],
-   "bridge_collapse_patch": "bridge_collapsed",
-   "spike_wall_patch": "spike_wall_open",
-   "fight_music": "kraid_and_phantoon_battle",
+   "bridge_crumbles": 2,
+   "told_of_arena": ["Arena"],
+   "behind_wall_screens": ["Screen0x0", "Screen1x0"],
+   "arena_screens": ["Screen0x0", "Screen1x0", "Screen2x0", "Screen3x0"],
+   "hidden_wall_screens": ["Screen3x0"],
+   "bridge_left_screens": ["Screen4x0"],
+   "bridge_screens": ["Screen5x0"],
    "tension_music": "boss_room_tension",
+   "fight_music": "kraid_and_phantoon_battle",
    "present_when": {
     "none": [
      {
@@ -84,49 +75,67 @@
    "definition": "bosses/crocomire.json",
    "at": [576, 144],
    "corpse": true,
+   "arena_screens": ["Screen0x0", "Screen1x0", "Screen2x0", "Screen3x0"],
    "present_when": {
     "fact_recorded": "crocomire_defeated"
    }
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_down.json",
-   "at": [864, 32],
-   "held_shut_by": {
-    "fact_recorded": "crocomire_defeated"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToCrocomireSpeedway": {
+   "kind": "standard_door",
+   "at": [864, 0],
+   "facing": "down",
+   "way_out": "ToCrocomireSpeedway",
+   "leads_to_room": "rooms/norfair/crocomire_speedway.room",
+   "leads_to_exit": "ToCrocomire",
+   "shows_tiles_through": false,
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "crocomire_defeated"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "fact_recorded": "crocomire_defeated"
-       },
-       {
-        "enemy_hurt": "Crocomire"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "fact_recorded": "crocomire_defeated"
+         },
+         {
+          "enemy_hurt": "Crocomire"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToCrocomireSpeedway",
-   "remembered_as": "crocomire_grey_door_facing_down"
+     },
+     "remembered_as": "crocomire_grey_door_facing_down"
+    }
+   }
   },
   "EnergyTank": {
    "definition": "items/energy_tank.json",
    "at": [2008, 104],
    "remembered_as": "crocomire_exposed_energy_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToPostCrocomireFarming"
+  "DoorToPostCrocomireFarming": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToPostCrocomireFarming",
+   "leads_to_room": "rooms/norfair/post_crocomire_farming.room",
+   "leads_to_exit": "ToCrocomire",
+   "shows_tiles_through": false,
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",
@@ -136,6 +145,67 @@
    "kind": "camera_zone",
    "at": [256, 0],
    "opens_to": "open_aligned_to_top"
+  },
+  "Screen2x0": {
+   "kind": "camera_zone",
+   "at": [512, 0]
+  },
+  "Screen3x0": {
+   "kind": "camera_zone",
+   "at": [768, 0]
+  },
+  "Screen4x0": {
+   "kind": "camera_zone",
+   "at": [1024, 0]
+  },
+  "Screen5x0": {
+   "kind": "camera_zone",
+   "at": [1280, 0]
+  },
+  "Arena": {
+   "kind": "relay",
+   "rules": [
+    {
+     "hears": "bridge_crumbles_1",
+     "applies_patch": "bridge_crumbles_1"
+    },
+    {
+     "hears": "bridge_crumbles_2",
+     "applies_patch": "bridge_crumbles_2"
+    },
+    {
+     "hears": "bridge_fell",
+     "applies_patch": "bridge_collapsed"
+    },
+    {
+     "hears": "bridge_fell",
+     "applies_patch": "bridge_wall"
+    },
+    {
+     "hears": "reached_the_wall",
+     "applies_patch": "skeleton_wall"
+    },
+    {
+     "hears": "broke_through",
+     "applies_patch": "spike_wall_breaking"
+    },
+    {
+     "hears": "broke_through",
+     "applies_patch": "break_through_bridge"
+    },
+    {
+     "hears": "skeleton_fell",
+     "reverts_patch": "skeleton_wall"
+    },
+    {
+     "hears": "way_on_opened",
+     "applies_patch": "spike_wall_open"
+    },
+    {
+     "hears": "carried_off",
+     "reverts_patch": "bridge_wall"
+    }
+   ]
   },
   "Arriving": {
    "kind": "trigger",
@@ -150,15 +220,12 @@
    "at_entry": "ToPostCrocomireFarming"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
    "type_file": "liquids/acid_lava.json",
    "low_surface": 198,
    "high_surface": 198,
    "tide_reach": 8
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
   },
   "WallRattles": {
    "kind": "crocomire_room_shaking",
@@ -173,6 +240,10 @@
      }
     ]
    }
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "priority_screens": [[0, 0], [1, 0]]
   }
  }
 }

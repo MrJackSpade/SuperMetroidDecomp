@@ -18,6 +18,7 @@ public sealed partial record ColourSubstitutionDocument
     public required string Shows { get; init; }
 
     /// <summary>The manifest entry of <paramref name="substitution"/>.</summary>
+    /// <param name="substitution">The colour key recoloured and the colour it shows, both written as text.</param>
     internal static ColourSubstitutionDocument Of(KeyedSubstitution substitution) => new()
     {
         Colour = ColourText.Format(substitution.Replaced.Colour),

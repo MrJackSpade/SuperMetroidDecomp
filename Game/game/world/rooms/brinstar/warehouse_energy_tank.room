@@ -16,13 +16,10 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/warehouse_energy_tank_in_red_brinstar_kraid.json"
   },
-  "ToWarehouseZeela": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/warehouse_zeela.room",
-   "leads_to_exit": "ToWarehouseEnergyTank",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToWarehouseZeela"
   },
   "Beetom": {
    "definition": "enemies/beetom.json",
@@ -40,15 +37,23 @@
    "definition": "enemies/beetom.json",
    "at": [96, 152]
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [224, 96],
-   "held_shut_by": {
-    "enemies_killed": "4"
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToWarehouseZeela",
-   "remembered_as": "warehouse_energy_tank_grey_door_facing_left"
+  "DoorToWarehouseZeela": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToWarehouseZeela",
+   "leads_to_room": "rooms/brinstar/warehouse_zeela.room",
+   "leads_to_exit": "ToWarehouseEnergyTank",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "enemies_killed": "4"
+     },
+     "remembered_as": "warehouse_energy_tank_grey_door_facing_left"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",

@@ -14,6 +14,9 @@ internal static partial class MusicTrackRendering
     /// E2 for a looping track, whose loop is [E1, E2), or to the tick that ended it. Every music
     /// loop that repeats its tempo phase repeats [E1, E2) sample-exactly.
     /// </summary>
+    /// <param name="catalog">The decoded audio the track plays from.</param>
+    /// <param name="track">The track's analysis, which says where it starts and ends.</param>
+    /// <param name="rate">The rate the clip is rendered at.</param>
     /// <returns>Interleaved stereo PCM at <paramref name="rate"/> whose frame zero is the start tick.</returns>
     /// <param name="footprint">Keeps what the render reads of the state its loads leave; null for none.</param>
     /// <param name="heardSources">The sample sources heard in it (<see cref="ManagedSnesDsp.HeardSources"/>); null for every one.</param>
@@ -26,6 +29,11 @@ internal static partial class MusicTrackRendering
     /// stereo frames [<paramref name="start"/>, <paramref name="end"/>) in a buffer sized once: the DSP's own at the
     /// native rate, the renderer's at another.
     /// </summary>
+    /// <param name="catalog">The decoded audio the track plays from.</param>
+    /// <param name="track">The track, read for its bank and number alone.</param>
+    /// <param name="start">The first native stereo frame kept, counted from the frame that loads the banks.</param>
+    /// <param name="end">The native stereo frame after the last kept.</param>
+    /// <param name="rate">The rate the span is cut at.</param>
     /// <returns>Interleaved stereo PCM at <paramref name="rate"/> whose frame zero is native stereo frame <paramref name="start"/>.</returns>
     /// <param name="footprint">Keeps what the render reads of the state its loads leave; null for none.</param>
     /// <param name="heardSources">The sample sources heard in it (<see cref="ManagedSnesDsp.HeardSources"/>); null for every one.</param>
@@ -57,6 +65,10 @@ internal static partial class MusicTrackRendering
     /// <paramref name="frameFirst"/>, that falls in the clip, whose first is
     /// <paramref name="clipFirst"/>, into the clip.
     /// </summary>
+    /// <param name="frame">The rendered frame's interleaved samples.</param>
+    /// <param name="frameFirst">Where the frame begins in the render, in interleaved samples: two for each stereo frame.</param>
+    /// <param name="clip">The clip being filled; empty where the renderer keeps its own frames, and nothing is copied.</param>
+    /// <param name="clipFirst">Where the clip begins in the render, in interleaved samples.</param>
     /// <returns>The interleaved sample position after the frame.</returns>
     private static long Keep(ReadOnlySpan<short> frame, long frameFirst, Span<short> clip, long clipFirst)
     {

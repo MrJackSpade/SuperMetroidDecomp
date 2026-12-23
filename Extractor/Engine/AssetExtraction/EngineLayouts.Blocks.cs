@@ -25,30 +25,28 @@ internal sealed partial class EngineLayouts
     private IReadOnlyList<BlockAnimation> _moving = [];
 
     /// <summary>The animations of blocks that the effects of one state of a room set going.</summary>
+    /// <param name="state">The state; one with no effect sets none going.</param>
     private static List<BlockAnimation> MovedIn(RoomStateSettings state) =>
         [.. (state.Fx?.Effects ?? []).SelectMany(effect => effect.BlockAnimations).Distinct()];
 
     /// <summary>What an animation of blocks is called in the names of the pictures that change with it.</summary>
+    /// <param name="animation">An animation the old game steps a set of graphics' blocks through.</param>
     private static string InputOf(BlockAnimation animation) => $"animation {BlockAnimationFrames.Frame(animation, "idle 0").Animation.Name}";
 
-    /// <summary>The pixels of a named picture of a set of graphics, a block in size and mirrored as asked: its part behind with its part in front over it.</summary>
-    private RgbaPixel[]? NamedBlockPixels(string tileset, string frame, BlockMirroring mirroring)
+    /// <summary>The pixels of a named picture of a set of graphics, a block in size: its part behind with its part in front over it.</summary>
+    /// <param name="tileset">The set of graphics, by the old game's name for it.</param>
+    /// <param name="frame">The picture's name on the set's sheet.</param>
+    /// <returns>The pixels row by row, or null where the sheet has neither part.</returns>
+    private RgbaPixel[]? NamedBlockPixels(string tileset, string frame)
     {
         const string family = AssetFamilyNames.RoomBlockSheetDirectoryName;
         RgbaPixel[]? behind = _sheets.FramePixels(family, tileset, frame, Block, Block);
         RgbaPixel[]? front = _sheets.FramePixels(family, tileset, $"{frame}^front", Block, Block);
         if (behind is null && front is null)
             return null;
-        bool across = mirroring.HasFlag(BlockMirroring.Horizontal), down = mirroring.HasFlag(BlockMirroring.Vertical);
         var pixels = new RgbaPixel[Block * Block];
-        for (int y = 0; y < Block; y++)
-        {
-            for (int x = 0; x < Block; x++)
-            {
-                int from = (down ? Block - 1 - y : y) * Block + (across ? Block - 1 - x : x);
-                pixels[y * Block + x] = front is not null && front[from].A != 0 ? front[from] : behind is not null ? behind[from] : default;
-            }
-        }
+        for (int at = 0; at < pixels.Length; at++)
+            pixels[at] = front is not null && front[at].A != 0 ? front[at] : behind is not null ? behind[at] : default;
 
         return pixels;
     }
@@ -56,10 +54,63 @@ internal sealed partial class EngineLayouts
     /// <summary>
     /// The pictures of a block that the old game animates, as the room whose layout is being built shows it: one for
     /// each frame of the animations the room sets going, and the one it rests on where the room sets none of them
-    /// going. None for a block the set of graphics has no such pictures of.
+    /// going. A picture the animation comes back to is named as it was the first time, and a block that rests on the picture
+    /// its animation begins with shows that one (#5545). None for a block the set of graphics has no such pictures of. A
+    /// conveyor belt has one set of pictures whichever way it runs (#5598): the cartridge's leftward animation shows the
+    /// rightward one's from the last to the first.
+    /// They are written as the block is drawn; the tile that shows them says how it turns them all (#5554).
     /// </summary>
-    /// <exception cref="InvalidDataException">The animations that move it do not keep time with one another, or a picture is missing.</exception>
-    private (List<string> Pictures, int Updates)? MovingPictures(string tileset, int block, BlockMirroring mirroring)
+    /// <param name="tileset">The set of graphics, by the old game's name for it.</param>
+    /// <param name="block">The block's number in the set.</param>
+    /// <returns>The pictures' paths in the asset tree, and how many updates each shows.</returns>
+    /// <exception cref="InvalidDataException">The animations that move it do not keep time with one another, a picture is missing, or a belt running left does not show the pictures of one running right.</exception>
+    private (List<string> Pictures, int Updates)? MovingPictures(string tileset, int block)
+    {
+        if (MovingFrames(tileset, block) is not { } moving)
+            return null;
+        var pictures = new List<string>();
+        for (int step = 0; step < moving.Steps.Count; step++)
+        {
+            (string frame, string shown) = moving.Steps[step];
+
+            // A picture shown before in the round is that one again.
+            int before = moving.Steps.FindIndex(earlier => ShowTheSame(tileset, earlier.Frame, frame));
+            if (before < step)
+            {
+                pictures.Add(pictures[before]);
+                continue;
+            }
+
+            TilePicture drawn = DrawnAs(tileset, $"{block}_{moving.Moved}_{EngineSheets.FileName(shown == "-" ? "rest" : shown)}");
+            if (drawn.Turn != PictureTurn.None)
+                throw new InvalidDataException($"The block {block} of the graphics {tileset} moves, and is given a picture turned, which is not written for one that moves.");
+            string path = drawn.Name;
+            if (!_tree.Holds(path))
+            {
+                RgbaPixel[] pixels = NamedBlockPixels(tileset, frame)
+                    ?? throw new InvalidDataException($"The graphics {tileset} have no picture named {frame}.");
+                _tree.WritePicture(path, Block, Block, pixels, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame));
+                if (EngineRoomObjects.NamedBlockRegions(_sheets, tileset, frame, false, false) is { } regions)
+                    _tree.WriteRegionMap(path, Block, Block, regions, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame));
+                WriteFront(drawn, tileset, frame);
+            }
+
+            HoldToShared(drawn, tileset, frame);
+            pictures.Add(path);
+        }
+
+        return (pictures, moving.Updates);
+    }
+
+    /// <summary>
+    /// The frames of a block that the old game animates, as <see cref="MovingPictures"/> has their pictures: each by its name on
+    /// the set's sheet, with the name of the animation's frame it is, how many updates each shows, and what the pictures are named for
+    /// as they move. None for a block the set of graphics has no such frames of.
+    /// </summary>
+    /// <param name="tileset">The set of graphics, by the old game's name for it.</param>
+    /// <param name="block">The block's number in the set.</param>
+    /// <exception cref="InvalidDataException">The animations that move it do not keep time with one another, or a belt running left does not show the pictures of one running right.</exception>
+    private (List<(string Frame, string Shown)> Steps, int Updates, string Moved)? MovingFrames(string tileset, int block)
     {
         const string family = AssetFamilyNames.RoomBlockSheetDirectoryName;
         string subject = $"block {block}";
@@ -77,52 +128,81 @@ internal sealed partial class EngineLayouts
             return null;
         List<BlockAnimation> going = [.. _moving.Where(animation => inputs.Contains(InputOf(animation), StringComparer.Ordinal))];
 
+        // The picture of the block on the set's sheet with the animations given at the frame given, and the others that move it at rest.
+        string FrameWith(IReadOnlyCollection<BlockAnimation> animated, string at) =>
+            subject + string.Concat(inputs.Select(input => $"|{input}={(animated.Any(animation => InputOf(animation) == input) ? at : "-")}"));
+
+        // The frames an animation steps through, and how long each shows.
+        static List<(string Shown, int Updates)> StepsOf(BlockAnimation animation) =>
+            [.. EngineTimelines.Of<ArtworkFrame, NoAnimationCue>(
+                [], BlockAnimationLoopDefinitions.IdleLoops[animation].Select(IAnimationBeat<ArtworkFrame, NoAnimationCue> (beat) => beat),
+                frame => frame.Name, _ => null).Steps.Select(step => (step.Picture ?? "", step.Updates))];
+
         // The frames every animation that moves it steps through, which must keep time for the block to have one picture at a time.
         var steps = new List<(string Shown, int Updates)>();
         foreach (BlockAnimation animation in going)
         {
-            List<TimelineStepData> played = EngineTimelines.Of<ArtworkFrame, NoAnimationCue>(
-                [], BlockAnimationLoopDefinitions.IdleLoops[animation].Select(IAnimationBeat<ArtworkFrame, NoAnimationCue> (beat) => beat),
-                frame => frame.Name, _ => null).Steps;
-            List<(string Shown, int Updates)> own = [.. played.Select(step => (step.Picture ?? "", step.Updates))];
+            List<(string Shown, int Updates)> own = StepsOf(animation);
             if (steps.Count == 0)
                 steps = own;
             else if (!steps.SequenceEqual(own))
                 throw new InvalidDataException($"The block {block} of the graphics {tileset} is moved by animations that do not keep time.");
         }
 
-        if (steps.Count == 0)
-            steps.Add(("-", 1));
-        if (steps.Select(step => step.Updates).Distinct().Count() != 1)
-            throw new InvalidDataException($"The block {block} of the graphics {tileset} shows its pictures for different lengths of time, which a tile cannot.");
-        string mirrored = $"{(mirroring.HasFlag(BlockMirroring.Horizontal) ? "_h" : "")}{(mirroring.HasFlag(BlockMirroring.Vertical) ? "_v" : "")}";
-        string moved = going.Count == 0 ? "still" : string.Join('_', going.Select(animation => EngineSheets.FileName(animation.ToString())));
-        var pictures = new List<string>();
-        foreach ((string shown, int _) in steps)
+        if (going.Count == 0)
         {
-            string frame = subject + string.Concat(inputs.Select(input =>
-                $"|{input}={(going.Any(animation => InputOf(animation) == input) ? shown : "-")}"));
-            string path = $"tiles/{EngineSheets.FileName(tileset)}/{block}{mirrored}_{moved}_{EngineSheets.FileName(shown == "-" ? "rest" : shown)}.png";
-            if (!_tree.Holds(path))
+            // At rest it shows what the animation that moves it begins with, where that is the same picture. A belt, which
+            // two move, one each way, has the rightward one's pictures.
+            BlockAnimation[] movers = [.. Enum.GetValues<BlockAnimation>().Where(animation => inputs.Contains(InputOf(animation), StringComparer.Ordinal))];
+            if (movers.All(animation => animation is BlockAnimation.WreckedShipTreadmillRightwards or BlockAnimation.WreckedShipTreadmillLeftwards))
+                movers = [BlockAnimation.WreckedShipTreadmillRightwards];
+            string at = "-";
+            if (movers is [var mover] && StepsOf(mover)[0].Shown is var first && ShowTheSame(tileset, FrameWith([], at), FrameWith([mover], first)))
             {
-                RgbaPixel[] pixels = NamedBlockPixels(tileset, frame, mirroring)
-                    ?? throw new InvalidDataException($"The graphics {tileset} have no picture named {frame}.");
-                _tree.WritePicture(path, Block, Block, pixels, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame));
-                if (EngineRoomObjects.NamedBlockRegions(_sheets, tileset, frame,
-                        mirroring.HasFlag(BlockMirroring.Horizontal), mirroring.HasFlag(BlockMirroring.Vertical)) is { } regions)
-                    _tree.WriteRegionMap(path, Block, Block, regions, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame));
-                WriteFront(path, tileset, frame, mirroring);
+                going = [mover];
+                at = first;
             }
 
-            pictures.Add(path);
+            steps.Add((at, 1));
         }
 
-        return (pictures, steps[0].Updates);
+        if (steps.Select(step => step.Updates).Distinct().Count() != 1)
+            throw new InvalidDataException($"The block {block} of the graphics {tileset} shows its pictures for different lengths of time, which a tile cannot.");
+        bool belt = going is [BlockAnimation.WreckedShipTreadmillRightwards or BlockAnimation.WreckedShipTreadmillLeftwards];
+        bool backwards = going is [BlockAnimation.WreckedShipTreadmillLeftwards];
+        string moved = going.Count == 0 ? "still" : belt ? "wrecked_ship_treadmill" : string.Join('_', going.Select(animation => EngineSheets.FileName(animation.ToString())));
+        var frames = new List<(string Frame, string Shown)>();
+        for (int step = 0; step < steps.Count; step++)
+        {
+            string shown = steps[backwards ? steps.Count - 1 - step : step].Shown;
+            string frame = FrameWith(backwards ? [BlockAnimation.WreckedShipTreadmillRightwards] : going, shown);
+            if (backwards && !ShowTheSame(tileset, FrameWith(going, steps[step].Shown), frame))
+                throw new InvalidDataException($"The block {block} of the graphics {tileset}, a belt running left, does not show at {steps[step].Shown} what one running right shows at {shown}.");
+            frames.Add((frame, shown));
+        }
+
+        return (frames, steps[0].Updates, moved);
+    }
+
+    /// <summary>Whether two pictures of a set of graphics' blocks are the same, their parts in front and their regions too.</summary>
+    /// <param name="tileset">The set, by the old game's name for it.</param>
+    /// <param name="one">The one picture's name on the set's sheet.</param>
+    /// <param name="other">The other's.</param>
+    private bool ShowTheSame(string tileset, string one, string other)
+    {
+        static bool Same<T>(T[]? first, T[]? second) where T : IEquatable<T> =>
+            first is null || second is null ? first is null && second is null : first.AsSpan().SequenceEqual(second);
+        return Same(NamedBlockPixels(tileset, one), NamedBlockPixels(tileset, other))
+            && Same(EngineRoomObjects.NamedBlockRegions(_sheets, tileset, one, false, false), EngineRoomObjects.NamedBlockRegions(_sheets, tileset, other, false, false))
+            && Same(EngineRoomObjects.NamedBlockFrontPixels(_sheets, tileset, one, false, false), EngineRoomObjects.NamedBlockFrontPixels(_sheets, tileset, other, false, false))
+            && Same(EngineRoomObjects.NamedBlockFrontRegions(_sheets, tileset, one, false, false), EngineRoomObjects.NamedBlockFrontRegions(_sheets, tileset, other, false, false));
     }
 
     /// <summary>The path of the picture of what a level draws behind itself, with the set of graphics it is drawn in left for the room to put in.</summary>
+    /// <param name="state">The state, whose level names the picture, or shares one named for what it shows (<see cref="EngineBackdropNames"/>).</param>
+    /// <param name="graphics">The folder of the set of graphics, or what the room puts one in the place of.</param>
     internal static string LevelBackgroundPath(RoomStateSettings state, string graphics) =>
-        $"backdrops/{graphics}/level_{EngineSheets.FileName(state.Level.Name)}.png";
+        $"backdrops/{graphics}/{EngineBackdropNames.Of($"level_{EngineSheets.FileName(state.Level.Name)}")}.png";
 
     /// <summary>
     /// Writes what a level draws behind itself as one picture, for a state whose room has no picture of its own behind
@@ -131,32 +211,52 @@ internal sealed partial class EngineLayouts
     /// room is written beside the picture as a tile's is, where any block has one: the cartridge draws that part of
     /// its background over the things in the room and over the part of the room's own blocks that lies behind them.
     /// </summary>
-    private void WriteLevelBackground(RoomStateSettings state)
+    /// <param name="showing">A state of each level whose picture it is, all in one set of graphics; one at the least.</param>
+    /// <exception cref="InvalidDataException">The levels given one picture do not draw the same behind themselves.</exception>
+    private void WriteLevelBackground(IReadOnlyList<RoomStateSettings> showing)
     {
+        RoomStateSettings state = showing[0];
         string tileset = state.GraphicsSet.ToString();
-        RoomLevel level = _levels.Get(state.Level);
         string path = LevelBackgroundPath(state, EngineSheets.FileName(tileset));
-        (int width, int height, RgbaPixel[] canvas, int[]? canvasRegions, RgbaPixel[] front, int[]? frontRegions, bool any, bool anyInFront) =
-            LevelBackground(level, tileset);
-        if (any)
+        BlocksLaidOut shown = LevelBackground(_levels.Get(state.Level), tileset);
+        foreach (RoomStateSettings other in showing.Skip(1))
         {
-            _tree.WritePicture(path, width, height, canvas, PictureSource.Made($"the level background of {tileset}, laid from its blocks"));
-            if (canvasRegions is not null)
-                _tree.WriteRegionMap(path, width, height, canvasRegions, PictureSource.Made($"the level background of {tileset}, laid from its blocks"));
-            if (anyInFront)
-            {
-                string frontPath = EngineAssetTree.FrontPath(path);
-                _tree.WriteMap(frontPath, width, height, front, PictureSource.Made($"the front part of the level background of {tileset}, laid from its blocks"));
-                if (frontRegions is not null)
-                    _tree.WriteRegionMap(frontPath, width, height, frontRegions, PictureSource.Made($"the front part of the level background of {tileset}, laid from its blocks"));
-            }
+            if (!shown.ShowsAs(LevelBackground(_levels.Get(other.Level), tileset)))
+                throw new InvalidDataException($"The levels {state.Level.Name} and {other.Level.Name} do not draw the same behind themselves, and both are given the picture {path}.");
+        }
+
+        if (shown.Any)
+        {
+            WriteLaid(path, shown, $"the level background of {tileset}");
         }
         else
         {
             _tree.WritePicture(path, Block, Block, new RgbaPixel[Block * Block], PictureSource.Made("an empty level background"));
-            if (canvasRegions is not null)
+            if (shown.Regions is not null)
                 _tree.WriteRegionMap(path, Block, Block, new int[Block * Block], PictureSource.Made("an empty level background"));
         }
+    }
+
+    /// <summary>
+    /// Writes blocks laid out as one picture, with its map of regions where the set's sheet tells regions apart, and, beside
+    /// it as a tile's is, the part of it in front of what stands in the room, where any block has one, with that part's.
+    /// </summary>
+    /// <param name="path">The picture's path in the asset tree.</param>
+    /// <param name="shown">The blocks, laid out.</param>
+    /// <param name="what">What the picture is, for the sidecar of tags.</param>
+    private void WriteLaid(string path, BlocksLaidOut shown, string what)
+    {
+        var source = PictureSource.Made($"{what}, laid from its blocks");
+        _tree.WritePicture(path, shown.Width, shown.Height, shown.Behind, source);
+        if (shown.Regions is not null)
+            _tree.WriteRegionMap(path, shown.Width, shown.Height, shown.Regions, source);
+        if (!shown.AnyInFront)
+            return;
+        string frontPath = EngineAssetTree.FrontPath(path);
+        var frontSource = PictureSource.Made($"the front part of {what}, laid from its blocks");
+        _tree.WriteMap(frontPath, shown.Width, shown.Height, shown.Front, frontSource);
+        if (shown.FrontRegions is not null)
+            _tree.WriteRegionMap(frontPath, shown.Width, shown.Height, shown.FrontRegions, frontSource);
     }
 
     /// <summary>
@@ -164,21 +264,49 @@ internal sealed partial class EngineLayouts
     /// the part of it in front of the room's things and that part's; null for a state whose room has a picture of its
     /// own behind it.
     /// </summary>
-    internal LevelBackgroundPixels? LevelBackgroundOf(RoomStateSettings state) =>
+    /// <param name="state">The state, whose level is drawn in its own set of graphics.</param>
+    internal BlocksLaidOut? LevelBackgroundOf(RoomStateSettings state) =>
         state.Background is not null ? null : LevelBackground(_levels.Get(state.Level), state.GraphicsSet.ToString());
 
     /// <summary>
-    /// What a level draws behind itself: the pixels of every block of its background where it lies, their regions where
-    /// the set's sheet tells regions apart, the part in front of the room's things and its regions, and whether any
-    /// block, and any part in front, draws anything.
+    /// Blocks laid out as one picture, as a level's background is and a block of several tiles: the pixels of every block
+    /// where it lies, their regions where the set's sheet tells regions apart, the part in front of the room's things and
+    /// its regions, and whether any block, and any part in front, draws anything.
     /// </summary>
-    internal sealed partial record LevelBackgroundPixels(
-        int Width, int Height, RgbaPixel[] Behind, int[]? Regions, RgbaPixel[] Front, int[]? FrontRegions, bool Any, bool AnyInFront);
+    /// <param name="Width">The picture's width in pixels.</param>
+    /// <param name="Height">The picture's height in pixels.</param>
+    /// <param name="Behind">Every block whole, row by row, clear where none draws.</param>
+    /// <param name="Regions">The region of each of those pixels, or null where the sheet tells none apart.</param>
+    /// <param name="Front">The parts of the blocks that lie before what stands in the room, laid out the same way.</param>
+    /// <param name="FrontRegions">The region of each pixel of those parts, or null where the sheet tells none apart.</param>
+    /// <param name="Any">Whether any block has a picture.</param>
+    /// <param name="AnyInFront">Whether any block has a part in front.</param>
+    internal sealed partial record BlocksLaidOut(
+        int Width, int Height, RgbaPixel[] Behind, int[]? Regions, RgbaPixel[] Front, int[]? FrontRegions, bool Any, bool AnyInFront)
+    {
+        /// <summary>Whether other blocks laid out show the same: the same picture, and the same of every map beside it.</summary>
+        /// <param name="other">The other blocks laid out.</param>
+        internal bool ShowsAs(BlocksLaidOut other) =>
+            (Width, Height, Any, AnyInFront) == (other.Width, other.Height, other.Any, other.AnyInFront)
+            && Behind.AsSpan().SequenceEqual(other.Behind) && EngineBackdropNames.SameRegions(Regions, other.Regions)
+            && Front.AsSpan().SequenceEqual(other.Front) && EngineBackdropNames.SameRegions(FrontRegions, other.FrontRegions);
+    }
 
     /// <summary>What <paramref name="level"/> draws behind itself in the graphics <paramref name="tileset"/>.</summary>
-    private LevelBackgroundPixels LevelBackground(RoomLevel level, string tileset)
+    /// <param name="level">The level, of which only the background's blocks are read.</param>
+    /// <param name="tileset">The set of graphics, by the old game's name for it.</param>
+    private BlocksLaidOut LevelBackground(RoomLevel level, string tileset) =>
+        Lay(tileset, level.Size.X, level.Size.Y, cell => level.Background[cell] is { Shows: RoomBlockShown.Block } shown ? (shown.Block, shown.Mirroring) : null);
+
+    /// <summary>Lays blocks of the graphics <paramref name="tileset"/> out as one picture.</summary>
+    /// <param name="tileset">The set of graphics, by the old game's name for it.</param>
+    /// <param name="across">How many blocks wide the picture is.</param>
+    /// <param name="down">How many blocks high it is.</param>
+    /// <param name="blockAt">The number of the block at each cell, counted row by row, and which ways it is turned over; null for a cell that shows none.</param>
+    /// <exception cref="InvalidDataException">The set's sheet tells regions apart and has none for a block it draws.</exception>
+    private BlocksLaidOut Lay(string tileset, int across, int down, Func<int, (int Block, BlockMirroring Mirroring)?> blockAt)
     {
-        int width = level.Size.X * Block, height = level.Size.Y * Block;
+        int width = across * Block, height = down * Block;
         var canvas = new RgbaPixel[width * height];
 
         // Where the set's sheet tells regions apart, the picture has its map of them, put together as it is.
@@ -186,17 +314,16 @@ internal sealed partial class EngineLayouts
         var front = new RgbaPixel[width * height];
         int[]? frontRegions = canvasRegions is null ? null : new int[width * height];
         bool any = false, anyInFront = false;
-        for (int cell = 0; cell < level.Background.Length; cell++)
+        for (int cell = 0; cell < across * down; cell++)
         {
-            RoomBlockAppearance shown = level.Background[cell];
-            if (shown.Shows != RoomBlockShown.Block)
+            if (blockAt(cell) is not { } shown)
                 continue;
             RgbaPixel[]? pixels = EngineRoomObjects.BlockPixels(_sheets, tileset, shown.Block,
                 shown.Mirroring.HasFlag(BlockMirroring.Horizontal), shown.Mirroring.HasFlag(BlockMirroring.Vertical));
             if (pixels is null)
                 continue;
             any = true;
-            int left = cell % level.Size.X * Block, top = cell / level.Size.X * Block;
+            int left = cell % across * Block, top = cell / across * Block;
             for (int y = 0; y < Block; y++)
                 pixels.AsSpan(y * Block, Block).CopyTo(canvas.AsSpan((top + y) * width + left, Block));
             if (EngineRoomObjects.NamedBlockFrontPixels(_sheets, tileset, EngineRoomObjects.BlockFrame(shown.Block),
@@ -224,13 +351,15 @@ internal sealed partial class EngineLayouts
                 regions.AsSpan(y * Block, Block).CopyTo(canvasRegions.AsSpan((top + y) * width + left, Block));
         }
 
-        return new LevelBackgroundPixels(width, height, canvas, canvasRegions, front, frontRegions, any, anyInFront);
+        return new BlocksLaidOut(width, height, canvas, canvasRegions, front, frontRegions, any, anyInFront);
     }
 
     /// <summary>
     /// The pictures of the block an item hides in as one part of the old game's reveal shows them, as a timeline of a
     /// block type; the blocks whose pictures they are are added to <paramref name="shown"/>.
     /// </summary>
+    /// <param name="part">The part: the block crumbling off the item, or coming back over it.</param>
+    /// <param name="shown">The list of blocks, by their number in every set of graphics.</param>
     /// <exception cref="InvalidDataException">The part shows something that is not a frame of the items' own, or one that draws nothing.</exception>
     private TimelineData HiddenItemBlockLooks(CollectibleSequence part, List<int> shown)
     {
@@ -242,39 +371,11 @@ internal sealed partial class EngineLayouts
             int block = FrameBlock(AssetFamilyNames.RoomObjectCollectibleVisualDirectoryName, EngineSheets.FileName(draw.ToString()).Replace('_', '-'), 0, 0)?.Block
                 ?? throw new InvalidDataException($"The frame {draw} of the block an item hides in draws nothing.");
             shown.Add(block);
-            return SharedPicture(block);
+            return RulesPicture(block);
         }
 
         TimelineData played = EngineTimelines.Of(CollectibleSequenceAnimations.Segments, part, false, Look, static (CollectiblePhase _) => null);
         return new TimelineData { Steps = played.Steps };
-    }
-
-    /// <summary>The old game's plant that a kind of air is, or null for air that is no plant.</summary>
-    internal static SamusEaterObjectDefinition? PlantOf(SpecialAirReaction air) => SpecialAirReactions.InsideOf(air).Plant;
-
-    /// <summary>The name a plant's look goes by in the names of its patches and in its data.</summary>
-    internal static string PlantLook(SamusEaterDraw look) => EngineSheets.FileName(look.ToString());
-
-    /// <summary>The data file of the block a plant of one kind is, as the layouts name it.</summary>
-    internal static string PlantBlockFile(SpecialAirReaction air) => $"blocks/air_{EngineSheets.FileName(air.ToString())}.json";
-
-    /// <summary>The looks of a plant other than the one the level has it in: those it chews with, and the one it is let go with.</summary>
-    internal static IEnumerable<SamusEaterDraw> PlantLooks(SamusEaterObjectDefinition plant) =>
-        plant.Chew.Select(frame => frame.Image).Append(plant.Released).Where(look => look != plant.Idle).Distinct();
-
-    /// <summary>
-    /// Gives a layout the patches of one plant: for each of its looks but the one the level has it in, the blocks the
-    /// old game draws over it, with what kind of block each then is. They are named for where the plant's block is.
-    /// </summary>
-    private void PatchPlant(RoomDefinition room, RoomStateSettings state, int x, int y, SpecialAirReaction kind)
-    {
-        SamusEaterObjectDefinition plant = PlantOf(kind) ?? throw new InvalidDataException($"The air {kind} is no plant.");
-        foreach (SamusEaterDraw look in PlantLooks(plant))
-        {
-            Patch(room, state, $"plant_{x}_{y}_{PlantLook(look)}", new Position16<RoomBlocks>(x, y),
-                PatchCells(AssetFamilyNames.RoomObjectSamusEaterVisualDirectoryName,
-                    (RoomObjectSamusEaterFrames.VisualId(look), SamusEaterObjectDraws.Family.Shape(look))));
-        }
     }
 
     /// <summary>
@@ -283,6 +384,10 @@ internal sealed partial class EngineLayouts
     /// carry what is on foot that way, and every block of the room the belt's animation moves, shown moving that
     /// way. The state's own effect does not set that animation going; the door come in by does.
     /// </summary>
+    /// <param name="room">The room with the treadmill.</param>
+    /// <param name="state">The state whose layout is patched.</param>
+    /// <param name="name">The name the game applies the patch by.</param>
+    /// <param name="direction">The way the belt runs.</param>
     /// <exception cref="InvalidDataException">The layout has not been built.</exception>
     internal void PatchTreadmill(RoomDefinition room, RoomStateSettings state, string name, WreckedShipTreadmillDirection direction)
     {
@@ -304,7 +409,7 @@ internal sealed partial class EngineLayouts
             {
                 RoomTerrainBlock block = layout.Level.Foreground[y * layout.Level.Size.X + x];
                 if (block.Appearance.Shows == RoomBlockShown.Block
-                    && MovingPictures(layout.Tileset, block.Appearance.Block, block.Appearance.Mirroring) is { } moving && moving.Pictures.Count > 1)
+                    && MovingPictures(layout.Tileset, block.Appearance.Block) is { } moving && moving.Pictures.Count > 1)
                 {
                     cells.Add(new PatchCell(x - origin.X, y - origin.Y, block.Collision, block.Appearance.Block, block.Appearance.Mirroring));
                 }
@@ -362,6 +467,7 @@ internal sealed partial class EngineLayouts
     /// what is on foot. One that carries only where there is power is a conveyor in the rooms whose effect sets its
     /// belt going, and plain air in the others: null.
     /// </summary>
+    /// <param name="air">The special air that is the conveyor's block.</param>
     private BlockTypeData? Conveyor(SpecialAirReaction air)
     {
         ConveyorBlock conveyor = ConveyorBlockDefinitions.Conveyors[air];
@@ -391,14 +497,13 @@ internal sealed partial class EngineLayouts
     /// <summary>The hit kinds that show a hidden block for what it is without breaking it: a bomb's blast.</summary>
     private static List<string> Revealers() => ["bomb"];
 
-    /// <summary>The picture of one of the blocks every set of graphics has, as a block type names it: the room puts its set of graphics in.</summary>
-    private static string SharedPicture(int block) => $"tiles/{{graphics}}/{block}.png";
-
     /// <summary>
     /// Adds to a block's rules what one of the old game's changes to a block makes of it: the pictures of its breaking
     /// up, those of its growing back, how long from its breaking to its return, and the sound. Gives the blocks whose
     /// pictures those are, which every set of graphics that shows the block must have.
     /// </summary>
+    /// <param name="rules">The rules, which are changed in place.</param>
+    /// <param name="frames">The change's frames in order: what each shows, for how many updates, and the sound asked for before it.</param>
     /// <exception cref="InvalidDataException">The change shows something other than a block breaking up and coming back.</exception>
     private static List<int> AddBreakup(BlockTypeData rules, IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> frames)
     {
@@ -429,7 +534,7 @@ internal sealed partial class EngineLayouts
             }
 
             blocks.Add(block);
-            (gone ? regrowing : breaking).Add(new() { Picture = SharedPicture(block), Updates = updates });
+            (gone ? regrowing : breaking).Add(new() { Picture = RulesPicture(block), Updates = updates });
         }
 
         if (!gone)
@@ -456,6 +561,8 @@ internal sealed partial class EngineLayouts
     /// The sound of a way of breaking a block that differs from another way only in its sound, named with the priority
     /// it is asked for with: a block type says the one breaking and a sound for each kind of hit.
     /// </summary>
+    /// <param name="plain">The way whose pictures the block type has.</param>
+    /// <param name="heard">The way whose sound is wanted.</param>
     /// <exception cref="InvalidDataException">The two ways differ in more than their sound, or this one has none.</exception>
     private string BreakSoundOf(BlockReactionChange plain, BlockReactionChange heard)
     {
@@ -480,9 +587,12 @@ internal sealed partial class EngineLayouts
     /// What one frame of a block's breaking up shows: the block whole again, or the block whose picture stands for it
     /// in pieces, or nothing while it is gone.
     /// </summary>
+    /// <param name="Whole">Whether the block stands as it did, or has come back.</param>
+    /// <param name="Block">The block in pieces, by its number in every set of graphics; null where it is whole or gone.</param>
     private readonly partial record struct BreakupFrame(bool Whole, int? Block);
 
     /// <summary>What one picture of the old game's changes to a breaking block shows.</summary>
+    /// <param name="image">The picture; any that is no stage of a breaking counts as the block whole.</param>
     private BreakupFrame Shown(BlockReactionImage image)
     {
         // Anything but a stage of the breaking is the block as it was, or as its kind shows it once it has come back.
@@ -497,15 +607,17 @@ internal sealed partial class EngineLayouts
     /// The picture one of the old game's frames of a block breaking up shows, as a block type names it; none for the
     /// frame where the block is gone, which shows nothing.
     /// </summary>
+    /// <param name="draw">What the old game draws in the block's place.</param>
     /// <exception cref="InvalidDataException">The frame is not a stage of a block breaking up, or draws nothing.</exception>
     internal string? BreakupPicture(RoomObjectDraw draw)
     {
         if (draw is not RoomObjectFrameDraw<ShotBlockObjectDraws.BreakupDraw> breakup)
             throw new InvalidDataException($"The frame {draw} is not a stage of a block breaking up.");
-        return breakup.Frame.Stage == BlockBreakupStage.Gone ? null : SharedPicture(BreakupBlock(breakup));
+        return breakup.Frame.Stage == BlockBreakupStage.Gone ? null : RulesPicture(BreakupBlock(breakup));
     }
 
     /// <summary>The block one stage of a block breaking up, short of its being gone, draws.</summary>
+    /// <param name="draw">The stage's frame, whose first block is taken.</param>
     /// <exception cref="InvalidDataException">The stage draws nothing.</exception>
     private int BreakupBlock(RoomObjectFrameDraw<ShotBlockObjectDraws.BreakupDraw> draw) =>
         FrameBlock(AssetFamilyNames.RoomObjectShotBlockVisualDirectoryName, RoomObjectShotBlockFrames.VisualId(draw), 0, 0)?.Block
@@ -517,11 +629,21 @@ internal sealed partial class EngineLayouts
     /// <summary>
     /// Adds to a block's rules that the X-ray scope shows it for what it is, with the pictures the assets keep
     /// for the scope, and what it looks like when it comes back from breaking: a block of one tile is as the level
-    /// has it again, unless it <paramref name="showsItselfAgain"/>, and a larger one shows what it is. Gives the blocks
-    /// whose pictures those are; none for a kind of block the scope shows nothing for.
+    /// has it again, unless it <paramref name="showsItselfAgain"/>, and a larger one shows what it is. One the scope
+    /// shows alike at each of its tiles has that tile's picture; one that is a single stone over several tiles has one
+    /// picture, named <paramref name="whole"/>, of which each tile shows its part (#5541). Gives the blocks whose own
+    /// pictures the rules then name; none for a stone, whose picture is laid from its blocks (<see cref="WriteWhole"/>),
+    /// or for a kind of block the scope shows nothing for.
     /// </summary>
-    /// <exception cref="InvalidDataException">The scope's pictures are not one for each tile, or differ from what a bomb shows.</exception>
-    private List<int> AddSight(BlockTypeData rules, RoomCollisionType collision, string reaction, int width, int height, bool showsItselfAgain = false)
+    /// <param name="rules">The rules, which are changed in place.</param>
+    /// <param name="collision">The kind of block it is in the level.</param>
+    /// <param name="reaction">The name of what that kind of block does, as the scope's reveals are listed by.</param>
+    /// <param name="width">How many tiles across it is.</param>
+    /// <param name="height">How many tiles down it is.</param>
+    /// <param name="showsItselfAgain">Whether a block of one tile comes back looking like what it is, and not like the level's tile.</param>
+    /// <param name="whole">The name of its one picture in the sets of graphics, where it is a stone of several tiles; null for a kind of block that is none.</param>
+    /// <exception cref="InvalidDataException">The scope's pictures are not one for each tile, or differ from what a bomb shows, or from tile to tile of a block that is no stone.</exception>
+    private List<int> AddSight(BlockTypeData rules, RoomCollisionType collision, string reaction, int width, int height, bool showsItselfAgain = false, string? whole = null)
     {
         if (!Sight().TryGetValue((collision.ToString(), reaction), out int[]? parts))
             return [];
@@ -529,17 +651,30 @@ internal sealed partial class EngineLayouts
             throw new InvalidDataException($"The X-ray scope shows the {collision} block {reaction} with {parts.Length} pictures, and it has {width * height} tiles.");
         rules.RevealedBySight = true;
         BlockPicturesData pictures = rules.Pictures ?? new BlockPicturesData();
-        if (pictures.Intact is { } bombed && parts.Any(part => SharedPicture(part) != bombed))
+        if (pictures.Intact is { } bombed && parts.Any(part => RulesPicture(part) != bombed))
             throw new InvalidDataException($"The X-ray scope and a bomb show the {collision} block {reaction} differently.");
-        pictures.Intact = null;
-        if (parts.Distinct().Count() == 1)
-            pictures.Intact = SharedPicture(parts[0]);
+        bool alike = parts.Distinct().Count() == 1;
+        if (alike)
+        {
+            pictures.Intact = RulesPicture(parts[0]);
+        }
         else
-            pictures.IntactParts = [.. parts.Select(part => SharedPicture(part))];
+        {
+            if (whole is null)
+                throw new InvalidDataException($"The {collision} block {reaction} looks different from tile to tile, and its one picture has no name.");
+            pictures.IntactWhole = new()
+            {
+                Picture = RulesPicture(whole),
+                Across = width,
+                Down = height,
+                TileSize = Block,
+            };
+        }
+
         rules.Pictures ??= pictures;
         if (parts.Length == 1 && !showsItselfAgain)
             rules.HidesAgain = true;
-        return [.. parts];
+        return alike ? [.. parts] : [];
     }
 
     /// <summary>
@@ -566,6 +701,11 @@ internal sealed partial class EngineLayouts
     /// that is air, the old game's own picture for the few solid kinds it marks. Null for a tile the scope shows as
     /// it always is.
     /// </summary>
+    /// <param name="terrain">The level's block at the tile.</param>
+    /// <param name="behavior">What the level says that block does, which the scope's reveals are listed by.</param>
+    /// <param name="tileset">The set of graphics the layout is drawn in.</param>
+    /// <param name="own">The name of the picture the tile always shows, as it is turned (<see cref="TilePicture.Shown"/>), or null where it shows none.</param>
+    /// <returns>The path of the picture, empty for nothing.</returns>
     private string? SeenAs(RoomTerrainBlock terrain, RoomBlockBehavior behavior, string tileset, string? own)
     {
         string reaction = terrain.Collision switch
@@ -580,19 +720,22 @@ internal sealed partial class EngineLayouts
         };
         if (!Sight().TryGetValue((terrain.Collision.ToString(), reaction), out int[]? parts) || parts.Length != 1)
             return null;
-        string seen = Picture(tileset, parts[0], BlockMirroring.None) ?? "";
+        string seen = Picture(tileset, parts[0], BlockMirroring.None)?.Shown ?? "";
         return seen == (own ?? "") ? null : seen;
     }
 
     /// <summary>The frames of a change to a block that undoes itself.</summary>
+    /// <param name="change">The change, after which the block is as it was.</param>
     private IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> Frames(BlockReactionChange change) =>
         change.Frames.Select(frame => (Shown(frame.Image), frame.Updates, frame.SoundBefore, frame.SoundPriority));
 
     /// <summary>The frames of a change to the terrain that is a single block breaking up.</summary>
+    /// <param name="change">The change, as the old game's scripts set it going rather than a hit on the block.</param>
     private IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> Frames(TerrainChange change) =>
         change.Frames.Select(frame => (Shown(new BlockReactionImage.Drawn(frame.Draw)), frame.Updates, frame.SoundBefore, frame.SoundPriority));
 
     /// <summary>The frames of a change to a block that lasts.</summary>
+    /// <param name="change">The change, after which the block stays gone.</param>
     private IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> Frames(LastingBlockReactionChange change) =>
         change.Frames.Select(frame => (Shown(frame.Image), frame.Updates, frame.SoundBefore, frame.SoundPriority));
 
@@ -600,11 +743,13 @@ internal sealed partial class EngineLayouts
     /// The frames of a block the grapple beam breaks, from when it starts to break: before that the old game shows it
     /// whole for as long as it holds, which is not part of its breaking.
     /// </summary>
+    /// <param name="change">What the beam's hold on the block sets going.</param>
     /// <exception cref="InvalidDataException">The change shows something that is not a picture of a grapple block.</exception>
     private IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> GrappleFrames(BlockReactionChange change) =>
         GrappleFrames(change, held => { });
 
     /// <summary>How many updates the old game shows a block the grapple beam breaks whole, once the beam has it, before it breaks.</summary>
+    /// <param name="change">What the beam's hold on the block sets going.</param>
     /// <exception cref="InvalidDataException">The change does not begin with the block shown whole.</exception>
     private int GrappleHeldUpdates(BlockReactionChange change)
     {
@@ -616,6 +761,13 @@ internal sealed partial class EngineLayouts
         return held > 0 ? held : throw new InvalidDataException("A grapple block that breaks is never shown whole before it does.");
     }
 
+    /// <summary>
+    /// The frames of a block the grapple beam breaks, from when it starts to break, telling of the frames before that
+    /// show it whole. They are told of only as the frames are enumerated.
+    /// </summary>
+    /// <param name="change">What the beam's hold on the block sets going.</param>
+    /// <param name="heldFor">Called with the updates of each frame left out for showing the block whole.</param>
+    /// <exception cref="InvalidDataException">The block is shown whole again in the middle of its breaking.</exception>
     private IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> GrappleFrames(BlockReactionChange change, Action<int> heldFor)
     {
         const string directory = AssetFamilyNames.RoomObjectGrappleBlockVisualDirectoryName;
@@ -646,6 +798,10 @@ internal sealed partial class EngineLayouts
     /// Adds to a block's rules that a bomb shows it for what it is, with the picture the old game's change draws over
     /// it. Gives the block whose picture that is.
     /// </summary>
+    /// <param name="rules">The rules, which are changed in place: any pictures they had are replaced.</param>
+    /// <param name="reveal">What a bomb's blast on the block sets going.</param>
+    /// <param name="width">How many tiles across the block is.</param>
+    /// <param name="height">How many tiles down it is.</param>
     /// <exception cref="InvalidDataException">The change draws other than one picture, or different pictures over the block's parts.</exception>
     private int AddReveal(BlockTypeData rules, LastingBlockReactionChange reveal, int width, int height)
     {
@@ -673,7 +829,7 @@ internal sealed partial class EngineLayouts
         }
 
         rules.HiddenUntil = Revealers();
-        rules.Pictures = new() { Intact = SharedPicture(shown!.Value) };
+        rules.Pictures = new() { Intact = RulesPicture(shown!.Value) };
         return shown.Value;
     }
 }

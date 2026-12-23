@@ -16,15 +16,19 @@ internal sealed partial class ColouringPictures<TColouring>
     private readonly Dictionary<TColouring, SortedSet<int>> pictured;
 
     /// <summary>Keeps the sets each colouring's frames are pictured in.</summary>
+    /// <param name="pictured">By colouring, the sprite sets its frames are pictured in; kept, not copied.</param>
     private ColouringPictures(Dictionary<TColouring, SortedSet<int>> pictured) => this.pictured = pictured;
 
     /// <summary>The sets the frames drawn in <paramref name="colouring"/> are pictured in, in rising order; none when no frame is.</summary>
+    /// <param name="colouring">The colouring, whose drawn shade must recolour the inks of each of these sets.</param>
     internal SortedSet<int> SetsOf(TColouring colouring) => pictured.TryGetValue(colouring, out SortedSet<int>? sets) ? sets : [];
 
     /// <summary>
     /// Where <paramref name="frames"/> picture each colouring, each frame's palette row its standard colouring's set as
     /// <paramref name="setOf"/> gives it.
     /// </summary>
+    /// <param name="frames">The sheet's frames, each with its standard colouring and every colouring it is drawn in.</param>
+    /// <param name="setOf">The sprite set (the OBJ palette, 0 through 7) a colouring's colours lie in.</param>
     /// <exception cref="InvalidDataException">
     /// A frame is not pictured in its standard colouring's set, or a part of a frame keeps its own colours in a set the
     /// drawn shade of one of the frame's colourings shows in that colouring's colours, which one picture cannot show.

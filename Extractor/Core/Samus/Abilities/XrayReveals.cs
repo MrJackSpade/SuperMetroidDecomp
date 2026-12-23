@@ -7,6 +7,9 @@ namespace SuperMetroid.Core.Samus.Abilities;
 public static partial class XrayReveals
 {
     /// <summary>Returns the game-authored reveal shape for one collision kind and behaviour.</summary>
+    /// <param name="type">How the block collides, which chooses the table read.</param>
+    /// <param name="behavior">The block's behaviour, read as the reaction it means under that collision kind.</param>
+    /// <returns>The shape, or null where the scope reveals nothing.</returns>
     /// <remarks>
     /// Nine collision kinds have reveals (air, special air, horizontal extension, spike, special,
     /// shootable, vertical extension, grapple and bombable blocks); every other kind reveals nothing, whatever its
@@ -45,6 +48,8 @@ public static partial class XrayReveals
     /// Returns the reveal shape for one collision kind and the reaction it reads, null for a kind that reads none or a block
     /// with no reaction of its kind.
     /// </summary>
+    /// <param name="type">How the block collides.</param>
+    /// <param name="reaction">The reaction the block holds for that collision kind, or null when it has none.</param>
     /// <exception cref="ArgumentException"><paramref name="reaction"/> is not of the family <paramref name="type"/> reads.</exception>
     public static XrayRevealShape? Find(RoomCollisionType type, BlockReaction? reaction) => RevealsByType[type](type, reaction);
 
@@ -52,6 +57,9 @@ public static partial class XrayReveals
     /// The shape a reacting kind's reveal table selects for <paramref name="reaction"/>, or none when the table has no entry
     /// or the block has no reaction.
     /// </summary>
+    /// <param name="table">The reveals of one collision kind, by the reaction that selects each.</param>
+    /// <param name="type">The collision kind the table belongs to, which the reaction's family is checked against.</param>
+    /// <param name="reaction">The block's reaction, or null when it has none.</param>
     /// <exception cref="ArgumentException"><paramref name="reaction"/> is not of the family <paramref name="type"/> reads.</exception>
     private static XrayRevealShape? Lookup(IReadOnlyDictionary<BlockReaction, XrayRevealShape> table, RoomCollisionType type,
         BlockReaction? reaction)

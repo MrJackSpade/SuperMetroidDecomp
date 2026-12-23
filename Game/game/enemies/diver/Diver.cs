@@ -24,11 +24,19 @@ public partial class Diver : Enemy
     /// <inheritdoc/>
     protected override DiverValues NewValues() => new();
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It hangs until Samus comes within reach to either side.</summary>
         Hanging,
+
+        /// <summary>It winds up until its timeline says it is ready.</summary>
         WindingUp,
+
+        /// <summary>It dives until the ground is under it.</summary>
         Diving,
+
+        /// <summary>It sinks into the ground, and is then gone.</summary>
         Burrowing,
     }
 
@@ -36,11 +44,25 @@ public partial class Diver : Enemy
     private static readonly HitKind[] ThrowsDebris =
         [new(HitKinds.Beam), new(HitKinds.Missile), new(HitKinds.SuperMissile), new(HitKinds.Bomb)];
 
+    /// <summary>
+    /// The pieces of debris thrown to one side: how far right of its middle each starts, in pixels, and how fast it flies
+    /// right and up. Each is thrown to the other side too.
+    /// </summary>
     private readonly List<(int Side, Pixels Across, Pixels Up)> _debris = [];
+
+    /// <summary>Whether the hit that killed it was one of her shots or bombs.</summary>
     private bool _killedByShotOrBomb;
+
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>How far down it dives each update, in pixels, settled as it winds up.</summary>
     private int _diveStep;
+
+    /// <summary>The updates it goes on burrowing for.</summary>
     private Countdown _burrowing;
+
+    /// <summary>Whether its timeline has said, since it began to wind up, that it is ready to dive.</summary>
     private bool _ready;
 
     /// <inheritdoc/>
@@ -60,6 +82,8 @@ public partial class Diver : Enemy
     {
         if (cue == "ready")
             _ready = true;
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>

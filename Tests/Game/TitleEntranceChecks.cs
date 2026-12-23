@@ -10,8 +10,10 @@ namespace Game.Tests;
 public sealed class TitleEntranceChecks
 {
     /// <summary>The update a second of the entrance falls on.</summary>
+    /// <param name="seconds">How long after the entrance begins.</param>
     private static int At(double seconds) => (int)Math.Round(seconds * TitleEntrance.UpdatesPerSecond);
 
+    /// <summary>On its first update the larva, its glow, the lab, the lamps, the screens, the logo and every word are all wholly dark.</summary>
     [Check]
     public void ItBeginsInTheDarkWithNothingShown()
     {
@@ -26,6 +28,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(0f, first.Prompt + first.Copyright + first.Corners + first.Update);
     }
 
+    /// <summary>The tank shows by the first second, the larva and its glow within 1.2 seconds of its time to rise, the lamps between 3.1 and 3.6 seconds, and both screens between 3.9 and 4.6.</summary>
     [Check]
     public void TheLarvaComesUpFirstThenTheLampsThenTheScreens()
     {
@@ -40,6 +43,7 @@ public sealed class TitleEntranceChecks
         Expect.True(TitleEntrance.At(At(4.6)).Screen1 > 0);
     }
 
+    /// <summary>Without the theme, the logo first shows after 5.55 seconds, part open and brighter than its own colours, and REBIRTH between 7.35 and 7.5.</summary>
     [Check]
     public void TheLogoOpensAtFiveAndAHalfSecondsAndRebirthStrikesAtSevenAndAHalf()
     {
@@ -51,6 +55,7 @@ public sealed class TitleEntranceChecks
         Expect.True(TitleEntrance.At(At(7.5)).RebirthShown > 0);
     }
 
+    /// <summary>With the theme, REBIRTH shows from the beat set for it and the prompt just under a second later, while the logo shows when it does without the theme.</summary>
     [Check]
     public void UnderTheThemeRebirthAndWhatFollowsItComeInOnTheThemesBeat()
     {
@@ -64,6 +69,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(TitleEntrance.At(At(5.7)).LogoShown, TitleEntrance.At(At(5.7), onTheme: true).LogoShown);
     }
 
+    /// <summary>With the theme, the logo is wholly open a beat after it begins, where without it it is not, most of the way in the beat's first third, and back at its own brightness as REBIRTH strikes.</summary>
     [Check]
     public void UnderTheThemeTheLogoOpensInABeatAndHasCooledBeforeRebirth()
     {
@@ -76,6 +82,7 @@ public sealed class TitleEntranceChecks
         Expect.True(TitleEntrance.At(At(TitleEntrance.RebirthOnTheBeat), onTheme: true).LogoBright < 1.01f);
     }
 
+    /// <summary>After REBIRTH the prompt shows within a second, rising from below its place, the copyright within 1.2, the corner within 1.3 and UPDATE within 1.4, none before the one it follows.</summary>
     [Check]
     public void ThePromptThenTheCopyrightThenTheCornerThenUpdateComeInAfterRebirth()
     {
@@ -91,6 +98,7 @@ public sealed class TitleEntranceChecks
         Expect.True(TitleEntrance.At(At(TitleEntrance.RebirthAt + 1.4)).Update > 0);
     }
 
+    /// <summary>On its last update the logo and every word are whole, in place and at their own brightness, in a dim lab; twenty updates later the glow has moved on and the prompt has not.</summary>
     [Check]
     public void AtItsEndEverythingShowsWholeAtItsOwnColoursAndItsLightsGoOnMoving()
     {
@@ -112,6 +120,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(end.Prompt, later.Prompt);
     }
 
+    /// <summary>The look of one update, asked for twice, is the same, and an update before the first is refused.</summary>
     [Check]
     public void ItGoesByTheUpdateAloneTheSameLookEachTime()
     {
@@ -120,6 +129,8 @@ public sealed class TitleEntranceChecks
     }
 
     /// <summary>A dark picture of the lab 320 by 224, its corner at the lab's own, with what <paramref name="paint"/> puts in it.</summary>
+    /// <param name="paint">Paints the lab, given what fills a rectangle: its left, top, right and bottom, the last two just past it, and its red, green and blue.</param>
+    /// <returns>Its pixels, four bytes each, row by row.</returns>
     private static byte[] Lab(Action<Action<int, int, int, int, int, int, int>> paint)
     {
         const int Width = 320, Height = 224;
@@ -137,6 +148,7 @@ public sealed class TitleEntranceChecks
         return rgba;
     }
 
+    /// <summary>Green where a screen stands is found as glass and red as a lamp, each as that alone, and the same green elsewhere in the lab as neither.</summary>
     [Check]
     public void TheScreensGlassAndLampsAreFoundByTheirColoursWhereTheyStand()
     {
@@ -156,6 +168,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal((byte)0, Part(25, 25, 0));
     }
 
+    /// <summary>Pale pixels within a screen's glass are found as its writing, and pale ones beside it are not.</summary>
     [Check]
     public void TheWritingOnAScreensGlassIsAPartOfItsOwnSoItGoesDarkWithTheGlass()
     {
@@ -173,6 +186,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal((byte)0, Part(113, 153, 0));
     }
 
+    /// <summary>The larva's light falls on the lab before a grey case and on its open other side, and hardly at all behind the case.</summary>
     [Check]
     public void AScreensCaseShutsOutTheLarvasLightBehindIt()
     {
@@ -186,6 +200,7 @@ public sealed class TitleEntranceChecks
         Expect.True(Larva(200, 145) > 200);
     }
 
+    /// <summary>The wall's strips of light are dark at 4.9 seconds, near their full strength at 5.4, and reach 427 pixels to either side all the while they show.</summary>
     [Check]
     public void TheWallsStripsAreLitOutPastTheWidestDisplaysEdges()
     {
@@ -198,6 +213,7 @@ public sealed class TitleEntranceChecks
         Expect.True(TitleEntrance.At(TitleEntrance.Updates).NeonReach >= 427);
     }
 
+    /// <summary>With the lighting on, the title begun at its rest is lit at once, and begun afresh or after the demos it is lit by the entrance.</summary>
     [Check]
     public void TheTitleComeBackToAtItsRestShowsTheLabLitAtOnceWithoutTheEntrance()
     {
@@ -206,6 +222,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(TitleLighting.ByEntrance, TitleEntrance.LightingOf(TitleMode.Beginning.AfterDemos, lightingOn: true, heldToCartridge: false));
     }
 
+    /// <summary>However the title begins, it is unlit with the lighting off, and unlit with it on where play is held to the cartridge's.</summary>
     [Check]
     public void WithTheLightingOffOrPlayHeldToTheCartridgesTheTitleShowsUnlitHoweverItBegins()
     {
@@ -216,6 +233,7 @@ public sealed class TitleEntranceChecks
         }
     }
 
+    /// <summary>With cards of 400 updates the opening's scenes last just until the entrance is due, 19.59 seconds into the theme, and with cards so long that no time is left the last scene keeps its shortest length.</summary>
     [Check]
     public void TheOpeningsScenesLastUntilTheEntranceBeginsWhereTheThemesCutOfItDoes()
     {
@@ -227,6 +245,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(TitleCloseUps.ShortestLast, TitleCloseUps.LastingOf(TitleCloseUps.Count - 1, 1100));
     }
 
+    /// <summary>Half way through the opening's first scene the tank and the shape in it show with hardly any glow, the glow comes up once in its last hundred updates, and in the entrance the tank's light does not fall as the larva rises.</summary>
     [Check]
     public void TheTankComesFirstAShapeInItThatStirsOnceNearItsEnd()
     {
@@ -239,6 +258,11 @@ public sealed class TitleEntranceChecks
         Expect.True(TitleEntrance.At(At(TitleEntrance.LarvaRises + 1.0)).Tank >= TitleEntrance.At(At(1)).Tank);
     }
 
+    /// <summary>
+    /// The capsule's cold: how strongly it pours, from its burst until it stops; where it has crept to and gone from as the
+    /// opening's scenes come; how thick, how stirred and how high it lies in each scene and in the entrance; and that the
+    /// tank, the capsule's inside and the cold's own clock agree from each scene to the next.
+    /// </summary>
     [Check]
     public void TheCapsuleVentsThenPoursSlowlyItsColdCreepingOutAndRisingOffTheDead()
     {
@@ -325,6 +349,10 @@ public sealed class TitleEntranceChecks
         Expect.True(MeanY(10.4, deadBegins.FogLift) > MeanY(10.4, 1) + 3);
     }
 
+    /// <summary>The puffs the cold is drawn as.</summary>
+    /// <param name="since">How many seconds after the vent; none have come out before it.</param>
+    /// <param name="stops">How many seconds after the vent the pouring stops; the opening's own unless given.</param>
+    /// <returns>Each one's middle across and down with how far it spreads each way, and how thick it is.</returns>
     private static List<(Vector4 At, float Thick)> Puffs(double since, double stops = TitleCloseUps.PourStops)
     {
         var at = new Vector4[TitleFog.Most];
@@ -334,9 +362,13 @@ public sealed class TitleEntranceChecks
     }
 
     /// <summary>How much of the capsule's cold lies at (<paramref name="x"/>, <paramref name="y"/>) <paramref name="since"/> seconds after the vent, as its look sums it.</summary>
+    /// <param name="since">How many seconds after the vent.</param>
+    /// <param name="x">The place across, in the lab's pixels.</param>
+    /// <param name="y">The place down, in the same.</param>
     private static double Gas(double since, double x, double y) => Puffs(since).Sum(puff =>
         puff.Thick * Math.Exp(-(Math.Pow((x - puff.At.X) / puff.At.Z, 2) + Math.Pow((y - puff.At.Y) / puff.At.W, 2))));
 
+    /// <summary>Each of the opening's scenes is dark on its first update and its last and lit half way through, with no lamp, no strip of light and no larva in any.</summary>
     [Check]
     public void EachSceneComesOutOfTheDarkAndGoesBackIntoIt()
     {
@@ -356,6 +388,11 @@ public sealed class TitleEntranceChecks
         }
     }
 
+    /// <summary>
+    /// The boom of the larva's showing is heard on the 153rd update with the larva part way into sight, after its dark tones
+    /// and its swell and before its cry, the theme at half its strength from the boom through the cry and never moving by
+    /// more than a twentieth in an update.
+    /// </summary>
     [Check]
     public void TheLarvaShowingBoomsOnTheBeatAsItsGlowShowsWithTheThemeDippedUnderItAndItsCryAfter()
     {
@@ -374,6 +411,7 @@ public sealed class TitleEntranceChecks
             Expect.True(Math.Abs(TitleEntrance.ThemeGainAt(update) - TitleEntrance.ThemeGainAt(update - 1)) <= 0.05f);
     }
 
+    /// <summary>The updates each monitor's buzz and its dying are heard on are the first it is lit on and the first it is dark on again.</summary>
     [Check]
     public void EachMonitorIsHeardAsItFirstStuttersOnAndAsItDies()
     {
@@ -389,6 +427,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(0f, TitleCloseUps.At(1, TitleCloseUps.RightMonitorDiesUpdate, lasting, 0).Look.Screen1);
     }
 
+    /// <summary>Under the theme the larva's glow is stronger on a bar's first beat than half way through the bar.</summary>
     [Check]
     public void AtRestUnderTheThemeTheLarvaHeavesOnEachBarAndNotBetween()
     {
@@ -398,6 +437,7 @@ public sealed class TitleEntranceChecks
         Expect.True(GlowAt(onBar) > GlowAt(between) + 0.05f);
     }
 
+    /// <summary>The theme's place goes on by a sixtieth of a second an update, back to the loop's beginning as it passes its end, and its bars are counted from its first.</summary>
     [Check]
     public void TheThemesClockGoesRoundItsLoop()
     {
@@ -407,6 +447,7 @@ public sealed class TitleEntranceChecks
         Expect.True(Math.Abs(TitleEntrance.BarsAt(TitleEntrance.ThemeFirstBar + 3 * TitleEntrance.ThemeBar) - 3) < 1e-9);
     }
 
+    /// <summary>Over ten minutes at least fifteen events start, of three kinds, the first 5 to 11 seconds after they may and each 20 to 40 seconds after the one before. Their sounds are not checked here.</summary>
     [Check]
     public void AtRestSomethingHappensBeforeTheDemosThenEveryTwentyToFortySecondsAndEachIsHeardAsItStarts()
     {
@@ -433,6 +474,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(3, kinds.Count);
     }
 
+    /// <summary>As the title is left the screens and lamps are out by the 25th update, the larva's glow still showing, and everything is dark at the end.</summary>
     [Check]
     public void LeavingTheTitlePowersTheLabDownToDark()
     {
@@ -446,6 +488,7 @@ public sealed class TitleEntranceChecks
         Expect.True(midway.Glow > 0.05f);
     }
 
+    /// <summary>PRESS START shows as each half of a bar begins and is gone near its end.</summary>
     [Check]
     public void UnderTheThemePressStartBlinksOnEachHalfBar()
     {
@@ -454,6 +497,7 @@ public sealed class TitleEntranceChecks
         Expect.Equal(1f, TitleRestLook.PromptOnTheBeat(4.55));
     }
 
+    /// <summary>Of ten seconds of updates, the words of the opening's cards are at their full strength on more than three in four, and not on all.</summary>
     [Check]
     public void TheCardsWordsFlickerNowAndThenButMostlyShowWhole()
     {
@@ -463,6 +507,7 @@ public sealed class TitleEntranceChecks
         Expect.True(whole > 450 && whole < 600);
     }
 
+    /// <summary>With the theme or without, REBIRTH comes in larger than itself, is at its own size 0.13 seconds later as it knocks the logo down, and half a second in both are still.</summary>
     [Check]
     public void RebirthIsStampedOntoTheLogoAndKnocksItAsItLands()
     {
@@ -480,6 +525,7 @@ public sealed class TitleEntranceChecks
         }
     }
 
+    /// <summary>Asked to be still, REBIRTH is at its own size and knocks nothing at every moment, and over twenty minutes of rest no screen goes dark, where without that one does.</summary>
     [Check]
     public void WithMotionReducedRebirthLandsStillAndNoScreenGlitches()
     {

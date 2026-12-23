@@ -16,6 +16,8 @@ public sealed partial class GameplayMessagePanelPresentation
     private readonly BackgroundTile[] border;
 
     /// <summary>Retains the panels and the border.</summary>
+    /// <param name="panels">Each large message's checked panel.</param>
+    /// <param name="border">The 32 tiles of the outer rows.</param>
     private GameplayMessagePanelPresentation(
         Dictionary<GameplayMessageId, CompiledPanel> panels,
         BackgroundTile[] border)
@@ -105,6 +107,10 @@ public sealed partial class GameplayMessagePanelPresentation
     }
 
     /// <summary>Immutable title, palette, placement, and owned tiles for one large instruction panel.</summary>
+    /// <param name="Title">The title, at most 26 characters.</param>
+    /// <param name="Palette">The title's background palette, 0 through 7.</param>
+    /// <param name="Column">The column of the whole panel the title starts at, 3 or more.</param>
+    /// <param name="Template">The four content rows' 128 tiles, 32 to a row.</param>
     private sealed partial record CompiledPanel(
         string Title,
         int Palette,

@@ -42,6 +42,8 @@ internal readonly partial record struct ComposedInk
     internal ComposedInk GroupClear => new(Group, 0);
 
     /// <summary>The colours of each group a sheet composed in <paramref name="palette"/> is painted in.</summary>
+    /// <param name="palette">How the sheet is coloured.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The definitions list no such colouring.</exception>
     internal static int GroupColoursOf(SpriteImageColours palette) =>
         (uint)palette < (uint)SetColoursByPalette.Length && SetColoursByPalette[(int)palette] is > 0 and var colours
             ? colours
@@ -67,6 +69,8 @@ internal readonly partial record struct ComposedInk
     }
 
     /// <summary>The ink at <paramref name="place"/> of the colour list of a sheet composed in <paramref name="palette"/>.</summary>
+    /// <param name="place">The place in the list, from 0, which runs through each group's colours in turn.</param>
+    /// <param name="palette">How the sheet is coloured, which says how many colours a group has.</param>
     /// <exception cref="ArgumentOutOfRangeException">The place lies before the first colour.</exception>
     internal static ComposedInk AtPlace(int place, SpriteImageColours palette)
     {
@@ -76,6 +80,7 @@ internal readonly partial record struct ComposedInk
     }
 
     /// <summary>The ink's place in the colour list of a sheet composed in <paramref name="palette"/>.</summary>
+    /// <param name="palette">How the sheet is coloured, which says how many colours a group has.</param>
     /// <exception cref="InvalidDataException">The ink's colour lies past its group's colours.</exception>
     internal int PlaceIn(SpriteImageColours palette)
     {

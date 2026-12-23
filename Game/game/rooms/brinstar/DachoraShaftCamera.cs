@@ -28,6 +28,9 @@ public partial class DachoraShaftCamera : RoomSequence
     public int StepPixels { get; set; } = 3;
 
     /// <summary>It goes on for as long as the room is played.</summary>
+    /// <param name="room">The room, whose game's view is moved, by how its screens stand open.</param>
+    /// <param name="elapsed">How many updates have gone by since it started; each is played alike.</param>
+    /// <returns>Never true.</returns>
     protected override bool Play(Room room, int elapsed)
     {
         CameraZone top = GetNode(ShaftTop) as CameraZone

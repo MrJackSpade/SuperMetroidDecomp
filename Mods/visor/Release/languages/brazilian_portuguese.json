@@ -1,0 +1,11 @@
+{
+  "hud_style_visor": "VISOR",
+  "station_downloading": "BAIXANDO",
+  "station_energy_full": "ENERGIA CHEIA",
+  "station_map_updated": "MAPA OBTIDO",
+  "station_missiles_full": "MÍSSEIS CHEIOS",
+  "station_recharging": "RECARREGANDO",
+  "station_reloading": "RECARREGANDO",
+  "station_save_complete": "JOGO SALVO",
+  "station_saving": "SALVANDO"
+}

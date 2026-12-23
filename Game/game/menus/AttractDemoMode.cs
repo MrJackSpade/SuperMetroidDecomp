@@ -29,11 +29,13 @@ namespace Game.Menus;
 /// "scroll"), as the door the cartridge's demo comes in by sets them and as the demo itself does; and how long Kraid
 /// waits before rising in place of his own wait ("kraid_waits_updates").
 /// </remarks>
-public partial class AttractDemoMode : PlayingMode
+public partial class AttractDemoMode : DemoMode
 {
+    /// <summary>The demo's data file, which what is wrong in it is reported against.</summary>
     private readonly string _file;
+
+    /// <summary>What that file says: how Samus starts and with what, how its room is set up, and how long it lasts.</summary>
     private readonly AttractDemoData _data;
-    private readonly RecordedInputSource _recording;
 
     /// <summary>The updates the screen is black before play: the one its room is made ready on, and seven after.</summary>
     private const int LoadingUpdates = 8;
@@ -44,35 +46,13 @@ public partial class AttractDemoMode : PlayingMode
     /// <summary>The updates the screen is black after it: one on which what follows is chosen, and the one it follows on.</summary>
     private const int LeavingUpdates = 2;
 
-    private enum Part
-    {
-        Loading,
-        Playing,
-        Holding,
-        Leaving,
-    }
-
-    private Part _part;
-
-    /// <summary>The updates left of the part it is in, but of its play.</summary>
-    private int _left = LoadingUpdates;
-
-    /// <summary>The updates of play it has shown.</summary>
-    private int _played;
-
-    /// <summary>Whether a press ended it, and the demo that follows it when none did and one does.</summary>
-    private bool _cancelled;
-    private string? _next;
-
-    private AttractDemoMode(string file, AttractDemoData data, DemoRecording recording) : base(recording.Room, StartOf(file, data))
-    {
+    /// <summary>A demo of data already read: play in the recording's room, from where the data starts Samus.</summary>
+    /// <param name="file">The demo's data file, which what is wrong in it is reported against.</param>
+    /// <param name="data">What that file says of the demo.</param>
+    /// <param name="recording">The same file read as a recording: its room and the buttons pressed.</param>
+    private AttractDemoMode(string file, AttractDemoData data, DemoRecording recording)
+        : base(StartOf(file, data), recording, data.LastsUpdates, LoadingUpdates, HoldUpdates, LeavingUpdates) =>
         (_file, _data) = (file, data);
-        _recording = new RecordedInputSource(recording);
-    }
-
-    /// <inheritdoc/>
-    /// <remarks>A demo is played by its recording: no controls are shown over it (#4835).</remarks>
-    protected override bool PlayerPlays => false;
 
     /// <inheritdoc/>
     protected override void Enter()
@@ -91,13 +71,27 @@ public partial class AttractDemoMode : PlayingMode
         base.Enter();
 
         // A demo's load clears the Zebes areas' copies of the explored map the cartridge keeps, and leaves the live map.
-        KeptExploredMaps.Of(Session).ClearZebesCopies();
-
-        // The screen is black until its first update of play.
-        Session.Darkness.Show(Session.Darkness.Levels);
+        Session.Service<KeptExploredMaps>().ClearZebesCopies();
     }
 
+    /// <summary>On the first of its black updates Samus is given what the demo gives her and its room is set up.</summary>
+    protected override void SetUp()
+    {
+        Equip(Session.Player.Inventory);
+        Stage(Session.Player);
+        SetUpRoom();
+    }
+
+    /// <summary>Nothing a demo leads to is followed but the change from one room to the next.</summary>
+    /// <inheritdoc/>
+    protected override bool StaysTheDemo(GameMode next) => next is DoorTransitionMode;
+
+    /// <inheritdoc/>
+    protected override GameMode Over(bool cutShort, string? next) => cutShort ? BackToTitle() : PlayedOut(next);
+
     /// <summary>The demo in the file at <paramref name="file"/>, a path within the assets tree.</summary>
+    /// <param name="content">The game's content the file is read from, any mods laid over it.</param>
+    /// <param name="file">One of the demos the title's sets list.</param>
     public static AttractDemoMode Of(ContentLibrary content, string file)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -105,75 +99,9 @@ public partial class AttractDemoMode : PlayingMode
         return new AttractDemoMode(file, data, ContentLibrary.Made(file, () => DemoRecording.From(data)));
     }
 
-    /// <inheritdoc/>
-    public override GameMode Step(GameInput input)
-    {
-        switch (_part)
-        {
-            case Part.Loading:
-                // On the first of its black updates Samus is given what the demo gives her and its room is set up.
-                if (_left == LoadingUpdates)
-                {
-                    Equip(Session.Player.Inventory);
-                    Stage(Session.Player);
-                    SetUpRoom();
-                }
-
-                if (--_left == 0)
-                    _part = Part.Playing;
-                return this;
-
-            case Part.Playing:
-                if (_played == 0)
-                    Session.Darkness.Show(0);
-                _played++;
-                GameMode next = base.Step(_recording.Next());
-
-                // Nothing a demo leads to is followed but the change from one room to the next.
-                if (!ReferenceEquals(next, this) && next is not DoorTransitionMode)
-                    return BackToTitle();
-
-                // Its first update of play listens for nothing; on the others anything pressed ends it, the pointer too.
-                if (_played > 1 && (input.AnyPressed || input.Pointer.Pressed))
-                {
-                    Leave(cancelled: true);
-                    return this;
-                }
-
-                // It plays one update and then for as long as it lasts; a recording that ends sooner presses nothing more.
-                if (_played > _data.LastsUpdates)
-                    (_part, _left) = (Part.Holding, HoldUpdates);
-                return next;
-
-            case Part.Holding:
-                // Its last picture is held, nothing of the room taking a turn.
-                if (input.AnyPressed || input.Pointer.Pressed)
-                    Leave(cancelled: true);
-                else if (--_left == 0)
-                    Leave(cancelled: false);
-                return this;
-
-            default:
-                // On the first black update what follows is chosen; on the second it follows.
-                if (--_left > 0)
-                {
-                    if (!_cancelled)
-                        _next = Session.Service<DemoSchedule>().AfterDemo();
-                    return this;
-                }
-
-                return _cancelled ? BackToTitle() : PlayedOut();
-        }
-    }
-
-    /// <summary>Ends what the demo shows: the screen is black from this update, for the two the demo takes to leave.</summary>
-    private void Leave(bool cancelled)
-    {
-        (_part, _left, _cancelled) = (Part.Leaving, LeavingUpdates, cancelled);
-        Session.Darkness.Show(Session.Darkness.Levels);
-    }
-
     /// <summary>Where Samus starts, as the demo's file says.</summary>
+    /// <param name="file">The demo's data file, named in the error where it faces her neither left nor right.</param>
+    /// <param name="data">What that file says, of which her place, the way she faces and the view's corner are read.</param>
     private static RoomEntry StartOf(string file, AttractDemoData data)
     {
         AttractStartData start = data.Start;
@@ -194,6 +122,7 @@ public partial class AttractDemoMode : PlayingMode
     /// Puts Samus as the demo says she starts, once she has what the demo gives her: the room set her down standing
     /// at the demo's place, and she takes the body of what she starts as about that same middle.
     /// </summary>
+    /// <param name="samus">Samus, standing at the demo's place, who is put in the state it names.</param>
     private void Stage(Player samus)
     {
         int forward = samus.Facing == Facing.Right ? 1 : -1;
@@ -234,6 +163,8 @@ public partial class AttractDemoMode : PlayingMode
     }
 
     /// <summary>Puts Samus in <paramref name="state"/>, in the body that state is entered in, about the middle she has.</summary>
+    /// <param name="samus">Samus, whose body is changed first; one that does not fit where she is is an error.</param>
+    /// <param name="state">The state she begins the demo in, not yet entered.</param>
     private static void Begin(Player samus, PlayerState state)
     {
         if (state.EntersIn(samus) is { } wants && !samus.TrySetForm(wants.Form, aroundMiddle: true))
@@ -245,16 +176,18 @@ public partial class AttractDemoMode : PlayingMode
     /// The demo has played to its end: the next of its set follows, or, after the last, the music stops and the title
     /// begins again from its opening.
     /// </summary>
-    private GameMode PlayedOut()
+    /// <param name="next">The file of the demo that follows it in its set; null after the last.</param>
+    private GameMode PlayedOut(string? next)
     {
         CartridgeSounds.Of(Session).DemoPlaying = false;
         Session.BeginAgain();
-        if (_next is not null)
-            return Of(Session.Content, _next);
+        if (next is not null)
+            return Of(Session.Content, next);
         Session.Sounds.RequestMusic("");
         return AfterDemos(cutShort: false);
     }
 
+    /// <summary>The demo was cut short, by a press or by play leading elsewhere: the sounds and music are the game's again, its game is forgotten, and the title follows.</summary>
     private GameMode BackToTitle()
     {
         CartridgeSounds.Of(Session).DemoPlaying = false;
@@ -266,9 +199,11 @@ public partial class AttractDemoMode : PlayingMode
     /// What follows the demos, which each build gives: after the last of a set, or once one is cut short by a press
     /// (<paramref name="cutShort"/>).
     /// </summary>
+    /// <param name="cutShort">False only after the last demo of a set has played out.</param>
     private partial GameMode AfterDemos(bool cutShort);
 
     /// <summary>Gives Samus what the demo says she has.</summary>
+    /// <param name="inventory">Hers, which is given the equipment, what of it is off, and the capacities and amounts; a capacity is raised where an amount is more.</param>
     private void Equip(Inventory inventory)
     {
         foreach (string equipment in _data.Equipment ?? [])

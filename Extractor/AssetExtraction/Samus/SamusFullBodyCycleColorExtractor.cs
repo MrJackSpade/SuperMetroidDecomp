@@ -37,6 +37,7 @@ public static partial class SamusFullBodyCycleColorExtractor
     /// Where the cartridge holds <paramref name="palette"/>'s colours in bank $9B, its colour zero's word: its family's first
     /// shade, then a suit's and a shade's stride on from it.
     /// </summary>
+    /// <param name="palette">The cycle's family, the suit ($200 bytes apart) and the shade ($20 bytes apart).</param>
     /// <exception cref="ArgumentOutOfRangeException">The palette names no family, no suit Samus wears or no shade.</exception>
     internal static int Address(SamusFullBodyCycleShade palette)
     {

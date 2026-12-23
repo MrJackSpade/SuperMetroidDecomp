@@ -23,6 +23,8 @@ public static partial class MetareeDiveSpeed
     /// The dive's speed in whole pixels per update for a Metaree at <paramref name="metareeY"/> springing at Samus at
     /// <paramref name="samusY"/>, both whole-pixel room heights.
     /// </summary>
+    /// <param name="metareeY">The Metaree's height as it lets go of the ceiling.</param>
+    /// <param name="samusY">Samus's height at that moment; one above the Metaree gives a dive of thousands of pixels an update.</param>
     public static int Of(int metareeY, int samusY) =>
         CoordinateAxis.Wrap(samusY - metareeY) / PixelsPerSpeedStep + SlowestSpeed;
 }

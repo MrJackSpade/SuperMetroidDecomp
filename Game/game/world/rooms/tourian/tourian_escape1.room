@@ -16,25 +16,26 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/tourian/tourian_escape1_in_tourian.json"
+   "layout_file": "rooms/tourian/tourian_escape1_in_tourian.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToMotherBrain": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_up.json",
+   "at": [96, 192]
+  },
+  "EscapeGate": {
+   "definition": "objects/escape_gate.json",
    "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/mother_brain.room",
-   "leads_to_exit": "ToTourianEscape1",
-   "arrival_offset": [-24, 40]
+   "hidden_while_changed": ["escape_gate_gone"]
   },
-  "ToTourianEscape2": {
-   "kind": "door",
-   "at": [96, 240],
-   "travel": "down",
-   "samus_step": 2,
-   "size": [64, 16],
-   "leads_to_room": "rooms/tourian/tourian_escape2.room",
-   "leads_to_exit": "ToTourianEscape1",
-   "arrival_offset": [32, -24]
+  "DoorToMotherBrain": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "no_cap": true,
+   "facing": "left",
+   "way_out": "ToMotherBrain",
+   "leads_to_room": "rooms/tourian/mother_brain.room",
+   "leads_to_exit": "ToTourianEscape1"
   },
   "ShutterDestroyable": {
    "definition": "enemies/shutter_destroyable.json",
@@ -104,10 +105,20 @@
    "rest_after_down": 0,
    "always_active": true
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_up.json",
-   "at": [96, 192],
-   "closes_behind_entry": "ToTourianEscape2"
+  "DoorToTourianEscape2": {
+   "kind": "standard_door",
+   "at": [96, 240],
+   "facing": "up",
+   "way_out": "ToTourianEscape2",
+   "leads_to_room": "rooms/tourian/tourian_escape2.room",
+   "leads_to_exit": "ToTourianEscape1",
+   "samus_step": 2,
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "distance": 48
+    }
+   }
   },
   "OpenedWayBack": {
    "kind": "opened_doorway",
@@ -124,6 +135,7 @@
   "TourianGeneralLevelRedFlashing": {
    "kind": "colour_effect",
    "steps_file": "colours/{graphics}/tourian_general_level_red_flashing.json",
+   "on_things": ["EscapeGate"],
    "effect_name": "tourian_general_level_red_flashing"
   },
   "TourianRedFlashingArkanoidBlocksAndRedOrbs": {

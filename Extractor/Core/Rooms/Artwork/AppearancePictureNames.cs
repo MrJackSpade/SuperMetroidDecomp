@@ -10,6 +10,9 @@ namespace SuperMetroid.Core.Rooms.Artwork;
 public static partial class AppearancePictureNames
 {
     /// <summary>The name of the picture of <paramref name="subject"/> while <paramref name="inputs"/> take <paramref name="values"/>.</summary>
+    /// <param name="subject">What is pictured, such as a block; it starts the name.</param>
+    /// <param name="inputs">What the subject's picture depends on, in the order extraction recorded; none gives the subject's own name.</param>
+    /// <param name="values">What each input now is, in the same order.</param>
     /// <exception cref="ArgumentException">The subject is empty, or there is not one value for each input.</exception>
     public static string Of(string subject, ImmutableArray<AppearanceInput> inputs, ReadOnlySpan<string> values)
     {

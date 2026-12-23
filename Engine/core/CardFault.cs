@@ -18,11 +18,13 @@ public sealed record CardFault(IReadOnlyList<string> Cards)
     /// </summary>
     public static readonly CardFault LightingIn3D = new(["PowerVR B-Series BXM-8-256"]);
 
+    /// <summary>The name the driver gives the card the game is drawn with, asked once.</summary>
     private static readonly Lazy<string> Card = new(RenderingServer.GetVideoAdapterName);
 
     /// <summary>Whether the card the game is drawn with is one that has the fault.</summary>
     public bool IsHere => IsOn(Card.Value);
 
     /// <summary>Whether the card its driver names <paramref name="card"/> has the fault.</summary>
+    /// <param name="card">The card's name; letters count by their case.</param>
     public bool IsOn(string card) => Cards.Any(one => card.Contains(one, StringComparison.Ordinal));
 }

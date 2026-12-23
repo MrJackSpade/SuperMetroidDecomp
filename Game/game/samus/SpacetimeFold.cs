@@ -18,9 +18,16 @@ public partial class SpacetimeFold : GameMode
     /// <summary>How many updates from the press a charge for the reset lasts: three seconds.</summary>
     public const int ChargeUpdates = 180;
 
+    /// <summary>The play held still beneath, which is not stepped and is left where it stood by the warp or the reset.</summary>
     private readonly PlayingMode _playing;
+
+    /// <summary>Whether held on it charges for the reset; without, it stands gathered while the beam is held.</summary>
     private readonly bool _resets;
+
+    /// <summary>Makes the mode that warps her, called once, as the warp is due.</summary>
     private readonly Func<GameMode> _warp;
+
+    /// <summary>Makes the mode that resets the world, called once, as the reset is due.</summary>
     private readonly Func<GameMode> _reset;
 
     /// <summary>How many updates have played since the press, the press's own among them.</summary>
@@ -34,6 +41,10 @@ public partial class SpacetimeFold : GameMode
     /// out and the beam is let go, <paramref name="warp"/> gives the warp; held to the charge's end where
     /// <paramref name="resets"/>, <paramref name="reset"/> gives the reset.
     /// </summary>
+    /// <param name="playing">The play the beam was pressed in.</param>
+    /// <param name="resets">Whether she has the Charge Beam on, and so may charge for the reset.</param>
+    /// <param name="warp">Makes the mode that takes the updates once she is to be warped.</param>
+    /// <param name="reset">Makes the mode that takes them once the world is to be reset.</param>
     public SpacetimeFold(PlayingMode playing, bool resets, Func<GameMode> warp, Func<GameMode> reset)
     {
         ArgumentNullException.ThrowIfNull(playing);

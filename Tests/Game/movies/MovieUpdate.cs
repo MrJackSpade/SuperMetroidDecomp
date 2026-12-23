@@ -38,6 +38,7 @@ public sealed record MovieUpdate(
     public const string Continuation = "nmi-continuation";
 
     /// <summary>Reads one update of the converter's list.</summary>
+    /// <param name="update">One member of the list's <c>updates</c>; an optional value it lacks is read as none.</param>
     internal static MovieUpdate Read(JsonElement update)
     {
         static int? Whole(JsonElement update, string name) =>

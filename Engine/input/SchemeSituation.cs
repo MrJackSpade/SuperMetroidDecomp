@@ -10,7 +10,11 @@ namespace Engine.Input;
 /// (<see cref="ControlScheme.Step"/>), and as the player's update begins, for what the scheme settles of it
 /// (<see cref="ControlScheme.Settle"/>).
 /// </summary>
-public sealed record SchemeSituation
+/// <remarks>
+/// It holds what any player has. A game whose schemes settle by more of its own player gives them a record of its own,
+/// derived from this one, which its schemes read as theirs.
+/// </remarks>
+public record SchemeSituation
 {
     /// <summary>No player to control: before play, or with no one in it.</summary>
     public static SchemeSituation None { get; } = new();
@@ -32,25 +36,4 @@ public sealed record SchemeSituation
 
     /// <summary>Whether the player is in another's hands, held by something that moves them.</summary>
     public bool InAnothersHands { get; init; }
-
-    /// <summary>Whether the player is boosting, running at its full speed.</summary>
-    public bool Boosting { get; init; }
-
-    /// <summary>Whether the player may crawl here, which they need to roll up.</summary>
-    public bool MayCrawl { get; init; }
-
-    /// <summary>The item in the player's hand; empty for none.</summary>
-    public string InHand { get; init; } = "";
-
-    /// <summary>Whether the game's rules have a quick morph roll the player up in the state they are in, as Redux's ITEM CANCEL with down does (#5255).</summary>
-    public bool QuickMorphs { get; init; }
-
-    /// <summary>Whether the player spins toward a wall within reach of a jump off it.</summary>
-    public bool SpinsTowardWall { get; init; }
-
-    /// <summary>The way the player was launched away from a wall by a jump off it the scheme asked for, on the update before; none otherwise.</summary>
-    public Facing? LaunchedAway { get; init; }
-
-    /// <summary>Whether play is held to the cartridge's, which sets aside everything the cartridge does not do.</summary>
-    public bool HeldToCartridge { get; init; }
 }

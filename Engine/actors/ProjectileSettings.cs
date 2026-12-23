@@ -54,6 +54,12 @@ public sealed record ProjectileSettings
     /// <summary>How it moves.</summary>
     public ProjectileMoves Motion { get; init; }
 
+    /// <summary>
+    /// The course it flies, where no motion above gives it: asked for its speed on each update of its flight, before
+    /// the motion has its say (<see cref="ProjectileCourse"/>). None, plainly.
+    /// </summary>
+    public ProjectileCourse? Course { get; init; }
+
     /// <summary>For one that accelerates, falls or homes: the speed it gains each update.</summary>
     public Pixels Acceleration { get; init; }
 
@@ -202,6 +208,7 @@ public sealed record ProjectileSettings
     public DropTable? Drops { get; init; }
 
     /// <summary>The settings <paramref name="data"/> writes, each it does not give the plain projectile's.</summary>
+    /// <param name="data">The "projectile" part of a shot's or a weapon's data file.</param>
     /// <exception cref="InvalidDataException">They give a size that is not positive, a negative lifetime, or a bounce no projectile makes.</exception>
     public static ProjectileSettings From(ProjectileData data)
     {

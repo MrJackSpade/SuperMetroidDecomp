@@ -1,0 +1,12 @@
+// The Murder Beam: where its charged shot strikes, the game's small void torn in space, as benwolfram's pull request #5267
+// draws it, the one change from the game's own that what it draws in and turns is read by whole pixels of the game, so that it
+// stays as sharp as the pixel art it shows. It takes the place of the game's own look of the shot (load_murder_beam); its pen
+// void draws each void its code keeps, over what is laid over the room, reading the picture beneath, to the game's own values;
+// its code keeps each shot it is handed until the shot is gone.
+{
+  "of": "rooms",
+  "pens": {
+    "void": { "depth": "overlay", "shader": "looks/murder_beam/void.gdshader", "reads_beneath": true, "values": { "reach": [22], "seed": [0] } }
+  },
+  "code": "looks/murder_beam/murder_beam.luau"
+}

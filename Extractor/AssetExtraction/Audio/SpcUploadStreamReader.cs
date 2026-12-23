@@ -13,6 +13,14 @@ public static partial class SpcUploadStreamReader
     private const int MaximumStreamBytes = 69_632;
 
     /// <summary>Copies one terminated upload stream from contiguous LoROM file order.</summary>
+    /// <param name="cartridge">The cartridge read.</param>
+    /// <param name="sourceAddress">
+    /// The SNES address of the stream's first byte, in the upper half ($8000-$FFFF) of its bank; the stream runs on from
+    /// one bank's end to the next bank's $8000.
+    /// </param>
+    /// <param name="includeExecutionAddress">Whether the word after the closing zero length, where the driver starts, is copied too.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The address is not in a bank's upper half.</exception>
+    /// <exception cref="InvalidDataException">No closing zero length was met within the safety bound.</exception>
     public static byte[] Read(ICartridgeSource cartridge, int sourceAddress,
         bool includeExecutionAddress = false)
     {
@@ -52,12 +60,18 @@ public static partial class SpcUploadStreamReader
     }
 
     /// <summary>Copies the next two stream bytes and interprets their little-endian wire value.</summary>
+    /// <param name="cartridge">The cartridge read.</param>
+    /// <param name="cursor">The address of the low byte; moved past both.</param>
+    /// <param name="bytes">The stream copied so far, which both bytes are added to.</param>
     private static ushort ReadWord(ICartridgeSource cartridge, ref SnesAddress cursor,
         List<byte> bytes) =>
         // Arguments evaluate left to right: the low byte is copied before the high byte.
         unchecked(LittleEndianBytes.Word(ReadByte(cartridge, ref cursor, bytes), ReadByte(cartridge, ref cursor, bytes)));
 
     /// <summary>Copies one source byte and advances over LoROM bank boundaries in file order.</summary>
+    /// <param name="cartridge">The cartridge read.</param>
+    /// <param name="cursor">The address of the byte; moved to the next, past a bank's end if need be.</param>
+    /// <param name="bytes">The stream copied so far, which the byte is added to.</param>
     private static byte ReadByte(ICartridgeSource cartridge, ref SnesAddress cursor,
         List<byte> bytes)
     {

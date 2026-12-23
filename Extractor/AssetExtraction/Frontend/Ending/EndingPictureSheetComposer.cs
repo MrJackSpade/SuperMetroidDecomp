@@ -52,6 +52,8 @@ internal static partial class EndingPictureSheetComposer
     /// Composes ending picture sheet <paramref name="sheet"/> from the extracted artwork <paramref name="sources"/> read,
     /// shaded over its background colours in every ending shade authored for its pictures' scenery (#1512, #1544).
     /// </summary>
+    /// <param name="sheet">One of <see cref="Sheets"/>.</param>
+    /// <param name="sources">The stock artwork, which holds the ending's pictures, palettes and colour effects.</param>
     /// <exception cref="ArgumentOutOfRangeException">The sheet is not an ending picture sheet.</exception>
     internal static ComposedSpriteSheet Compose(SpriteSheetId sheet, ScreenTileSources sources)
     {
@@ -84,6 +86,7 @@ internal static partial class EndingPictureSheetComposer
     }
 
     /// <summary>The credits roll's staff lines, one picture each as high as the line, under the credits palette.</summary>
+    /// <param name="sources">The stock artwork, which holds the credits' lines, the font and the palettes.</param>
     private static ComposedSpriteSheet ComposeCredits(ScreenTileSources sources)
     {
         DecodedAreaMapPresentation maps = sources.Maps;
@@ -107,6 +110,8 @@ internal static partial class EndingPictureSheetComposer
     }
 
     /// <summary>The cartridge's credits rows <paramref name="line"/> covers on the roll, top first.</summary>
+    /// <param name="credits">The extracted staff credits.</param>
+    /// <param name="line">The line, by where it lies on the roll and its height.</param>
     private static BackgroundTile[][] RowsOf(CreditsPresentation credits, CreditsRollLine line)
     {
         int first = CreditsPresentation.RowsOf(line.Top);
@@ -120,6 +125,7 @@ internal static partial class EndingPictureSheetComposer
     /// The post-credits pictures under the post-credits palette: the waiting backdrop over the waiting characters, the logo
     /// over its characters, the panels over the text page's characters as they are when each shows, then the typed glyphs.
     /// </summary>
+    /// <param name="sources">The stock artwork, which holds the ending's objects, text, font and palettes.</param>
     private static ComposedSpriteSheet ComposePostCredits(ScreenTileSources sources)
     {
         DecodedEndingObjectArtwork objects = sources.EndingObjects;
@@ -168,6 +174,7 @@ internal static partial class EndingPictureSheetComposer
     }
 
     /// <summary>The wavy Samus transformation's map over its four-colour characters under the post-credits palette.</summary>
+    /// <param name="sources">The stock artwork, which holds the ending's objects and palettes.</param>
     private static ComposedSpriteSheet ComposeWavySamus(ScreenTileSources sources)
     {
         DecodedEndingObjectArtwork objects = sources.EndingObjects;
@@ -181,6 +188,7 @@ internal static partial class EndingPictureSheetComposer
     }
 
     /// <summary>The explosion's four maps over the explosion characters under the explosion palette.</summary>
+    /// <param name="sources">The stock artwork, which holds the ending's objects and palettes.</param>
     private static ComposedSpriteSheet ComposeExplosion(ScreenTileSources sources)
     {
         DecodedEndingObjectArtwork objects = sources.EndingObjects;
@@ -199,6 +207,9 @@ internal static partial class EndingPictureSheetComposer
     }
 
     /// <summary>Paints <paramref name="words"/>, rows of a screen's width, from the top of <paramref name="canvas"/>.</summary>
+    /// <param name="canvas">The canvas, at least a screen wide.</param>
+    /// <param name="words">The map's tiles, row by row.</param>
+    /// <param name="characters">The characters they name.</param>
     private static void PaintMap(RoomTileCanvas canvas, ReadOnlySpan<BackgroundTile> words, Characters characters)
     {
         for (int cell = 0; cell < words.Length; cell++)
@@ -206,10 +217,13 @@ internal static partial class EndingPictureSheetComposer
     }
 
     /// <summary>The ending palette <paramref name="palette"/>'s background colours, as the screen tile sheets are coloured.</summary>
+    /// <param name="sources">The stock artwork, which holds the ending's palettes.</param>
+    /// <param name="palette">One that colours a whole screen; any other throws.</param>
     private static RgbColor[] Colours(ScreenTileSources sources, EndingPaletteId palette) =>
         ScreenPaletteColours.EndingColours(sources.EndingPalettes, palette)[..ImageColourGroup.HalfColours].ToArray();
 
     /// <summary>Requires the font's blank glyph to show nothing, as the pages leave its cells without a picture.</summary>
+    /// <param name="font">The font's four-bit characters.</param>
     /// <exception cref="InvalidDataException">The blank glyph has a pixel of another colour than colour zero.</exception>
     private static void RequireBlank(ReadOnlySpan<byte> font)
     {
@@ -231,6 +245,8 @@ internal static partial class EndingPictureSheetComposer
         private readonly bool[] loaded = new bool[CharacterNumbers];
 
         /// <summary>Loads <paramref name="characters"/> at consecutive numbers from <paramref name="first"/>; those past the last number are not loaded.</summary>
+        /// <param name="first">The number of the first character.</param>
+        /// <param name="characters">The planar characters, end to end; a part of one at the end is dropped.</param>
         internal void Load(int first, ReadOnlySpan<byte> characters)
         {
             int count = Math.Min(characters.Length / bytes, CharacterNumbers - first);
@@ -248,6 +264,10 @@ internal static partial class EndingPictureSheetComposer
         }
 
         /// <summary>Paints <paramref name="word"/> at (<paramref name="left"/>, <paramref name="top"/>), or nothing where its character is not loaded.</summary>
+        /// <param name="canvas">The picture the tile is painted on, over what is there.</param>
+        /// <param name="left">The tile's left edge in pixels.</param>
+        /// <param name="top">The tile's top edge in pixels.</param>
+        /// <param name="word">The tile, with its character number, palette and mirroring.</param>
         internal void Paint(RoomTileCanvas canvas, int left, int top, BackgroundTile word)
         {
             if (!loaded[word.Tile])

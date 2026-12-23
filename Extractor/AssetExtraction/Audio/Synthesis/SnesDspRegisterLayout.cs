@@ -54,9 +54,11 @@ internal static partial class SnesDspRegisterLayout
         voiceRegisterOffsets.ToDictionary(pair => pair.Value, pair => pair.Key);
 
     /// <summary>The offset of <paramref name="register"/> within a voice's block.</summary>
+    /// <param name="register">The voice register.</param>
     internal static int OffsetOf(DspVoiceRegister register) => voiceRegisterOffsets[register];
 
     /// <summary>The voice register an address names, or null for offsets $A-$F (global registers).</summary>
+    /// <param name="address">The register-file address, in any voice's block; the voice is not told.</param>
     internal static DspVoiceRegister? VoiceRegisterAt(int address) =>
         voiceRegistersByOffset.TryGetValue(address & VoiceRegisterMask, out DspVoiceRegister register) ? register : null;
 
@@ -88,9 +90,11 @@ internal static partial class SnesDspRegisterLayout
         globalRegisterAddresses.ToDictionary(pair => pair.Value, pair => pair.Key);
 
     /// <summary>The register-file address of <paramref name="register"/>.</summary>
+    /// <param name="register">The global register.</param>
     internal static int AddressOf(DspGlobalRegister register) => globalRegisterAddresses[register];
 
     /// <summary>The named global register an address selects, or null for FIR coefficients and unused addresses.</summary>
+    /// <param name="address">The register-file address, $00 through $7F.</param>
     internal static DspGlobalRegister? GlobalRegisterAt(int address) =>
         globalRegistersByAddress.TryGetValue(address, out DspGlobalRegister register) ? register : null;
 

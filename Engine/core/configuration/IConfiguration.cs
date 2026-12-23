@@ -11,9 +11,11 @@ namespace Engine.Configuration;
 public interface IConfiguration
 {
     /// <summary>The value at <paramref name="key"/>, a path from here; null where there is none. Setting null takes it away.</summary>
+    /// <param name="key">The value's path from here, its names parted by ':'.</param>
     string? this[string key] { get; set; }
 
     /// <summary>The section at <paramref name="key"/>, a path from here, whether or not anything is in it.</summary>
+    /// <param name="key">The section's path from here, its names parted by ':'.</param>
     IConfigurationSection GetSection(string key);
 
     /// <summary>The sections directly beneath this, each named once, in the order of their names.</summary>

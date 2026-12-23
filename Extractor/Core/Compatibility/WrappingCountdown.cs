@@ -55,6 +55,7 @@ public readonly partial record struct WrappingCountdown
     private readonly ushort count;
 
     /// <summary>Stores <paramref name="frames"/> exactly; callers use <see cref="Start"/>.</summary>
+    /// <param name="frames">The count, any sixteen-bit value.</param>
     private WrappingCountdown(ushort frames) => count = frames;
 
     /// <summary>Whether the countdown has no frames left.</summary>
@@ -64,6 +65,7 @@ public readonly partial record struct WrappingCountdown
     /// Starts a countdown at <paramref name="frames"/>, 0 through 65535, kept exactly: a duration of 32768 or more starts
     /// a countdown that already reads as run past zero (<c>IsNegative</c>).
     /// </summary>
+    /// <param name="frames">The steps until it reaches zero; 0 wraps on its first step instead.</param>
     public static WrappingCountdown Start(int frames) =>
         new((ushort)Ensure.BetweenInclusive(0, ushort.MaxValue, frames));
 

@@ -115,6 +115,7 @@ public sealed partial class MessageBoxPauses
     }
 
     /// <summary>Starts <paramref name="pause"/> from its first update.</summary>
+    /// <param name="pause">What each of its updates runs of the music and sounds, as many entries as it lasts updates.</param>
     private void Begin(ImmutableArray<MessageBoxFrameAudio> pause)
     {
         _pause = pause;

@@ -39,6 +39,9 @@ public sealed partial class CrystalFlashColors
     public RgbColor ResolveBubble(int frame, int color) => Resolve(bubble, frame, color);
 
     /// <summary>The colour at <paramref name="frame"/> and <paramref name="color"/> of <paramref name="frames"/>.</summary>
+    /// <param name="frames">The body's or the bubble's frames, each a row of colours.</param>
+    /// <param name="frame">The frame, from 0; one past the frames throws.</param>
+    /// <param name="color">The colour in it, from 0; one past the row throws.</param>
     private static RgbColor Resolve(RgbColor[][] frames, int frame, int color)
     {
         if ((uint)frame >= frames.Length)
@@ -49,6 +52,10 @@ public sealed partial class CrystalFlashColors
     }
 
     /// <summary>Copies <paramref name="frames"/>, rejecting a set without every frame and colour.</summary>
+    /// <param name="frames">The rows of colours, a row a frame, in playback order.</param>
+    /// <param name="frameCount">How many rows there must be.</param>
+    /// <param name="colorCount">How many colours each row must have.</param>
+    /// <param name="name">What the set is called in an exception's message.</param>
     private static RgbColor[][] Complete(RgbColor[][] frames, int frameCount, int colorCount, string name)
     {
         if (frames.Length != frameCount)

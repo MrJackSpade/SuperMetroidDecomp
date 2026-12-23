@@ -289,27 +289,39 @@ internal static partial class ColourEffectAnimations
     });
 
     /// <summary>How <paramref name="effect"/> starts, the colours it shows its frames in, what it watches and how it plays.</summary>
+    /// <param name="effect">Any colour effect; each has a definition.</param>
     internal static ColourEffectDefinition Definition(ColourEffectId effect) => Definitions[effect];
 
     /// <summary>The frame of a heat pulse that shows <paramref name="phase"/>'s look.</summary>
+    /// <param name="phase">A phase of the heated rooms' glow; the pulse has one frame for each.</param>
     internal static int HeatLook(HeatPhase phase) => phase.Look;
 
     /// <summary>Shows frame <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The frame's number within the effect, from 0.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<int, ColourEffectCue> F(int frame, int duration) => new AnimationBeat<int, ColourEffectCue>.Frame(frame, duration);
 
     /// <summary>The <paramref name="count"/> frames from <paramref name="first"/> on, in turn, each shown for <paramref name="duration"/> updates.</summary>
+    /// <param name="first">The first frame's number within the effect.</param>
+    /// <param name="count">How many follow in ascending order, the first among them.</param>
+    /// <param name="duration">The updates each shows.</param>
     private static AnimationBeat<int, ColourEffectCue>[] Run(int first, int count, int duration) =>
         AnimationBeats<int, ColourEffectCue>.Steady(duration, [.. Enumerable.Range(first, count)]);
 
     /// <summary>Shows <paramref name="phase"/>'s look of a heat pulse for <paramref name="updates"/> updates.</summary>
+    /// <param name="phase">The phase whose look is shown; publishing it is a cue of its own.</param>
+    /// <param name="updates">The wait, which need not be the phase's own.</param>
     private static AnimationBeat<int, ColourEffectCue> Heat(HeatPhase phase, int updates) => F(HeatLook(phase), updates);
 
     /// <summary>Raises <paramref name="cue"/> for the running effect.</summary>
+    /// <param name="cue">A sound to queue or a heat phase to publish as the beat passes.</param>
     private static AnimationBeat<int, ColourEffectCue> E(ColourEffectCue cue) => new AnimationBeat<int, ColourEffectCue>.Event(cue);
 
     /// <summary>An animation that plays <paramref name="segment"/> once and is over.</summary>
+    /// <param name="segment">The one run it plays, which several effects may share.</param>
     private static Animation<ColourEffectSegment> Once(ColourEffectSegment segment) => new([Segments.Whole(segment)], AnimationEnd.Stops);
 
     /// <summary>An animation that plays <paramref name="segment"/> over and over.</summary>
+    /// <param name="segment">The one run it repeats, cues and all.</param>
     private static Animation<ColourEffectSegment> Looping(ColourEffectSegment segment) => Animation<ColourEffectSegment>.Looping([Segments.Whole(segment)]);
 }

@@ -1,9 +1,15 @@
 namespace OggVorbisEncoder.Setup.Templates.BookBlocks.Stereo8.Coupled.Chapter1;
 
+/// <summary>
+///     Writes the classes of a block's partitions, two at a time, for coupled channels at 8 to 15 kilohertz, at quality 0 to
+///     1, where all blocks are of one size: an entry for each of the 100 pairs of ten classes.
+/// </summary>
 public class Chapter1Single : IStaticCodeBook
 {
+    /// <summary>How many partitions' classes an entry stands for.</summary>
     public int Dimensions { get; } = 2;
 
+    /// <inheritdoc/>
     public byte[] LengthList { get; } = {
          4, 6,18, 8,11, 8, 8, 9, 9,10, 4, 4,18, 5, 9, 5,
          6, 7, 8,10,18,18,18,18,17,17,17,17,17,17, 7, 5,
@@ -14,11 +20,21 @@ public class Chapter1Single : IStaticCodeBook
          9, 7, 7, 8,
     };
 
+    /// <summary>None: an entry's number is all it stands for, the first class times ten and the second.</summary>
     public CodeBookMapType MapType { get; } = (CodeBookMapType)0;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantMin { get; } = 0;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantDelta { get; } = 0;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int Quant { get; } = 0;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantSequenceP { get; } = 0;
 
+    /// <summary>Null, as the entries have no values.</summary>
     public int[] QuantList { get; } = null;
 }

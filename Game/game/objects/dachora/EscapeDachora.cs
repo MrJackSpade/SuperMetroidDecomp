@@ -1,3 +1,4 @@
+using Engine.Actors;
 using Engine.Shared;
 using Engine.World.Objects;
 using Game.Data;
@@ -39,7 +40,7 @@ public partial class EscapeDachora : Creature
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "low_tide_lap_ends":
@@ -51,7 +52,7 @@ public partial class EscapeDachora : Creature
                     Play($"escape_after_{parts[1]}_lap", restart: true);
                 break;
             case "move":
-                Position += PixelOffset.FromWhole(int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture), 0);
+                Position += PixelOffset.FromWhole(parts.Whole(1), 0);
                 break;
             case "gone":
                 Room.Remove(this);

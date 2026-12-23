@@ -6,6 +6,19 @@ namespace SuperMetroid.Core.World.RoomStates;
 /// The settings one state of a room loads with: its level, graphics set, music, effects, enemies, scrolling, X-ray
 /// overlay, room behaviours, room objects and background, as loading the state copies them.
 /// </summary>
+/// <param name="Name">The state's name; null is refused.</param>
+/// <param name="Level">The blocks the room starts with, which several states can share.</param>
+/// <param name="GraphicsSet">The tileset the blocks are drawn from.</param>
+/// <param name="Music">The song, or that the one playing goes on.</param>
+/// <param name="Fx">The room's effects, such as its liquid or fog, or null for a state that selects none.</param>
+/// <param name="EnemyPopulation">The enemies that stand in the room and where.</param>
+/// <param name="BackgroundScrollModes">How the background follows the camera on each axis.</param>
+/// <param name="Scroll">Which of the room's screens the camera may show.</param>
+/// <param name="XrayOverlay">The blocks the X-ray scope shows in this room alone, or null for none.</param>
+/// <param name="MainBehavior">What the room runs on every update.</param>
+/// <param name="ObjectPopulation">The items, doors and other room objects placed as it loads.</param>
+/// <param name="Background">The picture put behind the level, or null for a state with none of its own.</param>
+/// <param name="SetupBehavior">What the room runs once as it loads.</param>
 public sealed partial record RoomStateSettings(
     string Name,
     RoomLevelId Level,

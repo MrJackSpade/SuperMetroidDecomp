@@ -6,8 +6,13 @@ namespace MapMaker;
 /// <summary>Many maps told of at once (<see cref="Snapshot"/>), as the tensors the model reads, on its device.</summary>
 internal sealed class Batch : IDisposable
 {
+    /// <summary>Every tensor sent to the device, to be let go of together.</summary>
     private readonly List<Tensor> _all = [];
 
+    /// <summary>Lays the maps' numbers one map after another and sends them to the device.</summary>
+    /// <param name="world">The rooms the maps are of, which say how long each map's lists are.</param>
+    /// <param name="maps">The maps, at least one; a map's place here is its number in the tensors.</param>
+    /// <param name="device">Where the model reckons.</param>
     public Batch(World world, IReadOnlyList<Snapshot> maps, Device device)
     {
         Device = device;
@@ -84,109 +89,160 @@ internal sealed class Batch : IDisposable
         Tensor Each<T>(Func<Snapshot, T> what) where T : unmanaged => Send(maps.Select(what).ToArray(), [maps.Count]);
     }
 
+    /// <summary>Where the tensors are, and what is reckoned with them must be.</summary>
     public Device Device { get; }
 
     /// <summary>How many maps there are.</summary>
     public int Maps { get; }
 
     // Of each map.
+    /// <summary>Whether each room is yet to be laid (<see cref="Snapshot.Unused"/>), a row for each map.</summary>
     public Tensor Unused { get; }
 
+    /// <summary>The column of the map each room's first cell is in; 0 for one not laid.</summary>
     public Tensor X { get; }
 
+    /// <summary>The row of the map each room's first cell is in; 0 for one not laid.</summary>
     public Tensor Y { get; }
 
+    /// <summary>The number of the area each room is in, six for one not laid.</summary>
     public Tensor Area { get; }
 
+    /// <summary>The distances of every part, twelve lists of them one after another (<see cref="Snapshot.Distances"/>).</summary>
     public Tensor Distances { get; }
 
+    /// <summary>What is told of the areas (<see cref="Snapshot.Areas"/>).</summary>
     public Tensor Areas { get; }
 
     /// <summary>What each end is joined to: by its place among those left the other way, and by its number; -1 for none.</summary>
     public Tensor Match { get; }
 
+    /// <summary>The number among every end of what each end is joined to; -1 for one joined to none.</summary>
     public Tensor MatchEnd { get; }
 
+    /// <summary>What of each map is known already, a one or none for each thing (<see cref="Snapshot.Known"/>).</summary>
     public Tensor Known { get; }
 
+    /// <summary>What was open of each map before its last room (<see cref="Snapshot.Undecided"/>), whose turning out right is worth something still.</summary>
     public Tensor Undecided { get; }
 
+    /// <summary>The room the Toilet crosses on each map; -1 for none.</summary>
     public Tensor Crossed { get; }
 
+    /// <summary>Whether an item can be reached and come back from on each map: 0 that it can, 1 that it cannot, -1 not known.</summary>
     public Tensor NoItem { get; }
 
+    /// <summary>The price of the last room laid on each map (<see cref="Snapshot.Price"/>).</summary>
     public Tensor Price { get; }
 
+    /// <summary>One for each map with an area yet to be begun, and none for the others.</summary>
     public Tensor AreasToCome { get; }
 
+    /// <summary>One for each map with a room yet to be laid, and none for the others.</summary>
     public Tensor RoomsToCome { get; }
 
+    /// <summary>How many open ends each map has.</summary>
     public Tensor RowCount { get; }
 
+    /// <summary>Where each map's open ends begin among those of every map.</summary>
     public Tensor FirstRow { get; }
 
     // Of each open end, those of one map after another's.
+
+    /// <summary>The number of the map each open end is of.</summary>
     public Tensor MapOfRow { get; }
 
     /// <summary>Which of its map's open ends each is, and the most any map has.</summary>
     public Tensor PlaceOfRow { get; }
 
+    /// <summary>The most open ends any of the maps has.</summary>
     public int MostRows { get; }
 
+    /// <summary>The column of the map the edge each open end is on is at the left of.</summary>
     public Tensor RowX { get; }
 
+    /// <summary>The row of the map the edge each open end is on is at the top of.</summary>
     public Tensor RowY { get; }
 
+    /// <summary>One for each open end passed up or down, and none for one passed sideways.</summary>
     public Tensor RowUpright { get; }
 
+    /// <summary>The kind of each open end: 0 a door, 1 an elevator's, 2 sand's.</summary>
     public Tensor RowKind { get; }
 
+    /// <summary>The number of each open end among every end.</summary>
     public Tensor RowEnd { get; }
 
+    /// <summary>The number of the area each open end's room is in.</summary>
     public Tensor RowArea { get; }
 
+    /// <summary>How each open end is got to from where Samus begins and come back from (<see cref="Snapshot.Row.Reach"/>).</summary>
     public Tensor RowReach { get; }
 
+    /// <summary>Whether each of the 64 cells about each open end is taken, row by row.</summary>
     public Tensor CellsAbout { get; }
 
+    /// <summary>The four open ends nearest each, by their places among its map's own; -1 where there are fewer.</summary>
     public Tensor Near { get; }
 
+    /// <summary>Which ways lead between each open end and each of those four: 1 both, 2 to it, 4 from it, added together.</summary>
     public Tensor NearWays { get; }
 
     // Of each way a room lacks that the map might give.
+
+    /// <summary>The number of the map each way is lacking on.</summary>
     public Tensor WayMap { get; }
 
+    /// <summary>Which of the ways the rooms lack each is, by its place in <see cref="World.Missing"/>.</summary>
     public Tensor WayMissing { get; }
 
+    /// <summary>The open end each might go out by, by its place among its map's own.</summary>
     public Tensor WayOut { get; }
 
+    /// <summary>The open end each might come back by, by its place among its map's own.</summary>
     public Tensor WayBack { get; }
 
+    /// <summary>How many doors are passed from where each way begins to the end it goes out by.</summary>
     public Tensor WayToOut { get; }
 
+    /// <summary>How many doors are passed from the end each way comes back by to where it is to lead.</summary>
     public Tensor WayFromBack { get; }
 
+    /// <summary>How many doors each way passes as the map is; <see cref="MapMaker.Distances.None"/> where the map does not give it yet.</summary>
     public Tensor WayNow { get; }
 
     // Of each part that may come nearer a save or a refill.
+
+    /// <summary>The number of the map each part is on.</summary>
     public Tensor NearMap { get; }
 
+    /// <summary>The number of each part.</summary>
     public Tensor NearPart { get; }
 
+    /// <summary>The open end each might come nearer by, by its place among its map's own.</summary>
     public Tensor NearRow { get; }
 
+    /// <summary>How many doors are passed between each part and that end.</summary>
     public Tensor NearDistance { get; }
 
+    /// <summary>Which of the four each might come nearer: 1 from a save, 2 to a save, 4 from a refill, 8 to a refill, added together.</summary>
     public Tensor NearTargets { get; }
 
+    /// <summary>How far each of the four is now, in that order; <see cref="MapMaker.Distances.None"/> for one with no way, or not asked of.</summary>
     public Tensor NearNow { get; }
 
+    /// <summary>Lets go of every tensor, as the maps have been judged.</summary>
     public void Dispose()
     {
         foreach (Tensor tensor in _all)
             tensor.Dispose();
     }
 
+    /// <summary>Makes a tensor of some numbers on the device, let go of with the rest.</summary>
+    /// <typeparam name="T">The numbers' type, which is the tensor's: a byte, signed or not, a short, a long or a float.</typeparam>
+    /// <param name="values">The numbers, in the order the tensor holds them.</param>
+    /// <param name="shape">How many there are along each of its sides.</param>
+    /// <exception cref="ArgumentException">The numbers are of another type.</exception>
     private Tensor Send<T>(T[] values, long[] shape) where T : unmanaged
     {
         Tensor sent = values switch

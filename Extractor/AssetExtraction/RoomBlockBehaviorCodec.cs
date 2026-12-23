@@ -146,6 +146,8 @@ public static partial class RoomBlockBehaviorCodec
     /// The common entries past the common table's 80 read on into the area tables' 64 entries, every one the room object
     /// that does nothing, which shots pass by (#2553).
     /// </summary>
+    /// <param name="area">Whether the byte's bit seven selects the area's table over the common one.</param>
+    /// <param name="entry">The byte's low seven bits, 0 through 127.</param>
     private static ShootableReaction ShootableOf(bool area, int entry) => new TableEntry(area, entry) switch
     {
         (true, _) => ShootableReaction.NothingWhenSolid,
@@ -184,6 +186,8 @@ public static partial class RoomBlockBehaviorCodec
     };
 
     /// <summary>The bomb-block table's entry for a bombable block, or none past the table.</summary>
+    /// <param name="area">Whether the byte's bit seven selects the area's table, every entry of which is inert.</param>
+    /// <param name="entry">The byte's low seven bits, 0 through 127; the common table holds 16.</param>
     private static BombableReaction? BombableOf(bool area, int entry) => new TableEntry(area, entry) switch
     {
         (true, _) => BombableReaction.Inert,
@@ -204,6 +208,7 @@ public static partial class RoomBlockBehaviorCodec
     /// table's common entries run on past the reactions every area shares into the area tables, so entries 26 through 29
     /// read Brinstar's Speed Booster blocks (<see cref="SpecialBlockReaction.BombRevealsSpeedBlock"/>).
     /// </summary>
+    /// <param name="entry">The low seven bits of a byte whose bit seven is clear, 0 through 127; the tables hold 80.</param>
     private static SpecialBlockReaction? SpecialOf(int entry) => entry switch
     {
         0 => SpecialBlockReaction.RespawningCrumble1x1,
@@ -234,6 +239,8 @@ public static partial class RoomBlockBehaviorCodec
     /// What <paramref name="area"/>'s special-block table makes of its entry, or none past the table: Wrecked Ship's and Lower
     /// Norfair's Chozo hands, Brinstar's own Speed Booster blocks, and a plain solid block for every other entry.
     /// </summary>
+    /// <param name="area">The room's area, whose table is read.</param>
+    /// <param name="entry">The low seven bits of a byte whose bit seven is set, 0 through 127; each area's table holds 8.</param>
     private static SpecialBlockReaction? AreaSpecialOf(AreaId area, int entry) => new AreaEntry(area, entry) switch
     {
         (AreaId.WreckedShip, 0) => SpecialBlockReaction.WreckedShipChozoHand,
@@ -247,6 +254,7 @@ public static partial class RoomBlockBehaviorCodec
     };
 
     /// <summary>The special-air dispatchers' common entry for a special-air block.</summary>
+    /// <param name="entry">The low seven bits of a byte whose bit seven is clear, 0 through 127.</param>
     private static SpecialAirReaction SpecialAirOf(int entry) => entry switch
     {
         8 => SpecialAirReaction.RightwardConveyorOnFoot,
@@ -264,6 +272,8 @@ public static partial class RoomBlockBehaviorCodec
     /// while her lowest pixel lies on the block's middle or bottom pixel row, but no retail level places it (#2443), so
     /// Samus passes through it as through the rest (#2054).
     /// </summary>
+    /// <param name="area">The room's area, whose table is read.</param>
+    /// <param name="entry">The low seven bits of a byte whose bit seven is set, 0 through 127; each area's table holds 16.</param>
     private static SpecialAirReaction? AreaSpecialAirOf(AreaId area, int entry) => new AreaEntry(area, entry) switch
     {
         (AreaId.Brinstar, 0) => SpecialAirReaction.FloorPlant,
@@ -291,6 +301,8 @@ public static partial class RoomBlockBehaviorCodec
     /// The spike dispatchers' entry for a spike block or spike air, or none past the enemy's spike table, which reads both
     /// lists alike.
     /// </summary>
+    /// <param name="area">Whether the byte's bit seven is set, which has grapple pass the block by.</param>
+    /// <param name="entry">The byte's low seven bits, 0 through 127; the table holds 16.</param>
     private static SpikeReaction? SpikeOf(bool area, int entry) => new TableEntry(area, entry) switch
     {
         (true, < 15) => SpikeReaction.HarmlessLetsGrappleThrough,
@@ -312,6 +324,8 @@ public static partial class RoomBlockBehaviorCodec
     private readonly partial record struct TableEntry(bool Area, int Index);
 
     /// <summary>The grapple dispatcher's entry for a grapple block, or none past its table.</summary>
+    /// <param name="area">Whether the byte's bit seven is set, at which grapple is rejected whatever the entry.</param>
+    /// <param name="entry">The byte's low seven bits, 0 through 127; the table holds 4.</param>
     private static GrappleReaction? GrappleOf(bool area, int entry) => new TableEntry(area, entry) switch
     {
         (true, _) => GrappleReaction.Rejected,

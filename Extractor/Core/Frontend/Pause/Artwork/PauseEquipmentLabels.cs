@@ -7,5 +7,6 @@ namespace SuperMetroid.Core.Frontend.Pause.Artwork;
 public static partial class PauseEquipmentLabels
 {
     /// <summary>Whether a label is one of the five ordinary beam labels, which Hyper replaces.</summary>
+    /// <param name="label">Any label of the page, an item's among them.</param>
     internal static bool IsOrdinaryBeam(PauseEquipmentLabelId label) => PauseEquipmentLabelDefinitions.Labels[label].ReplacedByHyper;
 }

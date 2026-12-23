@@ -40,6 +40,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A cell of the page's black with <paramref name="drawn"/> pixels in its white, in the palette of its grey marks.</summary>
+    /// <param name="maps">The cartridge's map and pause screens, whose pause palette the two colours are taken from.</param>
+    /// <param name="drawn">The pixels drawn, from the cell's top left.</param>
     private static RgbaPixel[] Mark(DecodedAreaMapPresentation maps, (int X, int Y)[] drawn)
     {
         ReadOnlySpan<RgbColor> colours = maps.Palettes.Pause;
@@ -51,6 +53,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The pixels of <paramref name="tiles"/>, <paramref name="width"/> cells across, as the page draws them.</summary>
+    /// <param name="maps">The cartridge's map and pause screens, whose characters and pause palette the cells are drawn with.</param>
+    /// <param name="name">What the cells are called while they are drawn, named in a failure.</param>
+    /// <param name="tiles">The cells, row by row.</param>
+    /// <param name="width">How many cells a row has.</param>
     private static RgbaPixel[] PageCells(DecodedAreaMapPresentation maps, string name, BackgroundTile[] tiles, int width)
     {
         ScreenPictureSubject subject = ScreenPictureSubject.Page(name, tiles, width);

@@ -42,15 +42,20 @@ public sealed partial class AreaMapPresentationAsset : IAreaMapView
     }
 
     /// <summary>How the cell at logical map coordinates within the area map looks.</summary>
+    /// <param name="cell">Map tiles from the area map's top-left; outside the map it throws, as each of these does.</param>
     public MapCell Cell(Position16<MapTiles> cell) => cells[Index(cell)].Look;
     /// <summary>Gets the supplied rule snapshot for whether a logical cell within the area map can be discovered, independent of the cell's edited or blank artwork.</summary>
+    /// <param name="cell">The cell Samus is in.</param>
     public bool IsDiscoverable(Position16<MapTiles> cell) => cells[Index(cell)].Discoverable;
     /// <summary>Gets the supplied rule snapshot for whether downloading this area's map reveals a logical cell within the area map; asking marks nothing explored.</summary>
+    /// <param name="cell">Any cell of the area map; the secret ones answer false.</param>
     public bool IsRevealedByMapStation(Position16<MapTiles> cell) => cells[Index(cell)].RevealedByMapStation;
     /// <summary>Gets the supplied slope-rule snapshot for whether visiting a logical cell within the area map also explores the cell above; replacing its artwork does not change this rule.</summary>
+    /// <param name="cell">The cell being explored.</param>
     public bool RevealsCellAbove(Position16<MapTiles> cell) => cells[Index(cell)].RevealsCellAbove;
 
     /// <summary>Validates the logical coordinate, then indexes the row-major arrays.</summary>
+    /// <param name="cell">Map tiles from the area map's top-left.</param>
     /// <exception cref="ArgumentOutOfRangeException">The cell lies outside the area map.</exception>
     private static int Index(Position16<MapTiles> cell)
     {

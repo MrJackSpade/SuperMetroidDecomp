@@ -17,8 +17,10 @@ internal static partial class GrappleBlockObjectDraws
     /// <summary>
     /// How the block a draw installs collides: the Grapple block, then the breaking and blank blocks as air.
     /// </summary>
+    /// <param name="frame">The draw to look up; every one has an entry.</param>
     internal static RoomCollisionType Collision(GrappleBlockDraw frame) => Collisions[frame];
 
     /// <summary>The block <paramref name="frame"/> draws and how it collides.</summary>
+    /// <param name="frame">Whether the block is whole, at a stage of breaking or gone.</param>
     internal static DrawnBlock Drawn(GrappleBlockDraw frame) => new(frame, Collision(frame));
 }

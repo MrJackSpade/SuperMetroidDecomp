@@ -10,6 +10,7 @@ namespace SuperMetroid.AssetExtraction.Areas.Escape;
 public static partial class EscapeTimerTilePageTransfers
 {
     /// <summary>The page's upload size in bytes.</summary>
+    /// <param name="page">The transfer page measured.</param>
     public static int ByteCountOf(EscapeTimerTilePage page) => page switch
     {
         EscapeTimerTilePage.First => EscapeTimerTileAtlasFormat.FirstByteCount,
@@ -18,6 +19,7 @@ public static partial class EscapeTimerTilePageTransfers
     };
 
     /// <summary>The OBJ character the page begins at.</summary>
+    /// <param name="page">The transfer page whose place among the OBJ characters is asked for.</param>
     public static int FirstCharacterOf(EscapeTimerTilePage page) => page switch
     {
         EscapeTimerTilePage.First => EscapeTimerTileAtlasFormat.FirstCharacter,

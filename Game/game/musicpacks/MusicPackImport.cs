@@ -74,11 +74,13 @@ public static partial class MusicPackImport
     private static partial Regex NumberedName();
 
     /// <summary>The number of the hack's track the file <paramref name="path"/> is; null for any other file.</summary>
+    /// <param name="path">Its path in the pack, folders parted by slashes; only the file's own name is read.</param>
     private static int? NumberOf(string path) =>
         NumberedName().Match(path[(path.LastIndexOf('/') + 1)..]) is { Success: true } named
             && int.Parse(named.Groups[1].Value, CultureInfo.InvariantCulture) is var number && Pieces.ContainsKey(number) ? number : null;
 
     /// <summary>Whether the file at <paramref name="path"/> is a track, by its name.</summary>
+    /// <param name="path">A path or a name alone, of which only the ending is looked at, in any case.</param>
     public static bool IsTrack(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -86,15 +88,21 @@ public static partial class MusicPackImport
     }
 
     /// <summary>Whether <paramref name="archive"/> holds a pack's tracks.</summary>
+    /// <param name="archive">A zip open for reading; one file named as a track of the hack's is enough.</param>
     public static bool IsPack(ZipArchive archive)
     {
         ArgumentNullException.ThrowIfNull(archive);
         return archive.Entries.Any(entry => NumberOf(PathOf(entry)) is not null);
     }
 
+    /// <summary>A file's path within a zip, its folders parted by slashes even where the zip has them parted by backslashes.</summary>
+    /// <param name="entry">The file as the zip lists it.</param>
     private static string PathOf(ZipArchiveEntry entry) => entry.FullName.Replace('\\', '/');
 
     /// <summary>Makes the pack in <paramref name="archive"/>, a zip named <paramref name="name"/>, into a mod in <paramref name="folder"/>.</summary>
+    /// <param name="archive">The zip, open for reading.</param>
+    /// <param name="name">Without its ending, what the mod is called.</param>
+    /// <param name="folder">An empty folder, which the tracks and the mod's manifest are written in.</param>
     /// <exception cref="InvalidDataException">The pack has two files of a number, or one that is no track.</exception>
     public static void MakeOfArchive(ZipArchive archive, string name, string folder)
     {
@@ -103,6 +111,8 @@ public static partial class MusicPackImport
     }
 
     /// <summary>Makes the pack in the folder <paramref name="tracks"/>, whose files are its tracks, into a mod in <paramref name="folder"/>.</summary>
+    /// <param name="tracks">The pack's own folder, whose name the mod is called by; folders within it are not looked in.</param>
+    /// <param name="folder">An empty folder, which the tracks and the mod's manifest are written in.</param>
     /// <exception cref="InvalidDataException">The folder holds no track of the hack's numbers, two files of one, or one that is no track.</exception>
     public static void MakeOfFolder(string tracks, string folder)
     {
@@ -111,6 +121,10 @@ public static partial class MusicPackImport
             Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(tracks))), folder);
     }
 
+    /// <summary>Makes a pack's files into a mod: the tracks of the one folder with the most of them, each under the names of its pieces, and a manifest.</summary>
+    /// <param name="files">Each file by its path in the pack, and what opens it for reading; those that are no track of the hack's are passed over.</param>
+    /// <param name="name">What the mod is called.</param>
+    /// <param name="folder">An empty folder, which the mod is written in.</param>
     private static void Make(IReadOnlyList<(string Path, Func<Stream> Open)> files, string name, string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -137,6 +151,9 @@ public static partial class MusicPackImport
     }
 
     /// <summary>Lays the track <paramref name="open"/> opens, the pack's file <paramref name="path"/>, at <paramref name="place"/>, once it is seen to be one.</summary>
+    /// <param name="path">The file's path in the pack, named in the error where it is no track.</param>
+    /// <param name="open">Called once for each piece the track is laid for.</param>
+    /// <param name="place">The path of the file written.</param>
     private static void Lay(string path, Func<Stream> open, string place)
     {
         using Stream track = open();

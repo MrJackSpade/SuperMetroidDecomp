@@ -27,15 +27,20 @@ public static partial class EndingPictureNames
     /// <summary>The item percentage's percent sign, two rows.</summary>
     public const string PercentSign = "PercentSign";
 
-    /// <summary>The explosion's map <paramref name="map"/>, a whole screen.</summary>
+    /// <summary>The explosion's map <paramref name="picture"/>, a whole screen.</summary>
+    /// <param name="picture">Which of the explosion's screens, by whose written name the picture's ends.</param>
     public static string ExplosionPicture(EndingExplosionPicture picture) => "ExplosionPicture" + EndingExplosionPictureKeys.Written.Of(picture);
 
     /// <summary>The credits roll's line of <paramref name="role"/>, the whole line however high.</summary>
+    /// <param name="role">The line's name, as <see cref="CreditsRoles"/> lists it.</param>
     public static string CreditsLine(string role) => "CreditsLine." + role;
 
     /// <summary>The letter <paramref name="character"/> of the typed text style <paramref name="style"/>.</summary>
+    /// <param name="style">The lettering, whose written name comes first.</param>
+    /// <param name="character">The character as the text spells it, which ends the name.</param>
     public static string Glyph(EndingTextStyle style, char character) => EndingTextStyleKeys.Written.Of(style) + "Glyph" + character;
 
     /// <summary>The item percentage's digit <paramref name="digit"/>, two rows.</summary>
+    /// <param name="digit">0 through 9; not checked.</param>
     public static string PercentDigit(int digit) => "PercentDigit" + digit.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }

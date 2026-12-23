@@ -22,19 +22,19 @@ internal static partial class SamusEaterObjectDrawDefinitions
     private static readonly RoomBlockShape MouthChewing = RoomBlockShapes.Moved(RoomBlockShapes.Line(Axis.Horizontal,
         [RoomCollisionType.SolidBlock, RoomCollisionType.Air, RoomCollisionType.Air, RoomCollisionType.SolidBlock]), new(-2, 0));
 
-    /// <summary>A floor plant's foliage: the four spiked-air blocks below its mouth.</summary>
+    /// <summary>A floor plant's foliage: the four spiked-air blocks above its mouth.</summary>
     private static readonly RoomBlockShape FloorFoliage = RoomBlockShapes.Rectangle(new(-2, -1), new(4, 1), RoomCollisionType.SpikeAir);
 
-    /// <summary>A ceiling plant's foliage: the four spiked-air blocks above its mouth.</summary>
+    /// <summary>A ceiling plant's foliage: the four spiked-air blocks below its mouth.</summary>
     private static readonly RoomBlockShape CeilingFoliage = RoomBlockShapes.Rectangle(new(-2, 1), new(4, 1), RoomCollisionType.SpikeAir);
 
-    /// <summary>An idle floor plant: its mouth waiting, the foliage below it.</summary>
+    /// <summary>An idle floor plant: its mouth waiting, the foliage above it.</summary>
     private static readonly RoomBlockShape FloorIdle = RoomBlockShapes.Joined(MouthWaiting, FloorFoliage);
 
     /// <summary>A chewing floor plant: its mouth's inner halves open.</summary>
     private static readonly RoomBlockShape FloorChewing = RoomBlockShapes.Joined(MouthChewing, FloorFoliage);
 
-    /// <summary>An idle ceiling plant: its mouth waiting, the foliage above it.</summary>
+    /// <summary>An idle ceiling plant: its mouth waiting, the foliage below it.</summary>
     private static readonly RoomBlockShape CeilingIdle = RoomBlockShapes.Joined(MouthWaiting, CeilingFoliage);
 
     /// <summary>A chewing ceiling plant: its mouth's inner halves open.</summary>

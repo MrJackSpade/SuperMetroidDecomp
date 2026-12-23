@@ -44,6 +44,8 @@ public sealed class MusicPackChecks
     }
 
     /// <summary>The tracks laid in <paramref name="mod"/>'s music folder, each by its path there and its first sample.</summary>
+    /// <param name="mod">The mod a pack was made into.</param>
+    /// <returns>Each "path=sample", in the order of the paths, with a space between.</returns>
     private static string LaidTracks(InstalledMod mod)
     {
         string music = Path.Combine(mod.Folder, "music");
@@ -89,8 +91,11 @@ public sealed class MusicPackChecks
     }
 
     /// <summary>A track of one frame, whose first byte is <paramref name="sample"/>.</summary>
+    /// <param name="sample">What tells the track from another once it is laid; its number, mostly.</param>
     private static byte[] Track(byte sample) => [.. Msu1Track.Mark, 0, 0, 0, 0, sample, 0, 0, 0];
 
+    /// <summary>A pack's zip, open to be read.</summary>
+    /// <param name="files">Each file's path in the zip, its folders parted by forward slashes, and what it holds.</param>
     private static ZipArchive Zip(params (string Path, byte[] Bytes)[] files)
     {
         var bytes = new MemoryStream();
@@ -109,12 +114,16 @@ public sealed class MusicPackChecks
     /// <summary>A throwaway folder the mods are installed in.</summary>
     private sealed class Store : IDisposable
     {
+        /// <summary>The folder, in which a check may lay a pack to be made a mod of.</summary>
         public string Root { get; } = Path.Combine(Path.GetTempPath(), "game-checks", "music-" + Guid.NewGuid().ToString("N"));
 
+        /// <summary>The mods installed, kept in a folder within it.</summary>
         public InstalledMods Mods { get; }
 
+        /// <summary>A store with nothing installed, which counts every file of a mod as look or sound.</summary>
         public Store() => Mods = new InstalledMods(Path.Combine(Root, InstalledMods.Folder), _ => true);
 
+        /// <summary>Deletes the folder and all the mods in it.</summary>
         public void Dispose() => Directory.Delete(Root, recursive: true);
     }
 }

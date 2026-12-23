@@ -28,6 +28,8 @@ public static class Controllers
         Read(Godot.Input.GetConnectedJoypads().Select(id => new Controller(id, Godot.Input.IsJoyKnown(id), ModelOf(id))));
 
     /// <summary>The controllers of <paramref name="connected"/> that are read.</summary>
+    /// <param name="connected">Every controller connected.</param>
+    /// <returns>Godot's numbers for them, in the order given.</returns>
     public static IReadOnlyList<int> Read(IEnumerable<Controller> connected)
     {
         ArgumentNullException.ThrowIfNull(connected);
@@ -37,6 +39,7 @@ public static class Controllers
     }
 
     /// <summary>A controller's maker and model, as its vendor and product ids; none where Godot has not got them.</summary>
+    /// <param name="id">Godot's number for the controller.</param>
     private static string? ModelOf(int id)
     {
         Godot.Collections.Dictionary info = Godot.Input.GetJoyInfo(id);
@@ -47,4 +50,7 @@ public static class Controllers
 }
 
 /// <summary>A connected controller: Godot's number for it, whether Godot has a layout for it, and its maker and model (none where unknown).</summary>
+/// <param name="Id">Godot's number for it, for as long as it is connected.</param>
+/// <param name="Known">Whether Godot has a layout for it, and so knows which of its buttons is which.</param>
+/// <param name="Model">Its vendor and product ids with a colon between them; null where Godot has not got them.</param>
 public readonly record struct Controller(int Id, bool Known, string? Model);

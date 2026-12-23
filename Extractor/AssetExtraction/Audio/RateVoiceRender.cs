@@ -47,12 +47,14 @@ internal sealed partial class RateVoiceRender : IDspVoiceTap
     private long frame;
 
     /// <summary>Creates a render at <paramref name="rate"/>.</summary>
+    /// <param name="rate">The rate rendered at, other than the DSP's own.</param>
     internal RateVoiceRender(ClipRate rate) => this.rate = rate;
 
     /// <summary>
     /// Makes room at once for a render that runs to native sample <paramref name="end"/>, in whole frames, so what it
     /// keeps is held without growing: a song's render is long, and grown as it went it was copied again and again.
     /// </summary>
+    /// <param name="end">The native stereo frame after the last wanted; a render that goes further still grows.</param>
     internal void Reserve(long end)
     {
         long natives = checked(end + ManagedSnesDsp.NativeStereoFramesPerVideoFrame);
@@ -164,6 +166,8 @@ internal sealed partial class RateVoiceRender : IDspVoiceTap
     /// own output. A frame whose read reaches past the DSP's output so far is read as silent there, and is not kept: it
     /// is cut again once there is more.
     /// </summary>
+    /// <param name="start">The first native stereo frame of the span, counted from the render's frame 0.</param>
+    /// <param name="end">The native stereo frame after its last.</param>
     /// <exception cref="InvalidOperationException">The span reaches past what has been rendered.</exception>
     internal short[] Cut(long start, long end)
     {
@@ -184,6 +188,10 @@ internal sealed partial class RateVoiceRender : IDspVoiceTap
     /// Cuts the frames [<paramref name="first"/>, <paramref name="last"/>) at the rate, none of them cut before, into
     /// <paramref name="output"/>, interleaved: each the sample voices' frame with the DSP's output read at its moment added.
     /// </summary>
+    /// <param name="first">The first frame at the rate to cut, no earlier than <see cref="cut"/>.</param>
+    /// <param name="last">The frame at the rate after the last to cut.</param>
+    /// <param name="output">Where they go, the first at its start; two samples each.</param>
+    /// <param name="framesPerOutput">The native frames each frame at the rate spans, which sets how wide the read is.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void CutFrames(long first, long last, Span<short> output, double framesPerOutput)
     {
@@ -203,6 +211,9 @@ internal sealed partial class RateVoiceRender : IDspVoiceTap
     /// of it at the start of <paramref name="frames"/>: silent before frame 0 and after the last held. The frames
     /// between frame 0 and the first held were let go of, and are never read.
     /// </summary>
+    /// <param name="frames">The channel's samples, the first held at index 0; what lies past those held is stale.</param>
+    /// <param name="first">The native frame that index 0 holds.</param>
+    /// <param name="held">How many frames are held from it on.</param>
     private readonly partial struct HeldFrames(short[] frames, long first, int held) : IFrameSource
     {
         /// <inheritdoc />

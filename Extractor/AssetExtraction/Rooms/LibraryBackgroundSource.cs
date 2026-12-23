@@ -31,6 +31,7 @@ public abstract partial record LibraryBackgroundSource
     public static LibraryBackgroundSource HudCharacters { get; } = new HudCharacterSet();
 
     /// <summary>Scrolling-sky page <paramref name="page"/>, 0 through 6.</summary>
+    /// <param name="page">The page, in the order the cartridge stores them.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="page"/> is not a sky page.</exception>
     public static LibraryBackgroundSource Sky(int page) => new SkyPage(page);
 
@@ -78,6 +79,7 @@ public abstract partial record LibraryBackgroundSource
     public sealed partial record SkyPage : LibraryBackgroundSource
     {
         /// <summary>Sky page <paramref name="page"/>, 0 through 6.</summary>
+        /// <param name="page">The page, in the order the cartridge stores them.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="page"/> is not a sky page.</exception>
         public SkyPage(int page) =>
             Page = Ensure.BetweenInclusive(0, RoomSkyTilemapFormat.PageCount - 1, page);

@@ -13,6 +13,7 @@ public sealed class InputSampler
     private IReadOnlySet<string> _downLastUpdate = new HashSet<string>();
 
     /// <summary>A sampler reading <paramref name="source"/>.</summary>
+    /// <param name="source">Where the inputs come from: the player's devices or a recording.</param>
     public InputSampler(IInputSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -20,6 +21,7 @@ public sealed class InputSampler
     }
 
     /// <summary>What the player does in this update with the inputs of <paramref name="schemes"/>. Called once per update, by the game loop.</summary>
+    /// <param name="schemes">The schemes the session is played with, which say what the inputs are.</param>
     public InputSample Sample(ControlSchemes schemes)
     {
         IReadOnlySet<string> down = _source.TakeInputsDown(schemes);

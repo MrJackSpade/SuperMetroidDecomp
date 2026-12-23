@@ -22,6 +22,10 @@ public sealed partial class CrocomireMeltingArtwork
     internal readonly BackgroundTile[] bareSkullTilemap;
 
     /// <summary>Keeps both character sheets and both complete layouts the extractor composes the melt pictures from.</summary>
+    /// <param name="flesh">The flesh's characters.</param>
+    /// <param name="bareSkull">The bare skull's characters.</param>
+    /// <param name="fleshTilemap">The flesh's cells, row by row; kept, not copied.</param>
+    /// <param name="bareSkullTilemap">The bare skull's cells, row by row; kept, not copied.</param>
     private CrocomireMeltingArtwork(RoomCharacterAtlas flesh, RoomCharacterAtlas bareSkull,
         BackgroundTile[] fleshTilemap, BackgroundTile[] bareSkullTilemap)
     {
@@ -32,6 +36,10 @@ public sealed partial class CrocomireMeltingArtwork
     }
 
     /// <summary>The melt's artwork from its two character pages and the documents of its two tilemaps.</summary>
+    /// <param name="flesh">The flesh's characters, with blank padding after those the melt uses.</param>
+    /// <param name="bareSkull">The bare skull's characters, with blank padding after those the melt uses.</param>
+    /// <param name="fleshTilemap">The flesh's layout as its document holds it.</param>
+    /// <param name="bareSkullTilemap">The bare skull's layout as its document holds it.</param>
     /// <exception cref="InvalidDataException">A page has the wrong length or artwork in its padding, or a tilemap is invalid.</exception>
     internal static CrocomireMeltingArtwork Compile(RoomCharacterAtlas flesh, RoomCharacterAtlas bareSkull,
         CrocomireMeltingTilemapDocument fleshTilemap, CrocomireMeltingTilemapDocument bareSkullTilemap)
@@ -46,6 +54,7 @@ public sealed partial class CrocomireMeltingArtwork
     }
 
     /// <summary>The four-bit characters of <paramref name="illustration"/>'s image, sixteen to a row, a band per row.</summary>
+    /// <param name="illustration">The flesh, or the bare skull.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="illustration"/> is not a melt image.</exception>
     internal ReadOnlyMemory<byte> Characters(CrocomireMeltingIllustration illustration) => illustration switch
     {
@@ -55,6 +64,8 @@ public sealed partial class CrocomireMeltingArtwork
     };
 
     /// <summary>Returns only the visual tile references, never melt control or hitboxes.</summary>
+    /// <param name="illustration">The flesh, or the bare skull.</param>
+    /// <returns>The image's cells, row by row.</returns>
     internal ReadOnlySpan<BackgroundTile> Tilemap(CrocomireMeltingIllustration illustration) => illustration switch
     {
         CrocomireMeltingIllustration.Flesh => fleshTilemap,
@@ -64,6 +75,7 @@ public sealed partial class CrocomireMeltingArtwork
     };
 
     /// <summary>Checks a melt tilemap's document and compiles its cells.</summary>
+    /// <param name="document">The layout as extracted, its cells row by row.</param>
     /// <exception cref="InvalidDataException">The document is invalid.</exception>
     private static BackgroundTile[] CompileTilemap(CrocomireMeltingTilemapDocument document)
     {
@@ -94,11 +106,15 @@ public sealed partial class CrocomireMeltingArtwork
     /// The bytes of <paramref name="illustration"/>'s image the extractor assembles: a row per band of the image, and the row
     /// and word after the last, which the last band's copy carries past the image (#2573).
     /// </summary>
+    /// <param name="illustration">The flesh, or the bare skull, which are as long; any other throws.</param>
     internal static int UsedByteCount(CrocomireMeltingIllustration illustration) =>
         Enum.IsDefined(illustration) ? (CrocomireMeltingDefinitions.MeltImageBandCount + 1) * RowByteCount + sizeof(ushort)
             : throw new ArgumentOutOfRangeException(nameof(illustration), illustration, "Crocomire has two melt images.");
 
     /// <summary>Rejects a sheet that is not <paramref name="illustration"/>'s extracted length.</summary>
+    /// <param name="atlas">The sheet's characters.</param>
+    /// <param name="byteCount">The length they must have.</param>
+    /// <param name="illustration">The image, for the error.</param>
     private static void RequireLength(RoomCharacterAtlas atlas, int byteCount, CrocomireMeltingIllustration illustration)
     {
         if (atlas.Characters.Length != byteCount)
@@ -106,6 +122,8 @@ public sealed partial class CrocomireMeltingArtwork
     }
 
     /// <summary>Rejects nonzero PNG data outside the bytes the cartridge assembles <paramref name="illustration"/>'s image from.</summary>
+    /// <param name="atlas">The sheet's characters, already of the right length.</param>
+    /// <param name="illustration">The image the sheet is of.</param>
     private static void ValidatePadding(RoomCharacterAtlas atlas, CrocomireMeltingIllustration illustration)
     {
         ReadOnlySpan<byte> bytes = atlas.Characters.Span;

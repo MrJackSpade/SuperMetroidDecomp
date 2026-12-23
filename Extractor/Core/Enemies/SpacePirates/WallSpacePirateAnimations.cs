@@ -70,12 +70,16 @@ internal static partial class WallSpacePirateAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Landing on a wall, moving up or down it, or firing and leaping off it.</param>
     internal static Animation<WallSpacePirateSegment> StartingWith(WallSpacePirateSegment segment) => StartingAt[segment];
 
     /// <summary>
     /// A climb (#2276): its entry cue <paramref name="entry"/>, the climb <paramref name="climb"/> over (<see cref="ClimbRepeats"/>), then the
     /// choice <paramref name="choice"/> of the next.
     /// </summary>
+    /// <param name="entry">The segment that sets it climbing on its wall.</param>
+    /// <param name="climb">One pull up or down the wall.</param>
+    /// <param name="choice">The segment whose cue picks what it does next.</param>
     private static AnimationPhase<WallSpacePirateSegment>[] Climb(WallSpacePirateSegment entry, WallSpacePirateSegment climb, WallSpacePirateSegment choice) =>
         [Segments.Whole(entry), Segments.Repeated(climb, ClimbRepeats), Segments.Whole(choice)];
 
@@ -90,6 +94,8 @@ internal static partial class WallSpacePirateAnimations
     /// <paramref name="climbPixels"/> down the wall (negative up) later, so a climb up and a climb down one wall show the
     /// same poses.
     /// </summary>
+    /// <param name="poses">The climb's pictures on one wall, and which wall it is.</param>
+    /// <param name="climbPixels">The pixels of each of the seven steps.</param>
     private static AnimationBeat<EnemyFrameId, WallSpacePirateCue>[] Climbing(WallSpacePirateClimbPoses poses, int climbPixels) =>
     [
         Show(poses.LegsHanging, 10),
@@ -110,6 +116,12 @@ internal static partial class WallSpacePirateAnimations
     ];
 
     /// <summary>A wall pirate's laser and leap over its wall's poses, <paramref name="clawsTogether"/>, <paramref name="clawsSpread"/>, <paramref name="spreadUpdates"/>, <paramref name="facing"/>, <paramref name="reaching"/>, <paramref name="curledLeaping"/>: it fires and jumps <paramref name="facing"/>, away from its wall.</summary>
+    /// <param name="clawsTogether">The aim, for 9 updates.</param>
+    /// <param name="clawsSpread">The shot, shown on for 32 updates after the laser leaves.</param>
+    /// <param name="spreadUpdates">How long it shows before the laser: 15 leaping left, but 1 leaping right.</param>
+    /// <param name="facing">The way the laser and the leap go.</param>
+    /// <param name="reaching">The start of the leap, for 10 updates.</param>
+    /// <param name="curledLeaping">The pose it holds until it meets the other wall.</param>
     private static AnimationBeat<EnemyFrameId, WallSpacePirateCue>[] FireAndJump(EnemyFrameId clawsTogether, EnemyFrameId clawsSpread, int spreadUpdates, HorizontalDirection facing, EnemyFrameId reaching, EnemyFrameId curledLeaping) =>
     [
         Cue(new WallSpacePirateCue.Begin(WallSpacePirateAction.Attacking)),
@@ -125,14 +137,19 @@ internal static partial class WallSpacePirateAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The pirate's pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, WallSpacePirateCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, WallSpacePirateCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: a still picture rests on it until its owner plays another.</summary>
+    /// <param name="frame">The curled leap; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, WallSpacePirateCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, WallSpacePirateCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: begin an action, step along the wall, choose a climb, fire or leap.</param>
     private static AnimationBeat<EnemyFrameId, WallSpacePirateCue> Cue(WallSpacePirateCue cue) => new AnimationBeat<EnemyFrameId, WallSpacePirateCue>.Event(cue);
 
     /// <summary>Waits <paramref name="updates"/> updates on the current frame.</summary>
+    /// <param name="updates">How long before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, WallSpacePirateCue> Wait(int updates) => new AnimationBeat<EnemyFrameId, WallSpacePirateCue>.Pause(updates);
 }

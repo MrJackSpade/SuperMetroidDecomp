@@ -6,6 +6,8 @@ namespace SuperMetroid.Core.World.RoomStates;
 /// <summary>
 /// A room and the state its selection chose: the room's fixed definition and the settings of that state.
 /// </summary>
+/// <param name="Definition">What the room is whatever its state: its name, area, size and place on the map.</param>
+/// <param name="State">The settings of the one state chosen for this visit.</param>
 /// <remarks>
 /// A room's state is chosen from progress as the room loads: its events, bosses and inventory. A new game's Ceres start
 /// has none of them, so it takes each room's default state.

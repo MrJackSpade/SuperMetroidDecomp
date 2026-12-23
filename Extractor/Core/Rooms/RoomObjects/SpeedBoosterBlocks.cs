@@ -11,6 +11,8 @@ internal static partial class SpeedBoosterBlocks
     /// Resolves precisely the two common and four Brinstar reactions that select the Speed Booster block setup, giving the
     /// crumble the selected block plays. The extractor resolves the other areas' own reactions to what they are (#1805).
     /// </summary>
+    /// <param name="behavior">The block's behaviour, of which only the special-block reaction is read.</param>
+    /// <param name="crumble">The change that breaks the block and, if it respawns, restores it; null when the answer is false.</param>
     public static bool TryResolve(RoomBlockBehavior behavior, [MaybeNullWhen(false)] out BlockReactionChange crumble)
     {
         if (behavior.Special is not { } reaction)

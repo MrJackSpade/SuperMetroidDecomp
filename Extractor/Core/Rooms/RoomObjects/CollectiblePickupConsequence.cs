@@ -19,6 +19,7 @@ public abstract partial record CollectiblePickupConsequence
     public static CollectiblePickupConsequence ShowsEquippedBeams { get; } = new EquippedBeams();
 
     /// <summary>A suit pickup, whose transformation to <paramref name="suit"/> starts once its message closes.</summary>
+    /// <param name="suit">The suit picked up, which chooses the transformation played.</param>
     public static CollectiblePickupConsequence TransformsSuit(SamusSuitPickupKind suit) => new SuitTransformation(suit);
 
     /// <summary>A pickup whose inventory is all it changes.</summary>

@@ -36,5 +36,6 @@ public sealed record TileDefinition(TileKind Kind, SlopeShape? Slope, string Blo
     public int FrameUpdates { get; init; } = 1;
 
     /// <summary>The picture it shows <paramref name="updates"/> updates into its room's stay.</summary>
+    /// <param name="updates">How many updates its pictures have been stepped, from 0; past the last picture they begin again.</param>
     public string PictureAt(long updates) => Frames.Count > 0 ? Frames[(int)(updates / FrameUpdates % Frames.Count)] : Picture;
 }

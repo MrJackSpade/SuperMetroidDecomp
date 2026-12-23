@@ -23,7 +23,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>
     /// A glowing enemy: its folder of pictures, and the colours of its pictures that glow (null for all of it). Its
     /// pictures are those in the folder itself, not those of what it throws (a folder within it); or, for one drawn in
-    /// the room's graphics (<paramref name="InSets"/>), those in each set's folder within it. Where its glowing colours
+    /// the room's graphics (<paramref name="InSets"/>), those in each set's or colouring's folder within it. Where its glowing colours
     /// are also those of a part that does not glow, <paramref name="Only"/> names the pictures that glow and where in
     /// each its glowing part lies, its left, top, right and bottom pixels, as many such boxes for a picture as it has
     /// parts: Kraid's eyes are the red of his maw; a save station's rim has its lights at its top and its bottom. A map
@@ -31,6 +31,11 @@ public sealed partial class EngineAssetWriter
     /// false, when it keeps the picture's own colours for the game to colour as the enemy's are shown: Kraid's eyes,
     /// whose colours his fight changes.
     /// </summary>
+    /// <param name="Folder">The folder its pictures are in, or the folder of each set's or colouring's folders where <paramref name="InSets"/> is true.</param>
+    /// <param name="Colours">The colours that glow, each red, green and blue in 24 bits; null for all of every picture.</param>
+    /// <param name="InSets">Whether its pictures are drawn once for each set of the rooms' graphics, or for each colouring the sets show it in.</param>
+    /// <param name="Only">The pictures that glow, by name without the extension, each with a box its glow is held to; null for all of them, all over.</param>
+    /// <param name="Graded">Whether a dimmer colour glows less, rather than every colour in full.</param>
     /// <param name="InRegions">Colours that glow only in one region of a picture, as its map of regions numbers it: the
     /// gunship's band of lights is pictured black in its own region, the hull's outline black in another.</param>
     /// <param name="Map">The map written (<see cref="EngineAssetTree.MapPath"/>): the emission map, or one of its own for
@@ -39,20 +44,17 @@ public sealed partial class EngineAssetWriter
     /// <paramref name="Colours"/>: a part shown in one set of colours or another, as a beetom's gem, green as it hops and
     /// red as it drains, each as bright in its own colours.</param>
     /// <param name="Below">Whether its pictures are any beneath its folder, however deep, rather than those in the folder
-    /// itself: a power bomb, pictured in the folder of every set of beams.</param>
+    /// itself: a power bomb, pictured in a folder within that of her shots.</param>
     /// <param name="Named">How the names of its pictures begin, where its folder holds others' pictures too; null for any.</param>
-    /// <param name="NotInSets">The sets of colours, for one drawn in the room's graphics, whose pictures do not glow:
-    /// those it is drawn in while it is unpowered, as a station in the Wrecked Ship before its power is back.</param>
     private sealed partial record GlowingEnemy(
         string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true,
-        (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null, bool Below = false, string? Named = null,
-        string[]? NotInSets = null)
+        (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null, bool Below = false, string? Named = null)
     {
         /// <summary>Whether <paramref name="picture"/> is one of the enemy's pictures.</summary>
+        /// <param name="picture">A picture written, not a map beside one.</param>
         public bool Shows(WrittenPicture picture) =>
             (Below ? picture.Slashed.StartsWith(Folder + "/", StringComparison.Ordinal) : (InSets ? picture.SetsFolder : picture.Folder) == Folder)
             && (Named is null || picture.Name.StartsWith(Named, StringComparison.Ordinal))
-            && (NotInSets is null || !NotInSets.Contains(picture.FolderName))
             && (Only is null || Only.Any(part => part.Picture == picture.Stem));
     }
 
@@ -150,9 +152,6 @@ public sealed partial class EngineAssetWriter
         ("fake_kraid_stepping_facing_right_front_foot_forward", 45, 9, 51, 11), ("fake_kraid_stepping_facing_right_front_foot_lifting", 45, 10, 51, 12),
     ];
 
-    /// <summary>The sets of colours the Wrecked Ship's rooms are drawn in while it has no power.</summary>
-    private static readonly string[] UnpoweredShip = ["wrecked_ship_map_power_off", "wrecked_ship_power_off"];
-
     /// <summary>
     /// Draygon's stomach in each look of his health, its colours dark to bright: yellow while he is whole, reddening as
     /// he is hurt. No other part of him is in them (#4332).
@@ -222,20 +221,20 @@ public sealed partial class EngineAssetWriter
         // Mother Brain's red gates: their reds and the white of their middle, not their grey frame, in every stage of
         // their draining.
         new("enemies/zebetite", [0xbd0800, 0xff1000, 0xfff7de], Graded: false),
-        // The stations, in every set they are drawn in but the Wrecked Ship's while it has no power, where they are dark.
-        // A map station's screen, wherever its colours (they differ from set to set), lighting
+        // The stations; those of the Wrecked Ship while it has no power are still things of their own, and dark.
+        // A map station's screen, lighting
         // the room; an energy station's yellow and a missile station's pink, lighting it; a save station's yellow
         // lights about its rim, top and bottom, lighting nothing.
-        new("objects/station", null, InSets: true, Named: "map_", NotInSets: UnpoweredShip,
-            Only: [("map_bright", 10, 1, 21, 11), ("map_dim", 10, 1, 21, 11), ("map_lit", 10, 1, 21, 11)]),
-        new("objects/station", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "energy_", NotInSets: UnpoweredShip, Graded: false),
-        new("objects/station", [0xb50031, 0xde3994, 0xe7ade7], InSets: true, Named: "missile_", NotInSets: UnpoweredShip, Graded: false),
-        new("objects/station", [0xbd7300, 0xffb500], InSets: true, Named: "save_", NotInSets: UnpoweredShip, Map: "shine",
-            Only: [("save_dark", 0, 5, 31, 10), ("save_dark", 0, 85, 31, 90), ("save_idle", 0, 5, 31, 10), ("save_idle", 0, 85, 31, 90),
+        new("objects/station", null, Named: "map_",
+            Only: [("map_bright", 10, 17, 21, 27), ("map_dim", 10, 17, 21, 27), ("map_lit", 10, 17, 21, 27)]),
+        new("objects/station", [0x632900, 0xbd7300, 0xffb500], Named: "energy_", Graded: false),
+        new("objects/station", [0xb50031, 0xde3994, 0xe7ade7], Named: "missile_", Graded: false),
+        new("objects/station", [0xbd7300, 0xffb500], Named: "save_", Map: "shine",
+            Only: [("save_idle", 0, 5, 31, 10), ("save_idle", 0, 85, 31, 90),
                 ("save_lit", 0, 5, 31, 10), ("save_lit", 0, 85, 31, 90)]),
         // A save station's tube while it saves: the red and yellow lights down its sides, lighting the room about it (the
         // owner's, 2026-12-05, #4557). It is lit only while it saves.
-        new("objects/station", [0xbd7300, 0xde3994, 0xffb500], InSets: true, Named: "save_", NotInSets: UnpoweredShip, Graded: false,
+        new("objects/station", [0xbd7300, 0xde3994, 0xffb500], Named: "save_", Graded: false,
             Only: [("save_lit", 0, 11, 31, 84)]),
         // The energy tank and the power bomb tank waiting to be taken, their yellows and oranges, lighting the room; the
         // item orb a Chozo statue holds, its yellow sections pulsing.
@@ -275,9 +274,9 @@ public sealed partial class EngineAssetWriter
         // owner's, 2026-12-01).
         new("bosses/bomb_torizo/orb_floor_impact", null), new("bosses/bomb_torizo/orb_wall_impact", null),
         new("bosses/golden_torizo/orb_floor_impact", null), new("bosses/golden_torizo/orb_wall_impact", null),
-        // The weapon pickups enemies drop: all through on the updates they flash, by the map they shine by, lighting
+        // The weapon pickups enemies drop: all through on the updates they flash, by the map a pickup flashes by, lighting
         // nothing. Their pictures not flashing have none.
-        new("pickups/missile_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_missile_flashing", 0, 0, 255, 255)]),
+        new("pickups/missile_timeline", null, Map: "flash", Only: [("projectile_enemy_pickup_missile_flashing", 0, 0, 255, 255)]),
         // The chain of fireballs flying through Lower Norfair's air: its head and every link, fire all through.
         new("enemies/nuclear_waffle", null), new("enemies/nuclear_waffle/link", null),
         // What the red kihunters spit, the fire of the Three Musketeers' room, and its splash: fire all through.
@@ -288,8 +287,8 @@ public sealed partial class EngineAssetWriter
         // Crocomire's skin, its reds alone, not its pale bones nor the skull it leaves; and its tongue, all through.
         new("bosses/crocomire", [0x391008, 0x631810, 0xad2110, 0xff2910, 0xff7b18], Named: "crocomire_", Graded: false),
         new("bosses/crocomire", null, Named: "crocomire_tongue_"),
-        new("pickups/super_missile_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_super_missile_flashing", 0, 0, 255, 255)]),
-        new("pickups/power_bomb_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_power_bomb_flashing", 0, 0, 255, 255)]),
+        new("pickups/super_missile_timeline", null, Map: "flash", Only: [("projectile_enemy_pickup_super_missile_flashing", 0, 0, 255, 255)]),
+        new("pickups/power_bomb_timeline", null, Map: "flash", Only: [("projectile_enemy_pickup_power_bomb_flashing", 0, 0, 255, 255)]),
         // The Torizos' crescents they throw: all through, by a map of their own, lighting nothing.
         new("bosses/bomb_torizo/sonic_boom_left", null, Map: "shine"), new("bosses/bomb_torizo/sonic_boom_right", null, Map: "shine"),
         new("bosses/golden_torizo/sonic_boom_left", null, Map: "shine"), new("bosses/golden_torizo/sonic_boom_right", null, Map: "shine"),
@@ -301,7 +300,7 @@ public sealed partial class EngineAssetWriter
         new("enemies/ripper", RipperEye, Map: "eye"),
         // A beetom's gem, in both its colours.
         new("enemies/beetom", BeetomGemGreen, Graded: false, AlsoColours: BeetomGemRed),
-        // Samus's power bomb, in the pictures of each set of beams: its purple.
+        // Samus's power bomb: its purple.
         new("samus/shots", [.. PowerBombPurple, .. PowerBombBands], Graded: false, Below: true, Named: "power_bomb_"),
         // The sparks each statue guardian's eyes burst into as it is let go, and the tails they leave, shining by their
         // maps, lighting nothing (#4421).
@@ -310,9 +309,8 @@ public sealed partial class EngineAssetWriter
             new($"rooms/tourian_statue_hall/{guardian}/particle", null, Map: "shine"),
             new($"rooms/tourian_statue_hall/{guardian}/tail", null, Map: "shine"),
         }),
-        // Her fired Missiles' and Super Missiles' coloured heads, in the pictures of each set of beams, by the map they
-        // shine by, lighting nothing (#4425): the Missile's two bright pinks (its darkest is also its explosions'), the
-        // Super Missile's greens.
+        // Her fired Missiles' and Super Missiles' coloured heads, by the map they shine by, lighting nothing (#4425): the
+        // Missile's two bright pinks (its darkest is also its explosions'), the Super Missile's greens.
         new("samus/shots", [0xa500b5, 0xef00ff], Graded: false, Below: true, Named: "missile_", Map: "shine"),
         new("samus/shots", [0x006329, 0x00a54a, 0x00ff73], Graded: false, Below: true, Named: "super_missile_", Map: "shine"),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
@@ -330,8 +328,7 @@ public sealed partial class EngineAssetWriter
         new("enemies/ninja_pirate_gold", null, Map: "gold", Graded: false), new("enemies/ninja_pirate_silver", null, Map: "gold", Graded: false),
         new("enemies/walking_pirate_gold", null, Map: "gold", Graded: false), new("enemies/wall_pirate_gold", null, Map: "gold", Graded: false),
         // A broken Draygon cannon's exposed electricity, its blues (its cyan in Draygon's own set), in every set, lighting the room.
-        new("bosses/draygon_cannon", [0x00299c, 0x0052f7, 0x008cff, 0x00ffff], InSets: true, Named: "left_sparks_", Graded: false),
-        new("bosses/draygon_cannon", [0x00299c, 0x0052f7, 0x008cff, 0x00ffff], InSets: true, Named: "right_sparks_", Graded: false),
+        new("bosses/draygon_cannon", [0x00299c, 0x0052f7, 0x008cff, 0x00ffff], InSets: true, Named: "sparks_", Graded: false),
         // An eye door's eye, in each set that draws it; a fireflea's glowing body; Kraid's eyes.
         new("enemies/eye_door_eye", EyeDoorEye, InSets: true), new("enemies/fireflea", FirefleaLight),
         new("bosses/kraid/body", KraidEyeColours, Only: KraidEyesAt, Graded: false),
@@ -370,9 +367,11 @@ public sealed partial class EngineAssetWriter
     private readonly bool[] _enemyGlowed = new bool[GlowingEnemies.Length];
 
     /// <summary>The colours of <paramref name="enemy"/> that glow, with how strongly (<see cref="GlowingColours"/>).</summary>
+    /// <param name="enemy">The enemy, whose colours are red, green and blue in 24 bits.</param>
+    /// <returns>Each colour with its strength, above 0 through 1, or null for an enemy that glows all over.</returns>
     private static Dictionary<int, float>? ColoursThatGlow(GlowingEnemy enemy)
     {
-        (_, int[]? colours, _, _, bool graded, _, _, int[]? alsoColours, _, _, _) = enemy;
+        (_, int[]? colours, _, _, bool graded, _, _, int[]? alsoColours, _, _) = enemy;
         if (colours is null)
             return null;
         static float Brightness(int colour) => (0.2126f * (colour >> 16 & 0xff) + 0.7152f * (colour >> 8 & 0xff) + 0.0722f * (colour & 0xff)) / 255f;
@@ -392,6 +391,9 @@ public sealed partial class EngineAssetWriter
     /// a picture of, but those that glow by their maps of regions, which are given after their pictures
     /// (<see cref="WriteEnemyGlows"/>).
     /// </summary>
+    /// <param name="path">The name the picture was given by.</param>
+    /// <param name="size">Its width and height.</param>
+    /// <param name="pixels">Its colours, row by row, read only while the call lasts.</param>
     private void GiveEnemyGlows(string path, Extent16<ImagePixels> size, ReadOnlySpan<RgbaPixel> pixels)
     {
         WrittenPicture picture = WrittenPicture.Of(path);
@@ -418,7 +420,7 @@ public sealed partial class EngineAssetWriter
         var pictures = new List<(int Enemy, string Picture)>();
         for (int enemy = 0; enemy < GlowingEnemies.Length; enemy++)
         {
-            (string folder, _, _, var only, _, var inRegions, _, _, _, _, _) = GlowingEnemies[enemy];
+            (string folder, _, _, var only, _, var inRegions, _, _, _, _) = GlowingEnemies[enemy];
             string[] found = [.. written.Where(GlowingEnemies[enemy].Shows).Select(each => each.Path)];
             if (found.Length == 0)
                 throw new InvalidDataException($"The glowing enemy's folder {folder} has no pictures.");
@@ -449,9 +451,11 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Whether <paramref name="path"/> is a picture itself, not a map beside one.</summary>
+    /// <param name="path">A path in the tree; a map's file name has a second dot, before what it is a map of.</param>
     private static bool IsOnePicture(string path) => path.EndsWith(".png", StringComparison.Ordinal) && Path.GetFileName(path).Count(c => c == '.') == 1;
 
     /// <summary>Whether <paramref name="path"/> is a picture of a glowing enemy that glows by its map of regions.</summary>
+    /// <param name="path">A path in the tree, of a picture, a map or anything else.</param>
     private static bool IsPictureGlowingInRegions(string path)
     {
         if (!IsOnePicture(path))
@@ -465,17 +469,17 @@ public sealed partial class EngineAssetWriter
     /// <param name="Slashed">Its path with forward slashes alone.</param>
     /// <param name="Folder">Its folder.</param>
     /// <param name="SetsFolder">The folder its folder is in, for a picture in a folder of each set of colours.</param>
-    /// <param name="FolderName">Its folder's own name.</param>
     /// <param name="Name">Its file's name.</param>
     /// <param name="Stem">Its file's name without the extension.</param>
-    private sealed partial record WrittenPicture(string Path, string Slashed, string? Folder, string? SetsFolder, string? FolderName, string Name, string Stem)
+    private sealed partial record WrittenPicture(string Path, string Slashed, string? Folder, string? SetsFolder, string Name, string Stem)
     {
         /// <summary>The picture written at <paramref name="path"/>.</summary>
+        /// <param name="path">Its path in the tree, taken apart into folders and name.</param>
         public static WrittenPicture Of(string path)
         {
             static string? FolderOf(string? path) => System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/');
             string? folder = FolderOf(path);
-            return new WrittenPicture(path, path.Replace('\\', '/'), folder, FolderOf(folder), System.IO.Path.GetFileName(folder),
+            return new WrittenPicture(path, path.Replace('\\', '/'), folder, FolderOf(folder),
                 System.IO.Path.GetFileName(path), System.IO.Path.GetFileNameWithoutExtension(path));
         }
     }
@@ -486,10 +490,16 @@ public sealed partial class EngineAssetWriter
     /// where anything in it glows: whether anything does. <paramref name="regions"/> is the region each pixel lies in,
     /// for an enemy that glows by its map of regions; null for one that does not, or a picture with no map, all in the first.
     /// </summary>
+    /// <param name="enemy">The glowing enemy, which says where and how its picture glows.</param>
+    /// <param name="glowing">Its colours that glow and how strongly (<see cref="ColoursThatGlow"/>); null for all of them.</param>
+    /// <param name="picture">The picture's path, beside which the map goes.</param>
+    /// <param name="size">The picture's width and height.</param>
+    /// <param name="pixels">Its colours, row by row.</param>
+    /// <param name="regions">The region of each pixel, or null.</param>
     private bool WriteEnemyGlow(GlowingEnemy enemy, Dictionary<int, float>? glowing, string picture, Extent16<ImagePixels> size,
         ReadOnlySpan<RgbaPixel> pixels, int[]? regions)
     {
-        (_, _, _, var only, _, var inRegions, string map, _, _, _, _) = enemy;
+        (_, _, _, var only, _, var inRegions, string map, _, _, _) = enemy;
         var emission = new RgbaPixel[pixels.Length];
         bool glows = false;
         var parts = only?.Where(each => each.Picture == Path.GetFileNameWithoutExtension(picture)).ToArray();

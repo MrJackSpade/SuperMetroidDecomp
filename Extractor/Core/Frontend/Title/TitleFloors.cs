@@ -15,5 +15,6 @@ public static partial class TitleFloors
     public const string FloorFrameName = "floor";
 
     /// <summary>The name of the picture of the Baby in <paramref name="pose"/>.</summary>
+    /// <param name="pose">How far open the Baby is, by whose written name the picture's ends.</param>
     public static string BabyFrameName(TitleBabyPose pose) => $"baby-{TitleBabyPoseKeys.Written.Of(pose)}";
 }

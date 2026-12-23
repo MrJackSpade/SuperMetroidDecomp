@@ -26,10 +26,18 @@ public sealed partial class EngineAssetWriter
     /// A word a picture draws: the cells it lies in, its text, and which colours its letters are. A word of
     /// <paramref name="Cells"/> has a letter or a space in each cell, the letter the whole of its cell.
     /// </summary>
+    /// <param name="Column">The picture's column of cells its left edge lies in, from 0.</param>
+    /// <param name="Row">The row of cells its top lies in, from 0.</param>
+    /// <param name="Columns">How many cells wide it is looked for in.</param>
+    /// <param name="Rows">How many cells high.</param>
+    /// <param name="Text">What it spells, with a space wherever its letters are parted by one.</param>
+    /// <param name="Ink">Which of the colours there are its letters'.</param>
+    /// <param name="Name">The name its words are given under, numbered where its letters are of several colours.</param>
     /// <param name="Family">
     /// Which of the cartridge's hands the word is drawn in (its buttons', its headings'): words of one family share a
     /// lettering, in each colour they are drawn in, and other families' letters are drawn otherwise.
     /// </param>
+    /// <param name="Cells">Whether each of its letters is the whole of one cell, rather than a shape parted from the next.</param>
     /// <param name="ClearUnder">
     /// Whether each letter's place is left clear, not filled with the colour beside it: for letters in an outline on a
     /// clear ground, which a fade shows through, so that each pixel is drawn once as the cartridge's is. Such letters
@@ -39,8 +47,12 @@ public sealed partial class EngineAssetWriter
     /// Whether the words begin where they begin in every language, as a name after a bullet does, wherever they lie in
     /// their picture; otherwise words the cartridge laid in its middle stay there (<see cref="PlacedWordsData.Centred"/>).
     /// </param>
+    /// <param name="InGap">
+    /// Whether the words lie in the middle of a gap their picture leaves for them, wherever in it the gap is, as a heading
+    /// does in the line it breaks (#5395): they stay in the gap's middle in every language.
+    /// </param>
     private sealed record WordArt(int Column, int Row, int Columns, int Rows, string Text, LetterInk Ink, string Name, string Family, bool Cells = false,
-        bool ClearUnder = false, bool FromLeft = false);
+        bool ClearUnder = false, bool FromLeft = false, bool InGap = false);
 
     /// <summary>
     /// A cut lettering: its letters' pictures and widths by character, its height, how far apart it lays each pair of
@@ -48,9 +60,14 @@ public sealed partial class EngineAssetWriter
     /// cartridge draws otherwise (GRAVITY SUIT's squeezed T, BOMB's wider B and O) is cut into another lettering of the
     /// same letters (<see cref="CutLetteringFor"/>).
     /// </summary>
+    /// <param name="file">The data file it is written to.</param>
+    /// <param name="height">The height of its letters in pixels.</param>
+    /// <param name="family">The hand its words are drawn in.</param>
     private sealed class CutLettering(string file, int height, string family)
     {
+        /// <summary>The data file it is written to, which the words written in it name.</summary>
         public string File { get; } = file;
+        /// <summary>The height of its letters in pixels, the same for each.</summary>
         public int Height { get; } = height;
 
         /// <summary>The hand its words are drawn in, whose other letterings it takes the letters it lacks from (<see cref="Lettering.Write"/>).</summary>
@@ -58,6 +75,7 @@ public sealed partial class EngineAssetWriter
 
         /// <summary>Each letter's picture and width, by character.</summary>
         public Dictionary<char, (RgbaPixel[] Pixels, int Width)> Letters { get; } = [];
+        /// <summary>Its characters in the order they were first cut, which its picture holds them in.</summary>
         public StringBuilder Order { get; } = new();
 
         /// <summary>How many pixels apart each pair of letters is, with how many times a word lays it so.</summary>
@@ -67,6 +85,8 @@ public sealed partial class EngineAssetWriter
         public int? Space { get; set; }
 
         /// <summary>Whether it draws a run's letters, gaps and space as the cartridge draws them, or has yet to draw them.</summary>
+        /// <param name="letters">The run's letters in order, each with its picture and its width in pixels.</param>
+        /// <param name="gaps">The pixels between each two that follow one another, by the pair, or by a space where one parts them.</param>
         public bool Agrees(IReadOnlyList<(char Character, RgbaPixel[] Pixels, int Width)> letters, IReadOnlyList<(string Pair, int Gap)> gaps) =>
             letters.All(letter => !Letters.TryGetValue(letter.Character, out var drawn)
                 || (drawn.Width == letter.Width && drawn.Pixels.AsSpan().SequenceEqual(letter.Pixels)))
@@ -78,6 +98,8 @@ public sealed partial class EngineAssetWriter
             && letters.GroupBy(letter => letter.Character).All(same => same.All(letter => letter.Width == same.First().Width && letter.Pixels.AsSpan().SequenceEqual(same.First().Pixels)));
 
         /// <summary>Takes a run's letters, gaps and space in, which it <see cref="Agrees"/> with.</summary>
+        /// <param name="letters">The run's letters in order; one it has already is not taken again.</param>
+        /// <param name="gaps">The pixels between them, by the pair, or by a space where one parts them.</param>
         public void Add(IReadOnlyList<(char Character, RgbaPixel[] Pixels, int Width)> letters, IReadOnlyList<(string Pair, int Gap)> gaps)
         {
             foreach ((char character, RgbaPixel[] pixels, int width) in letters)
@@ -99,25 +121,79 @@ public sealed partial class EngineAssetWriter
     /// <summary>The cut letterings, by their height and their letters' colours: each a list, a word going into the first that agrees with it.</summary>
     private readonly Dictionary<string, List<CutLettering>> _cutLetterings = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The cut letterings the pause screen's options page writes its rows and its headings in: the equipment page's first
+    /// name and its first heading. The page is the project's own, and writes figures and marks the cartridge's names have not.
+    /// </summary>
+    private readonly HashSet<string> _optionsPageLetterings = new(StringComparer.Ordinal);
+
+    /// <summary>The row of a cell the options page's figures and marks begin on: its letters stand on a cell's third to seventh rows.</summary>
+    private const int OptionsPageMarksTop = 2;
+
+    /// <summary>The figures and marks drawn for the options page's letterings, as rows of pixels from the top of their letters.</summary>
+    private static readonly Dictionary<char, string[]> OptionsPageMarks = new()
+    {
+        ['0'] = ["0110", "1001", "1001", "1001", "0110"], ['1'] = ["0010", "0110", "0010", "0010", "0111"],
+        ['2'] = ["1110", "0001", "0110", "1000", "1111"], ['3'] = ["1110", "0001", "0110", "0001", "1110"],
+        ['4'] = ["1010", "1010", "1111", "0010", "0010"], ['5'] = ["1111", "1000", "1110", "0001", "1110"],
+        ['6'] = ["0110", "1000", "1110", "1001", "0110"], ['7'] = ["1111", "0001", "0010", "0100", "0100"],
+        ['8'] = ["0110", "1001", "0110", "1001", "0110"], ['9'] = ["0110", "1001", "0111", "0001", "0110"],
+        ['>'] = ["100", "110", "111", "110", "100"], ['+'] = ["000", "010", "111", "010", "000"],
+        [':'] = ["0", "1", "0", "1", "0"], ['.'] = ["0", "0", "0", "0", "1"], ['/'] = ["0001", "0001", "0010", "0100", "1000"],
+        ['('] = ["01", "10", "10", "10", "01"], [')'] = ["10", "01", "01", "01", "10"], ['%'] = ["1001", "0010", "0100", "1001", "0000"],
+    };
+
+    /// <summary>How many cut letterings have been begun, which numbers the next one's file.</summary>
     private int _cutLetteringCount;
 
     /// <summary>
     /// Writes the picture <paramref name="frame"/> of <paramref name="sheet"/> to <paramref name="path"/> without the
     /// letters of <paramref name="words"/>, and gives back the words, each a run of letters of one colour, placed from the
-    /// picture's corner. The letterings are written by <see cref="WriteCutLetterings"/>.
+    /// picture's corner. Pictures that differ in their words alone are one picture under one name, written once
+    /// (<see cref="SharedPicture"/>, #5558). The letterings are written by <see cref="WriteCutLetterings"/>.
     /// </summary>
-    /// <exception cref="InvalidDataException">A word's letters do not part as its text, or a letter is drawn otherwise than before.</exception>
+    /// <param name="sheet">The sheet the picture is on.</param>
+    /// <param name="frame">The picture's name on it.</param>
+    /// <param name="path">Where in the asset tree the picture is written.</param>
+    /// <param name="words">The words it draws, cut out one after another.</param>
+    /// <param name="shades">The shades it is drawn in, laid one over another; none for the sheet's own colours.</param>
+    /// <exception cref="InvalidDataException">A word's letters do not part as its text, or the picture without them is not what the name was given before.</exception>
     private (string Picture, List<PlacedWordsData> Words) CutWords(SpriteSheetId sheet, string frame, string path, IReadOnlyList<WordArt> words,
-        params string[] shades)
+        params string[] shades) => CutWords(sheet, frame, path, words, [], shades);
+
+    /// <summary>
+    /// As <see cref="CutWords(SpriteSheetId, string, string, IReadOnlyList{WordArt}, string[])"/>, the picture written without
+    /// <paramref name="letters"/> too, which are given back after the words.
+    /// </summary>
+    /// <param name="sheet">The sheet the picture is on.</param>
+    /// <param name="frame">The picture's name on it.</param>
+    /// <param name="path">Where in the asset tree the picture is written.</param>
+    /// <param name="words">The words it draws, cut out one after another.</param>
+    /// <param name="letters">The words told from the picture by where their letters stand, each taken into its lettering, which the caller writes.</param>
+    /// <param name="shades">The shades it is drawn in, laid one over another; none for the sheet's own colours.</param>
+    /// <exception cref="InvalidDataException">The words are not drawn as they are said to be, or the picture without them is not what the name was given before.</exception>
+    private (string Picture, List<PlacedWordsData> Words) CutWords(SpriteSheetId sheet, string frame, string path, IReadOnlyList<WordArt> words,
+        IReadOnlyList<PlacedLetters> letters, params string[] shades)
     {
         (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(sheet, frame, shades);
         var placed = new List<PlacedWordsData>();
         foreach (WordArt word in words)
             placed.AddRange(CutWord(pixels, width, height, word, frame));
-        _tree.WritePicture(path, width, height, pixels, EngineSheets.SpriteSource(sheet, frame, shades));
-        return (path, placed);
+        foreach (PlacedLetters each in letters)
+            placed.Add(each.Lettering.Take(pixels, width, each, frame));
+        return (SharedPicture(path, pixels, width, height, EngineSheets.SpriteSource(sheet, frame, shades)), placed);
     }
 
+    /// <summary>
+    /// Cuts one word's letters out of a picture's pixels, takes each run of them of one colour into a cut lettering, and
+    /// gives the runs back as words placed from the picture's corner. Nothing is cut until the runs are enumerated.
+    /// </summary>
+    /// <param name="pixels">The picture's pixels row by row, in which each letter's place is filled or cleared.</param>
+    /// <param name="width">The picture's width in pixels.</param>
+    /// <param name="height">The picture's height in pixels.</param>
+    /// <param name="word">The word, and the cells it is looked for in.</param>
+    /// <param name="frame">The picture's name, for the errors.</param>
+    /// <exception cref="InvalidDataException">The word lies outside the picture, or its letters do not part as its text.</exception>
     private IEnumerable<PlacedWordsData> CutWord(RgbaPixel[] pixels, int width, int height, WordArt word, string frame)
     {
         // A word's cells reach no further than its picture does: a sprite need not be whole cells wide.
@@ -370,7 +446,8 @@ public sealed partial class EngineAssetWriter
             int extent = cut[last].Left + cut[last].Width - cut[first].Left;
             yield return new PlacedWordsData
             {
-                Words = Words(name, text.ToString()), Lettering = lettering.File, X = cut[first].Left, Y = top, Centred = !word.FromLeft && InMiddle(cut[first].Left, extent, width),
+                Words = Words(name, text.ToString()), Lettering = lettering.File, X = cut[first].Left, Y = top,
+                Centred = word.InGap || (!word.FromLeft && InMiddle(cut[first].Left, extent, width)),
             };
             first = last + 1;
         }
@@ -380,6 +457,11 @@ public sealed partial class EngineAssetWriter
     /// The cut lettering of letters <paramref name="height"/> pixels high in the colours <paramref name="inks"/> that draws
     /// a run of words as the cartridge does, the run taken into it: the first that agrees with it, or a new one.
     /// </summary>
+    /// <param name="family">The hand the words are drawn in, kept with a new lettering.</param>
+    /// <param name="inks">The hand and the letters' colours: only letterings of the same are looked among.</param>
+    /// <param name="height">The letters' height in pixels.</param>
+    /// <param name="letters">The run's letters in order, each with its picture and its width in pixels.</param>
+    /// <param name="gaps">The pixels between each two that follow one another, by the pair, or by a space where one parts them.</param>
     /// <remarks>
     /// A run that itself draws one letter two ways (GRAVITY SUIT's T, squeezed in GRAVITY and not in SUIT), or lays one
     /// pair or space two ways, cannot be written exactly by one font (#4831). It is written with the drawing another
@@ -430,9 +512,14 @@ public sealed partial class EngineAssetWriter
     /// <summary>Tells two drawings of a letter apart by their pixels and widths.</summary>
     private sealed class LetterDrawing : IEqualityComparer<(char Character, RgbaPixel[] Pixels, int Width)>
     {
+        /// <summary>Whether two drawings are as wide as each other and alike pixel for pixel, whatever character each is of.</summary>
+        /// <param name="one">A drawing of a letter.</param>
+        /// <param name="other">The drawing it is compared with.</param>
         public bool Equals((char Character, RgbaPixel[] Pixels, int Width) one, (char Character, RgbaPixel[] Pixels, int Width) other) =>
             one.Width == other.Width && one.Pixels.AsSpan().SequenceEqual(other.Pixels);
 
+        /// <summary>A hash of a drawing's width and how many pixels it has, which leaves their colours to <see cref="Equals"/>.</summary>
+        /// <param name="drawing">The drawing of a letter.</param>
         public int GetHashCode((char Character, RgbaPixel[] Pixels, int Width) drawing) => HashCode.Combine(drawing.Width, drawing.Pixels.Length);
     }
 
@@ -485,7 +572,12 @@ public sealed partial class EngineAssetWriter
         }
 
         // Each is completed with what the other letterings of its hand draw (#4834).
-        foreach ((CutLettering cut, Lettering lettering) in written)
-            lettering.Write(_tree, cut.File, [.. written.Where(other => other.Cut.Family == cut.Family).Select(other => other.Lettering)]);
+        // Those the options page writes in are written last, with the figures and marks drawn for it, so that no other takes them.
+        foreach ((CutLettering cut, Lettering lettering) in written.OrderBy(each => _optionsPageLetterings.Contains(each.Cut.File)))
+        {
+            bool options = _optionsPageLetterings.Contains(cut.File);
+            lettering.Write(_tree, cut.File, [.. written.Where(other => other.Cut.Family == cut.Family).Select(other => other.Lettering)],
+                options ? OptionsPageMarks : null, OptionsPageMarksTop);
+        }
     }
 }

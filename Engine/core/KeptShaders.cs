@@ -15,10 +15,14 @@ namespace Engine.Core;
 /// </remarks>
 public static class KeptShaders
 {
+    /// <summary>The shaders made so far, by their text; none is ever let go of.</summary>
     private static readonly Dictionary<string, Shader> Made = new(StringComparer.Ordinal);
+
+    /// <summary>Held while <see cref="Made"/> is looked in or added to: a shader may be asked for from any thread.</summary>
     private static readonly System.Threading.Lock Making = new();
 
     /// <summary>The shader whose code is <paramref name="text"/>, a constant, so that the build has it drawn before play.</summary>
+    /// <param name="text">The shader's whole code; the same letter for letter, it is the same shader.</param>
     public static Shader Of(string text)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
@@ -28,5 +32,14 @@ public static class KeptShaders
                 Made[text] = shader = new Shader { Code = text };
             return shader;
         }
+    }
+
+    /// <summary>Whether the shader whose code is <paramref name="text"/> has been made already, and is kept.</summary>
+    /// <param name="text">The shader's whole code; asking makes nothing.</param>
+    public static bool Holds(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        lock (Making)
+            return Made.ContainsKey(text);
     }
 }

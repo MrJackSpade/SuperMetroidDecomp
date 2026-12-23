@@ -10,6 +10,7 @@ DataFile = "objects/save_station.json"
 RestTimeline = "objects/save_station_rest.json"
 WorkingTimeline = "objects/save_station_working.json"
 Kind = 0
+TakesOnUpdateAfter = true
 Size = Vector2i(16, 48)
 WorkUpdates = 168
 AsksFirst = "save_confirmation"

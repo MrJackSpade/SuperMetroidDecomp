@@ -25,6 +25,8 @@ internal static partial class CeresFloorDrawings
     ]);
 
     /// <summary>The tiles of each cell <paramref name="frame"/>'s runs write, by floor cell.</summary>
+    /// <param name="frame">The animation frame whose runs are laid out.</param>
+    /// <returns>By cell, counted row by row from the floor's top left, the number of the tile written there.</returns>
     internal static Dictionary<int, int> Cells(CeresFloorActorPicture frame)
     {
         if (!CeresFloorDrawingDefinitions.Frames.TryGetValue(frame, out IReadOnlyList<CeresFloorRunDefinition>? rows))
@@ -47,6 +49,8 @@ internal static partial class CeresFloorDrawings
     /// <paramref name="tilePixels"/>' tiles. Frames drawn over one part of the floor write the same cells, and frames over
     /// different parts span rectangles apart.
     /// </summary>
+    /// <param name="map">The floor's tile numbers, one byte a cell, before any frame is written over it.</param>
+    /// <param name="tilePixels">The floor's Mode 7 tiles, one byte a pixel, which every picture shows.</param>
     /// <exception cref="InvalidDataException">Two frames over one part write different cells, or two parts overlap.</exception>
     internal static IReadOnlyList<FloorSheetComposer.FloorPicture> Pictures(ReadOnlySpan<byte> map, byte[] tilePixels)
     {
@@ -71,6 +75,7 @@ internal static partial class CeresFloorDrawings
     /// The picture each actor rests in on the floor whose cells, row by row, are <paramref name="map"/> (#2573): the first of
     /// its pictures the map shows where the actor stands; an actor whose place shows none of them does not rest on the floor.
     /// </summary>
+    /// <param name="map">The floor's tile numbers as the room loads them, one byte a cell.</param>
     internal static IReadOnlyDictionary<CeresFloorActor, CeresFloorActorPicture> Resting(ReadOnlySpan<byte> map)
     {
         byte[] floor = map.ToArray();
@@ -85,6 +90,8 @@ internal static partial class CeresFloorDrawings
     }
 
     /// <summary>The floor cells <paramref name="picture"/> covers: its whole picture's rectangle (#2573).</summary>
+    /// <param name="picture">The animation frame, whose rectangle takes in cells between its runs that it does not write.</param>
+    /// <returns>The cells row by row, each counted from the floor's top left.</returns>
     internal static IEnumerable<int> Covered(CeresFloorActorPicture picture)
     {
         IReadOnlyDictionary<int, int> written = Cells(picture);
@@ -98,6 +105,9 @@ internal static partial class CeresFloorDrawings
     }
 
     /// <summary>The picture of <paramref name="frame"/>'s runs written over <paramref name="map"/>.</summary>
+    /// <param name="frame">The animation frame pictured.</param>
+    /// <param name="map">The floor's tile numbers, which show where the frame's rectangle holds a cell no run writes.</param>
+    /// <param name="tilePixels">The floor's Mode 7 tiles, one byte a pixel.</param>
     internal static FloorSheetComposer.FloorPicture Picture(CeresFloorActorPicture frame, ReadOnlySpan<byte> map, byte[] tilePixels)
     {
         IReadOnlyDictionary<int, int> written = Cells(frame);

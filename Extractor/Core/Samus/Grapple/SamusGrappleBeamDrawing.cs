@@ -13,6 +13,7 @@ public static partial class SamusGrappleBeamDrawing
     /// How the rope's pictures mirror at the grapple angle <paramref name="angle"/>: horizontally in the second half of
     /// the turn, and vertically within a quarter turn either side of the angle zero.
     /// </summary>
+    /// <param name="angle">The angle the grapple's rope lies at, its fraction of a step counted.</param>
     internal static SpriteMirror RopeMirror(RotationAngle angle) =>
         (angle >= RotationAngle.HalfTurn ? SpriteMirror.Horizontal : SpriteMirror.None) |
         (angle < RotationAngle.QuarterTurn || angle >= RotationAngle.ThreeQuarterTurn ? SpriteMirror.Vertical : SpriteMirror.None);

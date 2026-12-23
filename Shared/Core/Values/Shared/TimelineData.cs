@@ -15,4 +15,10 @@ public sealed partial class TimelineData
     /// them.
     /// </summary>
     public Point? Offset { get; set; }
+
+    /// <summary>
+    /// How every step is shown turned about the place of the thing shown, as the number of a turn's flags
+    /// (<see cref="TimelineStepData.Turn"/>), where the step gives none of its own; none, as it is.
+    /// </summary>
+    public int? Turn { get; set; }
 }

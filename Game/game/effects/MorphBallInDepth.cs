@@ -22,16 +22,31 @@ namespace Game.Effects;
 /// an item of any other type it leaves at once, that item's pictures shown as they are (#4935).
 /// Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class MorphBallInDepth : Node2D
+/// <remarks>
+/// It is one of the game's own looks (#5311), a part of its item as a vent's steam is of its vent: it joins the room's looks
+/// as it comes into the room with its item and leaves them as it goes, and is settled by them once a frame shown. On the
+/// first frame it knows its item to be the Morph Ball, the model is made through the room's looks: a mod's look takes its
+/// place by <c>load_morph_ball_in_depth</c>, handed the item as a look sees a thing of the room, and the item's own pictures
+/// then show, nothing of the model made, its light neither; a look that calls <c>draw_base()</c> has it made too.
+/// </remarks>
+public partial class MorphBallInDepth : Node2D, Engine.Looks.IDrawnLook
 {
+    /// <summary>The name a look takes its place by, after <c>load_</c>.</summary>
+    public const string LookName = "morph_ball_in_depth";
+
     /// <summary>
     /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName BandUniform = "band";
+
+    /// <summary>The uniform of the shell's colour at its edge.</summary>
     private static readonly StringName RimUniform = "rim";
 
     /// <summary>The colours of one of the item's two looks: its shell's rim, its shell's band, and its core.</summary>
+    /// <param name="Rim">The shell's colour at its edge.</param>
+    /// <param name="Band">The shell's colour just within its rim.</param>
+    /// <param name="Core">The core's colour, and that of the light it throws.</param>
     private sealed record Look(Color Rim, Color Band, Color Core);
 
     /// <summary>The look of the picture whose name ends "primary": the rim white, the core pink.</summary>
@@ -43,6 +58,7 @@ public partial class MorphBallInDepth : Node2D
     /// <summary>The shell's radius, and the core's, in pixels of the game, as the pictures draw them.</summary>
     private const float ShellRadius = 7.5f, CoreRadius = 4.6f;
 
+    /// <summary>The shell's shader: clear seen straight on, its band and rim toward its edge, and black within.</summary>
     private const string ShellShader = """
         shader_type spatial;
         render_mode unshaded, cull_disabled, depth_draw_always;
@@ -77,6 +93,7 @@ public partial class MorphBallInDepth : Node2D
         }
         """;
 
+    /// <summary>The uniform of the core's colour, where its light is worked out by the shader.</summary>
     private static readonly StringName ColourUniform = "colour";
 
     /// <summary>
@@ -93,6 +110,7 @@ public partial class MorphBallInDepth : Node2D
         }
         """;
 
+    /// <summary>The uniform of how many times brighter the ball must be drawn to show its own colours in the dark: 1 where there is none.</summary>
     private static readonly StringName ShiningUniform = "shining";
 
     /// <summary>How strongly its light falls, at the usual darkness.</summary>
@@ -101,12 +119,14 @@ public partial class MorphBallInDepth : Node2D
     /// <summary>The model: its 3D scene, what shows it in the room, and its light. Made for the Morph Ball alone, once the item is known to be it.</summary>
     private sealed class Model
     {
+        /// <summary>The 3D scene the ball is drawn in, a world of its own, as large in pixels as the ball is on the window.</summary>
         public readonly SubViewport Scene = new()
         {
             Name = "Scene", OwnWorld3D = true, TransparentBg = true, Msaa3D = Viewport.Msaa.Msaa4X, Size = new Vector2I(16, 16),
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
         };
 
+        /// <summary>What sees the ball straight on, with no perspective, and the light all about it.</summary>
         public readonly Camera3D Camera = new()
         {
             Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Size = 16, Near = 1, Far = 100, Position = new Vector3(0, 0, 50),
@@ -117,14 +137,21 @@ public partial class MorphBallInDepth : Node2D
             },
         };
 
+        /// <summary>The shell's look.</summary>
         public readonly ShaderMaterial Shell = new() { Shader = KeptShaders.Of(ShellShader) };
+
+        /// <summary>The core's look: lit by Godot, or working its light out where the card cannot be given Godot's.</summary>
         public readonly Material Core = CardFault.LightingIn3D.IsHere
             ? new ShaderMaterial { Shader = KeptShaders.Of(CoreUnlitCode) }
             : new StandardMaterial3D { Roughness = 0.2f, MetallicSpecular = 1 };
+
+        /// <summary>The ball as the scene draws it, shown where the item's picture lies.</summary>
         public readonly Sprite2D Shown = new() { Name = "Shown" };
 
+        /// <summary>How its shining is drawn.</summary>
         public readonly ShaderMaterial ShineLook = new() { Shader = KeptShaders.Of(ShineCode) };
 
+        /// <summary>Its shining: the ball again, laid over itself and added on.</summary>
         public readonly Sprite2D Shine = new() { Name = "Shine" };
 
         /// <summary>The light it throws about it, in its core's colour: strong, reaching some three tiles.</summary>
@@ -134,6 +161,8 @@ public partial class MorphBallInDepth : Node2D
             ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
         };
 
+        /// <summary>The model, built and put under its owner.</summary>
+        /// <param name="owner">The ball in depth it is the model of.</param>
         public Model(Node2D owner)
         {
             Scene.AddChild(Camera);
@@ -159,13 +188,50 @@ public partial class MorphBallInDepth : Node2D
         }
     }
 
-    /// <summary>The model, once the item is known to be the Morph Ball.</summary>
+    /// <summary>The model, once the item is known to be the Morph Ball and no look took its place.</summary>
     private Model? _model;
 
-    /// <inheritdoc/>
-    public override void _Process(double delta)
+    /// <summary>Whether the game's own model was made, as the item was first known to be the Morph Ball: false where a look took its place; none before.</summary>
+    private bool? _isGames;
+
+    /// <summary>The room whose looks it has joined, as it came into it with its item; none while it is in none.</summary>
+    private Room? _room;
+
+    /// <summary>It joins the looks of the room it comes into with its item.</summary>
+    public override void _EnterTree()
     {
-        if (GetParent().GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual || FindRoom() is not { } room)
+        _room = Room.Of(this);
+        _room?.JoinLook(this);
+    }
+
+    /// <summary>It leaves the room's looks as it goes out of the room with its item.</summary>
+    public override void _ExitTree()
+    {
+        _room?.LeaveLook(this);
+        _room = null;
+    }
+
+    /// <inheritdoc/>
+    public int Rank => Engine.Looks.ILook.GamesOwn;
+
+    /// <summary>It is shown whatever the display: with effects in depth switched off, the model's light is left, thrown from the item's picture.</summary>
+    public bool IsShown => true;
+
+    /// <summary>It gives no function in the place of another's.</summary>
+    /// <param name="name">The function's name, as a mod's look would give it.</param>
+    public Engine.Looks.LookFunction? Gives(string name) => null;
+
+    /// <summary>A frame is about to be shown: what it shows is settled after.</summary>
+    /// <param name="frame">The frame about to be shown, not used.</param>
+    public void DrawLook(in Engine.Looks.LookFrame frame)
+    {
+    }
+
+    /// <summary>The frame is settled: the model, its shining and its light are shown as the item's picture is, or the picture itself.</summary>
+    /// <param name="shown">Whether the looks have it shown, not used: it goes by the item's picture and the display.</param>
+    public void SettleLook(bool shown)
+    {
+        if (GetParent().GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual || _room is not { } room)
         {
             Hide3D();
             return;
@@ -178,7 +244,18 @@ public partial class MorphBallInDepth : Node2D
             return;
         }
 
-        Model model = _model ??= new Model(this);
+        // Known to be the Morph Ball, the model is made through the room's looks, once; where a look took its place, the
+        // item's own pictures show.
+        if (_isGames is null)
+        {
+            _isGames = false;
+            room.LoadLook(LookName, this, static ball => new Engine.Looks.SeenObject(ball.GetParent<Item>()), static ball => (ball._isGames, ball._model) = (true, new Model(ball)));
+            if (_isGames is false)
+                visual.Modulate = Colors.White;
+        }
+
+        if (_model is not { } model)
+            return;
 
         // With effects in depth switched off, the ball's own picture shows, and only the model's light is left of
         // this, thrown about it from its picture as from the model (#4638).
@@ -209,8 +286,8 @@ public partial class MorphBallInDepth : Node2D
             ((StandardMaterial3D)model.Core).AlbedoColor = look.Core;
 
         // Drawn at the window's size: as many of the window's pixels to each of the game's as the display shows.
-        PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        float each = Math.Max(1f, (float)GamePicture.PixelsAround(this).Y / shown.Height);
+        PixelRect view = room.Session.Shown.RectOf(room.Session.Camera);
+        float each = Math.Max(1f, (float)GamePicture.PixelsAround(this).Y / view.Height);
         int across = Mathf.CeilToInt(ShellRadius * 2 * each);
         if (model.Scene.Size.X != across)
             model.Scene.Size = new Vector2I(across, across);
@@ -227,6 +304,10 @@ public partial class MorphBallInDepth : Node2D
     }
 
     /// <summary>Throws its light from <paramref name="middle"/> in its core's colour, while the room is lit.</summary>
+    /// <param name="model">The model whose light it is.</param>
+    /// <param name="room">The room, whose lights say whether and how strongly it shines.</param>
+    /// <param name="middle">The ball's middle, about the item's own place, in pixels.</param>
+    /// <param name="look">The look the item shows now.</param>
     private static void Throw(Model model, Room room, Vector2 middle, Look look)
     {
         model.Light.Enabled = room.Session.Light.Shows(Engine.World.Look.Lighting);
@@ -244,17 +325,5 @@ public partial class MorphBallInDepth : Node2D
         model.Shown.Visible = false;
         model.Shine.Visible = false;
         model.Light.Enabled = false;
-    }
-
-    /// <summary>The room it is in: the nearest above it.</summary>
-    private Room? FindRoom()
-    {
-        for (Node? node = GetParent(); node is not null; node = node.GetParent())
-        {
-            if (node is Room room)
-                return room;
-        }
-
-        return null;
     }
 }

@@ -12,6 +12,7 @@ public sealed class ImportSaveChecks
     /// <summary>A cartridge's kept memory of three saved games, as Snes9x writes it (the issue-307 fixture).</summary>
     private static string Fixture => Engine.Tests.RepositoryFolder.Of("Tests", "TestFixtures", "issue-307-underwater-jump", "Super Metroid.srm");
 
+    /// <summary>Each of the three saved games of the fixture is taken up in a room and at an entry of this game, with time played, and its room and progress come back the same from a slot it is written to.</summary>
     [Check]
     public void EachSavedGameOfAnSrmIsTakenUpAsTheGamesOwnAndKeptAsItIsRead()
     {
@@ -40,6 +41,7 @@ public sealed class ImportSaveChecks
         }
     }
 
+    /// <summary>A kept memory of nothing but zeroes, as large as a cartridge's, holds no saved game in any of its three places.</summary>
     [Check]
     public void KeptMemoryWhoseChecksumsDoNotHoldHoldsNoSavedGame()
     {

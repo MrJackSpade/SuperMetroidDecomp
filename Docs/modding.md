@@ -3,22 +3,23 @@
 **English** · [Español](modding.es.md)
 
 A mod is a folder of files that the game lays over its own assets. It can change the game's pictures, music, sounds,
-words and filters, and the values its play is made of; and it can add enemies, items, rooms, rules and code, which
+words, fonts and filters, and the values its play is made of; and it can add enemies, items, rooms, rules and code, which
 [Adding to the game](modding-new-things.md) tells of. This guide is for making and publishing mods. For finding,
 installing and switching them, see [Mods](mods.md).
 
 ## Start from the game's assets
 
 The game's assets are every file it reads. They are made from your ROM the first time the game starts, and kept in a
-folder named `assets`: beside the game's executable on Windows and Linux, and in the game's own folder of the device's
-storage on Android. They are plain JSON, PNG and OGG, made to be read and changed.
+folder named `assets`: beside the game's executable on Windows and Linux, in
+`~/Library/Application Support/Godot/app_userdata/Super Metroid Rebirth` on macOS, and in the game's own folder of the
+device's storage on Android. They are plain JSON, PNG, OGG and TrueType fonts, made to be read and changed.
 
 A mod gives files at the same paths as the assets. To find what to change, find the file in `assets` that holds it.
 The formats of the data files are described in [the asset formats](../godot/engine/content/asset-formats.md).
 
 ## How a mod's files are laid over the game's
 
-- **A file** (a picture, a sound, a piece of music) is read whole from the first mod that has it.
+- **A file** (a picture, a sound, a piece of music, a font) is read whole from the first mod that has it.
 - **A data file** (`.json`) is read value by value. Give only the values you change: each value comes from the first
   mod whose copy of the file gives it, and a value no mod gives comes from the game's own. An object is laid key by key
   however deep it lies, so a mod changes one value inside it and leaves the rest.
@@ -51,8 +52,74 @@ its size in the game's pixels. A mod changes pictures either way:
 - **From parts:** a name in a mod's `pictures.json` may give `parts` in place of an `id`: pictures stored in files, each
   with where its corner lies (`x`, `y`), an optional `turn`, and, for a piece of the picture and not all of it, `from`, the
   piece's left, top, width and height in it. They are drawn in order, each over those before, within the
-  name's `size`. A mod draws a picture the game does not hold so from the game's own.
+  name's `size`. A mod draws a picture the game does not hold so from the game's own. The game's own list draws one so:
+  Zebes as it comes clear, seen from Ceres (`cinematics/ceres_destruction/zebes.png`), from its planet
+  (`zebes_planet.png` beside it) and the four pictures of the stars shown after it, so a mod that changes those stars
+  changes both.
   The highest mod that gives a name an `id` or `parts` says which it has.
+
+Several things may show the picture of one name, and changing it changes them all: a Power Bomb waiting to be picked up
+shows the pictures of one Samus has laid (`samus/shots/shared/pictures/power_bomb_bright.png`, `power_bomb_dimming.png`,
+`power_bomb_dark.png`), all but its flash, and small and big energy scatter in one picture. A Missile and a Super Missile
+waiting to be picked up show, but for their flash, the picture of one flying (`missile_right.png` and
+`super_missile_right.png` in the same folder), turned to point up: a mod that changes how a missile looks when fired changes
+the pickup too, and the other way round. The pickup shows of that picture the 16 by 8 pixels about the missile that its
+timeline gives (`from`). For one of them alone to look different, a mod gives its timeline (`pickups/power_bomb_timeline.json`,
+`pickups/missile_timeline.json`) pictures of other names.
+
+### Fonts
+
+A **lettering** is a set of letters as the game shows them: a data file that names a font file and says the size and the
+colours its letters are drawn in. This one is `menus/lettering/large_0.json`, the large letters of the file select:
+
+```json
+{
+  "font": "menus/lettering/large_0.ttf",
+  "size": 16,
+  "colours": ["ffffff", "29398c"],
+  "cell": { "width": 8, "height": 16 }
+}
+```
+
+A mod changes the letters either way:
+
+- **By the font file:** a TrueType or OpenType font at the same path as the game's, here `menus/lettering/large_0.ttf`, is
+  drawn in its place, at the sizes and in the colours the game has. Several letterings may name one font file, each in
+  colours of its own, and replacing it changes them all. The file keeps the game's name, `.ttf` at its end, whichever
+  of the two kinds it is.
+- **By the lettering:** a mod's copy of the data file names a font file of the mod's own, at any path in it, and gives what
+  else is to differ. This changes that lettering alone:
+
+```json
+// menus/lettering/large_0.json
+{ "font": "fonts/my_letters.otf", "size": 16, "colours": ["ffffff", "8c2929"] }
+```
+
+What the data file says:
+
+- **font**: the font file, by its path.
+- **size**: the size the font is drawn at. Letters have hard edges, so for a font drawn on a grid of pixels give the size at
+  which a pixel of its grid is one of the game's. The game's own have 1024 units to the em: a pixel is 128 units in one
+  drawn at 8, and 64 in one drawn at 16. How far below the top of a line its letters stand is the font's own ascent.
+- **colours**: one to three, as `rrggbb`. The first is the letters' own. The second is their shadow's or outline's, which the
+  font draws as its stylistic set 1 (the OpenType feature `ss01`), and the third is drawn as its set 2 (`ss02`). A font without
+  those sets shows its letters in the first colour alone.
+- **cell**: the width and height of the grid its words are laid on.
+- **line_height**: how far apart its lines lie; the height of a cell where it is left out.
+- **proportional**: `true` where the letters are each as wide as they are drawn. Where it is left out, words are laid as if
+  every letter were a cell wide, so draw each that wide.
+
+Give the font every character that is written in the lettering, accented capitals among them for the languages that have them. No
+font of the system's fills in for one it lacks: most screens that have to write that character stop with an error, and the rest, a
+message in MODERN BANNERS and a look's `pen:words` among them, leave its place empty.
+
+The letters on the buttons the messages draw are letters too: a button's picture, `messages/lettering/button_a.png`, is its ground
+alone, and the data file beside it, `messages/lettering/button_a.json`, says which words lie on it, where, and in which lettering.
+The keys the visor shows the buttons as (`key_a.png` and `key_a.json`) are the same, their letters cut out of the key; their lettering's
+colour is to stay white. A button with no such file, as an arrow, is all picture.
+
+The words of the menus Rebirth adds, its options and the MODS page among them, are in fonts that are part of the game itself and not
+of its assets, and a mod does not replace those.
 
 ## A mod's folder
 
@@ -146,6 +213,7 @@ A mod's own files, and each of its options, are judged apart. A part is only loo
 SYNC, when every file in it is one of these (code, `.luau`, never is, but a control scheme's):
 
 - pictures (`.png`);
+- fonts (`.ttf`, `.otf`);
 - sounds and music (`.ogg`), and music tracks (`.pcm`, `.wav`);
 - a sound's list of layers (`.layers.json`);
 - languages (`languages/`);
@@ -153,6 +221,9 @@ SYNC, when every file in it is one of these (code, `.luau`, never is, but a cont
 - Samus's colours (`samus/colours.json`);
 - the pictures' names (`pictures.json`);
 - control schemes (`controls/`), though TAS SYNC plays by CLASSIC.
+
+A lettering's data file is not one of them, so for a font to stay on under TAS SYNC, give it at the game's font's own path
+([Fonts](#fonts)).
 
 A mod with any other part shows CHANGES PLAY among its details. To let players keep a mod's looks
 under TAS SYNC, put what changes play in an option.
@@ -269,15 +340,26 @@ The game's own repository's [`Mods`](../Mods) folder holds three:
 - **Example** does each thing a mod can do, to be read and copied from: in **New Things**, a room past the Landing Site with a new
   enemy and a new item in it, all data; in **Rules**, decisions and a rule, all data; in **Code**, a boss in an arena, with its
   shots, a lift that carries Samus, an ending, a way to play and a page of hints.
-- **Super Metroid Redux** is made of options, its **Physics**, its **Heavy Physics** (laid over the physics where both
+- **Super Metroid Redux** gives Ceres Ridley three times the base game's hits (`bosses/ceres_ridley.json`: `hits_to_drive_off` 300, and its `health_bands` at 210 and 150 hits, #5380), each counted `own_play_hits_times` over, 3 in the base game's file, so he takes 900 in all (#5394), and is otherwise made of options, its **Physics**, its **Heavy Physics** (laid over the physics where both
   are on), its **Classic Booster** (laid over the physics too: Redux's optional patch that gives the Speed Booster back
   the cartridge's, its `boost_stage_step` 1 and the rules `boost_outlasts_spin_turn` and `spark_costs_nothing` off), its
   **Weapon Cooldown**, its **Weapon Tuning**, its **One-Shot Doors**, its **Coloured Samus**, its **X-ray Scope**, its **Gunship Landing**, its
   **Door Speed**, its **Message Boxes**, its **Equipment Page**, its **Clear Time**, its **Item
   Sounds**, its **Fireflea X-ray**, its **Power Bomb Reveal**, its **Missile Station**, its **Save Refill**, its **Skip
   Ceres**, its **Tourian Doors**, its **Enemy Drops**, its **Quicksand**, its **Spazer + Plasma** and its **Reserve
-  Tanks**, each a folder of data files that give only the values Redux changes. One-Shot Doors gives each red door cap's
-  `health` as 1 (`objects/door_cap_red_<side>.json`), so one missile opens it. Weapon Tuning gives her bomb spread's
+  Tanks**, each a folder of data files that give only the values Redux changes. Physics, from game version 2.1.0,
+  answers the decision `body_attack_breaks_bomb_blocks` yes (`decisions.json`): a bomb block breaks to her body whenever
+  it is an attack of the speed booster, the shinespark or the screw attack, a wall jump's screw attack among them, as
+  Redux's does ($84:CE83); the cartridge's breaks only to a spin jump's screw attack, a shinespark or the speed
+  booster's full count, so a wall jump's screw attack stops at it. Under it a boost at full count whose movement steps
+  no dash, standing or falling, breaks none. It answers `spit_bursts_with_its_eye` yes too: an eye door's spit bursts as
+  its eye is destroyed, as Redux's fix has it ($86:B704); the cartridge's flies on until it meets terrain, as its handler
+  writes the burst to another shot's place ($86:B6B9). And it answers `speed_glow_kept_to_its_colours` yes: leaving a screw
+  attack's spin in the air at full boost, her speed booster's glow goes on from the place the screw attack's glow left in
+  the colourings the two share, and goes no further than its brightest (Redux's $91:DA89). The cartridge's reads on past
+  its four, so for four updates she may show colours that are none of its own: the next suit's speed booster colours, or
+  in the Gravity Suit black or stray colours. One-Shot Doors gives each red door cap's `health` as 1
+  (`objects/door_cap_red_<side>.json`), so one missile opens it. Weapon Tuning gives her bomb spread's
   fuses and throws, and, from game version 2.1.0, the beam's `charge_updates` and her `charge_pulse_updates`
   as 44, each beam variant's own `speed` and `diagonal_speed` (`samus/weapons/beam.json`) and the ice special attack's
   circle, `ice_special_attack_circle_radius` 96 and `ice_special_attack_circle_hold_updates` 1 (`samus/samus.json`).
@@ -388,12 +470,12 @@ The game's own repository's [`Mods`](../Mods) folder holds three:
   Redux's page zeroes its count whenever the selector is off that line ($82:AC52, $82:DC60), and at a press while it
   pours, the selector going back to the line above ($82:AF57); the cartridge's goes on by itself as the selector comes
   back and takes no notice of a press.
-  Coloured Samus holds no pictures. The extractor draws Samus in colour for each of the equipment page's four
-  wireframes (`pause/pause_equipment_samus_<suit>_<boots>.png`), from the ending's Samus waiting in her suit with the
-  wireframe's pointing lines over her. The option's `pictures.json` gives the wireframes' names
-  (`pause/pause_equipment_wireframe_<suit>_<boots>.png`) those pictures' ids, and the suits' colourings
+  Coloured Samus holds no pictures. The extractor draws one of Samus in colour for the equipment page
+  (`pause/pause_equipment_samus.png`), from the ending's Samus standing in all her armour with the
+  wireframes' pointing lines over her. The option's `pictures.json` gives the names of the page's four wireframes
+  (`pause/pause_equipment_wireframe_<suit>_<boots>.png`) that picture's id, and the suits' colourings
   (`suit_power_0`, `suit_varia_0`, `suit_gravity_0` in `samus/colours.json`) change the ending's colours to each suit's
-  own on them. It needs game version 2.1.0, whose page shows the wireframe in the colouring of the suit she is
+  own on it. It needs game version 2.1.0, whose page shows the wireframe in the colouring of the suit she is
   seen in, so any mod of her colours can colour it too; Redux 1.0.0 and 1.1.0 list it, and it changes nothing there.
 - **Randomizer** randomizes a new file, as a way to play, from game version 2.1.0: its `randomizer` folder gives its code,
   written in Luau, the logic, the maps and the page's settings, its three difficulties among them. Its checks and its map

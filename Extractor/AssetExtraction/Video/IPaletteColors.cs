@@ -12,5 +12,7 @@ public interface IPaletteColors
     ReadOnlySpan<RgbColor> Colors { get; }
 
     /// <summary>Writes the colour at <paramref name="index"/>.</summary>
+    /// <param name="index">The place in the palette, 0 through 255.</param>
+    /// <param name="color">What <see cref="Colors"/> holds there from now on.</param>
     void SetColor(int index, RgbColor color);
 }

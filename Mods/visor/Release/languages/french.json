@@ -1,0 +1,11 @@
+{
+  "hud_style_visor": "VISIÈRE",
+  "station_downloading": "TÉLÉCHARGEMENT",
+  "station_energy_full": "ÉNERGIE PLEINE",
+  "station_map_updated": "CARTE À JOUR",
+  "station_missiles_full": "STOCK PLEIN",
+  "station_recharging": "RECHARGE",
+  "station_reloading": "RECHARGE",
+  "station_save_complete": "SAUVEGARDÉ",
+  "station_saving": "SAUVEGARDE"
+}

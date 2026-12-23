@@ -15,6 +15,7 @@ public static class PauseFile
     /// What the pause screen shows, read without a pause: the title at rest takes the options page's bullet for its quit
     /// box and the equipment page's headings' lettering for its corner.
     /// </summary>
+    /// <param name="content">The game's content <see cref="Name"/> is read from, any mods laid over it.</param>
     public static PauseData Read(ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -26,6 +27,7 @@ public static class PauseFile
     /// The equipment the equipment page switches: each of its controls' and the reserve tanks, whose mode it sets. What
     /// it has no switch for (the Grapple Beam, the X-ray Scope) is on from its pickup, to be selected from the HUD.
     /// </summary>
+    /// <param name="content">The game's content the page's data is read from.</param>
     public static IReadOnlyList<string> SwitchedEquipment(ContentLibrary content) =>
         [.. Read(content).Equipment.Controls.Keys, Data.Equipment.ReserveTank];
 }

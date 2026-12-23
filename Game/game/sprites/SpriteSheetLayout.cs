@@ -15,13 +15,20 @@ public sealed class SpriteSheetLayout
     /// <summary>The image the sheet's colours are drawn in, a block of each, row by row.</summary>
     public const string PaletteBlock = "palette_block";
 
+    /// <summary>What the layout says of each image, by the image's name.</summary>
     private readonly Dictionary<string, SpriteSheetImageData> _images;
+
+    /// <summary>The border kept on each side of an image on the sheet, in pixels.</summary>
     private readonly int _border;
+
+    /// <summary>The names of the images in each row of the sheet, from the top and from the left.</summary>
     private readonly string[][] _rows;
 
     /// <summary>Every image's name by the pose, written as the layout writes it ("0x01"), and the animation frame that draw it.</summary>
     private readonly Dictionary<(string Pose, int Frame), List<string>> _drawing = [];
 
+    /// <summary>The layout a file gives, its images found by what draws them.</summary>
+    /// <param name="layout">The file as read.</param>
     private SpriteSheetLayout(SpriteSheetLayoutData layout)
     {
         _images = layout.Images;
@@ -65,10 +72,15 @@ public sealed class SpriteSheetLayout
     /// in order of their names; none for one the layout does not name, which a sheet patched into the cartridge draws as
     /// nothing.
     /// </summary>
+    /// <param name="pose">The pose, by the cartridge's number.</param>
+    /// <param name="frame">The animation frame of it, from 0.</param>
     public IReadOnlyList<string> Drawing(int pose, int frame) =>
         _drawing.TryGetValue(($"0x{pose:X2}", frame), out List<string>? names) ? [.. names.Order(StringComparer.Ordinal)] : [];
 
     /// <summary>A property of an image, its own or the one it is made from's; null where neither has it.</summary>
+    /// <typeparam name="T">What the property holds.</typeparam>
+    /// <param name="image">The image's name.</param>
+    /// <param name="property">Reads the property from what the layout says of one image; null where it says nothing of it.</param>
     private T? Property<T>(string image, Func<SpriteSheetImageData, T?> property)
         where T : class
     {
@@ -98,18 +110,24 @@ public sealed class SpriteSheetLayout
         return null;
     }
 
+    /// <summary>What the layout says of an image, itself and not by the one it is made from.</summary>
+    /// <param name="name">The image's name; one the layout does not have throws.</param>
     private SpriteSheetImageData Image(string name) => _images.TryGetValue(name, out SpriteSheetImageData? entry)
         ? entry
         : throw new InvalidDataException($"The sprite sheet layout has no image {name}.");
 
+    /// <summary>A box as the layout's file writes one.</summary>
+    /// <param name="box">Its left, top, right and bottom, in that order.</param>
     private static Box BoxOf(List<int> box) => new(box[0], box[1], box[2], box[3]);
 
     /// <summary>The boxes an image is laid in, relative to Samus's middle: its dimensions, then its extra areas.</summary>
+    /// <param name="image">The image's name; one with no dimensions throws.</param>
     public IReadOnlyList<Box> Boxes(string image) =>
         [BoxOf(Property(image, entry => entry.Dimensions) ?? throw new InvalidDataException($"The sprite sheet layout's image {image} has no dimensions.")),
             .. (Property(image, entry => entry.ExtraArea) ?? []).Select(BoxOf)];
 
     /// <summary>The top-left corner of all an image's boxes, where its cut picture lies relative to Samus's middle.</summary>
+    /// <param name="image">The image's name.</param>
     public (int X, int Y) Corner(string image)
     {
         IReadOnlyList<Box> boxes = Boxes(image);
@@ -117,9 +135,12 @@ public sealed class SpriteSheetLayout
     }
 
     /// <summary>Whether the image is drawn under the images drawn with it: the cartridge's lower half of Samus.</summary>
+    /// <param name="image">The image's name.</param>
     public bool IsLower(string image) => Property(image, entry => entry.Force)?.Equals("lower", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>The cartridge's palette row the image is drawn in: the palette of the sprite's attributes.</summary>
+    /// <param name="image">The image's name; one the layout gives no palette is drawn in row 4, her body's.</param>
+    /// <returns>The row, from 0 to 7.</returns>
     public int PaletteRow(string image)
     {
         int attributes = Property(image, entry => entry.Palette) is { } palette ? Convert.ToInt32(palette[2..], 16) : 0x28;
@@ -127,14 +148,20 @@ public sealed class SpriteSheetLayout
     }
 
     /// <summary>The colours of the sheet's palette block the image is drawn in: the first, and the one past the last.</summary>
+    /// <param name="image">The image's name; one the layout gives none is drawn in the first fifteen, the power suit's.</param>
     public (int From, int To) Colours(string image) =>
         Property(image, entry => entry.ImportPaletteInterval) is { } interval ? (interval[0], interval[1]) : (0, 15);
 
+    /// <summary>How many times larger than it is shown an image is drawn on the sheet; 0 for one drawn at its own size.</summary>
+    /// <param name="image">The image's name.</param>
     private int Scale(string image) => Value(image, entry => entry.Scale) ?? 0;
 
+    /// <summary>How far an image is shifted on the sheet, across and down, in pixels; nothing where the layout gives none.</summary>
+    /// <param name="image">The image's name.</param>
     private (int X, int Y) Shift(string image) => Property(image, entry => entry.Shift) is { } shift ? (shift[0], shift[1]) : (0, 0);
 
     /// <summary>An image's box on the sheet: its boxes together, scaled and shifted.</summary>
+    /// <param name="image">The image's name.</param>
     private Box Bounds(string image)
     {
         IReadOnlyList<Box> boxes = Boxes(image);
@@ -146,9 +173,11 @@ public sealed class SpriteSheetLayout
     }
 
     /// <summary>The space an image keeps before it (a negative spacer) or after it (a positive one), its own.</summary>
+    /// <param name="image">The image's name.</param>
     private int Spacer(string image) => Image(image).Spacer ?? 0;
 
     /// <summary>Cuts <paramref name="sheet"/> into its images, each by its name, as SpriteSomething cuts a sheet.</summary>
+    /// <param name="sheet">The sheet's pixels; what the layout lays past its edge is clear.</param>
     public Dictionary<string, SheetPixels> Cut(SheetPixels sheet)
     {
         ArgumentNullException.ThrowIfNull(sheet);
@@ -193,17 +222,29 @@ public sealed class SpriteSheetLayout
     }
 
     /// <summary>A box, from its left and top to the column and row past its right and bottom.</summary>
+    /// <param name="Left">Its first column.</param>
+    /// <param name="Top">Its first row.</param>
+    /// <param name="Right">The column past its last.</param>
+    /// <param name="Bottom">The row past its last.</param>
     public readonly record struct Box(int Left, int Top, int Right, int Bottom);
 }
 
 /// <summary>A picture's pixels, four bytes each, red, green, blue and how opaque; outside it, clear.</summary>
+/// <param name="width">How many pixels wide it is.</param>
+/// <param name="height">How many pixels tall it is.</param>
 public sealed class SheetPixels(int width, int height)
 {
+    /// <summary>How many pixels wide it is.</summary>
     public int Width { get; } = width;
+
+    /// <summary>How many pixels tall it is.</summary>
     public int Height { get; } = height;
+
+    /// <summary>Its pixels, row by row from the top, four bytes each: red, green, blue and how opaque. Clear until they are set.</summary>
     public byte[] Data { get; } = new byte[width * height * 4];
 
     /// <summary>A picture read from a PNG file's bytes.</summary>
+    /// <param name="png">The file's bytes; any that are no PNG picture throw.</param>
     public static SheetPixels FromPng(byte[] png)
     {
         ArgumentNullException.ThrowIfNull(png);
@@ -218,10 +259,16 @@ public sealed class SheetPixels(int width, int height)
     }
 
     /// <summary>The pixel at <paramref name="x"/>, <paramref name="y"/>: clear outside the picture.</summary>
+    /// <param name="x">The column, from 0 at the left.</param>
+    /// <param name="y">The row, from 0 at the top.</param>
+    /// <returns>Its four bytes as one number, red the lowest.</returns>
     public uint Get(int x, int y) =>
         x < 0 || y < 0 || x >= Width || y >= Height ? 0 : BitConverter.ToUInt32(Data, (y * Width + x) * 4);
 
     /// <summary>Sets the pixel at <paramref name="x"/>, <paramref name="y"/>; one outside the picture is not set.</summary>
+    /// <param name="x">The column, from 0 at the left.</param>
+    /// <param name="y">The row, from 0 at the top.</param>
+    /// <param name="pixel">The pixel, as <see cref="Get"/> gives one.</param>
     public void Set(int x, int y, uint pixel)
     {
         if (x >= 0 && y >= 0 && x < Width && y < Height)
@@ -229,6 +276,9 @@ public sealed class SheetPixels(int width, int height)
     }
 
     /// <summary>The red, green, blue and opaqueness of the pixel at <paramref name="x"/>, <paramref name="y"/>.</summary>
+    /// <param name="x">The column, from 0 at the left.</param>
+    /// <param name="y">The row, from 0 at the top.</param>
+    /// <returns>Each from 0 to 255.</returns>
     public (int R, int G, int B, int A) Colour(int x, int y)
     {
         uint pixel = Get(x, y);
@@ -239,6 +289,7 @@ public sealed class SheetPixels(int width, int height)
     /// The picture made <paramref name="scale"/> times smaller, each pixel the one at the middle of the block it stands
     /// for, as the nearest pixel is taken in shrinking it by the version of the imaging library SpriteSomething uses.
     /// </summary>
+    /// <param name="scale">How many pixels each way one pixel of the result stands for.</param>
     public SheetPixels Shrunk(int scale)
     {
         var shrunk = new SheetPixels(Width / scale, Height / scale);

@@ -21,43 +21,47 @@
   }
  },
  "player_in_view": [96, 160],
- "hides_below_view_rest": true,
  "view_above_while_rising": 160,
  "view_above_otherwise": 144,
  "things": {
+  "PaddingAbove": {
+   "kind": "hidden_area",
+   "hides": [[0, -48, 512, 48]],
+   "cover_from": [0, 0, 512, 32]
+  },
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/maridia/the_precious_in_sandy_maridia.json"
+  },
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToColosseum"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToDraygon"
   },
   "ShownToDisplay1x2": {
    "kind": "screen_shown_to_display",
    "at": [256, 512]
   },
-  "ToColosseum": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/colosseum.room",
-   "leads_to_exit": "ToThePrecious",
-   "arrival_offset": [40, 40]
-  },
-  "ToDraygon": {
-   "kind": "door",
+  "DoorToDraygon": {
+   "kind": "standard_door",
    "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToDraygon",
    "leads_to_room": "rooms/maridia/draygon.room",
    "leads_to_exit": "ToThePrecious",
-   "arrival_offset": [40, 40]
-  },
-  "EyeCap": {
-   "definition": "objects/door_cap_eye_right.json",
-   "at": [16, 608],
-   "held_shut_by": {
-    "fact_recorded": "the_precious_eye_door_facing_right"
-   },
-   "closes_behind_entry": "ToDraygon"
+   "parts": {
+    "EyeCap": {
+     "kind": "door_cap",
+     "colour": "eye",
+     "held_shut_by": {
+      "fact_recorded": "the_precious_eye_door_facing_right"
+     }
+    }
+   }
   },
   "EyeDoorEye": {
    "definition": "enemies/eye_door_eye.json",
@@ -78,10 +82,17 @@
    "at": [456, 104],
    "remembered_as": "the_precious_shot_block_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToColosseum"
+  "DoorToColosseum": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToColosseum",
+   "leads_to_room": "rooms/maridia/colosseum.room",
+   "leads_to_exit": "ToThePrecious",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",
@@ -130,25 +141,24 @@
    "at_entry": "ToDraygon"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_purple.json",
    "low_surface": 191,
    "high_surface": 191,
    "tide_reach": 8,
    "drifts": true
   },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
-  },
   "Backdrop": {
    "kind": "backdrop",
    "picture": "backdrops/{graphics}/level_the_precious.png",
    "scroll_share": [1, 0.75]
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "hides_below_view_rest": true,
+   "shown_against_left": true
   }
  }
 }

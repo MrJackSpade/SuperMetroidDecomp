@@ -22,34 +22,33 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/ceres/falling_tile_in_blue_ceres.json"
+   "layout_file": "rooms/ceres/falling_tile_in_blue_ceres.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToCeresElevator": {
-   "kind": "door",
+  "DoorFrame": {
+   "definition": "objects/ceres_door_frame.json",
+   "at": [0, 96]
+  },
+  "MirroredDoorFrame": {
+   "definition": "objects/ceres_door_frame_mirrored.json",
+   "at": [512, 96]
+  },
+  "DoorToCeresElevator": {
+   "kind": "ceres_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "sliding_door": "CeresDoor",
+   "way_out": "ToCeresElevator",
    "leads_to_room": "rooms/ceres/ceres_elevator.room",
-   "leads_to_exit": "ToFallingTile",
-   "arrival_offset": [40, 40]
+   "leads_to_exit": "ToFallingTile"
   },
-  "ToMagnetStairs": {
-   "kind": "door",
+  "DoorToMagnetStairs": {
+   "kind": "ceres_door",
    "at": [496, 96],
-   "samus_step": 0.78125,
+   "sliding_door": "CeresDoor2",
+   "facing": "left",
+   "way_out": "ToMagnetStairs",
    "leads_to_room": "rooms/ceres/magnet_stairs.room",
-   "leads_to_exit": "ToFallingTile",
-   "arrival_offset": [-24, 40]
-  },
-  "CeresDoor": {
-   "definition": "objects/ceres_door_right.json",
-   "at": [32, 127],
-   "turns_with_enemies": true
-  },
-  "CeresDoor2": {
-   "definition": "objects/ceres_door_left.json",
-   "at": [480, 127],
-   "turns_with_enemies": true
+   "leads_to_exit": "ToFallingTile"
   },
   "Backdrop": {
    "kind": "backdrop",

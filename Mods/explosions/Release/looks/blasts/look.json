@@ -1,0 +1,30 @@
+// Blasts: Samus's weapons' blasts drawn anew on the game's pixels in every room, as benwolfram's pull request #5267 draws them
+// with EXPLOSIONS set to ENHANCED, in place of the cartridge's pictures, with the 3D effects on or off: a missile's and a super
+// missile's burst and her bomb's in pixel-art fire, smoke and thrown bits, and each beam's burst and a shot's spark on what it
+// cannot hurt in a burst of the beam's own energy, and what the eye of an eye door spits bursting in its own, or in a small fire
+// as a shot strikes it, each lighting the room about it; and enemies' deaths drawn anew from their own
+// pixels in place of their remains'; and what an enemy leaves to be taken drawn going (drops.luau), and one a death drawn anew
+// left forming of what was left of the death (forming.luau). Its pens draw the fire's frames, the energy's, each style of death,
+// a drop going and a drop forming at the depth of a weapon's blast, over every tile, and at the depth a drop lies at the drop itself
+// where the game's is not shown, darkened by the world's dark and lit by none of the room's light, as the game's is but about its
+// edges, and over it its outline and its glow; its code begins
+// each blast as the game first shows its picture, and each death as its remains are first drawn, and draws it on until it is
+// done, gives up what is left of a death to the drop it leaves, and keeps each drop's picture as it lies, blinks it, and has it
+// drawn going for as long as it goes.
+{
+  "of": "rooms",
+  "pens": {
+    "fire": { "depth": "blasts", "shader": "looks/blasts/fire.gdshader" },
+    "energy": { "depth": "blasts", "shader": "looks/blasts/energy.gdshader" },
+    "burst": { "depth": "blasts", "shader": "looks/blasts/burst.gdshader" },
+    "phase": { "depth": "blasts", "shader": "looks/blasts/phase.gdshader" },
+    "shatter": { "depth": "blasts", "shader": "looks/blasts/shatter.gdshader" },
+    "burn": { "depth": "blasts", "shader": "looks/blasts/burn.gdshader" },
+    "leaving": { "depth": "blasts", "shader": "looks/blasts/leaving.gdshader" },
+    "forming": { "depth": "blasts", "shader": "looks/blasts/forming.gdshader" },
+    "drop": { "depth": "in_front_of_room", "lit_by": [] },
+    "lying": { "depth": "in_front_of_room", "shader": "looks/blasts/lying.gdshader" },
+    "glow": { "depth": "in_front_of_room", "shader": "looks/blasts/glow.gdshader" }
+  },
+  "code": "looks/blasts/blasts.luau"
+}

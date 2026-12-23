@@ -4,6 +4,7 @@ using SuperMetroid.Core.Frontend.Ending.Artwork;
 namespace SuperMetroid.AssetExtraction.Frontend.Ending;
 
 /// <summary>Typed view of the ending's VRAM allocations (#630).</summary>
+/// <param name="vram">The memory every region is a part of.</param>
 internal readonly partial struct EndingVram(SnesVram vram)
 {
     /// <summary>The escape/explosion OBJ sheet.</summary>
@@ -31,6 +32,7 @@ internal readonly partial struct EndingVram(SnesVram vram)
     public VramRegion TransformationMap => new(vram, EndingVramLayout.TransformationMap);
 
     /// <summary>The explosion OBJ fragment uploaded for <paramref name="fragment"/>.</summary>
+    /// <param name="fragment">The explosion's picture.</param>
     public VramRegion ObjectFragment(EndingExplosionPicture fragment) => new(vram, fragment switch
     {
         EndingExplosionPicture.WideExplosion => EndingVramLayout.WideExplosionCharacters,

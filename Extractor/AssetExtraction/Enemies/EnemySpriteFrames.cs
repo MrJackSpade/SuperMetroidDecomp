@@ -43,6 +43,9 @@ internal static partial class EnemySpriteFrames
     }
 
     /// <summary>Forms each part's final attribute word as the cartridge's writer does and places it as a whole-frame part.</summary>
+    /// <param name="parts">The composition, frontmost part first.</param>
+    /// <param name="baseTileIndex">Packed tile base added to every part's attribute word; one that carries into a part's depth throws.</param>
+    /// <param name="paletteRow">Palette row ORed into every part's attribute word.</param>
     private static SpriteFrame Compile(ReadOnlySpan<SpritePart> parts, int baseTileIndex, int paletteRow)
     {
         SnesObjAttributeWord palette = SnesObjAttributeWord.Create(tileNumber: 0, paletteIndex: paletteRow, priority: 0);

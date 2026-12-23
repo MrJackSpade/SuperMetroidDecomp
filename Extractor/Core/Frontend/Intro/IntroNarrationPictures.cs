@@ -22,5 +22,6 @@ public static partial class IntroNarrationPictures
     internal const int FinalLineRow = IntroNarrationText.FirstTextRow + IntroNarrationText.TextRows;
 
     /// <summary>The name of <paramref name="letter"/>'s picture, which shows each colour variant as a shade (#1512).</summary>
+    /// <param name="letter">A character of the narration's alphabet, which ends the name as it is.</param>
     internal static string Letter(char letter) => $"letter-{letter}";
 }

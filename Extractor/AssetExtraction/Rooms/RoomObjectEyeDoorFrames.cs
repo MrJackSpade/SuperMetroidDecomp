@@ -35,10 +35,12 @@ public static partial class RoomObjectEyeDoorFrames
         RoomObjectFrameExtractor.DrawFamily("Eye-door", Editable, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(WithMirroredOpeningClear(RoomObjectFrameExtractor.Images(pictures, Family)));
 
     /// <summary>The extracted frames' pictures and, under the mirrored opening clear, the shared clear's picture mirrored left to right.</summary>
+    /// <param name="frames">The twenty-three extracted frames; copied.</param>
     internal static RoomObjectFrameImages<RoomObjectDraw> WithMirroredOpeningClear(RoomObjectFrameImages<RoomObjectDraw> frames)
     {
         var pictures = new Dictionary<RoomObjectDraw, RoomObjectFrameImage>(frames.All);
@@ -67,11 +69,15 @@ public static partial class RoomObjectEyeDoorFrames
         All.Where(draw => !SharedPictures.ContainsKey(draw.Draw));
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the eye door draws.</summary>
+    /// <param name="draw">A look of the left- or right-facing door's eye, middle or bottom, or the door cleared.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a eye door draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a eye door draw.");
 
     /// <summary>Builds the one-run draw list of a recognized eye-door draw from its cells' collision.</summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is an eye door's.</returns>
     internal static bool TryGet(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         if (!RoomObjectDrawIdentity.TryFrame<EyeDoorDraws.Draw>(request, out var draw)) { list = default; return false; }
@@ -80,6 +86,7 @@ public static partial class RoomObjectEyeDoorFrames
     }
 
     /// <summary>Gets a stable side and look identifier for an editable draw (#1994).</summary>
+    /// <param name="request">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw request) => VisualKeys.TryGetValue(request, out string? key) ? key
         : throw new InvalidDataException($"Eye-door draw {request} has no visual ID.");
 

@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://engine/actors/Projectile.cs" id="1"]
+[ext_resource type="Script" path="res://game/samus/MurderShot.cs" id="1"]
 [ext_resource type="Script" path="res://game/effects/MurderBeamLook.cs" id="2"]
 
 [node name="MurderShot" type="Node2D"]

@@ -14,6 +14,7 @@ namespace Engine.Actors;
 public readonly record struct AirStance(Aim Aim, AirArm Arm)
 {
     /// <summary>The stance of an aim with the arm at rest.</summary>
+    /// <param name="aim">Where the weapon points.</param>
     public AirStance(Aim aim)
         : this(aim, AirArm.AtRest)
     {
@@ -23,6 +24,8 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// The stance the input asks for in the air: where the weapon points, and, aiming level, whether the player
     /// steers the way they face (where that makes a stance of its own) or holds the attack.
     /// </summary>
+    /// <param name="owner">The player, whose aim has been read from this update's input.</param>
+    /// <param name="forwardCounts">Whether steering ahead makes a stance of its own (<see cref="AirArm.Forward"/>), as it does in a jump.</param>
     public static AirStance Of(Player owner, bool forwardCounts)
     {
         if (owner.Aim != Aim.Forward)
@@ -36,6 +39,7 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// keeps itself where the input asks only for the arm at rest, so that letting the attack go does not lower the
     /// arm; any other stance asked for is taken.
     /// </summary>
+    /// <param name="asked">The stance the input asks for now, as <see cref="Of"/> reads it.</param>
     public AirStance Kept(AirStance asked) =>
         this is { Aim: Aim.Forward, Arm: AirArm.Out } && asked is { Aim: Aim.Forward, Arm: AirArm.AtRest } ? this : asked;
 
@@ -44,6 +48,8 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// and otherwise the form named <paramref name="airForm"/>, or the upright form where the game gives none of that
     /// name.
     /// </summary>
+    /// <param name="owner">The player, whose aim and whose game's forms it goes by.</param>
+    /// <param name="airForm">The form's name where they do not aim down, as <see cref="Player.Jumping"/> or <see cref="Player.Falling"/>.</param>
     public static string FormFor(Player owner, string airForm) =>
         owner.Aim == Aim.Down && owner.HasForm(Player.AimingDown) ? Player.AimingDown : owner.FormOr(airForm);
 
@@ -51,6 +57,8 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// Whether the input asks nothing of a player in the air: no direction, no aim, no attack, and, where it counts,
     /// no jump.
     /// </summary>
+    /// <param name="owner">The player whose input is asked.</param>
+    /// <param name="jumpCounts">Whether a jump held is something asked.</param>
     public static bool AsksNothing(Player owner, bool jumpCounts)
     {
         GameInput input = owner.Input;
@@ -66,6 +74,9 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// A rise a ceiling stops is over, and the answer is <paramref name="from"/> itself: the player goes on as they
     /// are, whatever the input asked of them on that update.
     /// </summary>
+    /// <param name="owner">The player, already moved across on this update.</param>
+    /// <param name="from">The state they are in.</param>
+    /// <returns>The state the landing puts them in, <paramref name="from"/> where a ceiling ended a rise, or null while nothing stops them.</returns>
     public static PlayerState? FallAndLand(Player owner, PlayerState from)
     {
         bool falling = owner.GoesDownUnderGravity;

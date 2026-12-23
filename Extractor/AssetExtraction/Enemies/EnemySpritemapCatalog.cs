@@ -12,6 +12,8 @@ public sealed partial class EnemySpritemapCatalog
     internal readonly EnemySpritemapSelection selection;
 
     /// <summary>Retains validated frame compositions and display selections.</summary>
+    /// <param name="frames">Each frame's parts.</param>
+    /// <param name="displayFrames">The frame displayed for each frame gameplay shows.</param>
     internal EnemySpritemapCatalog(Dictionary<EnemyFrameId, EnemySpritemapParts> frames,
         Dictionary<EnemyFrameId, EnemyFrameId> displayFrames) =>
         selection = new(frames, displayFrames);

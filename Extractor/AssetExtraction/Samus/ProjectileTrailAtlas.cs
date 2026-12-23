@@ -8,6 +8,7 @@ public sealed partial class ProjectileTrailAtlas : IArtworkContent
     /// <summary>Encoded four-bit planar characters in ice/wave order followed by missile trail art, with no native VRAM gap in the file.</summary>
     private readonly byte[] tiles;
     /// <summary>Retains the encoded twelve-character sheet for its two distinct upload ranges.</summary>
+    /// <param name="tiles">The twelve characters' bytes; kept, not copied.</param>
     private ProjectileTrailAtlas(byte[] tiles) => this.tiles = tiles;
     /// <summary>First eight 4-bpp characters, $0100 bytes corresponding to $9A:D900 and standard OBJ tiles $38..$3F, for ice/wave trail frames.</summary>
     public ReadOnlyMemory<byte> IceAndWave => tiles.AsMemory(0, ProjectileTrailAtlasDefinitions.IceWaveByteCount);
@@ -55,6 +56,7 @@ public sealed partial class ProjectileTrailAtlas : IArtworkContent
         _ => throw new InvalidDataException($"Trail atlas cannot resolve {asset}."),
     };
     /// <summary>The atlas of <paramref name="tiles"/>: the eight ice/wave characters, then the four missile-trail characters, four-bit planar.</summary>
+    /// <param name="tiles">The characters' bytes, 32 each; kept, not copied.</param>
     /// <exception cref="InvalidDataException">The characters are not the atlas's twelve.</exception>
     internal static ProjectileTrailAtlas Of(byte[] tiles) =>
         tiles.Length == ProjectileTrailAtlasDefinitions.IceWaveByteCount + ProjectileTrailAtlasDefinitions.MissileByteCount

@@ -10,22 +10,18 @@ namespace Game.Enemies;
 /// One of the rings Mother Brain breathes. It sits at her mouth a moment, harmless, and then flies straight. It
 /// bursts on Samus, on the giant Metroid that shields her, and, with a jolt, where it leaves the fighting floor.
 /// </summary>
-public partial class MotherBrainRing : Projectile
+public partial class MotherBrainRing : ValuedProjectile<MotherBrainRingValues>
 {
-    private MotherBrainRingValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public MotherBrainRingValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
     private MotherBrain? _owner;
+
+    /// <summary>The velocity it was launched with, which it flies at once it leaves her mouth.</summary>
     private PixelVelocity _speed;
+
+    /// <summary>How many more updates it sits at her mouth, harming no one.</summary>
     private int _held;
 
     /// <summary>Has the ring sit at <paramref name="owner"/>'s mouth before it flies.</summary>
+    /// <param name="owner">The Mother Brain who breathed it.</param>
     public void HeldBy(MotherBrain owner) => _owner = owner;
 
     /// <inheritdoc/>
@@ -34,7 +30,6 @@ public partial class MotherBrainRing : Projectile
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
         _held = Values.MouthUpdates;
@@ -80,21 +75,14 @@ public partial class MotherBrainRing : Projectile
             return;
         }
 
-        // The span across the view it may go, the display's too without TAS SYNC (Compatibility.EnemyView.AboutPlay).
+        // The span across the view it may go, the display's too without TAS SYNC (GameSession.AboutPlay).
         int across = Position.X.Whole, down = Position.Y.Whole;
         PixelRect view = room.Session.Camera.View;
-        PixelRect span = Compatibility.EnemyView.AboutPlay(room, new PixelRect(view.Left, view.Top, Values.ViewRight, view.Height));
+        PixelRect span = room.Session.AboutPlay(new PixelRect(view.Left, view.Top, Values.ViewRight, view.Height));
         if (down < Values.Top || down >= Values.Floor || across < 0 || across < span.Left || across >= span.Right)
         {
             room.Shake(2, 10, ShakeWay.Both, ShakeReach.Tiles);
             End(room);
         }
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        MotherBrainRingValues values = content.Data<MotherBrainRingValues>(DataFile);
-        _values = values;
     }
 }

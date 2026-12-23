@@ -9,9 +9,11 @@ namespace SuperMetroid.AssetExtraction.Areas.Ceres;
 internal static partial class CeresWarningTextPages
 {
     /// <summary>The byte of the extracted warning text warning page <paramref name="page"/> starts at.</summary>
+    /// <param name="page">The page, from 0.</param>
     internal static int ByteOffset(int page) => page * PageCharacters * CharacterBytes;
 
     /// <summary>The bytes warning page <paramref name="page"/> shows: a full page, or half of one for the last.</summary>
+    /// <param name="page">The page, from 0; only the last of them is a half page.</param>
     internal static int ByteCount(int page) =>
         (page == PageCount - 1 ? PageCharacters / 2 : PageCharacters) * CharacterBytes;
 }

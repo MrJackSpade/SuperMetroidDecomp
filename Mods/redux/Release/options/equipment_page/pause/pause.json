@@ -3,11 +3,12 @@
     "base": {
       "picture": "pause/redux_equipment_base.png",
       "words": [
-        { "x": 194, "y": 72, "words": "pause_heading_suit", "lettering": "lettering/cut_13.json", "centred": false },
-        { "x": 42, "y": 72, "words": "pause_heading_supply", "lettering": "lettering/cut_13.json", "centred": false },
-        { "x": 195, "y": 104, "words": "pause_heading_misc", "lettering": "lettering/cut_13.json", "centred": false },
-        { "x": 42, "y": 120, "words": "pause_heading_beam", "lettering": "lettering/cut_13.json", "centred": false },
-        { "x": 192, "y": 152, "words": "pause_heading_boots", "lettering": "lettering/cut_14.json", "centred": false }
+        { "x": 194, "y": 72, "words": "pause_heading_suit", "lettering": "lettering/cut_13.json", "centred": true },
+        { "x": 42, "y": 72, "words": "pause_heading_supply", "lettering": "lettering/cut_13.json", "centred": true },
+        { "x": 195, "y": 104, "words": "pause_heading_misc", "lettering": "lettering/cut_13.json", "centred": true },
+        { "x": 42, "y": 120, "words": "pause_heading_beam", "lettering": "lettering/cut_13.json", "centred": true },
+        { "x": 192, "y": 152, "words": "pause_heading_boots", "lettering": "lettering/cut_14.json", "centred": true },
+        { "x": 104, "y": 40, "words": "pause_heading_samus", "lettering": "pause/samus_letters.json", "centred": true }
       ]
     },
     "controls": {

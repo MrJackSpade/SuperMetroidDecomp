@@ -39,6 +39,35 @@ public sealed partial class ExampleModChecks
     }
 
     /// <summary>
+    /// The Example's look of the Landing Site (#5311): its shader is made as the mods are laid, before any room shows it, and
+    /// the room's pen draws with that very shader, at the depth of what is laid over the room, its look stepping and drawing
+    /// through play and frames.
+    /// </summary>
+    [Check]
+    public void ALooksShaderIsMadeAsTheModsAreLaidAndItsRoomDrawsWithIt()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }));
+        IReadOnlyList<(string From, string Text)> looks = Engine.Looks.LookShaders.In(play.Session.Mods.Layers(playHeld: false), play.Session.Definition.AllLookPieces);
+        Expect.Equal(1, looks.Count(look => look.From.EndsWith("looks/landing_mist/mist.gdshader", StringComparison.Ordinal)));
+        foreach ((string from, string text) in looks)
+            Expect.True(KeptShaders.Holds(text), $"{from} is made as the mods are laid, before a room shows it");
+
+        play.Until(static session => session.RoomInPlay is not null);
+        Room landing = play.Session.RoomInPlay!;
+        Engine.Looks.LookPen pen = landing.FindChildren("mist", "", recursive: true, owned: false).OfType<Engine.Looks.LookPen>().Single();
+        Expect.Equal(RoomDepth.Overlay, pen.ZIndex);
+        Expect.True(ReferenceEquals(KeptShaders.Of(looks.Single(look => look.From.EndsWith("mist.gdshader", StringComparison.Ordinal)).Text), ((Godot.ShaderMaterial)pen.Material).Shader),
+            "the pen draws with the shader made as the mods were laid");
+        for (int frame = 0; frame < 30; frame++)
+        {
+            play.Run(2);
+            play.Session.DrawLooks();
+        }
+
+        Expect.True(play.Session.Mode is not ModFailureMode, $"play goes on with the look, under {play.Session.Mode.GetType().Name}");
+    }
+
+    /// <summary>
     /// A game a way to play begins at a place the save map marks remembers being saved there, as one saved there in play does;
     /// and one begun in a room of a mod's own, saved nowhere else, is taken up from there, not as the game saved by itself as
     /// Ceres was left.
@@ -224,7 +253,7 @@ public sealed partial class ExampleModChecks
     }
 
     /// <summary>
-    /// The mod the overview of making mods makes step by step (<c>docs/making-mods.md</c>, and in Spanish) is, made of the files
+    /// The mod the overview of making mods makes step by step (<c>Docs/making-mods.md</c>, and in Spanish) is, made of the files
     /// as the document gives them, the enemy it says (#5074): it walks at Samus, hops, and hurts her only as it hops.
     /// </summary>
     [Check]
@@ -362,13 +391,19 @@ public sealed partial class ExampleModChecks
     }
 
     /// <summary>A mode that hands control on at its first update, as a menu hands it to the next.</summary>
+    /// <param name="next">Makes the mode handed on to, on that update and not before.</param>
     private sealed partial class HandsOver(Func<GameMode> next) : GameMode
     {
+        /// <summary>One with nothing to hand on to, which throws at its first update: for Godot, which makes its classes with nothing given.</summary>
         public HandsOver() : this(() => throw new InvalidOperationException("No next mode.")) { }
 
+        /// <summary>Makes the next mode and hands control to it.</summary>
+        /// <param name="input">Not looked at.</param>
         public override GameMode Step(GameInput input) => next();
     }
 
+    /// <summary>Every node under one, at any depth, each before what is under it.</summary>
+    /// <param name="node">The node looked under, which is not itself among them.</param>
     private static IEnumerable<Godot.Node> Everything(Godot.Node node) => node.GetChildren().SelectMany(child => Everything(child).Prepend(child));
 
     /// <summary>
@@ -384,10 +419,10 @@ public sealed partial class ExampleModChecks
         foreach ((string file, string room, string says) in new[]
         {
             (landing, "{ \"map_cell\": \"here\" }", "is not a list"),
-            (landing, "{ \"things\": { \"ToCrateriaTube\": { \"leads_to_room\": \"rooms/crateria/no_such.room\" } } }", "rooms/crateria/no_such.room, which does not exist"),
-            (landing, "{ \"things\": { \"ToCrateriaTube\": { \"leads_to_exit\": \"NoSuch\" } } }", "which has no such exit"),
-            (landing, "{ \"things\": { \"ToCrateriaTube\": { \"leads_to_exit\": \"\" } } }", "but names no exit there"),
-            (tube, "{ \"things\": { \"ToLandingSite\": null } }", "which has no such exit"),
+            (landing, "{ \"things\": { \"DoorToCrateriaTube\": { \"leads_to_room\": \"rooms/crateria/no_such.room\" } } }", "rooms/crateria/no_such.room, which does not exist"),
+            (landing, "{ \"things\": { \"DoorToCrateriaTube\": { \"leads_to_exit\": \"NoSuch\" } } }", "which has no such exit"),
+            (landing, "{ \"things\": { \"DoorToCrateriaTube\": { \"leads_to_exit\": \"\" } } }", "but names no exit there"),
+            (tube, "{ \"things\": { \"DoorToLandingSite\": null } }", "which has no such exit"),
             (landing, "{ \"things\": { \"New\": { \"definition\": \"enemies/no_such.json\", \"at\": [0, 0] } } }", "enemies/no_such.json\", a file that does not exist"),
             (landing, "{ \"things\": { \"New\": { \"definition\": \"items/bombs.json\", \"at\": [0, 0], \"remembered_as\": \"alpha_power_bomb_chozo_power_bomb_tank\" } } }", "as another item is"),
         })
@@ -414,86 +449,6 @@ public sealed partial class ExampleModChecks
             Expect.True(session.Mode is ModFailureMode, $"{says}: {session.Mode.GetType().Name} is in control");
             play.Press(GameAction.Confirm);
             Expect.True(session.Mode is TitleMode, $"{says}: {session.Mode.GetType().Name} is in control");
-        }
-    }
-
-    private sealed class ModPlaying : IDisposable
-    {
-        private readonly GameLoop _loop = new() { Name = "ExampleLoop" };
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), "example-mod-" + Guid.NewGuid().ToString("N"));
-        private readonly ModdedGame _game;
-
-        /// <summary>Plays with the project's example mod, its options <paramref name="on"/> switched on and the rest off.</summary>
-        public ModPlaying(Func<GameMode> first, params string[] on)
-            : this(first, ProjectMods.InstallInto, new ProjectMod("example", on))
-        {
-        }
-
-        public ModPlaying(Func<GameMode> first, Action<InstalledMods> installs)
-            : this(first, (folder, _) =>
-            {
-                var mods = new InstalledMods(folder, ProjectDefinition.Loaded.IsLookOrSound);
-                installs(mods);
-                return mods;
-            })
-        {
-        }
-
-        private ModPlaying(Func<GameMode> first, Func<string, IReadOnlyList<ProjectMod>, InstalledMods> installs, params ProjectMod[] mods)
-        {
-            _game = ModdedGame.Of(first);
-            Options options = Options.Load(Path.Combine(_folder, "options.json"), _game.StandardBindings);
-            options.AddMissingControls(_game.StandardControls);
-            InstalledMods installed = installs(Path.Combine(_folder, InstalledMods.Folder), mods);
-            _loop.Start(_game, new NothingPressed(), ContentLibrary.ForProject(), installed, new SaveFile(Path.Combine(_folder, "saves"), _game.SaveSlots), options);
-            TestRunner.Stage.AddChild(_loop);
-            _loop.SetPhysicsProcess(false);
-            Expect.Equal("", string.Join("\n", installed.AllSetAside), "no mod is left out");
-        }
-
-        public GameSession Session => _loop.Session;
-
-        public void Run(int updates)
-        {
-            for (int update = 0; update < updates; update++)
-                Session.Step(GameInput.None);
-        }
-
-        public void Press(GameAction action)
-        {
-            Session.Step(new GameInput([action], [action]));
-            Run(1);
-        }
-
-        /// <summary>Plays with nothing held until <paramref name="holds"/>, which it does within the updates a check can wait.</summary>
-        public void Until(Func<GameSession, bool> holds)
-        {
-            for (int update = 0; update < 2000; update++)
-            {
-                if (holds(Session))
-                    return;
-                Run(1);
-                Expect.True(Session.Mode is not ModFailureMode, "play stops at a failure of the mod");
-            }
-
-            throw new CheckFailedException($"It was not so in 2000 updates; {Session.Mode.GetType().Name} is in control.");
-        }
-
-        /// <summary>Puts Samus in <paramref name="room"/>, come in by <paramref name="entry"/>.</summary>
-        public Room Enter(string room, string entry)
-        {
-            Until(static session => session.Mode is PlayingMode);
-            var playing = (PlayingMode)Session.Mode;
-            playing.ChangeRoom(room, new RoomEntry(entry, PixelVelocity.Zero, Facing.Right));
-            return playing.Room;
-        }
-
-        public void Dispose()
-        {
-            TestRunner.Stage.RemoveChild(_loop);
-            _loop.Free();
-            _game.Dispose();
-            Directory.Delete(_folder, recursive: true);
         }
     }
 }

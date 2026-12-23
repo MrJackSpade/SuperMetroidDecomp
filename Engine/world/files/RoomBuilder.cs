@@ -44,9 +44,12 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
     /// </summary>
     internal static readonly string[] DefinedBy = ["type_file", "data_file"];
 
+    /// <summary>The kinds of thing a room is made of, by what its file calls each.</summary>
     private readonly Dictionary<string, PlacedKind> _kinds = kinds.ToDictionary(kind => kind.Name, StringComparer.Ordinal);
 
     /// <summary>The room whose file is <paramref name="path"/> of the assets tree, named for its file.</summary>
+    /// <param name="path">The file's path, as "rooms/crateria/parlor.room", which the world knows the room by.</param>
+    /// <returns>A new room each time, in no scene and not set up.</returns>
     /// <exception cref="ContentException">There is no such file, or what it says cannot be built.</exception>
     public Room Build(string path)
     {
@@ -61,24 +64,41 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
     /// value its class takes, in the file's order; every room built of the file is made by it, as Godot makes a scene of a
     /// packed one, and the file's JSON is not read again.
     /// </summary>
+    /// <param name="Steps">What is done to the room itself: its own settings in the file's order, and then the things that stand in it.</param>
     private sealed record RoomPlan(IReadOnlyList<Step> Steps);
 
-    /// <summary>One thing of a room: what it is made from (a definition's file, or a kind) and its steps.</summary>
-    private sealed record Thing(string Name, string? Definition, PlacedKind? Kind, IReadOnlyList<Step> Steps);
+    /// <summary>
+    /// One thing of a room: what it is made from (a definition's file, or a kind) and its steps; and, for a thing only looked
+    /// at (<see cref="Looks.IOnlyLook"/>), the name a look takes its place by, which the room is given in place of the thing, and
+    /// whether it hands a look that takes its place what the look sees of it (<see cref="Looks.ISeenInItsPlace"/>).
+    /// </summary>
+    /// <param name="Name">What the room calls it.</param>
+    /// <param name="Definition">The path of the definition it is made from; null for one of a kind.</param>
+    /// <param name="Kind">The kind it is of; null for one made from a definition.</param>
+    /// <param name="Steps">What is done to it once it is made, in order.</param>
+    /// <param name="OnlyLook">What a look's <c>load_</c> function names it by; null for a thing play needs.</param>
+    /// <param name="HandsSeen">Whether a look that takes its place is handed what it sees of it, not only its name.</param>
+    private sealed record Thing(string Name, string? Definition, PlacedKind? Kind, IReadOnlyList<Step> Steps, string? OnlyLook, bool HandsSeen);
 
     /// <summary>What is done to a thing as it is made, in the order its file says it.</summary>
     private abstract record Step;
 
     /// <summary>A setting given its value: a value its class's property takes, a Godot array or dictionary copied as it is given.</summary>
+    /// <param name="Property">The property of the thing's class, as Godot knows it.</param>
+    /// <param name="Value">The plan's own value, shared by every room built of it unless it is copied.</param>
     private sealed record Setting(StringName Property, Variant Value) : Step;
 
     /// <summary>Its place.</summary>
+    /// <param name="At">Where it stands, in pixels from what it stands on: the room's top left, or the thing it is a part of.</param>
     private sealed record Place(Vector2 At) : Step;
 
     /// <summary>The things that stand on it, in order.</summary>
+    /// <param name="Things">What becomes its children, in the order they join it.</param>
     private sealed record StandingOn(IReadOnlyList<Thing> Things) : Step;
 
     /// <summary>Reads the room's file <paramref name="text"/> into its plan: each thing made once, to know what its settings take, and let go.</summary>
+    /// <param name="text">The file's JSON, as the mods laid over it leave it.</param>
+    /// <exception cref="JsonReadException">It is no object, or says of a thing what cannot be.</exception>
     private RoomPlan Plan(string text)
     {
         JsonValue document = JsonValue.Parse(text);
@@ -104,6 +124,8 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
     }
 
     /// <summary>Every thing of <paramref name="things"/>, in order: one a mod gives as null is taken away.</summary>
+    /// <param name="things">An object of things by name: the room's, or the parts of one of them.</param>
+    /// <param name="at">Where it is written, which an error names.</param>
     private List<Thing> ThingsOf(JsonValue things, string at)
     {
         var planned = new List<Thing>();
@@ -118,6 +140,14 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
         return planned;
     }
 
+    /// <summary>
+    /// What the file says of one thing: what it is made from, and its steps, its definition's path given first to the setting
+    /// that takes it (<see cref="DefinedBy"/>). One is made to ask what its settings take, and let go of.
+    /// </summary>
+    /// <param name="name">What the room calls it.</param>
+    /// <param name="thing">What the file says of it.</param>
+    /// <param name="at">Where it is written, which an error names.</param>
+    /// <exception cref="JsonReadException">It names neither a kind nor a definition, or both, or has a setting or a place it cannot have.</exception>
     private Thing ThingOf(string name, JsonObject thing, string at)
     {
         string? file = null;
@@ -145,6 +175,10 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
             made = kind.Make();
         }
 
+        // A thing only looked at is known by what it is as its plan is read, so that a room built of the plan is given its
+        // place and not the thing (#5311).
+        string? onlyLook = made is Looks.IOnlyLook only ? only.LookName : null;
+        bool handsSeen = made is Looks.ISeenInItsPlace;
         try
         {
             foreach ((string setting, JsonValue value) in thing.Members)
@@ -173,9 +207,14 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
             made.Free();
         }
 
-        return new Thing(name, file, kind, steps);
+        return new Thing(name, file, kind, steps, onlyLook, handsSeen);
     }
 
+    /// <summary>The step that gives a thing one setting, its value read as the thing's class takes it.</summary>
+    /// <param name="thing">One of the class, asked for its settings and not changed.</param>
+    /// <param name="name">The setting's name as the file writes it.</param>
+    /// <param name="value">What the file gives it.</param>
+    /// <param name="at">Where it is written, which an error names.</param>
     private static Setting SettingOf(GodotObject thing, string name, JsonValue value, string at)
     {
         (StringName property, Variant read) = PlacedSettings.Read(thing, name, value, at);
@@ -183,6 +222,8 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
     }
 
     /// <summary>Makes <paramref name="parent"/> as <paramref name="steps"/> say, in order.</summary>
+    /// <param name="parent">A room or a thing just made, in no scene yet.</param>
+    /// <param name="steps">Its settings, its place and what stands on it.</param>
     private void Lay(Node parent, IReadOnlyList<Step> steps)
     {
         foreach (Step step in steps)
@@ -196,12 +237,21 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
                     ((Node2D)parent).Position = place.At;
                     break;
                 case StandingOn parts:
-                    foreach (Thing thing in parts.Things)
+                    for (int at = 0; at < parts.Things.Count; at++)
                     {
-                        Node made = thing.Definition is { } file ? content.MakeFrom(file, forEditing) : thing.Kind!.Make();
-                        Lay(made, thing.Steps);
-                        made.Name = thing.Name;
-                        parent.AddChild(made);
+                        // A thing only looked at is not made in a room played: the room is given its place, and makes it
+                        // while no look takes its place (#5311), where it stands among the room's things, there when the
+                        // thing would be. The editor shows it as it shows every thing.
+                        Thing thing = parts.Things[at];
+                        if (!forEditing && parent is Room room && thing.OnlyLook is { } look)
+                        {
+                            Condition? present = thing.Steps.OfType<Setting>().FirstOrDefault(setting => setting.Property == (StringName)nameof(IPlaced.PresentWhen))?.Value.As<Condition>();
+                            room.PlaceOnlyLook(thing.Name, look, () => Made(thing), present, [.. parts.Things.Skip(at + 1).Select(after => after.Name)],
+                                thing.HandsSeen ? () => SeenOf(thing, room) : null);
+                            continue;
+                        }
+
+                        parent.AddChild(Made(thing));
                     }
 
                     break;
@@ -209,7 +259,37 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
         }
     }
 
+    /// <summary>The thing <paramref name="thing"/> says, made as its steps say, by its name.</summary>
+    /// <param name="thing">What the plan says of it; with it are made the things that stand on it.</param>
+    private Node Made(Thing thing)
+    {
+        Node made = thing.Definition is { } file ? content.MakeFrom(file, forEditing) : thing.Kind!.Make();
+        Lay(made, thing.Steps);
+        made.Name = thing.Name;
+        return made;
+    }
+
+    /// <summary>
+    /// What a look that takes the place of <paramref name="thing"/>, a thing only looked at, sees of it in <paramref name="room"/>:
+    /// the thing is made as its steps say, asked, and let go, never taken into the room.
+    /// </summary>
+    /// <param name="thing">What the plan says of a thing whose class hands a look what it sees of it.</param>
+    /// <param name="room">The room it would stand in, which it may ask as it answers.</param>
+    private object SeenOf(Thing thing, Room room)
+    {
+        Node made = Made(thing);
+        try
+        {
+            return ((Looks.ISeenInItsPlace)made).SeenIn(room);
+        }
+        finally
+        {
+            made.Free();
+        }
+    }
+
     /// <summary>A setting's value as a thing is given it: a Godot array or dictionary its own copy, as each room built of a file had before, any other the plan's.</summary>
+    /// <param name="value">The plan's value, which is left as it is.</param>
     private static Variant Given(Variant value) => value.VariantType switch
     {
         Variant.Type.Array => value.AsGodotArray().Duplicate(),
@@ -217,10 +297,23 @@ public sealed class RoomBuilder(ContentLibrary content, IReadOnlyList<PlacedKind
         _ => value,
     };
 
+    /// <summary>The kind of thing a room's file calls <paramref name="name"/>.</summary>
+    /// <param name="name">The kind's name as the file writes it.</param>
+    /// <param name="value">The value that names it, for the line an error gives.</param>
+    /// <param name="at">Where it is written, which an error names.</param>
+    /// <exception cref="JsonReadException">A room is made of no such kind.</exception>
     private PlacedKind KindOf(string name, JsonValue value, string at) =>
         _kinds.TryGetValue(name, out PlacedKind? kind) ? kind : throw Wrong(at, value, $"is \"{name}\", which is no kind of thing a room is made of");
 
+    /// <summary>The words of a value that must be text: a kind's name or a definition's path.</summary>
+    /// <param name="value">What the file gives.</param>
+    /// <param name="at">Where it is written, which an error names.</param>
+    /// <exception cref="JsonReadException">It is not text.</exception>
     private static string TextOf(JsonValue value, string at) => ((value as JsonText) ?? throw Wrong(at, value, "is not text")).Value;
 
+    /// <summary>The failure of something the file says, to be thrown: where it is written, its line, and what is wrong with it.</summary>
+    /// <param name="at">The place in the file, as "things.Waver.kind"; empty for the whole file.</param>
+    /// <param name="value">The value at fault, asked for its line alone.</param>
+    /// <param name="what">What is wrong, read on after the place, as "is not an object".</param>
     private static JsonReadException Wrong(string at, JsonValue value, string what) => new(at, value.Line, what);
 }

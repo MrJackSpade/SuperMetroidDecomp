@@ -4,6 +4,8 @@ namespace SuperMetroid.Core.Bosses.Ridley;
 public readonly partial record struct RidleyFadeImage
 {
     /// <summary>The image at <paramref name="step"/> of <paramref name="fade"/>.</summary>
+    /// <param name="fade">Which of the encounters' runs, whose key names the image's shade.</param>
+    /// <param name="step">How many images into it, from 0; not checked here.</param>
     internal RidleyFadeImage(RidleyFade fade, int step)
     {
         Fade = fade;

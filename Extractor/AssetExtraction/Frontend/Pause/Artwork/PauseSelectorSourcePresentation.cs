@@ -16,6 +16,9 @@ public sealed partial class PauseSelectorSourcePresentation
     private readonly Dictionary<string, SpriteComposition> visuals;
 
     /// <summary>Retains the selector presentation, its frames' compositions and the sprite set they are composed in.</summary>
+    /// <param name="presentation">What the game is given of the selectors.</param>
+    /// <param name="visuals">Each frame's composition, by the name the animation gives it.</param>
+    /// <param name="spriteSet">The sprite palette, 0 through 7.</param>
     internal PauseSelectorSourcePresentation(PauseSelectorPresentation presentation, Dictionary<string, SpriteComposition> visuals,
         int spriteSet)
     {
@@ -40,6 +43,7 @@ public sealed partial class PauseSelectorSourcePresentation
     /// The name of every distinct frame <paramref name="presentation"/>'s animation shows, in the order it first shows it: the
     /// reserve category's steps, then the beam category's, then the equipment category's.
     /// </summary>
+    /// <param name="presentation">The selectors' anchors, frames and timing.</param>
     internal static IEnumerable<string> FrameNamesOf(PauseSelectorPresentation presentation) =>
         presentation.Looks.Select(look => look.Reserve).Concat(presentation.Looks.Select(look => look.Beam))
             .Concat(presentation.Looks.Select(look => look.Equipment)).Distinct(StringComparer.Ordinal);

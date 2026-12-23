@@ -119,9 +119,11 @@ public static partial class SamusShades
     public static PictureShade IntroBeams { get; } = new("BeamsIntro", 0);
 
     /// <summary>The suit's normal colours in <paramref name="suit"/>.</summary>
+    /// <param name="suit">The suit she wears, which has a shade of its own name with one step.</param>
     public static PictureShade Suit(SamusSuit suit) => new($"Suit{SuitKeys[suit]}", 0);
 
     /// <summary>The suit under one step of a charged beam's pulse or the pseudo Screw Attack's hold.</summary>
+    /// <param name="shade">Which of the two pulses it is, the suit she wears and the step of the pulse.</param>
     public static PictureShade Charge(SamusChargeShade shade) =>
         new($"Charge{ChargeKeys[shade.Kind]}{SuitKeys[shade.Suit]}", shade.Step);
 
@@ -129,6 +131,8 @@ public static partial class SamusShades
     /// The suit under each step of <paramref name="kind"/>'s pulse in <paramref name="suit"/>, in the order the pulse shows
     /// them (#2447).
     /// </summary>
+    /// <param name="kind">Whether a charged beam pulses or the pseudo Screw Attack is held.</param>
+    /// <param name="suit">The suit she wears.</param>
     public static IReadOnlyList<PictureShade> ChargePulse(SamusChargeKind kind, SamusSuit suit) =>
         [.. Enumerable.Range(0, SamusShadeDefinitions.Charge.PulseShades).Select(step => Charge(new(kind, suit, step)))];
 
@@ -147,18 +151,30 @@ public static partial class SamusShades
         Run("HyperShot", SamusShadeDefinitions.FullBodyCycles.HyperBeamShadeCount);
 
     /// <summary>The suit under one shade of a full-body cycle: Speed Booster, Screw Attack or a shinespark's glow.</summary>
+    /// <param name="shade">Which cycle it is, the suit she wears and the shade's place in the cycle.</param>
     public static PictureShade FullBodyCycle(SamusFullBodyCycleShade shade) =>
         new($"{FullBodyCycleKeys[shade.Family]}{SuitKeys[shade.Suit]}", shade.Shade);
+
+    /// <summary>
+    /// The suit under the colours the Speed Booster's glow reads <paramref name="step"/> places past the end of its
+    /// table in <paramref name="suit"/> (<see cref="SamusShadeDefinitions.FullBodyCycles.SpeedBoosterPastEndShades"/>).
+    /// </summary>
+    /// <param name="suit">The suit she wears.</param>
+    /// <param name="step">The place past the table's last shade, 0 for the first one past it.</param>
+    public static PictureShade SpeedBoosterPastEnd(SamusSuit suit, int step) => new($"SpeedBoosterPastEnd{SuitKeys[suit]}", step);
 
     /// <summary>
     /// The suit under each of <paramref name="family"/>'s shades in <paramref name="suit"/>, from its first to its brightest
     /// (#2447).
     /// </summary>
+    /// <param name="family">The Speed Booster's, the Screw Attack's or one of the shinespark's glows.</param>
+    /// <param name="suit">The suit she wears.</param>
     public static IReadOnlyList<PictureShade> FullBodyCycleShades(SamusFullBodyCycleFamily family, SamusSuit suit) =>
         [.. Enumerable.Range(0, SamusShadeDefinitions.FullBodyCycles.FamilyShades)
             .Select(shade => FullBodyCycle(new(family, suit, shade)))];
 
     /// <summary>The suit under the hurt flash's bright colours or its cinematic grey restoration.</summary>
+    /// <param name="variant">Which of the two it is.</param>
     public static PictureShade Hurt(SamusHurtColorVariant variant) => new(HurtKeys[variant], 0);
 
     /// <summary>The suit's visible colours under an ordinary charged shot's yellow glow.</summary>
@@ -183,9 +199,11 @@ public static partial class SamusShades
     /// <summary>
     /// The beams' colours for one beam combination: the shade that combination shows (<see cref="ShownShades"/>).
     /// </summary>
+    /// <param name="combination">The beams she has equipped.</param>
     public static PictureShade Beam(SamusBeamCombination combination) => new(BeamKeys[ShownBeamShade(combination)], 0);
 
     /// <summary>The beam combination whose shade <paramref name="combination"/> shows.</summary>
+    /// <param name="combination">The beams equipped; combinations that look alike share one shade.</param>
     internal static SamusBeamCombination ShownBeamShade(SamusBeamCombination combination) => ShownShades[combination];
 
     /// <summary>The Crystal Flash's body colours at each step of its pulse, in the order the pulse shows them (#2387).</summary>
@@ -201,15 +219,21 @@ public static partial class SamusShades
         Run("HyperBeamCycle", SamusShadeDefinitions.HyperBeamCycle.Frames);
 
     /// <summary>The suit as her death sequence shows it in <paramref name="suit"/> under <paramref name="shade"/>.</summary>
+    /// <param name="suit">The suit she died in.</param>
+    /// <param name="shade">The step of the death sequence's colours.</param>
     public static PictureShade DeathSuit(SamusSuit suit, SamusDeathShade shade) => new($"Death{SuitKeys[suit]}", shade.Step);
 
     /// <summary>Her body without the suit as her death sequence shows it under <paramref name="shade"/>.</summary>
+    /// <param name="shade">The step of the death sequence's colours, alike whichever suit she died in.</param>
     public static PictureShade DeathSuitless(SamusDeathShade shade) => new("DeathSuitless", shade.Step);
 
     /// <summary>Her beams' and grapple flare's colours under <paramref name="shade"/> of the death sequence's whiteout.</summary>
+    /// <param name="shade">How far the whiteout has brightened.</param>
     public static PictureShade DeathWhiteout(SamusWhiteoutShade shade) => new("DeathWhiteout", shade.Step);
 
     /// <summary>The <paramref name="count"/> shades of the run <paramref name="effect"/>, in the order the run shows them.</summary>
+    /// <param name="effect">The name the run's shades share.</param>
+    /// <param name="count">How many steps it has, numbered from 0.</param>
     private static PictureShade[] Run(string effect, int count) =>
         [.. Enumerable.Range(0, count).Select(step => new PictureShade(effect, step))];
 }

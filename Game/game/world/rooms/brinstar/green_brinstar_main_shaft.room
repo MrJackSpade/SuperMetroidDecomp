@@ -35,96 +35,162 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/green_brinstar_main_shaft_in_green_blue_brinstar.json"
   },
-  "ToBrinstarPreMap": {
-   "kind": "door",
-   "at": [0, 1120],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/brinstar_pre_map.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1120],
+   "doorway_of": "ToEarlySupers",
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToDachora": {
-   "kind": "door",
-   "at": [240, 1632],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/dachora.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1632],
+   "doorway_of": "ToDachora",
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToEarlySupers": {
-   "kind": "door",
-   "at": [240, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/early_supers.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [-24, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1888],
+   "doorway_of": "ToItsRightSide",
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToEtecoonEnergyTank": {
-   "kind": "door",
-   "at": [512, 2912],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/etecoon_energy_tank.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [40, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1120],
+   "doorway_of": "ToBrinstarPreMap",
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToGreenBrinstarBeetoms": {
-   "kind": "door",
-   "at": [0, 2656],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_beetoms.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [40, 40]
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1376],
+   "doorway_of": "ToGreenBrinstarSave",
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToGreenBrinstarElevator": {
-   "kind": "door",
-   "at": [112, 0],
-   "travel": "up",
-   "size": [32, 16],
-   "leads_to_room": "rooms/crateria/green_brinstar_elevator.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [16, 40]
+  "Doorway6": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1632],
+   "doorway_of": "ToGreenBrinstarFirefleas",
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToGreenBrinstarFirefleas": {
-   "kind": "door",
-   "at": [0, 1632],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_firefleas.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [40, 40]
+  "Doorway7": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 2656],
+   "doorway_of": "ToGreenBrinstarBeetoms",
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToGreenBrinstarSave": {
-   "kind": "door",
-   "at": [0, 1376],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_save.room",
-   "leads_to_exit": "ToGreenBrinstarMainShaft",
-   "arrival_offset": [40, 40]
+  "Doorway8": {
+   "definition": "objects/doorway_right.json",
+   "at": [288, 1888],
+   "doorway_of": "ToItsLeftSide",
+   "present_when": {
+    "any": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToItsLeftSide": {
-   "kind": "door",
-   "at": [256, 1888],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
-   "leads_to_exit": "ToItsRightSide",
-   "arrival_offset": [40, 40]
+  "Doorway9": {
+   "definition": "objects/doorway_right.json",
+   "at": [544, 2912],
+   "doorway_of": "ToEtecoonEnergyTank",
+   "present_when": {
+    "any": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
-  "ToItsRightSide": {
-   "kind": "door",
-   "at": [240, 1888],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
-   "leads_to_exit": "ToItsLeftSide",
-   "arrival_offset": [-24, 40]
+  "ElevatorFrame": {
+   "definition": "objects/elevator_frame.json",
+   "at": [96, 704],
+   "present_when": {
+    "none": [
+     {
+      "entered_at": "ToItsLeftSide"
+     },
+     {
+      "entered_at": "ToEtecoonEnergyTank"
+     }
+    ]
+   }
   },
   "Elevator": {
    "definition": "objects/elevator.json",
    "at": [128, 706],
+   "way_out": "ToGreenBrinstarElevator",
+   "leads_to_room": "rooms/crateria/green_brinstar_elevator.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "begins_at": "AtGreenBrinstarMainShaftElevator",
    "arrives_at_y": 24,
    "rests_on": [112, 704, 32, 16],
    "present_when": {
@@ -136,8 +202,7 @@
       "entered_at": "ToEtecoonEnergyTank"
      }
     ]
-   },
-   "turns_with_enemies": true
+   }
   },
   "Zeela": {
    "definition": "enemies/zeela.json",
@@ -297,6 +362,7 @@
   "PowerBombTank": {
    "definition": "items/power_bomb_tank.json",
    "at": [968, 1960],
+   "in_ball": true,
    "present_when": {
     "any": [
      {
@@ -309,19 +375,188 @@
    },
    "remembered_as": "green_brinstar_main_shaft_chozo_power_bomb_tank"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [960, 1952],
-   "present_when": {
-    "all": [
-     {
+  "DoorToGreenBrinstarSave": {
+   "kind": "standard_door",
+   "at": [0, 1376],
+   "way_out": "ToGreenBrinstarSave",
+   "leads_to_room": "rooms/brinstar/green_brinstar_save.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "present_when": {
       "none": [
        {
-        "fact_recorded": "green_brinstar_main_shaft_chozo_power_bomb_tank"
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
        }
       ]
      },
-     {
+     "remembered_as": "green_brinstar_main_shaft_red_door_facing_right_at1x86"
+    }
+   }
+  },
+  "DoorToBrinstarPreMap": {
+   "kind": "standard_door",
+   "at": [0, 1120],
+   "way_out": "ToBrinstarPreMap",
+   "leads_to_room": "rooms/brinstar/brinstar_pre_map.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "parts": {
+    "RedCap2": {
+     "kind": "door_cap",
+     "colour": "red",
+     "present_when": {
+      "none": [
+       {
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
+       }
+      ]
+     },
+     "remembered_as": "green_brinstar_main_shaft_red_door_facing_right_at1x70"
+    }
+   }
+  },
+  "DoorToEarlySupers": {
+   "kind": "standard_door",
+   "at": [240, 1120],
+   "facing": "left",
+   "way_out": "ToEarlySupers",
+   "leads_to_room": "rooms/brinstar/early_supers.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "parts": {
+    "RedCap3": {
+     "kind": "door_cap",
+     "colour": "red",
+     "present_when": {
+      "none": [
+       {
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
+       }
+      ]
+     },
+     "remembered_as": "green_brinstar_main_shaft_red_door_facing_left_at14x70"
+    }
+   }
+  },
+  "DoorToDachora": {
+   "kind": "standard_door",
+   "at": [240, 1632],
+   "facing": "left",
+   "way_out": "ToDachora",
+   "leads_to_room": "rooms/brinstar/dachora.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "parts": {
+    "RedCap4": {
+     "kind": "door_cap",
+     "colour": "red",
+     "present_when": {
+      "none": [
+       {
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
+       }
+      ]
+     },
+     "remembered_as": "green_brinstar_main_shaft_red_door_facing_left_at14x102"
+    }
+   }
+  },
+  "DoorToGreenBrinstarFirefleas": {
+   "kind": "standard_door",
+   "at": [0, 1632],
+   "way_out": "ToGreenBrinstarFirefleas",
+   "leads_to_room": "rooms/brinstar/green_brinstar_firefleas.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "parts": {
+    "RedCap5": {
+     "kind": "door_cap",
+     "colour": "red",
+     "present_when": {
+      "none": [
+       {
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
+       }
+      ]
+     },
+     "remembered_as": "green_brinstar_main_shaft_red_door_facing_right_at1x102"
+    }
+   }
+  },
+  "DoorToItsRightSide": {
+   "kind": "standard_door",
+   "at": [240, 1888],
+   "facing": "left",
+   "way_out": "ToItsRightSide",
+   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
+   "leads_to_exit": "ToItsLeftSide",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "any": []
+     },
+     "present_when": {
+      "none": [
+       {
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "DoorToGreenBrinstarBeetoms": {
+   "kind": "standard_door",
+   "at": [0, 2656],
+   "way_out": "ToGreenBrinstarBeetoms",
+   "leads_to_room": "rooms/brinstar/green_brinstar_beetoms.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "present_when": {
+      "none": [
+       {
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "DoorToItsLeftSide": {
+   "kind": "standard_door",
+   "at": [256, 1888],
+   "way_out": "ToItsLeftSide",
+   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
+   "leads_to_exit": "ToItsRightSide",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap",
+     "closes_behind": false,
+     "present_when": {
       "any": [
        {
         "entered_at": "ToItsLeftSide"
@@ -331,154 +566,29 @@
        }
       ]
      }
-    ]
+    }
    }
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_right.json",
-   "at": [16, 1376],
-   "remembered": "plain",
-   "closes_behind_entry": "ToGreenBrinstarSave",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
+  "DoorToEtecoonEnergyTank": {
+   "kind": "standard_door",
+   "at": [512, 2912],
+   "way_out": "ToEtecoonEnergyTank",
+   "leads_to_room": "rooms/brinstar/etecoon_energy_tank.room",
+   "leads_to_exit": "ToGreenBrinstarMainShaft",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap",
+     "present_when": {
+      "any": [
+       {
+        "entered_at": "ToItsLeftSide"
+       },
+       {
+        "entered_at": "ToEtecoonEnergyTank"
+       }
+      ]
      }
-    ]
-   },
-   "remembered_as": "green_brinstar_main_shaft_red_door_facing_right_at1x86"
-  },
-  "RedCap2": {
-   "definition": "objects/door_cap_red_right.json",
-   "at": [16, 1120],
-   "remembered": "plain",
-   "closes_behind_entry": "ToBrinstarPreMap",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
-   },
-   "remembered_as": "green_brinstar_main_shaft_red_door_facing_right_at1x70"
-  },
-  "RedCap3": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [224, 1120],
-   "remembered": "plain",
-   "closes_behind_entry": "ToEarlySupers",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
-   },
-   "remembered_as": "green_brinstar_main_shaft_red_door_facing_left_at14x70"
-  },
-  "RedCap4": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [224, 1632],
-   "remembered": "plain",
-   "closes_behind_entry": "ToDachora",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
-   },
-   "remembered_as": "green_brinstar_main_shaft_red_door_facing_left_at14x102"
-  },
-  "RedCap5": {
-   "definition": "objects/door_cap_red_right.json",
-   "at": [16, 1632],
-   "remembered": "plain",
-   "closes_behind_entry": "ToGreenBrinstarFirefleas",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
-   },
-   "remembered_as": "green_brinstar_main_shaft_red_door_facing_right_at1x102"
-  },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [224, 1888],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToItsRightSide",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
-   }
-  },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 2656],
-   "closes_behind_entry": "ToGreenBrinstarBeetoms",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
-   }
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [272, 1888],
-   "present_when": {
-    "any": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
-   }
-  },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [528, 2912],
-   "closes_behind_entry": "ToEtecoonEnergyTank",
-   "present_when": {
-    "any": [
-     {
-      "entered_at": "ToItsLeftSide"
-     },
-     {
-      "entered_at": "ToEtecoonEnergyTank"
-     }
-    ]
+    }
    }
   },
   "Screen1x0": {
@@ -769,12 +879,6 @@
    "starts_when": {
     "all": []
    }
-  },
-  "AtGreenBrinstarMainShaftElevator": {
-   "kind": "entry_point",
-   "at": [128, 680],
-   "places_view": true,
-   "view_at": [0, 512]
   }
  }
 }

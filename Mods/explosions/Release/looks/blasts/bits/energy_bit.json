@@ -1,0 +1,3 @@
+// A bit of an enemy's energy rising off it as a row of it winks out, in its energy's colours its throw gives, a step every nine
+// updates, passing through what it meets. It gives its own light.
+{ "palette": [[1.0, 1.0, 1.0, 1.0], [0.8, 0.8, 0.8, 1.0], [0.6, 0.6, 0.6, 1.0], [0.4, 0.4, 0.4, 1.0]], "cooling": 50, "step": 9, "size": 1, "depth": "blasts", "lit": false }

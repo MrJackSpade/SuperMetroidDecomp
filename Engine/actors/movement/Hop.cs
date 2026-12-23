@@ -29,16 +29,35 @@ public sealed class Hop
     /// <summary>With a curve: the furthest place along it the fall back reaches, in 256ths of a mark.</summary>
     public int FastestPlace { get; set; } = 64 * SpeedCurve.PartsPerMark;
 
+    /// <summary>
+    /// How its moves are tried against what stands in their way: every pixel of the way, so that nothing thin is
+    /// passed, unless the game has them tried only where they end.
+    /// </summary>
+    public WayTried Tries { get; set; } = WayTried.EveryPixel;
+
     /// <summary>Whether the surface it hops from is above it: a ceiling.</summary>
     public bool FromCeiling { get; set; }
 
     /// <summary>How many updates it waits on its surface between hops.</summary>
     public int WaitUpdates { get; set; } = 30;
 
+    /// <summary>
+    /// Whether it hops by itself when its wait is over. One that does not stays on its surface until it is launched
+    /// (<see cref="Launch(IMoves, Pixels)"/>, <see cref="Launch(IMoves, PixelVelocity)"/>): its owner chooses when, and
+    /// how high or how fast.
+    /// </summary>
+    public bool LaunchesItself { get; set; } = true;
+
+    /// <summary>What a hop along a curve does on meeting something on its way out.</summary>
+    public HopMeeting OnMeeting { get; set; } = HopMeeting.TurnsBack;
+
     /// <summary>The updates left before the next hop.</summary>
     private Countdown _wait = Countdown.Over;
 
+    /// <summary>With a curve: where along it the hop is, in 256ths of a mark, whose speed is its next update's.</summary>
     private int _place;
+
+    /// <summary>Whether the hop has turned back toward the surface it left.</summary>
     private bool _returning;
 
     /// <summary>Whether it is away from its surface.</summary>
@@ -48,6 +67,8 @@ public sealed class Hop
     /// Starts a hop now, the way the mover faces. With a curve, <paramref name="height"/> is how far from its surface
     /// the hop carries it.
     /// </summary>
+    /// <param name="mover">What hops; under gravity its speed is set here, and along a curve it is left alone.</param>
+    /// <param name="height">How far from the surface it goes, in pixels; not used by a hop under gravity.</param>
     public void Launch(IMoves mover, Pixels height)
     {
         IsInAir = true;
@@ -58,7 +79,23 @@ public sealed class Hop
             mover.Velocity = new PixelVelocity(mover.Facing.Toward(AcrossSpeed), FromCeiling ? UpSpeed : -UpSpeed);
     }
 
+    /// <summary>
+    /// Starts a hop under gravity now with <paramref name="speed"/>, whatever way the mover faces: for an owner that
+    /// chooses each hop's speeds itself. A hop along a curve is launched by its height.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The hop goes along a curve.</exception>
+    public void Launch(IMoves mover, PixelVelocity speed)
+    {
+        if (Curve is not null)
+            throw new InvalidOperationException("A hop along a curve is launched by its height, not by a speed.");
+        IsInAir = true;
+        _returning = false;
+        mover.Velocity = speed;
+    }
+
     /// <summary>Moves <paramref name="mover"/> for one update: waiting on its surface, or hopping.</summary>
+    /// <param name="mover">What hops, by its moving body, in its room.</param>
+    /// <returns>What it met on this update, and whether it landed.</returns>
     public MoveReport Step(IMoves mover)
     {
         Mover room = mover.Room.Mover;
@@ -66,7 +103,7 @@ public sealed class Hop
         if (!IsInAir)
         {
             _wait = _wait.Stepped();
-            if (_wait.IsRunning)
+            if (_wait.IsRunning || !LaunchesItself)
                 return MoveReport.Nothing;
             Launch(mover, UpSpeed);
         }
@@ -75,15 +112,20 @@ public sealed class Hop
     }
 
     /// <summary>Moves one update of a hop whose speeds come from a curve.</summary>
+    /// <param name="mover">What hops, whose facing is turned about by whatever it meets away from its surface.</param>
+    /// <param name="room">What moves things through the room's terrain.</param>
+    /// <param name="body">The collider it is moved by.</param>
+    /// <param name="curve">Where its speeds away from and back to its surface come from.</param>
+    /// <returns>What it met on this update, and whether it landed.</returns>
     private MoveReport StepAlongCurve(IMoves mover, Mover room, Collider body, SpeedCurve curve)
     {
-        // Each move is tried where it ends, by the edge it leads with: a hopper the room sets a little way into
-        // the surface it hangs from or stands on moves away from it freely, and lands flush against it. Sloped
+        // Tried only where it ends (Tries), each move goes by the edge it leads with: a hopper the room sets a little
+        // way into the surface it hangs from or stands on moves away from it freely, and lands flush against it. Sloped
         // ground that holds things up by their middle is met going up or down under the hopper's middle alone, where
         // it comes to rest against it, and is no part of a move across.
         MoveOptions upOrDown = MoveOptions.AmongBlocks with
         {
-            Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true,
+            Tries = Tries, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true,
         };
         MoveOptions across = upOrDown with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
         int away = FromCeiling ? 1 : -1;
@@ -93,15 +135,13 @@ public sealed class Hop
             if (room.MoveDown(body, speed * away, upOrDown).Blocked)
             {
                 // Meeting something on the way out turns the hop back, and it does not move across in that update.
-                mover.Facing = mover.Facing.Opposite();
-                _returning = true;
+                Meet(mover);
                 return new MoveReport(false, FromCeiling, !FromCeiling, false, false);
             }
 
             if (room.MoveAcross(body, mover.Facing.Toward(AcrossSpeed), across).Blocked)
             {
-                mover.Facing = mover.Facing.Opposite();
-                _returning = true;
+                Meet(mover);
                 return new MoveReport(true, false, false, false, false);
             }
 
@@ -129,11 +169,25 @@ public sealed class Hop
         return new MoveReport(hitWall, false, false, false, false);
     }
 
+    /// <summary>What meeting something on the way out does to a hop along a curve (<see cref="OnMeeting"/>).</summary>
+    private void Meet(IMoves mover)
+    {
+        if (OnMeeting == HopMeeting.GoesOn)
+            return;
+        if (OnMeeting == HopMeeting.TurnsBack)
+            mover.Facing = mover.Facing.Opposite();
+        _returning = true;
+    }
+
     /// <summary>Moves one update of a hop under gravity.</summary>
+    /// <param name="mover">What hops, whose speed is what gravity acts on.</param>
+    /// <param name="room">What moves things through the room's terrain.</param>
+    /// <param name="body">The collider it is moved by.</param>
+    /// <returns>What it met on this update, and whether it landed.</returns>
     private MoveReport StepUnderGravity(IMoves mover, Mover room, Collider body)
     {
-        // Tried where each move ends, as a hop along a curve is.
-        MoveOptions air = MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.Wall };
+        // Tried as a hop along a curve is.
+        MoveOptions air = MoveOptions.AmongBlocks with { Tries = Tries, Slopes = SlopeTreatment.Wall };
         bool hitWall = room.MoveAcross(body, mover.Velocity.X, air).Blocked;
         if (hitWall)
             mover.Velocity = mover.Velocity.WithX(Pixels.Zero);
@@ -154,4 +208,17 @@ public sealed class Hop
         _wait = Countdown.Of(WaitUpdates);
         return new MoveReport(hitWall, !FromCeiling, FromCeiling, false, true);
     }
+}
+
+/// <summary>What a <see cref="Hop"/> along a curve does on meeting something on its way out.</summary>
+public enum HopMeeting
+{
+    /// <summary>It turns to face the other way and starts back to its surface.</summary>
+    TurnsBack,
+
+    /// <summary>It starts back to its surface, facing as it did.</summary>
+    FallsBack,
+
+    /// <summary>It goes on with its hop, stopped only for that update.</summary>
+    GoesOn,
 }

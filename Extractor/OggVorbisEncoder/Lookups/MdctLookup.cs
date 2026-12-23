@@ -2,21 +2,42 @@
 
 namespace OggVorbisEncoder.Lookups;
 
+/// <summary>The modified discrete cosine transform of a block, of one length, which gives half as many lines as it has samples.</summary>
 public class MdctLookup
 {
+    /// <summary>The cosine of three eighths of pi.</summary>
     private const float Pi3Eighths = .38268343236508977175f;
+
+    /// <summary>The cosine of two eighths of pi.</summary>
     private const float Pi2Eighths = .70710678118654752441f;
+
+    /// <summary>The cosine of one eighth of pi.</summary>
     private const float Pi1Eighth = .92387953251128675613f;
+
+    /// <summary>Which values the last step pairs, two by two, as the butterflies leave them in the order of their bits reversed.</summary>
     private readonly int[] _bitReverse;
+
+    /// <summary>The length as a power of 2.</summary>
     private readonly int _log2N;
+
+    /// <summary>How many samples a block has.</summary>
     private readonly int _n;
 
+    /// <summary>What every line is multiplied by at the end.</summary>
     private readonly float _scale;
+
+    /// <summary>
+    ///     The cosines and sines, in pairs: the butterflies' in the first half of the length, the rotations' in the second,
+    ///     and in the quarter past it the last step's, halved.
+    /// </summary>
     private readonly float[] _trig;
 
     // The array each transform works in: a lookup transforms one block at a time.
+    /// <summary>The array a transform works in; null until the first.</summary>
     private float[] _work;
 
+    /// <summary>The transform of blocks of one length, its cosines and sines worked out.</summary>
+    /// <param name="n">How many samples a block has, a power of 2.</param>
     public MdctLookup(int n)
     {
         _n = n;
@@ -57,6 +78,9 @@ public class MdctLookup
         _scale = 4f / n;
     }
 
+    /// <summary>Transforms a block whose samples are windowed already.</summary>
+    /// <param name="input">The block's samples, as many as the length the transform was made for.</param>
+    /// <param name="output">The lines, from the lowest, written over its first half as long; it may be the samples' own memory.</param>
     public void Forward(in Span<float> input, in Span<float> output)
     {
         var n = _n;
@@ -132,6 +156,9 @@ public class MdctLookup
         }
     }
 
+    /// <summary>Does the transform's butterflies, in place, over ever shorter runs, down to those of 32 values.</summary>
+    /// <param name="data">The rotated samples, in pairs, which are left in the order of their bits reversed.</param>
+    /// <param name="points">How many there are.</param>
     private void Butterflies(in Span<float> data, int points)
     {
         var stages = _log2N - 5;
@@ -147,6 +174,9 @@ public class MdctLookup
             Butterfly32(data, j);
     }
 
+    /// <summary>The butterflies of a run of 32 values, and of the shorter runs within it.</summary>
+    /// <param name="data">The values, changed in place.</param>
+    /// <param name="offset">Where the run begins.</param>
     private static void Butterfly32(in Span<float> data, int offset)
     {
         var r0 = data[offset + 30] - data[offset + 14];
@@ -210,6 +240,9 @@ public class MdctLookup
         Butterfly16(data, offset + 16);
     }
 
+    /// <summary>The butterflies of a run of 16 values, and of the two runs of 8 within it.</summary>
+    /// <param name="data">The values, changed in place.</param>
+    /// <param name="offset">Where the run begins.</param>
     private static void Butterfly16(in Span<float> data, int offset)
     {
         var r0 = data[offset + 1] - data[offset + 9];
@@ -245,6 +278,9 @@ public class MdctLookup
         Butterfly8(data, offset + 8);
     }
 
+    /// <summary>The butterflies of a run of 8 values, the last there are.</summary>
+    /// <param name="data">The values, changed in place.</param>
+    /// <param name="offset">Where the run begins.</param>
     private static void Butterfly8(in Span<float> data, int offset)
     {
         var r0 = data[offset + 6] + data[offset + 2];
@@ -268,6 +304,11 @@ public class MdctLookup
         data[offset + 5] = r1 - r0;
     }
 
+    /// <summary>One stage of butterflies over a run of any length, its first half against its second.</summary>
+    /// <param name="data">The values, changed in place.</param>
+    /// <param name="offset">Where the run begins.</param>
+    /// <param name="points">How many values the run has.</param>
+    /// <param name="trigIncrement">How far apart in the table the cosines and sines used are.</param>
     private void ButterflyGeneric(in Span<float> data, int offset, int points, int trigIncrement)
     {
         var t = 0;
@@ -316,6 +357,9 @@ public class MdctLookup
         } while (x2 >= offset);
     }
 
+    /// <summary>The first stage of butterflies, over all the values, its cosines and sines four apart in the table.</summary>
+    /// <param name="data">The values, changed in place.</param>
+    /// <param name="points">How many there are.</param>
     private void ButterflyFirst(in Span<float> data, int points)
     {
         var x1 = points - 8;
@@ -358,6 +402,8 @@ public class MdctLookup
         } while (x2 >= 0);
     }
 
+    /// <summary>Puts the butterflies' values in order, and parts them into the real transform's.</summary>
+    /// <param name="data">The work's whole length: the values are read from its second half and written to its first.</param>
     private void ReverseBits(in Span<float> data)
     {
         var n = _n;

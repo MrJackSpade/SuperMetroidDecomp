@@ -31,19 +31,41 @@ public partial class KraidNail : Enemy
     [Export]
     public Vector2I FarLeftStart { get; set; } = new(50, 240);
 
+    /// <summary>What it is doing.</summary>
     private enum Phase
     {
+        /// <summary>It stands where it is until it is time to set off.</summary>
         WaitBeforeLaunch,
+
+        /// <summary>It sets off on its next turn, from beside Kraid or from the far left.</summary>
         Launch,
+
+        /// <summary>It waits unseen at the far left until the top spike is far enough right.</summary>
         WaitForSpike,
+
+        /// <summary>It drifts across the room, turning back from what it meets.</summary>
         Fly,
     }
 
+    /// <summary>
+    /// The left edge of Kraid's body, from his place, that turns it back at heights below each "Top" from his place, in
+    /// pixels: the first that holds is taken.
+    /// </summary>
     private readonly List<(int Top, int Left)> _ledges = [];
+
+    /// <summary>The Kraid it belongs to; null until its first turn finds him.</summary>
     private Kraid? _kraid;
+
+    /// <summary>What it is doing.</summary>
     private Phase _phase;
+
+    /// <summary>How many more updates it waits before it sets off.</summary>
     private int _wait;
+
+    /// <summary>Whether it is out of play, waiting unseen at the far left.</summary>
     private bool _away;
+
+    /// <summary>Whether it has taken note that Kraid stands at his full height, as one made after he has grown has from the start.</summary>
     private bool _kraidHadGrown;
 
     /// <summary>The colours of Kraid's parts last shown on it.</summary>
@@ -69,6 +91,7 @@ public partial class KraidNail : Enemy
     /// It can be hit except while it is out of play, waiting at the far left for the top spike: then nothing reaches
     /// it, and the time a hit left it unhittable for stands still.
     /// </summary>
+    /// <param name="side">The side the hit comes from.</param>
     public override bool IsHitBy(HitSide side) => !_away && base.IsHitBy(side);
 
     /// <inheritdoc/>
@@ -97,6 +120,7 @@ public partial class KraidNail : Enemy
     /// <inheritdoc/>
     protected override void OnTouchedPlayer() => Die();
 
+    /// <summary>Whether the hit that killed it was a blow of Samus's own body, which has its death run twice.</summary>
     private bool _killedByHerBody;
 
     /// <inheritdoc/>
@@ -125,6 +149,7 @@ public partial class KraidNail : Enemy
     /// Shows it in the colours of Kraid's parts at once, in place of those it showed before. A change is worked out for
     /// it by the picture it shows, so while it shows none it is shown none.
     /// </summary>
+    /// <param name="colours">The change of colours Kraid's parts are in; nothing is done where it is the one last shown.</param>
     public void ShowColours(ColourChange colours)
     {
         ArgumentNullException.ThrowIfNull(colours);
@@ -188,12 +213,12 @@ public partial class KraidNail : Enemy
                 break;
 
             case Phase.Fly:
-                bool turned = Room.Mover.MoveAcross(MovingBody(), Flight.X, FliesAcross).Blocked;
+                bool turned = MoveAcrossBy(Flight.X, FliesAcross).Blocked;
                 if (!turned && !Flight.X.IsNegative && Body is { } body)
                     turned = Position.X.Whole + body.Rect.Width / 2 >= kraid.Position.X.Whole + LedgeLeft(Position.Y.Whole - kraid.Position.Y.Whole);
                 if (turned)
                     Flight = Flight.WithX(-Flight.X);
-                if (Room.Mover.MoveDown(MovingBody(), Flight.Y, Flies).Blocked)
+                if (MoveDownBy(Flight.Y, Flies).Blocked)
                     Flight = Flight.WithY(-Flight.Y);
                 break;
 
@@ -203,6 +228,7 @@ public partial class KraidNail : Enemy
     }
 
     /// <summary>Sets it off: leftward, and up or down, whichever its fellow is not going.</summary>
+    /// <param name="kraid">Its Kraid, beside whose body it sets off unless it starts from the far left.</param>
     private void Launch(Kraid kraid)
     {
         KraidNail? fellow = Room.Enemies.OfType<KraidNail>().FirstOrDefault(nail => nail != this && !nail.IsDead);
@@ -228,6 +254,7 @@ public partial class KraidNail : Enemy
     }
 
     /// <summary>The left edge of Kraid's body that turns it back, from Kraid's place, at a height from Kraid's place.</summary>
+    /// <param name="relativeY">How far below Kraid's place the nail is, in pixels; above, where less than nothing.</param>
     private int LedgeLeft(int relativeY)
     {
         foreach ((int top, int left) in _ledges)
@@ -240,6 +267,7 @@ public partial class KraidNail : Enemy
     }
 
     /// <summary>Puts it out of play, unseen and untouchable, or brings it back.</summary>
+    /// <param name="away">Whether it is out of play from now on.</param>
     private void SetAway(bool away)
     {
         _away = away;
@@ -255,7 +283,4 @@ public partial class KraidNail : Enemy
 
     /// <summary>How its flight across is tried: as the rest of it, and such sloped ground is no part of it.</summary>
     private static readonly MoveOptions FliesAcross = Flies with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"Kraid's nail \"{Name}\" has no body collider.");
 }

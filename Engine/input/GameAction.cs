@@ -27,8 +27,11 @@ public readonly record struct GameAction(string Name)
     /// <summary>Use the selected weapon.</summary>
     public static GameAction Attack { get; } = new("attack");
 
-    /// <summary>To roll up into the ball (#5254): the command a control scheme gives where the player means it, which the player's states carry out.</summary>
-    public static GameAction Morph { get; } = new("morph");
+    /// <summary>
+    /// To take the form a player crawls in (#5254): the command a control scheme gives where the player means it, which
+    /// the player's states carry out. Its name is "morph", as control files, recordings and mods write it.
+    /// </summary>
+    public static GameAction Crawl { get; } = new("morph");
 
     /// <summary>Pause the game.</summary>
     public static GameAction Pause { get; } = new("pause");
@@ -64,7 +67,7 @@ public readonly record struct GameAction(string Name)
 
     /// <summary>The intents the engine itself names.</summary>
     public static IReadOnlyList<GameAction> Standard { get; } =
-        [Left, Right, Up, Down, Jump, Attack, Morph, Pause, Confirm, Cancel, MenuUp, MenuDown, MenuLeft, MenuRight, FaceLeft, FaceRight];
+        [Left, Right, Up, Down, Jump, Attack, Crawl, Pause, Confirm, Cancel, MenuUp, MenuDown, MenuLeft, MenuRight, FaceLeft, FaceRight];
 
     /// <summary>What the name of an intent only the menus read begins with, but for confirming and going back.</summary>
     public const string MenuPrefix = "menu_";

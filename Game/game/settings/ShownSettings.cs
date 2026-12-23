@@ -1,7 +1,7 @@
 using Engine.Configuration;
 using Engine.Core;
 using Engine.World;
-using Game.Filters;
+using Engine.Filters;
 using Godot;
 
 namespace Game.Settings;
@@ -13,10 +13,13 @@ namespace Game.Settings;
 /// it makes, and frees one it makes no more. A preset whose filter lost Godot's rendering context is not made again on
 /// this device (<see cref="UndrawablePresets"/>, #4934).
 /// </summary>
+/// <param name="undrawable">The presets this device cannot draw, kept from one run of the game to the next.</param>
 public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionService
 {
     /// <summary>The preset the filter was last made for, and the filter made, if it could be.</summary>
     private string? _preset;
+
+    /// <summary>The filter made of that preset; null for no preset, or one that cannot be read or drawn.</summary>
     private RetroArchFilter? _filter;
 
     /// <summary>The tube's filter while a mode is shown on it.</summary>
@@ -32,6 +35,8 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     /// The filter the picture is drawn through: the preset the settings name, made once as it is chosen. A preset that
     /// cannot be read or drawn leaves the picture as it is, its reason logged and kept (<see cref="FilterFailure"/>).
     /// </summary>
+    /// <param name="session">The game, by its player's settings and the mode in control.</param>
+    /// <returns>The filter; null for the picture as it is.</returns>
     public PictureFilter? Filter(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -54,6 +59,8 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     }
 
     /// <summary>Makes the filter of <paramref name="preset"/>, or none for none, in place of the one made before.</summary>
+    /// <param name="session">The game, for the content the preset is in.</param>
+    /// <param name="preset">The preset's name; null for no filter.</param>
     private void Make(GameSession session, string? preset)
     {
         _preset = preset;
@@ -93,21 +100,17 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     }
 
     /// <summary>
-    /// Shows the session's looks as the settings have them, the lighting and the effects in depth each on or off and the
-    /// darkness at its share, reads the controller while the window is not in focus only as BACKGROUND INPUT has it
+    /// Shows the session's looks as the settings have them, the lighting and the effects in depth each on or off, the
+    /// darkness at its share and flashes softened or not (SOFT FLASHES), reads the controller while the window is not in focus only as BACKGROUND INPUT has it
     /// (#4720), reads the controllers by the DEADZONE and the DIAGONAL (#4747) as the options say (Options.Stick):
     /// the sticks, and every axis read as a button, and lays the mods switched on over the assets (#4860), those that
     /// change play set aside while it is held to the cartridge's (<see cref="TakeUpMods"/>).
     /// </summary>
+    /// <param name="session">The game, whose player's settings are shown.</param>
     public static void Apply(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        IConfiguration settings = session.Configuration;
-        session.Light.Switch(Look.Lighting, settings.Get<DisplaySettings>().Lights);
-        session.Light.Switch(Look.InDepth, settings.Get<DisplaySettings>().InDepth);
-        session.Light.Darkness = settings.Get<DisplaySettings>().DarknessShare;
-        Input.IgnoreJoypadOnUnfocusedApplication = !settings.Get<ControlSettings>().BackgroundInput;
-        session.Options.Stick = settings.Get<ControlSettings>().StickReading;
+        Engine.Settings.StandardSettings.Apply(session);
         session.LayMods();
     }
 
@@ -116,6 +119,7 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     /// give, the filter is made again from the mod that now gives its preset, and Samus takes up her pictures again at once
     /// where she is in play.
     /// </summary>
+    /// <param name="session">The game, whose content the mods are laid over.</param>
     public static void TakeUpMods(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -141,11 +145,6 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     }
 
     /// <summary>Shows the looks as they are set.</summary>
+    /// <param name="session">The game, whose player's settings are shown.</param>
     public void Step(GameSession session) => Apply(session);
-
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
 }

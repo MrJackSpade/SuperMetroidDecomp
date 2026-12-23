@@ -33,6 +33,12 @@ internal sealed partial class EndingSheetDraws
     /// Records every pose <paramref name="program"/> of <paramref name="animations"/> shows, through every segment it plays,
     /// as drawn in <paramref name="colouring"/>.
     /// </summary>
+    /// <typeparam name="TAnimation">What names the animations.</typeparam>
+    /// <typeparam name="TCue">What the animations raise beside their pictures.</typeparam>
+    /// <param name="family">The sprite family the poses are drawn from.</param>
+    /// <param name="animations">The set the program belongs to, whose segments say which poses follow one another.</param>
+    /// <param name="program">The animation the actor starts on.</param>
+    /// <param name="colouring">The colouring it draws in.</param>
     internal void AddProgram<TAnimation, TCue>(CinematicSpriteFamily family, CinematicAnimations<TAnimation, CinematicSpritePose, TCue> animations,
         TAnimation program, EndingSpriteColouring colouring)
         where TAnimation : struct, Enum
@@ -44,6 +50,8 @@ internal sealed partial class EndingSheetDraws
     }
 
     /// <summary>Records that the scene types <paramref name="text"/> in <paramref name="colouring"/> (#2195).</summary>
+    /// <param name="text">The text; one already recorded gains the colouring.</param>
+    /// <param name="colouring">The colouring it is typed in.</param>
     internal void AddText(EndingTypedText text, EndingSpriteColouring colouring)
     {
         if (!texts.TryGetValue(text, out List<EndingSpriteColouring>? colourings))
@@ -61,6 +69,9 @@ internal sealed partial class EndingSheetDraws
         [.. textOrder.Select(text => KeyValuePair.Create(text, texts[text]))];
 
     /// <summary>Records <paramref name="pose"/> as drawn in <paramref name="colouring"/>.</summary>
+    /// <param name="family">The sprite family the pose is drawn from.</param>
+    /// <param name="pose">The pose; one already recorded gains the colouring.</param>
+    /// <param name="colouring">The colouring it is drawn in.</param>
     internal void AddPose(CinematicSpriteFamily family, CinematicSpritePose pose, EndingSpriteColouring colouring)
     {
         if (!families.TryGetValue(family, out Dictionary<CinematicSpritePose, List<EndingSpriteColouring>>? poses))
@@ -78,6 +89,7 @@ internal sealed partial class EndingSheetDraws
     }
 
     /// <summary>The poses the scene draws from <paramref name="family"/>, with their colourings in the order first drawn.</summary>
+    /// <param name="family">The sprite family.</param>
     /// <exception cref="InvalidDataException">The scene draws nothing from the family.</exception>
     internal Dictionary<CinematicSpritePose, List<EndingSpriteColouring>> Poses(CinematicSpriteFamily family) =>
         families.TryGetValue(family, out Dictionary<CinematicSpritePose, List<EndingSpriteColouring>>? poses)

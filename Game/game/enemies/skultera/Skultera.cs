@@ -29,10 +29,19 @@ public partial class Skultera : Enemy
     [Export]
     public int AngleStep { get; set; } = 2;
 
+    /// <summary>Where in its bob it is, in 256ths of a full one.</summary>
     private int _angle;
+
+    /// <summary>How far below its line the wave put it on its last update of swimming, in pixels, which the next move down is measured from.</summary>
     private int _lastBob;
+
+    /// <summary>Whether it is turning round, and does not swim.</summary>
     private bool _turning;
+
+    /// <summary>Whether its turning timeline has given the cue "turned" since the turn began.</summary>
     private bool _turned;
+
+    /// <summary>The way it swam first, in which its bob steps on and not back.</summary>
     private Facing _startFacing;
 
     /// <inheritdoc/>
@@ -48,6 +57,8 @@ public partial class Skultera : Enemy
     {
         if (cue == "turned")
             _turned = true;
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>
@@ -84,6 +95,7 @@ public partial class Skultera : Enemy
     /// Sets it swimming the way it faces, standing in front of Samus swimming left and far behind her swimming right.
     /// It keeps that standing through a turn, until it swims again.
     /// </summary>
+    /// <param name="restart">Whether its timeline begins again even where it is the one showing; it does when not given.</param>
     private void Swim(bool restart = true)
     {
         Standing = Facing == Facing.Left ? Standing.InFront : Standing.FarBehind;
@@ -99,22 +111,9 @@ public partial class Skultera : Enemy
         Play(Facing == Facing.Left ? "turning_left" : "turning_right", restart: true);
     }
 
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
     /// <summary>Moves it across by <paramref name="distance"/>, sloped ground no part of the move; returns whether a wall stopped it.</summary>
-    private bool GoAcross(Pixels distance) => Room.Mover.MoveAcross(MovingBody(), distance, MovesAcross).Blocked;
+    private bool GoAcross(Pixels distance) => MoveAcrossBy(distance).Blocked;
 
     /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool GoDown(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Skultera \"{Name}\" has no body collider.");
+    private bool GoDown(Pixels distance) => MoveDownBy(distance).Blocked;
 }

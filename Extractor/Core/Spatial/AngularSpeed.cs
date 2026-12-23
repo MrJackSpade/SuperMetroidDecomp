@@ -18,6 +18,7 @@ public readonly partial record struct AngularSpeed : IComparable<AngularSpeed>, 
 
     /// <summary>The speed of <paramref name="fractionsOfStep"/> fractions of a step an update, within half a turn
     /// either way.</summary>
+    /// <param name="fractionsOfStep">The whole speed in the finest fractions of a step, negative toward decreasing angles.</param>
     /// <exception cref="ArgumentOutOfRangeException">The speed turns half a turn or more an update.</exception>
     internal AngularSpeed(int fractionsOfStep) =>
         FractionsOfStep = Ensure.BetweenInclusive(-MostWholeSteps * FractionsPerStep, MostWholeSteps * FractionsPerStep - 1, fractionsOfStep);
@@ -26,6 +27,7 @@ public readonly partial record struct AngularSpeed : IComparable<AngularSpeed>, 
     public int FractionsOfStep { get; }
 
     /// <summary>A speed of <paramref name="steps"/> whole steps an update, -128 through 127, with no fraction.</summary>
+    /// <param name="steps">The steps, of which 256 make a full turn; negative toward decreasing angles.</param>
     /// <exception cref="ArgumentOutOfRangeException">The speed turns half a turn or more an update.</exception>
     public static AngularSpeed FromSteps(int steps) =>
         new(Ensure.BetweenInclusive(-MostWholeSteps, MostWholeSteps - 1, steps) * FractionsPerStep);
@@ -34,6 +36,8 @@ public readonly partial record struct AngularSpeed : IComparable<AngularSpeed>, 
     /// A speed of <paramref name="numerator"/> <paramref name="denominator"/>ths of a step an update (#2555), the denominator
     /// a power of two from 1 through 256 so the fraction is kept exactly: a step and a half an update, or a quarter step.
     /// </summary>
+    /// <param name="numerator">How many of the step's parts, negative toward decreasing angles.</param>
+    /// <param name="denominator">How many equal parts the step is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The denominator is no power of two from 1 through 256, or the speed turns half a turn or more an update.
     /// </exception>
@@ -61,6 +65,7 @@ public readonly partial record struct AngularSpeed : IComparable<AngularSpeed>, 
     public AngularSpeed DividedBy(int parts) => new(FractionsOfStep / Ensure.BetweenInclusive(1, int.MaxValue, parts));
 
     /// <summary>The same speed turning the other way.</summary>
+    /// <param name="speed">The speed reversed.</param>
     /// <exception cref="ArgumentOutOfRangeException">The speed is the most negative one, which has no reversal within the range.</exception>
     public static AngularSpeed operator -(AngularSpeed speed) => new(-speed.FractionsOfStep);
 

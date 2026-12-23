@@ -37,53 +37,129 @@ public partial class KiHunter : Enemy
     [Export]
     public int WingsLostAtHealth { get; set; }
 
+    /// <summary>Half a turn, in 256ths of a turn.</summary>
     private const int HalfTurn = Turns.PerTurn / 2;
 
+    /// <summary>What it is doing: the first four on the wing, the rest without its wings.</summary>
     private enum Doing
     {
+        /// <summary>It flies back and forth, bobbing, until Samus is near enough below.</summary>
         Patrolling,
+
+        /// <summary>It is at the start of its swoop, still shown flying.</summary>
         Swooping,
+
+        /// <summary>It is far enough into its swoop to be shown striking, and swoops on.</summary>
         Striking,
+
+        /// <summary>Its swoop met something, and it climbs back to the height it was placed at.</summary>
         Recovering,
+
+        /// <summary>It falls until it lands: just now wingless, or placed so.</summary>
         Falling,
+
+        /// <summary>It turns to Samus and sets itself to hop.</summary>
         StartHop,
+
+        /// <summary>It stands while a timeline plays, a hop's start, a landing or a spit, whose cue says what comes next.</summary>
         Posed,
+
+        /// <summary>It is in the air of a hop.</summary>
         Hopping,
+
+        /// <summary>It waits, and then spits if Samus is near across, or hops.</summary>
         Thinking,
+
+        /// <summary>It turns to Samus and starts to spit.</summary>
         ChoosingSpit,
     }
 
+    /// <summary>What has become of its wings.</summary>
     private enum WingState
     {
+        /// <summary>They are on it, and beat.</summary>
         Attached,
+
+        /// <summary>Loose, they swing along the outward arc of their flutter.</summary>
         Circling,
+
+        /// <summary>Loose, they swing back along the other arc, on which the ground can stop them.</summary>
         Sinking,
+
+        /// <summary>They have reached the ground, or it was placed without any.</summary>
         Gone,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The way it flies, swoops or hops across, which its pictures show.</summary>
     private Facing _heading;
+
+    /// <summary>How fast it flies or hops across, in whole pixels an update, the way it heads.</summary>
     private int _acrossSpeed;
+
+    /// <summary>Its speed down in its patrol, its climb back, its fall and its hops; less than nothing for up.</summary>
     private Pixels _downSpeed;
+
+    /// <summary>The height in the room it bobs up past before it turns down, in pixels.</summary>
     private int _upperY;
+
+    /// <summary>The height in the room at which its bobbing turns up again, in pixels.</summary>
     private int _lowerY;
+
+    /// <summary>The height in the room it was placed at, in pixels, above which a climb out of a broken-off swoop ends.</summary>
     private int _placedY;
+
+    /// <summary>
+    /// Where on its swoop's half oval it is, in 256ths of a turn: the lower half turn, which it goes through downward
+    /// from either end; out of it, the swoop is over.
+    /// </summary>
     private int _swoopAngle;
+
+    /// <summary>How far its swoop turns an update, in 256ths of an angle step, less than nothing heading left; it quickens as it goes.</summary>
     private int _swoopTurn;
+
+    /// <summary>Half the width of its swoop's oval, in pixels: how far off Samus was across as it began.</summary>
     private int _swoopAcross;
+
+    /// <summary>The depth of its swoop's oval, in pixels: how far below it Samus was as it began.</summary>
     private int _swoopDown;
+
+    /// <summary>Where Samus was across the room as its swoop began, in pixels: the middle of the oval.</summary>
     private int _swoopTargetX;
+
+    /// <summary>The height in the room its swoop began at, in pixels, which its depth is measured from.</summary>
     private int _swoopOriginY;
+
+    /// <summary>The updates left of its wait to choose what to do next, after a landing or a spit.</summary>
     private Countdown _wait;
+
+    /// <summary>The way it spits, settled as it starts to.</summary>
     private Facing _spits;
 
+    /// <summary>The curve its loose wings turn by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
+
+    /// <summary>What steps its wings' timeline; null for one placed without wings.</summary>
     private TimelinePlayer? _wingsPlayer;
+
+    /// <summary>What has become of its wings.</summary>
     private WingState _wings;
+
+    /// <summary>Where on their arc its loose wings are, in 256ths of a turn.</summary>
     private int _wingAngle;
+
+    /// <summary>How far its loose wings have turned since their arc began, in 256ths of an angle step, less than nothing on the outward arc.</summary>
     private int _wingAngleParts;
+
+    /// <summary>Where on their speed curve its loose wings are, in 256ths of a mark: the speed there is how far they next turn.</summary>
     private int _wingPlace;
+
+    /// <summary>Where in the room its loose wings are, in pixels.</summary>
     private (int X, int Y) _wingAt;
+
+    /// <summary>Where in the room the arc its loose wings are on began, in pixels, which the arc is measured from.</summary>
     private (int X, int Y) _wingCentre;
 
     /// <inheritdoc/>
@@ -132,6 +208,9 @@ public partial class KiHunter : Enemy
                 Fire("acid", mouth, new PixelVelocity(_spits.Toward(Shot("acid").Speed), Pixels.Zero));
                 _wait = Countdown.Of(Values.SpitWait);
                 break;
+            default:
+                base.OnCue(cue);
+                break;
         }
     }
 
@@ -160,19 +239,19 @@ public partial class KiHunter : Enemy
                 break;
 
             case Doing.Recovering:
-                if (Stride(_heading.Toward(Pixels.FromWhole(_acrossSpeed))))
+                if (MoveAcrossBy(_heading.Toward(Pixels.FromWhole(_acrossSpeed))).Blocked)
                 {
                     _doing = Doing.Patrolling;
                     break;
                 }
 
                 Align();
-                if (Drop(_downSpeed) || Position.Y.Whole < _placedY)
+                if (MoveDownBy(_downSpeed).Blocked || Position.Y.Whole < _placedY)
                     _doing = Doing.Patrolling;
                 break;
 
             case Doing.Falling:
-                if (Drop(_downSpeed))
+                if (MoveDownBy(_downSpeed).Blocked)
                     _doing = Doing.StartHop;
                 else
                     _downSpeed += Pixels.FromNumber(Values.Gravity);
@@ -201,7 +280,7 @@ public partial class KiHunter : Enemy
                 _wait = _wait.Stepped();
                 if (_wait.IsRunning)
                     break;
-                _doing = Math.Abs(Position.X.Whole - Target.X.Whole) < Values.SpitRange ? Doing.ChoosingSpit : Doing.StartHop;
+                _doing = PlayerWithinAcross(Values.SpitRange) ? Doing.ChoosingSpit : Doing.StartHop;
                 break;
 
             case Doing.ChoosingSpit:
@@ -255,13 +334,13 @@ public partial class KiHunter : Enemy
     /// <summary>Flies one update of its patrol, and begins a swoop when Samus is near enough below.</summary>
     private void Patrol()
     {
-        if (Drop(_downSpeed))
+        if (MoveDownBy(_downSpeed).Blocked)
             _downSpeed = -_downSpeed;
         else if (Position.Y.Whole < _upperY)
             _downSpeed = Pixels.FromWhole(Values.PatrolSpeed);
         else if (Position.Y.Whole >= _lowerY)
             _downSpeed = Pixels.FromWhole(-Values.PatrolSpeed);
-        if (Stride(_heading.Toward(Pixels.FromWhole(_acrossSpeed))))
+        if (MoveAcrossBy(_heading.Toward(Pixels.FromWhole(_acrossSpeed))).Blocked)
         {
             _heading = _heading.Opposite();
             FaceAlong();
@@ -308,7 +387,7 @@ public partial class KiHunter : Enemy
         }
 
         int x = _swoopTargetX + CircleAcross(_swoopAngle, _swoopAcross);
-        if (Stride(Pixels.FromWhole(x - Position.X.Whole)))
+        if (MoveAcrossBy(Pixels.FromWhole(x - Position.X.Whole)).Blocked)
         {
             _heading = _heading.Opposite();
             _acrossSpeed = Values.PatrolSpeed;
@@ -318,7 +397,7 @@ public partial class KiHunter : Enemy
 
         Align();
         int y = _swoopOriginY + CircleDown(_swoopAngle, _swoopDown);
-        if (Drop(Pixels.FromWhole(y - Position.Y.Whole)))
+        if (MoveDownBy(Pixels.FromWhole(y - Position.Y.Whole)).Blocked)
             Recover();
     }
 
@@ -332,7 +411,7 @@ public partial class KiHunter : Enemy
     /// <summary>Moves one update of a hop.</summary>
     private void Hop()
     {
-        if (Drop(_downSpeed))
+        if (MoveDownBy(_downSpeed).Blocked)
         {
             if (_downSpeed.IsNegative)
             {
@@ -348,7 +427,7 @@ public partial class KiHunter : Enemy
             return;
         }
 
-        if (Stride(_heading.Toward(Pixels.FromWhole(_acrossSpeed))))
+        if (MoveAcrossBy(_heading.Toward(Pixels.FromWhole(_acrossSpeed))).Blocked)
         {
             _heading = _heading.Opposite();
             return;
@@ -358,27 +437,8 @@ public partial class KiHunter : Enemy
         _downSpeed += Pixels.FromNumber(Values.Gravity);
     }
 
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool Drop(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>Moves it across by <paramref name="distance"/>, sloped ground no part of the move; returns whether a wall stopped it.</summary>
-    private bool Stride(Pixels distance) => Room.Mover.MoveAcross(MovingBody(), distance, MovesAcross).Blocked;
-
     /// <summary>Puts it where sloped ground has it under its middle: a move across of no distance, which meets nothing.</summary>
-    private void Align() => Room.Mover.MoveAcross(MovingBody(), Pixels.Zero, Moves);
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Ki-Hunter \"{Name}\" has no body collider.");
+    private void Align() => MoveAcrossBy(Pixels.Zero, Moves);
 
     /// <summary>Shows it and its wings flying the way it is heading.</summary>
     private void FaceAlong()
@@ -475,15 +535,21 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Whether an angle lies in the half turn from a quarter turn to three quarters.</summary>
+    /// <param name="angle">Where on their arc its loose wings are, in 256ths of a turn.</param>
     private static bool IsInMiddleHalfTurn(int angle) => Turns.Wrap(angle + Turns.PerTurn / 4) >= HalfTurn;
 
     /// <summary>The whole angle steps in a turn counted in 256ths of a step, rounded down.</summary>
+    /// <param name="parts">How far it turns, in 256ths of a step; a backward turn, less than nothing, rounds to the further step.</param>
     private static int FloorSteps(int parts) => (int)Math.Floor(parts / 256.0);
 
     /// <summary>How far across a point at <paramref name="angle"/> on a circle of <paramref name="radius"/> lies, in whole pixels, by the cartridge's short product.</summary>
+    /// <param name="angle">The angle, in 256ths of a turn, none pointing right.</param>
+    /// <param name="radius">How far from the middle the point is, in pixels.</param>
     private static int CircleAcross(int angle, int radius) => CartridgeAngles.CircleCosine(angle, radius).Whole;
 
     /// <summary>How far down a point at <paramref name="angle"/> on a circle of <paramref name="radius"/> lies, in whole pixels, by the cartridge's short product; angles turn upward.</summary>
+    /// <param name="angle">The angle, in 256ths of a turn, none pointing right and a quarter turn up.</param>
+    /// <param name="radius">How far from the middle the point is, in pixels.</param>
     private static int CircleDown(int angle, int radius) => CartridgeAngles.CircleSine(angle + HalfTurn, radius).Whole;
 
     /// <summary>The visual of its wings.</summary>

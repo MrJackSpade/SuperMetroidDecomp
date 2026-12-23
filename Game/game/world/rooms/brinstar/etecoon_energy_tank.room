@@ -15,41 +15,40 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/brinstar/etecoon_energy_tank_in_green_blue_brinstar.json"
+   "layout_file": "rooms/brinstar/etecoon_energy_tank_in_green_blue_brinstar.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToEtecoonSave": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/etecoon_save.room",
-   "leads_to_exit": "ToEtecoonEnergyTank",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToGreenBrinstarBeetoms"
   },
-  "ToEtecoonSuper": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/etecoon_super.room",
-   "leads_to_exit": "ToEtecoonEnergyTank",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [1248, 352],
+   "doorway_of": "ToGreenBrinstarMainShaft"
   },
-  "ToGreenBrinstarBeetoms": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_beetoms.room",
-   "leads_to_exit": "ToEtecoonEnergyTank",
-   "arrival_offset": [-24, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToEtecoonSuper"
   },
-  "ToGreenBrinstarMainShaft": {
-   "kind": "door",
-   "at": [1264, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
-   "leads_to_exit": "ToEtecoonEnergyTank",
-   "arrival_offset": [-24, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToEtecoonSave"
+  },
+  "PipeOpening": {
+   "definition": "objects/pipe_opening.json",
+   "at": [576, 464]
+  },
+  "PipeOpening2": {
+   "definition": "objects/pipe_opening.json",
+   "at": [736, 464]
+  },
+  "PipeOpening3": {
+   "definition": "objects/pipe_opening.json",
+   "at": [1056, 464]
   },
   "Zebbo": {
    "definition": "enemies/zebbo.json",
@@ -91,27 +90,57 @@
    "at": [88, 152],
    "remembered_as": "etecoon_energy_tank_exposed_energy_tank"
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_right.json",
-   "at": [16, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToEtecoonSuper",
-   "remembered_as": "etecoon_energy_tank_green_door_facing_right"
+  "DoorToEtecoonSuper": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToEtecoonSuper",
+   "leads_to_room": "rooms/brinstar/etecoon_super.room",
+   "leads_to_exit": "ToEtecoonEnergyTank",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "etecoon_energy_tank_green_door_facing_right"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 96],
-   "closes_behind_entry": "ToGreenBrinstarBeetoms"
+  "DoorToGreenBrinstarBeetoms": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToGreenBrinstarBeetoms",
+   "leads_to_room": "rooms/brinstar/green_brinstar_beetoms.room",
+   "leads_to_exit": "ToEtecoonEnergyTank",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToEtecoonSave"
+  "DoorToEtecoonSave": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToEtecoonSave",
+   "leads_to_room": "rooms/brinstar/etecoon_save.room",
+   "leads_to_exit": "ToEtecoonEnergyTank",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1248, 352],
-   "closes_behind_entry": "ToGreenBrinstarMainShaft"
+  "DoorToGreenBrinstarMainShaft": {
+   "kind": "standard_door",
+   "at": [1264, 352],
+   "facing": "left",
+   "way_out": "ToGreenBrinstarMainShaft",
+   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
+   "leads_to_exit": "ToEtecoonEnergyTank",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen1x0": {
    "kind": "camera_zone",

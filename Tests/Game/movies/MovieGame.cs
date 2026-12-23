@@ -32,6 +32,7 @@ public partial class MovieGame : SuperMetroid, IPlaysMovie
     internal CapturedSoundProgram? Program { get; private set; }
 
     /// <summary>The definition <paramref name="game"/>, everything it was given kept, as a movie's host begins it.</summary>
+    /// <param name="game">The project's own definition of the game, as Godot loads it.</param>
     public static MovieGame Of(GameDefinition game) => GameHosting.Of<MovieGame>(game);
 
     /// <inheritdoc/>

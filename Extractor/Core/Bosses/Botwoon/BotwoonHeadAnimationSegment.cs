@@ -7,6 +7,8 @@ namespace SuperMetroid.Core.Bosses.Botwoon;
 internal readonly partial record struct BotwoonHeadAnimationSegment
 {
     /// <summary>The head doing <paramref name="kind"/> facing <paramref name="facing"/>, or no way for the hidden head.</summary>
+    /// <param name="kind">Moving, spitting or hidden.</param>
+    /// <param name="facing">One of the eight ways, or null for the hidden head.</param>
     private BotwoonHeadAnimationSegment(BotwoonHeadAnimationSegmentKind kind, CompassDirection? facing)
     {
         Kind = kind;
@@ -23,8 +25,10 @@ internal readonly partial record struct BotwoonHeadAnimationSegment
     internal static BotwoonHeadAnimationSegment Hidden { get; } = new(BotwoonHeadAnimationSegmentKind.Hidden, null);
 
     /// <summary>The visible moving head facing <paramref name="facing"/>, its closed mouth facing its movement.</summary>
+    /// <param name="facing">The way he moves, of eight.</param>
     internal static BotwoonHeadAnimationSegment Moving(CompassDirection facing) => new(BotwoonHeadAnimationSegmentKind.Moving, facing);
 
     /// <summary>The spitting head facing <paramref name="facing"/>.</summary>
+    /// <param name="facing">The way he aims the spit, of eight.</param>
     internal static BotwoonHeadAnimationSegment Spitting(CompassDirection facing) => new(BotwoonHeadAnimationSegmentKind.Spitting, facing);
 }

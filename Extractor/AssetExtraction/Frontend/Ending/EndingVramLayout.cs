@@ -24,16 +24,16 @@ internal static partial class EndingVramLayout
     /// <summary>VMADD $6000-$7FFF: the escape cloud and post-credits shooting-scene OBJ characters.</summary>
     public static readonly PpuLayoutCell PostCreditsObjects = Vram(nameof(PostCreditsObjects), 0x6000, 0x2000, "4-bpp OBJ characters");
 
-    /// <summary>VMADD $7000-$73FF: the wide explosion's characters.</summary>
+    /// <summary>VMADD $7000-$73FF: the wide explosion's tilemap.</summary>
     public static readonly PpuLayoutCell WideExplosionCharacters = Vram(nameof(WideExplosionCharacters), 0x7000, 0x0400, "4-bpp OBJ characters");
 
-    /// <summary>VMADD $7400-$77FF: the concentric explosion's characters.</summary>
+    /// <summary>VMADD $7400-$77FF: the concentric explosion's tilemap.</summary>
     public static readonly PpuLayoutCell ConcentricExplosionCharacters = Vram(nameof(ConcentricExplosionCharacters), 0x7400, 0x0400, "4-bpp OBJ characters");
 
-    /// <summary>VMADD $7800-$7BFF: the eclipse's characters.</summary>
+    /// <summary>VMADD $7800-$7BFF: the eclipse's tilemap.</summary>
     public static readonly PpuLayoutCell EclipseCharacters = Vram(nameof(EclipseCharacters), 0x7800, 0x0400, "4-bpp OBJ characters");
 
-    /// <summary>VMADD $7C00-$7FFF: the burst glow's characters.</summary>
+    /// <summary>VMADD $7C00-$7FFF: the burst glow's tilemap.</summary>
     public static readonly PpuLayoutCell BurstGlowCharacters = Vram(nameof(BurstGlowCharacters), 0x7c00, 0x0400, "4-bpp OBJ characters");
 
     /// <summary>VMADD $0000-$1FFF: the post-credits reward characters (suitless sheet, or the reused waiting sheet).</summary>
@@ -46,6 +46,10 @@ internal static partial class EndingVramLayout
     public static readonly PpuLayoutCell TransformationMap = Vram(nameof(TransformationMap), 0x2400, 0x0400, "4-bpp characters");
 
     /// <summary>Declares a native VRAM word interval against the full store for ending-scene overlap checks.</summary>
+    /// <param name="name">The region's name.</param>
+    /// <param name="word">Its first VRAM word.</param>
+    /// <param name="count">Its length in words.</param>
+    /// <param name="encoding">What it holds, in words.</param>
     private static PpuLayoutCell Vram(string name, int word, int count, string encoding) =>
         new(name, PpuLayoutRegion.Vram, word, count, encoding, PpuMemoryLayout.Vram);
 }

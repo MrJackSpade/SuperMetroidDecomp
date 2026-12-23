@@ -18,58 +18,61 @@
    "kind": "terrain",
    "layout_file": "rooms/tourian/tourian_first_in_tourian.json"
   },
-  "ToMetroids1": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/metroids1.room",
-   "leads_to_exit": "ToTourianFirst",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 864],
+   "doorway_of": "ToUpperTourianSave"
   },
-  "ToStatues": {
-   "kind": "door",
-   "at": [112, 0],
-   "travel": "up",
-   "size": [32, 16],
-   "leads_to_room": "rooms/crateria/statues.room",
-   "leads_to_exit": "ToTourianFirst",
-   "arrival_offset": [16, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToMetroids1"
   },
-  "ToUpperTourianSave": {
-   "kind": "door",
-   "at": [240, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/upper_tourian_save.room",
-   "leads_to_exit": "ToTourianFirst",
-   "arrival_offset": [-24, 40]
+  "ElevatorFrame": {
+   "definition": "objects/elevator_frame.json",
+   "at": [96, 704]
   },
   "Elevator": {
    "definition": "objects/elevator.json",
    "at": [128, 706],
+   "way_out": "ToStatues",
+   "leads_to_room": "rooms/crateria/statues.room",
+   "leads_to_exit": "ToTourianFirst",
+   "begins_at": "AtTourianFirstElevator",
    "arrives_at_y": 24,
-   "rests_on": [112, 704, 32, 16],
-   "turns_with_enemies": true
+   "rests_on": [112, 704, 32, 16]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 864],
-   "closes_behind_entry": "ToMetroids1"
+  "DoorToMetroids1": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToMetroids1",
+   "leads_to_room": "rooms/tourian/metroids1.room",
+   "leads_to_exit": "ToTourianFirst",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 864],
-   "closes_behind_entry": "ToUpperTourianSave"
+  "DoorToUpperTourianSave": {
+   "kind": "standard_door",
+   "at": [240, 864],
+   "facing": "left",
+   "way_out": "ToUpperTourianSave",
+   "leads_to_room": "rooms/tourian/upper_tourian_save.room",
+   "leads_to_exit": "ToTourianFirst",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
    "type_file": "liquids/acid_lava.json",
    "low_surface": 956,
    "high_surface": 956
-  },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
   },
   "TourianGlowingArkanoidBlocksAndRedOrbs": {
    "kind": "colour_effect",
@@ -95,12 +98,6 @@
    "starts_when": {
     "all": []
    }
-  },
-  "AtTourianFirstElevator": {
-   "kind": "entry_point",
-   "at": [128, 680],
-   "places_view": true,
-   "view_at": [0, 512]
   }
  }
 }

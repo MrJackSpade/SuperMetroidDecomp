@@ -12,11 +12,19 @@ using SmvUpdates;
 
 return LsmvExtract.Start(args);
 
+/// <summary>The program: writes the buttons an lsnes movie holds on each frame as the words the console's controller port gives.</summary>
 internal static class LsmvExtract
 {
+    /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="mode">Bits for the failures Windows is to say nothing of: 1 critical errors, 2 crashes, 0x8000 files not found.</param>
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);
 
+    /// <summary>
+    /// Reads the movie, writes its words, two bytes a frame with the low one first, and prints how many there are. Gives the exit
+    /// code: 0, or 1 for an error, which is printed whole.
+    /// </summary>
+    /// <param name="args">The movie, <c>--rom</c> with the ROM it was recorded on, and <c>--output</c> with the file to write.</param>
     public static int Start(string[] args)
     {
         if (OperatingSystem.IsWindows())

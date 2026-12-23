@@ -10,6 +10,8 @@ internal readonly partial record struct AnimationPlace
     /// Playing phase <paramref name="phase"/>, its next beat <paramref name="beat"/>, counted from the phase's first; past
     /// its last, the phase's play is done.
     /// </summary>
+    /// <param name="phase">The phase's place among the animation's, from 0; not checked against them.</param>
+    /// <param name="beat">How many of the phase's beats are passed, which is the next one's number.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="beat"/> is negative.</exception>
     internal AnimationPlace(int phase, int beat)
         : this(phase, AnimationPlaceStage.Playing, Ensure.AtLeastZero(beat))
@@ -17,6 +19,9 @@ internal readonly partial record struct AnimationPlace
     }
 
     /// <summary>Standing in phase <paramref name="phase"/> at <paramref name="stage"/>, its first <paramref name="beat"/> beats passed.</summary>
+    /// <param name="phase">The phase's place among the animation's, from 0.</param>
+    /// <param name="stage">Whether the play is still before the phase, in it, or resting at its end.</param>
+    /// <param name="beat">How many of the phase's beats are passed: none before it, all of them when it holds.</param>
     private AnimationPlace(int phase, AnimationPlaceStage stage, int beat)
     {
         Phase = phase;
@@ -50,6 +55,7 @@ internal readonly partial record struct AnimationPlace
     internal int PlaysLeft { get; private init; }
 
     /// <summary>The start of phase <paramref name="phase"/>, entered.</summary>
+    /// <param name="phase">The phase's place among the animation's, from 0; the plays of a repeated one are not set here.</param>
     internal static AnimationPlace StartOf(int phase) => new(phase, 0);
 
     /// <summary>
@@ -59,12 +65,16 @@ internal readonly partial record struct AnimationPlace
     internal static AnimationPlace StartOfAnimation => Before(0);
 
     /// <summary>Holding in phase <paramref name="phase"/>, of <paramref name="beatCount"/> beats: its play done for good.</summary>
+    /// <param name="phase">The phase whose last frame stays shown.</param>
+    /// <param name="beatCount">The number of its beats, all of them passed.</param>
     internal static AnimationPlace HoldingIn(int phase, int beatCount) => new(phase, AnimationPlaceStage.Holding, beatCount);
 
     /// <summary>Before phase <paramref name="phase"/>, which the next play enters.</summary>
+    /// <param name="phase">The phase to be entered, whose plays are counted out only then.</param>
     internal static AnimationPlace Before(int phase) => new(phase, AnimationPlaceStage.BeforePhase, 0);
 
     /// <summary>This place, with <paramref name="playsLeft"/> plays of its repeated phase left, the one playing included.</summary>
+    /// <param name="playsLeft">The plays still to finish, or 0 in a phase played once.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="playsLeft"/> is negative.</exception>
     internal AnimationPlace WithPlaysLeft(int playsLeft) => this with { PlaysLeft = Ensure.AtLeastZero(playsLeft) };
 }

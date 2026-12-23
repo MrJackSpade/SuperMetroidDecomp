@@ -13,7 +13,7 @@ namespace Game;
 /// direction, facing the way it turned. Stopped by her hand at one of the exact angles the swing's data names, she is
 /// left in that angle's pose: held crouched, or against a wall.
 /// </summary>
-public sealed class GrapplingState : PlayerState, ISamusLook
+public sealed class GrapplingState : PlayerState, IPlayerLook
 {
     /// <summary>
     /// While the swing turns fast, either way, the view follows her three pixels an update toward keeping her between
@@ -21,6 +21,7 @@ public sealed class GrapplingState : PlayerState, ISamusLook
     /// </summary>
     internal static readonly SlowFollowing FastSwingView = new(3, new PixelRect(96, 112, 64, 32));
 
+    /// <summary>The swing of the line that holds her, taken from her beam as she enters; null before.</summary>
     private GrappleSwing? _swing;
 
     /// <summary>Whether she let go hanging still and straight down, to be dropped on the next update.</summary>
@@ -57,6 +58,7 @@ public sealed class GrapplingState : PlayerState, ISamusLook
     /// The swing's own body, taken with no feeling for room and hers at once, as the cartridge sets the swinging pose
     /// and its size outright as the line takes hold: she is then put at the line's end.
     /// </summary>
+    /// <param name="owner">Samus as the line takes hold; the form asked for is the same whatever she is.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Samus.Swinging, Unfitted: true, AtOnce: true);
 
     /// <inheritdoc/>
@@ -114,6 +116,11 @@ public sealed class GrapplingState : PlayerState, ISamusLook
     /// Leaves her in the pose of a stop her hand came to on the swing, at its place from what holds the line: held
     /// crouched aiming diagonally down, or against a wall. The line swings her no more.
     /// </summary>
+    /// <param name="owner">Samus, turned the way the stop has her face.</param>
+    /// <param name="grapple">Her beam, whose line stays out but no longer swings.</param>
+    /// <param name="swing">The swing that stopped, by what holds its line.</param>
+    /// <param name="stop">The stop it came to.</param>
+    /// <returns>What she is in from then: against a wall, or held crouched.</returns>
     internal static PlayerState StopAt(Player owner, SamusGrapple grapple, GrappleSwing swing, GrappleSwingRules.Stop stop)
     {
         grapple.EndSwing();
@@ -126,6 +133,10 @@ public sealed class GrapplingState : PlayerState, ISamusLook
     /// She flies off a swing she let go of (<see cref="GrappleSwing.Release"/>), aiming ahead: the flight is its own
     /// movement (<see cref="GrappleReleasedState"/>), shown as <paramref name="look"/> on its first update.
     /// </summary>
+    /// <param name="owner">Samus, given the speed and the facing the swing lets her go with.</param>
+    /// <param name="swing">The swing she let go of, not hanging still.</param>
+    /// <param name="look">The look the swing had her in.</param>
+    /// <param name="view">How slowly the view followed her on it; null where it followed as ever.</param>
     internal static GrappleReleasedState FlyOff(Player owner, GrappleSwing swing, string look, SlowFollowing? view)
     {
         (PixelVelocity velocity, Facing facing) = swing.Release();

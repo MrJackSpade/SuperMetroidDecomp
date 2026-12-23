@@ -1,5 +1,9 @@
 namespace OggVorbisEncoder.Setup;
 
+/// <summary>
+///     A codebook as a setup gives it and a stream's header carries it: how long each entry's codeword is, and what values
+///     an entry stands for.
+/// </summary>
 public interface IStaticCodeBook
 {
     // int Entries { get; } // == LengthList.Length
@@ -14,6 +18,7 @@ public interface IStaticCodeBook
     /// </summary>
     byte[] LengthList { get; }
 
+    /// <summary>How the values an entry stands for are given; for a book of no values the members after this say nothing.</summary>
     CodeBookMapType MapType { get; }
 
     /// <summary>

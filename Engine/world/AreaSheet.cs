@@ -10,17 +10,30 @@ namespace Engine.World;
 /// </summary>
 public sealed class AreaSheet : IEquatable<AreaSheet>
 {
+    /// <summary>The column and row on the sheets of each small picture, by its name.</summary>
     private readonly IReadOnlyDictionary<string, Vector2I> _tiles;
+
+    /// <summary>How each small picture that is turned in itself is turned from the way the sheets have it, by its name.</summary>
+    private readonly IReadOnlyDictionary<string, Content.PictureTurn> _turns;
 
     /// <summary>
     /// The sheets, and where on them each small picture is, by its name; and where a way's gap lies along each edge of a
     /// small picture (<paramref name="doorway"/>), null for pictures whose ways are never walled up.
     /// </summary>
+    /// <param name="sheet">The picture of the explored small pictures, by its path within the assets tree.</param>
+    /// <param name="unexploredSheet">The picture of those of cells not yet explored; empty for none.</param>
+    /// <param name="hereSheet">The picture of those of the cell the player is in; empty for none.</param>
+    /// <param name="fillSheet">The picture of where each shows its fill.</param>
+    /// <param name="tileSize">The width and height of one small picture, in pixels.</param>
+    /// <param name="tiles">The column and row of each small picture, by its name.</param>
+    /// <param name="doorway">How many pixels along the edge the gap begins, and how long it is.</param>
+    /// <param name="turns">How each small picture that is turned in itself is turned, by its name; null where none is.</param>
     /// <exception cref="InvalidDataException">The tile size is not a positive number of pixels, or the gap does not lie within an edge with wall before it.</exception>
     public AreaSheet(
         string sheet, string unexploredSheet, string hereSheet, string fillSheet, int tileSize, IReadOnlyDictionary<string, Vector2I> tiles,
-        (int From, int Length)? doorway = null)
+        (int From, int Length)? doorway = null, IReadOnlyDictionary<string, Content.PictureTurn>? turns = null)
     {
+        _turns = turns ?? new Dictionary<string, Content.PictureTurn>();
         ArgumentNullException.ThrowIfNull(tiles);
         if (tileSize <= 0)
             throw new InvalidDataException($"The sheet {sheet} gives its tile size as {tileSize}, where it must be a positive number of pixels.");
@@ -65,9 +78,32 @@ public sealed class AreaSheet : IEquatable<AreaSheet>
     public override int GetHashCode() => HashCode.Combine(Sheet, UnexploredSheet, HereSheet, FillSheet, TileSize, Doorway);
 
     /// <summary>Whether the sheets have a small picture named <paramref name="shows"/>.</summary>
+    /// <param name="shows">The small picture's name.</param>
     public bool Has(string shows) => _tiles.ContainsKey(shows);
 
-    /// <summary>Where on the sheets the small picture named <paramref name="shows"/> is, in pixels.</summary>
+    /// <summary>
+    /// How the small picture named <paramref name="shows"/> is turned in itself from the way the sheets have it (#5556): one
+    /// drawing on the sheets serves every name that is it turned.
+    /// </summary>
+    /// <param name="shows">The small picture's name.</param>
+    public Content.PictureTurn TurnOf(string shows) => _turns.TryGetValue(shows, out Content.PictureTurn turn) ? turn : Content.PictureTurn.None;
+
+    /// <summary>
+    /// The small picture named <paramref name="shows"/> as a picture and a place in it, from <paramref name="sheet"/>, one of
+    /// the sheets' pictures: the sheet and where the small picture lies on it, or, for one turned in itself, the picture
+    /// of that piece turned (<see cref="Content.PictureNames.Piece"/>), from its corner. It is what something told of a cell
+    /// that draws pieces of pictures as they are is told.
+    /// </summary>
+    /// <param name="sheet">One of the sheets' pictures, by its path.</param>
+    /// <param name="shows">The small picture's name.</param>
+    public (string Picture, Vector2I At) ShownAlone(string sheet, string shows)
+    {
+        Rect2I place = PictureOf(shows);
+        return TurnOf(shows) is var turn && turn != Content.PictureTurn.None ? (Content.PictureNames.Piece(sheet, place, turn), Vector2I.Zero) : (sheet, place.Position);
+    }
+
+    /// <summary>Where on the sheets the small picture named <paramref name="shows"/> is, in pixels, as the sheets have it.</summary>
+    /// <param name="shows">The small picture's name.</param>
     /// <exception cref="KeyNotFoundException">The sheets have no picture of that name.</exception>
     public Rect2I PictureOf(string shows)
     {

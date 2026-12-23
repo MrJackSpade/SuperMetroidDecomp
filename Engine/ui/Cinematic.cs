@@ -28,6 +28,7 @@ public abstract partial class Cinematic : GameMode
     /// Plays the update that comes <paramref name="elapsed"/> updates after the cinematic began, and returns whether
     /// that was its last.
     /// </summary>
+    /// <param name="elapsed">How many updates it has played before this one: 0 on its first.</param>
     protected abstract bool Play(int elapsed);
 
     /// <summary>Makes the mode that follows the cinematic.</summary>

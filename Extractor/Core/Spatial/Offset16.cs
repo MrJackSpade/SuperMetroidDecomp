@@ -37,6 +37,8 @@ public readonly partial record struct Offset16<TSpace> : System.Numerics.IUnaryN
     public static Offset16<TSpace> OneRight => new(1, 0);
 
     /// <summary>The displacement by two amounts that must fit the signed sixteen-bit range, -32768 through 32767.</summary>
+    /// <param name="x">How far right, negative for left.</param>
+    /// <param name="y">How far down, negative for up.</param>
     public static Offset16<TSpace> Of(int x, int y) => new(x, y);
 
     /// <summary>
@@ -44,16 +46,21 @@ public readonly partial record struct Offset16<TSpace> : System.Numerics.IUnaryN
     /// (<see cref="CoordinateAxis.AsSigned"/>), so an amount past either end of the signed range continues from the
     /// other end.
     /// </summary>
+    /// <param name="x">The computed amount rightward, of any size.</param>
+    /// <param name="y">The computed amount downward, of any size.</param>
     public static Offset16<TSpace> Wrapped(int x, int y) => new(CoordinateAxis.AsSigned(x), CoordinateAxis.AsSigned(y));
 
     /// <summary>Mirrors about the vertical axis: X negates (wrapping at sixteen bits), Y is unchanged.</summary>
     public Offset16<TSpace> MirroredX() => Wrapped(-X, Y);
 
     /// <summary>Adds two displacements, wrapping each axis at sixteen bits.</summary>
+    /// <param name="left">One displacement.</param>
+    /// <param name="right">The displacement made after it, in the same space.</param>
     public static Offset16<TSpace> operator +(Offset16<TSpace> left, Offset16<TSpace> right) =>
         Wrapped(left.X + right.X, left.Y + right.Y);
 
     /// <summary>Reverses the displacement, wrapping at sixteen bits.</summary>
+    /// <param name="offset">The displacement reversed; an axis at -32768 stays there.</param>
     public static Offset16<TSpace> operator -(Offset16<TSpace> offset) =>
         Wrapped(-offset.X, -offset.Y);
 }

@@ -23,6 +23,8 @@ public sealed class CeresDebrisCount : ISessionService
     public int FirstWait => _runOut ? 1 : _left + 1;
 
     /// <summary>The shaft leaves a step of its turn: its tilt counted from full the anticlockwise way, and whether it swings back.</summary>
+    /// <param name="step">The step, from 0 at full tilt the anticlockwise way; level is half-way through them.</param>
+    /// <param name="swingingBack">Whether it swings back toward that side, when the hall's first piece falls at once.</param>
     public void LeftByShaft(int step, bool swingingBack)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(step);
@@ -30,6 +32,7 @@ public sealed class CeresDebrisCount : ISessionService
     }
 
     /// <summary>The hall leaves the updates before its next piece.</summary>
+    /// <param name="updatesBeforeNext">How many updates pass before the one the piece falls on; none or more.</param>
     public void LeftByHall(int updatesBeforeNext)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updatesBeforeNext);
@@ -38,15 +41,4 @@ public sealed class CeresDebrisCount : ISessionService
 
     /// <inheritdoc/>
     public void BeginAgain() => (_left, _runOut) = (0, false);
-
-    /// <inheritdoc/>
-    public void Step(GameSession session)
-    {
-    }
-
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
 }

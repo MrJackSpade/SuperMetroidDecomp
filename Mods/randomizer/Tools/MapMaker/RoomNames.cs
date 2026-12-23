@@ -14,6 +14,7 @@ internal static class RoomNames
         ["crateria/pre_bowling"] = "crateria/west_ocean",
     };
 
+    /// <summary>The generator's name of each room it names otherwise than the logic does, by the name the maps give the room.</summary>
     private static readonly Dictionary<string, string> Otherwise = new(StringComparer.Ordinal)
     {
         ["brinstar/green_brinstar_save"] = "Green Brinstar Main Shaft Save Room",
@@ -51,5 +52,7 @@ internal static class RoomNames
     };
 
     /// <summary>The generator's name of the room of the scene <paramref name="scene"/>, which the logic names <paramref name="logicName"/>.</summary>
+    /// <param name="scene">The room's file by its path in the world.</param>
+    /// <param name="logicName">The logic's name of it, which is the generator's too unless it is among <see cref="Otherwise"/>.</param>
     public static string Of(string scene, string logicName) => Otherwise.GetValueOrDefault(PoolMap.NameOf(scene), logicName);
 }

@@ -11,5 +11,6 @@ namespace SuperMetroid.Core.Rooms.Artwork;
 public sealed partial class MessageBoxSheet
 {
     /// <summary>The written name of the message boxes of <paramref name="tileset"/>'s rooms.</summary>
+    /// <param name="tileset">The tileset whose colours the boxes are drawn in.</param>
     public static string NameOf(TilesetDefinition tileset) => $"Messages.{RoomBlockSheet.NameOf(tileset)}";
 }

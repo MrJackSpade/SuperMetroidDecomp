@@ -26,6 +26,7 @@ public sealed partial class EngineAssetWriter
     private const string AcidSplashName = "acid_splash";
 
     /// <summary>What an event of a Ki-Hunter's acid becomes: it is launched, it stops, it is gone.</summary>
+    /// <param name="cue">What the old animation raises; one of any other kind throws.</param>
     private static string? AcidCue(KiHunterAcidSpitCue cue) => cue switch
     {
         KiHunterAcidSpitCue.Launch => "launch",
@@ -35,12 +36,14 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>What a box of the Oum does with a shot, as the Godot Oum names it: its shell or its soft part.</summary>
+    /// <param name="reaction">What the old box runs when shot; one the Oum's boxes never have throws.</param>
     private static string OumShotBox(EnemyReaction reaction) =>
         reaction == EnemyReaction.Ignore ? "shell"
         : reaction == OumReactions.Shot ? "soft"
         : throw new InvalidDataException($"A box of the Oum meets a shot with {reaction}, which this does not know.");
 
     /// <summary>What a box of the Oum does to Samus's touch, as the Godot Oum names it: hurts her, or only shoves her.</summary>
+    /// <param name="reaction">What the old box runs when touched; one the Oum's boxes never have throws.</param>
     private static string OumTouchBox(EnemyReaction reaction) =>
         reaction == OumReactions.DamagingTouch ? "hurts"
         : reaction == OumReactions.NonDamagingTouch ? "shoves"
@@ -178,7 +181,18 @@ public sealed partial class EngineAssetWriter
             // Shots and Samus meet the boxes of the picture it shows: its shell swallows a shot, its soft part takes one,
             // and only the boxes of its jet hurt her.
             .PosedByFrame(OumCollisionDefinitions.Frames, v => v.Poses,
-                static (colliders, shots, touches) => new OumPoseData { Colliders = colliders, Shots = shots, Touches = touches }, OumShotBox, OumTouchBox)
+                static (colliders, shots, touches) => new ColliderPoseData { Colliders = colliders, Shots = shots, Touches = touches }, OumShotBox, OumTouchBox)
+            // Its shell: a bomb's blast and a plasma beam take no notice of it, and any other beam, a missile or a super
+            // missile is spent on it. Its soft part answers as its reactions say.
+            .With(v => v.Answers = new(StringComparer.Ordinal)
+            {
+                ["shell"] =
+                [
+                    new HitAnswerRuleData { Kinds = ["bomb", "plasma"], Outcome = "passes" },
+                    new HitAnswerRuleData { Kinds = ["beam", "missile", "super_missile"], Outcome = "swallowed" },
+                ],
+                ["soft"] = [],
+            })
             .Write();
 
         Enemy<MamaTurtleValues>("enemies/mama_turtle.json", EnemyDefinitionId.MamaTurtle).BodyColliders("Solid", "Hurtbox")
@@ -261,10 +275,10 @@ public sealed partial class EngineAssetWriter
             .With(v => v.DashUpdates = SbugMovementDefinitions.LegDuration)
             .With(v => v.ZigZagLegUpdates = SbugDefinitions.ZigZagSecondLeg.CountsEachWay)
             .Looks(SbugAnimations.Segments, SbugAnimations.StartingWith,
-                ("facing_right", CompassDirection.Right), ("facing_up_right", CompassDirection.UpRight), ("facing_up", CompassDirection.Up),
-                ("facing_up_left", CompassDirection.UpLeft), ("facing_left", CompassDirection.Left),
+                ("facing_up", CompassDirection.Up), ("facing_up_left", CompassDirection.UpLeft), ("facing_left", CompassDirection.Left),
                 ("facing_down_left", CompassDirection.DownLeft), ("facing_down", CompassDirection.Down),
-                ("facing_down_right", CompassDirection.DownRight))
+                ("facing_down_right", CompassDirection.DownRight), ("facing_right", CompassDirection.Right),
+                ("facing_up_right", CompassDirection.UpRight))
             .Write();
 
         // The Tripper, and the suspensor platform, which is the same thing with one look whether it sinks or not.

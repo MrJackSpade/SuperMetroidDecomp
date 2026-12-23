@@ -11,7 +11,9 @@ namespace Engine.Input;
 /// buttons the player has on that, and for the rest its own standard ones, but for a button another of its inputs has. What is
 /// kept for an input it no longer has, as an earlier version of a mod's may have had, holds no button back.
 /// </summary>
-public sealed class InputMapping(Options options)
+/// <param name="options">The player's options, which keep the buttons.</param>
+/// <param name="first">Asked for the game's first scheme, which is on the buttons the options have always kept: a scheme first used takes the player's buttons from it.</param>
+public sealed class InputMapping(Options options, Func<ControlScheme> first)
 {
     /// <summary>The button a controller prints as the one the menus confirm on, and the one they go back on, wherever each lies (<see cref="FaceButtons.MenuButton"/>).</summary>
     public const string PrintedConfirm = "printed:confirm", PrintedCancel = "printed:cancel";
@@ -20,19 +22,25 @@ public sealed class InputMapping(Options options)
     private readonly Dictionary<string, string> _checked = new(StringComparer.Ordinal);
 
     /// <summary>The buttons that give <paramref name="scheme"/>'s input <paramref name="input"/>: a fixed one's own (<see cref="SchemeInput.Fixed"/>), or else the player's.</summary>
+    /// <param name="scheme">The way of playing whose input it is; it says too whether it goes by the game's own controls or keeps its own.</param>
+    /// <param name="input">The input's name, one of the scheme's.</param>
+    /// <returns>The buttons, each as the devices write it.</returns>
     /// <exception cref="InvalidDataException">A binding is not written in a way that can be read.</exception>
     public IReadOnlyList<string> ButtonsOf(ControlScheme scheme, string input)
     {
         ArgumentNullException.ThrowIfNull(scheme);
         if (scheme.Inputs.FirstOrDefault(each => each.Name == input) is { Fixed: true } fixedInput)
             return [.. fixedInput.Buttons.Select(Checked)];
-        return scheme.IsOnGameControls ? OnGameControls(input) : [.. Kept(scheme)[input].Select(Checked)];
+        return scheme.IsOnGameControls ? OnGameControls(scheme, input) : [.. Kept(scheme)[input].Select(Checked)];
     }
 
     /// <summary>
     /// The buttons that give the menus' input <paramref name="input"/> while play goes by <paramref name="play"/>: for one of
     /// the menus' directions, the ones it always has and those of the player's same direction in that scheme (#4747).
     /// </summary>
+    /// <param name="play">The scheme play goes by.</param>
+    /// <param name="menus">The menus' own scheme, whose input it is.</param>
+    /// <param name="input">The input's name.</param>
     public IReadOnlyList<string> MenuButtonsOf(ControlScheme play, ControlScheme menus, string input)
     {
         ArgumentNullException.ThrowIfNull(play);
@@ -42,38 +50,79 @@ public sealed class InputMapping(Options options)
     }
 
     /// <summary>The buttons of the player's own for <paramref name="scheme"/>, by its inputs' names: what a page that binds them changes.</summary>
+    /// <param name="scheme">A scheme with buttons of its own; an input it has that none are kept for is given its first ones here.</param>
+    /// <returns>The options' own lists, so that a change to them is a change to the options.</returns>
     public Dictionary<string, List<string>> Kept(ControlScheme scheme)
     {
         ArgumentNullException.ThrowIfNull(scheme);
         if (!options.SchemeBindings.TryGetValue(scheme.Name, out Dictionary<string, List<string>>? kept))
             options.SchemeBindings[scheme.Name] = kept = [];
         SchemeInput[] missing = [.. scheme.Inputs.Where(input => !kept.ContainsKey(input.Name))];
-        foreach (SchemeInput input in missing.Where(input => options.Binds(input.Name)))
-            kept[input.Name] = [.. OnGameControls(input.Name)];
-        foreach (SchemeInput input in missing.Where(input => !options.Binds(input.Name)))
+        ControlScheme shared = first();
+        bool Shared(SchemeInput input) => options.Binds(shared.SharedNameOf(input.Name));
+        foreach (SchemeInput input in missing.Where(Shared))
+            kept[input.Name] = [.. OnGameControls(shared, input.Name)];
+        foreach (SchemeInput input in missing.Where(input => !Shared(input)))
             kept[input.Name] = [.. input.Buttons.Where(button => !kept.Any(taken => scheme.Has(taken.Key) && taken.Value.Contains(button)))];
         return kept;
     }
 
-    /// <summary>Puts every input of <paramref name="scheme"/>, one with buttons of its own, back on its standard buttons.</summary>
+    /// <summary>
+    /// Makes <paramref name="pressed"/> the one button of <paramref name="scheme"/>'s input <paramref name="input"/>; any
+    /// other of the scheme's inputs that had it gives it up.
+    /// </summary>
+    /// <param name="scheme">The scheme whose input it is.</param>
+    /// <param name="input">The input's name, one of the scheme's.</param>
+    /// <param name="pressed">The button, as a binding writes it.</param>
+    public void Bind(ControlScheme scheme, string input, string pressed)
+    {
+        ArgumentNullException.ThrowIfNull(scheme);
+        ArgumentException.ThrowIfNullOrEmpty(pressed);
+        if (scheme.IsOnGameControls)
+        {
+            foreach (SchemeInput other in scheme.Inputs)
+            {
+                if (options.Bindings.TryGetValue(scheme.SharedNameOf(other.Name), out List<string>? held))
+                    held.Remove(pressed);
+            }
+            options.Bindings[scheme.SharedNameOf(input)] = [pressed];
+            return;
+        }
+        Dictionary<string, List<string>> kept = Kept(scheme);
+        foreach (List<string> buttons in kept.Values)
+            buttons.Remove(pressed);
+        kept[input] = [pressed];
+    }
+
+    /// <summary>Puts every input of <paramref name="scheme"/> that the player binds back on its standard buttons.</summary>
+    /// <param name="scheme">The scheme; what was kept for inputs it no longer has goes with the rest.</param>
     public void Restore(ControlScheme scheme)
     {
         ArgumentNullException.ThrowIfNull(scheme);
+        if (scheme.IsOnGameControls)
+        {
+            foreach (SchemeInput input in scheme.Inputs.Where(input => !input.Fixed))
+                options.Bindings[scheme.SharedNameOf(input.Name)] = [.. input.Buttons];
+            return;
+        }
         options.SchemeBindings[scheme.Name] = scheme.Inputs.ToDictionary(input => input.Name, input => input.Buttons.ToList());
     }
 
     /// <summary>
-    /// The buttons the options keep for an input on the game's own controls. Confirming and going back are on keys alone
-    /// there: on a controller each is on the button that is printed so.
+    /// The buttons the options keep for an input of a scheme on the game's own controls. Confirming and going back are on
+    /// keys alone there: on a controller each is on the button that is printed so.
     /// </summary>
-    private IReadOnlyList<string> OnGameControls(string input)
+    /// <param name="scheme">The scheme, which says what name the input's buttons are kept under.</param>
+    /// <param name="input">The input's name.</param>
+    private IReadOnlyList<string> OnGameControls(ControlScheme scheme, string input)
     {
-        IEnumerable<string> bound = options.ButtonsOf(input);
+        IEnumerable<string> bound = options.ButtonsOf(scheme.SharedNameOf(input));
         string? printed = input == GameAction.Confirm.Name ? PrintedConfirm : input == GameAction.Cancel.Name ? PrintedCancel : null;
         return [.. (printed is null ? bound : [.. bound.Where(Options.IsKey), printed]).Select(Checked)];
     }
 
     /// <summary>The binding <paramref name="button"/> as the devices write it, once it has been seen that it can be read.</summary>
+    /// <param name="button">The binding, as the options or a scheme writes it.</param>
     /// <exception cref="InvalidDataException">It is not written in a way that can be read.</exception>
     private string Checked(string button)
     {
@@ -83,6 +132,8 @@ public sealed class InputMapping(Options options)
     }
 
     /// <summary>Reads a binding: a key by its name, or a controller's button, axis or face button.</summary>
+    /// <param name="button">The binding (<see cref="Options.Bindings"/>), or one of the two printed buttons.</param>
+    /// <returns>The binding as the devices write it: a key by the one name Godot gives it, any other as it is.</returns>
     /// <exception cref="InvalidDataException">It is none of them.</exception>
     public static string Read(string button)
     {

@@ -47,9 +47,16 @@ public partial class Fireflea : Enemy
     [Export]
     public NodePath Darkens { get; set; } = new();
 
+    /// <summary>Where it was placed: the middle of its bobbing, or of its circle.</summary>
     private PixelPosition _middle;
+
+    /// <summary>For one that bobs: whether it is on its way up.</summary>
     private bool _goingUp;
+
+    /// <summary>For one that circles: how far round it is, in 256ths of a turn, counted as pixels are so that it may turn by less than one.</summary>
     private Pixels _angle;
+
+    /// <summary>Whether what emptied its health was a blow of Samus's own body, which has it die a second death.</summary>
     private bool _killedByHerBody;
 
     /// <inheritdoc/>
@@ -92,8 +99,8 @@ public partial class Fireflea : Enemy
     /// <inheritdoc/>
     protected override void OnDied()
     {
-        if (!Darkens.IsEmpty && GetNodeOrNull(Darkens) is ITriggerTarget darkness)
-            darkness.Triggered("darken");
+        if (!Darkens.IsEmpty)
+            this.Tell(Darkens, "darken");
 
         // The cartridge's Fireflea runs its death after every touch, whatever the touch did. Where the touch was a
         // blow of her body that had already killed it, that second death finds its place emptied: its explosion, the

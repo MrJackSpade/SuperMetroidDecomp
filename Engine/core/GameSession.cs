@@ -26,6 +26,12 @@ public sealed class GameSession
     /// loading its assets through <paramref name="content"/>, the switched-on <paramref name="mods"/> laid over them before
     /// anything is read (#4860).
     /// </summary>
+    /// <param name="definition">The game to be played, from which everything of its own is made.</param>
+    /// <param name="host">The picture its modes are drawn in.</param>
+    /// <param name="content">The library the assets are loaded through, which the mods are laid over.</param>
+    /// <param name="mods">The mods installed.</param>
+    /// <param name="saves">The save slots.</param>
+    /// <param name="options">The player's bindings, and their configuration as it is kept.</param>
     public GameSession(GameDefinition definition, GamePicture host, ContentLibrary content, InstalledMods mods, SaveFile saves, Options options)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -37,6 +43,7 @@ public sealed class GameSession
         _host = host;
         Definition = definition;
         Content = content;
+        Content.PlayersTrackForms = definition.PlayersTrackForms;
         Mods = mods;
         Saves = saves;
         Options = options;
@@ -44,19 +51,27 @@ public sealed class GameSession
         Schemes = new ControlSchemes(this);
         LayMods();
         Random = new GameRandom(definition.CreateRandomSequence());
-        Services = definition.CreateServices();
+        // The engine's own services come before the game's: a ride that outlasts a room is every game's.
+        Services = [new World.Objects.CarriedRide(), .. definition.CreateServices()];
         ScrollCells = definition.CreateScrollCells(this);
         Clock = new GameClock(definition.ClockPeriod, definition.ShortClockPeriod);
         Sounds = new SoundRequests(definition.CreateSoundFlow(content));
         Vector2I standard = StandardScreen;
+        int screen = definition.ScreenSize;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(screen);
+        PlayRules rules = definition.PlayRules;
         Camera = new Camera(standard.X, standard.Y)
         {
-            LowerRest = Camera.Screen - standard.Y - definition.ViewRestsShortBy,
+            Screen = screen,
+            LowerRest = screen - standard.Y - definition.ViewRestsShortBy,
             ClosedScreenDrift = definition.ClosedScreenDrift,
+            CheckedAcrossIn = rules.ViewChecksScreensHalfAScreenIn ? screen / 2 : standard.X / 2,
+            CheckedDownIn = rules.ViewChecksScreensHalfAScreenIn ? screen / 2 : standard.Y / 2,
+            BelowNothingIsPastEveryBoundary = rules.ViewBelowNothingIsPastEveryBoundary,
         };
-        Shown = new ShownView(standard);
+        Shown = new ShownView(standard) { Screen = screen, CheckedAcrossIn = Camera.CheckedAcrossIn };
         Darkness = new ScreenDarkness(host, definition.ScreenDarknessLevels);
-        Light = new WorldLight(host);
+        Light = new WorldLight(host) { WorldDark = definition.WorldDark, LitRoomDark = definition.LitRoomDark };
         _begun = true;
         Mode = TellOfMod() ?? definition.CreateFirstMode();
         ShowWithKept([.. Kept(Mode)]);
@@ -65,6 +80,7 @@ public sealed class GameSession
     }
 
     /// <summary>Whether <paramref name="mode"/> is play, or keeps play beneath it.</summary>
+    /// <param name="mode">The mode, in control or about to be.</param>
     private static bool KeepsPlay(GameMode mode) => Kept(mode).Any(kept => kept is PlayingMode);
 
     /// <summary>The game being played.</summary>
@@ -74,6 +90,7 @@ public sealed class GameSession
     public IReadOnlyList<ISessionService> Services { get; }
 
     /// <summary>The game's service of type <typeparamref name="T"/>.</summary>
+    /// <typeparam name="T">The service's own class, or an interface it alone of the game's services has.</typeparam>
     /// <exception cref="InvalidOperationException">The game has no such service.</exception>
     public T Service<T>()
         where T : class, ISessionService =>
@@ -83,7 +100,7 @@ public sealed class GameSession
     /// <summary>Where the game's assets are loaded from.</summary>
     public ContentLibrary Content { get; }
 
-    /// <summary>The mods installed, whose switched-on ones are laid over the assets (<see cref="LayMods"/>).</summary>
+    /// <summary>The mods installed, whose switched-on ones are laid over the assets (<see cref="LayMods()"/>).</summary>
     public InstalledMods Mods { get; }
 
     /// <summary>What the mods were last laid for: their changes till then, and whether play was held. Null before they were.</summary>
@@ -112,6 +129,12 @@ public sealed class GameSession
     /// </summary>
     public void LayModsAgain() => LayMods(filesChanged: true);
 
+    /// <summary>
+    /// Lays the mods switched on, setting aside each that cannot be laid and laying again without it, until what is left
+    /// lies over the assets.
+    /// </summary>
+    /// <param name="filesChanged">Whether their files are read again though nothing of the mods has changed.</param>
+    /// <returns>Whether what is laid changed, or a mod was set aside.</returns>
     private bool LayMods(bool filesChanged)
     {
         bool changed = false, held = Definition.HoldsPlayToItsOwn(this);
@@ -148,6 +171,9 @@ public sealed class GameSession
     }
 
     /// <summary>Lays the folders <paramref name="layers"/> over the assets, their files read again though they are laid already where <paramref name="filesChanged"/>.</summary>
+    /// <param name="layers">The folders of the mods and their options, the first over the rest.</param>
+    /// <param name="filesChanged">Whether their files are read again though the folders are those laid already.</param>
+    /// <returns>Whether anything was laid; what the session had read of the assets is then let go of.</returns>
     private bool Lay(IReadOnlyList<string> layers, bool filesChanged)
     {
         if (filesChanged)
@@ -163,6 +189,9 @@ public sealed class GameSession
             (Engine.Mods.HungScript.Words, Engine.Mods.HungScript.NameOf) = (Text.Get("mod_hung"), folder => Mods.HolderOf(folder)?.Mod.Manifest.Name ?? folder);
         _player?.Inventory.GoBy(Definition.ReadAbilities(Content));
         (_decisions, _rules) = (null, null);
+
+        // A look's shader that does not compile is its mod's failure as it is laid, not as a room shows it (#5311).
+        Engine.Looks.LookShaders.Check(Content, Definition.AllLookPieces);
         if (_layout is { IsAuthored: true })
             _layout = null;
 
@@ -206,7 +235,7 @@ public sealed class GameSession
             if (_text is null || _textLanguage != language)
             {
                 GameText words = GameText.Read(Content, $"{Definition.LanguagesFolder}/{language}.json");
-                string layout = Definition.LayoutLanguage(words);
+                string layout = Definition.LayoutLanguage(words) ?? language;
                 _text = layout == language ? words : words.LaidOutAs(GameText.Read(Content, $"{Definition.LanguagesFolder}/{layout}.json"));
                 _textLanguage = language;
             }
@@ -219,13 +248,13 @@ public sealed class GameSession
     public IReadOnlyList<string> Languages => Content.DataNamesIn(Definition.LanguagesFolder);
 
     /// <summary>The font the game's words are drawn in, once it has been asked for.</summary>
-    private PixelFont? _font;
+    private LetterFont? _font;
 
     /// <summary>
     /// The font the game's words are drawn in where nothing says otherwise: the one the game definition names, or
     /// none for a game that names none, whose words cannot be drawn.
     /// </summary>
-    public PixelFont? Font => Definition.FontFile.Length == 0 ? null : _font ??= PixelFont.Read(Content, Definition.FontFile);
+    public LetterFont? Font => Definition.FontFile.Length == 0 ? null : _font ??= LetterFont.Read(Content, Definition.FontFile);
 
     /// <summary>The player's configuration: the options', one shared by every game (#5253).</summary>
     public IConfiguration Configuration { get; }
@@ -233,6 +262,7 @@ public sealed class GameSession
     /// <summary>The world as the game's rooms give it, read from them once when it is first asked for, and again once other mods are laid.</summary>
     public WorldIndex WorldIndex => _worldIndex ??= WorldIndex.Of(Definition, Content);
 
+    /// <summary>The world as it was last read; null until it is asked for, and again once other mods are laid.</summary>
     private WorldIndex? _worldIndex;
 
     /// <summary>
@@ -240,6 +270,7 @@ public sealed class GameSession
     /// it is asked for, and kept until other mods are laid, as the world is. The HUD and the cartridge's kept explored maps ask
     /// for theirs every update as the player moves, and reading the file each time cost most of an update at a boost (#5247).
     /// </summary>
+    /// <param name="path">The file's path in the assets tree.</param>
     public Area AreaAt(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -274,11 +305,13 @@ public sealed class GameSession
     /// <summary>The answers the mods laid over the assets give the game's decisions, worked out as they are laid.</summary>
     public DecisionAnswers Decisions => _decisions ??= Definition.ReadDecisions(Content);
 
+    /// <summary>The answers as they were last read; null until they are asked for, and again once other mods are laid.</summary>
     private DecisionAnswers? _decisions;
 
     /// <summary>What follows the moments of every room (<see cref="World.MomentRule"/>), as the mods laid over the assets have it.</summary>
     public IReadOnlyList<MomentRule> Rules => _rules ??= Definition.ReadRules(Content);
 
+    /// <summary>The rules as they were last read; null until they are asked for, and again once other mods are laid.</summary>
     private IReadOnlyList<MomentRule>? _rules;
 
     /// <summary>
@@ -289,9 +322,11 @@ public sealed class GameSession
     /// </summary>
     public WorldLayout Layout => _layout ??= WorldIndex.Authored;
 
+    /// <summary>The layout given or last asked for; null for the authored world until it is asked for, and once other mods are laid over it.</summary>
     private WorldLayout? _layout;
 
     /// <summary>Has the game being played, and those it begins again, played in the world <paramref name="layout"/> lays out.</summary>
+    /// <param name="layout">The layout, authored or another's.</param>
     public void UseLayout(WorldLayout layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -306,11 +341,7 @@ public sealed class GameSession
     {
         Progress = new Progress();
         EnemyPasses = 0;
-        PlaceLeftovers = [];
-        // A player left in a room went with the room; one that is in no room is done with here.
-        if (_player is not null && GodotObject.IsInstanceValid(_player) && _player.GetParent() is null)
-            _player.Free();
-        _player = null;
+        LetPlayerGo();
 
         // The view's measure of how far the player last moved across starts again with the new player.
         Camera.TakePlayerAsNew();
@@ -370,6 +401,27 @@ public sealed class GameSession
     public ShownView Shown { get; }
 
     /// <summary>
+    /// The part of the room things are in view within, as the game's definition has it
+    /// (<see cref="GameDefinition.ThingsView"/>): plainly <see cref="PlayView"/>. A room answers whether a place or a
+    /// rectangle is in it (<see cref="World.Room.IsInView(int, int, int)"/>).
+    /// </summary>
+    public PixelRect ThingsView => Definition.ThingsView(this);
+
+    /// <summary>
+    /// A window measured about the camera's view (<paramref name="window"/>, in the room's pixels), grown on each side
+    /// by as far as the view of play reaches past the camera's there (<see cref="PlayView"/>): itself where play goes
+    /// by the camera's view alone, and taking in all the display shows besides where play goes by the display, so that
+    /// what a wide display shows acts in it as what the camera's view shows does.
+    /// </summary>
+    public PixelRect AboutPlay(PixelRect window)
+    {
+        PixelRect camera = Camera.View, play = PlayView;
+        int left = window.Left - (camera.Left - play.Left), top = window.Top - (camera.Top - play.Top);
+        int right = window.Right + (play.Right - camera.Right), bottom = window.Bottom + (play.Bottom - camera.Bottom);
+        return new PixelRect(left, top, right - left, bottom - top);
+    }
+
+    /// <summary>
     /// The part of the room play goes by: where enemies take their turns and how far shots go before they are gone.
     /// The camera's view, as on the cartridge; or, where the game lets play go by the display
     /// (<see cref="GameDefinition.PlaysByDisplay"/>), the camera's view and all the display shows besides.
@@ -405,7 +457,9 @@ public sealed class GameSession
     public WorldLight Light { get; }
 
     /// <summary>Whether it rains out of doors, for show alone, decided anew every spell of real time.</summary>
-    public Weather Weather { get; } = new();
+    public Weather Weather => _weather ??= new Weather(TimeSpan.FromMinutes(Definition.WeatherSpellMinutes), Definition.ChanceOfRain);
+
+    private Weather? _weather;
 
     /// <summary>
     /// Opens an update: each session service that opens one plays its part (<see cref="IUpdateOpener"/>). A room opens
@@ -423,9 +477,23 @@ public sealed class GameSession
     /// <summary>What gameplay has asked to hear.</summary>
     public SoundRequests Sounds { get; }
 
+    /// <summary>
+    /// Is done with the player, as the session begins again or ends: one left in a room goes with the room; one in no
+    /// room (taken out of the last and put in no other) is freed here, or nothing would free them. Left alive to the
+    /// end of the program, their 3D scenes outlived the meshes they draw, and Godot's engine freed memory twice as it
+    /// quit (#4821).
+    /// </summary>
+    internal void LetPlayerGo()
+    {
+        if (_player is not null && GodotObject.IsInstanceValid(_player) && _player.GetParent() is null)
+            _player.Free();
+        _player = null;
+    }
+
     /// <summary>The player. One lasts the whole session, going from room to room.</summary>
     public Player Player => _player ??= NewPlayer();
 
+    /// <summary>A player as the game's definition makes one, whose equipment lets them do what the assets now say it does.</summary>
     private Player NewPlayer()
     {
         Player made = Definition.CreatePlayer();
@@ -457,6 +525,7 @@ public sealed class GameSession
     /// a while, as its room is left, or as it is put away (<see cref="DismissNotice"/>). A notice still up gives way to
     /// it.
     /// </summary>
+    /// <param name="message">The message, by name.</param>
     public void RequestNotice(string message)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -464,6 +533,7 @@ public sealed class GameSession
     }
 
     /// <summary>Asks for the notice of <paramref name="message"/> to be put away, if it is the one up.</summary>
+    /// <param name="message">The message, by the name it was asked for by.</param>
     public void DismissNotice(string message)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -499,6 +569,8 @@ public sealed class GameSession
     /// pause ends, before play shows again: a station that holds the player through the pause it asks for lets them
     /// go so.
     /// </summary>
+    /// <param name="by">Who asks; a later asking takes an earlier one's place.</param>
+    /// <param name="whenOver">What is done as the pause ends; null for nothing.</param>
     public void RequestPause(PauseAsker by, Action? whenOver = null)
     {
         _pauseAskedBy = by;
@@ -534,6 +606,9 @@ public sealed class GameSession
     /// Asks for a message that is answered yes or no to be shown. The mode in control shows it and gives the answer to
     /// <paramref name="answered"/>, after what <paramref name="afterYes"/> says follows a yes, if anything does.
     /// </summary>
+    /// <param name="message">The message, by name; one asked while another still waits is an error.</param>
+    /// <param name="answered">Given true for yes and false for no.</param>
+    /// <param name="afterYes">The message that follows a yes, and its sound; null for none.</param>
     public void RequestQuestion(string message, Action<bool> answered, MessageAfterYes? afterYes = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -555,6 +630,8 @@ public sealed class GameSession
     public (string Room, string EntryPoint)? SaveRequested { get; private set; }
 
     /// <summary>Asks for the game to be saved, to resume in <paramref name="room"/> at <paramref name="entryPoint"/>.</summary>
+    /// <param name="room">The room's file, by its path in the assets tree; empty for the room being played.</param>
+    /// <param name="entryPoint">The name of the entry point there.</param>
     public void RequestSave(string room, string entryPoint) => SaveRequested = (room, entryPoint);
 
     /// <summary>Takes the request to save, if there is one.</summary>
@@ -578,6 +655,25 @@ public sealed class GameSession
     public GameMode Mode { get; private set; }
 
     /// <summary>
+    /// The first mode of a kind, from the one in control down through each mode that one keeps beneath it
+    /// (<see cref="GameMode.Keeps"/>); none while no such mode is there.
+    /// </summary>
+    /// <typeparam name="T">The kind of mode looked for.</typeparam>
+    public T? ModeOver<T>() where T : GameMode
+    {
+        for (GameMode? mode = Mode; mode is not null; mode = mode.Keeps)
+        {
+            if (mode is T found)
+                return found;
+        }
+
+        return null;
+    }
+
+    /// <summary>The HUD of the play under way, whatever modes lie over play now; none while there is no play, or it has none.</summary>
+    public Ui.GameHud? HudOfPlay => ModeOver<PlayingMode>()?.Hud;
+
+    /// <summary>
     /// How many passes the rooms' enemies have had since the game was last begun: one for each update of a room, and
     /// one for each update of a passage between rooms on which the enemies take their turns. It is kept from room to
     /// room, and read by what is timed by the enemies' passes and not by the clock. Play begun where another left off
@@ -585,23 +681,21 @@ public sealed class GameSession
     /// </summary>
     public long EnemyPasses { get; internal set; }
 
-    /// <summary>
-    /// What the room last left had in each of its places for what the enemies launch and leave, for the next room's
-    /// first holder of each place to start from (<see cref="World.PlaceLeftover"/>): nothing, as a game begins. The
-    /// room being left gives it and the room entered takes it.
-    /// </summary>
-    internal IReadOnlyList<World.PlaceLeftover> PlaceLeftovers { get; set; } = [];
 
     /// <summary>Counts an enemies' pass that has just ended. The room does this.</summary>
     internal void CountEnemyPass() => EnemyPasses++;
 
     /// <summary>A room the player came into: the room, by its scene, and the entry point they came in by ("" for a place given).</summary>
+    /// <param name="Room">The room's file, by its path in the assets tree.</param>
+    /// <param name="EntryPoint">The entry point's name; empty for a place given.</param>
     public sealed record RoomArrival(string Room, string EntryPoint);
 
     /// <summary>The player's last coming into a room, none before the first: a recording of the session writes each (<see cref="Input.InputRecording"/>).</summary>
     public RoomArrival? LastArrival { get; private set; }
 
     /// <summary>The player comes into <paramref name="room"/> by <paramref name="entryPoint"/>.</summary>
+    /// <param name="room">The room's file, by its path in the assets tree.</param>
+    /// <param name="entryPoint">The entry point's name; empty for a place given.</param>
     public void EnteredRoom(string room, string entryPoint) => LastArrival = new RoomArrival(room, entryPoint);
 
     /// <summary>
@@ -611,9 +705,57 @@ public sealed class GameSession
     public long UpdateNumber { get; private set; }
 
     /// <summary>
+    /// The look clock (#5311): the updates of play so far, counted from the session's start, by which every look moves. It
+    /// counts every update but those that hold play: an update on which the room in play is kept on screen and not played
+    /// (beneath a pause, a message or a passage through a door), or is played with its surroundings held still
+    /// (<see cref="Stopped.Surroundings"/>). With no room in play, as at the title and in the menus, it runs on. It never
+    /// comes round to nought, and runs no faster on a faster display, as it counts updates.
+    /// </summary>
+    public long PlayedUpdates { get; private set; }
+
+    /// <summary>
+    /// The look clock in seconds (<see cref="PlayedUpdates"/>), coming round to nought every four hours so that it stays
+    /// exact as a phone's shader holds it: what every shader is given as the global uniform <c>game_time</c>
+    /// (<see cref="GiveLookClock"/>), in place of Godot's <c>TIME</c>, which runs on while play is held and comes round every hour.
+    /// </summary>
+    public float PlaySeconds => PlayedUpdates % LookClockRound / 60f;
+
+    /// <summary>How long one update of the look clock lasts, in its seconds: how far a look that moves by it moves at each step.</summary>
+    public const float LookClockStep = 1f / 60;
+
+    /// <summary>The updates after which <see cref="PlaySeconds"/> comes round to nought: four hours.</summary>
+    private const long LookClockRound = 60L * 60 * 60 * 4;
+
+    /// <summary>The global uniform every shader is given <see cref="PlaySeconds"/> as, which each project's settings declare.</summary>
+    public static readonly StringName LookClockUniform = "game_time";
+
+    /// <summary>The seconds every shader was last given by the session; none before it first gave them.</summary>
+    private float? _lookClockGiven;
+
+    /// <summary>
+    /// Gives every shader the look clock as it is now, where the session last gave it another: asked each update by whatever
+    /// shows something drawn by it, a room in play and the title's haze, and by nothing else, so that no other screen does this work.
+    /// </summary>
+    public void GiveLookClock()
+    {
+        float now = PlaySeconds;
+        if (_lookClockGiven == now)
+            return;
+        _lookClockGiven = now;
+        RenderingServer.GlobalShaderParameterSet(LookClockUniform, now);
+    }
+
+    /// <summary>
+    /// Whether the update now ending was one of play for the look clock: the room in play was played to its end, its
+    /// surroundings moving, or no room is in play.
+    /// </summary>
+    private bool PlaysLooks() => RoomInPlay is not { } room || (room.WasPlayedOn(UpdateNumber) && !room.HoldsStill(Stopped.Surroundings));
+
+    /// <summary>
     /// Plays one update by what the player did in it, which the control schemes turn into what they want. One whose code
     /// fails is set aside with its mod, so that it does not fail again on the next, and play stops to tell of it.
     /// </summary>
+    /// <param name="sample">The buttons, the sticks and the pointer as the update's input was read.</param>
     public void Step(InputSample sample)
     {
         ArgumentNullException.ThrowIfNull(sample);
@@ -632,6 +774,8 @@ public sealed class GameSession
     }
 
     /// <summary>Sets aside the mod whose control scheme failed as <paramref name="failure"/> says, which <paramref name="exception"/> is, to tell of it.</summary>
+    /// <param name="failure">What is wrong, and with which mod.</param>
+    /// <param name="exception">What was thrown, which is logged whole.</param>
     private void SetSchemeAside(ModFailure failure, Exception exception)
     {
         GD.PrintErr($"[update {UpdateNumber}] the control scheme of the mod \"{failure.Mod}\" failed: {exception}");
@@ -644,6 +788,7 @@ public sealed class GameSession
     /// Plays one update by what the player wants in it: the mode in control runs, the mode it names takes over if it is a
     /// different one, and the clock moves on.
     /// </summary>
+    /// <param name="input">What the player wants, as the control schemes or a check gives it.</param>
     public void Step(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -701,10 +846,58 @@ public sealed class GameSession
         if (counts)
             Clock.Advance();
         Schemes.EndUpdate();
+        bool played = PlaysLooks();
+        if (played)
+            PlayedUpdates++;
+
+        if (RoomInPlay is not null)
+            GiveLookClock();
+        InLooks(played ? static looks => looks.AfterUpdate(played: true) : static looks => looks.AfterUpdate(played: false));
         UpdateNumber++;
     }
 
+    /// <summary>
+    /// Draws the looks of the room in play, and the pages looks draw, for a frame about to be shown, once its updates have been played (#5311): the
+    /// loop asks it once a frame, and never where nothing is drawn. A look whose code fails stops play to tell of it, as a
+    /// mod's failure in play does.
+    /// </summary>
+    public void DrawLooks()
+    {
+        InLooks(static looks => looks.DrawFrame());
+        if (PagesShown.Count > 0)
+            Guarded(PagesShown, static pages => pages.ForEach(static page => page.DrawPage()));
+    }
+
+    /// <summary>The pages of words on show that the look of a mod's style of the HUD draws (<see cref="Engine.Looks.HudStage.ForPage"/>), each while it is in the tree; none with the game's own styles.</summary>
+    internal List<Engine.Looks.HudStage> PagesShown { get; } = [];
+
+    /// <summary>Has the looks of the room in play, where there are any, do <paramref name="act"/>; a failure of a look's mod stops play at the screen that tells of it.</summary>
+    /// <param name="act">What is done with the room's looks; it is not done where there is no room, or it has none.</param>
+    private void InLooks(Action<Engine.Looks.LookHost> act)
+    {
+        if (RoomInPlay?.Looks is { } looks)
+            Guarded(looks, act);
+    }
+
+    /// <summary>Does <paramref name="act"/> with <paramref name="looks"/>, which calls them; a failure of a look's mod stops play at the screen that tells of it.</summary>
+    /// <typeparam name="T">What holds the looks.</typeparam>
+    /// <param name="looks">What <paramref name="act"/> is given, so that it need hold nothing itself.</param>
+    /// <param name="act">What calls the looks.</param>
+    private void Guarded<T>(T looks, Action<T> act)
+    {
+        try
+        {
+            act(looks);
+        }
+        catch (Exception exception) when (ModFailure.Of(exception, Mods, Content) is { } failure)
+        {
+            GiveControl(Stop(failure, exception));
+        }
+    }
+
     /// <summary>The mode that tells the player of <paramref name="failure"/>, which <paramref name="exception"/> is: play stops at it (#4974).</summary>
+    /// <param name="failure">What is wrong, and with which mod.</param>
+    /// <param name="exception">What was thrown, which is logged whole.</param>
     private GameMode Stop(ModFailure failure, Exception exception)
     {
         GD.PrintErr($"[update {UpdateNumber}] play stops at a failure of the mod \"{failure.Mod}\": {exception}");
@@ -720,6 +913,7 @@ public sealed class GameSession
     }
 
     /// <summary>Puts <paramref name="next"/> in control, with what it is laid over, and lets go of what it is not.</summary>
+    /// <param name="next">The mode, new or one that was kept beneath the mode that finished.</param>
     private void GiveControl(GameMode next)
     {
         // A mode the next one is laid over is kept, on screen, to be handed back to. The mode that finished, and
@@ -753,6 +947,7 @@ public sealed class GameSession
     }
 
     /// <summary><paramref name="mode"/>, and every mode it keeps beneath it, the first the mode itself.</summary>
+    /// <param name="mode">The mode at the top.</param>
     private static IEnumerable<GameMode> Kept(GameMode mode)
     {
         for (GameMode? kept = mode; kept is not null; kept = kept.Keeps)
@@ -764,6 +959,7 @@ public sealed class GameSession
     /// modes that have not had control either, it brings them with it: each is put on screen and enters, from the one
     /// at the bottom up, and the new mode last.
     /// </summary>
+    /// <param name="kept">The modes from the top down; one that has had control is on screen already, and is left as it is.</param>
     private void ShowWithKept(IReadOnlyList<GameMode> kept)
     {
         for (int index = kept.Count - 1; index >= 0; index--)
@@ -774,6 +970,7 @@ public sealed class GameSession
     }
 
     /// <summary>Puts a mode on screen and gives it control.</summary>
+    /// <param name="mode">The mode, which has not had control before.</param>
     private void Show(GameMode mode)
     {
         _host.AddChild(mode);

@@ -18,6 +18,8 @@ internal static partial class EndingPaletteSources
     internal const int PostCreditsFirstLoadedColour = 4;
 
     /// <summary>The contiguous source of a palette role. The crossfade has two interleaved sources per step and no single source.</summary>
+    /// <param name="id">The role; the logo's crossfade throws.</param>
+    /// <returns>The 24-bit SNES address of its first colour word.</returns>
     public static int Source(EndingPaletteId id) => id switch
     {
         EndingPaletteId.Escape => EndingSourceDefinitions.Palettes.Escape,
@@ -35,6 +37,8 @@ internal static partial class EndingPaletteSources
     /// for steps 0..15 the background traverses palettes $10..$1 while the sprite traverses $1..$10, and $8B:E58A copies
     /// each backwards from its last colour. Independently checked against all 32 native words for #1165.
     /// </summary>
+    /// <param name="step">The crossfade's step, 0 through 15; any other throws.</param>
+    /// <param name="layer">The background or the sprites.</param>
     internal static SnesAddress LogoCrossfadeSource(int step, EndingLogoLayer layer)
     {
         if ((uint)step >= EndingLogoDefinitions.CrossfadeSteps)

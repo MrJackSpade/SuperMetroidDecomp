@@ -14,31 +14,49 @@ namespace Engine.World;
 /// those itself, as each comes into the game and whenever their look is switched; and keeps them, for its fields
 /// (<see cref="Fields"/>, #4892), where the lights are added up once a frame for the room's rock and its air to read:
 /// every light in the game (<see cref="Lights"/>), and the outlines of everything that casts shadows
-/// (<see cref="Casting"/>), told by what makes each occluder. Presentation alone: nothing of play reads it.
+/// (<see cref="Casting"/>), told by what makes each occluder. It holds whether flashes are softened (<see cref="SoftensFlashes"/>),
+/// which every light that flashes reads. Presentation alone: nothing of play reads it.
 /// </summary>
 public sealed class WorldLight
 {
-    /// <summary>How dark the world always is, as a share taken from every colour: a tenth of what light was left (0.38) taken again.</summary>
-    public const float WorldDark = 0.658f;
+    /// <summary>How dark the world always is, as a share taken from every colour, as the game says (<see cref="Core.GameDefinition.WorldDark"/>).</summary>
+    public float WorldDark { get; init; }
 
     /// <summary>
-    /// How dark a lit room still is, as a share taken from every colour: slightly, so that what gives off light still
-    /// stands out a little in it (the owner's, 2026-12-02, #4274); a little darker again, so it stands out a little more
-    /// (the owner's, 2026-12-03, #4408), and darker again on seeing that: "still too bright".
+    /// How dark a lit room still is, as a share taken from every colour, as the game says
+    /// (<see cref="Core.GameDefinition.LitRoomDark"/>): slightly, so that what gives off light still stands out a little in it.
     /// </summary>
-    public const float LitRoomDark = 0.45f;
+    public float LitRoomDark { get; init; }
 
+    /// <summary>What darkens everything on the main canvas: the one modulate a canvas takes, coloured as much light as is left.</summary>
     private readonly CanvasModulate _cover = new() { Name = "WorldLight", Visible = false };
+
+    /// <summary>The looks switched off; every other is on.</summary>
     private readonly HashSet<Look> _off = [];
+
+    /// <summary>Every light in the game while its host is in it (<see cref="Lights"/>).</summary>
     private readonly List<Light2D> _lights = [];
+
+    /// <summary>The outlines of everything that casts shadows, in the order each was told (<see cref="Casting"/>).</summary>
     private readonly List<ShadowOutlines> _casting = [];
+
+    /// <summary>What the world is drawn under, whose tree is watched for lights and occluders.</summary>
     private readonly Node _host;
+
+    /// <summary>Whether the host's tree is being watched, so that it is not watched twice over.</summary>
     private bool _watching;
+
+    /// <summary>Whether play is on screen or kept beneath the mode in control, so that the dark is drawn (<see cref="DrawWhile"/>).</summary>
     private bool _drawn;
+
+    /// <summary>The share of what light is left that the room itself takes, 0 to 1 (<see cref="RoomDark"/>).</summary>
     private float _roomDark;
+
+    /// <summary>Whether the room in play is lit (<see cref="RoomLit"/>).</summary>
     private bool _roomLit;
 
     /// <summary>The world's light, drawn under <paramref name="host"/>.</summary>
+    /// <param name="host">The session's node on the main canvas, which its cover and its fields are put in; it may not be in the game yet.</param>
     public WorldLight(Node host)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -95,6 +113,7 @@ public sealed class WorldLight
     internal event Action<Rect2>? ShadowsChanged;
 
     /// <summary>Takes <paramref name="outlines"/> among what casts shadows in the game, from now until it is taken out.</summary>
+    /// <param name="outlines">What one thing casts from, listened to for its changes; where it casts now, shadows are made again.</param>
     internal void Cast(ShadowOutlines outlines)
     {
         _casting.Add(outlines);
@@ -104,6 +123,8 @@ public sealed class WorldLight
     }
 
     /// <summary>Takes <paramref name="outlines"/> out of what casts shadows in the game.</summary>
+    /// <param name="outlines">Outlines told before (<see cref="Cast"/>), listened to no more.</param>
+    /// <exception cref="InvalidOperationException">They were not among what casts.</exception>
     internal void CastNoMore(ShadowOutlines outlines)
     {
         if (!_casting.Remove(outlines))
@@ -113,6 +134,8 @@ public sealed class WorldLight
             TellShadowsChanged(area);
     }
 
+    /// <summary>Tells whoever follows the shadows that those in <paramref name="area"/> may have changed.</summary>
+    /// <param name="area">Where something casts, or cast until now, on the main canvas.</param>
     private void TellShadowsChanged(Rect2 area) => ShadowsChanged?.Invoke(area);
 
     /// <summary>
@@ -120,6 +143,7 @@ public sealed class WorldLight
     /// host's own room is while the host is, is kept as it comes (<see cref="Joined"/>): kept here as well, it was kept
     /// twice, and one of the two outlived it (#5194).
     /// </summary>
+    /// <param name="node">Where the search goes down from, the tree's root first.</param>
     private void Keep(Node node)
     {
         if (node is Light2D light && light.IsInsideTree())
@@ -133,6 +157,7 @@ public sealed class WorldLight
     /// occluder must be one whose maker tells its outlines (the terrain's, or a thing's <see cref="Actors.Components.BlocksLight"/>):
     /// nothing would tell its fields when another changed, so another throws.
     /// </summary>
+    /// <param name="node">Anything added to the tree; what is neither a light nor an occluder is passed over.</param>
     private void Joined(Node node)
     {
         if (node is Light2D light)
@@ -143,6 +168,7 @@ public sealed class WorldLight
     }
 
     /// <summary>A light that has left the game is kept no longer.</summary>
+    /// <param name="node">Anything taken out of the tree; what is no light is passed over.</param>
     private void Gone(Node node)
     {
         if (node is Light2D light && _lights.Remove(light))
@@ -154,6 +180,7 @@ public sealed class WorldLight
     /// blocks light as a thing does (<see cref="Actors.Components.BlocksLight"/>) reads the switch itself, as it shows
     /// and hides itself.
     /// </summary>
+    /// <param name="node">Anything in the tree, shown or hidden here where it is a point light or an occluder that does not see to it itself.</param>
     private void Switched(Node node)
     {
         if (node is PointLight2D light)
@@ -163,6 +190,7 @@ public sealed class WorldLight
     }
 
     /// <summary>Every light and occluder in the game, switched as their looks are now.</summary>
+    /// <param name="node">Where the switching goes down from, the tree's root first.</param>
     private void SwitchAll(Node node)
     {
         Switched(node);
@@ -225,6 +253,7 @@ public sealed class WorldLight
     /// <summary>The most the darkness is laid over the world, as a share of the usual: twice it (#4565).</summary>
     public const float MostDarkness = 2;
 
+    /// <summary>How much of the darkness the player has set, from 0 to <see cref="MostDarkness"/> (<see cref="Darkness"/>).</summary>
     private float _darkness = 1;
 
     /// <summary>
@@ -250,6 +279,13 @@ public sealed class WorldLight
     public float Given => Math.Min(_darkness, 1);
 
     /// <summary>
+    /// Whether flashes are softened (SOFT FLASHES): every light that flashes, flickers or pulses, and every colour a room's
+    /// effect changes, moves by a fifth of its peak an update at most (<see cref="SoftFlashes"/>, <see cref="SteadyLight"/>,
+    /// <see cref="ColourEffect"/>). Off until set.
+    /// </summary>
+    public bool SoftensFlashes { get; set; }
+
+    /// <summary>
     /// The global uniform the looks that a light falls on read <see cref="Given"/> from: the rock, its edges and the
     /// room's air, whose shaders take a light's colour alone, tuned as they are without its energy (project.godot's
     /// shader globals declare it).
@@ -272,11 +308,13 @@ public sealed class WorldLight
 
     /// <summary>
     /// Whether the look <paramref name="look"/> is shown: every look is, until it is switched off, and none is while the
-    /// cartridge's look alone is shown (<see cref="ShowsCartridgeOnly"/>).
+    /// looks are held off (<see cref="HoldsLooksOff"/>).
     /// </summary>
-    public bool Shows(Look look) => !_cartridgeOnly && !_off.Contains(look);
+    public bool Shows(Look look) => !_looksHeldOff && !_off.Contains(look);
 
     /// <summary>Switches the look <paramref name="look"/> on or off, from the next frame drawn.</summary>
+    /// <param name="look">The kind of effect switched; the lighting's lights and occluders are switched here and now, the rest read it.</param>
+    /// <param name="on">Whether it is to be shown; one already so is left as it is.</param>
     public void Switch(Look look, bool on)
     {
         if (_off.Contains(look) != on)
@@ -290,21 +328,21 @@ public sealed class WorldLight
         Show();
     }
 
-    private bool _cartridgeOnly;
+    private bool _looksHeldOff;
 
     /// <summary>
-    /// Whether the cartridge's look alone is shown, every look laid over it held off whatever its switch says: for a
-    /// scene shown as the cartridge showed it, as the opening's flashbacks are (#4545). The switches are kept, and show
+    /// Whether every look is held off whatever its switch says, the pictures shown as they are drawn: for a scene
+    /// shown without them, as a flashback may be (#4545). The switches are kept, and show
     /// again as they say once it is let go.
     /// </summary>
-    public bool ShowsCartridgeOnly
+    public bool HoldsLooksOff
     {
-        get => _cartridgeOnly;
+        get => _looksHeldOff;
         set
         {
-            if (_cartridgeOnly == value)
+            if (_looksHeldOff == value)
                 return;
-            _cartridgeOnly = value;
+            _looksHeldOff = value;
             if (_host.IsInsideTree())
                 SwitchAll(_host.GetTree().Root);
             Show();
@@ -325,12 +363,17 @@ public sealed class WorldLight
     public Color Dimming => _drawn ? new Color(Left, Left, Left) : Colors.White;
 
     /// <summary>Draws the dark only while <paramref name="drawn"/>: while play is on screen or kept beneath the mode in control.</summary>
+    /// <param name="drawn">Whether the dark lies over the main canvas from now on.</param>
     public void DrawWhile(bool drawn)
     {
         _drawn = drawn;
         Show();
     }
 
+    /// <summary>
+    /// Shows the dark as it is now: the cover's colour, what every light's shader is told it gives (<see cref="Given"/>), and
+    /// whether the cover is drawn at all, which with the lighting off it is only for a room's own dark.
+    /// </summary>
     private void Show()
     {
         float left = Left;

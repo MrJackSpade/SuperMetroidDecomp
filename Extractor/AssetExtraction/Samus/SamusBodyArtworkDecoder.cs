@@ -20,6 +20,7 @@ internal static partial class SamusBodyArtworkDecoder
     /// Decodes Samus's body tables once (#2556), for the frames her animation shows as the game's layout of the programs
     /// reads them, with the linked atmospheric, death and arm-cannon artwork.
     /// </summary>
+    /// <param name="bus">The cartridge, of which the animation programs, body tables, death palettes and tiles, arm cannon and atmospheric lists are read.</param>
     /// <exception cref="InvalidDataException">Native DMA bounds, sizes, spritemaps, or linked cartridge sources are invalid.</exception>
     internal static SamusBodyDecode Decode(ISnesAddressSpace bus)
     {

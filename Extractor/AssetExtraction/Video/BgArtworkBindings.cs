@@ -15,6 +15,10 @@ public sealed partial class BgArtworkBindings
     /// Binds the first <paramref name="characterCount"/> characters of <paramref name="identity"/> over
     /// <paramref name="set"/>'s characters from <paramref name="firstCharacter"/> onward.
     /// </summary>
+    /// <param name="identity">What artwork the characters are, by which it is found again when they are pictured.</param>
+    /// <param name="set">The tile characters or layer 3's.</param>
+    /// <param name="firstCharacter">The character of the set the artwork's first shows at.</param>
+    /// <param name="characterCount">How many it covers; at least one.</param>
     /// <exception cref="ArgumentOutOfRangeException">The characters do not lie inside the set there.</exception>
     public void Bind(BgArtworkIdentity identity, BgCharacterSet set, int firstCharacter, int characterCount)
     {
@@ -33,6 +37,10 @@ public sealed partial class BgArtworkBindings
     /// <paramref name="firstCharacter"/> (#1392): the newest binding over them, which must cover them all, and how far into
     /// its artwork they begin; false where no binding covers any of them.
     /// </summary>
+    /// <param name="set">The set the characters are of; bindings over the other are passed over.</param>
+    /// <param name="firstCharacter">The first character asked about.</param>
+    /// <param name="characterCount">How many from it on are asked about together.</param>
+    /// <param name="shown">Receives the artwork and the word of it the first character shows, or the default when false.</param>
     /// <exception cref="InvalidDataException">The newest binding over the characters covers only some.</exception>
     public bool TryShowing(BgCharacterSet set, int firstCharacter, int characterCount, out BgArtworkShown shown)
     {

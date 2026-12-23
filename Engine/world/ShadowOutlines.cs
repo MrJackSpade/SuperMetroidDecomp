@@ -17,27 +17,53 @@ namespace Engine.World;
 internal sealed class ShadowOutlines(Node2D of)
 {
     /// <summary>One occluder's outline, as its polygon holds it, and the occluder mask it casts for.</summary>
+    /// <param name="Corners">Its corners in turn, in the thing's own pixels.</param>
+    /// <param name="Closed">Whether its last corner is joined to its first.</param>
+    /// <param name="Cull">Which side of it casts nothing.</param>
+    /// <param name="Mask">The occluder mask: a light whose shadow mask shares a bit of it is stopped by it.</param>
     internal readonly record struct Line(Vector2[] Corners, bool Closed, OccluderPolygon2D.CullModeEnum Cull, int Mask);
 
     /// <summary>One length of an outline, from a corner to the next: what a shadow is cast from.</summary>
+    /// <param name="From">The corner it begins at, in the thing's own pixels.</param>
+    /// <param name="To">The next corner round, which with the first says which side of it is which.</param>
+    /// <param name="Cull">Which side of it casts nothing.</param>
+    /// <param name="Mask">The occluder mask of the outline it is of.</param>
     internal readonly record struct Length(Vector2 From, Vector2 To, OccluderPolygon2D.CullModeEnum Cull, int Mask);
 
     /// <summary>How wide a cell its lengths are kept by is, in the thing's pixels.</summary>
     private const int Cell = 64;
 
     /// <summary>The lengths told together under one name (a patch of the terrain), with the cells that hold them.</summary>
+    /// <param name="lengths">The lengths told.</param>
+    /// <param name="within">The rectangle about them all, in the thing's own pixels.</param>
     private sealed class Part(Length[] lengths, Rect2 within)
     {
+        /// <summary>The lengths told, which a cell names by their numbers here.</summary>
         public readonly Length[] Lengths = lengths;
+
+        /// <summary>The rectangle about them all, in the thing's own pixels.</summary>
         public readonly Rect2 Within = within;
+
+        /// <summary>For each length, the look that last came to it (<see cref="_look"/>), so that one lying in several cells is given once.</summary>
         public readonly int[] Looked = new int[lengths.Length];
+
+        /// <summary>The cells that hold any of them, to take them out of as the part is told again.</summary>
         public readonly HashSet<long> Cells = [];
     }
 
+    /// <summary>The parts that cast from anything, each by the number it was told under.</summary>
     private readonly Dictionary<int, Part> _parts = [];
+
+    /// <summary>The lengths with any part in each cell, by the cell's key (<see cref="Key"/>).</summary>
     private readonly Dictionary<long, List<(Part Part, int Index)>> _cells = [];
+
+    /// <summary>The number of the look now going through the cells, one more each time (<see cref="Near"/>).</summary>
     private int _look;
+
+    /// <summary>The rectangle about every length, as last worked out; null for none, and out of date unless <see cref="_withinKnown"/>.</summary>
     private Rect2? _within;
+
+    /// <summary>Whether <see cref="_within"/> still holds: false from a part's being told until it is next asked for.</summary>
     private bool _withinKnown = true;
 
     /// <summary>Where the thing stands on the canvas, as last followed.</summary>
@@ -59,6 +85,8 @@ internal sealed class ShadowOutlines(Node2D of)
     /// Takes <paramref name="lines"/> as all that the part <paramref name="part"/> casts from, in place of what it held:
     /// Godot's own lengths of each (each corner to the next, and the last to the first where it is closed).
     /// </summary>
+    /// <param name="part">The number the thing knows the part by, its own to choose.</param>
+    /// <param name="lines">Its outlines; none for a part that casts nothing now.</param>
     internal void Tell(int part, IReadOnlyList<Line> lines)
     {
         Rect2? changed = null;
@@ -161,6 +189,9 @@ internal sealed class ShadowOutlines(Node2D of)
     /// Adds to <paramref name="into"/> each length that casts for the shadow mask <paramref name="mask"/> and has any
     /// part in a cell <paramref name="area"/>, a rectangle of the canvas, touches: each once, in the thing's own pixels.
     /// </summary>
+    /// <param name="area">What of the canvas a light reaches.</param>
+    /// <param name="mask">The light's shadow mask.</param>
+    /// <param name="into">The list added to; what it held stays.</param>
     internal void Near(Rect2 area, int mask, List<Length> into)
     {
         Rect2 own = At.AffineInverse() * area;
@@ -186,7 +217,12 @@ internal sealed class ShadowOutlines(Node2D of)
         }
     }
 
+    /// <summary>Which cell a place lies in, one way.</summary>
+    /// <param name="at">The place across or down, in the thing's own pixels; it may be left of or above the thing.</param>
     private static int CellOf(float at) => (int)MathF.Floor(at / Cell);
 
+    /// <summary>A cell's row and column as the one number it is kept by: the row in the upper 32 bits, the column in the lower.</summary>
+    /// <param name="x">The cell's column, below zero left of the thing.</param>
+    /// <param name="y">The cell's row, below zero above it.</param>
     private static long Key(int x, int y) => ((long)y << 32) ^ (uint)x;
 }

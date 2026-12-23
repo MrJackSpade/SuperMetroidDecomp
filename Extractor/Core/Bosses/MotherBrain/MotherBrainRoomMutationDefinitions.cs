@@ -22,5 +22,6 @@ internal static partial class MotherBrainRoomMutationDefinitions
         });
 
     /// <summary>The change that draws <paramref name="layout"/> once.</summary>
+    /// <param name="layout">The wall fill, the escape door or the tube cleared, which gives the blocks and their picture.</param>
     private static TerrainChange Drawn(MotherBrainFakeDeathDraw layout) => TerrainChange.DrawnOnce(MotherBrainFakeDeathDraws.Family.Of(layout));
 }

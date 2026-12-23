@@ -1,5 +1,6 @@
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Core;
 using Engine.Ui;
 using Engine.World;
 using Game.Data;
@@ -17,13 +18,13 @@ namespace Game.Cinematics;
 /// over them ("cloud_lava", "cloud_crust", "grey_clouds"),
 /// the gunship's colours as it flies out of the blast ("gunship_emergence", steps of colours) and as they are loaded
 /// again once it has flown clear ("gunship_colours"), the blast's ("planet_explosion",
-/// "burst_glow", "finale_explosion", "finale_glow"), and the timelines "right_side_cloud", "left_side_cloud",
-/// "top_cloud_pattern", "top_cloud_edge", "bottom_cloud_edge", "bottom_cloud_pattern", "exploding_planet" (which gives
+/// "burst_glow", "finale_explosion", "finale_glow"), and the timelines "side_cloud" (the right side's
+/// cloud), "cloud_pattern" and "cloud_edge" (those above the screen), "exploding_planet" (which gives
 /// the cue "silhouette"), "explosion_lava", "explosion_glow", "stars", "explosion_silhouette" (cue "burst"),
 /// "explosion_stars" (cues "finale" and "end"), "explosion_afterglow" and "animal_escape". The result's lines are its
 /// "result_texts": each by the name of its words ("ending_operation_was", "ending_completed_successfully",
 /// "ending_clear_time"), with the font it is typed in and where its first character's cell lies; the clear time's
-/// figures are "clear_time_figures" (<see cref="Rebirth.Values.ClearTimeFiguresData"/>).
+/// figures are "clear_time_figures" (<see cref="Rebirth.Values.Game.ClearTimeFiguresData"/>).
 /// </remarks>
 public partial class Ending
 {
@@ -36,7 +37,13 @@ public partial class Ending
     /// <summary>How many updates each step of the white the blast left takes to clear, once it has been held.</summary>
     private const int FlyawayWashPace = 8;
 
-    /// <summary>Where the figures of the clear time go across the screen: hours, a colon, minutes.</summary>
+    /// <summary>
+    /// How the clouds at the left and below are turned from those at the right and above, which are the same clouds (#5564):
+    /// mirrored left to right, and turned half round, each about its own place. The lower halves of Samus's emblem are turned
+    /// half round so too (#5569).
+    /// </summary>
+    private static readonly Vector2 Mirrored = new(-1, 1), TurnedHalfRound = new(-1, -1);
+
     /// <summary>
     /// The figures of the clear time, as its data words them: the time of play, as the cartridge shows it, or the time shown in
     /// its place to the second (<see cref="ShownTime"/>).
@@ -52,6 +59,8 @@ public partial class Ending
     /// showing: as many as its data puts up together, and one after another past those
     /// (<see cref="ClearTimeFiguresData.PutUp"/>).
     /// </summary>
+    /// <param name="figures">The clear time as it is written, whose length is the most that show.</param>
+    /// <param name="shown">How many of its characters show now.</param>
     private int FiguresShownNext(string figures, int shown)
     {
         int up = 0;
@@ -259,6 +268,7 @@ public partial class Ending
     }
 
     /// <summary>The cues the ending's timelines give.</summary>
+    /// <param name="cue">The cue: "silhouette", "burst", "finale" or "end"; any other throws.</param>
     private void OnCue(string cue)
     {
         switch (cue)
@@ -322,15 +332,17 @@ public partial class Ending
         }
     }
 
+    /// <summary>Sets up the first shot: the clouds at both sides, and the floor of clouds the view draws back from.</summary>
     private void SetUpSideClouds()
     {
         ClearActors();
         // Each side's clouds reach on beyond the old screen's edge into the wide screen, mirrored; never back over the
-        // middle (#4296).
-        Spawn("side_cloud", "right_side_cloud", 320, 192, Motion.SideCloudFromRight, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true);
-        Spawn("side_cloud", "left_side_cloud", -64, 64, Motion.SideCloudFromLeft, shownBeyond: SidesBeyond.Left, turnsOverBeyond: true);
-        Spawn("side_cloud", "right_side_cloud", 320, 448, Motion.SideCloudFromRight, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true);
-        Spawn("side_cloud", "left_side_cloud", -64, -192, Motion.SideCloudFromLeft, shownBeyond: SidesBeyond.Left, turnsOverBeyond: true);
+        // middle (#4296). The left side's are the right's mirrored, and their own sides with them: what is their right is the
+        // screen's left.
+        Spawn("side_cloud", "side_cloud", 320, 192, Motion.SideCloudFromRight, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true);
+        Spawn("side_cloud", "side_cloud", -64, 64, Motion.SideCloudFromLeft, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true).Sprite.Scale = Mirrored;
+        Spawn("side_cloud", "side_cloud", 320, 448, Motion.SideCloudFromRight, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true);
+        Spawn("side_cloud", "side_cloud", -64, -192, Motion.SideCloudFromLeft, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true).Sprite.Scale = Mirrored;
         // From the clouds until the planet has gone, the floor repeats beyond its edges.
         // Over the clouds the floor adds its own colour over itself and the clouds (#4296).
         ShowFloorPicture(Data().CloudFloor, AtmosphereCentre, repeats: true, addsOverFront: true);
@@ -338,23 +350,26 @@ public partial class Ending
         SetFloor(0, 0, 64, 32);
     }
 
+    /// <summary>Sets up the second shot: the clouds above and below, over a floor of their own.</summary>
     private void SetUpTopAndBottomClouds()
     {
         // The side clouds' effects end, and the grey clouds play over the top and bottom clouds' floor (#4296).
         EndScreenColours();
         ClearActors();
-        // The clouds above and below reach on across the wide screen, mirrored either side (#4296).
+        // The clouds above and below reach on across the wide screen, mirrored either side (#4296), those below turned half round
+        // from those above.
         const SidesBeyond Across = SidesBeyond.Left | SidesBeyond.Right;
-        Spawn("cloud", "top_cloud_pattern", 128, -96, Motion.CloudDown, shownBeyond: Across, turnsOverBeyond: true);
-        Spawn("cloud", "top_cloud_edge", 128, -32, Motion.CloudDown, shownBeyond: Across, turnsOverBeyond: true);
-        Spawn("cloud", "bottom_cloud_edge", 128, 288, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true);
-        Spawn("cloud", "bottom_cloud_pattern", 128, 352, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true);
+        Spawn("cloud", "cloud_pattern", 128, -96, Motion.CloudDown, shownBeyond: Across, turnsOverBeyond: true);
+        Spawn("cloud", "cloud_edge", 128, -32, Motion.CloudDown, shownBeyond: Across, turnsOverBeyond: true);
+        Spawn("cloud", "cloud_edge", 128, 288, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true).Sprite.Scale = TurnedHalfRound;
+        Spawn("cloud", "cloud_pattern", 128, 352, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true).Sprite.Scale = TurnedHalfRound;
         ShowFloorPicture(Data().TopAndBottomCloudFloor, AtmosphereCentre, repeats: true, addsOverFront: true);
         ShowFloorColours(Data().TopAndBottomCloudFloorColours);
         StartScreenColours(Data().GreyClouds, _floor ?? throw NotEntered());
         SetFloor(0, 0, 64, 32);
     }
 
+    /// <summary>Sets up the third shot: the planet with its lava, its glow and the stars, not yet seen over the floor it comes in over.</summary>
     private void SetUpExplosion()
     {
         // The clouds' effects end before the planet comes in over them.
@@ -381,6 +396,7 @@ public partial class Ending
             (_phase, _wait) = (Phase.ExplosionHold, 16);
     }
 
+    /// <summary>Shows the planet and its lava as far in as they have come, and the floor behind them as far gone.</summary>
     private void ShowPlanetFade()
     {
         float shown = Math.Min(1f, _crossfade / 2 / 32f);
@@ -394,6 +410,9 @@ public partial class Ending
     /// alone for the burst, the glow lighting the planet and never the space about it, or over everything beneath it,
     /// space too, for the finale (#4296).
     /// </summary>
+    /// <param name="picture">The blast's picture, by its path in the assets tree.</param>
+    /// <param name="glow">The glow's picture, by its path.</param>
+    /// <param name="glowsOverAll">Whether the glow is added over everything beneath it, or over the picture alone.</param>
     private void ShowExplosion(string picture, string glow, bool glowsOverAll)
     {
         ActorVisual shown = _explosionPicture ?? throw NotEntered(), glowing = _explosionGlow ?? throw NotEntered();
@@ -423,6 +442,9 @@ public partial class Ending
     /// first step now; a later step of any goes before what was shown earlier where both change a colour, as the later
     /// writes of the old game's colours do.
     /// </summary>
+    /// <param name="effect">The effect's steps, as the data gives them.</param>
+    /// <param name="on">What draws the things whose colours it changes.</param>
+    /// <returns>The effect, which plays on until the scene's effects end.</returns>
     private ColourSteps StartScreenColours(ColourStepsData effect, params IRecoloured[] on)
     {
         string source = $"{ScreenColoursSource}{_screenColoursBegun++}";
@@ -447,6 +469,7 @@ public partial class Ending
     private const string FloorColoursSource = "FloorColours";
 
     /// <summary>Shows on the floor the colours of the ending's data <paramref name="colours"/> its picture is loaded with.</summary>
+    /// <param name="colours">The change of the picture's own colours.</param>
     private void ShowFloorColours(ColourChangeData colours) =>
         ContentLibrary.Made(DataFile, () => ColourChange.From(colours)).ShowOn(_floor ?? throw NotEntered(), FloorColoursSource);
 
@@ -470,6 +493,7 @@ public partial class Ending
     }
 
     /// <summary>Among the clouds the view turns a step every other update and draws back all the while.</summary>
+    /// <param name="widening">How much further off the floor is seen each update, in 256ths of a pixel of it for each of the screen.</param>
     private void StepAtmosphere(int widening)
     {
         if (_frame % 2 == 0)
@@ -477,6 +501,7 @@ public partial class Ending
         _floorSize += widening;
     }
 
+    /// <summary>Sets up the gunship's flight away: the gunship as the floor, far off and in the blast's colours, in front of the afterglow and the stars, the white still over all.</summary>
     private void SetUpPlanetEscape()
     {
         (_backdrop ?? throw NotEntered()).Color = Colors.Black;
@@ -549,6 +574,7 @@ public partial class Ending
         StepWhiteWash();
     }
 
+    /// <summary>Moves the gunship by the next step of its shake, the fast one's or the slow one's.</summary>
     private void ShakeGunship()
     {
         double[] shake = _slowShake ? SlowShake : FastShake;
@@ -556,9 +582,12 @@ public partial class Ending
         _shake = (_shake + 1) % shake.Length;
     }
 
+    /// <summary>An angle brought within one turn, from 0 to 255.</summary>
+    /// <param name="angle">The angle, in 256ths of a turn, which may be of several turns either way.</param>
     private static int Wrapped(int angle) => ((angle % 256) + 256) % 256;
 
     /// <summary>Starts typing one of the result's lines, its first letter on the next update.</summary>
+    /// <param name="words">The name of the line's words, one of those its data places.</param>
     private void BeginTyping(string words)
     {
         // Each line of the result is typed in its own place, the ones before it staying.

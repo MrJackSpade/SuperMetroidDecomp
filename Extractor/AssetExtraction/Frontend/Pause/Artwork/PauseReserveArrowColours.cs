@@ -59,6 +59,8 @@ public sealed partial class PauseReserveArrowColours
     }
 
     /// <summary>The shade that shows the arrow's bevels in <paramref name="colours"/>.</summary>
+    /// <param name="shade">The shade's identity.</param>
+    /// <param name="colours">The colours of the arrow's shaded and lit bevels.</param>
     private static SheetShade Shade(PictureShade shade, ReserveArrowColors colours) =>
         SheetShade.Of(shade,
         [

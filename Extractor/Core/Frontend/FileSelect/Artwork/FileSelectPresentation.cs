@@ -26,6 +26,8 @@ public sealed partial class FileSelectPresentation
     public int HelmetFrameDuration => placements.HelmetFrameDuration;
 
     /// <summary>Selects the main or data-management field anchors for one save slot.</summary>
+    /// <param name="page">The main page, or the pages that copy and clear, whose fields sit elsewhere.</param>
+    /// <param name="slot">The save slot whose fields are placed.</param>
     internal FileSelectSlotFieldDocument Slot(FileSelectCursorPage page, SaveSlot slot) => Ensure.Listed(page switch
     {
         FileSelectCursorPage.Main => placements.MainSlots,
@@ -34,12 +36,15 @@ public sealed partial class FileSelectPresentation
     }, slot);
 
     /// <summary>The origin of <paramref name="border"/>'s bordered heading.</summary>
+    /// <param name="border">The heading of the main menu, of copying or of clearing.</param>
     internal Offset16<ScreenPixels> BorderPosition(FileSelectBorder border) => Ensure.Listed(placements.BorderAnchors, border);
 
     /// <summary>The origin of <paramref name="slot"/>'s helmet.</summary>
+    /// <param name="slot">The save slot the helmet stands beside.</param>
     internal Offset16<ScreenPixels> HelmetPosition(SaveSlot slot) => Ensure.Listed(placements.HelmetAnchors, slot);
 
     /// <summary>The page pixel a copy or clear prompt's slot letter is shown at.</summary>
+    /// <param name="anchor">Which prompt, and which of the slots it names.</param>
     internal Position16<PlanePixels> DynamicAnchor(FileSelectAnchor anchor) => placements.DynamicAnchors[anchor];
 
     /// <summary>Where the cursor points at each item on each page that shows one.</summary>
@@ -50,10 +55,13 @@ public sealed partial class FileSelectPresentation
     });
 
     /// <summary>The cursor anchor at <paramref name="item"/>'s row on the main page or a copy or clear page.</summary>
+    /// <param name="page">Which of the two layouts the rows are on.</param>
+    /// <param name="item">A save slot or one of the page's commands.</param>
     /// <exception cref="ArgumentOutOfRangeException">The item is not a row of that page.</exception>
     internal Offset16<ScreenPixels> CursorPosition(FileSelectCursorPage page, FileSelectItem item) => CursorAnchors[page](item);
 
     /// <summary>The cursor anchor at <paramref name="answer"/>'s row of a copy or clear confirmation.</summary>
+    /// <param name="answer">Yes, the upper row, or No, the lower.</param>
     /// <exception cref="ArgumentOutOfRangeException">The answer is undefined.</exception>
     internal Offset16<ScreenPixels> CursorPosition(YesNoChoice answer) => Ensure.Listed(placements.ConfirmationCursorAnchors, answer);
 }

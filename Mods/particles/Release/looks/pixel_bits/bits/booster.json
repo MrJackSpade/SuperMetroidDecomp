@@ -1,0 +1,13 @@
+// A spark of her Speed Booster: white, cooling through its blues, gone where it strikes the terrain. It gives its own
+// light.
+{
+  "palette": [[1.0, 1.0, 1.0, 1.0], [0.659, 0.91, 1.0, 1.0], [0.282, 0.659, 0.973, 1.0], [0.125, 0.314, 0.722, 1.0]],
+  "cooling": 18,
+  "step": 4,
+  "size": 1,
+  "depth": "blasts",
+  "gravity": 0.02,
+  "drag": 0.9,
+  "lit": false,
+  "strike": "gone"
+}

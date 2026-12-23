@@ -24,6 +24,8 @@ public partial class DeviceInputSource : Node
 {
     /// <summary>The buttons that went down since they were last taken, and the keys that went down and were not seen to be let go.</summary>
     private readonly HashSet<string> _pressedSinceTaken = [];
+
+    /// <summary>The keys that went down and were not seen to be let go: which are still down is asked of Godot as they are taken.</summary>
     private readonly HashSet<Key> _keys = [];
 
     /// <summary>The buttons that went down since they were last taken, in order.</summary>
@@ -48,6 +50,7 @@ public partial class DeviceInputSource : Node
     private int? _controllerPlayed;
 
     /// <summary>Sets the controller the player plays on, and tells it about (<see cref="Controllers.Played"/>).</summary>
+    /// <param name="controller">Godot's number for the controller; null for none, as the player plays by the keys, the mouse or touch.</param>
     private void Play(int? controller) => _controllerPlayed = Controllers.Played = controller;
 
     /// <summary>How hard a handheld is shaken for a heavy rumble and for a light one, of its whole strength.</summary>
@@ -58,10 +61,14 @@ public partial class DeviceInputSource : Node
 
     /// <summary>What was asked of the pointer since it was last taken: a press, going back, and the wheel's steps.</summary>
     private bool _pointerPressed, _pointerBack;
+
+    /// <summary>The steps the wheel was turned since the pointer was last taken: more than nothing down, less up.</summary>
     private int _wheel;
 
     /// <summary>The fingers down, by Godot's number for each, where they stand; and those let go since they were last taken that went down since, where they let go.</summary>
     private readonly Dictionary<int, Vector2I> _fingers = [];
+
+    /// <summary>The fingers that both went down and let go since they were last taken, each where it let go.</summary>
     private readonly List<Touch> _tapsSinceTaken = [];
 
     /// <summary>The fingers that went down since they were last taken.</summary>
@@ -78,6 +85,8 @@ public partial class DeviceInputSource : Node
 
     /// <summary>Whether the press since the pointer was last taken was a tap, and the way a finger was swiped since then.</summary>
     private bool _tapped;
+
+    /// <summary>The way a finger was swiped since the pointer was last taken; none if none was.</summary>
     private Swipe _swiped;
 
     /// <summary>
@@ -87,6 +96,7 @@ public partial class DeviceInputSource : Node
     private const int TapReach = 6, TapUpdates = 20, SwipeStep = 16;
 
     /// <summary>Begins reading the devices, the controllers through the layouts and the reading of the sticks in <paramref name="options"/>.</summary>
+    /// <param name="options">The player's options, read again each time a controller is.</param>
     public void Watch(Options options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -101,6 +111,8 @@ public partial class DeviceInputSource : Node
     public override void _ExitTree() => Godot.Input.JoyConnectionChanged -= ControllersChanged;
 
     /// <summary>A controller came or went: the controllers read are worked out again.</summary>
+    /// <param name="controller">Godot's number for the controller, which is not read: all are looked at again.</param>
+    /// <param name="connected">Whether it came, which is not read either.</param>
     private void ControllersChanged(long controller, bool connected)
     {
         _controllers = [.. Controllers.Read()];
@@ -180,6 +192,7 @@ public partial class DeviceInputSource : Node
     /// Reads <paramref name="controller"/> as something of it changed: what went down on it is taken as pressed, a
     /// button or an axis pushed half its reach as the buttons pressed, and what it holds as a button held is read.
     /// </summary>
+    /// <param name="controller">Godot's number for the controller, one of those read.</param>
     private void Read(int controller)
     {
         // A face button is taken where it lies: never as bindings made before #4896 named it, which are not written now.
@@ -194,6 +207,7 @@ public partial class DeviceInputSource : Node
     }
 
     /// <summary>Has the player feel <paramref name="rumble"/>, in place of whatever rumble is felt.</summary>
+    /// <param name="rumble">How hard it is and how many updates it lasts.</param>
     /// <remarks>
     /// The controller played on rumbles, a heavy rumble on its strong motor and a light one on its weak motor; played on
     /// the keys, nothing is felt. On a phone or a handheld, played by touch or by the device's own buttons, the device
@@ -223,6 +237,7 @@ public partial class DeviceInputSource : Node
     public event Action? WindowShortcut;
 
     /// <summary>Whether <paramref name="key"/> is pressed as F11, or as Enter with Alt held.</summary>
+    /// <param name="key">The key's event, of its going down.</param>
     private static bool IsWindowShortcut(InputEventKey key) =>
         key.Keycode == Key.F11 || key.AltPressed && key.Keycode is Key.Enter or Key.KpEnter;
 
@@ -295,6 +310,7 @@ public partial class DeviceInputSource : Node
     /// Reads a finger on a touch screen: where it stands, in the pixel of the game it is in, as the window gives it; as it
     /// lets go it is gone, but one that went down since the fingers were last taken is kept for them once.
     /// </summary>
+    /// <param name="finger">The finger's going down, moving or letting go; any other event is an error.</param>
     private void ReadFinger(InputEvent finger)
     {
         (int index, Vector2 position, bool down) = finger switch
@@ -333,6 +349,7 @@ public partial class DeviceInputSource : Node
     /// own coordinates, which are the game's pixels across the whole display; its left button pressed, its right, and
     /// each step of its wheel. Moving it shows the arrow again.
     /// </summary>
+    /// <param name="mouse">The mouse's event, of its moving or of a button of it.</param>
     private void ReadPointer(InputEventMouse mouse)
     {
         _pointerAt = new Vector2I(Mathf.FloorToInt(mouse.Position.X), Mathf.FloorToInt(mouse.Position.Y));
@@ -369,5 +386,6 @@ public partial class DeviceInputSource : Node
         return taken;
     }
 
+    /// <summary>The controllers as the game reads them; an error before <see cref="Watch"/>.</summary>
     private ControllerInput Reading() => _controllerInput ?? throw new InvalidOperationException("The devices are read before they are told what to watch.");
 }

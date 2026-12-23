@@ -46,6 +46,7 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     /// the pixel it is in, carried through every transform between the display and the item. None while it has not
     /// been seen.
     /// </summary>
+    /// <param name="item">Something drawn, which must be in the tree.</param>
     public Vector2? On(CanvasItem item) => At is { } at ? OnItem(item, at) : null;
 
     /// <summary>
@@ -53,6 +54,8 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     /// its own children in: its middle, carried through every transform between the display and the item. As a pointer
     /// stands there, and a finger (<see cref="GameInput.Touches"/>).
     /// </summary>
+    /// <param name="item">Something drawn, which must be in the tree.</param>
+    /// <param name="pixel">The pixel, in the game's pixels from the display's top left.</param>
     public static Vector2 OnItem(CanvasItem item, Vector2I pixel)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -64,6 +67,7 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     /// (a layer of the screen among them): as <see cref="On"/>, without the item's own place. None while it has not been
     /// seen.
     /// </summary>
+    /// <param name="item">Something drawn, which must be in the tree.</param>
     public Vector2? Beside(CanvasItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -71,6 +75,8 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     }
 
     /// <summary>Whether the pointer stands within <paramref name="area"/>, given in <paramref name="item"/>'s own coordinates.</summary>
+    /// <param name="item">Something drawn, which must be in the tree.</param>
+    /// <param name="area">The area, its right and lower edges no part of it.</param>
     public bool IsOver(CanvasItem item, Rect2 area) => On(item) is { } on && area.HasPoint(on);
 
     /// <summary>
@@ -79,6 +85,7 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     /// confirming it does, when pressed. A pointer at rest marks nothing, so it never takes the choice back from the
     /// buttons.
     /// </summary>
+    /// <param name="over">The number of the choice it stands over, as whoever asks numbers them; null for none.</param>
     public (int? Marks, bool Takes) Asks(int? over) =>
         over is { } choice && (Moved || Pressed) ? (choice, Pressed) : (null, false);
 }
@@ -87,6 +94,8 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
 /// A finger on a touch screen in one update (#4814, #4846): Godot's number for it, the same for as long as it stays down,
 /// and the pixel of the display it stands in.
 /// </summary>
+/// <param name="Finger">Godot's number for it.</param>
+/// <param name="At">The pixel, in the game's pixels from the display's top left.</param>
 public readonly record struct Touch(int Finger, Vector2I At);
 
 /// <summary>A way a finger was swiped on a touch screen (#4836, #4837), or none.</summary>

@@ -9,7 +9,7 @@ namespace Game;
 /// given back to herself, standing as she is (<see cref="StandingForwardState"/>) and still shown as her appearance
 /// left her, until she is turned.
 /// </summary>
-public sealed class AppearingState : PlayerState, ISamusLook
+public sealed class AppearingState : PlayerState, IPlayerLook
 {
     /// <summary>The look she appears in, which her standing after it goes on showing.</summary>
     public const string Appearance = "appearing";
@@ -17,6 +17,7 @@ public sealed class AppearingState : PlayerState, ISamusLook
     /// <summary>How many of her updates the appearance lasts.</summary>
     private const int Updates = 360;
 
+    /// <summary>How many more of her updates the appearance lasts; none once she has been given back to herself.</summary>
     private int _updatesLeft = Updates;
 
     /// <inheritdoc/>
@@ -45,6 +46,7 @@ public sealed class AppearingState : PlayerState, ISamusLook
     /// is given the front view's body about her middle with no feeling for room, as the cartridge puts her in the
     /// front pose outright, which sets her feet on the ground there.
     /// </summary>
+    /// <param name="owner">Samus as the saved game puts her in the room; the form asked for is the same whatever she is.</param>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Samus.FacingForward, Unfitted: true);
 
     /// <inheritdoc/>

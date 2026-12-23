@@ -7,7 +7,7 @@ using Engine.Shared;
 using Engine.Ui;
 using Game.Assists;
 using Game.Data;
-using Game.Filters;
+using Engine.Filters;
 using Game.Schemes;
 using Game.Settings;
 using Rebirth.Shared;
@@ -100,13 +100,28 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>How many minutes one step of the ending's time is, and the most it can be set to.</summary>
     private const int EndingStep = 60, EndingMost = 99 * 60;
 
+    /// <summary>The mode of the game being played that the menu lies over and hands back to; null at home.</summary>
     private readonly GameMode? _over;
+
+    /// <summary>The picture of the game kept beneath the menu at home; null over play.</summary>
     private readonly GraphicsPreview? _preview;
+
+    /// <summary>The name of the room being played, which the debug page shows; empty at home, and for a room made from no scene.</summary>
     private readonly string _room;
-    private OptionsPage[] _pages = [];
+
+    /// <summary>The pages of settings, and how the player works the one shown; null until the menu is shown.</summary>
+    private OptionsBook? _book;
+
+    /// <summary>The look, the fades and the sounds of the options, as their data gives them; null until the menu is shown.</summary>
     private OptionsMenuData? _data;
+
+    /// <summary>What draws the pages: as lists, or as a page of the pause screen; null until the menu is shown.</summary>
     private IOptionsLook? _look;
+
+    /// <summary>What the menu comes up out of black and goes back into it by; null until it is shown.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>Gives what follows once the menu has faded out, null to stay in it; null itself while it is not leaving.</summary>
     private Func<GameMode?>? _afterFade;
 
     /// <summary>Which way the options are turned from on the next update, once the button pressed has been seen lit.</summary>
@@ -115,28 +130,27 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Whether the options are fading out for play, which the screen they are a page of goes into its blocks with.</summary>
     private bool _leavingForPlay;
 
-    /// <summary>The page shown, by its place among the pages; the first, at 0, is the one every other is opened under.</summary>
-    private int _page;
-    private int _row;
-
     /// <summary>
     /// As a page of the pause screen, how many of the pages, from the first, are the CONFIGURATION page's tabs, a kind of
     /// setting each; their headings, which the row of tabs shows; whether the cursor is on that row, rather than on a
     /// setting; and whether it is on QUIT TO TITLE, at the row's end, rather than on the tab shown.
     /// </summary>
     private int _tabCount;
+
+    /// <summary>The names of the tabs, in order, as the row of them shows them; none elsewhere than on the pause screen.</summary>
     private IReadOnlyList<string> _tabNames = [];
+
+    /// <summary>Whether the cursor is on the row of tabs, rather than on a setting.</summary>
     private bool _onTabs;
+
+    /// <summary>Whether it is on QUIT TO TITLE, at the end of that row, rather than on the tab shown.</summary>
     private bool _quitChosen;
 
     /// <summary>The look as a page of the pause screen, which shows the row of tabs; null elsewhere.</summary>
     private PauseOptionsLook? _tabsLook;
 
-    /// <summary>The row whose change asked on the page shown (TAS SYNC's, #4828), which going back from it returns to; none for a page a row opens.</summary>
-    private int? _askedFrom;
-
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
-    private ButtonMapping? _mapping;
+    private CartridgeMapping? _mapping;
 
 
     /// <summary>
@@ -159,15 +173,19 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>The layer the Filter page's search is typed on while it is asked for; null while it is not.</summary>
     private ScreenLayer? _searchLayer;
+
+    /// <summary>Whether ALL EQUIPMENT was already on as the menu was come to: only switching it on here gives the equipment as it is left.</summary>
     private bool _grantedAtEntry;
 
     /// <summary>The screen the row just confirmed opens, laid over the menu, which hands back to it; null for a row that opens none.</summary>
     private GameMode? _opening;
 
 
-    /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
-    private readonly TapTake _tapTake = new();
-
+    /// <summary>The menu as it is come to one way or another: <see cref="AtHome"/>, <see cref="Over"/> or <see cref="DebugOver"/>.</summary>
+    /// <param name="over">The mode of the game being played it lies over; null at home.</param>
+    /// <param name="preview">The picture of the game kept beneath it; null over play.</param>
+    /// <param name="room">The name of the room being played, for the debug page; empty for none.</param>
+    /// <param name="debugOnly">Whether it is the debug page alone.</param>
     private OptionsMenuMode(GameMode? over, GraphicsPreview? preview, string room, bool debugOnly = false)
     {
         _debugOnly = debugOnly;
@@ -187,6 +205,8 @@ public partial class OptionsMenuMode : GameMode
     /// game's layer. The debug page names under its heading the room being played, by the scene it is made from
     /// (<paramref name="roomScene"/>), so that a tester can report where; a room made from no scene is not named.
     /// </summary>
+    /// <param name="over">The mode, kept beneath the menu; the pause screen has the menu as one of its pages.</param>
+    /// <param name="roomScene">The path of the room's scene; empty for a room made from none.</param>
     public static OptionsMenuMode Over(GameMode over, string roomScene)
     {
         ArgumentNullException.ThrowIfNull(over);
@@ -199,6 +219,8 @@ public partial class OptionsMenuMode : GameMode
     /// leaving hands back to; Start goes on to play, as from the options. The room being played is named under its
     /// heading, as <see cref="Over"/> names it (#4572).
     /// </summary>
+    /// <param name="over">The pause screen, kept beneath the page.</param>
+    /// <param name="roomScene">The path of the room's scene; empty for a room made from none.</param>
     public static OptionsMenuMode DebugOver(GameMode over, string roomScene)
     {
         ArgumentNullException.ThrowIfNull(over);
@@ -207,6 +229,7 @@ public partial class OptionsMenuMode : GameMode
     }
 
     /// <summary>The room a scene makes, named as the debug page names it.</summary>
+    /// <param name="roomScene">The scene's path, of which the file's name without its ending is taken, its underscores as spaces.</param>
     private static string RoomName(string roomScene) => System.IO.Path.GetFileNameWithoutExtension(roomScene).Replace('_', ' ');
 
     /// <summary>Whether it is the tester's debug page alone, opened by item select on the pause screen (#4572).</summary>
@@ -221,15 +244,27 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>What it is laid over: over play, the game; at home, the picture of the game.</summary>
     public override GameMode? Keeps => _over ?? _preview;
 
+    /// <summary>Whether it was come to from the home screen, and not over a game being played.</summary>
     private bool AtHomeScreen => _over is null;
 
     /// <summary>The game's words named <paramref name="name"/>, in the language set.</summary>
+    /// <param name="name">What the game's text has them under; words it has not are an error.</param>
     private string Words(string name) => Session.Text.Get(name);
 
     /// <summary>What a Mapping row shows while it waits for its button.</summary>
     private string Waiting => Words("menu_waiting");
 
     /// <summary>A page of the menu, headed by the words named <paramref name="name"/>.</summary>
+    /// <param name="name">The name the page is known by, too.</param>
+    /// <param name="rows">Its settings, top to bottom, without the row it is left by.</param>
+    /// <param name="within">The page it is opened from, by its name; null for a kind's own page.</param>
+    /// <param name="values">Where a list of its rows stands their settings across; null for the look's own place.</param>
+    /// <param name="previews">Whether it shows the picture of the game beneath its rows, where there is one.</param>
+    /// <param name="subheading">The line under its heading; null for none.</param>
+    /// <param name="notice">The words above its rows; null for none.</param>
+    /// <param name="leftBy">What the row it is left by is called; null for the usual BACK or EXIT.</param>
+    /// <param name="valuesFollowNames">Whether each setting stands a letter after its own row's name.</param>
+    /// <param name="opensAt">Gives the row the cursor is on as it is opened; null for the first.</param>
     private OptionsPage Page(
         string name, OptionsRow[] rows, string? within = null, int? values = null, bool previews = false, string? subheading = null,
         string? notice = null, string? leftBy = null, bool valuesFollowNames = false, Func<int>? opensAt = null) =>
@@ -246,33 +281,38 @@ public partial class OptionsMenuMode : GameMode
         return (language, $"{words.Get("language")} {words.Get("language_flag")}");
     })];
 
+    /// <summary>What <see cref="Languages"/> gives, read once; null until it is first wanted.</summary>
     private IReadOnlyList<(string Name, string Shown)>? _languages;
 
     /// <summary>
     /// Sets the game's words in the language <paramref name="by"/> on from the one set, round again past either end, and
     /// shows the page again in it.
     /// </summary>
+    /// <param name="by">1 to step on, -1 to step back.</param>
     private void StepLanguage(int by)
     {
         IReadOnlyList<(string Name, string Shown)> languages = Languages();
         if (languages.Count == 0)
             return;
         int at = Math.Max(0, languages.ToList().FindIndex(language => language.Name == Session.Configuration.Get<TextSettings>().LanguageNow));
-        string chosen = languages[(((at + by) % languages.Count) + languages.Count) % languages.Count].Name;
+        string chosen = languages[Choices.SteppedAt(at, by, languages.Count)].Name;
         Session.Configuration.Update<TextSettings>(group => group with { Language = chosen });
         ShownSettings.Apply(Session);
-        ShowPage(_page, _row);
+        Book.Show(Book.Page, Book.Row);
     }
 
-    /// <summary>A row named by the words named <paramref name="name"/> that opens the page <paramref name="page"/>, that page's own words where none are given.</summary>
-    private OptionsRow Opener(string page, string? name = null, bool sub = false) => new(Words(name ?? page), () => "", Opens: page, Sub: sub, About: About(page));
+    /// <summary>Makes the menu's rows, the ones every game has among them.</summary>
+    private OptionRows Make => _make ??= new OptionRows(Session);
+
+    /// <summary>What <see cref="Make"/> gives, made once the menu has its game.</summary>
+    private OptionRows? _make;
 
     /// <inheritdoc/>
     protected override void Enter()
     {
         OptionsMenuData data = _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
-        _mapping = new ButtonMapping(Session, () => Session.Schemes.Play, keepsMenuDirections: false);
-        _grantedAtEntry = TesterAssists.Of(Session).Settings.GrantsAllEquipment;
+        _mapping = new CartridgeMapping(Session, () => Session.Schemes.Play, keepsMenuDirections: false);
+        _grantedAtEntry = Session.Service<TesterAssists>().Settings.GrantsAllEquipment;
 
         // Over the pause screen and its fade, and covering both; at home, a screen of its own.
         int depth = AtHomeScreen ? 10 : 30;
@@ -281,9 +321,25 @@ public partial class OptionsMenuMode : GameMode
         // The picture of the game is drawn as the looks are set from the first. As a page of the pause screen it opens
         // on the tab it was last left on, the cursor on the row of tabs.
         ShownSettings.Apply(Session);
-        _pages = Pages();
+        _book = new OptionsBook(_look, Pages)
+        {
+            // Every page has a row it is left by but the first over play, which leaves by the pause screen's bar or its own
+            // QUIT TO TITLE instead (#4464): EXIT on the first page at home, BACK on the others and on the debug page shown alone.
+            LeaveWords = page => !AtHomeScreen && IsFirst(page) && !_debugOnly ? null : Words(page == 0 && !_debugOnly ? "menu_exit" : "menu_back"),
+            IsFirst = IsFirst,
+            // Laid over the pause screen a row that only reports shows as such, and the cursor passes it.
+            PassesReports = _tabsLook is not null,
+            // At home, pause confirms, as on the cartridge's menus.
+            PauseConfirms = AtHomeScreen,
+            Shown = PageShown,
+            // A look changed shows changed at once, over the paused game too.
+            Changed = () => ShownSettings.Apply(Session),
+            Moved = () => Sound(menu => menu.MoveSound),
+            Taken = () => Sound(menu => menu.SelectSound),
+        };
+        _book.Make();
         _onTabs = Ring is not null;
-        ShowPage(Ring is null ? 0 : Math.Min(LastTab.Value, _tabCount - 1));
+        Book.Show(Ring is null ? 0 : Math.Min(LastTab.Value, _tabCount - 1));
 
         // At home it fades in and out as the options do. As a page of a screen it is turned to and from as that
         // screen's pages are, brightening from the black of the turn, and fades out over itself as Start leaves
@@ -297,6 +353,9 @@ public partial class OptionsMenuMode : GameMode
     }
 
     /// <summary>Begins the fade of the menu's own screen, in <paramref name="levels"/> levels over <paramref name="updates"/> updates.</summary>
+    /// <param name="toBlack">True to go into black, false to come up out of it.</param>
+    /// <param name="levels">How many steps of darkness it goes through.</param>
+    /// <param name="updates">How long the whole of it takes.</param>
     private void Fade(bool toBlack, int levels, int updates)
     {
         ScreenFade fade = _fade ?? throw NotShown();
@@ -318,6 +377,8 @@ public partial class OptionsMenuMode : GameMode
     /// Turns from the menu as a page of <paramref name="ring"/>: it darkens as that screen's pages do, then hands over to
     /// the screen, turning on to the page <paramref name="forward"/> or back of it, or (null) to the one beneath.
     /// </summary>
+    /// <param name="ring">The pause screen, which may hold the options as they show and slide them away in place of darkening.</param>
+    /// <param name="forward">True for the page after the options, false for the one before; null for the one they were turned to from.</param>
     private GameMode TurnAway(IPageRing ring, bool? forward)
     {
         if (forward is { } way && ring.HoldsForSlide(way))
@@ -368,6 +429,8 @@ public partial class OptionsMenuMode : GameMode
     /// <paramref name="under"/> it opens that is grouped in its tab, as a group of rows under that page's heading, in
     /// place of the row that opens it; with what those pages say.
     /// </summary>
+    /// <param name="kind">The page of a kind of setting, as it stands at home.</param>
+    /// <param name="under">Every page another opens, among which its own are found.</param>
     private OptionsPage Tab(OptionsPage kind, OptionsPage[] under)
     {
         OptionsPage[] grouped = [.. kind.Rows.Select(row => under.FirstOrDefault(page => page.Name == row.Opens && GroupedPages.Contains(page.Name))).OfType<OptionsPage>()];
@@ -387,51 +450,47 @@ public partial class OptionsMenuMode : GameMode
     private OptionsPage[] MakePages()
     {
         IConfiguration settings = Session.Configuration;
-        AssistSettings assists = TesterAssists.Of(Session).Settings;
+        AssistSettings assists = Session.Service<TesterAssists>().Settings;
         return
         [
             // The graphics' settings are kept on pages of their own, each opened from GRAPHICS: the lighting's, the
             // filter's, the HUD's (#5324), and the display's, where it has anything to set.
             Page(GraphicsPage,
             [
-                new(Words(LightingPage), () => OnOff(!LightsOff()), Opens: LightingPage),
-                new(Words(FilterPage), () => OnOff(settings.Get<DisplaySettings>().Filter is not null), Opens: FilterPage),
-                new(Words(HudPage), () => ChoiceWords("hud_style", settings.Get<DisplaySettings>().HudStyle.ToString()), Opens: HudPage),
+                new(Words(LightingPage), () => Make.OnOff(!Make.LightsOff()), Opens: LightingPage),
+                new(Words(FilterPage), () => Make.OnOff(settings.Get<DisplaySettings>().Filter is not null), Opens: FilterPage),
+                new(Words(HudPage), () => HudStyles.Of(Session).All(Session).First(style => style.Name == HudStyles.Of(Session).Chosen(Session)).Words.ToUpperInvariant(), Opens: HudPage),
                 // The item messages and the stations' notices on a band in place of the cartridge's boxes, whatever the HUD (#5306).
-                Flag<DisplaySettings>("menu_modern_banners", group => group.ModernBanners, (group, on) => group with { ModernBanners = on }),
-                .. (OptionsRow[])(GameLoop.WindowIsSettable || Renderer.AreChosen ? [Opener(DisplayPage)] : []),
-                Flag<DisplaySettings>("menu_reduced_motion", group => group.ReducedMotion, (group, on) => group with { ReducedMotion = on }),
-                Flag<DisplaySettings>("menu_flashing", group => group.Flashing, (group, on) => group with { Flashing = on }),
+                Make.Flag<DisplaySettings>("menu_modern_banners", group => group.ModernBanners, (group, on) => group with { ModernBanners = on }),
+                .. (OptionsRow[])(GameLoop.WindowIsSettable || Renderer.AreChosen ? [Make.Opener(DisplayPage)] : []),
+                Make.ReducedMotion(),
+                Make.Flashing(),
             ]),
             Page(LightingPage,
             [
-                Flag<DisplaySettings>("menu_enable_lights", group => group.Lights, (group, on) => group with { Lights = on }),
+                Make.Lights(),
                 // The darkness, the visor's light and the effects in depth are the lighting's sub-items: with it off they
                 // are held, the darkness at none and the effects off, the effects being lit by the lighting (#4517).
-                new(Words("menu_darkness"), () => LightsOff() ? "0" : $"{settings.Get<DisplaySettings>().Darkness}",
-                    by => Session.Configuration.Update<DisplaySettings>(group => group with { Darkness = group.Darkness + by * DisplaySettings.DarknessStep }), LightsOff,
-                    Sub: true, Level: () => LightsOff() ? 0 : settings.Get<DisplaySettings>().Darkness / (float)DisplaySettings.FullLevel, HeldWhy: WordsIfHad("menu_held_lights"),
-                    About: About("menu_darkness")),
-                Level<DisplaySettings>("menu_visor_light", group => group.VisorLight, (group, level) => group with { VisorLight = level }, DisplaySettings.VisorLightStep, DisplaySettings.FullLevel) with { Locked = LightsOff, Sub = true, HeldWhy = WordsIfHad("menu_held_lights") },
-                Toggle("menu_3d_effects", () => !LightsOff() && settings.Get<DisplaySettings>().Effects3D, on => Session.Configuration.Update<DisplaySettings>(group => group with { Effects3D = on })) with
-                {
-                    Locked = LightsOff, Blasts = true, Sub = true, HeldWhy = WordsIfHad("menu_held_lights"),
-                },
+                Make.Darkness(),
+                Make.Level<DisplaySettings>("menu_visor_light", group => group.VisorLight, (group, level) => group with { VisorLight = level }, DisplaySettings.VisorLightStep, DisplaySettings.FullLevel) with { Locked = Make.LightsOff, Sub = true, HeldWhy = Make.WordsIfHad("menu_held_lights") },
+                Make.Effects3D() with { Blasts = true },
+                // SOFT FLASHES is never held, and is drawn small as the lighting's other rows are.
+                Make.SoftFlashes(),
             ], within: GraphicsPage, previews: true),
             // The HUD's page (#5324): its style, how what Samus carries is shown on the styles that are not the cartridge's,
             // and the readout's size. CLASSIC shows the strip whatever the other two are set to, so they are held while it
             // is set, and the size while WEAPON SELECT is CLASSIC too.
             Page(HudPage,
             [
-                new(Words("menu_style"), () => ChoiceWords("hud_style", settings.Get<DisplaySettings>().HudStyle.ToString()),
-                    by => settings.Update<DisplaySettings>(group => group with { HudStyle = SettingChoices.Stepped(group.HudStyle, Enum.GetValues<HudStyle>(), by) }), About: About("menu_hud_style")),
-                new(Words("menu_weapon_select"), () => ChoiceWords("weapon_select", settings.Get<DisplaySettings>().WeaponSelect.ToString()),
-                    by => settings.Update<DisplaySettings>(group => group with { WeaponSelect = SettingChoices.Stepped(group.WeaponSelect, Enum.GetValues<WeaponSelectStyle>(), by) }),
-                    () => settings.Get<DisplaySettings>().HudStyle == HudStyle.Classic, HeldWhy: WordsIfHad("menu_held_hud_classic")),
-                new(Words("menu_weapon_readout"), () => ChoiceWords("weapon_readout", settings.Get<DisplaySettings>().WeaponReadout.ToString()),
-                    by => settings.Update<DisplaySettings>(group => group with { WeaponReadout = SettingChoices.Stepped(group.WeaponReadout, Enum.GetValues<ReadoutSize>(), by) }),
-                    () => settings.Get<DisplaySettings>() is { HudStyle: HudStyle.Classic } or { WeaponSelect: WeaponSelectStyle.Classic },
-                    HeldWhy: WordsIfHad(settings.Get<DisplaySettings>().HudStyle == HudStyle.Classic ? "menu_held_hud_classic" : "menu_held_weapon_select"), About: About("menu_weapon_readout")),
+                new(Words("menu_style"), () => HudStyles.Of(Session).All(Session).First(style => style.Name == HudStyles.Of(Session).Chosen(Session)).Words.ToUpperInvariant(),
+                    by => HudStyles.Of(Session).Step(Session, by), About: Make.About("menu_hud_style")),
+                new(Words("menu_weapon_select"), () => Make.ChoiceWords("weapon_select", settings.Get<DisplaySettings>().WeaponSelect.ToString()),
+                    by => settings.Update<DisplaySettings>(group => group with { WeaponSelect = Choices.Stepped(group.WeaponSelect, Enum.GetValues<WeaponSelectStyle>(), by) }),
+                    () => settings.Get<DisplaySettings>().HudStyle == HudStyles.Classic, HeldWhy: Make.WordsIfHad("menu_held_hud_classic")),
+                new(Words("menu_weapon_readout"), () => Make.ChoiceWords("weapon_readout", settings.Get<DisplaySettings>().WeaponReadout.ToString()),
+                    by => settings.Update<DisplaySettings>(group => group with { WeaponReadout = Choices.Stepped(group.WeaponReadout, Enum.GetValues<ReadoutSize>(), by) }),
+                    () => settings.Get<DisplaySettings>() is { HudStyle: HudStyles.Classic } or { WeaponSelect: WeaponSelectStyle.Classic },
+                    HeldWhy: Make.WordsIfHad(settings.Get<DisplaySettings>().HudStyle == HudStyles.Classic ? "menu_held_hud_classic" : "menu_held_weapon_select"), About: Make.About("menu_weapon_readout")),
             ], within: GraphicsPage),
             Page(DisplayPage, [.. WindowRows(), .. RendererRows()], within: GraphicsPage,
                 notice: RendererAwaitsStart() ? Words("menu_renderer_next_start") : null),
@@ -442,29 +501,29 @@ public partial class OptionsMenuMode : GameMode
                 // Under TAS SYNC the style is the cartridge's, CLASSIC, whatever is set (#4825).
                 SchemeRow("menu_style", SchemeFor.Physical, () => Session.Schemes.Play.Name) with
                 {
-                    Locked = HeldToCartridge, HeldWhy = WordsIfHad("menu_held_tas_sync"), About = About("menu_style"),
+                    Locked = HeldToCartridge, HeldWhy = Make.WordsIfHad("menu_held_tas_sync"), About = Make.About("menu_style"),
                 },
-                Opener(MappingPage, sub: true),
+                Make.Opener(MappingPage, sub: true),
                 PlayFlag<ControlSettings>("menu_auto_run", group => group.AutoRun, (group, on) => group with { AutoRun = on }),
-                Flag<ControlSettings>("menu_haptics", group => group.Haptics, (group, on) => group with { Haptics = on }),
+                Make.Haptics(),
 
                 // The gamepad's own settings, and the touch screen's on Android, have pages of their own, so that every
                 // page shows all its rows and its BACK (#4841).
-                Opener(GamepadPage),
-                .. (OptionsRow[])(Godot.OS.HasFeature("android") ? [Opener(TouchPage)] : []),
+                Make.Opener(GamepadPage),
+                .. (OptionsRow[])(Godot.OS.HasFeature("android") ? [Make.Opener(TouchPage)] : []),
             ], values: ControlsValueX),
             Page(GameplayPage,
             [
                 // The cartridge's special settings, which it keeps with each file (#4460), and play kept as the cartridge's;
                 // then the options that change play, which TAS SYNC sets aside. A look of groups shows them as two.
-                .. InGroup("menu_group_cartridge",
+                .. Make.InGroup("menu_group_cartridge",
                 [
-                    Flag<PlaySettings>("menu_icon_cancel", group => group.IconCancel, (group, on) => group with { IconCancel = on }),
-                    Flag<ControlSettings>("menu_moonwalk", group => group.Moonwalk, (group, on) => group with { Moonwalk = on }),
+                    Make.Flag<PlaySettings>("menu_icon_cancel", group => group.IconCancel, (group, on) => group with { IconCancel = on }),
+                    Make.Flag<ControlSettings>("menu_moonwalk", group => group.Moonwalk, (group, on) => group with { Moonwalk = on }),
                     TasSyncRow(),
-                    Flag<PlaySettings>("menu_accurate_time", group => group.AccurateTime, (group, on) => group with { AccurateTime = on }),
+                    Make.Flag<PlaySettings>("menu_accurate_time", group => group.AccurateTime, (group, on) => group with { AccurateTime = on }),
                 ]),
-                .. InGroup("menu_group_quality_of_life",
+                .. Make.InGroup("menu_group_quality_of_life",
                 [
                     PlayFlag<PlaySettings>("menu_fast_doors", group => group.FastDoors, (group, on) => group with { FastDoors = on }),
                     PlayFlag<PlaySettings>("menu_fast_elevators", group => group.FastElevators, (group, on) => group with { FastElevators = on }),
@@ -472,6 +531,7 @@ public partial class OptionsMenuMode : GameMode
                     PlayFlag<PlaySettings>("menu_respin", group => group.Respin, (group, on) => group with { Respin = on }),
                     PlayFlag<PlaySettings>("menu_speedkeep", group => group.Speedkeep, (group, on) => group with { Speedkeep = on }),
                     PlayFlag<PlaySettings>("menu_infinite_space_jump", group => group.InfiniteSpaceJump, (group, on) => group with { InfiniteSpaceJump = on }),
+                    PlayFlag<PlaySettings>("menu_turn_aiming_down", group => group.TurnAimingDown, (group, on) => group with { TurnAimingDown = on }),
                     PlayFlag<PlaySettings>("menu_charge_saw", group => group.ChargeSaw, (group, on) => group with { ChargeSaw = on }),
                     PlayFlag<PlaySettings>("menu_fast_saves", group => group.FastSaves, (group, on) => group with { FastSaves = on }),
                     PlayFlag<PlaySettings>("menu_no_save_prompt", group => group.NoSavePrompt, (group, on) => group with { NoSavePrompt = on }),
@@ -487,27 +547,25 @@ public partial class OptionsMenuMode : GameMode
             Page(AudioPage,
             [
                 // The music and the sound effects (SFX), named short to leave a slider room (#4692).
-                Level<AudioSettings>("menu_bgm", group => group.MusicVolume, (group, level) => group with { MusicVolume = level }, AudioSettings.LevelStep, AudioSettings.FullLevel),
-                Level<AudioSettings>("menu_sfx", group => group.SoundVolume, (group, level) => group with { SoundVolume = level }, AudioSettings.LevelStep, AudioSettings.FullLevel),
-                Flag<AudioSettings>("menu_stereo", group => group.Stereo, (group, on) => group with { Stereo = on }),
+                .. Make.Audio(),
             ]),
             Page(TextPage,
             [
                 // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460), shown by its
                 // own name; left and right step through the languages.
-                new(Words("menu_language"), () => $"{Words("language")} {Words("language_flag")}", StepLanguage, About: About("menu_language")),
+                new(Words("menu_language"), () => $"{Words("language")} {Words("language_flag")}", StepLanguage, About: Make.About("menu_language")),
                 // The item messages' descriptions, or the cartridge's words (#4787).
-                Flag<TextSettings>("menu_item_descriptions", group => group.ItemDescriptions, (group, on) => group with { ItemDescriptions = on }),
+                Make.Flag<TextSettings>("menu_item_descriptions", group => group.ItemDescriptions, (group, on) => group with { ItemDescriptions = on }),
             ], values: WideValueX),
             .. FolderPages(),
             Page(DebugPage,
             [
-                Toggle("menu_invincibility", () => assists.Invincible, on => assists.Invincible = on),
-                Toggle("menu_infinite_ammo", () => assists.AmmoNeverRunsOut, on => assists.AmmoNeverRunsOut = on),
-                Toggle("menu_all_equipment", () => assists.GrantsAllEquipment, on => assists.GrantsAllEquipment = on),
-                Toggle("menu_unlock_tourian", () => assists.TourianOpen, on => assists.TourianOpen = on),
-                Toggle("menu_reset_bosses", () => assists.ResetsBossesOnLoad, on => assists.ResetsBossesOnLoad = on),
-                Toggle("menu_hold_countdown", () => assists.CountdownHolds, on => assists.CountdownHolds = on),
+                Make.Toggle("menu_invincibility", () => assists.Invincible, on => assists.Invincible = on),
+                Make.Toggle("menu_infinite_ammo", () => assists.AmmoNeverRunsOut, on => assists.AmmoNeverRunsOut = on),
+                Make.Toggle("menu_all_equipment", () => assists.GrantsAllEquipment, on => assists.GrantsAllEquipment = on),
+                Make.Toggle("menu_unlock_tourian", () => assists.TourianOpen, on => assists.TourianOpen = on),
+                Make.Toggle("menu_reset_bosses", () => assists.ResetsBossesOnLoad, on => assists.ResetsBossesOnLoad = on),
+                Make.Toggle("menu_hold_countdown", () => assists.CountdownHolds, on => assists.CountdownHolds = on),
                 new(Words("menu_reveal_map"),
                     () => Words(assists.MapReveal switch { MapReveal.AsPlayed => "menu_off", MapReveal.Charted => "menu_reveal_public", _ => "menu_reveal_secret" }),
                     by => assists.MapReveal = (MapReveal)(((int)assists.MapReveal + by + 3) % 3)),
@@ -516,17 +574,15 @@ public partial class OptionsMenuMode : GameMode
                 new(Words("menu_ending_time"), () => settings.Get<PlaySettings>().EndingTime is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : Words("menu_off"), StepEndingTime),
 
                 // The glitch beams, each switched on here, no more than one at a time (#4585).
-                .. GlitchBeams.All.Select(glitch => Toggle(glitch.Words, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
+                .. GlitchBeams.All.Select(glitch => Make.Toggle(glitch.Words, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
                     on => GlitchBeams.Switch(Session.Player.Inventory, glitch.Beams, on))),
             ], subheading: _room.Length > 0 ? _room : null),
             Page(GamepadPage,
             [
-                Level<ControlSettings>("menu_deadzone", group => group.Deadzone, (group, level) => group with { Deadzone = level }, ControlSettings.LevelStep / 2, ControlSettings.FullLevel),
-                Level<ControlSettings>("menu_diagonal", group => group.Diagonal, (group, level) => group with { Diagonal = level }, ControlSettings.LevelStep / 2, ControlSettings.WidestDiagonal),
-                Flag<ControlSettings>("menu_background_input", group => group.BackgroundInput, (group, on) => group with { BackgroundInput = on }),
+                .. Make.Gamepad(),
 
                 // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
-                .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [Opener(AdvancedPage)] : []),
+                .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [Make.Opener(AdvancedPage)] : []),
 
                 // What the face buttons of the controller held are labelled, which the glyphs show and the menus confirm
                 // by; shown while a controller is connected, last, its glyphs in a line under it.
@@ -561,12 +617,11 @@ public partial class OptionsMenuMode : GameMode
         [
             // The shape holds in full screen too (#4645); the size there is the screen's own.
             new(Words("menu_aspect_ratio"), () => settings.Get<DisplaySettings>().AspectRatio,
-                by => settings.Update<DisplaySettings>(group => group with { AspectRatio = SettingChoices.Stepped(group.AspectRatio, DisplaySettings.AspectRatios, by) }), About: About("menu_aspect_ratio")),
+                by => settings.Update<DisplaySettings>(group => group with { AspectRatio = Choices.Stepped(group.AspectRatio, DisplaySettings.AspectRatios, by) }), About: Make.About("menu_aspect_ratio")),
             new(Words("menu_resolution"), () => $"{settings.Get<DisplaySettings>().ResolutionNow}",
-                by => settings.Update<DisplaySettings>(group => group.WithResolution(SettingChoices.Stepped(group.ResolutionNow, group.CartridgeShaped ? DisplaySettings.CartridgeResolutions : DisplaySettings.Resolutions, by))),
-                () => settings.Get<DisplaySettings>().FullScreen, HeldWhy: WordsIfHad("menu_held_full_screen"), About: About("menu_resolution")),
-            Toggle("menu_full_screen", () => settings.Get<DisplaySettings>().FullScreen,
-                on => Session.Configuration.Update<DisplaySettings>(group => group with { FullScreen = on })),
+                by => settings.Update<DisplaySettings>(group => group.WithResolution(Choices.Stepped(group.ResolutionNow, group.CartridgeShaped ? DisplaySettings.CartridgeResolutions : DisplaySettings.Resolutions, by))),
+                () => settings.Get<DisplaySettings>().FullScreen, HeldWhy: Make.WordsIfHad("menu_held_full_screen"), About: Make.About("menu_resolution")),
+            Make.FullScreen(),
         ];
     }
 
@@ -583,18 +638,11 @@ public partial class OptionsMenuMode : GameMode
 
         // A renderer chosen other than the one the game started with is drawn with from its next start: while one is,
         // the page says so, and RESTART tells that the game starts again, and then starts it with it.
-        OptionsRow[] restart = RendererAwaitsStart() ? [new(Words(RestartPage), () => "", OnConfirm: () => ShowPage(PageNamed(RestartPage)), Sub: true, About: About(RestartPage))] : [];
+        OptionsRow[] restart = RendererAwaitsStart() ? [new(Words(RestartPage), () => "", OnConfirm: () => Book.Show(Book.Named(RestartPage)), Sub: true, About: Make.About(RestartPage))] : [];
         return
         [
-            new(Words("menu_renderer"), () => ChoiceWords("renderer", settings.Get<DisplaySettings>().Renderer),
-                by =>
-                {
-                    settings.Update<DisplaySettings>(group => group.WithRendererStepped(by));
-                    ShowPage(_page, _row);
-                }, About: About("menu_renderer")),
-            new(Words("menu_in_use"), () => ChoiceWords("renderer", DisplaySettings.NameOf(Renderer.Running)
-                ?? throw new InvalidOperationException($"The game is drawn with {Renderer.Running}, which RENDERER names none of.")), Sub: true,
-                About: About("menu_in_use")),
+            // The rows go by the renderer chosen, RESTART among them, so the page is laid out again as it is stepped.
+            .. Make.Renderer(() => Book.Show(Book.Page, Book.Row)),
             .. restart,
         ];
     }
@@ -625,7 +673,7 @@ public partial class OptionsMenuMode : GameMode
             : Words("menu_folder_own");
         return
         [
-            Page(FolderPage, [new(Words(FolderRestartPage), () => "", OnConfirm: () => ShowPage(PageNamed(FolderRestartPage)))], notice: notice),
+            Page(FolderPage, [new(Words(FolderRestartPage), () => "", OnConfirm: () => Book.Show(Book.Named(FolderRestartPage)))], notice: notice),
             Page(FolderRestartPage, [new(Words("menu_ok"), () => "", OnConfirm: () =>
             {
                 choice.AskAgain();
@@ -648,14 +696,14 @@ public partial class OptionsMenuMode : GameMode
         [
             Page(TouchPage,
             [
-                Toggle("menu_touch_controls", () => settings.Get<ControlSettings>().TouchControlsShown,
+                Make.Toggle("menu_touch_controls", () => settings.Get<ControlSettings>().TouchControlsShown,
                     on => Session.Configuration.Update<ControlSettings>(group => group with { TouchControls = on })),
-                SchemeRow("menu_scheme", SchemeFor.Touch, () => InstalledSchemes.Of(Session).Touch(Session).Name) with { About = About("menu_scheme") },
-                new(Words("menu_touch_layout"), () => "", OnConfirm: () => _opening = new TouchLayoutMode(this), About: About("menu_touch_layout")),
-                Level<ControlSettings>("menu_touch_opacity", group => group.TouchOpacity, (group, level) => group with { TouchOpacity = level }, ControlSettings.LevelStep, ControlSettings.FullLevel),
-                Opener(TouchMappingPage, MappingPage) with
+                SchemeRow("menu_scheme", SchemeFor.Touch, () => Session.Service<SamusSchemes>().Touch(Session).Name) with { About = Make.About("menu_scheme") },
+                new(Words("menu_touch_layout"), () => "", OnConfirm: () => _opening = new TouchLayoutMode(this), About: Make.About("menu_touch_layout")),
+                Make.Level<ControlSettings>("menu_touch_opacity", group => group.TouchOpacity, (group, level) => group with { TouchOpacity = level }, ControlSettings.LevelStep, ControlSettings.FullLevel),
+                Make.Opener(TouchMappingPage, MappingPage) with
                 {
-                    Locked = () => !InstalledSchemes.Of(Session).Touch(Session).IsMapped, HeldWhy = WordsIfHad("menu_held_unmapped"),
+                    Locked = () => !Session.Service<SamusSchemes>().Touch(Session).IsMapped, HeldWhy = Make.WordsIfHad("menu_held_unmapped"),
                 },
             ], within: ControlsPage, values: ControlsValueX),
             .. TouchMappingPages(),
@@ -688,8 +736,8 @@ public partial class OptionsMenuMode : GameMode
             Page(TouchMappingPage,
             [
                 .. TouchButtons.Select(button => new OptionsRow(Words(button.Words), () => Words(At(button.Control) is var at and >= 0 ? choices[at].Words : "menu_none"),
-                    by => settings.Update<ControlSettings>(group => group.WithTouchMapping(button.Control,
-                        choices[(((Math.Max(0, At(button.Control)) + by) % choices.Length) + choices.Length) % choices.Length].Name)))),
+                    by => settings.Update<Engine.Settings.ControlSettings>(group => group.WithTouchMapping(button.Control,
+                        choices[Choices.SteppedAt(Math.Max(0, At(button.Control)), by, choices.Length)].Name)))),
                 new(Words("menu_reset_to_default"), () => "", OnConfirm: () => {
                     settings.Update<ControlSettings>(group => group with { TouchMappings = new Dictionary<string, string>() });
                 }),
@@ -729,6 +777,8 @@ public partial class OptionsMenuMode : GameMode
     /// one (<paramref name="nameShared"/>), by its folder's own name before it (<c>crt/crt-royale</c>); any press chooses
     /// it, or turns the filter off where it is the one chosen.
     /// </summary>
+    /// <param name="preset">Where the preset lies among those the mods give, which is what is kept as the filter chosen.</param>
+    /// <param name="nameShared">Whether another preset would be called the same without its folder.</param>
     private OptionsRow PresetRow(string preset, bool nameShared)
     {
         bool Chosen() => Session.Configuration.Get<DisplaySettings>().Filter == preset;
@@ -741,6 +791,7 @@ public partial class OptionsMenuMode : GameMode
     private string FilterStatus() => Words(Session.Service<ShownSettings>().Filter(Session) is not null ? "menu_on" : "menu_cant_use");
 
     /// <summary>As much of a name as fits on the Filter page.</summary>
+    /// <param name="name">A preset's name, or what is searched for, cut at <see cref="FilterNameLetters"/> characters.</param>
     private static string Fitted(string name) => name.Length <= FilterNameLetters ? name : name[..FilterNameLetters];
 
     /// <summary>
@@ -778,45 +829,28 @@ public partial class OptionsMenuMode : GameMode
     }
 
     /// <summary>Narrows the Filter page's list to the presets whose place holds <paramref name="typed"/>, the cursor on SEARCH.</summary>
+    /// <param name="typed">In any case, the spaces about it dropped; empty for every preset.</param>
     private void Narrow(string typed)
     {
         _presetSearch = typed.Trim();
-        ShowPage(_page, 0);
+        Book.Show(Book.Page, 0);
     }
 
+    /// <summary>Takes the strip the search is typed in away, so that the menu takes presses again.</summary>
     private void PutSearchAway()
     {
         _searchLayer?.QueueFree();
         _searchLayer = null;
     }
 
-    private ButtonMapping Mapping() => _mapping ?? throw NotShown();
-
-    /// <summary>Where the page named <paramref name="name"/> lies among the pages.</summary>
-    private int PageNamed(string name)
-    {
-        int at = Array.FindIndex(_pages, page => page.Name == name);
-        return at >= 0 ? at : throw new InvalidOperationException($"The options menu has no page \"{name}\".");
-    }
-
-    /// <summary>
-    /// Goes back from the page shown to the one it was opened from, the cursor on the row that opened it, or on the row
-    /// whose change asked on it.
-    /// </summary>
-    private void Back()
-    {
-        OptionsPage shown = _pages[_page];
-        int parent = PageNamed(shown.Within ?? throw new InvalidOperationException("The first page has no page to go back to."));
-        int row = _askedFrom ?? Array.FindIndex(_pages[parent].Rows, row => row.Opens == shown.Name);
-        _askedFrom = null;
-        ShowPage(parent, row);
-    }
+    /// <summary>What the Mapping page binds buttons by; an error before the menu is shown.</summary>
+    private CartridgeMapping Mapping() => _mapping ?? throw NotShown();
 
     /// <summary>
     /// TAS SYNC, ON or OFF: switched off at once; switched on only once the player has read on its own page what it does
     /// and why, and confirmed there (#4828). A player once switched it on unknowing and found AUTO RUN doing nothing (#4825).
     /// </summary>
-    private OptionsRow TasSyncRow() => Toggle("menu_tas_sync", () => Session.Configuration.Get<PlaySettings>().TasSync, on =>
+    private OptionsRow TasSyncRow() => Make.Toggle("menu_tas_sync", () => Session.Configuration.Get<PlaySettings>().TasSync, on =>
     {
         if (!on)
         {
@@ -824,9 +858,7 @@ public partial class OptionsMenuMode : GameMode
             return;
         }
 
-        int asking = _row;
-        ShowPage(PageNamed(TasSyncPage));
-        _askedFrom = asking;
+        Book.Ask(Book.Named(TasSyncPage));
     });
 
     /// <summary>TAS SYNC confirmed: switched on, and back to its row.</summary>
@@ -834,51 +866,28 @@ public partial class OptionsMenuMode : GameMode
     {
         Session.Configuration.Update<PlaySettings>(group => group with { TasSync = true });
         ShownSettings.Apply(Session);
-        Back();
+        Book.Back();
     }
-
-    /// <summary>Whether the lights are off, which holds the darkness at none and the 3D effects off (#4517).</summary>
-    private bool LightsOff() => !Session.Configuration.Get<DisplaySettings>().Lights;
-
-    /// <summary>
-    /// A row, named by the words named <paramref name="name"/>, for one of the settings of the group
-    /// <typeparamref name="TGroup"/> that is on or off, as <paramref name="read"/> reads it and <paramref name="written"/>
-    /// writes it: any step changes it to the other.
-    /// </summary>
-    private OptionsRow Flag<[DynamicallyAccessedMembers(ConfigurationBinder.Bindable)] TGroup>(string name, Func<TGroup, bool> read, Func<TGroup, bool, TGroup> written)
-        where TGroup : class, new() =>
-        Toggle(name, () => read(Session.Configuration.Get<TGroup>()), on => Session.Configuration.Update<TGroup>(group => written(group, on)));
 
     /// <summary>
     /// A row, named by the words named <paramref name="name"/>, for an option that changes play, which TAS SYNC sets aside (<see cref="CartridgePlay"/>): while play is held
     /// to the cartridge's it is held, and shows OFF, as it does nothing then whatever it is set to (#4825).
     /// </summary>
+    /// <typeparam name="TGroup">The group of the configuration the option is kept in.</typeparam>
+    /// <param name="name">What the game's text has the option's words under.</param>
+    /// <param name="read">Whether the option is set on in a group, held or not.</param>
+    /// <param name="written">The group with the option on or off, all else of it the same.</param>
     private OptionsRow PlayFlag<[DynamicallyAccessedMembers(ConfigurationBinder.Bindable)] TGroup>(string name, Func<TGroup, bool> read, Func<TGroup, bool, TGroup> written)
         where TGroup : class, new() =>
-        Toggle(name, () => CartridgePlay.Allows(Session, read(Session.Configuration.Get<TGroup>())), on => Session.Configuration.Update<TGroup>(group => written(group, on))) with { Locked = HeldToCartridge, HeldWhy = WordsIfHad("menu_held_tas_sync") };
-
-    /// <summary>
-    /// The words named <paramref name="name"/>, as why a row is held or what it does, where the game's words have them:
-    /// words a language does not have yet are not said.
-    /// </summary>
-    private string? WordsIfHad(string name) => Session.Text.Has(name) ? Words(name) : null;
-
-    /// <summary>
-    /// The words saying what the row named by the words named <paramref name="name"/> does, as <c>menu_about_respin</c>
-    /// for <c>menu_respin</c>, where the game's words have them.
-    /// </summary>
-    private string? About(string name) =>
-        name.StartsWith("menu_", StringComparison.Ordinal) ? WordsIfHad($"menu_about_{name["menu_".Length..]}") : null;
-
-    /// <summary><paramref name="rows"/> in the group headed with the words named <paramref name="heading"/>, where the game's words have it; else in none.</summary>
-    private OptionsRow[] InGroup(string heading, OptionsRow[] rows) =>
-        Session.Text.Has(heading) ? [.. rows.Select(row => row with { Group = Words(heading) })] : rows;
-
+        Make.Toggle(name, () => CartridgePlay.Allows(Session, read(Session.Configuration.Get<TGroup>())), on => Session.Configuration.Update<TGroup>(group => written(group, on))) with { Locked = HeldToCartridge, HeldWhy = Make.WordsIfHad("menu_held_tas_sync") };
 
     /// <summary>The row, named by the words named <paramref name="name"/>, that steps through the control schemes for <paramref name="what"/>, showing the one played with, whose name is <paramref name="played"/>.</summary>
+    /// <param name="name">What the game's text has the row's words under.</param>
+    /// <param name="what">Whether they are the schemes of keys and controllers, or of the touch screen.</param>
+    /// <param name="played">Asked for the scheme's name each time the row is shown.</param>
     private OptionsRow SchemeRow(string name, SchemeFor what, Func<string> played) =>
-        new(Words(name), () => InstalledSchemes.Of(Session).For(Session, what).First(scheme => scheme.Name == played()).Words.ToUpperInvariant(),
-            by => InstalledSchemes.Of(Session).Step(Session, what, by));
+        new(Words(name), () => Session.Service<SamusSchemes>().For(Session, what).First(scheme => scheme.Name == played()).Words.ToUpperInvariant(),
+            by => Session.Service<SamusSchemes>().Step(Session, what, by));
 
     /// <summary>Whether play is held to the cartridge's now, TAS SYNC setting aside the options that change it.</summary>
     private bool HeldToCartridge() => CartridgePlay.Holds(Session);
@@ -890,6 +899,7 @@ public partial class OptionsMenuMode : GameMode
     /// The row of what the face buttons of the kind of controller held are labelled, kept as it is stepped: the one held
     /// as it is shown or stepped, or <paramref name="controller"/>, held as the page was made, once none is.
     /// </summary>
+    /// <param name="controller">Godot's number for that controller.</param>
     private OptionsRow FaceLabelsRow(int controller)
     {
         int Now() => Controllers.Held ?? controller;
@@ -907,34 +917,11 @@ public partial class OptionsMenuMode : GameMode
         // With no controller to ask there is nothing to lay out, and the page stays as it is.
         var setup = new ControllerSetup(Session.Options);
         _setup = setup.IsDone ? null : setup;
-        ShowPage(_page, _row);
+        Book.Show(Book.Page, Book.Row);
     }
 
-    /// <summary>
-    /// A row, named by the words named <paramref name="name"/>, for one of the settings of the group
-    /// <typeparamref name="TGroup"/> that is a level up to <paramref name="most"/>, as <paramref name="read"/> reads it and
-    /// <paramref name="written"/> writes it: each step moves it <paramref name="step"/> up or down.
-    /// </summary>
-    private OptionsRow Level<[DynamicallyAccessedMembers(ConfigurationBinder.Bindable)] TGroup>(string name, Func<TGroup, int> read, Func<TGroup, int, TGroup> written, int step, int most)
-        where TGroup : class, new() =>
-        new(Words(name), () => $"{read(Session.Configuration.Get<TGroup>())}",
-            by => Session.Configuration.Update<TGroup>(group => written(group, read(group) + by * step)),
-            Level: () => read(Session.Configuration.Get<TGroup>()) / (float)most, About: About(name));
-
-    /// <summary>A row, named by the words named <paramref name="name"/>, that is on or off: any step changes it to the other.</summary>
-    private OptionsRow Toggle(string name, Func<bool> isOn, Action<bool> set) =>
-        new(Words(name), () => OnOff(isOn()), _ => set(!isOn()), IsOn: isOn, About: About(name));
-
-    /// <summary>ON or OFF, in the game's words.</summary>
-    private string OnOff(bool on) => Words(on ? "menu_on" : "menu_off");
-
-    /// <summary>
-    /// The words a choice of the setting named <paramref name="setting"/> is shown by: those named for the setting and the
-    /// choice, as <c>menu_control_style_classic</c>. The choice is kept in the configuration by its own name, whatever the language.
-    /// </summary>
-    private string ChoiceWords(string setting, string choice) => Words($"menu_{setting}_{choice.ToLowerInvariant()}");
-
     /// <summary>The ending's time one step on or back: off, then from nothing up by the hour, and round again.</summary>
+    /// <param name="by">1 for an hour on, -1 for one back.</param>
     private void StepEndingTime(int by)
     {
         int steps = EndingMost / EndingStep + 2;
@@ -943,52 +930,37 @@ public partial class OptionsMenuMode : GameMode
         Session.Configuration.Update<PlaySettings>(group => group with { EndingTime = at == 0 ? null : (at - 1) * EndingStep });
     }
 
-    /// <summary>
-    /// The rows of the page shown, and under them the row it is left by where it has one: every page but the first over
-    /// play, which leaves by the pause screen's bar or its own QUIT TO TITLE instead (#4464); EXIT on the first page at
-    /// home, BACK on the others and on the debug page shown alone. It goes in the group of the row above it. A page that
-    /// only tells has none.
-    /// </summary>
-    private OptionsRow[] Rows
-    {
-        get
-        {
-            OptionsRow[] rows = _pages[_page].Rows;
-            if (_pages[_page].OnlyTells || (!AtHomeScreen && IsFirst(_page) && !_debugOnly))
-                return rows;
-            string leave = _pages[_page].LeftBy ?? Words(_page == 0 && !_debugOnly ? "menu_exit" : "menu_back");
-            return [.. rows, new OptionsRow(leave, () => "", Group: rows.Length > 0 ? rows[^1].Group : null, Leaves: true)];
-        }
-    }
+    /// <summary>The book of pages; an error before the menu is shown.</summary>
+    private OptionsBook Book => _book ?? throw NotShown();
 
-    /// <summary>Shows <paramref name="page"/>, the cursor on <paramref name="row"/>.</summary>
-    private void ShowPage(int page, int row = 0)
+    /// <summary>As a page is shown: a page of buttons begins taking them, a tab is remembered, and the row of tabs shows where the menu is.</summary>
+    /// <param name="page">Its place among the pages, which were made again first: the Mapping page's rows go by the control style.</param>
+    private void PageShown(int page)
     {
-        // The pages are made again as the settings now stand: the Mapping page's rows go by the control style.
-        _pages = Pages();
-        _page = page;
-        if (_pages[page].Rows.Any(each => each.Binds is not null))
+        if (Book.Pages[page].Rows.Any(each => each.Binds is not null))
             Mapping().BeginTaking();
-        _row = row;
         if (IsTab(page))
             LastTab.Value = page;
         _tabsLook?.ShowTabs(TabsShown(), lay: false);
-        (_look ?? throw NotShown()).Show(_pages[page], Rows, row);
     }
 
+    /// <summary>The tab the CONFIGURATION page was last on in this game, kept in the box it gives; the first before it was ever on one.</summary>
     private System.Runtime.CompilerServices.StrongBox<int> LastTab => LastTabs.GetOrCreateValue(Session);
 
     /// <summary>Whether <paramref name="page"/> is one of the CONFIGURATION page's tabs, as a page of the pause screen.</summary>
+    /// <param name="page">A place among the pages, the tabs being the first of them there.</param>
     private bool IsTab(int page) => Ring is not null && page < _tabCount;
 
     /// <summary>Whether <paramref name="page"/> is a first page, which no other opened: the first, or a tab.</summary>
+    /// <param name="page">A place among the pages.</param>
     private bool IsFirst(int page) => page == 0 || IsTab(page);
 
     /// <summary>The tab <paramref name="page"/> is, or is opened from.</summary>
+    /// <param name="page">A place among the pages; one no tab leads to is an error.</param>
     private int TabOf(int page)
     {
         while (!IsTab(page))
-            page = PageNamed(_pages[page].Within ?? throw new InvalidOperationException($"The page \"{_pages[page].Name}\" is opened from no tab."));
+            page = Book.Named(Book.Pages[page].Within ?? throw new InvalidOperationException($"The page \"{Book.Pages[page].Name}\" is opened from no tab."));
         return page;
     }
 
@@ -999,12 +971,12 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private OptionsTabs TabsShown()
     {
-        bool onRow = IsTab(_page) && _onTabs;
-        string[] hint = onRow ? ["menu_hint_tab", "menu_hint_settings"] : ["menu_hint_change", "menu_hint_choose", IsTab(_page) ? "menu_hint_tabs" : "menu_back"];
+        bool onRow = IsTab(Book.Page) && _onTabs;
+        string[] hint = onRow ? ["menu_hint_tab", "menu_hint_settings"] : ["menu_hint_change", "menu_hint_choose", IsTab(Book.Page) ? "menu_hint_tabs" : "menu_back"];
         // The buttons are named as on the cartridge's controller, as the touch controls and the messages name them:
         // confirm is A's and cancel B's, whatever key or controller button the player has them on.
         string[] buttons = ["", "A", "B"];
-        return new OptionsTabs(_tabNames, Words("menu_quit_to_title"), TabOf(_page), _quitChosen, onRow, IsTab(_page),
+        return new OptionsTabs(_tabNames, Words("menu_quit_to_title"), TabOf(Book.Page), _quitChosen, onRow, IsTab(Book.Page),
             hint.All(Session.Text.Has) ? [.. hint.Select((name, part) => (buttons[part], Words(name)))] : null);
     }
 
@@ -1012,10 +984,11 @@ public partial class OptionsMenuMode : GameMode
     private void ShowTabs() => (_tabsLook ?? throw NotShown()).ShowTabs(TabsShown());
 
     /// <summary>Turns to the tab <paramref name="tab"/>, the cursor on the row of tabs.</summary>
+    /// <param name="tab">Which tab, the first being 0; not QUIT TO TITLE.</param>
     private void TurnToTab(int tab)
     {
         (_quitChosen, _onTabs) = (false, true);
-        ShowPage(tab);
+        Book.Show(tab);
     }
 
     /// <summary>
@@ -1025,6 +998,7 @@ public partial class OptionsMenuMode : GameMode
     /// leaves no menu while the game is paused (#4752). On a setting, cancel and up from the first go back up to the row.
     /// What it does not take (null) the page takes as any other.
     /// </summary>
+    /// <param name="input">The update's input, less what a button just bound still gives.</param>
     private GameMode? StepTabs(GameInput input)
     {
         PauseOptionsLook look = _tabsLook ?? throw NotShown();
@@ -1039,7 +1013,7 @@ public partial class OptionsMenuMode : GameMode
 
         if (!_onTabs)
         {
-            if (!input.AsksBack && !(input.WasAsked(GameAction.MenuUp) && _row == 0))
+            if (!input.AsksBack && !(input.WasAsked(GameAction.MenuUp) && Book.Row == 0))
                 return null;
             Sound(menu => menu.MoveSound);
             _onTabs = true;
@@ -1047,7 +1021,7 @@ public partial class OptionsMenuMode : GameMode
             return this;
         }
 
-        int stop = _quitChosen ? _tabCount : _page;
+        int stop = _quitChosen ? _tabCount : Book.Page;
         int by = input.WasAsked(GameAction.MenuRight) ? 1 : input.WasAsked(GameAction.MenuLeft) ? -1 : 0;
         if (by != 0)
         {
@@ -1075,7 +1049,7 @@ public partial class OptionsMenuMode : GameMode
             // The look is shown the first row too, not only told the cursor left the tabs: it keeps the row it last
             // showed, which a page left from further down would still band.
             _onTabs = false;
-            ShowPage(_page);
+            Book.Show(Book.Page);
             return this;
         }
 
@@ -1089,22 +1063,6 @@ public partial class OptionsMenuMode : GameMode
 
         return this;
     }
-
-    /// <summary>
-    /// The row <paramref name="move"/> on from <paramref name="row"/> among <paramref name="shown"/>, round again past
-    /// either end, passing over the rows the cursor passes.
-    /// </summary>
-    private int Next(OptionsRow[] shown, int row, int move)
-    {
-        int to = row;
-        do
-            to = (to + move) % shown.Length;
-        while (Passes(shown[to]) && to != row);
-        return to;
-    }
-
-    /// <summary>Whether the cursor passes over <paramref name="row"/>: one that only reports, laid over the pause screen, where it shows as such.</summary>
-    private bool Passes(OptionsRow row) => _tabsLook is not null && row.Reports;
 
     /// <summary>QUIT TO TITLE: keeps what was set and fades out to the title.</summary>
     private OptionsMenuMode Quit()
@@ -1121,7 +1079,7 @@ public partial class OptionsMenuMode : GameMode
         if (!AtHomeScreen)
             Session.Player.NoteHeld(input);
         IOptionsLook look = _look ?? throw NotShown();
-        look.Step(_row);
+        look.Step(Book.Row);
         if (_turning is { } turning && Ring is { } turnedFrom)
         {
             _turning = null;
@@ -1151,7 +1109,7 @@ public partial class OptionsMenuMode : GameMode
             {
                 if (setup.IsDone)
                     _setup = null;
-                ShowPage(_page, _row);
+                Book.Show(Book.Page, Book.Row);
             }
 
             return this;
@@ -1159,11 +1117,10 @@ public partial class OptionsMenuMode : GameMode
 
         // A Mapping row confirmed takes the next button pressed, the menus' directions too, which can be given to
         // actions of play (#4747); Start stops it waiting.
-        ButtonMapping mapping = Mapping();
+        CartridgeMapping mapping = Mapping();
         mapping.NoteDevice(input);
         _givenAsBound = [.. _givenAsBound.Where(input.IsHeld)];
         input = _givenAsBound.Aggregate(input, (left, given) => left.Without(given));
-        OptionsRow[] shown = Rows;
         if (_binding is { } binding)
         {
             if (input.WasPressed(GameAction.Pause))
@@ -1179,111 +1136,32 @@ public partial class OptionsMenuMode : GameMode
             return this;
         }
 
-        if (!_pages[_page].OnlyTells && LeftBy(input) is { } left)
+        if (!Book.Pages[Book.Page].OnlyTells && LeftBy(input) is { } left)
             return left;
 
-        // The pointer marks the row it moves onto, and the setting its wheel turns over; a press there confirms it too.
-        int? over = look.RowAt(input.Pointer);
-        bool wheelSteps = input.Pointer.Wheel != 0 && over is { } turned && shown[turned].Steps;
-        (int? pointed, bool taken) = input.Pointer.Asks(over);
-
-        // A row the cursor passes takes no tap either: the tap would otherwise confirm the row the cursor is on.
-        if (pointed is { } tapped && Passes(shown[tapped]))
-            (pointed, taken) = (null, false);
-        if ((wheelSteps ? over : pointed) is { } marked && marked != _row && !Passes(shown[marked]))
+        switch (Book.Step(input))
         {
-            MoveTo(marked);
-            if (!taken && !wheelSteps)
+            case OptionsBook.Asked.Binds:
+                _binding = Book.Chosen.Binds;
+                mapping.BeginTaking();
+                look.ShowValues();
+                return this;
+            case OptionsBook.Asked.Leaves:
+                return Leave();
+            case OptionsBook.Asked.Acted:
+                GameMode opened = _opening ?? this;
+                _opening = null;
+                return opened;
+            default:
                 return this;
         }
-
-        // A tap flashes what it takes, and takes it once the flash has played (#4838).
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => look.Flash(_row));
-
-        // Up wins when both are pressed, as in the options. The wheel off a setting moves through a page with more rows
-        // than show, as they do.
-        int move = input.WasAsked(GameAction.MenuUp) ? shown.Length - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
-        if (move == 0 && !wheelSteps && input.Pointer.Wheel != 0 && look.Scrolls)
-            move = input.Pointer.Wheel < 0 ? shown.Length - 1 : 1;
-        if (move != 0 && !taken && !wheelSteps)
-        {
-            MoveTo(Next(shown, _row, move));
-            return this;
-        }
-
-        // At home, pause confirms, as on the cartridge's menus. The wheel down steps a setting as right does, up as left.
-        bool confirm = taken || input.WasPressed(GameAction.Confirm) || (AtHomeScreen && input.WasPressed(GameAction.Pause));
-        int by = confirm || input.WasAsked(GameAction.MenuRight) ? 1 : input.WasAsked(GameAction.MenuLeft) ? -1
-            : wheelSteps ? Math.Sign(input.Pointer.Wheel) : 0;
-        if (by == 0)
-            return this;
-        OptionsRow row = shown[_row];
-
-        // A row held as it is, for now, does nothing, whatever it would do (#4840).
-        if (row.Locked?.Invoke() == true)
-            return this;
-        if (row.Binds is { } binds)
-        {
-            if (!confirm)
-                return this;
-            Sound(menu => menu.SelectSound);
-            _binding = binds;
-            mapping.BeginTaking();
-            look.ShowValues();
-            return this;
-        }
-
-        if (row.Leaves)
-        {
-            if (!confirm)
-                return this;
-            Sound(menu => menu.SelectSound);
-            if (!IsFirst(_page))
-            {
-                Back();
-                return this;
-            }
-
-            return Leave();
-        }
-
-        if (row.Opens is { } page)
-        {
-            if (!confirm)
-                return this;
-            Sound(menu => menu.SelectSound);
-            int opened = PageNamed(page);
-            ShowPage(opened, _pages[opened].OpensAt?.Invoke() ?? 0);
-            return this;
-        }
-
-        if (row.OnConfirm is { } act)
-        {
-            if (!confirm)
-                return this;
-            Sound(menu => menu.SelectSound);
-            act();
-            look.ShowValues();
-            GameMode opened = _opening ?? this;
-            _opening = null;
-            return opened;
-        }
-
-        if (row.Locked?.Invoke() == true || row.Changes is not { } changes)
-            return this;
-        changes(by);
-
-        // A look changed shows changed at once, over the paused game too.
-        ShownSettings.Apply(Session);
-        Sound(menu => menu.SelectSound);
-        look.ShowValues();
-        return this;
     }
 
     /// <summary>
     /// What the menu hands over to as <paramref name="input"/> leaves the page shown, by Start, by the buttons of the screen
     /// it is a page of, or by cancel: itself where it goes on, a page back or fading out; none for a press that leaves nothing.
     /// </summary>
+    /// <param name="input">The update's input, less what a button just bound still gives.</param>
     private GameMode? LeftBy(GameInput input)
     {
         // Laid over a screen it is a page of, Start fades it out and goes on to play, not back to that screen (#4571).
@@ -1310,17 +1188,17 @@ public partial class OptionsMenuMode : GameMode
             _turning = forward;
             return this;
         }
-        if (IsTab(_page) && StepTabs(input) is { } tabbed)
+        if (IsTab(Book.Page) && StepTabs(input) is { } tabbed)
             return tabbed;
 
         // Cancel goes back a page; on the first, it leaves, but for a page of the pause screen, which cancel does not
         // leave while the game is paused (the owner's, 2026-12-08: "B doesn't leave menus when in the pause state", #4752).
-        if (input.AsksBack && (!IsFirst(_page) || Ring is null))
+        if (input.AsksBack && (!IsFirst(Book.Page) || Ring is null))
         {
             Sound(menu => menu.SelectSound);
-            if (!IsFirst(_page))
+            if (!IsFirst(Book.Page))
             {
-                Back();
+                Book.Back();
                 return this;
             }
 
@@ -1367,7 +1245,7 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private void Keep()
     {
-        TesterAssists assists = TesterAssists.Of(Session);
+        TesterAssists assists = Session.Service<TesterAssists>();
         assists.Save();
 
         // What is set over play is the options', one set shared by every game (#4647), kept as the menu is left.
@@ -1377,15 +1255,10 @@ public partial class OptionsMenuMode : GameMode
             TesterAssists.GrantEquipment(Session);
     }
 
-    /// <summary>Moves the cursor onto <paramref name="row"/>, with the sound of it moving.</summary>
-    private void MoveTo(int row)
-    {
-        _row = row;
-        Sound(menu => menu.MoveSound);
-        (_look ?? throw NotShown()).Choose(row);
-    }
-
+    /// <summary>Asks for one of the menus' sounds.</summary>
+    /// <param name="sound">Which, picked from the options' look.</param>
     private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_data ?? throw NotShown()), channel: "menu");
 
+    /// <summary>The error of using the menu before it has been entered.</summary>
     private static InvalidOperationException NotShown() => new("The options menu has not been shown.");
 }

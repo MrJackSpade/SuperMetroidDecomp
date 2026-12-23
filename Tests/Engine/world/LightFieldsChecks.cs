@@ -14,6 +14,7 @@ public sealed class LightFieldsChecks
     /// Runs <paramref name="check"/> with a thing in the scene tree, at its canvas's origin, and frees it after. The
     /// thing is on a canvas layer of its own: the checks' window is not shown, and nothing straight under it is either.
     /// </summary>
+    /// <param name="check">What is run, given the thing.</param>
     private static void InTheTree(Action<Node2D> check)
     {
         var layer = new CanvasLayer();
@@ -30,9 +31,13 @@ public sealed class LightFieldsChecks
         }
     }
 
+    /// <summary>A clear picture, for a light to be the size of.</summary>
+    /// <param name="width">How wide, in pixels.</param>
+    /// <param name="height">How high.</param>
     private static ImageTexture Picture(int width, int height) => ImageTexture.CreateFromImage(Image.CreateEmpty(width, height, false, Image.Format.Rgba8));
 
     /// <summary>What makes a light's rectangles under <paramref name="host"/>, as the fields make them under their pictures.</summary>
+    /// <param name="host">The thing each rectangle is made a child of, and freed with.</param>
     private static Func<LightFields.Kind, FieldBeam> BeamsUnder(Node host) => kind =>
     {
         var beam = new FieldBeam(kind);
@@ -41,8 +46,10 @@ public sealed class LightFieldsChecks
     };
 
     /// <summary>Which fields a light reaches, by <see cref="LightFields.Kinds"/>: those of <paramref name="kinds"/>.</summary>
+    /// <param name="kinds">The fields it reaches; it reaches no other.</param>
     private static bool[] Reaching(params LightFields.Kind[] kinds) => [.. LightFields.Kinds.Select(kind => kinds.Contains(kind))];
 
+    /// <summary>A light reaches a field when it lights any of the field's bits, and none while it is off, hidden, hidden with what holds it, or for the editor alone.</summary>
     [Check]
     public void AFieldTakesALightByItsOwnBitsAndWhetherItIsOnAndShown() => InTheTree(host =>
     {
@@ -76,6 +83,7 @@ public sealed class LightFieldsChecks
         Expect.True(LightFields.Reaches(light, AirLight.Mask));
     });
 
+    /// <summary>The air's field takes the lights of the air's bit, and both of the rock's those of what stands behind the front.</summary>
     [Check]
     public void TheFieldsOfTheAirAndOfTheRockHoldTheLightsThatReachEach()
     {
@@ -84,6 +92,7 @@ public sealed class LightFieldsChecks
         Expect.Equal(BehindFront.Lit, LightFields.LitBy(LightFields.Kind.Way));
     }
 
+    /// <summary>A light on a field with its depths or its canvas layers narrowed at either end throws, and one that is not on the field does not.</summary>
     [Check]
     public void ALightThatLightsOnlySomeDepthsOrLayersThrows() => InTheTree(host =>
     {
@@ -106,6 +115,7 @@ public sealed class LightFieldsChecks
         Expect.False(LightFields.Reaches(light, 1));
     });
 
+    /// <summary>A light on a field that takes from what it lights, where the rest add to it, throws, and one that is not on the field does not.</summary>
     [Check]
     public void ALightInAFieldThatIsNotAddedOnThrows() => InTheTree(host =>
     {
@@ -117,6 +127,7 @@ public sealed class LightFieldsChecks
         Expect.False(LightFields.Reaches(light, 1));
     });
 
+    /// <summary>The rectangle a light covers is about its place, as large as its picture times its scale, and moved by its offset as that is.</summary>
     [Check]
     public void ALightsRectangleIsItsPictureByItsScaleMovedByItsOffsetUnscaled()
     {
@@ -128,6 +139,7 @@ public sealed class LightFieldsChecks
     /// <summary>A field every rectangle of these checks lies on.</summary>
     private static readonly Rect2 Field = new(-1000, -1000, 2000, 2000);
 
+    /// <summary>A light's rectangle is shown while it is on the field, and not where it only touches its edge, by the canvas's place and size as the field shows it.</summary>
     [Check]
     public void ALightWhoseRectangleLiesOffTheFieldDrawsNothing() => InTheTree(host =>
     {
@@ -155,6 +167,7 @@ public sealed class LightFieldsChecks
         Expect.False(followed.Follow(light, picture, quarter, new Rect2(0, 0, 9, 10), [], air, beams));
     });
 
+    /// <summary>A light has a rectangle made in each field it reaches; one it no longer reaches has it hidden, and at rest every one is.</summary>
     [Check]
     public void ALightHasARectangleOnlyInTheFieldsItReaches() => InTheTree(host =>
     {
@@ -179,6 +192,10 @@ public sealed class LightFieldsChecks
         Expect.False(followed.BeamIn(LightFields.Kind.Air)!.Visible);
     });
 
+    /// <summary>
+    /// A light keeps two rows of shadow, for two places of what casts it, and reads each again with none made; a third place, a
+    /// move of the light, an outline changed within its reach or what casts hidden makes one, and an outline changed far off none.
+    /// </summary>
     [Check]
     public void ALightsRowIsKeptForWhereWhatCastsStoodAndMadeAgainOnlyWhenItStandsElsewhereOrChanges() => InTheTree(host =>
     {
@@ -245,6 +262,7 @@ public sealed class LightFieldsChecks
         Expect.Equal(6, followed.RowsMade);
     });
 
+    /// <summary>A light that casts shadows on the rock and not on the air makes one row, which both its rectangles of the rock are handed and that of the air is not.</summary>
     [Check]
     public void ALightsRectanglesReadOneRowAndOneThatCastsNoShadowThereReadsNone() => InTheTree(host =>
     {
@@ -262,6 +280,7 @@ public sealed class LightFieldsChecks
         Expect.True(followed.BeamIn(LightFields.Kind.Air)!.Look.GetShaderParameter("row").VariantType == Variant.Type.Nil);
     });
 
+    /// <summary>A light that casts shadows on the rock alone, and reaches the air alone, makes no row.</summary>
     [Check]
     public void ALightThatCastsNoShadowOnAnythingItReachesMakesNoRow() => InTheTree(host =>
     {
@@ -273,6 +292,7 @@ public sealed class LightFieldsChecks
         Expect.Equal(0, followed.RowsMade);
     });
 
+    /// <summary>A rectangle has its light's place and turn, its offset turned with it, follows both as they change, and is hidden once the light rests.</summary>
     [Check]
     public void ALightsRectangleStandsAndTurnsAsTheLightDoes() => InTheTree(host =>
     {
@@ -305,6 +325,7 @@ public sealed class LightFieldsChecks
         Expect.False(beam.Visible);
     });
 
+    /// <summary>A change of a light's energy changes neither the colour its rectangle's shader is told nor the rectangle; a change of its colour is told.</summary>
     [Check]
     public void ALightsEnergyIsNotInWhatItsRectangleDraws() => InTheTree(host =>
     {
@@ -332,6 +353,7 @@ public sealed class LightFieldsChecks
         Expect.Equal(new Vector3(1f, 0f, 0f), beam.Look.GetShaderParameter("light_colour").AsVector3());
     });
 
+    /// <summary>With the canvas shown at a quarter and moved, the shader is told the light's place in the field's pixels, that four of the canvas's go to one, and the light's height as it is.</summary>
     [Check]
     public void ALightsRectangleIsToldWhereTheLightStandsInTheFieldAndHowHighOverTheCanvas() => InTheTree(host =>
     {
@@ -350,6 +372,7 @@ public sealed class LightFieldsChecks
         Expect.Equal(30f, look.GetShaderParameter("height").AsSingle());
     });
 
+    /// <summary>A light whose picture is a region of a larger one throws as a field follows it.</summary>
     [Check]
     public void ALightWhosePictureIsAPieceOfAnotherThrows() => InTheTree(host =>
     {
@@ -360,6 +383,7 @@ public sealed class LightFieldsChecks
         Expect.Throws<InvalidOperationException>(() => followed.Follow(light, piece, Transform2D.Identity, Field, [], Reaching(LightFields.Kind.Air), BeamsUnder(host)));
     });
 
+    /// <summary>A light's shadow is read one, five or thirteen times by its filter, and none where it casts no shadows or none on what the field lights.</summary>
     [Check]
     public void ALightsShadowIsReadWithItsFiltersTapsAndNotAtAllWhereItCastsNoneThere()
     {
@@ -388,6 +412,8 @@ public sealed class LightFieldsChecks
     }
 
     /// <summary>A row of <paramref name="width"/> texels that looks at no outline.</summary>
+    /// <param name="width">How many texels go once round the light.</param>
+    /// <returns>The row, every texel 1, the far distance.</returns>
     private static float[] Row(int width)
     {
         float[] row = new float[width];
@@ -395,6 +421,7 @@ public sealed class LightFieldsChecks
         return row;
     }
 
+    /// <summary>A wall to a light's right is in the texels whose middles look at it and no others, as a share of the far distance; the nearer of two is held, and one past that distance is not.</summary>
     [Check]
     public void ARowHoldsTheOutlineEachTexelsMiddleLooksAlong()
     {
@@ -419,6 +446,7 @@ public sealed class LightFieldsChecks
             Expect.Equal(1f, row[texel]);
     }
 
+    /// <summary>A wall told about a thing 50 pixels off gives the same row, texel for texel, as the wall told where it is.</summary>
     [Check]
     public void ARowHoldsAnOutlineWhereItsThingStands()
     {
@@ -430,6 +458,7 @@ public sealed class LightFieldsChecks
             Expect.Equal(row[texel], moved[texel]);
     }
 
+    /// <summary>A wall seen from one side casts no shadow culled one way and does culled the other, and the other way about once its ends are swapped.</summary>
     [Check]
     public void AnOutlineCulledOnOneSideCastsFromTheOtherAlone()
     {
@@ -449,6 +478,10 @@ public sealed class LightFieldsChecks
         Expect.True(Math.Abs(row[256] - 0.5f) < 1e-6f);
     }
 
+    /// <summary>
+    /// A closed outline has a length for each corner and an open one a length fewer; those near a place are found by the bits they
+    /// cast for, once each and where the thing stands now; a change is told but a move is not; and a thing hidden casts nothing.
+    /// </summary>
     [Check]
     public void AnOutlinesLengthsAreGodotsAndAreFoundWhereItsThingStandsWhileItIsShown() => InTheTree(host =>
     {

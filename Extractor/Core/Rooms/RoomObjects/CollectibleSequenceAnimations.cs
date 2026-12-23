@@ -88,14 +88,18 @@ internal static partial class CollectibleSequenceAnimations
     internal static Animation<CollectibleSequence> ShotBlockReveal { get; } = Once(C.ShotBlockReveal);
 
     /// <summary>The whole of <paramref name="segment"/>, once.</summary>
+    /// <param name="segment">The one sequence played, after which the animation stops.</param>
     private static Animation<CollectibleSequence> Once(CollectibleSequence segment) =>
         new([Segments.Whole(segment)], AnimationEnd.Stops);
 
     /// <summary>Shows <paramref name="draw"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="draw">What is drawn at the item's block, such as an orb's or a crumbling block's frame.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<CollectibleImage, CollectiblePhase> Show(RoomObjectDraw draw, int duration) =>
         new AnimationBeat<CollectibleImage, CollectiblePhase>.Frame(CollectibleImage.Drawn(draw), duration);
 
     /// <summary>Shows the item's own <paramref name="look"/> for its visible image's updates.</summary>
+    /// <param name="look">Which of the item's two alternating looks the beat shows.</param>
     private static AnimationBeat<CollectibleImage, CollectiblePhase> Look(CollectibleLook look) =>
         new AnimationBeat<CollectibleImage, CollectiblePhase>.Frame(CollectibleImage.Visible(look), CollectibleTimingDefinitions.VisibleImageUpdates);
 }

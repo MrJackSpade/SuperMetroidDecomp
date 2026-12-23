@@ -28,6 +28,7 @@ public static partial class GameOptionsPageCells
     /// The page cell of <paramref name="action"/>'s label's upper-left cell: each action's label three rows below the label of
     /// the action listed above it (<see cref="GameOptionsPageRows.ControllerActions"/>).
     /// </summary>
+    /// <param name="action">The action on a row of the controller page, whose label names the button it is given.</param>
     /// <exception cref="ArgumentOutOfRangeException">The action is not one of the seven assignable rows.</exception>
     public static Position16<CharacterCells> ControllerLabelAnchor(ControllerAction action)
     {
@@ -52,6 +53,8 @@ public static partial class GameOptionsPageCells
     /// The <paramref name="row"/> row of <paramref name="language"/>'s label on the primary page; the Japanese label's take the
     /// selected palette when Japanese is active.
     /// </summary>
+    /// <param name="language">The language the label names.</param>
+    /// <param name="row">Which of the label's two rows.</param>
     /// <exception cref="ArgumentOutOfRangeException">The language or the row is undefined.</exception>
     internal static GameOptionsLanguagePaletteRegion LanguagePaletteRegion(TextLanguage language, GameOptionsLabelRow row)
     {
@@ -83,6 +86,8 @@ public static partial class GameOptionsPageCells
     /// The two-row choice boxes of the toggle row <paramref name="toggle"/>: each toggle's boxes six tilemap rows below the
     /// boxes of the toggle listed above it on the special page, and their choices seven cells apart. Exit has no boxes.
     /// </summary>
+    /// <param name="toggle">The toggle's row on the special page.</param>
+    /// <returns>The tilemap byte offset of each row of each choice's box.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The row is not a toggle.</exception>
     internal static GameOptionsToggleLayout ToggleLayout(GameOptionsSpecialRow toggle)
     {

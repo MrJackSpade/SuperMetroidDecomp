@@ -39,6 +39,7 @@ internal sealed partial class CeresSteamWay
     ]);
 
     /// <summary>Builds the way whose puff shows <paramref name="puff"/>.</summary>
+    /// <param name="puff">The seven pictures of the jet and its plume turned this way, in the order they show.</param>
     private CeresSteamWay(IReadOnlyList<EnemyFrameId> puff)
     {
         Segments = CeresSteamAnimations.Blowing(puff);

@@ -26,21 +26,15 @@
    "kind": "terrain",
    "layout_file": "rooms/tourian/metroids2_in_tourian.json"
   },
-  "ToMetroids1": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/metroids1.room",
-   "leads_to_exit": "ToMetroids2",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToMetroids1"
   },
-  "ToMetroids3": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/metroids3.room",
-   "leads_to_exit": "ToMetroids2",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToMetroids3"
   },
   "Metroid": {
    "definition": "enemies/metroid.json",
@@ -103,40 +97,48 @@
     ]
    }
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [224, 352],
-   "held_shut_by": {
-    "any": [
-     {
-      "all": [
+  "DoorToMetroids3": {
+   "kind": "standard_door",
+   "at": [240, 352],
+   "facing": "left",
+   "way_out": "ToMetroids3",
+   "leads_to_room": "rooms/tourian/metroids3.room",
+   "leads_to_exit": "ToMetroids2",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "any": [
        {
-        "none": [
+        "all": [
          {
-          "fact_recorded": "first_metroid_shaft_cleared"
+          "none": [
+           {
+            "fact_recorded": "first_metroid_shaft_cleared"
+           }
+          ]
+         },
+         {
+          "enemies_killed": "2"
          }
         ]
        },
        {
-        "enemies_killed": "2"
+        "all": [
+         {
+          "fact_recorded": "first_metroid_shaft_cleared"
+         },
+         {
+          "enemies_killed": "0"
+         }
+        ]
        }
       ]
      },
-     {
-      "all": [
-       {
-        "fact_recorded": "first_metroid_shaft_cleared"
-       },
-       {
-        "enemies_killed": "0"
-       }
-      ]
-     }
-    ]
-   },
-   "remembered": "plain",
-   "closes_behind_entry": "ToMetroids3",
-   "remembered_as": "metroids2_grey_door_facing_left"
+     "remembered_as": "metroids2_grey_door_facing_left"
+    }
+   }
   },
   "ZebesWakes": {
    "kind": "room_watch",
@@ -155,10 +157,18 @@
     ]
    }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToMetroids1"
+  "DoorToMetroids1": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToMetroids1",
+   "leads_to_room": "rooms/tourian/metroids1.room",
+   "leads_to_exit": "ToMetroids2",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "TourianGlowingArkanoidBlocksAndRedOrbs": {
    "kind": "colour_effect",

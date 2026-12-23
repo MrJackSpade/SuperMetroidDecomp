@@ -17,6 +17,7 @@ public abstract partial record AttractDemoSamusSetup
     }
 
     /// <summary>Samus staged by this setup at the room position <paramref name="position"/>.</summary>
+    /// <param name="position">Where her centre stands as the demonstration starts, in pixels from the room's top left.</param>
     public AttractDemoSamusStaging At(Position16<RoomPixels> position) => new(this, position);
 
     /// <summary>Samus faces forward, as she stands on arriving at the Landing Site.</summary>
@@ -33,6 +34,8 @@ public abstract partial record AttractDemoSamusSetup
         /// Samus staged in <see cref="Pose"/> at room X <paramref name="x"/>, resting on a flat floor <paramref name="floorRow"/>
         /// blocks down the room: the floor's top in pixels, less the pose's vertical radius.
         /// </summary>
+        /// <param name="x">Her centre, in pixels from the room's left edge.</param>
+        /// <param name="floorRow">The row of the blocks she stands on, from 0 at the room's top.</param>
         public AttractDemoSamusStaging OnFloor(int x, int floorRow) =>
             At(new(x, floorRow * RoomGridConversions.BlockPixels - SamusPoseMetadata.ReadPoseYRadius(Pose)));
     }

@@ -6,6 +6,8 @@ namespace SuperMetroid.AssetExtraction.Frontend;
 public static partial class GameOverTextSources
 {
     /// <summary>The bank-$81 pointer of <paramref name="element"/>'s command stream.</summary>
+    /// <param name="element">The text element.</param>
+    /// <returns>The stream's address within the bank.</returns>
     public static ushort Pointer(GameOverTextElement element) =>
         GameOverTextSourceDefinitions.Pointers.ContainsKey(element)
             ? GameOverTextSourceDefinitions.Pointers[element]

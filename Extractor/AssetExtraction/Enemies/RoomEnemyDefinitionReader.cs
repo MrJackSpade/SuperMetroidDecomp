@@ -46,14 +46,22 @@ public static partial class RoomEnemyDefinitionReader
     private const int PaletteOffset = 2;
 
     /// <summary>The long address of the byte <paramref name="offset"/> bytes into the bank-$A0 header at <paramref name="header"/>.</summary>
+    /// <param name="header">The header's address within bank $A0.</param>
+    /// <param name="offset">The byte within the 64-byte header.</param>
     private static int HeaderAddress(int header, int offset) =>
         EnemySourceDefinitions.EnemyHeaderBank | unchecked((ushort)(header + offset));
 
     /// <summary>Reads the little-endian header word <paramref name="offset"/> bytes into the header at <paramref name="header"/>.</summary>
+    /// <param name="cartridge">The cartridge, of which bank $A0, the enemy headers', is read.</param>
+    /// <param name="header">The header's address within bank $A0.</param>
+    /// <param name="offset">The word's low byte within the 64-byte header.</param>
     internal static ushort ReadWord(ICartridgeSource cartridge, int header, int offset) =>
         RomDataReader.ReadWordFixedBank(cartridge, HeaderAddress(header, offset));
 
     /// <summary>Reads the header byte <paramref name="offset"/> bytes into the header at <paramref name="header"/>.</summary>
+    /// <param name="cartridge">The cartridge the one byte of the enemy header is read from.</param>
+    /// <param name="header">The header's address within bank $A0.</param>
+    /// <param name="offset">The byte within the 64-byte header.</param>
     internal static byte ReadByte(ICartridgeSource cartridge, int header, int offset) =>
         cartridge.ReadCartridgeByte(HeaderAddress(header, offset));
 }

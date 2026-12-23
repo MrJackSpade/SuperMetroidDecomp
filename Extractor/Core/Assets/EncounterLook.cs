@@ -21,6 +21,8 @@ public readonly partial record struct EncounterLook(EncounterArtwork Encounter, 
     /// The name of the finished picture of <paramref name="frame"/> that shows each look of <paramref name="shown"/>, the
     /// looks of the encounters that change the frame, in their encounters' order: the frame's own name when none does.
     /// </summary>
+    /// <param name="frame">The frame's own name, which begins the picture's; an empty one throws.</param>
+    /// <param name="shown">One look for each such encounter; each adds a bar, its encounter's key, an equals sign and its name.</param>
     public static string PictureName(string frame, IEnumerable<EncounterLook> shown)
     {
         ArgumentException.ThrowIfNullOrEmpty(frame);

@@ -12,6 +12,7 @@ public static partial class RoomObjectSpeedBoosterFrames
         RoomObjectFrameExtractor.DrawFamily("Speed Booster", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -27,6 +28,7 @@ public static partial class RoomObjectSpeedBoosterFrames
     internal static IEnumerable<RoomObjectDrawLists.DrawList> All => [BombReveal];
 
     /// <summary>Accepts only the bomb-reveal draw and rejects unrelated PLM drawings.</summary>
+    /// <param name="request">The draw; any but the reveal's throws.</param>
     internal static string VisualId(RoomObjectDraw request) => request == SpeedBoosterBlockObjectDrawDefinitions.BombRevealDraw
         ? BombRevealVisualId
         : throw new InvalidDataException($"Speed Booster draw {request} has no visual ID.");

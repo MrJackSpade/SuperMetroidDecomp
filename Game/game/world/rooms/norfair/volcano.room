@@ -20,23 +20,15 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/volcano_in_heated_norfair.json"
   },
-  "ToKronicBoost": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/kronic_boost.room",
-   "leads_to_exit": "ToVolcano",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToKronicBoost"
   },
-  "ToSpikyPlatformsTunnel": {
-   "kind": "door",
-   "at": [512, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/spiky_platforms_tunnel.room",
-   "leads_to_exit": "ToVolcano",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [544, 96],
+   "doorway_of": "ToSpikyPlatformsTunnel"
   },
   "Fune": {
    "definition": "enemies/fune.json",
@@ -87,15 +79,29 @@
    "definition": "enemies/polyp.json",
    "at": [264, 712]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [528, 96],
-   "closes_behind_entry": "ToSpikyPlatformsTunnel"
+  "DoorToSpikyPlatformsTunnel": {
+   "kind": "standard_door",
+   "at": [512, 96],
+   "way_out": "ToSpikyPlatformsTunnel",
+   "leads_to_room": "rooms/norfair/spiky_platforms_tunnel.room",
+   "leads_to_exit": "ToVolcano",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToKronicBoost"
+  "DoorToKronicBoost": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToKronicBoost",
+   "leads_to_room": "rooms/norfair/kronic_boost.room",
+   "leads_to_exit": "ToVolcano",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -188,7 +194,10 @@
    "at_entry": "ToKronicBoost"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
+   "bubbles": true,
    "type_file": "liquids/lava.json",
    "low_surface": 736,
    "high_surface": 608,
@@ -199,64 +208,17 @@
    },
    "move_delay": 64
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid",
-   "present_when": {
-    "entered_at": "ToKronicBoost"
-   }
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer",
-   "present_when": {
-    "entered_at": "ToKronicBoost"
-   }
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true,
-   "present_when": {
-    "entered_at": "ToKronicBoost"
-   }
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase",
-   "present_when": {
-    "entered_at": "ToKronicBoost"
-   }
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToKronicBoost"
-   }
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToKronicBoost"
-   }
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow",
+  "RoomHeat": {
+   "kind": "room_heat",
    "present_when": {
     "entered_at": "ToKronicBoost"
    }
   },
   "Liquid2": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
+   "bubbles": true,
    "type_file": "liquids/lava.json",
    "low_surface": 616,
    "high_surface": 616,
@@ -266,38 +228,6 @@
       "entered_at": "ToKronicBoost"
      }
     ]
-   }
-  },
-  "BoilingLook2": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid2",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToKronicBoost"
-     }
-    ]
-   }
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"],
-   "present_when": {
-    "entered_at": "ToKronicBoost"
-   }
-  },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "starts_when": {
-    "all": []
-   }
-  },
-  "LavaBubbling": {
-   "kind": "lava_bubbling",
-   "sounds": ["enemy_lava_bubbling_burst", "enemy_lava_bubbling_falling", "enemy_lava_bubbling_rising"],
-   "starts_when": {
-    "all": []
    }
   },
   "Backdrop": {

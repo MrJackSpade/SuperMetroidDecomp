@@ -17,9 +17,11 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>Whether <paramref name="path"/> is a picture of the pause screen, which its options field and page are cut from.</summary>
+    /// <param name="path">A path in the tree, of any picture.</param>
     private static bool IsPausePicture(string path) => path.StartsWith("pause/", StringComparison.Ordinal);
 
     /// <summary>The Godot game's name for one of the things Samus carries that the old game keeps as a flag.</summary>
+    /// <param name="item">One flag alone; several at once have no one name and throw.</param>
     private static string EquipmentName(SamusEquipmentFlags item) => item switch
     {
         SamusEquipmentFlags.VariaSuit => "varia_suit",
@@ -37,6 +39,7 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>The Godot game's name for one of Samus's beams.</summary>
+    /// <param name="beam">One beam alone; several at once have no one name and throw.</param>
     private static string BeamName(SamusBeamFlags beam) => beam switch
     {
         SamusBeamFlags.Charge => "charge_beam",
@@ -48,6 +51,7 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>The Godot game's name for what one of the equipment page's controls switches.</summary>
+    /// <param name="control">The control, which switches one beam or one piece of equipment.</param>
     private static string UpgradeName(PauseUpgradeControl control) => control.Upgrade switch
     {
         BeamPauseUpgrade beamUpgrade => BeamName(beamUpgrade.Beam),
@@ -64,24 +68,22 @@ public sealed partial class EngineAssetWriter
 
         // A picture of the screen lies with the point the old game keeps for it at the screen's corner. One the
         // extraction lists as showing nothing has no picture.
-        PlacedPictureData Placed(string frame)
+        PlacedPictureData Placed(string frame) => PlacedAs(frame, EngineSheets.FileName(frame));
+
+        // The same, its picture under a name of its own: one name for all the frames that draw the same, and nothing more (#5558).
+        PlacedPictureData PlacedAs(string frame, string name)
         {
             if (_sheets.SpriteIsBlank(sheet, frame))
                 return new PlacedPictureData { Picture = "", X = 0, Y = 0 };
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(sheet, frame);
-            var at = new PlacedPictureData { X = -originX, Y = -originY };
-            at.Picture = _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}.png");
-            return at;
+            return new PlacedPictureData { X = -originX, Y = -originY, Picture = SharedSprite(sheet, frame, $"{folder}/{name}.png") };
         }
 
         // A picture of the screen in one of the shades the assets colour it in, placed the same way.
-        PlacedPictureData Shaded(string frame, PictureShade shade)
+        PlacedPictureData Shaded(string frame, string name, PictureShade shade)
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(sheet, frame);
-            var at = new PlacedPictureData { X = -originX, Y = -originY };
-            at.Picture = _sheets.WriteSprite(
-                _tree, sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}_{EngineSheets.FileName(shade.Effect)}_{shade.Step}.png", shade.Key);
-            return at;
+            return new PlacedPictureData { X = -originX, Y = -originY, Picture = SharedSprite(sheet, frame, $"{folder}/{name}.png", shade.Key) };
         }
 
         // The selector lies with its own point at the anchor of what it selects: a control gives the anchor, and each
@@ -109,25 +111,33 @@ public sealed partial class EngineAssetWriter
         }
 
         // A picture with words on it is written without them, its words placed from its corner (#4829).
-        PlacedPictureData Worded(string frame, params WordArt[] words)
+        PlacedPictureData Worded(string frame, params WordArt[] words) => WordedAs(frame, EngineSheets.FileName(frame), words);
+
+        // The same under a name of its own: one name for all that differ in their words alone (#5558).
+        PlacedPictureData WordedAs(string frame, string name, params WordArt[] words) => Lettered(frame, name, words, []);
+
+        // The same, with letters told from the picture by where they stand after its words (#5395).
+        PlacedPictureData Lettered(string frame, string name, WordArt[] words, PlacedLetters[] letters)
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(sheet, frame);
-            (string picture, List<PlacedWordsData> placed) = CutWords(sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}.png", words);
+            (string picture, List<PlacedWordsData> placed) = CutWords(sheet, frame, $"{folder}/{name}.png", words, letters);
             return new PlacedPictureData { Picture = picture, X = -originX, Y = -originY, Words = placed };
         }
 
         var backdrops = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
         foreach (AreaId area in AreaIds.All)
-            backdrops[Named(area)] = Worded(PauseFramePictures.BackdropFrame(area), AreaNameOf(area));
+            backdrops[Named(area)] = WordedAs(PauseFramePictures.BackdropFrame(area), "pause_backdrop", AreaNameOf(area));
 
         var buttons = new Dictionary<string, PauseButtonData>(StringComparer.Ordinal);
         foreach (PauseButtonLabel label in Enum.GetValues<PauseButtonLabel>())
         {
             // EXIT's narrower button has letters of its own, shorter than MAP's and SAMUS's: a hand of its own (#4834).
             string family = label == PauseButtonLabel.Exit ? "pause_button_exit" : "pause_button";
-            PlacedPictureData lit = Worded(
-                PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), WholeWord(sheet, PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), ButtonWords[label], LetterInk.Darkest, "pause_" + Named(label), family));
-            PlacedPictureData dim = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Dim));
+            // MAP's and SAMUS's are one button, that of a page, under their words.
+            string button = label == PauseButtonLabel.Exit ? "pause_button_exit" : "pause_button_page";
+            PlacedPictureData lit = WordedAs(
+                PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), button + "_lit", WholeWord(sheet, PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), ButtonWords[label], LetterInk.Darkest, "pause_" + Named(label), family));
+            PlacedPictureData dim = PlacedAs(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Dim), button + "_dim");
             if (lit.X != dim.X || lit.Y != dim.Y)
                 throw new InvalidDataException($"The pause screen's {label} button lies in two places, lit and dim.");
             buttons[Named(label)] = new PauseButtonData
@@ -141,9 +151,11 @@ public sealed partial class EngineAssetWriter
         var controls = new Dictionary<string, EquipmentControlData>(StringComparer.Ordinal);
         foreach (PauseUpgradeControl control in PauseEquipmentControls.Upgrades)
         {
-            PlacedPictureData on = Worded(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Enabled), LabelWord(control.Label, 0));
-            PlacedPictureData off = Worded(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Disabled), LabelWord(control.Label, 0));
             bool beam = control.Category == PauseEquipmentCategory.Beams;
+            // The beams' labels are one under their words, and those of the rest another, longer.
+            string label = beam ? "pause_equipment_label_beam" : "pause_equipment_label_item";
+            PlacedPictureData on = WordedAs(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Enabled), label + "_enabled", LabelWord(control.Label, 0));
+            PlacedPictureData off = WordedAs(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Disabled), label + "_disabled", LabelWord(control.Label, 0));
             controls.Add(UpgradeName(control), new EquipmentControlData
             {
                 Side = beam ? "left" : "right",
@@ -158,6 +170,8 @@ public sealed partial class EngineAssetWriter
                 Y = on.Y,
                 Selector = Selector(control),
             });
+            if (controls.Count == 1)
+                _optionsPageLetterings.Add(on.Words[0].Lettering);
         }
 
         // The figures of the reserves are a cell each: a lettering of the ten (#4829).
@@ -183,13 +197,14 @@ public sealed partial class EngineAssetWriter
                 _ => throw new InvalidDataException($"The pause screen draws her as {wireframe}, which this does not know."),
             };
             wireframes[name] = Placed(PauseEquipmentPictures.WireframeFrame(wireframe));
-            WriteSuitedSamusInColour(wireframe, wireframes[name].Picture, folder);
+            WriteSamusInColour(wireframes[name].Picture, folder);
         }
 
         // The bar of her reserves: a little tank for each she has, full, empty or part filled, and a cap after the last.
-        string Bar(PauseReserveTankVisual visual) => _sheets.WriteSprite(
-            _tree, SpriteSheetId.PauseSprites, PauseReserveTankParts.SheetFrameName(PauseReserveTankDefinitions.WrittenNames.Of(visual)),
-            $"pause/reserve_bar_{Named(visual)}.png");
+        // The cartridge draws a tank its last step full as it draws a full one: that is the one picture of a full tank (#5562).
+        string Bar(PauseReserveTankVisual visual) => SharedSprite(
+            SpriteSheetId.PauseSprites, PauseReserveTankParts.SheetFrameName(PauseReserveTankDefinitions.WrittenNames.Of(visual)),
+            $"pause/reserve_bar_{Named(visual == PauseReserveTankVisual.Fill7 ? PauseReserveTankVisual.Full : visual)}.png");
         var barPlaces = new List<PlaceData>();
         for (int place = 0; place < PauseReserveTankDefinitions.AnchorCount; place++)
         {
@@ -211,15 +226,24 @@ public sealed partial class EngineAssetWriter
         };
 
         // The arrow of her reserves while they refill by themselves and the selector is on that line: one picture
-        // for each count of the old game's clock, round and round.
+        // for each count of the old game's clock, round and round, its colours running up and back down through the same.
         string litArrow = PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.Lit);
-        PlacedPictureData solidArrow = Shaded(litArrow, PauseReserveArrowShades.Solid);
+        string PulsePicture(PauseReserveArrowPulseFrame pulseFrame)
+        {
+            PictureShade shade = PauseReserveArrowShades.Pulse(pulseFrame);
+            int step = Math.Min(pulseFrame.Frame, PauseReserveArrowPulseFrame.All.Count - 1 - pulseFrame.Frame);
+            return Shaded(litArrow, $"{EngineSheets.FileName(litArrow)}_{EngineSheets.FileName(shade.Effect)}_{step}", shade).Picture;
+        }
+
+        const string dimArrow = "pause_equipment_reserve_arrow_dim";
+        PictureShade solid = PauseReserveArrowShades.Solid;
+        PlacedPictureData solidArrow = Shaded(litArrow, $"{EngineSheets.FileName(litArrow)}_{EngineSheets.FileName(solid.Effect)}_{solid.Step}", solid);
         var arrowPulse = new ReserveArrowPulseData
         {
             X = solidArrow.X,
             Y = solidArrow.Y,
             UpdatesEach = PauseCadenceDefinitions.ReserveArrowPulseFrame.CountsPerStep,
-            Pictures = [.. PauseReserveArrowPulseFrame.All.Select(pulseFrame => Shaded(litArrow, PauseReserveArrowShades.Pulse(pulseFrame)).Picture)],
+            Pictures = [.. PauseReserveArrowPulseFrame.All.Select(PulsePicture)],
         };
         if (PauseReserveArrowPulseFrame.All.Count != PauseCadenceDefinitions.ReserveArrowPulseFrame.Steps)
             throw new InvalidDataException("The pause screen's reserve arrow has other than one picture for each step of its pulse.");
@@ -228,8 +252,8 @@ public sealed partial class EngineAssetWriter
         // moved, their colours going round as the old highlight does, and the sign of where Samus is.
         PauseMapData map = ScrollingMap<PauseMapData>(MapFramingDefinitions.Pause);
         map.Highlight = MapHighlight(screens);
-        map.Arrows = MapArrows(screens, MapFramingDefinitions.Pause, folder);
-        map.Indicator = MapIndicatorPulse(MapSpriteScreen.Pause, folder, null);
+        map.Arrows = MapArrows(screens, MapFramingDefinitions.Pause);
+        map.Indicator = MapIndicatorPulse(MapSpriteScreen.Pause, null);
 
         // The options page's pieces, cut from the frame of the first area's backdrop (the areas' differ in their names
         // alone), the equipment page's base, the first control's labels and the reserves' mode line, and named with the
@@ -240,16 +264,21 @@ public sealed partial class EngineAssetWriter
             PauseEquipmentPictures.LabelFrame(firstControl.Label, PauseEquipmentLabelState.Enabled),
             PauseEquipmentPictures.LabelFrame(firstControl.Label, PauseEquipmentLabelState.Disabled),
             PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Auto), selectorLooks[Named(PauseEquipmentCategory.Suits)][0].Picture);
-        PlacedPictureData equipmentBase = Worded(PauseEquipmentPictures.BaseFrame, [.. BaseHeadings]);
+        PlacedPictureData equipmentBase = Lettered(PauseEquipmentPictures.BaseFrame, EngineSheets.FileName(PauseEquipmentPictures.BaseFrame), [.. BaseHeadings], [EquipmentTitle()]);
+        _optionsPageLetterings.Add(equipmentBase.Words[0].Lettering);
         WriteFiguresLettering();
-        PlacedPictureData autoMode = Worded(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Auto), ModeWord("MODE [ AUTO ]"));
+        PlacedPictureData buttonRows = Lettered(PauseFramePictures.ButtonRowsFrame, EngineSheets.FileName(PauseFramePictures.ButtonRowsFrame), [], ButtonRowLetters());
+        WritePauseLetterings();
+        // The lines of her reserves, how they refill and RESERVE TANK, are one line under their words.
+        const string reserveLine = "pause_equipment_reserve_line";
+        PlacedPictureData autoMode = WordedAs(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Auto), reserveLine, ModeWord("MODE [ AUTO ]"));
         // The options page's button, the game's own (game/pause), writes this on its plate (#4746, #4829).
         Words("pause_config", "CONFIG");
         _tree.WriteData("pause/pause.json", new PauseData
         {
             Backdrop = Colour(screens.Backdrops.Pause),
             Backdrops = backdrops,
-            Frame = [Placed(PauseFramePictures.ButtonRowsFrame)],
+            Frame = [buttonRows],
             Buttons = buttons,
             OptionsPage = optionsPage,
             Fade = new PauseFadeData
@@ -297,16 +326,17 @@ public sealed partial class EngineAssetWriter
                 Reserve = new ReserveData
                 {
                     Absent = Placed(PauseEquipmentPictures.ReserveAbsentFrame),
-                    ArrowNone = Placed(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.NoReserves)),
-                    Tank = Worded(PauseEquipmentPictures.ReserveTankFrame,
+                    // With no reserves, the arrow is as dim as with some and the selector elsewhere.
+                    ArrowNone = PlacedAs(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.NoReserves), dimArrow),
+                    Tank = WordedAs(PauseEquipmentPictures.ReserveTankFrame, reserveLine,
                         WholeWord(sheet, PauseEquipmentPictures.ReserveTankFrame, "RESERVE TANK", LetterInk.AllButDarkest, "pause_reserve_tank", "pause_reserve_tank")),
-                    Arrow = Shaded(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.Dim), PauseReserveArrowShades.Solid),
-                    ArrowLit = Shaded(litArrow, PauseReserveArrowShades.Solid),
+                    Arrow = Shaded(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.Dim), dimArrow, solid),
+                    ArrowLit = solidArrow,
                     ArrowPulse = arrowPulse,
                     PourPerUpdate = PauseEquipmentRules.ReserveEnergyPerFrame,
                     Bar = bar,
                     Auto = autoMode,
-                    Manual = Worded(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Manual), ModeWord("MODE [MANUAL]")),
+                    Manual = WordedAs(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Manual), reserveLine, ModeWord("MODE [MANUAL]")),
                     Figures = figures,
                     FigurePlaces = figurePlaces,
                     ModeSelector = Selector(PauseEquipmentControls.ReserveMode),

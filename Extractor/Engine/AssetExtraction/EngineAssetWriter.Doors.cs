@@ -1,7 +1,9 @@
+using SuperMetroid.Core.Assets;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Progression;
+using SuperMetroid.Core.Rooms;
 using SuperMetroid.Core.Rooms.Doors;
 using SuperMetroid.Core.Rooms.LevelData;
 
@@ -15,6 +17,22 @@ public sealed partial class EngineAssetWriter
 {
     /// <summary>The folder every cap's pictures are written under.</summary>
     private const string DoorCapFolder = "objects/door_cap";
+
+    /// <summary>
+    /// The four ways a cap faces, each with the turn that makes it of a cap facing left, which its pictures are drawn as,
+    /// and where that one lies across before it is turned about the cap's place, in pixels, so that it lies on the cap's
+    /// four blocks after (#5504).
+    /// </summary>
+    private static readonly (ColoredDoorOrientation Way, PictureTurn Turn, int Across)[] CapWays =
+    [
+        (ColoredDoorOrientation.Left, PictureTurn.None, 0),
+        (ColoredDoorOrientation.Right, PictureTurn.FlipX, -EngineRoomObjects.Block),
+        (ColoredDoorOrientation.Up, PictureTurn.SwapAxes, 0),
+        (ColoredDoorOrientation.Down, PictureTurn.SwapAxes | PictureTurn.FlipY, -EngineRoomObjects.Block),
+    ];
+
+    /// <summary>The picture of a cap in each colour and look written so far, by the name of the picture.</summary>
+    private readonly Dictionary<string, string> _capPictures = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The kinds of hit that open a blue cap: every weapon but the power bomb, and the grapple beam's touch. The old
@@ -73,7 +91,7 @@ public sealed partial class EngineAssetWriter
             // go, it stands open a while longer before it closes. The cartridge's one such cap, Bomb Torizo's, faces
             // right; a randomizer game holds the bosses' open whichever way they face (#5007).
             grey.Timeline("held_open", CapTimeline("grey", way, GreyDoorDefinitions.BombTorizoHeldOpen, untilCleared: false))
-                .Timeline("let_go", ShutWhereNoLongerCleared(CapTimeline("grey", way, GreyDoorDefinitions.BombTorizoClosing, untilCleared: false), way));
+                .Timeline("let_go", ShutWhereNoLongerCleared(CapTimeline("grey", way, GreyDoorDefinitions.BombTorizoClosing, untilCleared: false)));
 
             BlueLooks(grey, way, "plain_");
             grey.With(v => v.PlainOpenedBy = [.. OpensBlueCaps.Select(kind => kind)]).Write();
@@ -91,6 +109,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Starts a cap's data file: its size, what wears it down and how much, and the sounds of every cap.</summary>
+    /// <param name="file">The file's path in the tree.</param>
+    /// <param name="way">The way the cap faces: a column four blocks high for left and right, a row for up and down.</param>
+    /// <param name="health">How much wearing down opens it.</param>
+    /// <param name="wornBy">Each kind of hit that wears it down, with how much one takes.</param>
     private EngineObjectFile<BarrierValues> Cap(string file, ColoredDoorOrientation way, int health, Dictionary<string, int> wornBy)
     {
         bool column = way is ColoredDoorOrientation.Left or ColoredDoorOrientation.Right;
@@ -109,6 +131,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Gives a cap the looks of a blue one, each under its name with <paramref name="before"/> put first.</summary>
+    /// <param name="cap">The cap's data file, which the timelines are added to.</param>
+    /// <param name="way">The way the cap faces.</param>
+    /// <param name="before">What sets these looks apart from the cap's own; empty for a cap that is blue itself.</param>
     private void BlueLooks(EngineObjectFile<BarrierValues> cap, ColoredDoorOrientation way, string before) => cap
         .Timeline(before + "closed", CapHeld("blue", way, FirstShown(DoorCapSequenceDefinitions.BlueClosed)))
         .Timeline(before + "opening", CapTimeline("blue", way, DoorCapSequenceDefinitions.BlueOpening, untilCleared: true))
@@ -121,10 +146,14 @@ public sealed partial class EngineAssetWriter
     /// doorway is drawn cleared, so it is shut, unheard, on the first step that shows anything else; and the old
     /// sequence asks for its sound part way through, so the step it falls on says so.
     /// </summary>
+    /// <param name="own">The cap's own colour, as its pictures are named.</param>
+    /// <param name="way">The way the cap faces.</param>
+    /// <param name="sequence">The old game's sequence of the cap closing.</param>
     private TimelineData CapClosingBehind(string own, ColoredDoorOrientation way, Animation<DoorCapSegment> sequence) =>
-        ShutWhereNoLongerCleared(CapTimeline(own, way, sequence, untilCleared: false, soundCue: "close_sound"), way, "shut_unheard");
+        ShutWhereNoLongerCleared(CapTimeline(own, way, sequence, untilCleared: false, soundCue: "close_sound"), "shut_unheard");
 
     /// <summary>The kind of hit one of the old game's shots is, as a cap's data names it.</summary>
+    /// <param name="family">Missiles, super missiles or power bombs; a cap that counts any other shots throws.</param>
     private static string Kind(SamusProjectileFamily family) => family switch
     {
         SamusProjectileFamily.Missile => "missile",
@@ -134,15 +163,33 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>What the first frame of one of the old game's cap sequences shows.</summary>
+    /// <param name="sequence">A sequence that shows a frame before anything in it comes round.</param>
     private static DoorCapShown FirstShown(Animation<DoorCapSegment> sequence) =>
         EngineTimelines.Played(DoorCapSequenceDefinitions.Segments, sequence).Lead.Select(beat => beat.ShownFrame).First(shown => shown.HasValue)!.Value;
 
     /// <summary>The timeline of a cap that rests on one look.</summary>
+    /// <param name="own">The cap's own colour, as its pictures are named.</param>
+    /// <param name="way">The way the cap faces.</param>
+    /// <param name="shown">The look, and the colour it is painted in.</param>
     private TimelineData CapHeld(string own, ColoredDoorOrientation way, DoorCapShown shown) =>
-        EngineTimelines.Of<DoorCapShown, SoundEffectId>([new AnimationBeat<DoorCapShown, SoundEffectId>.HeldFrame(shown)], null,
-            look => CapPicture(own, way, look), static _ => null);
+        TurnedTo(way, EngineTimelines.Of<DoorCapShown, SoundEffectId>([new AnimationBeat<DoorCapShown, SoundEffectId>.HeldFrame(shown)], null,
+            look => CapPicture(own, look), static _ => null));
+
+    /// <summary>Has a timeline of pictures of a cap facing left shown turned to face another way, on the cap's four blocks.</summary>
+    /// <param name="way">The way the cap faces.</param>
+    /// <param name="timeline">The timeline, which is changed in place.</param>
+    private static TimelineData TurnedTo(ColoredDoorOrientation way, TimelineData timeline)
+    {
+        (_, PictureTurn turn, int across) = CapWays.Single(each => each.Way == way);
+        if (turn != PictureTurn.None)
+            timeline.Turn = (int)turn;
+        if (across != 0)
+            timeline.Offset = At(across, 0);
+        return timeline;
+    }
 
     /// <summary>The timeline of an open cap: the frame of the doorway with nothing in it.</summary>
+    /// <param name="way">The way the cap faces; its colour makes no difference once it is open.</param>
     private TimelineData CapOpen(ColoredDoorOrientation way) => CapHeld("grey", way, new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
 
     /// <summary>
@@ -150,6 +197,11 @@ public sealed partial class EngineAssetWriter
     /// left out. An opening is cut off where the old sequence clears the doorway: from there the cap is open, and
     /// the Godot game stops it blocking as its opening ends.
     /// </summary>
+    /// <param name="own">The cap's own colour, as its pictures are named.</param>
+    /// <param name="way">The way the cap faces.</param>
+    /// <param name="sequence">The old game's sequence.</param>
+    /// <param name="untilCleared">Whether it is an opening, cut off where the doorway is cleared; one that comes round throws.</param>
+    /// <param name="soundCue">What the game is told where the sequence asks for a sound, or null to leave its sounds out.</param>
     private TimelineData CapTimeline(string own, ColoredDoorOrientation way, Animation<DoorCapSegment> sequence, bool untilCleared, string? soundCue = null)
     {
         (List<IAnimationBeat<DoorCapShown, SoundEffectId>> lead, List<IAnimationBeat<DoorCapShown, SoundEffectId>>? cycle) =
@@ -162,7 +214,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // Its sounds are left out, but for a sequence whose own step is to say where its sound falls.
-        TimelineData timeline = EngineTimelines.Of<DoorCapShown, SoundEffectId>(lead, cycle, look => CapPicture(own, way, look), _ => soundCue);
+        TimelineData timeline = EngineTimelines.Of<DoorCapShown, SoundEffectId>(lead, cycle, look => CapPicture(own, look), _ => soundCue);
 
         // The old cap's collision goes with the look it is drawn in: nearly open, many caps are solid only at their two
         // end blocks. A timeline that passes through such a look says, step by step, how the cap stands.
@@ -170,7 +222,7 @@ public sealed partial class EngineAssetWriter
         foreach (DoorCapShown shown in lead.Concat(cycle ?? []).Select(beat => beat.ShownFrame).OfType<DoorCapShown>())
         {
             if (shown.Look != DoorCapLook.Cleared)
-                middleClear[CapPicture(own, way, shown)] = HasClearMiddle(own, way, shown);
+                middleClear[CapPicture(own, shown)] = HasClearMiddle(own, way, shown);
         }
 
         if (middleClear.ContainsValue(true))
@@ -183,16 +235,18 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        return timeline;
+        return TurnedTo(way, timeline);
     }
 
     /// <summary>
     /// A cap's timeline that begins with its doorway cleared, with the cap said to be shut on the first step that
     /// shows anything else: the old cap's blocks are air while its doorway is drawn cleared.
     /// </summary>
-    private TimelineData ShutWhereNoLongerCleared(TimelineData timeline, ColoredDoorOrientation way, string cue = "shut")
+    /// <param name="timeline">The timeline, whose step is changed in place.</param>
+    /// <param name="cue">What the game is told on that step.</param>
+    private TimelineData ShutWhereNoLongerCleared(TimelineData timeline, string cue = "shut")
     {
-        string cleared = CapPicture("grey", way, new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
+        string cleared = CapPicture("grey", new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
         TimelineStepData shuts = timeline.Steps.First(step => step.Picture != cleared);
         (shuts.Cues ??= []).Insert(0, cue);
         return timeline;
@@ -205,6 +259,9 @@ public sealed partial class EngineAssetWriter
     /// Whether the old game's draw of a cap in this look leaves its two middle blocks clear, by the table of the draw
     /// that paints it: a look painted blue or grey is the blue or the grey cap's draw, whatever cap it is.
     /// </summary>
+    /// <param name="own">The cap's own colour, which a look in its own paint is drawn by.</param>
+    /// <param name="way">The way the cap faces.</param>
+    /// <param name="shown">The look, and the colour it is painted in.</param>
     private static bool HasClearMiddle(string own, ColoredDoorOrientation way, DoorCapShown shown)
     {
         string painted = shown.Paint switch
@@ -227,12 +284,18 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// The picture of a cap in one of its looks. A look is in the cap's own colour, or in blue for the flash of a
-    /// hit, or in grey, which is also the colour the empty doorway is kept in.
+    /// The picture of a cap in one of its looks, drawn as it faces left: the other ways are that one turned
+    /// (<see cref="CapWays"/>). A look is in the cap's own colour, or in blue for the flash of a
+    /// hit, or in grey, which is also the colour the empty doorway is kept in. It is written once for each colouring the
+    /// sets of graphics of the rooms with a cap show it in, or, a grey one, of those with a grey cap
+    /// (<see cref="BarrierColourings"/>, <see cref="SetsWithCap"/>, #5514), from the old game's drawing of the first way a
+    /// cap faces in each.
     /// </summary>
-    private string CapPicture(string own, ColoredDoorOrientation way, DoorCapShown shown)
+    /// <param name="own">The cap's own colour, as its pictures are named.</param>
+    /// <param name="shown">The look, and the colour it is painted in.</param>
+    /// <exception cref="InvalidDataException">The old game draws the cap facing one way otherwise than facing another, turned.</exception>
+    private string CapPicture(string own, DoorCapShown shown)
     {
-        string side = way.ToString().ToLowerInvariant();
         string colour = shown.Paint switch
         {
             DoorCapShownPaint.Own => own,
@@ -240,35 +303,74 @@ public sealed partial class EngineAssetWriter
             DoorCapShownPaint.Grey => "grey",
             _ => throw new InvalidDataException($"A cap is shown in the paint {shown.Paint}, which this does not know."),
         };
-        if (shown.Look == DoorCapLook.Cleared)
-        {
-            return colour == "grey"
-                ? RoomObjects.Picture(AssetFamilyNames.RoomObjectGreyDoorVisualDirectoryName, $"clear-{side}", DoorCapFolder)
-                : throw new InvalidDataException($"A cleared doorway is shown in {colour}, where the installation keeps it only in grey.");
-        }
-
+        bool cleared = shown.Look == DoorCapLook.Cleared;
+        if (cleared && colour != "grey")
+            throw new InvalidDataException($"A cleared doorway is shown in {colour}, where the installation keeps it only in grey.");
         string look = shown.Look switch
         {
+            DoorCapLook.Cleared => "clear",
             DoorCapLook.Closed or DoorCapLook.ClosedSolid => "closed",
             DoorCapLook.Ajar => "ajar",
             DoorCapLook.HalfOpen => "half-open",
             DoorCapLook.NearlyOpen => "nearly-open",
             _ => throw new InvalidDataException($"A cap is shown in the look {shown.Look}, which this does not know."),
         };
-        (string directory, string frame) = colour switch
+        string name = cleared || colour == "blue" ? look : $"{colour}-{look}";
+        if (_capPictures.TryGetValue(name, out string? known))
+            return known;
+
+        // Where the old game's assets keep a cap of a colour facing a side in this look.
+        (string Directory, string Frame) Kept(string painted, string side) => painted switch
         {
             "blue" => (AssetFamilyNames.RoomObjectBlueDoorVisualDirectoryName, $"{side}-{look}"),
-            "grey" => (AssetFamilyNames.RoomObjectGreyDoorVisualDirectoryName, $"grey-{side}-{look}"),
-            _ => (AssetFamilyNames.RoomObjectColoredDoorVisualDirectoryName, $"{colour}-{side}-{look}"),
+            "grey" => (AssetFamilyNames.RoomObjectGreyDoorVisualDirectoryName, cleared ? $"clear-{side}" : $"grey-{side}-{look}"),
+            _ => (AssetFamilyNames.RoomObjectColoredDoorVisualDirectoryName, $"{painted}-{side}-{look}"),
         };
-        string picture = RoomObjects.Picture(directory, frame, DoorCapFolder);
 
-        // A cap gives off light from its surface, its shell and not the metal band behind it: what of it is not as the
-        // cap in another colour in the same pose is, the grey cap for a coloured one and the blue cap for the grey.
-        (string otherDirectory, string otherFrame) = colour == "grey"
-            ? (AssetFamilyNames.RoomObjectBlueDoorVisualDirectoryName, $"{side}-{look}")
-            : (AssetFamilyNames.RoomObjectGreyDoorVisualDirectoryName, $"grey-{side}-{look}");
-        RoomObjects.WriteEmission(directory, frame, otherDirectory, otherFrame, DoorCapFolder);
-        return picture;
+        // Each set's picture is drawn of the first way a cap faces in it, and stands for every other.
+        var drawnFrom = new Dictionary<string, (string Frame, PictureTurn Turn)>(StringComparer.Ordinal);
+        var drawings = new Dictionary<string, EngineRoomObjects.SetDrawing>(StringComparer.Ordinal);
+        foreach ((ColoredDoorOrientation way, PictureTurn turn, _) in CapWays)
+        {
+            string side = way.ToString().ToLowerInvariant();
+            (string directory, string frame) = Kept(colour, side);
+            PlacedSets placed = SetsWithCap(way, grey: colour == "grey" && !cleared);
+            var first = new List<string>();
+            foreach (string graphicsSet in placed.Rooms.Keys)
+            {
+                if (drawnFrom.TryAdd(graphicsSet, (frame, turn)))
+                {
+                    first.Add(graphicsSet);
+                    continue;
+                }
+
+                // A set may draw one way as nothing: the unpowered Wrecked Ship has no grey cap that faces up, and the
+                // Attic, which has one, puts it up only once the power is on.
+                (string Frame, PictureTurn Turn) stands = drawnFrom[graphicsSet];
+                if (!RoomObjects.DrawsNothing(graphicsSet, directory, frame)
+                    && !RoomObjects.DrawsTurned(graphicsSet, directory, frame, stands.Frame, PictureTurns.After(turn, PictureTurns.Undoing(stands.Turn))))
+                    throw new InvalidDataException($"The door's cap {frame} is not its {stands.Frame} turned in the graphics {graphicsSet}.");
+            }
+
+            if (first.Count == 0)
+                continue;
+            PictureTurn toLeft = PictureTurns.Undoing(turn);
+
+            // A cap gives off light from its surface, its shell and not the metal band behind it: what of it is not as the
+            // cap in another colour in the same pose is, the grey cap for a coloured one and the blue cap for the grey.
+            Dictionary<string, RgbaPixel[]> emissions = [];
+            if (!cleared)
+            {
+                (string otherDirectory, string otherFrame) = Kept(colour == "grey" ? "blue" : "grey", side);
+                emissions = RoomObjects.Emissions(directory, frame, otherDirectory, otherFrame, first, turn: toLeft);
+            }
+
+            foreach (string graphicsSet in first)
+                drawings.Add(graphicsSet, RoomObjects.DrawnTurned(graphicsSet, directory, frame, toLeft) with { Emission = emissions.GetValueOrDefault(graphicsSet) });
+        }
+
+        if (drawings.Count == 0)
+            throw new InvalidDataException($"No room has a door's cap to draw as {name}.");
+        return _capPictures[name] = WriteBarrierPicture(DoorCapFolder, name, cleared ? "open_cap" : $"{colour}_cap", drawings);
     }
 }

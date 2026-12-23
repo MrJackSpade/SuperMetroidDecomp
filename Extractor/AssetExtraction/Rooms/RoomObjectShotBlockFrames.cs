@@ -21,10 +21,12 @@ public static partial class RoomObjectShotBlockFrames
         RoomObjectFrameExtractor.DrawFamily("Shot-block", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
     /// <summary>The published artwork identity of a shot-block draw: its shape and breakup stage, or its restoration (#1994).</summary>
+    /// <param name="draw">A shot block of some arrangement as it breaks up or as it comes back.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a shot-block draw.</exception>
     internal static string VisualId(RoomObjectDraw draw) => draw switch
     {
@@ -37,6 +39,7 @@ public static partial class RoomObjectShotBlockFrames
     internal static IEnumerable<RoomObjectDrawLists.DrawList> All => Calculated.Select(Export);
 
     /// <summary>The draw list of a shot-block draw: its block shape written in its arrangement's runs (#1862).</summary>
+    /// <param name="draw">A breakup's or restoration's draw; another object's throws.</param>
     private static RoomObjectDrawLists.DrawList Export(RoomObjectDraw draw) => draw switch
     {
         RoomObjectFrameDraw<ShotBlockObjectDraws.BreakupDraw> { Frame: var breakup } =>

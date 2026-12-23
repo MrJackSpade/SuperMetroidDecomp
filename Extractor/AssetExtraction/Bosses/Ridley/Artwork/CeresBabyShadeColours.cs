@@ -19,6 +19,7 @@ internal sealed partial record CeresBabyShadeColours
     public required RgbColor[] VerticalSquish { get; init; }
 
     /// <summary>The colours of <paramref name="shade"/>.</summary>
+    /// <param name="shade">The shade, named for the pose it glows with.</param>
     internal RgbColor[] Of(CeresBabyShade shade) => shade switch
     {
         CeresBabyShade.Resting => Resting,

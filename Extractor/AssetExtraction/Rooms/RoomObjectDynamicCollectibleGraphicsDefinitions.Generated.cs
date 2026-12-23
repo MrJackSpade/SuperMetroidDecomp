@@ -3,7 +3,7 @@ using System.Collections.Frozen;
 
 namespace SuperMetroid.AssetExtraction.Rooms;
 
-/// <summary>Pinned bank-$89 item tiles; regenerate with tools/generate-room-plm-collectible-graphics-definitions.ps1.</summary>
+/// <summary>Pinned bank-$89 item tiles; regenerate with Tools/generate-room-plm-collectible-graphics-definitions.ps1.</summary>
 internal static partial class RoomObjectDynamicCollectibleGraphicsDefinitions
 {
     /// <summary>

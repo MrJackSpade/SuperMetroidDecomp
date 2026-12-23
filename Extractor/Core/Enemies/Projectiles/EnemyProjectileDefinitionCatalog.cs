@@ -99,6 +99,14 @@ internal static partial class EnemyProjectileDefinitionCatalog
             new(2, 2), 16, EnemyProjectilePropertyFlags.None, Depth: EnemyProjectileDepth.BehindSamus),
         [RoomEnemyProjectileKind.CacatacSpike] = new(
             new(2, 2), 5, EnemyProjectilePropertyFlags.None, Depth: EnemyProjectileDepth.BehindSamus),
+        [RoomEnemyProjectileKind.StokeFireball] = new(
+            new(2, 2), 5, EnemyProjectilePropertyFlags.None, Depth: EnemyProjectileDepth.BehindSamus),
+        [RoomEnemyProjectileKind.ShaktoolOrbLead] = new(
+            new(4, 4), 10, EnemyProjectilePropertyFlags.None, Depth: EnemyProjectileDepth.BehindSamus),
+        [RoomEnemyProjectileKind.ShaktoolOrbMiddle] = new(
+            new(4, 4), 0, EnemyProjectilePropertyFlags.HarmlessToSamus, Depth: EnemyProjectileDepth.BehindSamus),
+        [RoomEnemyProjectileKind.ShaktoolOrbLast] = new(
+            new(4, 4), 0, EnemyProjectilePropertyFlags.HarmlessToSamus, Depth: EnemyProjectileDepth.BehindSamus),
         [RoomEnemyProjectileKind.NamiheFireball] = new(
             new(4, 8), 200, EnemyProjectilePropertyFlags.None, Depth: EnemyProjectileDepth.BehindSamus),
         [RoomEnemyProjectileKind.FuneFireball] = new(

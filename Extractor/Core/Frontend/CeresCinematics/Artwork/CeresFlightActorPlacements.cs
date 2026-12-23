@@ -18,6 +18,7 @@ public sealed partial class CeresFlightActorPlacements
         this.placements = CeresPlacementsByRole.Index(placements, placement => placement.Role, "The Ceres approach");
 
     /// <summary>The extracted starting screen placement of the rear-view actor that shows <paramref name="role"/>.</summary>
+    /// <param name="role">The station, either size of asteroid, the vortex or the stars.</param>
     /// <returns>The actor's role and whole-pixel X/Y starting coordinates.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="role"/> is not a rear-view role.</exception>
     public CeresFlightActorPlacement this[CeresRearViewActorRole role] => CeresPlacementsByRole.Of(placements, role);

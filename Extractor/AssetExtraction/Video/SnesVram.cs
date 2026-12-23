@@ -43,6 +43,7 @@ public sealed partial class SnesVram
 
 
     /// <summary>Reads one little-endian PPU word for debugger inspection and verification.</summary>
+    /// <param name="wordAddress">The word's address, $0000 through $7FFF, not its byte offset; any other throws.</param>
     public ushort ReadWord(int wordAddress)
     {
         if ((uint)wordAddress >= WordCount)
@@ -56,6 +57,8 @@ public sealed partial class SnesVram
     /// This is used for room character graphics, whose command stream is expanded directly
     /// to the PPU rather than represented by the ordinary seven-byte write queue.
     /// </summary>
+    /// <param name="destinationByteOffset">Where the first byte goes among the 65,536, twice its word's address.</param>
+    /// <param name="bytes">The bytes copied in, which must end within video memory.</param>
     public void LoadBytes(int destinationByteOffset, ReadOnlySpan<byte> bytes)
     {
         writeGeneration++;
@@ -68,6 +71,9 @@ public sealed partial class SnesVram
     /// Writes <paramref name="bytes"/> low byte then high byte of each word from <paramref name="firstWord"/>, advancing
     /// <paramref name="wordStep"/> words after each high byte.
     /// </summary>
+    /// <param name="bytes">What is written, 1 through 65,535 bytes; an odd last one changes only its word's low byte.</param>
+    /// <param name="firstWord">The word address written first, its bit 15 ignored.</param>
+    /// <param name="wordStep">1 to write along a row, 32 to write down a tilemap's column; the address wraps at the end of memory.</param>
     public void WriteThroughPort(ReadOnlySpan<byte> bytes, int firstWord, int wordStep)
     {
         writeGeneration++;

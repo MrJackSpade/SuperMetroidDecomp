@@ -29,6 +29,9 @@ internal sealed partial class RoomTileCanvas(Extent16<ImagePixels> size)
     internal const int TwoBppCharacterBytes = 16;
 
     /// <summary>A canvas <paramref name="columns"/> characters across and <paramref name="rows"/> down.</summary>
+    /// <param name="columns">Its width in characters of eight pixels.</param>
+    /// <param name="rows">Its height in characters.</param>
+    /// <returns>A canvas on which nothing is painted yet.</returns>
     internal static RoomTileCanvas OfCharacters(int columns, int rows) =>
         new(new Extent16<ImagePixels>(checked((ushort)(columns * CharacterPixels)), checked((ushort)(rows * CharacterPixels))));
 
@@ -45,6 +48,10 @@ internal sealed partial class RoomTileCanvas(Extent16<ImagePixels> size)
     /// Paints <paramref name="tile"/> over <paramref name="character"/>'s 32 bytes with its top-left pixel at
     /// (<paramref name="left"/>, <paramref name="top"/>).
     /// </summary>
+    /// <param name="left">Pixels from the canvas's left.</param>
+    /// <param name="top">Pixels from its top.</param>
+    /// <param name="tile">The tile, whose colour variant, mirroring and priority are painted; its character's number is not read.</param>
+    /// <param name="character">The planar four-bit character; its colour zero leaves the pixel as it was.</param>
     internal void PaintTile(int left, int top, BackgroundTile tile, ReadOnlySpan<byte> character) =>
         PaintTile(left, top, new SnesBgTilemapWord(BackgroundTileWords.ToWord(tile)), character);
 
@@ -52,6 +59,10 @@ internal sealed partial class RoomTileCanvas(Extent16<ImagePixels> size)
     /// Paints tile word <paramref name="word"/> over <paramref name="character"/>'s 32 bytes with its top-left pixel at
     /// (<paramref name="left"/>, <paramref name="top"/>).
     /// </summary>
+    /// <param name="left">Pixels from the canvas's left.</param>
+    /// <param name="top">Pixels from its top.</param>
+    /// <param name="word">The background tilemap word, of which the palette, mirroring and priority are read.</param>
+    /// <param name="character">The planar four-bit character; its colour zero leaves the pixel as it was.</param>
     internal void PaintTile(int left, int top, SnesBgTilemapWord word, ReadOnlySpan<byte> character)
     {
         Ensure.LengthEqual(character, CharacterBytes);
@@ -77,6 +88,10 @@ internal sealed partial class RoomTileCanvas(Extent16<ImagePixels> size)
     /// (<paramref name="left"/>, <paramref name="top"/>), as <see cref="PaintTwoBppTile(int, int, SnesBgTilemapWord, ReadOnlySpan{byte})"/>
     /// paints its word.
     /// </summary>
+    /// <param name="left">Pixels from the canvas's left.</param>
+    /// <param name="top">Pixels from its top.</param>
+    /// <param name="tile">The tile, whose colour variant, mirroring and priority are painted; its character's number is not read.</param>
+    /// <param name="character">The planar two-bit character.</param>
     internal void PaintTwoBppTile(int left, int top, BackgroundTile tile, ReadOnlySpan<byte> character) =>
         PaintTwoBppTile(left, top, new SnesBgTilemapWord(BackgroundTileWords.ToWord(tile)), character);
 
@@ -85,6 +100,10 @@ internal sealed partial class RoomTileCanvas(Extent16<ImagePixels> size)
     /// at (<paramref name="left"/>, <paramref name="top"/>), keeping each pixel's four-colour group and colour, colour
     /// zero included, as BG3's pictures do.
     /// </summary>
+    /// <param name="left">Pixels from the canvas's left.</param>
+    /// <param name="top">Pixels from its top.</param>
+    /// <param name="word">The background tilemap word, of which the palette, mirroring and priority are read.</param>
+    /// <param name="character">The planar two-bit character.</param>
     internal void PaintTwoBppTile(int left, int top, SnesBgTilemapWord word, ReadOnlySpan<byte> character)
     {
         Ensure.LengthEqual(character, TwoBppCharacterBytes);
@@ -106,10 +125,14 @@ internal sealed partial class RoomTileCanvas(Extent16<ImagePixels> size)
     /// Paints one pixel of colour <paramref name="index"/> at <paramref name="at"/>, as a Mode 7 tile
     /// names its colours directly from all 256; colour zero is transparent.
     /// </summary>
+    /// <param name="at">The pixel, from the canvas's top-left.</param>
+    /// <param name="index">The colour, 0 through 255.</param>
     internal void PaintIndex(Position16<ImagePixels> at, int index) =>
         Inks[at.Y * Size.X + at.X] = ComposedInk.AtPlace(index, SpriteImageColours.FullPalette);
 
     /// <summary>What is painted here from pixel row <paramref name="row"/> down, as a picture of its own.</summary>
+    /// <param name="row">The first pixel row kept, from 0.</param>
+    /// <returns>A new canvas; this one is not changed.</returns>
     internal RoomTileCanvas Below(int row)
     {
         var below = new RoomTileCanvas(new Extent16<ImagePixels>(Size.X, checked((ushort)(Size.Y - row))));

@@ -19,6 +19,8 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     internal AnimationSegments<TSegment, TFrame, TEvent> Segments { get; private set; }
 
     /// <summary>Starts <paramref name="animation"/> of <paramref name="segments"/>, showing nothing until its first update.</summary>
+    /// <param name="segments">The beats of every segment its animations may play, kept for later starts too.</param>
+    /// <param name="animation">The animation it plays first.</param>
     private AnimationPlayer(AnimationSegments<TSegment, TFrame, TEvent> segments, Animation<TSegment> animation)
     {
         Segments = Ensure.NotNull(segments);
@@ -47,10 +49,13 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     /// Starts <paramref name="animation"/> showing nothing: its first update plays it to its first frame, as an animation
     /// whose first beat the owner's next update reads.
     /// </summary>
+    /// <param name="segments">The beats of every segment the owner's animations may play.</param>
+    /// <param name="animation">The animation started, before its first phase.</param>
     internal static AnimationPlayer<TSegment, TFrame, TEvent> Starting(AnimationSegments<TSegment, TFrame, TEvent> segments, Animation<TSegment> animation) =>
         new(segments, animation);
 
     /// <summary>Starts <paramref name="animation"/> again showing nothing, as <see cref="Starting"/> does.</summary>
+    /// <param name="animation">The animation that replaces the one playing, of the same segments; it may be that one again.</param>
     internal void Start(Animation<TSegment> animation)
     {
         Playback = new(Ensure.NotNull(animation), AnimationPlace.StartOfAnimation);
@@ -60,6 +65,8 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     }
 
     /// <summary>Starts <paramref name="animation"/> again on its first frame.</summary>
+    /// <param name="animation">The animation that replaces the one playing, of the same segments.</param>
+    /// <param name="firstFrameUpdates">The updates the first frame shows for in place of its own; a held frame rests all the same.</param>
     /// <returns>The first frame, which the animation now shows.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="firstFrameUpdates"/> is below one.</exception>
     /// <exception cref="InvalidOperationException">The animation raises an event or pauses before its first frame.</exception>
@@ -70,6 +77,7 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     }
 
     /// <summary>Starts <paramref name="animation"/> again on its first frame, for that frame's own updates (#2388).</summary>
+    /// <param name="animation">The animation that replaces the one playing, of the same segments.</param>
     /// <returns>The first frame, which the animation now shows.</returns>
     /// <exception cref="InvalidOperationException">The animation raises an event or pauses before its first frame.</exception>
     internal TFrame Show(Animation<TSegment> animation)
@@ -83,6 +91,7 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
         FirstFrame(Advance(raised => throw new InvalidOperationException($"The animation raised {raised} before its first frame.")));
 
     /// <summary>The frame an animation started anew plays to first: a frame or a held frame, never a pause, hold or end.</summary>
+    /// <param name="first">What the play's first step came to.</param>
     /// <exception cref="InvalidOperationException">The animation pauses, holds or ends before showing a frame.</exception>
     private static TFrame FirstFrame(AnimationShown<TSegment, TFrame> first) => first switch
     {
@@ -96,6 +105,9 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     /// there for <paramref name="firstFrameUpdates"/> updates (#2388): a particle restored partway through its animation
     /// shows the frame it stood on for the updates it had left.
     /// </summary>
+    /// <param name="animation">The animation that replaces the one playing, of the same segments.</param>
+    /// <param name="place">Where in it the play goes on from, its next beat the first one read.</param>
+    /// <param name="firstFrameUpdates">The updates that frame shows for in place of its own.</param>
     /// <returns>The frame the animation now shows.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="firstFrameUpdates"/> is below one.</exception>
     /// <exception cref="InvalidOperationException">The animation raises an event or pauses before the frame.</exception>
@@ -121,6 +133,8 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     /// may continue the play elsewhere (#2487): in the animation and at the place <paramref name="react"/> returns, at once,
     /// as a Tourian statue that finds its area's boss dead goes on into its release on the same update.
     /// </summary>
+    /// <param name="react">Acts on each event passed, and returns where the play goes on, or null to play on as it stands.</param>
+    /// <returns>The frame shown anew, or null while the shown one holds, in a pause and at rest.</returns>
     /// <exception cref="InvalidOperationException">The animation passes every beat without showing a frame.</exception>
     internal TFrame? StepToNewFrame(Func<TEvent, AnimationContinuation<TSegment>?> react)
     {
@@ -129,6 +143,7 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     }
 
     /// <summary>Plays the animation to its first frame, shows it for <paramref name="firstFrameUpdates"/> updates and returns it.</summary>
+    /// <param name="firstFrameUpdates">The updates it shows for in place of its own, at least one; not counted when the frame is held for good.</param>
     private TFrame ShowFirstFrame(int firstFrameUpdates)
     {
         if (firstFrameUpdates < 1)
@@ -143,6 +158,7 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     /// Plays the animation on to its next frame, pause or rest, going on where <paramref name="react"/> continues it, and
     /// returns the frame it shows anew, if any.
     /// </summary>
+    /// <param name="react">The owner's act on each event passed: a place to go on from, or null to play on.</param>
     private TFrame? PlayOnReacting(Func<TEvent, AnimationContinuation<TSegment>?> react) => Advance(react) switch
     {
         AnimationShown<TSegment, TFrame>.Frame frame => frame.Shown,
@@ -154,6 +170,7 @@ internal sealed partial class AnimationPlayer<TSegment, TFrame, TEvent>
     /// Plays the animation on to its next frame, pause or rest, going on where <paramref name="react"/> continues it, and
     /// returns what it reached.
     /// </summary>
+    /// <param name="react">The owner's act on each event passed: a place to go on from, or null to play on.</param>
     private AnimationShown<TSegment, TFrame> Advance(Func<TEvent, AnimationContinuation<TSegment>?> react)
     {
         Animation<TSegment> animation = Playback.Animation;

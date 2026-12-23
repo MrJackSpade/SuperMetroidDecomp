@@ -1,11 +1,12 @@
 using Engine.Tests;
-using Game.Menus;
+using Engine.Core;
 
 namespace Game.Tests;
 
 /// <summary>Checks of which GitHub release the title's UPDATE offers (#4586).</summary>
 public sealed class ReleaseCheckChecks
 {
+    /// <summary>Releases as GitHub lists them, the newest first, a test version above three full ones: each one's tag, and a word that stands for its page.</summary>
     private static readonly (string Tag, string Page)[] Listed =
     [
         ("v1.2.0-test.13", "test13"), ("v1.1.0", "full110"), ("v1.0.0", "full100"), ("v0.9.8", "full098"),

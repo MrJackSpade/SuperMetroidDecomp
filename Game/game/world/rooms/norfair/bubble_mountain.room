@@ -19,73 +19,54 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/norfair/bubble_mountain_in_heated_norfair.json"
+   "layout_file": "rooms/norfair/bubble_mountain_in_heated_norfair.json",
+   "lit_through": ["tiles/clear.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 96],
+   "doorway_of": "ToBatCave"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 352],
+   "doorway_of": "ToSingleChamber"
+  },
+  "Doorway3": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToGreenBubblesMissiles"
+  },
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToBubbleMountainSave"
+  },
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToRisingTide"
+  },
+  "Doorway6": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToUpperNorfairFarming"
+  },
+  "Doorway7": {
+   "definition": "objects/doorway_up.json",
+   "at": [96, 976]
+  },
+  "DemonHeadPost": {
+   "definition": "objects/demon_head_post.json",
+   "at": [288, 576]
+  },
+  "MirroredDemonHeadPost": {
+   "definition": "objects/demon_head_post_mirrored.json",
+   "at": [208, 576]
   },
   "ShownToDisplay0x3": {
    "kind": "screen_shown_to_display",
    "at": [0, 768]
-  },
-  "ToBatCave": {
-   "kind": "door",
-   "at": [496, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/bat_cave.room",
-   "leads_to_exit": "ToBubbleMountain",
-   "arrival_offset": [-24, 40]
-  },
-  "ToBubbleMountainSave": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/bubble_mountain_save.room",
-   "leads_to_exit": "ToBubbleMountain",
-   "arrival_offset": [40, 40]
-  },
-  "ToGreenBubblesMissiles": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/green_bubbles_missiles.room",
-   "leads_to_exit": "ToBubbleMountain",
-   "arrival_offset": [40, 40]
-  },
-  "ToPurpleShaft": {
-   "kind": "door",
-   "at": [96, 1008],
-   "travel": "down",
-   "samus_step": 1.75,
-   "size": [64, 16],
-   "leads_to_room": "rooms/norfair/purple_shaft.room",
-   "leads_to_exit": "ToBubbleMountain",
-   "arrival_offset": [32, -24]
-  },
-  "ToRisingTide": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/rising_tide.room",
-   "leads_to_exit": "ToBubbleMountain",
-   "arrival_offset": [40, 40]
-  },
-  "ToSingleChamber": {
-   "kind": "door",
-   "at": [496, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/single_chamber.room",
-   "leads_to_exit": "ToBubbleMountain",
-   "arrival_offset": [-24, 40]
-  },
-  "ToUpperNorfairFarming": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/upper_norfair_farming.room",
-   "leads_to_exit": "ToBubbleMountain",
-   "arrival_offset": [40, 40]
   },
   "JetRipper": {
    "definition": "enemies/jet_ripper.json",
@@ -137,49 +118,101 @@
    "speed": 0,
    "look": "crocomire_speedway"
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_right.json",
-   "at": [16, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToGreenBubblesMissiles",
-   "remembered_as": "bubble_mountain_green_door_facing_right"
+  "DoorToGreenBubblesMissiles": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToGreenBubblesMissiles",
+   "leads_to_room": "rooms/norfair/green_bubbles_missiles.room",
+   "leads_to_exit": "ToBubbleMountain",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "bubble_mountain_green_door_facing_right"
+    }
+   }
   },
-  "GreenCap2": {
-   "definition": "objects/door_cap_green_left.json",
-   "at": [480, 96],
-   "remembered": "plain",
-   "closes_behind_entry": "ToBatCave",
-   "remembered_as": "bubble_mountain_green_door_facing_left"
+  "DoorToBatCave": {
+   "kind": "standard_door",
+   "at": [496, 96],
+   "facing": "left",
+   "way_out": "ToBatCave",
+   "leads_to_room": "rooms/norfair/bat_cave.room",
+   "leads_to_exit": "ToBubbleMountain",
+   "parts": {
+    "GreenCap2": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "bubble_mountain_green_door_facing_left"
+    }
+   }
   },
   "MissileTank": {
    "definition": "items/missile_tank.json",
    "at": [328, 968],
    "remembered_as": "bubble_mountain_exposed_missile_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToBubbleMountainSave"
+  "DoorToBubbleMountainSave": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToBubbleMountainSave",
+   "leads_to_room": "rooms/norfair/bubble_mountain_save.room",
+   "leads_to_exit": "ToBubbleMountain",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [480, 352],
-   "closes_behind_entry": "ToSingleChamber"
+  "DoorToSingleChamber": {
+   "kind": "standard_door",
+   "at": [496, 352],
+   "facing": "left",
+   "way_out": "ToSingleChamber",
+   "leads_to_room": "rooms/norfair/single_chamber.room",
+   "leads_to_exit": "ToBubbleMountain",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToRisingTide"
+  "DoorToRisingTide": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToRisingTide",
+   "leads_to_room": "rooms/norfair/rising_tide.room",
+   "leads_to_exit": "ToBubbleMountain",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap4": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 864],
-   "closes_behind_entry": "ToUpperNorfairFarming"
+  "DoorToUpperNorfairFarming": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToUpperNorfairFarming",
+   "leads_to_room": "rooms/norfair/upper_norfair_farming.room",
+   "leads_to_exit": "ToBubbleMountain",
+   "parts": {
+    "BlueCap4": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap5": {
-   "definition": "objects/door_cap_blue_up.json",
-   "at": [96, 976],
-   "closes_behind_entry": "ToPurpleShaft"
+  "DoorToPurpleShaft": {
+   "kind": "standard_door",
+   "at": [96, 1008],
+   "facing": "up",
+   "way_out": "ToPurpleShaft",
+   "leads_to_room": "rooms/norfair/purple_shaft.room",
+   "leads_to_exit": "ToBubbleMountain",
+   "parts": {
+    "BlueCap5": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
    "kind": "liquid",

@@ -38,6 +38,7 @@ public static partial class IntroNarrationGlyphTiles
             : throw new InvalidDataException($"{cell} is not an opening-narration glyph tile.");
 
     /// <summary>A nonblank glyph's tile: colour variant zero, upper priority tier, unmirrored.</summary>
+    /// <param name="tile">The tile number.</param>
     private static BackgroundTile Glyph(int tile) => new(tile, 0, highPriority: true);
 
     /// <summary>Each supported character keyed by the tile <see cref="CompileGlyph"/> gives it.</summary>

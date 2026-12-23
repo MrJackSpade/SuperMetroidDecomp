@@ -82,5 +82,6 @@ internal static partial class FileCopyArrowPartDefinitions
     /// A downward arrow's part as the upward arrow shows it (#2557): mirrored top to bottom about the arrow's centre. The
     /// arrows' parts never overlap, so the order the cartridge lists the upward arrow's parts in shows the same picture.
     /// </summary>
+    /// <param name="part">The downward arrow's part.</param>
     private static CompiledSpritePart Upward(CompiledSpritePart part) => part with { Part = part.Part.MirroredVertically(PartHeight) };
 }

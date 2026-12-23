@@ -18,22 +18,15 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/crab_tunnel_in_sandless_maridia.json"
   },
-  "ToCrabHole": {
-   "kind": "door",
-   "at": [1008, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/crab_hole.room",
-   "leads_to_exit": "ToCrabTunnel",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/tunnel_doorway_left.json",
+   "at": [992, 96],
+   "doorway_of": "ToCrabHole"
   },
-  "ToMainStreet": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/main_street.room",
-   "leads_to_exit": "ToCrabTunnel",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToMainStreet"
   },
   "Sciser": {
    "definition": "enemies/sciser.json",
@@ -81,34 +74,41 @@
   },
   "Gate": {
    "definition": "objects/gate.json",
-   "at": [224, 112]
-  },
-  "GateSwitch": {
-   "definition": "objects/gate_switch_green_left.json",
    "at": [224, 112],
-   "comes_back": "at_once",
-   "tells_when_opened": ["Gate"],
-   "tells_what": "toggle"
+   "switch_colour": "green"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToMainStreet"
+  "DoorToMainStreet": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToMainStreet",
+   "leads_to_room": "rooms/maridia/main_street.room",
+   "leads_to_exit": "ToCrabTunnel",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 96],
-   "closes_behind_entry": "ToCrabHole"
+  "DoorToCrabHole": {
+   "kind": "standard_door",
+   "at": [1008, 96],
+   "facing": "left",
+   "way_out": "ToCrabHole",
+   "leads_to_room": "rooms/maridia/crab_hole.room",
+   "leads_to_exit": "ToCrabTunnel",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_teal.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
   },
   "Backdrop": {
    "kind": "backdrop",

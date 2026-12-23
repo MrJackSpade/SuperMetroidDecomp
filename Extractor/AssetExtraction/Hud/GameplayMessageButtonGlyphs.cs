@@ -9,10 +9,12 @@ namespace SuperMetroid.AssetExtraction.Hud;
 public static partial class GameplayMessageButtonGlyphs
 {
     /// <summary>The glyph for <paramref name="binding"/>: that of the button <see cref="GameplayMessageButtons.Shown"/> chooses.</summary>
+    /// <param name="binding">The buttons the action is bound to.</param>
     public static BackgroundTile ResolveGlyph(ControllerButton binding) =>
         GameplayMessageTilemapDefinitions.Glyphs[GameplayMessageButtons.Shown(binding)];
 
     /// <summary>The byte offset in <paramref name="messageId"/>'s panel where the button glyph goes; zero for a message without one.</summary>
+    /// <param name="messageId">The message box, of which only those that name a button to press have a glyph.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="messageId"/> is no message, or the gunship's save confirmation, whose panel the glyph table does not list.</exception>
     public static int SpecialGlyphByteOffset(GameplayMessageId messageId)
     {

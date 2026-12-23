@@ -24,6 +24,7 @@ internal sealed partial class AppearanceOptions
     private readonly Dictionary<AppearanceInput, int> firstOption = [];
 
     /// <summary>Indexes <paramref name="options"/>, keeping their order.</summary>
+    /// <param name="options">The options; kept, not copied. One giving an input a value given before is held but never found by it.</param>
     internal AppearanceOptions(IReadOnlyList<AppearanceOption> options)
     {
         All = Ensure.NotNull(options);
@@ -44,6 +45,9 @@ internal sealed partial class AppearanceOptions
     internal IReadOnlyList<AppearanceOption> All { get; }
 
     /// <summary>The options whose upload covers <paramref name="character"/> of <paramref name="set"/>, in the order given.</summary>
+    /// <param name="set">The background characters.</param>
+    /// <param name="character">The character's number in the set.</param>
+    /// <returns>An array held for the next asking; empty when no option reaches the character.</returns>
     internal AppearanceOption[] Reaching(BgCharacterSet set, int character)
     {
         if (!reaching.TryGetValue(set, out Dictionary<int, AppearanceOption[]>? ofSet))
@@ -60,15 +64,21 @@ internal sealed partial class AppearanceOptions
     /// Scans the options for those whose upload covers <paramref name="character"/> of <paramref name="set"/>, in the order
     /// given. Kept apart from <see cref="Reaching"/> so a character already asked about builds no filter over the options.
     /// </summary>
+    /// <param name="set">The background characters.</param>
+    /// <param name="character">The character's number in the set.</param>
     private AppearanceOption[] Covering(BgCharacterSet set, int character) => [.. All.Where(option => option.Upload.Covers(set, character))];
 
     /// <summary>The distinct values the options give <paramref name="input"/>, in the order given; none for an input no option names.</summary>
+    /// <param name="input">The appearance input.</param>
     internal IReadOnlyList<string> ValuesOf(AppearanceInput input) => values.TryGetValue(input, out List<string>? given) ? given : [];
 
     /// <summary>The first option giving <paramref name="input"/> <paramref name="value"/>, or null where none does.</summary>
+    /// <param name="input">The appearance input.</param>
+    /// <param name="value">The value, compared exactly.</param>
     internal AppearanceOption? Option(AppearanceInput input, string value) =>
         byValue.TryGetValue(input, out Dictionary<string, AppearanceOption>? ofInput) ? ofInput.GetValueOrDefault(value) : null;
 
     /// <summary>Where the first option naming <paramref name="input"/> stands among the options.</summary>
+    /// <param name="input">The appearance input; one no option names throws.</param>
     internal int FirstOptionOf(AppearanceInput input) => firstOption[input];
 }

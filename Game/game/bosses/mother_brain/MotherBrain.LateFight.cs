@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Shared;
 using Engine.World;
@@ -33,6 +34,8 @@ public partial class MotherBrain
     /// ("room_lights": "out", and the list "back", whose last stays).
     /// </summary>
     private Engine.Ui.ColourChange _lightsOut = Engine.Ui.ColourChange.None;
+
+    /// <summary>Her room's colours at each step of its lights coming back, in order; the last stays.</summary>
     private readonly List<Engine.Ui.ColourChange> _lightsBack = [];
 
     /// <summary>The name her room's lights are shown under.</summary>
@@ -42,78 +45,182 @@ public partial class MotherBrain
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenEscapeBegins { get; set; } = [];
 
+    /// <summary>The parts of her late fight.</summary>
     internal enum Late
     {
+        /// <summary>She gathers and fires her great beam, again and again while Samus is strong (<see cref="Rainbow"/>).</summary>
         RainbowBeam,
+
+        /// <summary>She toys with a weak Samus and gathers a last beam (<see cref="FinishOff"/>).</summary>
         FinishingOff,
+
+        /// <summary>The giant Metroid drains her until she is grey (<see cref="Drain"/>).</summary>
         Drained,
+
+        /// <summary>She stands lifeless, wakes, and turns on the Metroid (<see cref="Revival"/>).</summary>
         Reviving,
+
+        /// <summary>She fights in her last form (<see cref="StepThirdPhase"/>).</summary>
         ThirdPhase,
+
+        /// <summary>She dies, and the escape begins (<see cref="StepDeath"/>).</summary>
         Dying,
     }
 
+    /// <summary>The steps of her great beam.</summary>
     internal enum Rainbow
     {
+        /// <summary>Her head begins to bob, before a beam that follows another.</summary>
         ExtendNeck,
+
+        /// <summary>Her head bobs a while, at the end of which she begins to gather the beam.</summary>
         StartCharging,
+
+        /// <summary>She backs off to the end of the room, and then draws her head back.</summary>
         RetractNeck,
+
+        /// <summary>The beam gathers.</summary>
         WaitForCharge,
+
+        /// <summary>It is gathered, and her head swings down to fire.</summary>
         ExtendNeckDown,
+
+        /// <summary>She aims at Samus, and fires after a few updates, but not while a power bomb is going off.</summary>
         StartFiring,
+
+        /// <summary>The beam throws Samus toward the far wall.</summary>
         MoveSamusTowardWall,
+
+        /// <summary>Samus is against the wall, and the room shakes with it.</summary>
         PinSamusToWall,
+
+        /// <summary>The beam is about to drain her, for a length set here.</summary>
         StartDrainingSamus,
+
+        /// <summary>The beam drains her energy and her ammunition as it holds her there.</summary>
         DrainingSamus,
+
+        /// <summary>The beam narrows away, and lets her go at the end of it.</summary>
         FinishFiring,
+
+        /// <summary>She is let fall on her knees.</summary>
         LetSamusFall,
+
+        /// <summary>She drops from the wall to the floor.</summary>
         WaitForSamusToLand,
+
+        /// <summary>The pause before what comes next is set.</summary>
         LowerHead,
+
+        /// <summary>After that pause, she fires again at a strong Samus and finishes off a weak one.</summary>
         DecideNextAction,
     }
 
+    /// <summary>The steps of her finishing off a weak Samus.</summary>
     private enum FinishOff
     {
+        /// <summary>She toys with Samus until a volley of rings would nearly kill her.</summary>
         AttackUntilSamusIsLow,
+
+        /// <summary>She gets to her feet.</summary>
         StandUp,
+
+        /// <summary>She looks on for a moment, and then stretches.</summary>
         Admire,
+
+        /// <summary>She stretches, and then begins to gather her last beam.</summary>
         ChargeFinalBeam,
+
+        /// <summary>A few updates later she draws her head back, and the giant Metroid comes into the room.</summary>
         BringInBaby,
+
+        /// <summary>The beam gathers until she swings her head down and fires.</summary>
         FireFinalBeam,
+
+        /// <summary>She fires, until the giant Metroid takes her.</summary>
         FinalBeamHolding,
     }
 
+    /// <summary>The steps of her being drained by the giant Metroid.</summary>
     private enum Drain
     {
+        /// <summary>It has latched on, and her head is thrown back.</summary>
         TakenAback,
+
+        /// <summary>Her head is held back a while, her colours going round the rainbow.</summary>
         RegainBalance,
+
+        /// <summary>She staggers to and fro with her beam still firing, more and more slowly.</summary>
         FiringRainbowBeam,
+
+        /// <summary>Her beam has given out, and she staggers through the last of it.</summary>
         RainbowBeamRunOut,
+
+        /// <summary>She backs to the end of the room.</summary>
         MoveToBackOfRoom,
+
+        /// <summary>She slumps into a crouch once her neck is still and she stands.</summary>
         SlumpOnceNeckIsRaised,
+
+        /// <summary>She is slumped, her own colours still on her.</summary>
         WaitBeforeGreying,
+
+        /// <summary>She greys a step at a time, and lies lifeless at the end of it.</summary>
         TransitionToGrey,
     }
 
+    /// <summary>The steps of her coming back to life, and of her killing the giant Metroid.</summary>
     private enum Revival
     {
+        /// <summary>She is grey and lifeless, and how long she stays so is set.</summary>
         InanimateGrey,
+
+        /// <summary>She is grey and lifeless, until she breathes and drools again.</summary>
         ShowSignsOfLife,
+
+        /// <summary>Her colours come back a step at a time.</summary>
         TransitionFromGrey,
+
+        /// <summary>She gets to her feet.</summary>
         WakeUp,
+
+        /// <summary>Her head swings down for a moment before she stretches.</summary>
         WakeUpStretch,
+
+        /// <summary>She stretches, and then walks up to the Metroid and Samus.</summary>
         WalkUpToBaby,
+
+        /// <summary>Her head begins to bob.</summary>
         PrepareNeckForBabyDeath,
+
+        /// <summary>She makes sure that she stands, and comes on.</summary>
         FinishPreparingForBabyDeath,
+
+        /// <summary>She waits for chance to have her fire a volley at the Metroid, shifting how she stands meanwhile.</summary>
         MurderBabyAttack,
+
+        /// <summary>She rests after a volley.</summary>
         MurderBabyAttackCooldown,
+
+        /// <summary>The Metroid has let go of Samus, and she backs off for her last volley at it.</summary>
         PrepareForFinalBabyAttack,
+
+        /// <summary>The Metroid comes at her, and she fires it.</summary>
         ExecuteFinalBabyAttack,
+
+        /// <summary>She stands while the Metroid dies, until it says that her last form begins.</summary>
         FinalBabyAttackHolding,
     }
 
     /// <summary>One stage of her stagger as the Metroid drains her: how she walks, how fast her neck turns, and how long she then pauses.</summary>
+    /// <param name="Speed">How fast she steps, as the walks are named: "really_fast" through "really_slow".</param>
+    /// <param name="NeckTurn">How fast her neck turns, in 256ths of a step of angle an update.</param>
+    /// <param name="Pause">How many updates she pauses at the end of it.</param>
+    /// <param name="Forward">Whether she staggers forward, or back.</param>
+    /// <param name="BeamRunsOut">Whether her beam gives out as it begins.</param>
     private sealed record Stagger(string Speed, int NeckTurn, int Pause, bool Forward, bool BeamRunsOut = false);
 
+    /// <summary>The stages of her stagger, in order: each speed forward and then back, slower and slower.</summary>
     private static readonly Stagger[] Staggers =
     [
         new("really_fast", 1280, 16, Forward: true), new("really_fast", 1280, 16, Forward: false),
@@ -128,43 +235,83 @@ public partial class MotherBrain
     /// <summary>The narrowest and widest the beam gets and how fast it widens, in halves of a step of angle.</summary>
     private const int BeamNarrowest = 4, BeamWidest = 24, BeamWidening = 3;
 
+    /// <summary>Where the blasts of her great beam go off, from Samus, taken in turn over and over.</summary>
     private readonly List<PixelOffset> _rainbowExplosions = [];
+
+    /// <summary>The beam's blasts still playing, each with where it stays from Samus.</summary>
     private readonly List<(Effect Blast, PixelOffset From)> _followingBlasts = [];
+
     /// <summary>The part of her late fight she is in.</summary>
     internal Late LateStage { get; set; }
     /// <summary>The step of her rainbow beam she is at.</summary>
     internal Rainbow RainbowStage { get; set; }
+
+    /// <summary>The step of her finishing off Samus she is at.</summary>
     private FinishOff _finishOff;
+
+    /// <summary>The step of her draining she is at.</summary>
     private Drain _drain;
+
+    /// <summary>The step of her coming back she is at.</summary>
     private Revival _revival;
+
+    /// <summary>How wide the beam is, in halves of a step of angle.</summary>
     private int _beamWidth;
 
     /// <summary>The way the beam points, in 256ths of a turn from straight down toward the right.</summary>
     private int _beamAngle;
 
-    private int _beamExplosionWait;
-    private int _nextBeamExplosion;
+    private Emitter<PixelOffset> _beamBlasts = new(BeamBlastEvery, []);
+    private const int BeamBlastEvery = 9;
+
+    /// <summary>Whether the beam's sound has been asked for and not stopped.</summary>
     private bool _beamSounding;
+
+    /// <summary>How fast Samus drops from the wall once the beam lets her go: down faster and faster, and left ever more slowly.</summary>
     private PixelVelocity _samusFall;
+
+    /// <summary>Whether the giant Metroid has been brought into the room and is not known to be dead, by which she picks the volley she fires.</summary>
     private bool _babyCalled;
+
+    /// <summary>The giant Metroid; null before it comes and once it is dead.</summary>
     private MotherBrainBaby? _baby;
+
+    /// <summary>How many volleys she has fired at the Metroid since her timeline last began the count again, up to twelve.</summary>
     private int _babyAttacks;
+
+    /// <summary>Whether she stands grey and lifeless.</summary>
     private bool _isCorpse;
+
+    /// <summary>Whether she has come back to life.</summary>
     private bool _hasRevived;
+
+    /// <summary>Whether her colours go by the health she has left, as from her coming back until her brain comes away.</summary>
     private bool _showsHealth;
+
+    /// <summary>Whether her colours go round the rainbow on this update: put out as each begins and set again by what fires her beam.</summary>
     private bool _rainbowColours;
+
+    /// <summary>The number of the rainbow's colour she shows next, counted on without end.</summary>
     private int _rainbowColour;
+
+    /// <summary>The number in <see cref="Staggers"/> of the stage of her stagger she is at.</summary>
     private int _stagger;
+
+    /// <summary>How many more updates she pauses at the end of that stage; none while she walks.</summary>
     private int _staggerPause;
+
+    /// <summary>How fast she staggers, as the walks are named, taken from the stage once a turn of it has begun.</summary>
     private string _staggerSpeed = "really_fast";
 
     /// <summary>Whether the Metroid has drained the life from her; she stays so until she wakes.</summary>
     public bool IsDrainedLifeless => _isCorpse || _hasRevived;
 
+    /// <summary>Takes what her values give of her great beam, and then of her death.</summary>
     private void ReadLateFightValues()
     {
         _rainbowExplosions.Clear();
         _rainbowExplosions.AddRange(Values.RainbowExplosions.Select(place => PixelOffset.FromWhole(place.X, place.Y)));
+        _beamBlasts = new Emitter<PixelOffset>(BeamBlastEvery, _rainbowExplosions);
         ReadDeathValues();
     }
 
@@ -177,6 +324,11 @@ public partial class MotherBrain
         BeginExtendingNeck();
     }
 
+    /// <summary>
+    /// Moves her late fight on by one update: a step that says so goes straight on into the next within it. Her colours
+    /// and her beam are shown after.
+    /// </summary>
+    /// <param name="samus">The player she fights.</param>
     private void StepLateFight(Player samus)
     {
         _rainbowColours = false;
@@ -206,6 +358,8 @@ public partial class MotherBrain
     }
 
     /// <summary>What a hit on her head does to her advance in the late fight.</summary>
+    /// <param name="hit">The hit, whose kinds tell a beam: in her last form that is the hyper beam.</param>
+    /// <param name="missile">Whether it is a missile's or a super missile's, which takes all of her advance.</param>
     private void OnLateFightHeadHit(Hit hit, bool missile)
     {
         bool beam = hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Charged)]);
@@ -227,7 +381,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Acts on the cues of her brain's timelines that only her late fight gives.</summary>
-    private void OnLateFightHeadCue(string[] parts, Player samus)
+    private void OnLateFightHeadCue(Cue parts, Player samus)
     {
         switch (parts[0])
         {
@@ -252,12 +406,13 @@ public partial class MotherBrain
                 break;
 
             default:
-                throw new InvalidOperationException($"Mother Brain's brain timeline \"{_headPlaying}\" gives the cue \"{string.Join(':', parts)}\", which she does not know.");
+                throw new InvalidOperationException($"Mother Brain's brain timeline \"{_headPlaying}\" gives the cue \"{parts.Text}\", which she does not know.");
         }
     }
 
     // ---- The great beam ----
 
+    /// <summary>Has her head bob slowly for a while, after which she gathers the beam.</summary>
     private void BeginExtendingNeck()
     {
         PlayHead("neutral_phase2");
@@ -269,6 +424,9 @@ public partial class MotherBrain
     private void RetractHead() =>
         (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckRising, true, NeckMove.Raise, NeckMove.Lower);
 
+    /// <summary>Plays one step of her great beam.</summary>
+    /// <param name="samus">The player it is fired at.</param>
+    /// <returns>Whether the next step is played within this update too.</returns>
     private bool StepRainbow(Player samus)
     {
         switch (RainbowStage)
@@ -404,23 +562,26 @@ public partial class MotherBrain
     private bool BeamIsFiring => LateStage == Late.RainbowBeam && RainbowStage is >= Rainbow.MoveSamusTowardWall and <= Rainbow.FinishFiring;
 
     /// <summary>The beam takes hold of Samus.</summary>
+    /// <param name="samus">The player, pinned in the beam from now, and able to stand after it with energy enough.</param>
     private void StartActiveBeam(Player samus)
     {
         PlayHead("firing_rainbow_beam");
         _beamWidth = BeamNarrowest;
-        (_nextBeamExplosion, _beamExplosionWait) = (0, 1);
+        _beamBlasts.Begin();
         _beamSounding = false;
         (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckSlow, true, NeckMove.BobDown, NeckMove.BobUp);
         ((IDrained)samus).PinInBeam(samus.Inventory.Amount(Inventory.Energy) >= Values.SamusStandsEnergy);
         RainbowStage = Rainbow.MoveSamusTowardWall;
     }
 
+    /// <summary>Widens the beam by one update's worth, up to its widest.</summary>
     private void WidenBeam() => _beamWidth = Math.Min(BeamWidest, _beamWidth + BeamWidening);
 
     /// <summary>Whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees.</summary>
     private bool _samusCanStand;
 
     /// <summary>Turns the beam toward Samus.</summary>
+    /// <param name="samus">The player it is aimed at.</param>
     private void AimBeam(Player samus)
     {
         // The cartridge reads the way to Samus from whole pixels, clockwise from straight up as its grapple beam does,
@@ -431,6 +592,8 @@ public partial class MotherBrain
     }
 
     /// <summary>What the beam does every update it fires: its sound, her colours, its aim, and a blast on Samus every few updates.</summary>
+    /// <param name="samus">The player it holds, about whom its blasts go off.</param>
+    /// <param name="widening">Whether it widens as well, as it does until it is let run out.</param>
     private void ContinueBeam(Player samus, bool widening)
     {
         if (!_beamSounding)
@@ -444,19 +607,27 @@ public partial class MotherBrain
         if (widening)
             WidenBeam();
         AimBeam(samus);
-        if (--_beamExplosionWait > 0 || _rainbowExplosions.Count == 0)
+        if (_beamBlasts.Step() is not { } from)
             return;
-        _beamExplosionWait = 9;
-        PixelOffset from = _rainbowExplosions[_nextBeamExplosion];
-        _nextBeamExplosion = (_nextBeamExplosion + 1) % _rainbowExplosions.Count;
         if (Values.ExplosionEffect.Length > 0 && LeaveHoldingPlace(Values.ExplosionEffect, samus.Position + from) is { } blast)
         {
-            blast.SpeedLeftInPlace = SpeedLeftByFollowing(from);
+            Compatibility.CartridgeEnemySlots.Of(Room).LeaveSpeed(blast, SpeedLeftByFollowing(from));
             _followingBlasts.Add((blast, from));
         }
         Sound(Values.ExplosionSound);
     }
 
+    /// <summary>
+    /// The pause hushed her great beam's sound, which sounds on while the beam holds Samus and while the Metroid drains
+    /// her: it is asked for again, as her unpause hook asks for it ($A9:8763, #5642).
+    /// </summary>
+    public void GoOnAfterPause()
+    {
+        if (_beamSounding && Values.RainbowBeamSound.Length > 0)
+            Room.Session.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
+    }
+
+    /// <summary>Ends the beam's sound, with the sound her data names for that.</summary>
     private void StopBeamSound()
     {
         _beamSounding = false;
@@ -465,6 +636,7 @@ public partial class MotherBrain
     }
 
     /// <summary>The blasts of the beam stay on Samus as she is thrown about.</summary>
+    /// <param name="samus">The player they stay on.</param>
     private void StepFollowingBlasts(Player samus)
     {
         _followingBlasts.RemoveAll(blast => !IsInstanceValid(blast.Blast) || Room.IsLeaving(blast.Blast));
@@ -473,6 +645,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Throws Samus along the beam toward the far wall. Returns whether she is against it.</summary>
+    /// <param name="samus">The player; one the beam no longer holds counts as being there.</param>
     private bool ThrowSamusTowardWall(Player samus)
     {
         if (samus.State is not DrainedState)
@@ -481,11 +654,13 @@ public partial class MotherBrain
         if (MoveSamusAcross(samus, speed))
             return true;
         // Down by the push's speed along the beam's sine a quarter turn on, in 256ths of a pixel.
-        MoveSamusDown(samus, From256ths(CartridgeAngles.SpeedAlong(In256ths(speed), _beamAngle + Turns.PerTurn / 4)));
+        MoveSamusDown(samus, CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(In256ths(speed), _beamAngle + Turns.PerTurn / 4)));
         return false;
     }
 
     /// <summary>Moves Samus across by the beam's push. Returns whether she has reached the wall.</summary>
+    /// <param name="samus">The player, moved with no terrain asked.</param>
+    /// <param name="by">How far right; left, where less than nothing.</param>
     private static bool MoveSamusAcross(Player samus, Pixels by)
     {
         PixelPosition moved = samus.Position + new PixelOffset(by, Pixels.Zero);
@@ -503,6 +678,8 @@ public partial class MotherBrain
     }
 
     /// <summary>Moves Samus up or down by the beam's push. Returns whether she has reached the ceiling or the floor.</summary>
+    /// <param name="samus">The player, moved with no terrain asked.</param>
+    /// <param name="by">How far down; up, where less than nothing.</param>
     private static bool MoveSamusDown(Player samus, Pixels by)
     {
         PixelPosition moved = samus.Position + new PixelOffset(Pixels.Zero, by);
@@ -520,6 +697,7 @@ public partial class MotherBrain
     }
 
     /// <summary>The beam takes Samus's energy every update, and her missiles and bombs as it goes.</summary>
+    /// <param name="samus">The player, who loses half as much energy with equipment that protects her from it.</param>
     private void DrainSamus(Player samus)
     {
         Inventory inventory = samus.Inventory;
@@ -539,6 +717,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Lets Samus drop from the wall, drifting back from it. Returns whether she has landed.</summary>
+    /// <param name="samus">The player; one no longer on her knees counts as having landed.</param>
     private bool DropSamus(Player samus)
     {
         if (samus.State is not DrainedState)
@@ -595,6 +774,9 @@ public partial class MotherBrain
 
     // ---- Finishing Samus off ----
 
+    /// <summary>Plays one step of her finishing off a weak Samus.</summary>
+    /// <param name="samus">The player she toys with.</param>
+    /// <returns>Whether the next step is played within this update too.</returns>
     private bool StepFinishOff(Player samus)
     {
         switch (_finishOff)
@@ -653,6 +835,7 @@ public partial class MotherBrain
     /// With Samus on her knees she mostly watches, now and then leaning down over her or standing again, and now and
     /// then spitting rings or a bomb, though never what would kill. Once four rings would nearly do it, she stops.
     /// </summary>
+    /// <param name="samus">The player, asked how much energy they have and would lose to her shots.</param>
     private void ToyWithSamus(Player samus)
     {
         int energy = samus.Inventory.Amount(Inventory.Energy);
@@ -675,6 +858,7 @@ public partial class MotherBrain
     }
 
     /// <summary>The hit of one of her shots.</summary>
+    /// <param name="shot">The shot's name in her data.</param>
     private Hit HitOf(string shot)
     {
         ShotType type = Shot(shot);
@@ -682,6 +866,7 @@ public partial class MotherBrain
     }
 
     /// <summary>One time in four she changes how she stands: leaning down if upright, and upright if leaning.</summary>
+    /// <param name="roll">The number drawn, whose lowest eight binary digits decide it.</param>
     private void MaybeChangePosture(uint roll)
     {
         if ((roll & 0xFF) < 192)
@@ -736,10 +921,13 @@ public partial class MotherBrain
     internal int LightsBackSteps => _lightsBack.Count;
 
     /// <summary>Shows one step of her room's lights coming back; the last stays.</summary>
+    /// <param name="step">The step, counted from none and less than <see cref="LightsBackSteps"/>.</param>
     internal void ShowLightsBack(int step) => Room.Recolour(RoomLights, _lightsBack[step]);
 
     // ---- Drained by the giant Metroid ----
 
+    /// <summary>Plays one step of her being drained by the giant Metroid.</summary>
+    /// <returns>Whether the next step is played within this update too.</returns>
     private bool StepDrain()
     {
         switch (_drain)
@@ -857,6 +1045,8 @@ public partial class MotherBrain
 
     // ---- Coming back to life ----
 
+    /// <summary>Plays one step of her coming back to life and of her killing the giant Metroid.</summary>
+    /// <returns>Whether the next step is played within this update too.</returns>
     private bool StepRevival()
     {
         switch (_revival)

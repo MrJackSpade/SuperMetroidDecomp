@@ -20,10 +20,21 @@ public partial class EdgeLight : Node2D
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName CellUniform = "cell";
+
+    /// <summary>The uniform that holds how far in from its cell's edge each picture lies, in pixels.</summary>
     private static readonly StringName CellInsetUniform = "cell_inset";
+
+    /// <summary>The uniform that says whether a picture goes on past its edge, read round from its other side.</summary>
     private static readonly StringName PastEdgeCoveredUniform = "past_edge_covered";
+
+    /// <summary>The uniform that holds how many pixels across each picture is.</summary>
     private static readonly StringName PictureSizeUniform = "picture_size";
-    private static readonly StringName OwnColoursUniform = "own_colours";
+
+    /// <summary>The uniform that holds the way on the screen the picture's pixels run across.</summary>
+    private static readonly StringName DrawnAcrossUniform = "drawn_across";
+
+    /// <summary>The uniform that holds the way on the screen the picture's pixels run down.</summary>
+    private static readonly StringName DrawnDownUniform = "drawn_down";
 
     /// <summary>
     /// The lights that reach what stands in front of the room's lights: every light but her visor's (<see
@@ -34,6 +45,7 @@ public partial class EdgeLight : Node2D
     /// <summary>Lit as what stands in front is (<see cref="FrontLit"/>) unless it is told otherwise.</summary>
     public EdgeLight() => LightMask = FrontLit;
 
+    /// <summary>The shader that adds the light falling on a picture's outline, on the side that faces the light.</summary>
     private static readonly string Code = $$"""
         shader_type canvas_item;
         render_mode blend_add;
@@ -52,9 +64,10 @@ public partial class EdgeLight : Node2D
         uniform float cell = 0.0;
         uniform float cell_inset = 0.0;
         uniform float picture_size = 0.0;
-        // Whether the light caught is of its picture's own colours, as on a thing seen, or of the light's own colour, as
-        // on a thing whose colours are unseen.
-        uniform bool own_colours = true;
+        // The ways on the screen the picture's pixels run across and down: a picture drawn mirrored or turned has its
+        // outline facing as it is drawn, not as its file lies.
+        uniform vec2 drawn_across = vec2(1.0, 0.0);
+        uniform vec2 drawn_down = vec2(0.0, 1.0);
         // What of a light this pixel takes, and which way its outline lies, whichever light it is: worked out once a
         // pixel, not once a light (#4608).
         varying vec3 takes;
@@ -63,7 +76,7 @@ public partial class EdgeLight : Node2D
             // A clear pixel takes none, whatever colour it keeps: only what the picture shows is lit. One that takes none
             // is let go before its outline is looked for, as before the lights are worked out for it (#4608).
             vec4 own = texture(TEXTURE, UV);
-            vec3 catches = (own_colours ? own.rgb : vec3(1.0)) * own.a;
+            vec3 catches = own.rgb * own.a;
             if (catches == vec3(0.0)) {
                 discard;
             }
@@ -107,7 +120,7 @@ public partial class EdgeLight : Node2D
             float left = 1.0 - clamp((nearest - 0.5) / float(reach), 0.0, 1.0);
             // As much as every light is given (WorldLight.Given, #4673).
             takes = catches * left * left * light_given;
-            edge_outward = outward;
+            edge_outward = drawn_across * outward.x + drawn_down * outward.y;
             // A pixel that takes none of any light adds nothing: it is let go before the lights are worked out for it (#4608).
             if (takes == vec3(0.0) || length(outward) == 0.0) {
                 discard;
@@ -124,6 +137,7 @@ public partial class EdgeLight : Node2D
         }
         """;
 
+    /// <summary>The shader of <see cref="Code"/>, one for all such light.</summary>
     private static readonly Shader Look = KeptShaders.Of(Code);
 
     /// <summary>What it lights, drawn again on it: the thing's own drawing.</summary>
@@ -134,6 +148,16 @@ public partial class EdgeLight : Node2D
 
     /// <summary>Whether it draws a whole every update, as a thing that moves and changes does; a terrain's is redrawn when its tiles are.</summary>
     internal bool RedrawsEveryUpdate { get; init; }
+
+    /// <summary>
+    /// Whether what it lights draws its picture mirrored left to right within itself, as a visual told to mirror does:
+    /// the outline then faces the other way across. A turn of the node itself needs no telling: it is read from where
+    /// the node lies.
+    /// </summary>
+    internal bool Mirrored { get; set; }
+
+    /// <summary>The ways across and down last handed to its look, so that they are handed again only when they change.</summary>
+    private (Vector2 Across, Vector2 Down)? _drawn;
 
     /// <summary>
     /// Where the pictures it lights lie in the texture they are drawn from, for pictures packed together
@@ -152,39 +176,40 @@ public partial class EdgeLight : Node2D
         }
     }
 
+    /// <summary>What <see cref="Cells"/> gives.</summary>
     private (int Picture, int Inset, int Cell)? _cells;
-
-    /// <summary>
-    /// Whether the light its outline catches is of its picture's own colours, as on a thing seen, or of the light's own
-    /// colour, as on a thing whose colours are unseen, shown see-through: hidden Ridley's, a dark purple, let almost
-    /// none of the visor's light show (#4550).
-    /// </summary>
-    internal bool OwnColours
-    {
-        get => _ownColours;
-        set
-        {
-            if (_ownColours == value)
-                return;
-            _ownColours = value;
-            if (Material is ShaderMaterial look)
-                look.SetShaderParameter(OwnColoursUniform, value);
-        }
-    }
-
-    private bool _ownColours = true;
 
     /// <inheritdoc/>
     public override void _EnterTree()
     {
         var look = new ShaderMaterial { Shader = Look };
         look.SetShaderParameter(PastEdgeCoveredUniform, PastEdgeCovered);
-        look.SetShaderParameter(OwnColoursUniform, _ownColours);
         ShowCells(look);
         Material = look;
+        _drawn = null;
+        ShowWays();
+    }
+
+    /// <summary>
+    /// Hands its look the ways on the screen its picture's pixels run, from how the node lies (mirrored or turned by
+    /// whatever holds it) and whether its picture is drawn mirrored within it.
+    /// </summary>
+    private void ShowWays()
+    {
+        if (Material is not ShaderMaterial look)
+            return;
+        Transform2D lies = GetGlobalTransform();
+        Vector2 across = lies.X.Normalized() * (Mirrored ? -1 : 1);
+        Vector2 down = lies.Y.Normalized();
+        if (_drawn == (across, down))
+            return;
+        _drawn = (across, down);
+        look.SetShaderParameter(DrawnAcrossUniform, across);
+        look.SetShaderParameter(DrawnDownUniform, down);
     }
 
     /// <summary>Hands its look where its pictures lie, where it has been told.</summary>
+    /// <param name="look">The material it is drawn with.</param>
     private void ShowCells(ShaderMaterial look)
     {
         if (_cells is not { } cells)
@@ -198,7 +223,10 @@ public partial class EdgeLight : Node2D
     public override void _Process(double delta)
     {
         if (RedrawsEveryUpdate && Visible)
+        {
+            ShowWays();
             QueueRedraw();
+        }
     }
 
     /// <inheritdoc/>

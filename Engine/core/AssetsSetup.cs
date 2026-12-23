@@ -17,8 +17,13 @@ namespace Engine.Core;
 /// </summary>
 public partial class AssetsSetup : Control
 {
+    /// <summary>The assets it makes, given as it is made (<see cref="Of"/>).</summary>
     private InstalledAssets? _assets;
+
+    /// <summary>The words it says, given as it is made.</summary>
     private GameText? _words;
+
+    /// <summary>What is called once the assets are there, given as it is made.</summary>
     private Action? _made;
 
     /// <summary>What it shows: its words, and the making's bar.</summary>
@@ -48,10 +53,13 @@ public partial class AssetsSetup : Control
         return new AssetsSetup { Name = "AssetsSetup", _assets = assets, _words = words, _made = made };
     }
 
+    /// <summary>The assets it makes; an error for a setup made without <see cref="Of"/>.</summary>
     private InstalledAssets Assets => _assets ?? throw new InvalidOperationException("The assets' setup was given no assets.");
 
+    /// <summary>The words it says; an error for a setup made without <see cref="Of"/>.</summary>
     private GameText Words => _words ?? throw new InvalidOperationException("The assets' setup was given no words.");
 
+    /// <summary>How the assets are made, which says what files the chooser offers.</summary>
     private AssetsMaker Maker => Assets.Maker;
 
     /// <inheritdoc/>
@@ -74,6 +82,7 @@ public partial class AssetsSetup : Control
     private void Ask() => Say(Words.Get(SetupWords.NotInstalled), Words.Get(SetupWords.Asks), Words.Get(SetupWords.PressAnyButton));
 
     /// <summary>Shows lines of words, a blank line between each two.</summary>
+    /// <param name="lines">The lines, in place of those shown before.</param>
     private void Say(params string[] lines) => _screen.Say(lines);
 
     /// <inheritdoc/>
@@ -95,6 +104,8 @@ public partial class AssetsSetup : Control
     }
 
     /// <summary>Takes the file the player chose, or their leaving the chooser without one, keeps it and starts the making.</summary>
+    /// <param name="chose">Whether they chose, and did not leave it.</param>
+    /// <param name="files">What they chose, each a path or an address of the system's own; the first is taken.</param>
     private void Chosen(bool chose, string[] files)
     {
         _choosing = false;
@@ -167,6 +178,7 @@ public partial class AssetsSetup : Control
     }
 
     /// <summary>Shows how far the making has come: the bar, the step under way and its count.</summary>
+    /// <param name="progress">What the making last said; null before it has said anything.</param>
     private void ShowProgress(MakingProgress? progress)
     {
         string what = Words.Get(SetupWords.Making);
@@ -188,6 +200,7 @@ public partial class AssetsSetup : Control
     }
 
     /// <summary>Says a failure on the screen and in the log, and lets the player choose a file again.</summary>
+    /// <param name="what">What went wrong, for the player to read.</param>
     private void Fail(string what)
     {
         GD.PrintErr($"The assets could not be made: {what}");
@@ -195,6 +208,7 @@ public partial class AssetsSetup : Control
     }
 
     /// <summary>Keeps how far the making last said it had come, for the main thread to show.</summary>
+    /// <param name="setup">The setup that shows it.</param>
     private sealed class Steps(AssetsSetup setup) : IProgress<MakingProgress>
     {
         /// <inheritdoc/>

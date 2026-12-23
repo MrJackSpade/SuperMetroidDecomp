@@ -29,21 +29,28 @@ public sealed class MovieFile
     /// <summary>How much memory the cartridge keeps while switched off.</summary>
     private const int KeptBytes = 0x2000;
 
+    /// <summary>The buttons held on each frame of the movie, as the cartridge's controller word has them.</summary>
     private readonly int[] _frames;
 
+    /// <summary>A movie already read from its recorder's format.</summary>
+    /// <param name="frames">The buttons held on each frame, from the movie's first.</param>
+    /// <param name="keptMemory">The cartridge's kept memory at the start; empty for a movie begun from a snapshot.</param>
     private MovieFile(int[] frames, byte[] keptMemory) => (_frames, KeptMemory) = (frames, keptMemory);
 
     /// <summary>
     /// The cartridge's kept memory as the movie is switched on with it: its saved games, if it holds any
-    /// (<see cref="CartridgeSave"/>). Empty for a movie that begins from a snapshot: its start is the snapshot's.
+    /// (<see cref="Game.Saves.CartridgeSave"/>). Empty for a movie that begins from a snapshot: its start is the snapshot's.
     /// </summary>
     public byte[] KeptMemory { get; }
 
     /// <summary>The cartridge's buttons held on <paramref name="frame"/> of the movie, as its controller word has them.</summary>
+    /// <param name="frame">The frame, counted from nought at the movie's start, those of hardware lag among them.</param>
     public int ButtonsOn(int frame) => _frames[frame];
 
     /// <summary>Reads the movie file of <paramref name="trace"/>, from the repository at <paramref name="repository"/>.</summary>
     /// <exception cref="InvalidDataException">The file is not the movie the trace was made from, or is of a kind this does not read.</exception>
+    /// <param name="trace">The trace, whose name finds the file and whose digest of the movie the file must match.</param>
+    /// <param name="repository">The folder the files' paths begin from: the checkout, or a device's copy of the part of it needed.</param>
     public static MovieFile Of(MovieTrace trace, string repository)
     {
         ArgumentNullException.ThrowIfNull(trace);
@@ -61,6 +68,7 @@ public sealed class MovieFile
     }
 
     /// <summary>A Snes9x movie of one controller: a 16-bit word a frame, and before them the cartridge's kept memory or a snapshot.</summary>
+    /// <param name="movie">The whole of the <c>.smv</c> file.</param>
     private static MovieFile FromSnes9x(byte[] movie)
     {
         const int FrameCountField = 0x10, ControllerCountField = 0x14, OptionsField = 0x15, StateOffsetField = 0x18, ControllerOffsetField = 0x1c;
@@ -92,6 +100,7 @@ public sealed class MovieFile
     }
 
     /// <summary>An lsnes movie recorded from switching on with one controller: a line of text a frame.</summary>
+    /// <param name="movie">The whole of the <c>.lsmv</c> file, a zip archive.</param>
     private static MovieFile FromLsnes(byte[] movie)
     {
         using var archive = new ZipArchive(new MemoryStream(movie), ZipArchiveMode.Read);

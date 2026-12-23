@@ -84,22 +84,44 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>What the pause is doing.</summary>
     internal enum Phase
     {
+        /// <summary>Play goes on, an update at a time, as the screen darkens over it.</summary>
         Darkening,
+
+        /// <summary>The one black update on which every sound is stopped and the screen is built.</summary>
         Preparing,
+
+        /// <summary>The pause screen brightens out of the black; nothing is taken from the player yet.</summary>
         FadingIn,
+
+        /// <summary>The player has the use of it: its pages, its map and its selector.</summary>
         InUse,
+
+        /// <summary>It has been left, and darkens to black.</summary>
         FadingOut,
+
+        /// <summary>The one black update on which the screen is taken away and play is put back as it was.</summary>
         Restoring,
+
+        /// <summary>Play goes on, an update at a time, as the screen brightens over it.</summary>
         Brightening,
     }
 
     /// <summary>How far a turn from one page to the other has got.</summary>
     private enum PageTurn
     {
+        /// <summary>No page is being turned, though one just turned to may still be sliding in.</summary>
         None,
+
+        /// <summary>The side of the bar pressed is drawn lit for an update before the page slides away.</summary>
         Pressed,
+
+        /// <summary>The page showing darkens, a step after each of its waits.</summary>
         FadingOut,
+
+        /// <summary>The page turned to, or the map switched to, is put in place under the black.</summary>
         Loading,
+
+        /// <summary>The page put in place brightens, a step after each of its waits.</summary>
         FadingIn,
     }
 
@@ -109,36 +131,64 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private enum InUse
     {
+        /// <summary>The screen goes on being used, or its page goes on turning.</summary>
         Stays,
+
+        /// <summary>The player has asked to go back to play, and the screen begins to darken.</summary>
         Leaves,
+
+        /// <summary>A turn has come to the options, which are now to be laid over this screen.</summary>
         TurnsToOptions,
+
+        /// <summary>Item select was pressed: the tester's debug page is to be laid over this screen.</summary>
         OpensDebug,
     }
 
     /// <summary>Which of the buttons along the bottom are lit besides the way out: as the page turned to has them.</summary>
     private enum Lit
     {
+        /// <summary>Those of the pages L and R turn to from the map.</summary>
         OnMapPage,
+
+        /// <summary>Those of the pages L and R turn to from the equipment.</summary>
         OnEquipmentPage,
+
+        /// <summary>Those of the pages L and R turn to from the options.</summary>
         OnOptionsPage,
+
+        /// <summary>Those of the pages L and R turn to from the objectives of a randomizer game.</summary>
         OnObjectivesPage,
+
+        /// <summary>None: the screen is being left, and the buttons at both sides are dim.</summary>
         Leaving,
     }
 
     /// <summary>This screen's own pages: those of the ring but the options, which are the options menu's.</summary>
     private enum Page
     {
+        /// <summary>The map of an area, which the directions move about; there is none in a room of no area.</summary>
         Map,
+
+        /// <summary>What she owns, with the selector that switches it on and off, and her reserves.</summary>
         Equipment,
+
+        /// <summary>The list of a randomizer game's objectives, which nothing can be done on but turn and leave.</summary>
         Objectives,
     }
 
     /// <summary>A page of the ring, as a side of the bar names it: the page its button turns to.</summary>
     private enum Named
     {
+        /// <summary>The map page, by the button MAP.</summary>
         Map,
+
+        /// <summary>The equipment page, by the button SAMUS.</summary>
         Equipment,
+
+        /// <summary>The options menu, by the button CONFIG.</summary>
         Options,
+
+        /// <summary>The page of a randomizer game's objectives, by the button OBJ.</summary>
         Objectives,
     }
 
@@ -150,19 +200,36 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private static readonly Texture2D OptionsButton = GD.Load<Texture2D>("res://game/pause/options_button_plate.png");
 
     /// <summary>The letters CONFIG is written in on its plate, and OBJ on the objectives page's, the same plate (#5068).</summary>
-    private static readonly LabelSettings OptionsButtonLetters = new() { Font = GD.Load<FontFile>("res://game/pause/config_letters.fnt"), FontSize = 8 };
+    private LabelSettings OptionsButtonLetters => (_optionsButtonLetters ??= LetterFont.Read(Session.Content, "pause/config_letters.json")).Layers[^1];
+
+    /// <summary>What <see cref="OptionsButtonLetters"/> read; null until it is first asked for.</summary>
+    private LetterFont? _optionsButtonLetters;
 
     /// <summary>Where CONFIG's word begins on its plate.</summary>
     private static readonly Vector2 OptionsButtonWords = new(3, 4);
 
     /// <summary>One thing the selector can rest on: a piece of equipment, or one of the two lines of her reserves.</summary>
+    /// <param name="Equipment">The equipment it switches, by name, or <see cref="ReserveMode"/> or <see cref="ReserveTransfer"/>.</param>
+    /// <param name="Group">The column it is in: "beams", "suits" or "boots", or <see cref="ReserveGroup"/>.</param>
+    /// <param name="Selector">Where the selector is put to rest on it, before the offset of the look it shows.</param>
     private sealed record Line(string Equipment, string Group, PlaceData Selector);
 
+    /// <summary>
+    /// What stands for equipment on the two lines of her reserves, how they refill and the line that pours them, and
+    /// the column both lines are in, by which the data gives the selector's looks there.
+    /// </summary>
     private const string ReserveMode = "reserve_mode", ReserveTransfer = "reserve_transfer", ReserveGroup = "reserves";
 
+    /// <summary>The play this pause is laid over, which it steps as it darkens and brightens and goes back to when done.</summary>
     private readonly PlayingMode _playing;
+
+    /// <summary>The lines the equipment page shows that the selector can rest on, her reserves' first; made again each time the page is shown.</summary>
     private readonly List<Line> _controls = [];
+
+    /// <summary>The screen's data, read as it is entered; null before.</summary>
     private PauseData? _data;
+
+    /// <summary>The darkness a page turns under, drawn over the pages alone; null before the screen is entered.</summary>
     private ScreenFade? _fade;
 
     /// <summary>What moves the screen as a whole: the blocks it opens out of and closes into, and the slide of a page turned.</summary>
@@ -173,13 +240,29 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>How covered the options laid over this screen are as they fade out for play: none to all (1).</summary>
     private float _optionsCovered;
+
+    /// <summary>What all of the screen is drawn in, from its preparing to its being taken away; null outside that.</summary>
     private CanvasLayer? _layer;
+
+    /// <summary>What holds the area's backdrop and the bar with its buttons, filled anew as they change.</summary>
     private Node2D? _frame;
+
+    /// <summary>What holds the page showing, but for the map: the equipment or the objectives.</summary>
     private Node2D? _page;
+
+    /// <summary>What holds the map page's arrows, over the page, seen on the map page alone.</summary>
     private Node2D? _marks;
+
+    /// <summary>The map shown behind the page; null in a room of no area, and while the screen is not built.</summary>
     private ScrollingMap? _map;
+
+    /// <summary>The sign of where Samus is, which moves with the map and shows on her own area's alone.</summary>
     private CinematicSprite? _indicator;
+
+    /// <summary>The mark on the line chosen; null while the equipment page does not show.</summary>
     private Sprite2D? _selector;
+
+    /// <summary>The arrow from her reserves to her energy; null while the equipment page does not show.</summary>
     private Sprite2D? _reserveArrow;
 
     /// <summary>A switch a tap asked for on the equipment page, waiting out its flash (#4838).</summary>
@@ -187,16 +270,49 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>The sides of the bar the pointer turns the pages by (#4627): the bar's on this screen's pages, and the options page's.</summary>
     private (Control Left, Control Exit, Control Right)? _sides, _optionsSides;
+
+    /// <summary>The layer play draws its HUD on, put back as the pause ends: it is raised over this screen meanwhile.</summary>
     private int _hudLayer;
 
     /// <summary>What the pause is doing: play goes on beneath it while it darkens and while it brightens.</summary>
     internal Phase Doing { get; private set; }
 
+    /// <summary>How far the pause has come on or gone, as a look of the HUD is told it (#5311).</summary>
+    internal Engine.Looks.HudPause AsSeen
+    {
+        get
+        {
+            double dark = Session.Darkness.Dark / (double)Session.Darkness.Levels;
+            return Doing switch
+            {
+                Phase.Darkening => new(dark, 0, Going: false),
+                Phase.Preparing => new(1, 0, Going: false),
+                Phase.FadingIn => new(1, 1 - dark, Going: false),
+                Phase.InUse => new(1, 1, Going: false),
+                Phase.FadingOut => new(1, 1 - dark, Going: true),
+                Phase.Restoring => new(1, 0, Going: true),
+                Phase.Brightening => new(dark, 0, Going: true),
+                _ => throw new InvalidOperationException($"The pause is doing {Doing}, which is nothing it can do."),
+            };
+        }
+    }
+
+    /// <summary>How far the turn of a page, or the switch of the map to another area's, has got.</summary>
     private PageTurn _turn;
+
+    /// <summary>The page the bar is lit for: the one showing, or as a turn begins the one turned to.</summary>
     private Lit _lit;
+
+    /// <summary>How many levels of darkness a page's fade has, from its data.</summary>
     private int _levels;
+
+    /// <summary>How dark the page is as it turns, from 0, not at all, to <see cref="_levels"/>, black.</summary>
     private int _pageDark;
+
+    /// <summary>How many more updates the page's fade waits before its next step.</summary>
     private int _fadeWaitLeft;
+
+    /// <summary>Where Samus is on her area's map, as the corner of her cell, in the map's pixels.</summary>
     private Vector2I _here;
 
     /// <summary>The area whose map the map page shows: Samus's own, or another she has explored (#3032); empty with no map.</summary>
@@ -204,18 +320,41 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>The area whose map a turn of the map page is switching to; empty while none is.</summary>
     private string _switchingTo = "";
+
+    /// <summary>The map page's arrows, by the way each points: "left", "right", "up" or "down".</summary>
     private readonly Dictionary<string, Sprite2D> _arrows = new(StringComparer.Ordinal);
+
+    /// <summary>Which of the highlight's looks the map's arrows are in, counted from none.</summary>
     private int _look;
+
+    /// <summary>How many more updates of use the highlight's look lasts.</summary>
     private int _lookLeft;
+
+    /// <summary>Which of its looks the selector is in, counted from none.</summary>
     private int _selectorLook;
+
+    /// <summary>How many more updates the selector's look lasts.</summary>
     private int _selectorLeft;
+
     /// <summary>The held buttons that repeat on this update, which the game keeps from one pause to the next.</summary>
     private IReadOnlySet<GameAction> _repeating => Session.Service<PauseHeldButtons>().Repeating;
 
+    /// <summary>The page showing, or last shown before the options were laid over it.</summary>
     private Page _pageShown = Page.Map;
+
+    /// <summary>What the selector is on: a line's <see cref="Line.Equipment"/>, kept as the pages turn.</summary>
     private string _chosen = "";
+
+    /// <summary>How many more updates her reserves are counted to pour for, which times the pouring's sound; null while they do not pour.</summary>
     private int? _pourLeft;
+
+    /// <summary>
+    /// Each column's equipment in the order the selector goes through it, by the column's name, and whether she owned
+    /// each as the page was last shown.
+    /// </summary>
     private readonly Dictionary<string, List<(string Equipment, bool Had)>> _columns = new(StringComparer.Ordinal);
+
+    /// <summary>Whether she has the hyper beam on, so that the selector cannot be moved onto the beams.</summary>
     private bool _beamsClosed;
 
     /// <summary>The figures of the game so far, which the screen's words may write, as they stood as it was built.</summary>
@@ -231,6 +370,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// The pause screen, laid over <paramref name="playing"/>, for a pause <paramref name="askedBy"/> asked for, opening on
     /// the equipment page if <paramref name="onEquipment"/>, and otherwise on the map where the area has one.
     /// </summary>
+    /// <param name="playing">The play that is paused, which goes on beneath the fades and is handed back to at the end.</param>
+    /// <param name="askedBy">Who asked for it: a pause the player asks for sets the fade's pace, a station's keeps the last one's.</param>
+    /// <param name="onEquipment">Whether it opens on the equipment page even where there is a map to show.</param>
     public PauseScreen(PlayingMode playing, PauseAsker askedBy, bool onEquipment = false)
     {
         ArgumentNullException.ThrowIfNull(playing);
@@ -240,6 +382,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <inheritdoc/>
     public override GameMode? Keeps => _playing;
 
+    /// <summary>The player, whose inventory the equipment page shows and switches.</summary>
     private Player Samus => Session.Player;
 
     /// <inheritdoc/>
@@ -268,6 +411,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Each group the page keeps apart names two or more of the equipment its controls switch.</summary>
+    /// <param name="page">The equipment page's data, its groups and its controls.</param>
+    /// <exception cref="ContentException">A group names fewer than two, or something the page has no control for.</exception>
     private static void CheckApart(PauseEquipmentData page)
     {
         foreach (List<string> group in page.Apart)
@@ -376,7 +521,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
                 // Resuming disarms an elevator's door and leaves its ride as it stands: a ride down that reaches its
                 // door disarmed begins the door's passage without the wait.
-                ElevatorJourney.Of(Session).Disarm();
+                Session.Service<ElevatorJourney>().Disarm();
                 BeginFade(dark: Session.Darkness.Levels);
                 Doing = Phase.Brightening;
                 return this;
@@ -410,7 +555,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     protected internal override void Resume()
     {
-        _map?.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
+        _map?.Reveal(Session.Service<Assists.TesterAssists>().Now(Session).MapReveal);
         if (Doing == Phase.InUse && _pageShown == Page.Equipment)
         {
             ChooseFirst();
@@ -426,6 +571,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// the fade goes on by a step on each of the message's updates, as the cartridge's does with the box open, and the
     /// message hands back to the pause, which goes on from where its fade then stands.
     /// </summary>
+    /// <param name="message">The message play opened, told to hand back to this screen.</param>
+    /// <param name="fadeDone">Whether the fade ran to its end on the update that opened the message.</param>
+    /// <returns>The message, which takes the updates from here.</returns>
     private GameMode Beneath(MessageBoxMode message, bool fadeDone)
     {
         message.HandBackTo(this);
@@ -453,6 +601,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// message, and the pause goes on as its fade's own update does once play has been played, by how far the fade
     /// has got beneath the message.
     /// </summary>
+    /// <param name="input">What the player holds and presses on this update, which play finishes its own by.</param>
+    /// <returns>What takes the next update: play's next message, whatever play began, play itself, or this screen.</returns>
     public override GameMode TakeBack(GameInput input)
     {
         if (Doing is not (Phase.Darkening or Phase.Brightening))
@@ -488,12 +638,14 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// time up at its fade to black, with no white-out, and a door at the step after its first, so an elevator's door
     /// has no wait. Anything else is handed over as it is.
     /// </summary>
+    /// <param name="next">What play handed over to on that update.</param>
+    /// <returns>The same, set to begin from the black.</returns>
     private GameMode AfterDarkening(GameMode next)
     {
         if (next is TimeUpMode timeUp)
             timeUp.BeginAtBlackOut();
         else if (next is DoorTransitionMode)
-            ElevatorJourney.Of(Session).Disarm();
+            Session.Service<ElevatorJourney>().Disarm();
         return next;
     }
 
@@ -502,6 +654,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// cartridge: a door entered stays entered and is gone through at the end of the next update, and a time up is
     /// asked for again on the next update only on Zebes, as the escape does there. Anything else is handed over.
     /// </summary>
+    /// <param name="next">What play handed over to on that update; null for nothing. A door or a time up is freed.</param>
+    /// <returns>Play, or what it handed over to.</returns>
     private GameMode AfterBrightening(GameMode? next)
     {
         if (next is DoorTransitionMode or TimeUpMode)
@@ -515,9 +669,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Sets the screen so dark, with the wait before the first step of the fade from there.</summary>
+    /// <param name="dark">How dark, from 0, not at all, to the levels the session's darkness has, black.</param>
     private void BeginFade(int dark) => Session.Darkness.Restart(dark, FadeWait);
 
     /// <summary>Plays one update of the fade of the whole screen, a step at a time after its wait, and says whether it is done.</summary>
+    /// <param name="darker">Whether it goes toward black, or away from it.</param>
     private bool StepFade(bool darker) => darker ? Session.Darkness.Darken(FadeStep) : Session.Darkness.Brighten(FadeStep);
 
     /// <summary>
@@ -528,7 +684,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>
     /// Whether the screen moves as it opens, closes and turns its pages, breaking into blocks and sliding: not at the
-    /// cartridge's pace, nor where the player asked for less motion (<see cref="Settings.PlayerSettings.ReducedMotion"/>),
+    /// cartridge's pace, nor where the player asked for less motion (<see cref="Settings.DisplaySettings.ReducedMotion"/>),
     /// when it fades.
     /// </summary>
     private bool Moves => !AtCartridgePace && !Session.Configuration.Get<DisplaySettings>().ReducedMotion;
@@ -571,7 +727,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         if (hasMap)
         {
             // On the whole world's map where it lies on one (#4928), as far from her area's own as it lies.
-            _here = (Maps.AreaMaps.ShownCell(Session, place)
+            _here = (AreaMaps.ShownCell(Session, place)
                 + new Vector2I(Samus.Position.X.Whole / room.MapCellSize.X, Samus.Position.Y.Whole / room.MapCellSize.Y)) * map.Cell;
             ShowMap(place.Area);
         }
@@ -589,12 +745,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         (_look, _lookLeft) = (0, map.Highlight.FirstUpdates);
         foreach ((string way, _, _) in ScrollingMap.Ways)
         {
-            PlacedPicturesData arrow = Arrow(way);
             var sprite = new Sprite2D
             {
-                Name = $"Arrow{way}", Centered = false, Position = new Vector2(arrow.X, arrow.Y), Visible = false,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                Name = $"Arrow{way}", Centered = false, Visible = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             };
+            LayArrow(way, sprite, moved: 0);
             _marks.AddChild(sprite);
             _arrows[way] = sprite;
         }
@@ -620,6 +775,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Lays the map of the area <paramref name="name"/> behind the page, where any map shown before lay, and puts its
     /// backdrop up: Samus's own area's about where she is, another's about its middle (#3032).
     /// </summary>
+    /// <param name="name">The area's name, as rooms and the data's backdrops give it.</param>
     private void ShowMap(string name)
     {
         PauseData data = Data();
@@ -630,7 +786,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         var plane = new Vector2I(picture.X, picture.Y);
         Vector2I here = name == _playing.Room.Place.Area ? _here : ScrollingMap.MiddleOf(map, area, Session.Progress);
         ScrollingMap shown = ScrollingMap.Of(map, area, Session.Progress, Session.Content, Session.Text, plane, plane, here);
-        shown.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
+        shown.Reveal(Session.Service<Assists.TesterAssists>().Now(Session).MapReveal);
         if (_map is { } old)
         {
             int place = old.GetIndex();
@@ -649,7 +805,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>The map shown for the area <paramref name="name"/>, as the world lies: the whole world's where it lies on one (#4928).</summary>
-    private Area ReadArea(string name) => Maps.AreaMaps.Shown(Session, Data().AreaFolder, name);
+    /// <param name="name">The area's name, which its map's file is found by.</param>
+    private Area ReadArea(string name) => AreaMaps.Shown(Session, Data().AreaFolder, name);
 
     /// <summary>
     /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next of
@@ -679,6 +836,10 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         // What the pages switched on or off is put right about her before play shows again.
         (Session.Player as global::Game.Samus)?.ReconcileAfterPause();
 
+        // The pause hushed every sound; an enemy whose sound was to go on through it asks for it again.
+        foreach (IGoesOnAfterPause enemy in _playing.Room.Enemies.OfType<IGoesOnAfterPause>().ToArray())
+            enemy.GoOnAfterPause();
+
         // The pause is over: a station that held her through it lets her go. So does any other that has hold of her,
         // as the cartridge's unpause lets go of whoever a station holds, whatever paused the game: the station's work
         // goes on without her.
@@ -707,6 +868,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// the options; where the area has no map the ring is the equipment and the options alone. A randomizer game with
     /// objectives has the page that lists them between the options and the map (#5068), on L from the map as Map Rando has it.
     /// </summary>
+    /// <param name="input">What the player holds, presses and points at on this update.</param>
     private InUse StepInUse(GameInput input)
     {
         StepAnimations(inUse: true);
@@ -783,6 +945,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     public bool LeavesFromOptions(GameInput input) => PressedOn(input, _optionsSides?.Exit);
 
     /// <summary>From the options, R turns forward and L back, with the sound of a page turning.</summary>
+    /// <param name="input">What the player presses on this update of the options, by button or by pointer.</param>
+    /// <returns>True for forward, false for back, null where neither was asked for.</returns>
     public bool? TurnsFromOptions(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -799,6 +963,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// turned to is put in place over a black update and brightens. Forward is the objectives where the game has any, else the
     /// map, or the equipment where the area has no map; back is the equipment; with neither, the page the options were turned to from.
     /// </summary>
+    /// <param name="forward">Whether they were turned forward from or back; null where they were closed without a turn.</param>
+    /// <returns>This screen, which takes the updates again.</returns>
     public GameMode TurnedFromOptions(bool? forward)
     {
         _optionsCovered = 0;
@@ -854,12 +1020,14 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Works out which of the actions held count as repeating this update: those held, and not newly pressed, once
     /// what is held so has stayed the same for more updates than the delay, and on every update after until it changes.
     /// </summary>
+    /// <param name="input">What the player holds and presses on this update.</param>
     private void StepHeldRepeat(GameInput input) => Session.Service<PauseHeldButtons>().Take(input, Data().HeldRepeatDelay);
 
     /// <summary>
     /// Whether pause, held long enough, or the pointer pressed on the middle of the bar, its EXIT and START (#4848), leaves
     /// the screen; the buttons then show only the way out lit.
     /// </summary>
+    /// <param name="input">What was pressed on this update, asked for the pointer alone: pause is taken from what repeats.</param>
     private bool Leaves(GameInput input)
     {
         if (!_repeating.Contains(GameAction.Pause) && !PressedOn(input, _sides?.Exit))
@@ -874,6 +1042,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Begins the turn to the other page: the page showing begins to darken, and its button is lit as the other page is put
     /// in place under the black, so that the bar changes with the page and not before it.
     /// </summary>
+    /// <param name="lit">The page turned to, by how the bar is lit on it.</param>
+    /// <param name="forward">Whether it is turned to by R, the page then sliding that way, or by L.</param>
     private void BeginPageTurn(Lit lit, bool forward)
     {
         Sound(sounds => sounds.Page);
@@ -889,6 +1059,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Shows the shoulder button of the side of the bar pressed sunk and lit (<see cref="PressedShoulder"/>), until the
     /// bar is drawn again with the page turned to. The screen is held to slide away only once it has been drawn so, an update later.
     /// </summary>
+    /// <param name="side">The side of the bar; where it is null, or no button could be drawn pressed for it, nothing changes.</param>
     private static void ShowPressed(Control? side)
     {
         if (side?.GetNodeOrNull<Sprite2D>("Pressed") is { } pressed)
@@ -902,13 +1073,22 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private static readonly Color PressedLit = Color.Color8(255, 181, 0), PressedLitEdge = Color.Color8(181, 82, 0);
 
     /// <summary>Each side's shoulder button drawn pressed, by where on the bar it lies: none where none is found there.</summary>
-    private readonly Dictionary<Rect2, (ImageTexture Picture, Vector2 At)?> _pressedButtons = [];
+    private readonly Dictionary<Rect2, PressedButton?> _pressedButtons = [];
+
+    /// <summary>A shoulder button drawn pressed.</summary>
+    /// <param name="Picture">Its picture, with no letter on it.</param>
+    /// <param name="At">Where its corner lies on the screen.</param>
+    /// <param name="WordsAt">Where on the screen its letter is placed from, sunk with it.</param>
+    /// <param name="Words">Its letter, as the bar has it.</param>
+    private sealed record PressedButton(ImageTexture Picture, Vector2 At, Vector2 WordsAt, List<PlacedWordsData> Words);
 
     /// <summary>
     /// Holds the screen as it shows, to slide away to the side the page is turned toward as the page turned to is put in
     /// place, the bar along the bottom changing with it. The strip across the top of play stays put where it is on both
     /// pages: <paramref name="keepsTop"/>.
     /// </summary>
+    /// <param name="forward">Whether the page is turned forward, by R, or back.</param>
+    /// <param name="keepsTop">Whether the strip across the top is left out of the slide; not where a page without it is turned to or from.</param>
     private void HoldForSlide(bool forward, bool keepsTop)
     {
         ScreenMotion motion = _motion ?? throw NotShown();
@@ -993,6 +1173,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Begins the switch of the map page to the map of <paramref name="area"/> (#3032), as VARIA's is: the cursor's
     /// sound, the page darkening as for a turn, the other map put in its place, and the page brightening again.
     /// </summary>
+    /// <param name="area">The name of the area switched to, one <see cref="NextArea"/> gave.</param>
     private void BeginAreaSwitch(string area)
     {
         Sound(sounds => sounds.Move);
@@ -1081,6 +1262,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Plays one update of the fade of a page being turned, and says whether it is done.</summary>
+    /// <param name="darker">Whether the page goes toward black, or away from it.</param>
+    /// <param name="wait">How many updates are waited after each step before the next.</param>
     private bool StepPageFade(bool darker, int wait)
     {
         if (_fadeWaitLeft > 0)
@@ -1102,6 +1285,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// use, and sounds as it comes round; the arrows hide, to be shown again by the map page in use; the sign of
     /// where Samus is plays on the map page, the selector on the equipment page.
     /// </summary>
+    /// <param name="inUse">Whether the screen is in use, and not brightening or darkening, when the highlight stands still.</param>
     private void StepAnimations(bool inUse)
     {
         foreach (Sprite2D arrow in _arrows.Values)
@@ -1149,6 +1333,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Plays one update of the equipment page: the selector moves, and confirm switches or pours.</summary>
+    /// <param name="input">The directions and confirm pressed on this update, and where the pointer is and whether it presses.</param>
     private void StepEquipment(GameInput input)
     {
         if (_controls.Count == 0)
@@ -1211,6 +1396,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// at what they held rounded up to a whole sound's worth, ran out on that last: then it is over with the selector
     /// still on its line.
     /// </summary>
+    /// <param name="confirm">Whether confirm was pressed on this update, or the pointer took the line.</param>
+    /// <param name="chosen">The line of her reserves the selector is on.</param>
     private bool StepReserves(bool confirm, Line chosen)
     {
         Inventory inventory = Samus.Inventory;
@@ -1293,6 +1480,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// suits down to the boots and left to her reserves or the beams; from the boots up to the suits and left to the
     /// last beam or her reserves; from her reserves down to the beams and right to the suits or the boots.
     /// </summary>
+    /// <param name="input">The menu's directions as they were pressed on this update; several may be.</param>
+    /// <param name="chosen">The line the selector moves from.</param>
     private void MoveSelector(GameInput input, Line chosen)
     {
         bool left = input.WasAsked(GameAction.MenuLeft), right = input.WasAsked(GameAction.MenuRight);
@@ -1396,6 +1585,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// reserves, whose selector is a mark beside it, the line's own words as well; where two such places meet, the one
     /// whose middle it is nearest.
     /// </summary>
+    /// <param name="pointer">The mouse or the finger, by where it is on the equipment page.</param>
+    /// <returns>The line's place in the lines shown, counted from none; null where it stands on none.</returns>
     private int? LineAt(Pointer pointer)
     {
         if (_selector?.GetParent() is not Node2D equipment || pointer.On(equipment) is not { } at)
@@ -1420,6 +1611,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Where <paramref name="line"/> stands on the equipment page: within what the selector draws about it, in the first
     /// look of its column's selector, and for a line of her reserves its own words as well.
     /// </summary>
+    /// <param name="line">A line shown, whose column the data gives the selector looks for.</param>
+    /// <returns>The rectangle, in the screen's pixels.</returns>
     private Rect2 LineArea(Line line)
     {
         List<PlacedPictureData> looks = Data().Equipment.Selector.Looks.TryGetValue(line.Group, out List<PlacedPictureData>? found) ? found
@@ -1431,6 +1624,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>The words of a line of her reserves: how they refill, as they now do, or the pouring line's.</summary>
+    /// <param name="line">One of the two lines of her reserves.</param>
     private PlacedPictureData ReserveWords(Line line)
     {
         ReserveData reserve = Data().Equipment.Reserve;
@@ -1438,12 +1632,14 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Where a picture the data places lies: its corner and its size.</summary>
+    /// <param name="placed">The picture and its corner, in the screen's pixels.</param>
     private Rect2 PlaceOf(PlacedPictureData placed) => new(At(placed), Session.Content.LoadTexture(placed.Picture).GetSize());
 
     /// <summary>
     /// Whether the selector can be moved onto <paramref name="line"/>, as the directions move it: not onto the beams while
     /// the hyper beam closes them, nor onto the pouring line with nothing to pour.
     /// </summary>
+    /// <param name="line">A line the page shows, and so of something she has.</param>
     private bool CanSelect(Line line) => line.Group switch
     {
         "beams" => !_beamsClosed,
@@ -1455,6 +1651,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Whether the pointer was pressed on <paramref name="side"/> of the bar, where it shows one; a tap there flashes it
     /// (#4838), on what the bar stands on, as the bar is shown anew as the page turns.
     /// </summary>
+    /// <param name="input">What the player did on this update, asked for the pointer alone.</param>
+    /// <param name="side">The part of the bar, whose whole rectangle takes the press; null, or out of sight, it takes none.</param>
     private static bool PressedOn(GameInput input, Control? side)
     {
         if (!input.Pointer.Pressed || side is not { } shown || !shown.IsVisibleInTree() || !input.Pointer.IsOver(shown, new Rect2(Vector2.Zero, shown.Size)))
@@ -1470,6 +1668,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// has not got never finds the last of them, as the old game's search does not, unless it is to
     /// reach the last (<see cref="Decisions.SuitSearchReachesLast"/>).
     /// </summary>
+    /// <param name="group">The column: "beams", "suits" or "boots".</param>
+    /// <param name="start">The place looked at first, counted from none at the top; one outside the column finds nothing.</param>
+    /// <param name="step">1 to look down the column from there, -1 to look up it.</param>
     private bool SelectFrom(string group, int start, int step)
     {
         List<(string Equipment, bool Had)> column = _columns[group];
@@ -1502,6 +1703,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Puts the selector on a line, with the sound of it moving.</summary>
+    /// <param name="line">The line's <see cref="Line.Equipment"/>, by which it is known.</param>
     private void Select(string line)
     {
         _chosen = line;
@@ -1530,6 +1732,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Whether she has <paramref name="equipment"/>, and its control can switch it: the beams cannot while she has the hyper beam.</summary>
+    /// <param name="equipment">The equipment's name, as her inventory and the page's controls have it.</param>
+    /// <param name="control">The page's control for it, which says whether it is a beam and at which side it lies.</param>
     private bool Has(string equipment, EquipmentControlData control)
     {
         Inventory inventory = Samus.Inventory;
@@ -1577,6 +1781,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// the options; from the options, L back to the equipment and R on to the map, or to the equipment where there is
     /// none (#4438). In a game with objectives their page lies between the options and the map, or the equipment (#5068).
     /// </summary>
+    /// <param name="lit">The page turned from; <see cref="Lit.Leaving"/> names none and throws.</param>
     private (Named Left, Named Right) Sides(Lit lit) => lit switch
     {
         Lit.OnMapPage => (HasObjectives ? Named.Objectives : Named.Options, Named.Equipment),
@@ -1612,11 +1817,19 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// (#4627, #4848): its left, L and the page beside it, up to that page's button's end; its right, from the other
     /// side's button to R; and its middle between them, EXIT and START.
     /// </summary>
+    /// <param name="parent">What it is drawn in: this screen's frame, or the options page's own bar.</param>
+    /// <param name="offset">How far it is drawn from where the data places it, in pixels.</param>
+    /// <param name="left">The page L turns to, whose button stands at the left.</param>
+    /// <param name="right">The page R turns to, whose button stands at the right.</param>
     private (Control Left, Control Exit, Control Right) ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
     {
         PauseData data = Data();
         foreach (PlacedPictureData picture in data.Frame)
+        {
             Place(parent, picture.Picture, At(picture) + offset);
+            ShowWords(parent, At(picture) + offset, picture.Words);
+        }
+
         Place(parent, Button("exit").Lit, At(Button("exit")) + offset);
         ShowWords(parent, At(Button("exit")) + offset, Button("exit").LitWords);
         ShowSide(parent, At(Button("map")) + offset, left);
@@ -1648,9 +1861,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// shows the button in <paramref name="area"/> (in the screen's pixels, the bar drawn moved by <paramref name="offset"/>),
     /// to be shown as the button is pressed.
     /// </summary>
+    /// <param name="side">The part of the bar it is put in, as a child named "Pressed"; none is put where no button is found.</param>
+    /// <param name="area">Where the bar shows the button, as the data places the bar, which the picture made is kept by.</param>
+    /// <param name="offset">How far the bar is drawn from where the data places it, in pixels.</param>
     private void AddPressed(Control side, Rect2 area, Vector2 offset)
     {
-        if (!_pressedButtons.TryGetValue(area, out (ImageTexture Picture, Vector2 At)? pressed))
+        if (!_pressedButtons.TryGetValue(area, out PressedButton? pressed))
         {
             pressed = null;
             foreach (PlacedPictureData picture in Data().Frame)
@@ -1659,7 +1875,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                         PressedLit, PressedLitEdge)
                     is { } made)
                 {
-                    pressed = (ImageTexture.CreateFromImage(made.Picture), At(picture) + made.At);
+                    pressed = new PressedButton(ImageTexture.CreateFromImage(made.Picture), At(picture) + made.At, At(picture) + new Vector2(0, PressedShoulder.Sinks),
+                        [.. picture.Words.Where(word => area.HasPoint(At(picture) + At(word)))]);
                     break;
                 }
             }
@@ -1669,18 +1886,23 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
         if (pressed is not { } shown)
             return;
-        side.AddChild(new Sprite2D
+        var sprite = new Sprite2D
         {
             Name = "Pressed", Texture = shown.Picture, Centered = false, Visible = false,
             Position = shown.At + offset - side.Position,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-        });
+        };
+        ShowWords(sprite, shown.WordsAt - shown.At, shown.Words);
+        side.AddChild(sprite);
     }
 
     /// <summary>
     /// Shows at <paramref name="at"/>, a side of the bar, the lit button of the page <paramref name="named"/>: the map's,
     /// the equipment's, or the options page's CONFIG or the objectives' OBJ on their plate (<see cref="OptionsButton"/>).
     /// </summary>
+    /// <param name="parent">What the button is drawn in.</param>
+    /// <param name="at">Where the button's corner goes, in the pixels of <paramref name="parent"/>.</param>
+    /// <param name="named">The page whose button it is.</param>
     private void ShowSide(Node2D parent, Vector2 at, Named named)
     {
         if (named is Named.Options or Named.Objectives)
@@ -1703,27 +1925,49 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         }
     }
 
+    /// <summary>A place the data gives, as Godot has places.</summary>
+    /// <param name="placed">The place, or anything the data gives one: where a corner goes, in the screen's pixels.</param>
     private static Vector2 At(PlaceData placed) => new(placed.X, placed.Y);
 
     /// <summary>The bar's button named <paramref name="name"/>.</summary>
+    /// <param name="name">"map", "exit" or "samus"; one the data does not give throws.</param>
     private PauseButtonData Button(string name) => Data().Buttons.TryGetValue(name, out PauseButtonData? button)
         ? button
         : throw new ContentException(PauseFile.Name, $"gives its bar no button \"{name}\".");
 
     /// <summary>The backdrop of the area <paramref name="name"/>.</summary>
+    /// <param name="name">The area's name; one the data gives no backdrop throws.</param>
     private PlacedPictureData BackdropOf(string name) => Data().Backdrops.TryGetValue(name, out PlacedPictureData? backdrop)
         ? backdrop
         : throw new ContentException(PauseFile.Name, $"gives no backdrop for the area \"{name}\".");
 
     /// <summary>The map's arrow of the way <paramref name="way"/>.</summary>
+    /// <param name="way">"left", "right", "up" or "down"; one the data gives no arrow throws.</param>
+    /// <returns>Where the arrow's corner lies as it points that way, and its pictures, pointing up, one for each look of the highlight.</returns>
     private PlacedPicturesData Arrow(string way) => Data().Map.Arrows.TryGetValue(way, out PlacedPicturesData? arrow)
         ? arrow
         : throw new ContentException(PauseFile.Name, $"gives the map no arrow \"{way}\".");
 
+    /// <summary>Lays the map's arrow of the way <paramref name="way"/> where the data has it, turned to point that way (<see cref="MapArrow"/>).</summary>
+    /// <param name="way">"left", "right", "up" or "down".</param>
+    /// <param name="arrow">What shows it.</param>
+    /// <param name="moved">How far across from there it lies, in pixels, less than nothing to the left.</param>
+    private void LayArrow(string way, Sprite2D arrow, int moved)
+    {
+        PlacedPicturesData placed = Arrow(way);
+        arrow.Transform = MapArrow.Pointing(way, Session.Content.LoadTexture(placed.Pictures[0]).GetSize(), new Vector2(placed.X + moved, placed.Y));
+    }
+
     /// <summary>Puts <paramref name="picture"/> in <paramref name="parent"/> with its corner at <paramref name="at"/>.</summary>
+    /// <param name="parent">What it is drawn in, over what is there already.</param>
+    /// <param name="picture">The picture's path in the assets.</param>
+    /// <param name="at">Its corner, in the pixels of <paramref name="parent"/>.</param>
     private void Place(Node2D parent, string picture, Vector2 at) => Place(parent, Session.Content.LoadTexture(picture), at);
 
     /// <summary>Puts <paramref name="texture"/> in <paramref name="parent"/> with its corner at <paramref name="at"/>.</summary>
+    /// <param name="parent">What it is drawn in, over what is there already.</param>
+    /// <param name="texture">The picture, drawn at its own size without smoothing.</param>
+    /// <param name="at">Its corner, in the pixels of <paramref name="parent"/>.</param>
     private static void Place(Node2D parent, Texture2D texture, Vector2 at) => parent.AddChild(new Sprite2D
     {
         Texture = texture, Centered = false, Position = at, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
@@ -1732,6 +1976,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>Where the gap of the frame's name lies, which the objectives' page writes its own over the area's in, and how far apart its lines are.</summary>
     private static readonly Rect2 NameGap = new(81, 39, 94, 9);
 
+    /// <summary>How far across the objectives' lines begin, and how far each lies below the one before, in pixels.</summary>
     private const int ObjectivesX = 72, ObjectivesStep = 12;
 
     /// <summary>The picture beside an objective that is done.</summary>
@@ -1778,6 +2023,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Shows one of this screen's pages.</summary>
+    /// <param name="shown">The page to show, in place of the one showing.</param>
     private void ShowPage(Page shown)
     {
         bool map = shown == Page.Map;
@@ -1857,7 +2103,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             Show(reserve.Tank, parent: equipment);
             // How much they hold, a figure at each of its places, the most significant first.
             List<PlaceData> places = reserve.FigurePlaces;
-            PixelFont figures = PixelFont.Read(Session.Content, reserve.Figures);
+            LetterFont figures = LetterFont.Read(Session.Content, reserve.Figures);
             int divisor = 1;
             for (int place = 1; place < places.Count; place++)
                 divisor *= 10;
@@ -1954,6 +2200,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// How many steps full the part-filled tank of her reserves shows now, when it is one that flickers: its next
     /// step for a while, then not for as long, by the game's clock. Null when no tank flickers.
     /// </summary>
+    /// <param name="bar">The data of the bar of tanks: what a tank and a step hold, and below how many steps one flickers.</param>
     private int? FlickeringSteps(ReserveBarData bar)
     {
         Inventory inventory = Samus.Inventory;
@@ -2036,21 +2283,16 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// others of any group the page keeps apart from it (on the cartridge, the spazer and the plasma beam). Switched on
     /// the update the selector came onto it from another column, they are left as they are.
     /// </summary>
+    /// <param name="equipment">The equipment's name, something she owns.</param>
+    /// <param name="keepsApart">Whether the others of its groups are switched off as it is switched on.</param>
     private void Switch(string equipment, bool keepsApart)
     {
-        Inventory inventory = Samus.Inventory;
-        bool on = !inventory.IsOn(equipment);
-        inventory.Switch(equipment, on);
-        if (!on || !keepsApart)
-            return;
-        foreach (List<string> group in Data().Equipment.Apart.Where(group => group.Contains(equipment)))
-        {
-            foreach (string other in group.Where(other => other != equipment && inventory.IsOn(other)))
-                inventory.Switch(other, false);
-        }
+        Samus.Inventory.Toggle(equipment, keepsApart ? Data().Equipment.Apart : []);
     }
 
     /// <summary>Shows a picture the data places; an empty picture shows nothing.</summary>
+    /// <param name="placed">The picture, its corner, and any words written over it, which show even without a picture.</param>
+    /// <param name="parent">What it is drawn in; null for the page showing.</param>
     private void Show(PlacedPictureData placed, Node2D? parent = null)
     {
         Show(placed, placed.Picture, parent);
@@ -2061,6 +2303,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Shows her wireframe in the colouring of the suit she is seen in (#4805), as her colours file gives it for the
     /// wireframe's picture: one it gives no colours for there is shown as it is drawn.
     /// </summary>
+    /// <param name="placed">The wireframe for the suit and boots she has on: its picture, its corner and any words over it.</param>
+    /// <param name="parent">The equipment page it is drawn in.</param>
     private void ShowWireframe(PlacedPictureData placed, Node2D parent)
     {
         var picture = new ActorVisual { Name = "Wireframe", Position = new Vector2(placed.X, placed.Y) };
@@ -2075,6 +2319,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Writes <paramref name="words"/> in <paramref name="parent"/>, each placed from <paramref name="at"/> (#4829), the figures
     /// they name written in them.
     /// </summary>
+    /// <param name="parent">What they are drawn in.</param>
+    /// <param name="at">The corner of the picture they are written over, in the pixels of <paramref name="parent"/>.</param>
+    /// <param name="words">The words, each with its place from there; none adds nothing.</param>
     private void ShowWords(Node2D parent, Vector2 at, List<PlacedWordsData> words)
     {
         if (words.Count == 0)
@@ -2085,6 +2332,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Shows <paramref name="picture"/> at a place the data gives; an empty picture shows nothing.</summary>
+    /// <param name="placed">Where its corner goes, in the pixels of <paramref name="parent"/>.</param>
+    /// <param name="picture">The picture's path in the assets; empty for none.</param>
+    /// <param name="parent">What it is drawn in; null for the page showing.</param>
     private void Show(PlaceData placed, string picture, Node2D? parent = null)
     {
         if (picture.Length == 0)
@@ -2096,9 +2346,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         });
     }
 
+    /// <summary>Asks for one of the screen's sounds, on the menus' channel.</summary>
+    /// <param name="sound">Picks the sound's name out of those the data gives.</param>
     private void Sound(Func<PauseSoundsData, string> sound) => Session.Sounds.Request(sound(Data().Sounds), channel: "menu");
 
+    /// <summary>The screen's data, which must have been read: it is as the screen is entered.</summary>
     private PauseData Data() => _data ?? throw NotShown();
 
+    /// <summary>The error thrown where something is asked of the screen that it has only while it shows.</summary>
     private static InvalidOperationException NotShown() => new("The pause screen has not been shown.");
 }

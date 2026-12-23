@@ -17,16 +17,37 @@ namespace Engine.World;
 /// </summary>
 internal sealed partial class FieldBeam : Node2D
 {
+    /// <summary>The uniform that holds the colour the light goes towards in shadow.</summary>
     private static readonly StringName DarkUniform = "shadow_colour";
+
+    /// <summary>The uniform that holds one over the furthest distance the row of shadow distances holds.</summary>
     private static readonly StringName FarUniform = "far_inv";
+
+    /// <summary>The uniform that holds how high the light stands over the canvas, in the canvas's pixels.</summary>
     private static readonly StringName HeightUniform = "height";
+
+    /// <summary>The uniform that holds where the light stands, in the field's pixels.</summary>
     private static readonly StringName LightAtUniform = "light_at";
+
+    /// <summary>The uniform that holds the light's colour.</summary>
     private static readonly StringName LightUniform = "light_colour";
+
+    /// <summary>The uniform that holds the light's picture, read as numbers.</summary>
     private static readonly StringName PictureUniform = "picture";
+
+    /// <summary>The uniform that holds the row of shadow distances.</summary>
     private static readonly StringName RowUniform = "row";
+
+    /// <summary>The uniform that holds how far apart the row is tapped, as a share of it.</summary>
     private static readonly StringName TapUniform = "tap";
+
+    /// <summary>The uniform that holds how many of the canvas's pixels one of the field's spans.</summary>
     private static readonly StringName ToCanvasUniform = "to_canvas";
+
+    /// <summary>The uniform that holds what gives how far across from the light, as the light is turned, a pixel of the field lies.</summary>
     private static readonly StringName ToLightXUniform = "to_light_x";
+
+    /// <summary>The uniform that holds what gives how far down from the light, as the light is turned, a pixel of the field lies.</summary>
     private static readonly StringName ToLightYUniform = "to_light_y";
 
     /// <summary>
@@ -68,6 +89,7 @@ internal sealed partial class FieldBeam : Node2D
         }
         """;
 
+    /// <summary>The whole fragment of a beam whose light casts no shadow on what reads its field.</summary>
     private const string Unshadowed = """
         void fragment() {
             vec4 seen = seen_as_godot(UV, TEXTURE_PIXEL_SIZE);
@@ -118,8 +140,10 @@ internal sealed partial class FieldBeam : Node2D
         }
         """;
 
+    /// <summary>The one tap of a light whose shadows are not filtered.</summary>
     private const string Taps1 = "    shadow += in_shadow(ofs, dist);";
 
+    /// <summary>The five taps of a light whose shadows' edges are softened a little, and their average.</summary>
     private const string Taps5 = """
             shadow += in_shadow(ofs - tap * 2.0, dist);
             shadow += in_shadow(ofs - tap, dist);
@@ -129,6 +153,7 @@ internal sealed partial class FieldBeam : Node2D
             shadow /= 5.0;
         """;
 
+    /// <summary>The thirteen taps of a light whose shadows' edges are softened most, and their average.</summary>
     private const string Taps13 = """
             shadow += in_shadow(ofs - tap * 6.0, dist);
             shadow += in_shadow(ofs - tap * 5.0, dist);
@@ -161,24 +186,54 @@ internal sealed partial class FieldBeam : Node2D
     /// <summary>What every beam is: drawn added on, unshaded.</summary>
     private const string Kind = "shader_type canvas_item;\nrender_mode blend_add, unshaded;\n";
 
+    /// <summary>The code before the fragment of every beam in a field of the air.</summary>
     private const string AirHead = Kind + HeadStart + "\n" + HeldAir + "\n" + HeadEnd + "\n";
+
+    /// <summary>The code before the fragment of every beam in a field of the light over the canvas.</summary>
     private const string OverHead = Kind + HeadStart + "\n" + HeldOver + "\n" + HeadEnd + "\n";
+
+    /// <summary>The code before the fragment of every beam in a field of the ways lights stand.</summary>
     private const string WayHead = Kind + HeadStart + "\n" + HeldWay + "\n" + HeadEnd + "\n";
 
+    /// <summary>The shader of a beam in a field of the air, with no shadows.</summary>
     private const string AirUnshadowed = AirHead + Unshadowed;
+
+    /// <summary>The shader of a beam in a field of the air, its shadows read with one tap.</summary>
     private const string AirTaps1 = AirHead + ShadowedStart + "\n" + Taps1 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the air, its shadows read with five taps.</summary>
     private const string AirTaps5 = AirHead + ShadowedStart + "\n" + Taps5 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the air, its shadows read with thirteen taps.</summary>
     private const string AirTaps13 = AirHead + ShadowedStart + "\n" + Taps13 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the light over the canvas, with no shadows.</summary>
     private const string OverUnshadowed = OverHead + Unshadowed;
+
+    /// <summary>The shader of a beam in a field of the light over the canvas, its shadows read with one tap.</summary>
     private const string OverTaps1 = OverHead + ShadowedStart + "\n" + Taps1 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the light over the canvas, its shadows read with five taps.</summary>
     private const string OverTaps5 = OverHead + ShadowedStart + "\n" + Taps5 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the light over the canvas, its shadows read with thirteen taps.</summary>
     private const string OverTaps13 = OverHead + ShadowedStart + "\n" + Taps13 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the ways lights stand, with no shadows.</summary>
     private const string WayUnshadowed = WayHead + Unshadowed;
+
+    /// <summary>The shader of a beam in a field of the ways lights stand, its shadows read with one tap.</summary>
     private const string WayTaps1 = WayHead + ShadowedStart + "\n" + Taps1 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the ways lights stand, its shadows read with five taps.</summary>
     private const string WayTaps5 = WayHead + ShadowedStart + "\n" + Taps5 + "\n" + ShadowedEnd;
+
+    /// <summary>The shader of a beam in a field of the ways lights stand, its shadows read with thirteen taps.</summary>
     private const string WayTaps13 = WayHead + ShadowedStart + "\n" + Taps13 + "\n" + ShadowedEnd;
 
     /// <summary>The look of a beam in a field of <paramref name="kind"/> whose light's shadows are read with <paramref name="taps"/> taps: none for a light that casts none there.</summary>
+    /// <param name="kind">What the field holds of its lights.</param>
+    /// <param name="taps">How many taps: 0, 1, 5 or 13.</param>
     private static Shader LookOf(LightFields.Kind kind, int taps) => KeptShaders.Of((kind, taps) switch
     {
         (LightFields.Kind.Air, 0) => AirUnshadowed,
@@ -201,6 +256,8 @@ internal sealed partial class FieldBeam : Node2D
     /// <paramref name="lit"/>: none where it casts none there, and otherwise as its filter says. A filter with no taps
     /// written throws.
     /// </summary>
+    /// <param name="light">A light of the room's, asked for its shadows' switch, mask and filter.</param>
+    /// <param name="lit">The light mask of what reads the field.</param>
     internal static int TapsOf(PointLight2D light, int lit) => !light.ShadowEnabled || (light.ShadowItemCullMask & lit) == 0 ? 0 : light.ShadowFilter switch
     {
         Light2D.ShadowFilterEnum.None => 1,
@@ -209,19 +266,41 @@ internal sealed partial class FieldBeam : Node2D
         _ => throw new InvalidOperationException($"{light.GetPath()} casts shadows with the filter {light.ShadowFilter}, which the light's fields have no taps for."),
     };
 
+    /// <summary>What its field holds of its lights.</summary>
     private readonly LightFields.Kind _kind;
+
+    /// <summary>The way it is drawn, which holds what it was last handed.</summary>
     private readonly ShaderMaterial _look = new();
+
+    /// <summary>Whether its light shows it now.</summary>
     private bool _shown;
+
+    /// <summary>The light's picture and the row of shadow distances it was last handed; null before it is handed any.</summary>
     private Texture2D? _picture, _row;
+
+    /// <summary>What <see cref="Drawn"/> gives.</summary>
     private Rect2 _covers;
+
+    /// <summary>Where it was last placed on the canvas; null before it is.</summary>
     private Transform2D? _at;
+
+    /// <summary>How many taps the look it has reads its light's shadows with, 0 for none; -1 before it has a look.</summary>
     private int _taps = -1;
+
+    /// <summary>The light's colour and its shadow's, as last handed on.</summary>
     private Color _colour, _dark;
+
+    /// <summary>How far apart the taps are, how high the light stands, and how many of the canvas's pixels one of the field's spans, as last handed on.</summary>
     private float _tap, _height, _toCanvas;
+
+    /// <summary>Where the light stands in the field's pixels, and the size the furthest shadow distance was worked out for, as last handed on.</summary>
     private Vector2 _lightAt, _farOf;
+
+    /// <summary>What takes a pixel of the field to its place about the light, as last handed on.</summary>
     private Transform2D _toLight;
 
     /// <summary>A rectangle in a field of <paramref name="kind"/>; not drawn until its light shows it.</summary>
+    /// <param name="kind">What the field holds of its lights.</param>
     internal FieldBeam(LightFields.Kind kind)
     {
         _kind = kind;
@@ -256,6 +335,13 @@ internal sealed partial class FieldBeam : Node2D
     /// <paramref name="row"/> (none for a light that casts none on what reads this field). Only what has changed is
     /// handed on.
     /// </summary>
+    /// <param name="light">The light this rectangle stands for in the field.</param>
+    /// <param name="picture">The light's picture, whole and no piece of another.</param>
+    /// <param name="covers">The rectangle it covers, from the light's own place.</param>
+    /// <param name="at">Where the light stands and how it is turned.</param>
+    /// <param name="toField">What takes a place on the canvas to the field's pixels.</param>
+    /// <param name="taps">How many taps (<see cref="TapsOf"/>); 0 for no shadows.</param>
+    /// <param name="row">The row of shadow distances; null only with no taps.</param>
     internal void Show(PointLight2D light, Texture2D picture, Rect2 covers, Transform2D at, Transform2D toField, int taps, Texture2D? row)
     {
         if (!_shown)

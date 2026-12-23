@@ -76,10 +76,13 @@ internal static partial class DraygonProjectileAnimations
         };
 
     /// <summary>Raises <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the projectile does as the beat passes.</param>
     private static AnimationBeat<EnemyProjectileFrameId, DraygonProjectileCue>.Unpaused Cue(DraygonProjectileCue cue) =>
         new AnimationBeat<EnemyProjectileFrameId, DraygonProjectileCue>.Event(cue);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> passes.</summary>
+    /// <param name="frame">A picture of the goop or of a wall turret's shot.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, DraygonProjectileCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) =>
         new AnimationBeat<EnemyProjectileFrameId, DraygonProjectileCue>.Frame(frame, duration);
 }

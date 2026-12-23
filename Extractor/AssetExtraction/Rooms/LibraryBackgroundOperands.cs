@@ -10,11 +10,14 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class LibraryBackgroundOperands
 {
     /// <summary>Where the cartridge stores scrolling-sky page <paramref name="page"/>, 0 through 6.</summary>
+    /// <param name="page">The page; any but 0 through 6 throws.</param>
+    /// <returns>The 24-bit SNES address, in bank $8A.</returns>
     internal static int SkyPageAddress(int page) =>
         RoomBackgroundSourceDefinitions.FirstSkyPage
         + Ensure.BetweenInclusive(0, RoomSkyTilemapFormat.PageCount - 1, page) * RoomBackgroundSourceDefinitions.SkyPageBytes;
 
     /// <summary>The VRAM word a transfer to <paramref name="destination"/> starts at.</summary>
+    /// <param name="destination">Where the command list copies to.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="destination"/> is not a transfer's.</exception>
     internal static ushort DestinationWord(LibraryBackgroundDestination destination) =>
         RoomBackgroundSourceDefinitions.DestinationWords.ContainsKey(destination)

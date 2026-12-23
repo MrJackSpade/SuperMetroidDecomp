@@ -30,6 +30,9 @@ internal static partial class SamusEaterObjectDefinitions
     /// One chew over a plant's looks, each for <see cref="ChewFrameDuration"/>: its teeth bared, peeking and bared again, its
     /// fangs out with the bite's sound and damage, then again with the damage alone.
     /// </summary>
+    /// <param name="teethBared">The plant's look between the others, shown every second frame.</param>
+    /// <param name="teethPeeking">The plant's look with its teeth half hidden.</param>
+    /// <param name="fangsOut">The plant's look as it bites, on the two frames that hurt Samus.</param>
     private static SamusEaterChewFrame[] Chew(SamusEaterDraw teethBared, SamusEaterDraw teethPeeking, SamusEaterDraw fangsOut) =>
     [
         new(teethBared, ChewFrameDuration, SamusEaterBite.None),

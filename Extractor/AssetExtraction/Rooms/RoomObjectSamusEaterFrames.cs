@@ -23,8 +23,8 @@ public static partial class RoomObjectSamusEaterFrames
     ]);
 
     /// <summary>
-    /// Where each plant frame's four-wide foliage row starts beside the mouth's left half: below it for a floor plant,
-    /// above it for a ceiling one.
+    /// Where each plant frame's four-wide foliage row starts beside the mouth's left half: above it for a floor plant,
+    /// below it for a ceiling one.
     /// </summary>
     private static readonly IReadOnlyDictionary<SamusEaterDraw, Offset16<RoomBlocks>> FoliageStarts = new Dictionary<SamusEaterDraw, Offset16<RoomBlocks>>
     {
@@ -43,14 +43,17 @@ public static partial class RoomObjectSamusEaterFrames
         RoomObjectFrameExtractor.DrawFamily("Samus Eater plant", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
     /// <summary>Maps a validated draw to the artwork catalog's orientation and phase ID.</summary>
+    /// <param name="request">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw request) =>
         VisualId(RoomObjectDrawIdentity.FrameOf<SamusEaterDraw>(request, "Samus Eater draw with a visual ID"));
 
     /// <summary>Names a typed draw list by its floor or ceiling orientation and idle or chewing look.</summary>
+    /// <param name="frame">The plant, on the floor or the ceiling, and how far its teeth are out.</param>
     internal static string VisualId(SamusEaterDraw frame) => frame switch
     {
         SamusEaterDraw.FloorIdle => "floor-idle",
@@ -65,14 +68,18 @@ public static partial class RoomObjectSamusEaterFrames
     };
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the Samus eater draws.</summary>
+    /// <param name="draw">The floor's plant or the ceiling's, idle or with its teeth so far out.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a Samus eater draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a Samus eater draw.");
 
     /// <summary>
     /// The draw list of a plant draw (#1862): its block shape written as the right half of the mouth, its left half two
-    /// blocks left, and the four-wide foliage below those for a floor plant or above them for a ceiling one.
+    /// blocks left, and the four-wide foliage above those for a floor plant or below them for a ceiling one.
     /// </summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is a plant's.</returns>
     internal static bool TryGet(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         if (!RoomObjectDrawIdentity.TryShape(SamusEaterObjectDraws.Family, request, out RoomBlockShape? shape))

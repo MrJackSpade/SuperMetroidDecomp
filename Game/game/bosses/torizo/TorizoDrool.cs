@@ -27,7 +27,7 @@ public partial class TorizoDrool : CuedProjectile
     }
 
     /// <inheritdoc/>
-    protected override void OnOwnCue(Room room, string[] cue)
+    protected override void OnOwnCue(Room room, Cue cue)
     {
         if (cue[0] == "fall")
             Moving = true;

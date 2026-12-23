@@ -60,24 +60,13 @@ public sealed partial class SaveData
     public string EntryPoint { get; set; } = "";
 
     /// <summary>
-    /// The settings a save made from v1.2.0 to before v2.0.0 kept as the game's own, over the options' for it alone; none
-    /// in a save made since, when settings became one set shared by every game (#4647). Read only for what a game kept
-    /// among them that is no setting but a fact of the game (its difficulty, its world's escape time), which the game
-    /// takes up as it loads the save.
-    /// </summary>
-    public IReadOnlyDictionary<string, string> OldSettings => KeptSettings ?? new Dictionary<string, string>();
-
-    /// <summary>The settings as such a save keeps them.</summary>
-    [JsonName("Settings")]
-    private Dictionary<string, string>? KeptSettings { get; set; }
-
-    /// <summary>
     /// How the game's world is put together, where it is not as the rooms' scenes give it (<see cref="WorldLayout"/>);
     /// missing for a game of the authored world, which follows the scenes as they are.
     /// </summary>
     public SavedLayout? Layout { get; set; }
 
     /// <summary>The layout of the saved game's world, of the world <paramref name="index"/> gives: its own, or the authored one where it keeps none.</summary>
+    /// <param name="index">The world as the game's rooms give it now, the mods laid over it.</param>
     /// <exception cref="InvalidOperationException">The layout kept does not fit the world (<see cref="SavedLayout.Restore"/>).</exception>
     public WorldLayout LayoutIn(WorldIndex index)
     {
@@ -86,6 +75,9 @@ public sealed partial class SaveData
     }
 
     /// <summary>The saved form of <paramref name="session"/>'s game, to resume in <paramref name="room"/> at <paramref name="entryPoint"/>.</summary>
+    /// <param name="session">The session whose game is saved, which this changes nothing of.</param>
+    /// <param name="room">The room's file, by its path in the assets tree.</param>
+    /// <param name="entryPoint">The name of the entry point there.</param>
     public static SaveData Capture(GameSession session, string room, string entryPoint)
     {
         Inventory inventory = session.Player.Inventory;
@@ -108,6 +100,7 @@ public sealed partial class SaveData
     }
 
     /// <summary>The fact recorded when a game is saved to resume at <paramref name="entryPoint"/>: that it has been saved there.</summary>
+    /// <param name="entryPoint">The entry point's name; the fact does not say which room it is in.</param>
     public static string SavedAtFact(string entryPoint) => $"saved at: {entryPoint}";
 
     /// <summary>What this saved game remembers, as progress of its own: for showing a saved game without loading it.</summary>
@@ -119,6 +112,8 @@ public sealed partial class SaveData
     }
 
     /// <summary>Puts what this saved game remembers into <paramref name="progress"/>.</summary>
+    /// <param name="progress">The progress, whose facts and explored cells are added to and whose counts are replaced.</param>
+    /// <exception cref="InvalidDataException">An explored cell is not written as one.</exception>
     private void Restore(Progress progress)
     {
         foreach (string fact in Facts)
@@ -136,6 +131,7 @@ public sealed partial class SaveData
     }
 
     /// <summary>Puts this saved game into <paramref name="session"/>: its world's layout, its progress and its player's inventory.</summary>
+    /// <param name="session">The session, whose game has just begun afresh (<see cref="GameSession.BeginAgain"/>).</param>
     public void ApplyTo(GameSession session)
     {
         session.UseLayout(LayoutIn(session.WorldIndex));

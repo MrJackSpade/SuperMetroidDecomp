@@ -7,6 +7,7 @@ namespace SuperMetroid.Core.Spatial;
 public readonly partial record struct FloorZoomStep
 {
     /// <summary>A step of <paramref name="twoHundredFiftySixths"/> 256ths of a floor pixel per screen pixel, at least one.</summary>
+    /// <param name="twoHundredFiftySixths">The step as a count of 256ths; its direction is the caller's to say.</param>
     internal FloorZoomStep(int twoHundredFiftySixths) =>
         TwoHundredFiftySixths = Ensure.BetweenInclusive(1, int.MaxValue, twoHundredFiftySixths);
 
@@ -17,6 +18,8 @@ public readonly partial record struct FloorZoomStep
     /// A step of <paramref name="numerator"/> <paramref name="denominator"/>ths of a floor pixel per screen pixel (#2555),
     /// more than none, the denominator a power of two from 1 through 256: a sixty-fourth of a floor pixel each update.
     /// </summary>
+    /// <param name="numerator">How many of the floor pixel's parts the step moves the zoom by.</param>
+    /// <param name="denominator">How many equal parts the floor pixel is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">The step is not more than none, or the denominator is no power of two from 1 through 256.</exception>
     public static FloorZoomStep FromFloorPixelsPerScreenPixel(int numerator, int denominator) =>
         new(PowerOfTwoFraction.InFinestUnits(numerator, denominator, TwoHundredFiftySixthsPerFloorPixel));

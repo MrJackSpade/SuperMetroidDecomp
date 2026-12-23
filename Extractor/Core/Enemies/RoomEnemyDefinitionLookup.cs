@@ -9,6 +9,7 @@ namespace SuperMetroid.Core.Enemies;
 public static partial class RoomEnemyDefinitionLookup
 {
     /// <summary>Indexes the definitions by identity, checking that each identity is defined once.</summary>
+    /// <param name="definitions">Every definition with its identity, in any order.</param>
     /// <exception cref="InvalidDataException">An identity repeats.</exception>
     internal static FrozenDictionary<EnemyDefinitionId, RoomEnemyDefinition> Index(RoomEnemyDefinitionEntry[] definitions)
     {
@@ -22,6 +23,7 @@ public static partial class RoomEnemyDefinitionLookup
     }
 
     /// <summary>Gets a definition by identity, rejecting an unreferenced identity.</summary>
+    /// <param name="definitionId">The enemy a room state lists, or an actor made while playing uses.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="definitionId"/> is not referenced by a room state.</exception>
     public static RoomEnemyDefinition Get(EnemyDefinitionId definitionId) =>
         RoomEnemyDefinitionCatalog.ById.TryGetValue(definitionId, out RoomEnemyDefinition definition)

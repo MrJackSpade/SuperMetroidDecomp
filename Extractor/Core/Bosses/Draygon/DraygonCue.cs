@@ -11,6 +11,10 @@ internal abstract partial record DraygonCue
     }
 
     /// <summary>Starts an animation on each of the four parts: body, eye, tail and arms.</summary>
+    /// <param name="Body">What his body plays from now on.</param>
+    /// <param name="Eye">What his eye plays from now on.</param>
+    /// <param name="Tail">What his tail plays from now on.</param>
+    /// <param name="Arms">What his arms play from now on.</param>
     internal sealed partial record StartPartAnimations(DraygonSegment Body, DraygonSegment Eye, DraygonSegment Tail, DraygonSegment Arms) : DraygonCue
     {
     }
@@ -25,16 +29,19 @@ internal abstract partial record DraygonCue
     }
 
     /// <summary>Shifts the body's picture against the body while the tail whips.</summary>
+    /// <param name="Shift">Pixels right and down from where the body stands, already turned to his facing; zero settles it.</param>
     internal sealed partial record ShiftBodyPicture(Offset16<RoomPixels> Shift) : DraygonCue
     {
     }
 
     /// <summary>Queues a sound effect at normal priority.</summary>
+    /// <param name="Sound">What is heard, such as his roar or the spit of goop.</param>
     internal sealed partial record QueueSound(SoundEffectId Sound) : DraygonCue
     {
     }
 
     /// <summary>Spawns a dying-Draygon effect actor at a random point of the body.</summary>
+    /// <param name="Kind">An explosion, a dust cloud or his breath's bubbles.</param>
     internal sealed partial record SpawnDyingEffect(RoomEffectActorKind Kind) : DraygonCue
     {
     }
@@ -68,6 +75,7 @@ internal abstract partial record DraygonCue
     }
 
     /// <summary>Spawns a goop projectile.</summary>
+    /// <param name="Direction">The way he faces, which the goop is spat to.</param>
     internal sealed partial record SpawnGoop(HorizontalDirection Direction) : DraygonCue
     {
     }

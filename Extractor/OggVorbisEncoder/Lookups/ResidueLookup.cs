@@ -3,13 +3,27 @@ using OggVorbisEncoder.Setup;
 
 namespace OggVorbisEncoder.Lookups;
 
+/// <summary>
+///     Writes a residue, what is left of the lines over the floor: its partitions are told apart into classes by how loud
+///     they are, and each is written by its class's books, in up to so many stages, each writing what the last left over.
+/// </summary>
 public class ResidueLookup
 {
+    /// <summary>The books of each class, by the stage; null for a class that is not written, or a stage it skips.</summary>
     private readonly CodeBook[][] _partitionBooks;
+
+    /// <summary>The book the partitions' classes are written by, several partitions to a codeword.</summary>
     private readonly CodeBook _phraseBook;
+
+    /// <summary>The residue's setup.</summary>
     private readonly ResidueEntry _residue;
+
+    /// <summary>The most stages any class has.</summary>
     private readonly int _stages;
 
+    /// <summary>A residue ready to be written.</summary>
+    /// <param name="residue">The residue's setup.</param>
+    /// <param name="fullBooks">The stream's codebooks, by the numbers the setup gives.</param>
     public ResidueLookup(ResidueEntry residue, CodeBook[] fullBooks)
     {
         _residue = residue;
@@ -40,6 +54,14 @@ public class ResidueLookup
         _stages = maxstage;
     }
 
+    /// <summary>Writes the residue of a block's channels, as its type has it; only types one and two can be written.</summary>
+    /// <param name="buffer">What it is written into.</param>
+    /// <param name="pcmend">How many samples the block has.</param>
+    /// <param name="couples">Each channel's residue, which is changed as it is written.</param>
+    /// <param name="nonzero">Whether each channel has anything to write.</param>
+    /// <param name="channels">How many channels there are.</param>
+    /// <param name="partword">The class of each partition, by the channel, from <see cref="Class"/>; null where all are silent.</param>
+    /// <returns>Always 0.</returns>
     public int Forward(
         EncodeBuffer buffer,
         int pcmend,
@@ -56,6 +78,14 @@ public class ResidueLookup
         };
     }
 
+    /// <summary>Writes a residue of type one: each channel's by itself, those with nothing in them left out.</summary>
+    /// <param name="buffer">What it is written into.</param>
+    /// <param name="pcmend">Not used.</param>
+    /// <param name="couples">Each channel's residue; those with something in them are moved to its front.</param>
+    /// <param name="nonzero">Whether each channel has anything to write.</param>
+    /// <param name="channels">How many channels there are.</param>
+    /// <param name="partword">The class of each partition, by the channel.</param>
+    /// <returns>Always 0.</returns>
     private int Res1Forward(EncodeBuffer buffer, int pcmend, int[][] couples, bool[] nonzero, int channels,
         int[][] partword)
     {
@@ -72,6 +102,14 @@ public class ResidueLookup
             : 0;
     }
 
+    /// <summary>Writes a residue of type two: the channels' lines taken in turn, as if they were one channel's.</summary>
+    /// <param name="buffer">What it is written into.</param>
+    /// <param name="pcmend">How many samples the block has; each channel has half as many lines.</param>
+    /// <param name="couples">Each channel's residue, which is left as it is.</param>
+    /// <param name="nonzero">Whether each channel has anything to write; with none that has, nothing is written.</param>
+    /// <param name="channels">How many channels there are.</param>
+    /// <param name="partword">The class of each partition, of the one channel they are taken as.</param>
+    /// <returns>Always 0.</returns>
     private int Res2Forward(EncodeBuffer buffer, int pcmend, int[][] couples, bool[] nonzero, int channels,
         int[][] partword)
     {
@@ -96,6 +134,12 @@ public class ResidueLookup
             : 0;
     }
 
+    /// <summary>Writes the partitions stage by stage, their classes among the first stage's.</summary>
+    /// <param name="buffer">What it is written into.</param>
+    /// <param name="work">Each channel's residue, which is lessened by what each stage writes.</param>
+    /// <param name="channels">How many channels are written.</param>
+    /// <param name="partword">The class of each partition, by the channel.</param>
+    /// <returns>Always 0.</returns>
     private int InnerForward(EncodeBuffer buffer, int[][] work, int channels, int[][] partword)
     {
         var n = _residue.End - _residue.Begin;
@@ -142,6 +186,12 @@ public class ResidueLookup
         return 0;
     }
 
+    /// <summary>Writes one stage of a partition by one book, and takes what is written off the residue.</summary>
+    /// <param name="buffer">What it is written into.</param>
+    /// <param name="vec">The channel's residue.</param>
+    /// <param name="offset">The partition's first line.</param>
+    /// <param name="n">How many lines the partition has.</param>
+    /// <param name="book">The book, each of whose entries stands for several lines.</param>
     private static void EncodePart(EncodeBuffer buffer, int[] vec, int offset, int n, CodeBook book)
     {
         var step = n / book.Dimensions;
@@ -153,6 +203,14 @@ public class ResidueLookup
         }
     }
 
+    /// <summary>
+    ///     The entry of a book nearest to some lines, whose values are then taken off them. The entry the lines round to is
+    ///     taken where the book uses it; otherwise every entry it uses is tried.
+    /// </summary>
+    /// <param name="book">The book, whose entries stand for at most eight lines.</param>
+    /// <param name="vec">The channel's residue.</param>
+    /// <param name="offset">The first of the lines.</param>
+    /// <returns>The entry, from 0.</returns>
     private static int LocalBookBestError(CodeBook book, int[] vec, int offset)
     {
         int i;
@@ -225,6 +283,11 @@ public class ResidueLookup
         return index;
     }
 
+    /// <summary>Tells the partitions of a block's channels apart into classes, by how loud each is.</summary>
+    /// <param name="couples">Each channel's residue.</param>
+    /// <param name="nonzero">Whether each channel has anything to write.</param>
+    /// <param name="channels">How many channels there are.</param>
+    /// <returns>The class of each partition, by the channel, or for type two as one channel's; null where no channel has anything.</returns>
     public int[][] Class(int[][] couples, bool[] nonzero, int channels)
     {
         for (var channel = 0; channel < channels; channel++)
@@ -243,6 +306,13 @@ public class ResidueLookup
         return null;
     }
 
+    /// <summary>
+    ///     The classes of a residue of type one: the first whose metrics a partition is within, by its greatest value and by
+    ///     a hundred times its mean, or the last class for one within none.
+    /// </summary>
+    /// <param name="couples">Each channel's residue.</param>
+    /// <param name="channels">How many channels there are.</param>
+    /// <returns>The class of each partition, by the channel.</returns>
     private int[][] ResOneClass(int[][] couples, int channels)
     {
         var n = _residue.End - _residue.Begin;
@@ -281,6 +351,13 @@ public class ResidueLookup
         return partword;
     }
 
+    /// <summary>
+    ///     The classes of a residue of type two: the first whose metrics a partition is within, by the greatest value of the
+    ///     first channel and by the greatest of the others, or the last class for one within none.
+    /// </summary>
+    /// <param name="couples">Each channel's residue.</param>
+    /// <param name="channels">How many channels there are.</param>
+    /// <returns>The class of each partition, of the one channel they are taken as.</returns>
     private int[][] ResTwoClass(int[][] couples, int channels)
     {
         var n = _residue.End - _residue.Begin;

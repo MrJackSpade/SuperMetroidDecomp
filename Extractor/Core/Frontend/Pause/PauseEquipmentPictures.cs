@@ -23,18 +23,25 @@ internal static partial class PauseEquipmentPictures
     internal const string ReserveTankFrame = "Pause.Equipment.Reserve.Tank";
 
     /// <summary>The frame name of the whole of <paramref name="label"/> in <paramref name="state"/> (#1515).</summary>
+    /// <param name="label">The label of an upgrade.</param>
+    /// <param name="state">How the page shows it for whether the upgrade is held and switched on.</param>
     internal static string LabelFrame(PauseEquipmentLabelId label, PauseEquipmentLabelState state) =>
         $"Pause.Equipment.Label.{PauseEquipmentLabelIdKeys.Written.Of(label)}.{PauseEquipmentLabelStateKeys.Written.Of(state)}";
 
-    /// <summary>The frame name of wireframe <paramref name="kind"/>.</summary>
+    /// <summary>The frame name of wireframe <paramref name="wireframe"/>.</summary>
+    /// <param name="wireframe">The suit and the boots Samus's outline is drawn in.</param>
     internal static string WireframeFrame(PauseWireframe wireframe) => $"Pause.Equipment.Wireframe.{PauseWireframeKeys.Of(wireframe)}";
 
     /// <summary>The frame name of the MODE label as written for <paramref name="mode"/>.</summary>
+    /// <param name="mode">AUTO or MANUAL, which the label's picture spells out.</param>
     internal static string ReserveModeFrame(ReserveTankMode mode) => $"Pause.Equipment.Reserve.Mode.{ReserveTankModeKeys.Written.Of(mode)}";
 
     /// <summary>The frame name of decimal <paramref name="digit"/> in supply digit place <paramref name="place"/>, hundreds first.</summary>
+    /// <param name="place">From 0, the hundreds; each place has pictures of its own.</param>
+    /// <param name="digit">0 through 9; not checked.</param>
     internal static string ReserveDigitFrame(int place, int digit) => $"Pause.Equipment.Reserve.Digit{place}.{digit}";
 
     /// <summary>The frame name of the reserve arrow's pictures coloured <paramref name="arrow"/>.</summary>
+    /// <param name="arrow">How the arrow is to look, by whose written name the frame's ends.</param>
     internal static string ReserveArrowFrame(ShownReserveArrow arrow) => $"Pause.Equipment.Reserve.Arrow.{ShownReserveArrowKeys.Written.Of(arrow)}";
 }

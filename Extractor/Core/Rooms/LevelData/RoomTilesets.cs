@@ -42,5 +42,6 @@ public static partial class RoomTilesets
         [.. GraphicsSetOrder.Select(graphicsSet => new TilesetDefinition(graphicsSet))];
 
     /// <summary>The tileset definition of the room state's graphics set, which names the set's pictures.</summary>
+    /// <param name="graphicsSet">The set the room state names.</param>
     public static TilesetDefinition Get(RoomGraphicsSet graphicsSet) => new(graphicsSet);
 }

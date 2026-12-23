@@ -11,9 +11,11 @@ namespace SuperMetroid.Core.Rooms.RoomObjects;
 internal readonly partial record struct CollectibleImage(CollectibleImage.Shown What)
 {
     /// <summary>The image that draws <paramref name="draw"/>.</summary>
+    /// <param name="draw">What a room object draws at the item's block, such as a breaking shot block.</param>
     internal static CollectibleImage Drawn(RoomObjectDraw draw) => new(new DrawnImage(Ensure.NotNull(draw)));
 
     /// <summary>The image of the item's own <paramref name="look"/>.</summary>
+    /// <param name="look">Which of the two looks the item alternates between.</param>
     internal static CollectibleImage Visible(CollectibleLook look) => new(new VisibleLook(look));
 
     /// <summary>What a collectible's image shows: a draw, or one of the item's own looks.</summary>

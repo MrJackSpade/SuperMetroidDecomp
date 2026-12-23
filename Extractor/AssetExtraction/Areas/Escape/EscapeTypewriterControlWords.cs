@@ -30,5 +30,8 @@ internal static partial class EscapeTypewriterControlWords
         Words.ToFrozenDictionary(entry => entry.Value, entry => entry.Key);
 
     /// <summary>The command <paramref name="word"/> is, if it is one that ends a line's characters.</summary>
+    /// <param name="word">The program's word at the place read; mid-line it is two characters' bytes.</param>
+    /// <param name="command">The command it is; the enum's default where it is none.</param>
+    /// <returns>Whether the word is a line's start or the program's end; the delay's word is not among them.</returns>
     internal static bool TryDecode(int word, out EscapeTypewriterCommand command) => Commands.TryGetValue(word, out command);
 }

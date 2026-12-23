@@ -1,0 +1,3 @@
+// A spark of a fiery blast: flung out fast, streaking a tail two pixels long behind it, white-hot cooling through yellow
+// and orange to red, a step every three updates. It gives its own light, and is gone where it meets the ground.
+{ "palette": [[0.972549, 0.972549, 0.941176, 1.0], [0.972549, 0.847059, 0.313725, 1.0], [0.941176, 0.564706, 0.12549, 1.0], [0.784314, 0.282353, 0.062745, 1.0]], "cooling": 18, "step": 3, "size": 1, "depth": "blasts", "gravity": 0.06, "lit": false, "strike": "gone", "tail": 2 }

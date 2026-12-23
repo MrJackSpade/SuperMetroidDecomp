@@ -18,8 +18,10 @@ internal static class Audio
 {
     /// <summary>A sound's name, which may say its priority after a colon.</summary>
     private const string Name = @"""([a-z0-9_]*(?::[a-z_]*)?)""";
+    /// <summary>The priorities a sound's name may say after its colon.</summary>
     private static readonly HashSet<string> Priorities = ["when_idle", "low", "normal", "high", "essential"];
 
+    /// <summary>Runs the check, printing each name that is no sound, track or set, and gives the exit code: 0 for no problem, 1 for any.</summary>
     public static int Run()
     {
         string audio = Path.Combine(Project.OldGame, "Audio");

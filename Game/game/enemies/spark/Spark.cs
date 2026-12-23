@@ -48,8 +48,13 @@ public partial class Spark : Enemy, IShocksGrapple
     [Export]
     public int SpellUpdates { get; set; } = 64;
 
+    /// <summary>The eight speeds across a spark it drips can fall with, in pixels an update; none for a kind that drips none.</summary>
     private readonly List<Pixels> _drifts = [];
+
+    /// <summary>The updates left of its spell on or off, or before it next drips.</summary>
     private Countdown _spell;
+
+    /// <summary>For one that flickers: whether it is in a spell of being on.</summary>
     private bool _on = true;
 
     /// <inheritdoc/>
@@ -71,7 +76,11 @@ public partial class Spark : Enemy, IShocksGrapple
     protected override void OnCue(string cue)
     {
         if (cue is not ("tangible" or "intangible"))
+        {
+            base.OnCue(cue);
             return;
+        }
+
         foreach (Collider collider in EntityNode.CollidersOf(this))
             collider.Enabled = cue == "tangible";
     }

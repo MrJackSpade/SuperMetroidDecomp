@@ -36,13 +36,24 @@ public sealed class TileAtlas
     /// <summary>The game's pixels of border about each picture.</summary>
     public const int Inset = 1;
 
+    /// <summary>Where the pictures and their maps are read from, in the room's set of graphics.</summary>
     private readonly ContentLibrary _content;
+
+    /// <summary>The width and height of every picture, in the game's pixels: a tile's.</summary>
     private readonly int _pictureSize;
+
+    /// <summary>The pages made so far, in order, which are never taken away: a page's number is its place here.</summary>
     private readonly List<Page> _pages = [];
+
+    /// <summary>The pictures packed so far, by path: the page each lies on, and where on it, in the game's pixels, without its border.</summary>
     private readonly Dictionary<string, (Page Page, Rect2 Region)> _placed = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the changed pages are already to be sent before the next frame is drawn (<see cref="Send"/>).</summary>
     private bool _sending;
 
     /// <summary>An atlas of pictures <paramref name="pictureSize"/> pixels square, read from <paramref name="content"/>.</summary>
+    /// <param name="content">The files as the room reads them, in its own set of graphics.</param>
+    /// <param name="pictureSize">The width and height of a tile, in the game's pixels.</param>
     public TileAtlas(ContentLibrary content, int pictureSize)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -61,6 +72,7 @@ public sealed class TileAtlas
     /// The page the picture at <paramref name="path"/> lies on, as a texture to draw with, and the part of it the
     /// picture is, in the game's pixels; packed now if it never was.
     /// </summary>
+    /// <param name="path">The picture's path in the assets, of a tile's picture or its part in front.</param>
     /// <exception cref="ContentException">The picture is not the atlas's size.</exception>
     public (Texture2D Page, Rect2 Region) Get(string path)
     {
@@ -93,7 +105,27 @@ public sealed class TileAtlas
         return (page.Texture, region);
     }
 
+    /// <summary>
+    /// Where the picture at <paramref name="path"/> lies: the number of its page among <see cref="Pages"/> and its cell there,
+    /// counted in cells across and down from the page's corner; packed now if it never was.
+    /// </summary>
+    /// <param name="path">The picture's path in the assets, of a tile's picture or its part in front.</param>
+    /// <exception cref="ContentException">The picture is not the atlas's size.</exception>
+    internal (int Page, Vector2I Cell) PlaceOf(string path)
+    {
+        Get(path);
+        (Page page, Rect2 region) = _placed[path];
+        return (_pages.IndexOf(page), new Vector2I((int)(region.Position.X - Inset) / Cell, (int)(region.Position.Y - Inset) / Cell));
+    }
+
+    /// <summary>
+    /// Each page's picture as it is drawn, without the maps beside it, and how many of the game's pixels it is across and down,
+    /// in the order the pages were made: what a look's shader reads a tile's picture from (<see cref="Looks.LookTiles"/>).
+    /// </summary>
+    internal IEnumerable<(Texture2D Picture, int Size)> Pages => _pages.Select(page => (page.PictureTexture, page.Size));
+
     /// <summary>Packs every picture of <paramref name="paths"/> not yet packed.</summary>
+    /// <param name="paths">The pictures a room will show, in the order they are to take their cells; one given twice is packed once.</param>
     public void Pack(IEnumerable<string> paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
@@ -107,6 +139,10 @@ public sealed class TileAtlas
     /// one of the game's, in the cell at <paramref name="at"/> in the game's pixels, its cell's border its own edge
     /// pixels. A picture that is not as many pixels across and down as its place there is stretched to it.
     /// </summary>
+    /// <param name="page">One of a page's three images, written in place.</param>
+    /// <param name="picture">What is put there: a picture, its surface or its map of regions; it is not itself changed.</param>
+    /// <param name="at">The cell's top-left corner on the page, its border included, in the game's pixels.</param>
+    /// <param name="density">How many of the page's pixels are one of the game's.</param>
     private void Put(Image page, Image picture, Vector2I at, int density)
     {
         int size = _pictureSize * density, last = size - 1, border = Inset * density;
@@ -159,10 +195,16 @@ public sealed class TileAtlas
     /// <summary>One page: its three images, the textures made of them, and how many of its cells are taken.</summary>
     private sealed class Page
     {
+        /// <summary>How many of the game's pixels it is across, and down.</summary>
         private readonly int _size;
+
+        /// <summary>Its three images as the graphics card has them, the same three textures for as long as the page is.</summary>
         private readonly ImageTexture _pictureTexture = new(), _surfaceTexture = new(), _regionsTexture = new();
 
         /// <summary>A page of <paramref name="density"/> pixels to one of the game's, <paramref name="size"/> of the game's across, in cells of <paramref name="cell"/> of them.</summary>
+        /// <param name="density">How many pixels of its images are one of the game's, each way.</param>
+        /// <param name="size">Its width and height, in the game's pixels.</param>
+        /// <param name="cell">The width and height of a cell, a picture's border included, in the game's pixels.</param>
         public Page(int density, int size, int cell)
         {
             (Density, _size, CellsAcross) = (density, size, size / cell);
@@ -216,16 +258,28 @@ public sealed class TileAtlas
             _made = true;
         }
 
+        /// <summary>The pictures packed on it, each in its cell; clear where none is yet.</summary>
         public Image Picture { get; }
 
+        /// <summary>Its picture as it is sent to the graphics card, without the maps beside it.</summary>
+        public Texture2D PictureTexture => _pictureTexture;
+
+        /// <summary>How many of the game's pixels it is across, and down.</summary>
+        public int Size => _size;
+
+        /// <summary>The maps of which way each picture's surface faces, laid out as <see cref="Picture"/> is, which Godot lights it by.</summary>
         public Image Surface { get; }
 
+        /// <summary>The pictures' maps of regions, laid out as <see cref="Picture"/> is; white, the first region, where a picture has none.</summary>
         public Image Regions { get; }
 
+        /// <summary>What the tiles are drawn with: the picture with its surface and its regions beside it.</summary>
         public CanvasTexture Texture { get; }
 
+        /// <summary>How many of its cells are taken, from the first on, row by row: the next picture takes the cell of this number.</summary>
         public int Used { get; set; }
 
+        /// <summary>Whether a picture has been put on it since it was last sent to the graphics card.</summary>
         public bool Changed { get; set; }
     }
 }

@@ -1,47 +1,7 @@
 {
  "pictures": {
-  "hud/hud_energy_digit_0.png": "hud/floating/energy_digit_0.png",
-  "hud/hud_energy_digit_1.png": "hud/floating/energy_digit_1.png",
-  "hud/hud_energy_digit_2.png": "hud/floating/energy_digit_2.png",
-  "hud/hud_energy_digit_3.png": "hud/floating/energy_digit_3.png",
-  "hud/hud_energy_digit_4.png": "hud/floating/energy_digit_4.png",
-  "hud/hud_energy_digit_5.png": "hud/floating/energy_digit_5.png",
-  "hud/hud_energy_digit_6.png": "hud/floating/energy_digit_6.png",
-  "hud/hud_energy_digit_7.png": "hud/floating/energy_digit_7.png",
-  "hud/hud_energy_digit_8.png": "hud/floating/energy_digit_8.png",
-  "hud/hud_energy_digit_9.png": "hud/floating/energy_digit_9.png",
-  "hud/hud_ammo_digit_0.png": "hud/floating/ammo_digit_0.png",
-  "hud/hud_ammo_digit_1.png": "hud/floating/ammo_digit_1.png",
-  "hud/hud_ammo_digit_2.png": "hud/floating/ammo_digit_2.png",
-  "hud/hud_ammo_digit_3.png": "hud/floating/ammo_digit_3.png",
-  "hud/hud_ammo_digit_4.png": "hud/floating/ammo_digit_4.png",
-  "hud/hud_ammo_digit_5.png": "hud/floating/ammo_digit_5.png",
-  "hud/hud_ammo_digit_6.png": "hud/floating/ammo_digit_6.png",
-  "hud/hud_ammo_digit_7.png": "hud/floating/ammo_digit_7.png",
-  "hud/hud_ammo_digit_8.png": "hud/floating/ammo_digit_8.png",
-  "hud/hud_ammo_digit_9.png": "hud/floating/ammo_digit_9.png",
   "hud/hud_energy_tank_full.png": "hud/floating/energy_tank_full.png",
   "hud/hud_energy_tank_empty.png": "hud/floating/energy_tank_empty.png",
-  "hud/hud_max_ammo_digit0_deselected.png": "hud/floating/max_ammo_digit0_deselected.png",
-  "hud/hud_max_ammo_digit1_deselected.png": "hud/floating/max_ammo_digit1_deselected.png",
-  "hud/hud_max_ammo_digit2_deselected.png": "hud/floating/max_ammo_digit2_deselected.png",
-  "hud/hud_max_ammo_digit3_deselected.png": "hud/floating/max_ammo_digit3_deselected.png",
-  "hud/hud_max_ammo_digit4_deselected.png": "hud/floating/max_ammo_digit4_deselected.png",
-  "hud/hud_max_ammo_digit5_deselected.png": "hud/floating/max_ammo_digit5_deselected.png",
-  "hud/hud_max_ammo_digit6_deselected.png": "hud/floating/max_ammo_digit6_deselected.png",
-  "hud/hud_max_ammo_digit7_deselected.png": "hud/floating/max_ammo_digit7_deselected.png",
-  "hud/hud_max_ammo_digit8_deselected.png": "hud/floating/max_ammo_digit8_deselected.png",
-  "hud/hud_max_ammo_digit9_deselected.png": "hud/floating/max_ammo_digit9_deselected.png",
-  "hud/hud_max_ammo_digit0_selected.png": "hud/floating/max_ammo_digit0_selected.png",
-  "hud/hud_max_ammo_digit1_selected.png": "hud/floating/max_ammo_digit1_selected.png",
-  "hud/hud_max_ammo_digit2_selected.png": "hud/floating/max_ammo_digit2_selected.png",
-  "hud/hud_max_ammo_digit3_selected.png": "hud/floating/max_ammo_digit3_selected.png",
-  "hud/hud_max_ammo_digit4_selected.png": "hud/floating/max_ammo_digit4_selected.png",
-  "hud/hud_max_ammo_digit5_selected.png": "hud/floating/max_ammo_digit5_selected.png",
-  "hud/hud_max_ammo_digit6_selected.png": "hud/floating/max_ammo_digit6_selected.png",
-  "hud/hud_max_ammo_digit7_selected.png": "hud/floating/max_ammo_digit7_selected.png",
-  "hud/hud_max_ammo_digit8_selected.png": "hud/floating/max_ammo_digit8_selected.png",
-  "hud/hud_max_ammo_digit9_selected.png": "hud/floating/max_ammo_digit9_selected.png",
   "hud/hud_max_ammo_missile_deselected.png": "hud/floating/max_ammo_missile_deselected.png",
   "hud/hud_max_ammo_missile_selected.png": "hud/floating/max_ammo_missile_selected.png",
   "hud/hud_max_ammo_super_missile_deselected.png": "hud/floating/max_ammo_super_missile_deselected.png",
@@ -68,64 +28,80 @@
   "words": []
  },
  "edge": "00000099",
- "light_margin": 6,
- "visor_inset": 2,
- "selection": "8cef10",
- "marker": {
-  "top": 6,
-  "bottom": 25,
-  "counted_bottom": 33
- },
  "countdown": {
-  "top": 26,
-  "under_map": 64,
   "corner": {
    "x": -34,
    "y": -20
   },
   "width": 68,
-  "height": 34,
-  "red_from_hundredths": 1000
+  "height": 34
  },
- "station": {
-  "works": {
-   "save_completed": {
-    "working": "station_saving",
-    "finished": "station_save_complete"
-   },
-   "energy_recharge_completed": {
-    "working": "station_recharging",
-    "finished": "station_energy_full"
-   },
-   "missile_recharge_completed": {
-    "working": "station_reloading",
-    "finished": "station_missiles_full"
-   },
-   "map_data_access_completed": {
-    "working": "station_downloading",
-    "finished": "station_map_updated"
-   }
+ "names": {
+  "lettering": "lettering/cut_4.json",
+  "scrambled": "ABCDEFXZ",
+  "under_lettering": "messages/lettering/text_font.json",
+  "under_scrambled": "0123456789ABCDEFXZ",
+  "under_colour": "7a7a7a",
+  "rule_colour": "bdbdbd",
+  "sound": "samus_map_expand",
+  "sound_gain": 2.4,
+  "boss_sound": "enemy_heavy_rumble",
+  "boss_sound_gain": 5.5,
+  "areas": {
+   "crateria": "pause_area_crateria",
+   "brinstar": "pause_area_brinstar",
+   "norfair": "pause_area_norfair",
+   "wrecked_ship": "pause_area_wrecked_ship",
+   "maridia": "pause_area_maridia",
+   "tourian": "pause_area_tourian",
+   "ceres": "pause_area_ceres"
   },
-  "letters": "lettering/cut_4.json",
-  "small_letters": "lettering/cut_7.json",
-  "figures": "messages/lettering/text_font.json",
-  "percent": "hud/readout/percent.png",
-  "colour": "ffb500",
-  "bright": "ffe2a0",
-  "top": 16,
-  "under_map": 54,
-  "bar": {
-   "half": 52,
-   "cells": 18,
-   "cell_width": 3,
-   "cell_height": 4,
-   "figures_y": 10,
-   "bar_y": 12,
-   "foot": 18,
-   "power_on": 12,
-   "flash": 4,
-   "hold": 150,
-   "off": 6
+  "bosses": {
+   "bomb_torizo": "hud_name_bomb_torizo",
+   "botwoon": "hud_name_botwoon",
+   "crocomire": "hud_name_crocomire",
+   "draygon": "hud_name_draygon",
+   "golden_torizo": "hud_name_golden_torizo",
+   "kraid": "hud_name_kraid",
+   "mother_brain": "hud_name_mother_brain",
+   "phantoon": "hud_name_phantoon",
+   "ridley": "hud_name_ridley",
+   "spore_spawn": "hud_name_spore_spawn"
+  },
+  "layout": {
+   "rule_most": 24,
+   "rule_least": 6,
+   "rule_gap": 6,
+   "clear": 4,
+   "apart": 12,
+   "line": 8,
+   "line_gap": 4,
+   "top": 16,
+   "top_in_strip": 20,
+   "under_top": 38,
+   "under_items": 44
+  }
+ },
+ "save_map": {
+  "lines": "8fe9ff",
+  "letters": "menus/lettering/small_0.json",
+  "gap": 4,
+  "beside_cells": 5,
+  "below_cells": 4,
+  "sounds": {
+   "opens": "sounds/enemy_low_warble.ogg",
+   "words": "sounds/samus_menu_cursor.ogg",
+   "lights": "sounds/samus_hud_weapon_select.ogg",
+   "closes": "sounds/samus_map_return.ogg",
+   "lands": "sounds/samus_hud_weapon_select.ogg"
+  },
+  "areas": {
+   "crateria": { "x": 0, "y": 0, "name_x": 5, "name_y": -1 },
+   "wrecked_ship": { "x": 29, "y": -3, "name_x": 63, "name_y": 1 },
+   "tourian": { "x": -7, "y": 2, "name_x": -2, "name_y": 8 },
+   "brinstar": { "x": -3, "y": 24, "name_x": 14, "name_y": 22 },
+   "maridia": { "x": 29, "y": 14, "name_x": 31, "name_y": 15 },
+   "norfair": { "x": 28, "y": 47, "name_x": 18, "name_y": 50 }
   }
  }
 }

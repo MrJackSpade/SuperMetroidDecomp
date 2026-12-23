@@ -14,6 +14,7 @@ internal static partial class SamusProjectilePlayback
     /// The hitbox a freshly selected animation declares through its first step, as the setups' reads of the animation's
     /// radii see it; a projectile with no animation (the safe left-facing Murder Beam) reads zero.
     /// </summary>
+    /// <param name="segment">The segment the selected animation opens with, or null for no animation.</param>
     internal static Extent16<RoomPixels> InitialRadius(SamusProjectileSegment? segment) =>
         segment is { } selected ? OpeningRadii[selected] : Extent16<RoomPixels>.Zero;
 
@@ -25,6 +26,7 @@ internal static partial class SamusProjectilePlayback
         SamusProjectileAnimations.StartingAt.ToDictionary(entry => entry.Key, entry => OpeningRadius(entry.Value));
 
     /// <summary>The hitbox <paramref name="animation"/> declares through its first step.</summary>
+    /// <param name="animation">The animation, of which only the first phase's first beat is read.</param>
     /// <exception cref="InvalidDataException">The animation does not open with a frame.</exception>
     private static Extent16<RoomPixels> OpeningRadius(Animation<SamusProjectileSegment> animation)
     {

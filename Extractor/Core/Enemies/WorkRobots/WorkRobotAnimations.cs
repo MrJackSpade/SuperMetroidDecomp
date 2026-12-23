@@ -170,12 +170,16 @@ internal static partial class WorkRobotAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">One thing the robot starts to do facing one way, or a robot without power as it stands.</param>
     internal static Animation<WorkRobotSegment> StartingWith(WorkRobotSegment segment) => StartingAt[segment];
 
     /// <summary>
     /// Plays each of <paramref name="before"/> whole, then a walk (#2276, #2414): its first step <paramref name="first"/> once
     /// and its stride <paramref name="stride"/> for good.
     /// </summary>
+    /// <param name="before">What it does first, in order; empty to walk at once.</param>
+    /// <param name="first">The segment that begins the walk.</param>
+    /// <param name="stride">The segment that repeats, facing the same way.</param>
     private static Animation<P> Walk(IReadOnlyList<P> before, P first, P stride) =>
         Animation<P>.LeadingInto([.. before.Select(Segments.Whole), Segments.Whole(first)], [Segments.Whole(stride)]);
 
@@ -183,6 +187,7 @@ internal static partial class WorkRobotAnimations
     private static AnimationBeat<EnemyFrameId, WorkRobotCue> Footstep => Cue(new WorkRobotCue.Signal(K.Footstep));
 
     /// <summary>A walk step of <paramref name="move"/>.</summary>
+    /// <param name="move">How far and which way, and whether a ledge ahead turns the robot.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue> Step(WorkRobotMoveStep move) => Cue(new WorkRobotCue.Step(move));
 
     /// <summary>The count down of the laser's cooldown.</summary>
@@ -198,6 +203,9 @@ internal static partial class WorkRobotAnimations
     /// <paramref name="pose"/>, a stride's pose, trying to fire <paramref name="laser"/> after its first update (#2512): a
     /// laser fired continues at <paramref name="firing"/>.
     /// </summary>
+    /// <param name="pose">The picture, shown for an update before the try and nine after it.</param>
+    /// <param name="laser">Which way the laser goes: level, up or down.</param>
+    /// <param name="firing">The segment a shot leaves the stride for.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] PoseTryingLaser(EnemyFrameId pose, WorkRobotLaser laser, P firing) =>
     [
         Show(pose, LaserTryAfterUpdates),
@@ -211,6 +219,11 @@ internal static partial class WorkRobotAnimations
     /// <paramref name="straightShot"/> and <paramref name="upwardShot"/>; the near foot landing; <paramref name="far"/>
     /// swinging forward; and the robot stepping onto the far foot.
     /// </summary>
+    /// <param name="near">The poses of the foot nearer the viewer, which steps first.</param>
+    /// <param name="far">The poses of the other foot.</param>
+    /// <param name="move">Taken four times in the stride, twice for each foot.</param>
+    /// <param name="straightShot">The segment a level laser's shot goes on in.</param>
+    /// <param name="upwardShot">The segment an upward laser's shot goes on in.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] WalkingStride(
         WorkRobotFoot near, WorkRobotFoot far, WorkRobotMoveStep move, P straightShot, P upwardShot) =>
     [
@@ -224,14 +237,18 @@ internal static partial class WorkRobotAnimations
     ];
 
     /// <summary>The downward laser's firing (#2512): <paramref name="near"/> leaning back, then <paramref name="far"/> settling.</summary>
+    /// <param name="near">The nearer foot, whose leaning back shows for 5 updates.</param>
+    /// <param name="far">The farther foot, whose settling shows for 2.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] DownwardShot(WorkRobotFoot near, WorkRobotFoot far) =>
         [Show(near.LeanBack, 5), Show(far.Settling, 2)];
 
     /// <summary>The straight laser's firing poses (#2512): <paramref name="near"/> easing up, then leaning back.</summary>
+    /// <param name="near">The nearer foot, which the shot catches upright and which goes back from there.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] StraightShotPoses(WorkRobotFoot near) =>
         [Show(near.EasingUp, 5), Show(near.LeanBack, 2)];
 
     /// <summary>The upward laser's firing poses (#2512): <paramref name="near"/> swinging back from easing forward to leaning back.</summary>
+    /// <param name="near">The nearer foot, which the shot catches easing forward.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] UpwardShotPoses(WorkRobotFoot near) =>
         [Show(near.EasingForward, 5), Show(near.Upright, 2), Show(near.EasingUp, 2), Show(near.LeanBack, 4)];
 
@@ -239,6 +256,9 @@ internal static partial class WorkRobotAnimations
     /// The recoil after a laser shot (#2512): a step of <paramref name="move"/>, <paramref name="far"/> swinging back from a
     /// long lean forward, <paramref name="near"/> landing and swinging up to stand upright a while.
     /// </summary>
+    /// <param name="near">The nearer foot, which stands upright for the last 96 updates.</param>
+    /// <param name="far">The farther foot, whose lean forward shows for the first 16.</param>
+    /// <param name="move">The step back, taken first and twice as the nearer foot lands.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] Recoil(WorkRobotFoot near, WorkRobotFoot far, WorkRobotMoveStep move) =>
     [
         Step(move),
@@ -257,10 +277,13 @@ internal static partial class WorkRobotAnimations
     /// The wait before a ledge the robot would fall from (#2512): <paramref name="near"/> leaning back a long while, easing up
     /// and standing upright, then the laser's cooldown counting down.
     /// </summary>
+    /// <param name="near">The nearer foot, leaning back for 128 updates and then 10 in each of the other two poses.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] ApproachingFall(WorkRobotFoot near) =>
         [Show(near.LeanBack, 128), Show(near.EasingUp, 10), Show(near.Upright, 10), CountDownLaserCooldown];
 
     /// <summary><paramref name="foot"/> swinging forward, from leaning back to leaning forward, each pose for <paramref name="updates"/> updates (#2451).</summary>
+    /// <param name="foot">The foot off the ground, all of whose poses but settling show.</param>
+    /// <param name="updates">A fifth of the swing.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] Swing(WorkRobotFoot foot, int updates) =>
     [
         Show(foot.LeanBack, updates),
@@ -271,6 +294,8 @@ internal static partial class WorkRobotAnimations
     ];
 
     /// <summary><paramref name="foot"/> swinging back, from leaning forward to leaning back, each pose for <paramref name="updates"/> updates (#2451).</summary>
+    /// <param name="foot">The foot off the ground, its poses the reverse of a swing forward.</param>
+    /// <param name="updates">A fifth of the swing.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] SwingBack(WorkRobotFoot foot, int updates) =>
     [
         Show(foot.LeanForward, updates),
@@ -284,6 +309,9 @@ internal static partial class WorkRobotAnimations
     /// <paramref name="foot"/> landing (#2451): its footstep, a step of <paramref name="move"/>, the foot settling for
     /// <paramref name="updates"/> updates, then another step.
     /// </summary>
+    /// <param name="foot">The foot coming down, of which only the settling shows.</param>
+    /// <param name="updates">The wait between the two steps.</param>
+    /// <param name="move">The step taken on each side of the settling.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] FootLanding(WorkRobotFoot foot, int updates, WorkRobotMoveStep move) =>
         [.. Landed(foot, updates, move), Step(move)];
 
@@ -291,6 +319,9 @@ internal static partial class WorkRobotAnimations
     /// <paramref name="foot"/> come down (#2512): its footstep, a step of <paramref name="move"/>, and the foot settling for
     /// <paramref name="updates"/> updates.
     /// </summary>
+    /// <param name="foot">The foot that is down, of which only the settling shows.</param>
+    /// <param name="updates">The wait that ends these beats.</param>
+    /// <param name="move">The step taken after the footstep sounds.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] Landed(WorkRobotFoot foot, int updates, WorkRobotMoveStep move) =>
         [Footstep, Step(move), Show(foot.Settling, updates)];
 
@@ -298,6 +329,9 @@ internal static partial class WorkRobotAnimations
     /// The robot stepping onto <paramref name="foot"/> (#2451): a step of <paramref name="move"/>, the foot's footstep, the
     /// foot settling for <paramref name="updates"/> updates, then another step.
     /// </summary>
+    /// <param name="foot">The foot that takes the weight, of which only the settling shows.</param>
+    /// <param name="updates">The wait between the two steps.</param>
+    /// <param name="move">The step taken before the footstep sounds, and again at the end.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] SteppingOntoFoot(WorkRobotFoot foot, int updates, WorkRobotMoveStep move) =>
         [.. SteppedOnto(foot, updates, move), Step(move)];
 
@@ -305,6 +339,9 @@ internal static partial class WorkRobotAnimations
     /// The robot stepped onto <paramref name="foot"/> (#2512): a step of <paramref name="move"/>, the foot's footstep, and
     /// the foot settling for <paramref name="updates"/> updates.
     /// </summary>
+    /// <param name="foot">The foot that takes the weight, of which only the settling shows.</param>
+    /// <param name="updates">The wait that ends these beats.</param>
+    /// <param name="move">The step taken before the footstep sounds, where a landing takes it after.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] SteppedOnto(WorkRobotFoot foot, int updates, WorkRobotMoveStep move) =>
         [Step(move), Footstep, Show(foot.Settling, updates)];
 
@@ -313,6 +350,11 @@ internal static partial class WorkRobotAnimations
     /// <paramref name="nearSettlingUpdates"/> updates, and swinging back; each swinging pose shows for
     /// <paramref name="updates"/> updates and each step is <paramref name="move"/>.
     /// </summary>
+    /// <param name="near">The nearer foot, which lands and then swings back in its turn.</param>
+    /// <param name="far">The farther foot, which swings back first.</param>
+    /// <param name="updates">The wait on each of the ten swinging poses.</param>
+    /// <param name="nearSettlingUpdates">The wait as the nearer foot settles.</param>
+    /// <param name="move">The step back, taken twice as the nearer foot lands.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] StrideBack(
         WorkRobotFoot near, WorkRobotFoot far, int updates, int nearSettlingUpdates, WorkRobotMoveStep move) =>
         [.. SwingBack(far, updates), .. FootLanding(near, nearSettlingUpdates, move), .. SwingBack(near, updates)];
@@ -322,6 +364,10 @@ internal static partial class WorkRobotAnimations
     /// forward and landing, then the robot stepping onto <paramref name="far"/> once it has swung; every pose shows for
     /// <paramref name="updates"/> updates and each step is <paramref name="move"/>.
     /// </summary>
+    /// <param name="near">The nearer foot, which swings and lands first.</param>
+    /// <param name="far">The farther foot, which the robot then steps onto.</param>
+    /// <param name="updates">The stride's pace: fewer is quicker.</param>
+    /// <param name="move">The step forward, taken twice for each foot.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue>[] StrideForward(WorkRobotFoot near, WorkRobotFoot far, int updates, WorkRobotMoveStep move) =>
     [
         Show(near.EasingUp, updates),
@@ -335,11 +381,15 @@ internal static partial class WorkRobotAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The robot's pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, WorkRobotCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: the animation rests on it until its owner plays another (#1607).</summary>
+    /// <param name="frame">A robot without power; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, WorkRobotCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: step, try a laser, sound a footstep or count the laser's cooldown down.</param>
     private static AnimationBeat<EnemyFrameId, WorkRobotCue> Cue(WorkRobotCue cue) => new AnimationBeat<EnemyFrameId, WorkRobotCue>.Event(cue);
 }

@@ -25,32 +25,50 @@ public partial class Alcoon : Enemy
     /// <inheritdoc/>
     protected override AlcoonValues NewValues() => new();
 
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
     /// <summary>How a stride across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions StridesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
+    private static readonly MoveOptions StridesAcross = Compatibility.CartridgeMoves.Enemy with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It hides below the floor until Samus comes near.</summary>
         Hidden,
+
+        /// <summary>It leaps up out of its hiding place, through whatever is there, to the top of its leap.</summary>
         LeapingOut,
+
+        /// <summary>It falls from there until it lands on the floor.</summary>
         ComingDown,
+
+        /// <summary>It paces back and forth.</summary>
         Pacing,
+
+        /// <summary>It stands and breathes its fireballs, until its timeline sets it pacing again.</summary>
         Breathing,
+
+        /// <summary>Far enough from where it hides, it hops up, to the top of its hop.</summary>
         HoppingBack,
+
+        /// <summary>It drops through the floor to where it hides.</summary>
         DroppingBack,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Where it hides across the room, in pixels.</summary>
     private int _hideX;
+
+    /// <summary>Where it hides down the room, in pixels.</summary>
     private int _hideY;
+
+    /// <summary>How far down the room its leap out lands, in pixels, by which it tells whether Samus is near.</summary>
     private int _landsAt;
+
+    /// <summary>How many more cycles of its walk it paces before it may breathe fire.</summary>
     private int _cyclesLeft;
+
+    /// <summary>Whether it strides at its walk's cues: from its landing until it hops back.</summary>
     private bool _walks;
 
     /// <inheritdoc/>
@@ -67,7 +85,7 @@ public partial class Alcoon : Enemy
             speed += gravity;
         }
 
-        for (int step = 0; !Drop(speed); step++)
+        for (int step = 0; !MoveDownBy(speed).Blocked; step++)
         {
             if (step > 4096)
                 throw new InvalidOperationException($"The Alcoon \"{Name}\" finds no floor to land on.");
@@ -106,6 +124,9 @@ public partial class Alcoon : Enemy
                 Fire("fireball", muzzle, new PixelVelocity(Facing.Toward(Shot("fireball").Speed), down));
                 Sound(Values.FireSound);
                 break;
+            default:
+                base.OnCue(cue);
+                break;
         }
     }
 
@@ -139,7 +160,7 @@ public partial class Alcoon : Enemy
                 return;
 
             case Doing.ComingDown:
-                if (!Drop(Velocity.Y))
+                if (!MoveDownBy(Velocity.Y).Blocked)
                 {
                     Velocity = Velocity.WithY(Velocity.Y + gravity);
                     return;
@@ -153,7 +174,7 @@ public partial class Alcoon : Enemy
                 return;
 
             case Doing.Pacing:
-                Drop(Pixels.FromWhole(2));
+                MoveDownBy(Pixels.FromWhole(2));
                 if (Math.Abs(_hideX - Position.X.Whole) >= Values.HideDistance)
                 {
                     _doing = Doing.HoppingBack;
@@ -204,7 +225,7 @@ public partial class Alcoon : Enemy
     /// </summary>
     private void TakeStride()
     {
-        if (_walks && Room.Mover.MoveAcross(MovingBody(), Facing.Toward(Pixels.FromWhole(Values.Stride)), StridesAcross).Blocked)
+        if (_walks && MoveAcrossBy(Facing.Toward(Pixels.FromWhole(Values.Stride)), StridesAcross).Blocked)
         {
             // The other walk is taken up at its first stride, past the cue that would stride again at once.
             Facing = Facing.Opposite();
@@ -213,12 +234,6 @@ public partial class Alcoon : Enemy
         }
 
         // A move across of no distance meets nothing, and ends as every move across that climbs such ground does.
-        Room.Mover.MoveAcross(MovingBody(), Pixels.Zero, Moves);
+        MoveAcrossBy(Pixels.Zero, Moves);
     }
-
-    /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool Drop(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Alcoon \"{Name}\" has no body collider.");
 }

@@ -30,8 +30,10 @@ public sealed partial class GameOptionsPresentation
     public int CursorFrameDuration { get; }
 
     /// <summary>The heading's origin on <paramref name="page"/>.</summary>
+    /// <param name="page">The page, in either language.</param>
     internal Offset16<ScreenPixels> HeadingPosition(GameOptionsPage page) => Ensure.Listed(headingAnchors, page);
 
     /// <summary>The cursor origin on <paramref name="row"/>: the row's extracted anchor (#2206, #2415).</summary>
+    /// <param name="row">A row of any options page; one without an anchor throws.</param>
     internal Offset16<ScreenPixels> CursorPosition(GameOptionsRow row) => Ensure.Listed(cursorAnchors, Ensure.NotNull(row));
 }

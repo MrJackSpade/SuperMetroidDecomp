@@ -20,24 +20,33 @@ internal static partial class SpcFixedPoint
     private const int NineBitSign = 0x100;
 
     /// <summary>The whole byte of an 8.8 word: a volume, pan position, note number or tempo.</summary>
+    /// <param name="value">The 8.8 word; bits past its sixteen are dropped.</param>
     public static byte Whole(int value) => unchecked((byte)(value >> FractionBits));
 
     /// <summary>The fraction byte of an 8.8 word.</summary>
+    /// <param name="value">The 8.8 word, whose low byte is in 256ths.</param>
     public static byte Fraction(int value) => unchecked((byte)value);
 
     /// <summary>The 8.8 word with whole part <paramref name="whole"/> and no fraction.</summary>
+    /// <param name="whole">The whole part; only its low eight bits are kept.</param>
     public static ushort FromWhole(int whole) => unchecked((ushort)(whole << FractionBits));
 
     /// <summary>The 8.8 word with whole part <paramref name="whole"/> and fraction <paramref name="fraction"/>.</summary>
+    /// <param name="whole">The whole part; only its low eight bits are kept.</param>
+    /// <param name="fraction">The fraction in 256ths, 0 through 255.</param>
     public static ushort Compose(int whole, int fraction) => unchecked((ushort)((whole << FractionBits) | fraction));
 
     /// <summary>Replaces only the whole byte, as the driver's single-byte stores to a word's high half do.</summary>
+    /// <param name="value">The 8.8 word, whose fraction is kept.</param>
+    /// <param name="whole">Its new whole part.</param>
     public static ushort WithWhole(int value, int whole) => Compose(whole, Fraction(value));
 
     /// <summary>
     /// <paramref name="value"/> scaled by <paramref name="fraction"/>/256: the whole part of their product, as
     /// <c>MUL YA</c> followed by keeping Y does for byte operands.
     /// </summary>
+    /// <param name="value">What is scaled, a byte or a longer word.</param>
+    /// <param name="fraction">The share of it kept, in 256ths.</param>
     public static int Scale(int value, int fraction) => value * fraction >> FractionBits;
 
     /// <summary>
@@ -45,6 +54,9 @@ internal static partial class SpcFixedPoint
     /// the magnitude's quotient becomes the whole byte and the remainder's fraction the low byte. A zero tick count
     /// saturates both bytes, as the native divide does.
     /// </summary>
+    /// <param name="distance">The target's whole byte less the present one's; its bit 8 is taken as its sign.</param>
+    /// <param name="ticks">The ticks the change is spread over, 0 through 255.</param>
+    /// <returns>What is added each tick, a negative slope in two's complement.</returns>
     public static ushort DivideSigned(int distance, int ticks)
     {
         bool negative = (distance & NineBitSign) != 0;

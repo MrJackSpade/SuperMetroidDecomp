@@ -61,6 +61,9 @@ public static partial class BlockAnimationLoopDefinitions
     /// An idle loop of <paramref name="animation"/>'s first <paramref name="frames"/> idle frames, "idle 0" on, each shown for
     /// <paramref name="updates"/> updates.
     /// </summary>
+    /// <param name="animation">The animation whose frames they are.</param>
+    /// <param name="frames">How many frames the loop has.</param>
+    /// <param name="updates">The loop's pace, the same for every frame.</param>
     private static AnimationBeat<ArtworkFrame, NoAnimationCue>[] IdleLoop(BlockAnimation animation, int frames, int updates) =>
         [.. Enumerable.Range(0, frames).Select(frame => new Idle(BlockAnimationFrames.Frame(animation, $"idle {frame}"), updates))];
 }

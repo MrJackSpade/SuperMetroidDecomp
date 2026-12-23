@@ -11,11 +11,13 @@ namespace Engine.Tests.World;
 /// <summary>Checks of the world's index and layout: play asks the layout where an exit leads and what lies where.</summary>
 public sealed class WorldLayoutChecks
 {
+    /// <summary>A room one screen wide with a floor and nothing else, its sides open.</summary>
     private static readonly string[] OpenRoom =
     [
         "................", "................", "................", "................", "................", "################",
     ];
 
+    /// <summary>Where the layout puts boots at a missile tank's place, walking into it gives the boots and no missiles, and the place is remembered as taken.</summary>
     [Check]
     public void AnItemLiesAsTheWorldsLayoutSaysAndNotAsTheRoomSays()
     {
@@ -31,6 +33,7 @@ public sealed class WorldLayoutChecks
         Expect.True(world.Session.Progress.Has("tank in open room"));
     }
 
+    /// <summary>An exit led nowhere has its doorway filled with the wall above it, its cap taken out of the room and the tiles that stood behind it open, and is no longer among the room's exits.</summary>
     [Check]
     public void AnExitTheLayoutLeadsNowhereIsWalledUpWithTheTileAboveAndLosesItsHead()
     {
@@ -50,6 +53,7 @@ public sealed class WorldLayoutChecks
         Expect.False(world.Room.Exits.Any(exit => exit.Name == "East"), "it is no exit of the room");
     }
 
+    /// <summary>The index of a room with two exits gives the one named by the other as where it leads, null for the one that names none, and says its own layout is the authored one.</summary>
     [Check]
     public void TheWorldsIndexReadsWhereEachExitLeadsAndAWayInLeadsNowhere()
     {
@@ -63,6 +67,7 @@ public sealed class WorldLayoutChecks
         Expect.True(authored.IsAuthored);
     }
 
+    /// <summary>No index can be made of rooms one of whose exits names an exit that is not there.</summary>
     [Check]
     public void AnExitThatLeadsToNoExitOfTheWorldIsRefused()
     {
@@ -71,6 +76,7 @@ public sealed class WorldLayoutChecks
         Expect.Throws<InvalidOperationException>(() => _ = world.Index);
     }
 
+    /// <summary>A layout is refused that leaves out the exits, the items or the rooms' places, leads an exit to one that is not there, or joins an area no room is in.</summary>
     [Check]
     public void ALayoutMustSayWhereEveryExitLeadsWhatLiesAtEveryPlaceAndWhereEveryRoomLies()
     {
@@ -91,6 +97,10 @@ public sealed class WorldLayoutChecks
             new Dictionary<string, Vector2I> { ["nowhere"] = Vector2I.Zero }));
     }
 
+    /// <summary>
+    /// A layout written to a save and read back gives the same leads, items, places, joined areas, shapes of rooms and heads
+    /// of exits; a save of the authored world has no layout in it.
+    /// </summary>
     [Check]
     public void ALayoutKeptInASaveComesBackAsItWasAndAnAuthoredWorldIsNotKept()
     {

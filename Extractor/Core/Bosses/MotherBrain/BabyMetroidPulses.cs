@@ -9,10 +9,12 @@ namespace SuperMetroid.Core.Bosses.MotherBrain;
 internal static partial class BabyMetroidPulses
 {
     /// <summary>The calm pulse: each pose sixteen updates.</summary>
+    /// <typeparam name="TEvent">The cues of the animation the pulse is part of; the pulse raises none.</typeparam>
     internal static AnimationBeat<BabyMetroidFrame, TEvent>[] Calm<TEvent>()
         where TEvent : notnull => Pulse<TEvent>(16, 16, 16, 16);
 
     /// <summary>The quick pulse it drains Mother Brain with: eight, eight, five and two updates.</summary>
+    /// <typeparam name="TEvent">The cues of the animation the pulse is part of; the pulse raises none.</typeparam>
     internal static AnimationBeat<BabyMetroidFrame, TEvent>[] Draining<TEvent>()
         where TEvent : notnull => Pulse<TEvent>(8, 8, 5, 2);
 
@@ -20,6 +22,11 @@ internal static partial class BabyMetroidPulses
     /// One pulse: the closed pose for <paramref name="closed"/> updates, the half-open one for <paramref name="opening"/>,
     /// the wide-open one for <paramref name="open"/> and the half-open one again for <paramref name="closing"/>.
     /// </summary>
+    /// <typeparam name="TEvent">The cues of the animation the pulse is part of; the pulse raises none.</typeparam>
+    /// <param name="closed">Updates of the first pose.</param>
+    /// <param name="opening">Updates of the half-open pose on the way out.</param>
+    /// <param name="open">Updates of the widest pose.</param>
+    /// <param name="closing">Updates of the half-open pose on the way back.</param>
     internal static AnimationBeat<BabyMetroidFrame, TEvent>[] Pulse<TEvent>(int closed, int opening, int open, int closing)
         where TEvent : notnull =>
     [

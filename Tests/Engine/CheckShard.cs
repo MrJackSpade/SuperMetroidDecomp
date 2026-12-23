@@ -18,6 +18,8 @@ public static class CheckShard
 
     /// <summary>Takes this process's share as <paramref name="index"/> of <paramref name="count"/>.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The share is not one of the count.</exception>
+    /// <param name="index">Which share is this process's, counted from nought.</param>
+    /// <param name="count">How many processes share the checks, at least one.</param>
     public static void Set(int index, int count)
     {
         if (count < 1 || index < 0 || index >= count)
@@ -32,6 +34,7 @@ public static class CheckShard
     /// Whether this process plays the whole of a run of cases that must be played together in order, named
     /// <paramref name="run"/>: one process does, chosen by the name, so that such runs are spread among them.
     /// </summary>
+    /// <param name="run">The run's name, the same in every process.</param>
     public static bool TakesWhole(string run)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -43,6 +46,7 @@ public static class CheckShard
     }
 
     /// <summary>Whether this process plays the case numbered <paramref name="caseIndex"/>, counted from nought.</summary>
+    /// <param name="caseIndex">The case's place among all the check's, in an order every process has the same.</param>
     public static bool Takes(int caseIndex)
     {
         WasAsked = true;

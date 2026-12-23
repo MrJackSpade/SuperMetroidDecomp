@@ -16,6 +16,7 @@ internal static partial class SamusDeathSheetComposer
     internal static IReadOnlyList<HorizontalDirection> Facings { get; } = [HorizontalDirection.Right, HorizontalDirection.Left];
 
     /// <summary>What the death sheet composes.</summary>
+    /// <param name="inputs">Gives the body's spritemaps, the explosion's characters, the suit and death colours and the shades.</param>
     internal static SpriteSheetSources Sources(SamusSheetInputs inputs)
     {
         Ensure.NotNull(inputs);
@@ -41,6 +42,7 @@ internal static partial class SamusDeathSheetComposer
     /// and a later step's before each later frame, so the suitless colours always hold a death step's while it draws; the
     /// other steps show through the sheet's shades.
     /// </summary>
+    /// <param name="inputs">Gives the suited sprite colours and, among its shade sources, the suitless death colours laid into them.</param>
     private static RgbColor[] ExplosionColours(SamusSheetInputs inputs)
     {
         RgbColor[] colours = inputs.SuitedColours();

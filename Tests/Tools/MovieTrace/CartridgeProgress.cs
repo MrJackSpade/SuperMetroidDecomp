@@ -41,6 +41,10 @@ internal static class CartridgeProgress
             .Select(path => File.ReadAllText(path, Encoding.UTF8).TrimStart('\uFEFF')));
     }
 
+    /// <summary>
+    /// Writes the file from the tables and gives the exit code: 0, or 1 where a name in it is one the game never says, which is
+    /// printed. The file is written either way.
+    /// </summary>
     public static int Run()
     {
         string used = UsedNames();
@@ -86,7 +90,8 @@ internal static class CartridgeProgress
             string scene = Names.RoomFile(room);
             string entry = "At" + station;
             JsonNode things = JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Game, "world", scene)))!["things"]!;
-            bool has = things is JsonObject named ? named.ContainsKey(entry) : things.AsArray().Any(thing => thing?.ToString() == entry);
+            // An entry point is a thing of the room, or laid by one that names it: a save station, by the place a game saved at it resumes at, or an elevator, by the place play begins at on it.
+            bool has = things.AsObject().Any(thing => thing.Key == entry || thing.Value?["resumes_at"]?.ToString() == entry || thing.Value?["begins_at"]?.ToString() == entry);
             if (!has)
                 throw new InvalidDataException($"the room {scene} has no entry point {entry}");
             (int, int) key = (Array.IndexOf(Areas, room.Area), int.Parse(stationNumbers[station]!.ToString(), CultureInfo.InvariantCulture));

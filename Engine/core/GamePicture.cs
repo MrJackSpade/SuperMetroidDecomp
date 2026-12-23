@@ -10,7 +10,10 @@ namespace Engine.Core;
 /// </summary>
 public partial class GamePicture : SubViewport
 {
+    /// <summary>What the window shows of the picture, made with it.</summary>
     private readonly PictureShown _shown;
+
+    /// <summary>Whether it has been fitted to a window (<see cref="Fit"/>), and so is not laid out as the window's canvas is.</summary>
     private bool _fitted;
 
     /// <summary>A picture not yet fitted to a window.</summary>
@@ -50,6 +53,9 @@ public partial class GamePicture : SubViewport
     /// Fits the picture to a window that shows <paramref name="size"/> of the game's pixels, each
     /// <paramref name="scale"/> of the window's across, the standard screen <paramref name="margin"/> from its top left.
     /// </summary>
+    /// <param name="size">How much of the game is shown, in the game's pixels.</param>
+    /// <param name="scale">How many of the window's pixels show each of the game's, across and down.</param>
+    /// <param name="margin">Where the standard screen's top left lies in the picture, in the game's pixels.</param>
     public void Fit(Vector2I size, int scale, Vector2 margin)
     {
         _fitted = true;
@@ -58,6 +64,24 @@ public partial class GamePicture : SubViewport
         CanvasTransform = new Transform2D(0, margin);
         RenderTargetUpdateMode = UpdateMode.Always;
         _shown.Fit(size, scale);
+    }
+
+    /// <summary>
+    /// What shows the picture goes with it. It was made with the picture and is not beneath it, so the engine does not
+    /// free it with the picture: the picture does, as it is deleted. A filter it showed the picture through is its
+    /// maker's and is let go first, not freed. In a window's canvas it is freed as the frame ends, as anything in the
+    /// tree is; in none, here and now.
+    /// </summary>
+    /// <param name="what">What the engine tells the picture of.</param>
+    public override void _Notification(int what)
+    {
+        if (what != NotificationPredelete || !IsInstanceValid(_shown))
+            return;
+        _shown.Filter = null;
+        if (_shown.IsInsideTree())
+            _shown.QueueFree();
+        else
+            _shown.Free();
     }
 
     /// <summary>Unfitted, the picture is laid out as the window's own canvas is.</summary>
@@ -71,6 +95,7 @@ public partial class GamePicture : SubViewport
     }
 
     /// <summary>How many pixels across and down the picture <paramref name="item"/> is drawn in has: the game's picture, or a window.</summary>
+    /// <param name="item">Something drawn, which must be in the tree.</param>
     public static Vector2I PixelsAround(CanvasItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -90,7 +115,10 @@ public partial class GamePicture : SubViewport
     /// </summary>
     private sealed partial class PictureShown : Node2D
     {
+        /// <summary>The picture shown.</summary>
         private readonly GamePicture _picture;
+
+        /// <summary>What is told as the filter leaves the tree (<see cref="LetFilterGo"/>): the one delegate, so that it can be taken off again.</summary>
         private readonly Action _filterLeaving;
 
         /// <summary>
@@ -104,11 +132,20 @@ public partial class GamePicture : SubViewport
             Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.PremultAlpha },
         };
 
+        /// <summary>The filter that draws the picture; null while it is drawn as it is.</summary>
         private PictureFilter? _filter;
+
+        /// <summary>The picture shown over, past the filter; null for none.</summary>
         private Texture2D? _over;
+
+        /// <summary>The picture's size, in the game's pixels, as it was last fitted.</summary>
         private Vector2I _size;
+
+        /// <summary>How many of the window's pixels show each of the game's; 0 until it is fitted, and nothing is shown till then.</summary>
         private int _scale;
 
+        /// <summary>What shows <paramref name="picture"/>, with nothing over it and through no filter.</summary>
+        /// <param name="picture">The picture shown.</param>
         public PictureShown(GamePicture picture)
         {
             _picture = picture;
@@ -117,6 +154,7 @@ public partial class GamePicture : SubViewport
             AddChild(_overShown);
         }
 
+        /// <summary>The picture shown over this one as it is, past the filter; null for none.</summary>
         public Texture2D? Over
         {
             get => _over;
@@ -129,6 +167,7 @@ public partial class GamePicture : SubViewport
             }
         }
 
+        /// <summary>Draws the picture shown over, as large as the game's is.</summary>
         private void DrawOver()
         {
             if (_over is not null && _scale > 0)
@@ -141,12 +180,17 @@ public partial class GamePicture : SubViewport
         /// (#4859), takes them from here, and is put away by a controller's cancel as by Escape. The game's own controls
         /// read the window's input themselves (<see cref="Input.DeviceInputSource"/>).
         /// </summary>
+        /// <param name="event">What the player did; only keys and controllers' buttons are passed on.</param>
         public override void _Input(InputEvent @event)
         {
             if (@event is InputEventKey or InputEventJoypadButton)
                 _picture.PushInput(@event);
         }
 
+        /// <summary>
+        /// The filter the picture is drawn through, null for none: set, it is put beneath this and shown the picture at
+        /// once, and the one before is taken out of the tree and not freed.
+        /// </summary>
         public PictureFilter? Filter
         {
             get => _filter;
@@ -180,6 +224,9 @@ public partial class GamePicture : SubViewport
             QueueRedraw();
         }
 
+        /// <summary>Shows the picture at a new size, through the filter where there is one.</summary>
+        /// <param name="size">The picture's size, in the game's pixels.</param>
+        /// <param name="scale">How many of the window's pixels show each of the game's.</param>
         public void Fit(Vector2I size, int scale)
         {
             (_size, _scale) = (size, scale);
@@ -188,6 +235,7 @@ public partial class GamePicture : SubViewport
             _overShown.QueueRedraw();
         }
 
+        /// <summary>Draws the picture as it is; with a filter, which draws it itself, nothing.</summary>
         public override void _Draw()
         {
             if (_filter is null && _scale > 0)

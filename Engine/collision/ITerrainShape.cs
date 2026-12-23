@@ -6,9 +6,12 @@ namespace Engine.Collision;
 public interface ITerrainShape
 {
     /// <summary>Whether any pixel of <paramref name="rect"/> is solid terrain, with slopes treated as <paramref name="slopes"/> says.</summary>
+    /// <param name="rect">The rectangle, in room pixels.</param>
+    /// <param name="slopes">What sloped ground is to whoever asks.</param>
     bool IsSolidIn(PixelRect rect, SlopeTreatment slopes);
 
     /// <summary>Whether the solid terrain in <paramref name="rect"/>, if any, includes sloped ground.</summary>
+    /// <param name="rect">The rectangle, in room pixels.</param>
     bool HasSlopeIn(PixelRect rect);
 
     /// <summary>
@@ -29,5 +32,8 @@ public interface ITerrainShape
     /// last clear row above a floor's solid part, or with <paramref name="ceiling"/> the first clear row below a
     /// ceiling's. Null when that tile is no such floor, or no such ceiling.
     /// </summary>
+    /// <param name="x">The column, in room pixels.</param>
+    /// <param name="y">A row of the tile asked about, in room pixels.</param>
+    /// <param name="ceiling">Whether a ceiling is asked about; otherwise a floor.</param>
     int? SlopeRestRow(int x, int y, bool ceiling);
 }

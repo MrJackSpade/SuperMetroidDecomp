@@ -32,12 +32,20 @@ internal static partial class WalkingSpacePirateAnimations
         FacedStarts(LeftSegments, RightSegments).Concat(FacedStarts(RightSegments, LeftSegments)).ToDictionary();
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Flinching, walking, firing or looking, facing one way; a stride only follows a walk.</param>
     internal static Animation<WalkingSpacePirateSegment> StartingWith(WalkingSpacePirateSegment segment) => StartingAt[segment];
 
     /// <summary>The segments a walking pirate plays facing one way.</summary>
+    /// <param name="Flinch">Its answer to being hurt, for 16 updates.</param>
+    /// <param name="Walking">The entry to its walk, a cue alone.</param>
+    /// <param name="WalkingStride">The stride that repeats after it.</param>
+    /// <param name="FireLasers">Three lasers fired, each lower than the last.</param>
+    /// <param name="Looking">Its look to both sides before it turns round.</param>
     private sealed partial record FacedSegments(P Flinch, P Walking, P WalkingStride, P FireLasers, P Looking);
 
     /// <summary>The beats of <paramref name="segments"/>, the pirate facing as <paramref name="side"/> does.</summary>
+    /// <param name="side">The pictures of the way it faces, and the way its walk and its lasers go.</param>
+    /// <param name="segments">The names the beats are listed under.</param>
     private static Dictionary<P, AnimationBeat<EnemyFrameId, WalkingSpacePirateCue>[]> FacedBeats(WalkingSpacePirateSide side, FacedSegments segments) => new()
     {
         [segments.Flinch] =
@@ -84,6 +92,8 @@ internal static partial class WalkingSpacePirateAnimations
     /// The animations a pirate facing one way starts at its <paramref name="segments"/>: it walks on its own way after a
     /// flinch, and the <paramref name="opposite"/> way after its lasers or its look.
     /// </summary>
+    /// <param name="segments">The facing's own, which the animations start at.</param>
+    /// <param name="opposite">The other facing's, of which only the walk is used.</param>
     private static Dictionary<P, Animation<P>> FacedStarts(FacedSegments segments, FacedSegments opposite) => new()
     {
         [segments.Flinch] = Walk([segments.Flinch], segments.Walking, segments.WalkingStride),
@@ -96,12 +106,18 @@ internal static partial class WalkingSpacePirateAnimations
     /// Plays each of <paramref name="before"/> whole, then a walk (#2276, #2414): its heading cue <paramref name="heading"/> once
     /// and its stride <paramref name="stride"/> for good.
     /// </summary>
+    /// <param name="before">What it does first, in order; empty to walk at once.</param>
+    /// <param name="heading">The segment whose cue sets it walking its way.</param>
+    /// <param name="stride">The segment that repeats.</param>
     private static Animation<P> Walk(IReadOnlyList<P> before, P heading, P stride) =>
         Animation<P>.LeadingInto([.. before.Select(Segments.Whole), Segments.Whole(heading)], [Segments.Whole(stride)]);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The pirate's pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, WalkingSpacePirateCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, WalkingSpacePirateCue>.Frame(frame, duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: begin standing or walking, fire a laser, or signal the firing done.</param>
     private static AnimationBeat<EnemyFrameId, WalkingSpacePirateCue> Cue(WalkingSpacePirateCue cue) => new AnimationBeat<EnemyFrameId, WalkingSpacePirateCue>.Event(cue);
 }

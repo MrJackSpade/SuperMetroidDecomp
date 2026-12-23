@@ -15,6 +15,7 @@ public partial class MosaicPicture : WidePicture
     /// </summary>
     private static readonly StringName BlockUniform = "block";
 
+    /// <summary>The shader that draws the picture in blocks.</summary>
     private const string Code = """
         shader_type canvas_item;
         uniform float block = 1.0;
@@ -25,6 +26,7 @@ public partial class MosaicPicture : WidePicture
         }
         """;
 
+    /// <summary>What <see cref="BlockWidth"/> gives.</summary>
     private int _blockWidth = 1;
 
     /// <summary>How many pixels wide and tall each block is.</summary>

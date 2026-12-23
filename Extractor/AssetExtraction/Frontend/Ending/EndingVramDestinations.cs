@@ -8,6 +8,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Ending;
 internal static partial class EndingVramDestinations
 {
     /// <summary>The VRAM word post-shot part <paramref name="transfer"/> lands at.</summary>
+    /// <param name="transfer">The part; one of the logo's tiles lands as far on as its offset in them.</param>
     /// <exception cref="InvalidOperationException">The part names no defined source.</exception>
     internal static ushort PostShotWordOf(EndingPostShotUploadDefinition transfer) => transfer.Source switch
     {

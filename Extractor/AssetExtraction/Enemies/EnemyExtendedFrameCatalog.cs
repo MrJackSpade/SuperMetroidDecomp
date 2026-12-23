@@ -14,12 +14,17 @@ public sealed partial class EnemyExtendedFrameCatalog
     internal readonly EnemyExtendedFrameSelection selection;
 
     /// <summary>Retains validated visual components and same-family display bindings.</summary>
+    /// <param name="frames">Each extended frame's sprite components, in drawing order.</param>
+    /// <param name="displayFrames">The frame displayed for each frame gameplay shows.</param>
     internal EnemyExtendedFrameCatalog(
         Dictionary<EnemyFrameId, EnemyExtendedDrawComponent[]> frames,
         Dictionary<EnemyFrameId, EnemyFrameId> displayFrames) =>
         selection = new(frames, displayFrames);
 
     /// <summary>Maps the frame gameplay shows to the editable draw components displayed for it.</summary>
+    /// <param name="frame">The frame gameplay shows.</param>
+    /// <param name="components">The components in drawing order, or none where the frame is not extracted.</param>
+    /// <returns>Whether the frame is extracted; an empty frame is, with no components.</returns>
     internal bool TryGetDisplay(EnemyFrameId frame, out ReadOnlyMemory<EnemyExtendedDrawComponent> components) =>
         EnemyExtendedFrames.TryGetDisplay(this, frame, out components);
 }

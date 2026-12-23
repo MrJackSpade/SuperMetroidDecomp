@@ -39,6 +39,7 @@ internal static partial class TitleBabyAnimation
     /// The Baby crying <paramref name="cry"/>, heard first: its poses three times through in their cry colours, quickening
     /// and then slowing to almost its pulse again.
     /// </summary>
+    /// <param name="cry">The sound; the poses are the same for each.</param>
     private static AnimationBeat<TitleBabyLook, SoundEffectId>[] Crying(SoundEffectId cry) =>
     [
         new AnimationBeat<TitleBabyLook, SoundEffectId>.Event(cry),
@@ -57,6 +58,9 @@ internal static partial class TitleBabyAnimation
     ];
 
     /// <summary>Shows <paramref name="pose"/>, in its cry colours if <paramref name="crying"/>, for <paramref name="duration"/> updates.</summary>
+    /// <param name="pose">How far open the Baby is.</param>
+    /// <param name="crying">False for the colours of its pulse.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<TitleBabyLook, SoundEffectId> Show(P pose, bool crying, int duration) =>
         new AnimationBeat<TitleBabyLook, SoundEffectId>.Frame(new(pose, crying), duration);
 }

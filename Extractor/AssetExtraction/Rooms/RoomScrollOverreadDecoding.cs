@@ -17,6 +17,7 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class RoomScrollOverreadDecoding
 {
     /// <summary>Each explicit layout's cells past its screens, read from the cartridge's scroll tables.</summary>
+    /// <param name="bus">The cartridge the bytes after each layout's screens are read from, a byte a cell.</param>
     internal static ScrollCellsPastRoomScreens<RoomScrollState> Decode(ISnesAddressSpace bus)
     {
         ICartridgeSource cartridge = Ensure.NotNull(bus);
@@ -33,6 +34,7 @@ internal static partial class RoomScrollOverreadDecoding
     }
 
     /// <summary>The state the camera reads a stored scroll byte as.</summary>
+    /// <param name="stored">The byte: 0 closed, 1 open and aligned to the screen's top, any other open.</param>
     private static RoomScrollState CellOf(byte stored) => stored switch
     {
         0 => RoomScrollState.Closed,

@@ -11,6 +11,7 @@ namespace SuperMetroid.AssetExtraction.Video;
 public static partial class GameplayColourImage
 {
     /// <summary>The starting colours, by owner, that <paramref name="image"/>, a whole 256-colour image, holds.</summary>
+    /// <param name="image">The colours in colour memory's order, the backgrounds' 128 before the sprites'; each owner's are copied out.</param>
     /// <exception cref="ArgumentException"><paramref name="image"/> does not hold 256 colours.</exception>
     public static GameplayStartingColours Decode(ReadOnlySpan<RgbColor> image)
     {

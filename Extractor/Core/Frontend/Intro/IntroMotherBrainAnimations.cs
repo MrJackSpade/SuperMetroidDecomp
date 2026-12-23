@@ -64,10 +64,13 @@ internal static partial class IntroMotherBrainAnimations
         });
 
     /// <summary>Shows <paramref name="pose"/> for <paramref name="duration"/> updates in an animation that publishes no cue.</summary>
+    /// <param name="pose">The actor's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<CinematicSpritePose, NoAnimationCue> Show(CinematicSpritePose pose, int duration) =>
         CinematicBeats<CinematicSpritePose, NoAnimationCue>.Show(pose, duration);
 
     /// <summary>Hides the actor for <paramref name="duration"/> updates in an animation that publishes no cue.</summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationHiddenBeat<CinematicSpritePose, NoAnimationCue> Hide(int duration) =>
         CinematicBeats<CinematicSpritePose, NoAnimationCue>.Hide(duration);
 }

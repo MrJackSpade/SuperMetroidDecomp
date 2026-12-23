@@ -5,12 +5,12 @@ namespace Game;
 
 /// <summary>
 /// Collecting a suit: she is put at a fixed place of the screen and held there, bathed in light, while the suit
-/// is put on, and then let go from there, still facing the screen (<see cref="StandingForwardState"/>). Laid over a
-/// crystal flash, it gives her back to the flash; laid over a spark's windup, the windup goes on beneath her poses. It lasts as
+/// is put on, and then let go from there, still facing the screen (<see cref="StandingForwardState"/>). Laid over a state
+/// whose movement goes on (<see cref="IGoesOnBeneathASuit"/>), it lets her go in that movement. It lasts as
 /// long as the light (<see cref="SamusSuitLight"/>), as the cartridge's pickup does, and the suit is first seen on her
 /// on the update the light shows it. Nothing can hurt her meanwhile, and everything else in the room waits.
 /// </summary>
-public sealed class CollectingSuitState : PlayerState, IUntouchable, ISamusLook
+public sealed class CollectingSuitState : PlayerState, IUntouchable, IPlayerLook
 {
     /// <summary>Where on the screen she is put, in pixels from the view's corner.</summary>
     private static readonly Godot.Vector2I ScreenPlace = new(120, 136);
@@ -31,14 +31,13 @@ public sealed class CollectingSuitState : PlayerState, IUntouchable, ISamusLook
     public override bool InAnothersHands => true;
 
     /// <summary>
-    /// The front view's body, taken with no feeling for room and hers at once, as the cartridge sets the front pose and
-    /// its size outright as the pickup begins: she is then put at her place of the screen.
+    /// She takes the front view's body with no feeling for room and at once, as the cartridge sets the front pose and its
+    /// size outright as the pickup begins, and is put at her place of the screen. The body is taken here and not as the
+    /// state is admitted (<see cref="PlayerState.EntersIn"/>), as one laid over another state is not.
     /// </summary>
-    public override FormAsked? EntersIn(Player owner) => new FormAsked(Samus.FacingForward, Unfitted: true, AtOnce: true);
-
-    /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        owner.TakeFormOutright(Samus.FacingForward, atOnce: true);
         owner.StopAcross();
         owner.Velocity = PixelVelocity.Zero;
 
@@ -54,42 +53,36 @@ public sealed class CollectingSuitState : PlayerState, IUntouchable, ISamusLook
         owner.Room.Session.Sounds.Request(Game.Data.Sounds.SuitAcquired, channel: "samus");
         var samus = (Samus)owner;
         samus.SuitLight.Begin(samus.SuitBeingPutOn);
-        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).TakeSuitLightStage(samus.SuitLight.StageNumber);
+        samus.SuitLight.PlaceFlair(samus);
+        owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>().TakeSuitLightStage(samus.SuitLight.StageNumber);
     }
 
     /// <summary>
     /// Moves the light on, which keeps its stage in the count a crystal flash drains on, and once it has gone out lets her
-    /// go as the update ends. Laid over a crystal flash, it gives her back to the flash, which goes on where it was held
-    /// from her next update; otherwise she stands in the front view in her own hands until she is turned, as an elevator
-    /// leaves her.
+    /// go as the update ends: as the state it was laid over goes on (<see cref="IGoesOnBeneathASuit.GoOnFromSuit"/>), and
+    /// otherwise standing in the front view in her own hands until she is turned, as an elevator leaves her.
     /// </summary>
+    /// <param name="owner">Samus, whose suit light it is, and who may have a flash or a windup covered beneath this.</param>
+    /// <returns>Standing in the front view once the light is out; null until then, or where the flash has her back.</returns>
     public override PlayerState? Move(Player owner)
     {
         var samus = (Samus)owner;
         if (samus.SuitLight.Step())
             samus.ShowSuitPutOn();
-        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).TakeSuitLightStage(samus.SuitLight.StageNumber);
-        if (!samus.SuitLight.IsDone)
+        owner.Room.Session.Service<Compatibility.EscapeAndDrainCount>().TakeSuitLightStage(samus.SuitLight.StageNumber);
+        if (!samus.SuitLight.IsDone || samus.WaitsToAnnounceSuit())
             return null;
-        if (owner.Covered is CrystalFlashState flash)
-        {
-            flash.LeaveInTheFrontView();
-            owner.Release();
-            return null;
-        }
-
-        // Laid over a spark's windup, it lets her go in the front view all the same, the windup going on beneath the
-        // poses her input gives her, as the cartridge's suit leaves the windup's movement in place and her input free.
-        // She is let go in the front view's body she was put in, nothing of her place changed.
-        if (owner.Covered is ShinesparkState windup)
-        {
-            samus.CarryOnWindupBeneath(windup);
-            return new StandingForwardState(turns: false);
-        }
-
-        return new StandingForwardState();
+        return owner.Covered is IGoesOnBeneathASuit goesOn ? goesOn.GoOnFromSuit(samus) : new StandingForwardState();
     }
 
-    /// <summary>However she leaves it, the suit is seen on her from then.</summary>
-    public override void Exit(Player owner) => ((Samus)owner).ShowSuitPutOn();
+    /// <summary>However she leaves it, the suit is seen on her from then, and its item announced if that waited for it.</summary>
+    /// <param name="owner">Samus, who is shown in the suit she put on.</param>
+    public override void Exit(Player owner)
+    {
+        var samus = (Samus)owner;
+        samus.ShowSuitPutOn();
+        samus.AnnounceSuitNow();
+        if (!samus.SuitLight.IsDone)
+            samus.SuitLight.EndFlair();
+    }
 }

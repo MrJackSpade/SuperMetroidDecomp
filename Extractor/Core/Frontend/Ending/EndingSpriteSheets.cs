@@ -20,9 +20,11 @@ internal static partial class EndingSpriteSheets
     internal const SpriteSheetId FallingSamusAndLogo = SpriteSheetId.EndingShootingSprites;
 
     /// <summary>The sheet of the post-credits Samus an ending of <paramref name="reward"/> shows, until she falls, and of the shooting stars.</summary>
+    /// <param name="reward">How Samus is dressed; each dress has a sheet of its own.</param>
     internal static SpriteSheetId Reward(EndingReward reward) => EndingRewardDefinitions.Rewards[reward].Sheet;
 
     /// <summary>The cinematic sprite family <paramref name="family"/> is, whose extracted pictures it draws.</summary>
+    /// <param name="family">The ending's own name for the family.</param>
     internal static CinematicSpriteFamily Cinematic(EndingSpriteFamily family) => CinematicFamilies[family];
 
     /// <summary>The cinematic sprite family each ending family is.</summary>

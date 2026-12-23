@@ -18,10 +18,13 @@ internal static partial class DeadTourianCorpses
     };
 
     /// <summary>How many corpse variants <paramref name="species"/> has.</summary>
+    /// <param name="species">The dead monster: a Zoomer or Skree has three, a Ripper two.</param>
     /// <exception cref="ArgumentOutOfRangeException">The species is not a dead Tourian corpse.</exception>
     internal static int VariantCount(DeadTourianCorpseSpecies species) => Variants(species).Length;
 
     /// <summary>Requires <paramref name="variantIndex"/> to be one of <paramref name="species"/>'s corpse variants.</summary>
+    /// <param name="species">The dead monster whose variants the number is counted among.</param>
+    /// <param name="variantIndex">The variant number, from 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The species or its variant is not a dead Tourian corpse.</exception>
     private static void RequireVariant(DeadTourianCorpseSpecies species, int variantIndex)
     {
@@ -38,6 +41,8 @@ internal static partial class DeadTourianCorpses
     };
 
     /// <summary>The cartridge row upload list corpse <paramref name="variantIndex"/> of <paramref name="species"/> names.</summary>
+    /// <param name="species">The dead monster placed; each of its variants names a list of its own.</param>
+    /// <param name="variantIndex">The variant number a placement names, from 0.</param>
     /// <exception cref="ArgumentOutOfRangeException">The species or its variant is not a dead Tourian corpse.</exception>
     internal static CorpseRowUploadList RowUploadList(DeadTourianCorpseSpecies species, int variantIndex)
     {
@@ -48,6 +53,8 @@ internal static partial class DeadTourianCorpses
     }
 
     /// <summary>The variants of <paramref name="species"/>.</summary>
+    /// <param name="species">The dead monster, whose variants may lie alike and so share a corpse.</param>
+    /// <returns>The corpse each variant lies as, by variant number.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The species is not a dead Tourian corpse.</exception>
     internal static DeadTourianCorpseDefinition[] Variants(DeadTourianCorpseSpecies species) =>
         CorpseByVariant.TryGetValue(species, out DeadTourianCorpseDefinition[]? variants)

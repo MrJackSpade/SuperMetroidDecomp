@@ -42,6 +42,11 @@ public static partial class EndingTextExtractor
     }
 
     /// <summary>Decodes a bounded timed glyph stream while validating command order, positions, and glyph dimensions.</summary>
+    /// <param name="bus">The cartridge the stream's six-byte records and the glyphs they point to are read from.</param>
+    /// <param name="pointer">The stream's address within the ending text's bank.</param>
+    /// <param name="sequence">Which text it types, which says where its letters must stand.</param>
+    /// <param name="characters">Each letter typed, in order, with where it stands.</param>
+    /// <returns>The letters typed, end to end.</returns>
     private static string ReadStream(ISnesAddressSpace bus, int pointer,
         EndingTextSequence sequence, out EndingTextCharacter[] characters)
     {
@@ -107,6 +112,9 @@ public static partial class EndingTextExtractor
     }
 
     /// <summary>Decodes a fixed panel row and confirms both halves of large copyright glyphs agree.</summary>
+    /// <param name="cells">The panel's tiles, 32 to a row.</param>
+    /// <param name="region">Where the text stands on the panel and its style.</param>
+    /// <returns>The text, without spaces at its end.</returns>
     private static string DecodeRow(BackgroundTile[] cells, EndingTextRegionDefinition region)
     {
         var text = new char[region.Width];
@@ -123,6 +131,9 @@ public static partial class EndingTextExtractor
     }
 
     /// <summary>Decodes a fixed count of native tilemap words into the tiles they place.</summary>
+    /// <param name="bus">The cartridge the panel's tilemap words are read from.</param>
+    /// <param name="pointer">The first word's address within the ending text's bank.</param>
+    /// <param name="count">How many words.</param>
     private static BackgroundTile[] ReadCells(ISnesAddressSpace bus, int pointer, int count)
     {
         var result = new BackgroundTile[count];
@@ -132,6 +143,9 @@ public static partial class EndingTextExtractor
     }
 
     /// <summary>Checks the no-op timing marker's duration, packed position, payload, and function.</summary>
+    /// <param name="bus">The cartridge the marker's three words and the function it names are read from.</param>
+    /// <param name="pointer">The marker's address within the ending text's bank.</param>
+    /// <param name="duration">The updates it must wait.</param>
     private static void RequireMarker(ISnesAddressSpace bus, int pointer, int duration)
     {
         RequireWord(ReadWord(bus, pointer), duration, "ending-text marker duration");
@@ -142,6 +156,9 @@ public static partial class EndingTextExtractor
     }
 
     /// <summary>Reports a native ending-text word that differs from its compiled control value.</summary>
+    /// <param name="actual">The word the cartridge holds.</param>
+    /// <param name="expected">The word it must be.</param>
+    /// <param name="identity">What the word is, for the error.</param>
     private static void RequireWord(int actual, int expected, string identity)
     {
         if (actual != expected) throw new InvalidDataException(
@@ -149,11 +166,17 @@ public static partial class EndingTextExtractor
     }
 
     /// <summary>Reads one bank-local glyph or stream byte from the extractor cartridge.</summary>
+    /// <param name="bus">The cartridge, of which only the ending text's bank is read.</param>
+    /// <param name="pointer">The address within the ending text's bank.</param>
     private static byte ReadByte(ICartridgeSource bus, int pointer) =>
         bus.ReadCartridgeByte((int)SnesAddress.InBank(EndingSourceDefinitions.EndingBank, pointer));
     /// <summary>Reads one little-endian bank-local ending-text word from the extractor cartridge.</summary>
+    /// <param name="bus">The cartridge the word's two bytes are read from, both in the ending text's bank.</param>
+    /// <param name="pointer">The address within the ending text's bank.</param>
     private static ushort ReadWord(ISnesAddressSpace bus, int pointer) =>
         bus.ReadCartridgeWordFixedBank((int)SnesAddress.InBank(EndingSourceDefinitions.EndingBank, pointer));
     /// <summary>Advances a native 16-bit stream pointer by a byte count with cartridge wrap semantics.</summary>
+    /// <param name="pointer">The address within the bank.</param>
+    /// <param name="bytes">The bytes to move on by.</param>
     private static int Add(int pointer, int bytes) => unchecked((ushort)(pointer + bytes));
 }

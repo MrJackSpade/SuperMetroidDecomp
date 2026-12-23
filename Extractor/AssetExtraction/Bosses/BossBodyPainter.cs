@@ -35,6 +35,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// is shown, a cell a room animation paints over the frame <see cref="BossBodyFrameSource.Selected"/> names for that
     /// animation, and over the room's load where it names none (#1513).
     /// </summary>
+    /// <param name="frame">The frame, its name not yet in the sheet.</param>
     /// <exception cref="InvalidDataException">
     /// The frame repeats a name, writes nothing, reads a character its room rebinds after loading or shows nothing at,
     /// a cell shows two animations, or the frame is pictured under a frame its room's animation does not paint.
@@ -72,6 +73,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// other than colour zero is written in its layer's upper tier, and behind them where none is. The tier is read here,
     /// once; the extracted picture carries none.
     /// </summary>
+    /// <param name="frame">The frame, at least one of whose cells shows something.</param>
     /// <exception cref="InvalidDataException">The frame's inking cells lie in both tiers, so it cannot be drawn whole at one depth.</exception>
     private BossBodyDepth DepthOf(BossBodyFrameSource frame)
     {
@@ -92,6 +94,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// The sheet of every frame added. <paramref name="blank"/>, the tile the boss's cleared layer holds, must ink only colour
     /// zero: a body shows nothing where no frame covers it.
     /// </summary>
+    /// <param name="blank">The tile, which is only checked and leaves nothing in the sheet.</param>
     /// <exception cref="InvalidDataException">The blank shows anything, or reads a character its room rebinds after loading or animates.</exception>
     internal ComposedBossBodySheet Compose(BackgroundTile blank)
     {
@@ -107,6 +110,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// The body pixel layer cell <paramref name="cell"/>'s top-left corner lies on: a layer's screens of cells fill the body's
     /// area left to right and then downward.
     /// </summary>
+    /// <param name="cell">The cell, counted as the layer's screens are stored: a whole screen, row by row, then the next.</param>
     internal static Position16<BackgroundPixels> PixelOf(int cell)
     {
         int row = cell / BossBodySourceDefinitions.LayerColumns, column = cell % BossBodySourceDefinitions.LayerColumns;
@@ -118,6 +122,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     }
 
     /// <summary>The size of the rectangle bounding <paramref name="cells"/>, which a frame's picture fills.</summary>
+    /// <param name="cells">A frame's cells, at least one, by layer cell.</param>
     internal static Extent16<ImagePixels> PictureSizeOf(SortedDictionary<int, BackgroundTile> cells)
     {
         const int cell = RoomTileCanvas.CharacterPixels;
@@ -127,6 +132,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     }
 
     /// <summary>The body pixel the top-left corner of the rectangle bounding <paramref name="cells"/> lies on.</summary>
+    /// <param name="cells">A frame's cells, at least one, by layer cell.</param>
     internal static Position16<BackgroundPixels> CornerOf(SortedDictionary<int, BackgroundTile> cells)
     {
         Position16<BackgroundPixels>[] corners = [.. cells.Keys.Select(PixelOf)];
@@ -137,6 +143,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// Whether any of <paramref name="frame"/>'s cells' characters, as the room shows them while the frame is shown, inks a
     /// colour other than colour zero.
     /// </summary>
+    /// <param name="frame">The frame, with the animation frames it is shown under.</param>
     private bool ShowsAnything(BossBodyFrameSource frame)
     {
         foreach (BackgroundTile tile in frame.Cells.Values)
@@ -151,6 +158,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// Paints <paramref name="frame"/>'s whole picture, named for the frame, each cell over the characters the room shows there
     /// while the frame is shown, bounded by the cells' rectangle; returns its name.
     /// </summary>
+    /// <param name="frame">The frame; what its rectangle holds that no cell covers is left clear.</param>
     private string AddPicture(BossBodyFrameSource frame)
     {
         Position16<BackgroundPixels> corner = CornerOf(frame.Cells);
@@ -168,6 +176,8 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// The frame of the room animation painting tile character <paramref name="character"/> that <paramref name="frame"/>
     /// is shown under, or null for a still character or an animation the frame names no frame of, which shows the room's load.
     /// </summary>
+    /// <param name="frame">The body frame.</param>
+    /// <param name="character">The character one of its cells reads.</param>
     private ArtworkFrame? ShownUnder(BossBodyFrameSource frame, int character) =>
         AnimationOf(character) is { } animation && frame.Selected.TryGetValue(animation, out ArtworkFrame selected) ? selected : null;
 
@@ -175,6 +185,9 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     /// The bytes of tile character <paramref name="character"/> as it shows over <paramref name="frame"/> where the frame
     /// paints it, and otherwise over the room's load.
     /// </summary>
+    /// <param name="character">The character's number in the room's tiles.</param>
+    /// <param name="frame">The animation's frame, or null for the room as it loads.</param>
+    /// <returns>The character's 32 bytes, SNES 4-bpp planar.</returns>
     /// <exception cref="InvalidDataException">The room shows nothing at the character.</exception>
     private ReadOnlyMemory<byte> Character(int character, ArtworkFrame? frame)
     {
@@ -192,6 +205,7 @@ internal sealed partial class BossBodyPainter(BossBodyOwner owner, BossRoomChara
     }
 
     /// <summary>The animation painting tile character <paramref name="character"/> in the room, or null for a still one.</summary>
+    /// <param name="character">The character's number in the room's tiles.</param>
     /// <exception cref="InvalidDataException">Two animations paint the character.</exception>
     private ArtworkAnimation? AnimationOf(int character)
     {

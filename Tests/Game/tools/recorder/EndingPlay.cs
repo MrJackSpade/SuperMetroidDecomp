@@ -15,6 +15,9 @@ public sealed class EndingPlay : UnattendedPlay
     /// Begins the ending under <paramref name="host"/>, its sound played into <paramref name="sound"/>, drawn in
     /// <paramref name="look"/>.
     /// </summary>
+    /// <param name="host">The node the game is put under, in the window that is recorded.</param>
+    /// <param name="sound">What the game's sounds are played into.</param>
+    /// <param name="look">The settings of the display it is drawn with.</param>
     public EndingPlay(Node host, ISoundOutput sound, RecordedLook look)
         : base(host, sound, Tests.GameHosting.Of<EndingGame>(ProjectGame()), "ending-movie", look, new NothingPressed())
     {

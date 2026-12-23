@@ -14,12 +14,19 @@ internal sealed partial class EngineSheets
     internal const string SpriteFamily = AssetFamilyNames.SpriteSheetDirectoryName;
 
     /// <summary>The written name of one of the old game's sprite sheets.</summary>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
     internal static string SheetOf(SpriteSheetId sheet) => SpriteSheetDefinitions.FileNames[sheet];
 
     /// <summary>Where the frame <paramref name="frame"/> of the sprite sheet <paramref name="sheet"/>, in <paramref name="shades"/>, comes from (#4755).</summary>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="frame">The frame's name on it.</param>
+    /// <param name="shades">The shades' names, the first laid down first; none for the sheet's own colours.</param>
     internal static PictureSource SpriteSource(SpriteSheetId sheet, string frame, params string[] shades) => PictureSource.Cut(SpriteFamily, SheetOf(sheet), frame, shades);
 
     /// <summary>The frame of a sprite sheet named <paramref name="frame"/>.</summary>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="frame">The frame's name on it.</param>
+    /// <returns>The sheet itself, which holds the shades, and the frame.</returns>
     /// <exception cref="InvalidDataException">The assets have no such sheet, or the sheet no such frame.</exception>
     private (ConvertedSheetDocument Document, ConvertedSheetFrameDocument Frame) SpriteFrame(SpriteSheetId sheet, string frame)
     {
@@ -33,35 +40,50 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>Whether a sprite sheet has a frame named <paramref name="frame"/>.</summary>
+    /// <param name="sheet">The sheet; one the assets do not have holds no frame.</param>
+    /// <param name="frame">The name looked for, whether or not the frame shows anything.</param>
     internal bool HasSprite(SpriteSheetId sheet, string frame) =>
         _composed.TryGetValue((SpriteFamily, SheetOf(sheet)), out ConvertedSheetDocument? document) && document.Frames.ContainsKey(frame);
 
     /// <summary>Whether a sprite sheet's frame named <paramref name="frame"/> shows anything.</summary>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="frame">The frame's name on it; one it does not have throws.</param>
     internal bool SpriteShows(SpriteSheetId sheet, string frame) => SpriteFrame(sheet, frame).Frame.Picture.ShowsAnything;
 
     /// <summary>Whether the assets list <paramref name="frame"/> among the pictures of a sprite sheet that show nothing.</summary>
+    /// <param name="sheet">The sheet; one the assets do not have lists none.</param>
+    /// <param name="frame">The name looked for in the sheet's list of blanks, apart from its frames.</param>
     internal bool SpriteIsBlank(SpriteSheetId sheet, string frame) =>
         _composed.TryGetValue((SpriteFamily, SheetOf(sheet)), out ConvertedSheetDocument? document) && document.Blank is { } blank && blank.Contains(frame);
 
     /// <summary>The names of a sprite sheet's frames, in the sheet's order.</summary>
+    /// <param name="sheet">The sheet; one the assets do not have throws.</param>
     internal IReadOnlyList<string> SpriteNames(SpriteSheetId sheet) =>
         _composed.TryGetValue((SpriteFamily, SheetOf(sheet)), out ConvertedSheetDocument? document)
             ? [.. document.Frames.Keys]
             : throw new InvalidDataException($"The installation has no sheet {SheetOf(sheet)} in {SpriteFamily}.");
 
     /// <summary>The names of a sprite sheet's shades that begin with <paramref name="prefix"/>, in the sheet's order.</summary>
+    /// <param name="sheet">The sheet; one the assets do not have throws.</param>
+    /// <param name="prefix">What the names begin with, letter for letter; empty for every shade.</param>
     internal IReadOnlyList<string> SpriteShades(SpriteSheetId sheet, string prefix) =>
         _composed.TryGetValue((SpriteFamily, SheetOf(sheet)), out ConvertedSheetDocument? document)
             ? [.. (document.Shades?.Keys.AsEnumerable() ?? []).Where(shade => shade.StartsWith(prefix, StringComparison.Ordinal))]
             : throw new InvalidDataException($"The installation has no sheet {SheetOf(sheet)} in {SpriteFamily}.");
 
     /// <summary>Whether a sheet of any family has a frame named <paramref name="frame"/> that shows something.</summary>
+    /// <param name="family">The family of sheets, by the name of its folder; an unknown one throws.</param>
+    /// <param name="sheet">The sheet's name in it; one it does not have shows nothing.</param>
+    /// <param name="frame">The name looked for on it.</param>
     internal bool Shows(string family, string sheet, string frame) =>
         _composed.TryGetValue((family, sheet), out ConvertedSheetDocument? document)
         && document.Frames.TryGetValue(frame, out ConvertedSheetFrameDocument? placed) && placed.Picture.ShowsAnything;
 
     /// <summary>The pixels of one frame of a sheet of any family, row by row, at the frame's own size and in the sheet's own colours.</summary>
     /// <exception cref="InvalidDataException">The sheet or the frame is not there, or the frame shows nothing.</exception>
+    /// <param name="family">The family of sheets, by the name of its folder.</param>
+    /// <param name="sheet">The sheet's name in it.</param>
+    /// <param name="frame">The frame's name on it.</param>
     internal (RgbaPixel[] Pixels, int Width, int Height) PictureOf(string family, string sheet, string frame)
     {
         ConvertedSheetDocument document = _composed.TryGetValue((family, sheet), out ConvertedSheetDocument? found)
@@ -75,6 +97,9 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>The size of a sprite sheet's frame, and the point of it that is the place of what it shows.</summary>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="frame">The frame's name on it; one it does not have throws.</param>
+    /// <returns>Its size and that point, from its top-left corner, in pixels.</returns>
     internal (int Width, int Height, int OriginX, int OriginY) SpriteSize(SpriteSheetId sheet, string frame)
     {
         ConvertedSheetFrameDocument placed = SpriteFrame(sheet, frame).Frame;
@@ -85,6 +110,9 @@ internal sealed partial class EngineSheets
     /// The pixels of one frame of a sprite sheet, row by row, at the frame's own size; as the shades named show it,
     /// one laid over another, where any are named.
     /// </summary>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="frame">The frame's name on it.</param>
+    /// <param name="shades">The shades' names, the first laid down first; none for the sheet's own colours.</param>
     /// <exception cref="InvalidDataException">The frame is not there or shows nothing, or the sheet lacks a shade.</exception>
     internal (RgbaPixel[] Pixels, int Width, int Height) SpritePixels(SpriteSheetId sheet, string frame, params string[] shades)
     {
@@ -101,25 +129,43 @@ internal sealed partial class EngineSheets
     /// some of whose pixels the sheet tells apart by region has its map of regions beside it, so that a change of
     /// colours that reaches only one region of it can be shown on it.
     /// </summary>
+    /// <param name="tree">The tree the pictures are written into.</param>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="frames">The frames' names; one named twice is cut once.</param>
+    /// <param name="shades">The shades' names, the first laid down first; none for the sheet's own colours.</param>
     internal EngineSheetPictures CutSprites(EngineAssetTree tree, SpriteSheetId sheet, string folder, IEnumerable<string> frames, params string[] shades) =>
-        CutSprites(tree, sheet, folder, frames, null, shades);
+        CutSprites(tree, sheet, folder, frames, null, null, shades);
 
-    /// <summary>As <see cref="CutSprites(EngineAssetTree, SpriteSheetId, string, IEnumerable{string}, string[])"/>, each picture changed by <paramref name="beforeWriting"/> before it is written.</summary>
+    /// <summary>As <see cref="CutSprites(EngineAssetTree, SpriteSheetId, string, IEnumerable{string}, string[])"/>, each picture written under the name <paramref name="fileName"/> gives it, and changed by <paramref name="beforeWriting"/> before it is written.</summary>
+    /// <param name="tree">The tree the pictures are written into.</param>
+    /// <param name="sheet">The sheet, one of the sprites' family; one the assets do not have throws.</param>
+    /// <param name="folder">The folder the pictures are written under.</param>
+    /// <param name="frames">The frames' names; one named twice is cut once.</param>
+    /// <param name="fileName">Gives, for a frame's name, the file's, without its folder or its ending; null for the frame's own.</param>
+    /// <param name="beforeWriting">Given a frame's name, its canvas's pixels and their width and height, to change the pixels in place; null for none.</param>
+    /// <param name="shades">The shades' names, the first laid down first; none for the sheet's own colours.</param>
     internal EngineSheetPictures CutSprites(
-        EngineAssetTree tree, SpriteSheetId sheet, string folder, IEnumerable<string> frames, Action<string, RgbaPixel[], int, int>? beforeWriting, params string[] shades)
+        EngineAssetTree tree, SpriteSheetId sheet, string folder, IEnumerable<string> frames, Func<string, string>? fileName,
+        Action<string, RgbaPixel[], int, int>? beforeWriting, params string[] shades)
     {
         string name = SheetOf(sheet);
         if (!_composed.ContainsKey((SpriteFamily, name)))
             throw new InvalidDataException($"The installation has no sheet {name} in {SpriteFamily}.");
         return CutFrames(
             tree, SpriteFamily, folder, [.. frames.Distinct(StringComparer.Ordinal).Select(frame => (frame, name))], shades.Length == 0 ? null : shades,
-            fileName: null, regionMaps: true, beforeWriting);
+            fileName, regionMaps: true, beforeWriting);
     }
 
     /// <summary>
     /// Writes one frame of a sprite sheet as the picture <paramref name="path"/>, at the frame's own size, and gives
     /// the path back: a whole picture, such as a card or a floor.
     /// </summary>
+    /// <param name="tree">The tree the picture is written into.</param>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="frame">The frame's name on it.</param>
+    /// <param name="path">The picture's path; asked for again as the same picture it is not written again, as another it throws.</param>
+    /// <param name="shades">The shades' names, the first laid down first; none for the sheet's own colours.</param>
     internal string WriteSprite(EngineAssetTree tree, SpriteSheetId sheet, string frame, string path, params string[] shades) =>
         SpriteOnce(path, $"{sheet} {frame} in [{string.Join(", ", shades)}]", () =>
         {
@@ -133,6 +179,10 @@ internal sealed partial class EngineSheets
     /// of regions beside it where the sheet tells regions apart: a picture whose colours are changed where it is
     /// drawn.
     /// </summary>
+    /// <param name="tree">The tree the picture and its map are written into.</param>
+    /// <param name="sheet">The sheet, one of the sprites' family.</param>
+    /// <param name="frame">The frame's name on it.</param>
+    /// <param name="path">The picture's path; asked for again as the same picture it is not written again, as another it throws.</param>
     internal string WriteSpriteWithRegions(EngineAssetTree tree, SpriteSheetId sheet, string frame, string path) =>
         SpriteOnce(path, $"{sheet} {frame} with its regions", () =>
         {

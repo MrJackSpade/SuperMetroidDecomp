@@ -28,27 +28,31 @@ public partial class Swooper : Enemy
     /// <inheritdoc/>
     protected override SwooperValues NewValues() => new();
 
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
     private enum Doing
     {
+        /// <summary>It perches until Samus is within reach across and chance lets it go.</summary>
         Perched,
+
+        /// <summary>It sets itself to swoop, until its timeline's cue "finished".</summary>
         TakingOff,
+
+        /// <summary>It swoops down, its fall slowing, until it bottoms out or meets a floor.</summary>
         Diving,
+
+        /// <summary>It climbs, faster and faster, until it meets the ceiling.</summary>
         Climbing,
+
+        /// <summary>It settles at the ceiling, for as long as its landing's timeline takes, or one update where it has none.</summary>
         Landing,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Whether a timeline has given the cue "finished" that nothing has yet acted on.</summary>
     private bool _finished;
+
+    /// <summary>The timeline of the flames its cues last asked for, "flames_down" or "flames_up"; null once they are put out.</summary>
     private string? _flames;
 
     /// <summary>The timeline of the flames it shows now, by name; null while it shows none, as while it idles.</summary>
@@ -63,18 +67,21 @@ public partial class Swooper : Enemy
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "finished":
                 _finished = true;
                 break;
             case "flames_down" or "flames_up":
-                FlamesBelow = parts.Length > 1 ? int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) : FlamesBelow;
+                FlamesBelow = parts.Length > 1 ? parts.Whole(1) : FlamesBelow;
                 _flames = parts[0];
                 break;
             case "flames_off":
                 _flames = null;
+                break;
+            default:
+                base.OnCue(cue);
                 break;
         }
     }
@@ -89,7 +96,7 @@ public partial class Swooper : Enemy
             case Doing.Perched:
                 // Chance holds it back when the lowest digit of each half of the number drawn is clear.
                 bool heldBack = drawn.Part(0, 1) == 0 && drawn.Part(8, 1) == 0;
-                if (heldBack || Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
+                if (heldBack || !PlayerWithinAcross(Values.Reach))
                 {
                     if (_finished || Values.IdlesWheneverPerched)
                         Play("idle");

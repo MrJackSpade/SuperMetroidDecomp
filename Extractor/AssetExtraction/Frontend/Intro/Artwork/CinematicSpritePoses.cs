@@ -13,6 +13,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Intro.Artwork;
 internal static partial class CinematicSpritePoses
 {
     /// <summary>The poses <paramref name="family"/> composes, in definition order.</summary>
+    /// <param name="family">A group of actors of the opening, the Ceres scenes or the ending.</param>
     /// <exception cref="ArgumentOutOfRangeException">The family is undefined.</exception>
     internal static IEnumerable<CinematicSpritePose> Of(CinematicSpriteFamily family) => family switch
     {
@@ -37,5 +38,6 @@ internal static partial class CinematicSpritePoses
     };
 
     /// <summary>The poses <paramref name="frames"/> define.</summary>
+    /// <param name="frames">A family's definitions.</param>
     private static IEnumerable<CinematicSpritePose> Poses(IReadOnlyList<CinematicSpriteFrameDefinition> frames) => frames.Select(frame => frame.Pose);
 }

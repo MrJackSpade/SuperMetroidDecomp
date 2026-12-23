@@ -48,6 +48,7 @@ internal static partial class CrocomireAnimations
         };
 
     /// <summary>The tongue animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Whether the tongue shows in the fight, melting, or not at all.</param>
     internal static Animation<CrocomireTongueSegment> TongueStartingWith(CrocomireTongueSegment segment) => TongueStartingAt[segment];
 
     /// <summary>
@@ -94,13 +95,18 @@ internal static partial class CrocomireAnimations
         };
 
     /// <summary>The projectile animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Which projectile it is, or the burst of one that has been shot.</param>
     internal static Animation<CrocomireProjectileSegment> ProjectileStartingWith(CrocomireProjectileSegment segment) => ProjectileStartingAt[segment];
 
     /// <summary>Shows tongue frame <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">A picture of the fight's or the melting loop.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> TongueFrame(EnemyFrameId frame, int duration) =>
         new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 
     /// <summary>Shows projectile frame <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The ball from his mouth at one of its sizes.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, CrocomireProjectileCue>.Unpaused ProjectileFrame(EnemyProjectileFrameId frame, int duration) =>
         new AnimationBeat<EnemyProjectileFrameId, CrocomireProjectileCue>.Frame(frame, duration);
 }

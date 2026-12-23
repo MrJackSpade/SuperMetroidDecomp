@@ -18,7 +18,8 @@ namespace SuperMetroid.RebirthAssets;
 /// (<see cref="AssetExtraction.Engine.RebirthAssets.SetupWords"/>).
 /// <c>SuperMetroidRebirthAssets &lt;rom&gt; &lt;assets folder&gt;</c> makes the assets
 /// into the folder, printing each report of its progress as one line of JSON (the fields of
-/// <see cref="RebirthAssetsProgress"/>). The ROM is read and never changed.
+/// <see cref="RebirthAssetsProgress"/>). The ROM is read and never changed. With <c>--refuse-copies</c> after them, the
+/// making fails on a picture drawn twice, for whoever works on the extractor.
 /// </para>
 /// <para>
 /// The game that runs it holds its input open: when that closes, because the game went away, the making is given up
@@ -26,13 +27,15 @@ namespace SuperMetroid.RebirthAssets;
 /// </para>
 /// <para>
 /// It exits with 0 when the assets are made; with <see cref="NotTheRom"/> when the file is not the supported ROM
-/// (#4672), its error one line, the name among the setup's words of those that say why (#4834); with 1 and the whole
-/// failure on any other.
+/// (#4672), its error one line, the name among the setup's words of those that say why (#4834); with 2 and
+/// its usage when it is given anything else; with 3 when the game went away; with 1 and the whole failure on any other.
 /// </para>
 /// </remarks>
 internal static partial class Program
 {
     /// <summary>Keeps Windows from putting up a dialog over an unhandled failure: the failure is printed and returned.</summary>
+    /// <param name="errorMode">Windows' SEM flags; $8003 shows no dialog for a critical error, a crash or a file it cannot open.</param>
+    /// <returns>The flags that were set before.</returns>
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
@@ -62,6 +65,8 @@ internal static partial class Program
     }
 
     /// <summary>Makes the assets behind the no-dialog process boundary and returns a failing exit code on error.</summary>
+    /// <param name="args"><c>--version</c>, <c>--setup-words</c>, or the ROM and the assets folder, with <c>--refuse-copies</c> after them if wanted.</param>
+    /// <returns>0 when done, 1 on a failure, 2 when the arguments are none of those, <see cref="NotTheRom"/> for a file that is not the ROM.</returns>
     private static int Main(string[] args)
     {
         if (OperatingSystem.IsWindows())

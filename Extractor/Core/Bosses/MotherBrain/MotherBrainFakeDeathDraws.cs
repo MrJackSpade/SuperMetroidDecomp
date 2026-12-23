@@ -25,6 +25,7 @@ internal static partial class MotherBrainFakeDeathDraws
                 : MotherBrainFakeDeathObjectDrawDefinitions.MuralInteriorRow);
 
     /// <summary>The draw of the mural's row <paramref name="row"/>, counted from its top row.</summary>
+    /// <param name="row">The row uncovered, 0 for the top one, which also says whether it is sloped border or open.</param>
     /// <exception cref="ArgumentOutOfRangeException">The mural has no such row.</exception>
     internal static RoomObjectFrameDraw<MuralRowDraw> MuralRow(int row) =>
         MuralRowFamily.Of(new MuralRowDraw(Ensure.BetweenInclusive(0, MotherBrainMuralDefinitions.RowCount - 1, row),

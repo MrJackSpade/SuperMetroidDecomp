@@ -23,11 +23,15 @@ public sealed class FrameHashes : IFrameSink
     /// <summary>The frames being hashed at once, most.</summary>
     private static readonly int AtOnce = Math.Max(1, Environment.ProcessorCount / 2);
 
+    /// <summary>The file, a line for each frame.</summary>
     private readonly StreamWriter _lines;
+    /// <summary>The frames taken and not yet written, each answering its hash, the earliest first.</summary>
     private readonly Queue<Task<string>> _hashing = new();
+    /// <summary>How many lines have been written, and so the number of the next one's frame.</summary>
     private long _frames;
 
     /// <summary>Writes the hashes to <paramref name="file"/>, made anew.</summary>
+    /// <param name="file">The path of the text file; one already there is written over.</param>
     public FrameHashes(string file)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
@@ -58,6 +62,8 @@ public sealed class FrameHashes : IFrameSink
     }
 
     /// <summary>The hash of a frame's colours, the first <paramref name="bytes"/> of <paramref name="frame"/>, which it gives back to the pool.</summary>
+    /// <param name="frame">A copy of the frame, rented from the shared pool and so perhaps longer than it; its unused bits are cleared here.</param>
+    /// <param name="bytes">How much of it is the frame.</param>
     private static string Hash(byte[] frame, int bytes)
     {
         try

@@ -32,17 +32,38 @@ public sealed partial class EngineAssetWriter
     /// <paramref name="frame"/>, a page of the menus, written to <paramref name="path"/> without its words, with its words
     /// to write over it; a page that shows nothing but its words has no picture.
     /// </summary>
-    private WordedPictureData MenuPage(string frame, string path, Func<string, List<PlacedWordsData>> words)
+    /// <param name="frame">The page's name on the menus' sheet.</param>
+    /// <param name="path">Where in the tree its picture goes.</param>
+    /// <param name="words">Told the page's name, gives the words it spells.</param>
+    /// <param name="letters">The letters in the rings of its buttons, taken out of its picture and written over it with its words.</param>
+    private WordedPictureData MenuPage(string frame, string path, Func<string, List<PlacedWordsData>> words, params PlacedLetters[] letters)
     {
         _heldMenuPictures ??= [.. MenuPictureSheet.Composed(_cartridge.Maps).Select(subject => subject.Name)];
-        return new WordedPictureData
-        {
-            Picture = _heldMenuPictures.Contains(frame) ? _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, frame, path) : "",
-            Words = words(frame),
-        };
+        (string picture, List<PlacedWordsData> ringed) = _heldMenuPictures.Contains(frame) || letters.Length > 0
+            ? CutWords(SpriteSheetId.MenuPictures, frame, path, [], letters) : ("", []);
+        return new WordedPictureData { Picture = picture, Words = [.. words(frame), .. ringed] };
     }
 
+    /// <summary>
+    /// The letter in the ring of a button on a page's legend: white in a white ring, as high as a cell, and the same on
+    /// every page that has the button.
+    /// </summary>
+    /// <param name="lettering">The page's own lettering of such letters.</param>
+    /// <param name="letter">A or B.</param>
+    /// <param name="left">The letter's first column in the page's picture.</param>
+    /// <param name="top">Its first row.</param>
+    private PlacedLetters RingedLetter(PlacedLettering lettering, char letter, int left, int top) =>
+        new(lettering, ButtonLetter(letter), letter.ToString(), top, Cell, White, [(left, 6)]);
+
+    /// <summary>Gives the letter a button has on it as the game's words, one for all the pictures of the button, and gives back their name.</summary>
+    /// <param name="letter">The letter, a capital.</param>
+    private string ButtonLetter(char letter) => Words($"button_{char.ToLowerInvariant(letter)}", letter.ToString());
+
+    /// <summary>White, the colour of the letters in the rings and on the visor's keys.</summary>
+    private static readonly RgbaPixel White = new(255, 255, 255);
+
     /// <summary>The menus' picture of <paramref name="name"/> as the cartridge lays it out, with its words.</summary>
+    /// <param name="name">The picture's name on the menus' sheet.</param>
     private ScreenPictureSubject MenuSubject(string name)
     {
         _menuSubjects ??= MenuPictureSheet.Subjects(_cartridge.Maps).ToDictionary(subject => subject.Name, StringComparer.Ordinal);
@@ -54,10 +75,14 @@ public sealed partial class EngineAssetWriter
     /// The words the menus' picture <paramref name="frame"/> spells, each where it lies on the screen when the picture is
     /// placed at the page's corner, given as the game's words by a name made of <paramref name="prefix"/> and the words.
     /// </summary>
+    /// <param name="frame">The picture's name on the menus' sheet.</param>
+    /// <param name="prefix">What sets this page's words apart from another's that read alike.</param>
     private List<PlacedWordsData> MenuWords(string frame, string prefix) =>
         MenuWords(frame, words => Words($"{prefix}_{Slug(words.Text)}", words.Text));
 
     /// <summary>The words the menus' picture <paramref name="frame"/> spells, each given as the game's words by <paramref name="name"/>.</summary>
+    /// <param name="frame">The picture's name on the menus' sheet.</param>
+    /// <param name="name">Told each run of words, gives the name the game finds them by.</param>
     private List<PlacedWordsData> MenuWords(string frame, Func<MenuLettering.Words, string> name) =>
         [.. MenuWordRuns(frame).Select(run => new PlacedWordsData
         {
@@ -68,6 +93,8 @@ public sealed partial class EngineAssetWriter
     private const int MenuScreenWidth = 32 * Cell;
 
     /// <summary>Whether <paramref name="words"/>, a cell a letter, at <paramref name="left"/> lie in the middle of the screen (#4834).</summary>
+    /// <param name="words">The words; tiny letters are never taken to lie in the middle.</param>
+    /// <param name="left">Their left edge on the screen, in pixels.</param>
     private static bool OnScreensMiddle(MenuLettering.Words words, int left) =>
         words.Letters != MenuLettering.Letters.Tiny && InMiddle(left, words.Text.Length * Cell, MenuScreenWidth);
 
@@ -76,9 +103,14 @@ public sealed partial class EngineAssetWriter
     /// <paramref name="across"/> wide, to half a cell, as the cartridge's cells let it lay them (#4834): they stay in its
     /// middle in a language of words of other widths (<see cref="PlacedWordsData.Centred"/>).
     /// </summary>
+    /// <param name="left">The words' left edge, in pixels from the left of what they lie in.</param>
+    /// <param name="width">How many pixels wide the words are.</param>
+    /// <param name="across">How many pixels wide what they lie in is.</param>
     private static bool InMiddle(int left, int width, int across) => Math.Abs(2 * left + width - across) <= Cell;
 
     /// <summary>Each run of words the menus' picture <paramref name="frame"/> spells, in its lettering, where it lies on the screen.</summary>
+    /// <param name="frame">The picture's name on the menus' sheet.</param>
+    /// <returns>Each run with its lettering's data file and the pixel its first letter begins at.</returns>
     private List<(MenuLettering.Words Words, string Lettering, int X, int Y)> MenuWordRuns(string frame)
     {
         ScreenPictureSubject subject = MenuSubject(frame);
@@ -99,6 +131,10 @@ public sealed partial class EngineAssetWriter
     /// in it, so that a language puts it where its sentence has it. The cartridge lays the pieces and the blanks a cell
     /// apart on one grid, so the sentence, written from the first, lies where they did.
     /// </summary>
+    /// <param name="frame">The picture's name on the menus' sheet.</param>
+    /// <param name="prefix">What the names of its other words begin with.</param>
+    /// <param name="name">The name the game finds the sentence by.</param>
+    /// <param name="blanks">Each blank's placeholder and the pixel its cell begins at, all on one row.</param>
     /// <exception cref="InvalidDataException">The blanks are not on one row, no words are, or the row's pieces and blanks are not on one grid of cells of one lettering.</exception>
     private List<PlacedWordsData> MenuWords(string frame, string prefix, string name, IReadOnlyList<(string Placeholder, int X, int Y)> blanks)
     {
@@ -145,11 +181,16 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The lettering <paramref name="words"/> are spelt in, written when first asked for.</summary>
+    /// <param name="words">The words, of which only the size of letter and the colours are read.</param>
+    /// <returns>The lettering's data file.</returns>
     private string MenuLetteringOf(MenuLettering.Words words) => words.Letters == MenuLettering.Letters.Tiny
         ? TinyLettering(words.ColourVariant)
         : CellLettering(words.Letters, words.ColourVariant);
 
     /// <summary>The lettering of a cell's letters, <paramref name="letters"/>, in <paramref name="variant"/>'s colours.</summary>
+    /// <param name="letters">The size of letter: a cell high, or two for the large ones.</param>
+    /// <param name="variant">The number of the set of colours the words are spelt in.</param>
+    /// <returns>The lettering's data file.</returns>
     private string CellLettering(MenuLettering.Letters letters, int variant)
     {
         if (_menuLetterings.TryGetValue((letters, variant), out string? file))
@@ -171,6 +212,8 @@ public sealed partial class EngineAssetWriter
     /// where a column of nothing lies between it and the next, at the left of a cell of its own, as wide as it is to the
     /// next letter of its word.
     /// </summary>
+    /// <param name="variant">The number of the set of colours the words are spelt in.</param>
+    /// <returns>The lettering's data file.</returns>
     /// <exception cref="InvalidDataException">A word's letters do not part where its characters do, or a letter is drawn otherwise in two words.</exception>
     private string TinyLettering(int variant)
     {
@@ -237,6 +280,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>How far right of its first cell the tiny word <paramref name="word"/>'s first letter begins.</summary>
+    /// <param name="word">One of the words the cartridge draws in tiny letters.</param>
+    /// <param name="variant">The number of the set of colours it is spelt in, whose lettering is written if it is not yet.</param>
+    /// <returns>The distance in pixels.</returns>
     private int TinyIndent(string word, int variant)
     {
         TinyLettering(variant);
@@ -247,6 +293,7 @@ public sealed partial class EngineAssetWriter
     /// A name made of <paramref name="words"/>: their letters and figures, lower case, joined by underscores; or, for words
     /// of stops alone, the stops' names.
     /// </summary>
+    /// <param name="words">The words as they are shown.</param>
     /// <exception cref="InvalidDataException">The words have no letter, figure or stop to name them by.</exception>
     private static string Slug(string words)
     {

@@ -33,6 +33,7 @@ public abstract partial record MapScreenPageId
     public sealed partial record WorldBackground : MapScreenPageId
     {
         /// <summary>Selects <paramref name="area"/>'s world-map background.</summary>
+        /// <param name="area">One of the six areas of Zebes; Ceres has no background.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="area"/> is not a playable Zebes area.</exception>
         public WorldBackground(AreaId area) => Area = MapScreens.RequireZebesArea(area);
 
@@ -47,6 +48,7 @@ public abstract partial record MapScreenPageId
     public sealed partial record RoomFrame : MapScreenPageId
     {
         /// <summary>Selects <paramref name="area"/>'s room-map frame.</summary>
+        /// <param name="area">The area whose name the frame carries.</param>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="area"/> is not a playable Zebes area.</exception>
         public RoomFrame(AreaId area) => Area = MapScreens.RequireZebesArea(area);
 

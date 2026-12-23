@@ -15,12 +15,18 @@ namespace Game.Tools;
 /// </summary>
 public sealed class LightCensus
 {
+    /// <summary>The node the lights are looked for under.</summary>
     private readonly Node _scene;
+    /// <summary>The CSV file, its heading written as it is opened.</summary>
     private readonly StreamWriter _rows;
+    /// <summary>The time taken, by the clock, since the last row.</summary>
     private readonly Stopwatch _second = Stopwatch.StartNew();
+    /// <summary>The frames counted since the last row, short of a second of the game's.</summary>
     private int _frames;
 
     /// <summary>A timeline of the scene under <paramref name="scene"/>, written as CSV to <paramref name="path"/>.</summary>
+    /// <param name="scene">The node everything drawn lies under, however deep.</param>
+    /// <param name="path">The CSV file; one already there is written over.</param>
     public LightCensus(Node scene, string path)
     {
         ArgumentNullException.ThrowIfNull(scene);
@@ -31,6 +37,8 @@ public sealed class LightCensus
     }
 
     /// <summary>Counts a frame; once a second of the game's frames, writes a row for the update just shown.</summary>
+    /// <param name="session">The game being recorded, whose count of updates begins the row.</param>
+    /// <param name="where">The room or mode it is in, in words, written as given and so with no comma.</param>
     public void Frame(GameSession session, string where)
     {
         if (++_frames < Recording.FramesPerSecond)
@@ -77,10 +85,12 @@ public sealed class LightCensus
     }
 
     /// <summary>A monitor of bytes, in megabytes to one place.</summary>
+    /// <param name="monitor">Which of Godot's monitors of memory is read.</param>
     private static string Megabytes(Performance.Monitor monitor)
         => (Performance.GetMonitor(monitor) / (1024 * 1024)).ToString("F1", CultureInfo.InvariantCulture);
 
     /// <summary>A monitor of a count.</summary>
+    /// <param name="monitor">Which of Godot's monitors of how many there are of something is read.</param>
     private static string Count(Performance.Monitor monitor)
         => ((long)Performance.GetMonitor(monitor)).ToString(CultureInfo.InvariantCulture);
 
@@ -88,6 +98,7 @@ public sealed class LightCensus
     public void Close() => _rows.Dispose();
 
     /// <summary>What a light belongs to: the nearest node above it with a script of the game's or the engine's, by its type, and the light's own name, its numbers left out.</summary>
+    /// <param name="light">A light in the scene; one with nothing of the game's above it is told as <c>none</c>'s.</param>
     private static string OwnerOf(Light2D light)
     {
         Node? owner = light.GetParent();

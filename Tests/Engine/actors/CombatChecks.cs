@@ -10,15 +10,22 @@ namespace Engine.Tests.Actors;
 /// <summary>Checks of hits landing: enemies and their reactions, projectiles and their settings, weapons, drops and body powers.</summary>
 public sealed class CombatChecks
 {
+    /// <summary>A room sixteen tiles by six with nothing in it but a floor, whose top is at pixel 80.</summary>
     private static readonly string[] OpenRoom =
     [
         "................", "................", "................", "................", "................", "################",
     ];
 
+    /// <summary>The kind every beam's hit has, which <see cref="ToughEnemy"/> takes half of.</summary>
     private static readonly HitKind Beam = new("beam");
+
+    /// <summary>The kind that freezes <see cref="ToughEnemy"/> instead of killing it.</summary>
     private static readonly HitKind Ice = new("ice");
+
+    /// <summary>The kind that, with a beam's, does <see cref="ToughEnemy"/> twice the damage.</summary>
     private static readonly HitKind Plasma = new("plasma");
 
+    /// <summary>An enemy of a hundred health with a reaction to a beam, to plasma with it and to ice, and none to a bomb.</summary>
     private const string ToughEnemy = """
         {
           "health": 100, "contact_damage": 10,
@@ -30,6 +37,38 @@ public sealed class CombatChecks
         }
         """;
 
+    /// <summary>A growing blast lands on nothing it has not reached, hits what it reaches, passes over it until its time to be hit again, and is over when its reaches are done.</summary>
+    [Check]
+    public void AGrowingBlastHitsWhatItReachesAndAgainOnlyAfterAWhile()
+    {
+        using var world = WorldWithEnemy(out StandInEnemy enemy);
+        var blast = new GrowingBlast([20, 200, 200, 200], widthParts: 2, heightParts: 1, rehitAfter: 2);
+        var hit = new Hit(10, HitSide.Player, new HitKind("bomb"));
+        PixelPosition middle = PixelPosition.FromWhole(40, 72);
+
+        Expect.True(blast.Grow());
+        Expect.Equal(10, blast.ReachDown);
+        blast.Land(world.Room, hit, middle);
+        Expect.Equal(100, enemy.Health.Current);
+
+        Expect.True(blast.Grow());
+        blast.Land(world.Room, hit, middle);
+        Expect.Equal(90, enemy.Health.Current);
+
+        Expect.True(blast.Grow());
+        blast.Land(world.Room, hit, middle);
+        Expect.Equal(90, enemy.Health.Current);
+
+        Expect.True(blast.Grow());
+        blast.Land(world.Room, hit, middle);
+        Expect.Equal(80, enemy.Health.Current);
+
+        Expect.False(blast.Grow());
+        Expect.True(blast.IsOver);
+        Expect.Equal(0, blast.Land(world.Room, hit, middle).Count);
+    }
+
+    /// <summary>A beam's hit does half its damage and one of beam and plasma double, not both; and that last leaves the enemy unhittable for its five updates.</summary>
     [Check]
     public void TheReactionNamingTheMostOfAHitsKindsApplies()
     {
@@ -49,6 +88,29 @@ public sealed class CombatChecks
         Expect.Equal(40, enemy.Health.Current);
     }
 
+    /// <summary>A bomb's hit, which the enemy has no reaction to, takes all of its thirty.</summary>
+    [Check]
+    public void AStateShieldsAnEnemyWithAnAnswer()
+    {
+        using var world = WorldWithEnemy(out StandInEnemy enemy);
+        Collider part = EntityNode.ColliderOf(enemy, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
+
+        // Shielded so, it turns back whatever hits it, and takes no harm.
+        enemy.Shield = HitAnswers.Turns;
+        Expect.Equal(HitResult.TurnedBack, enemy.TakeHit(new Hit(20, HitSide.Player, Beam), part));
+        Expect.Equal(100, enemy.Health.Current);
+
+        // Shielded so, a hit lands on it and does nothing.
+        enemy.Shield = HitAnswers.Nothing;
+        enemy.TakeHit(new Hit(20, HitSide.Player, Beam), part);
+        Expect.Equal(100, enemy.Health.Current);
+
+        // With no shield it answers as its reactions say.
+        enemy.Shield = "";
+        Expect.Equal(HitResult.Hurt, enemy.TakeHit(new Hit(20, HitSide.Player, Beam), part));
+        Expect.Equal(90, enemy.Health.Current);
+    }
+
     [Check]
     public void AHitWithNoMatchingReactionDoesItsFullDamage()
     {
@@ -58,6 +120,10 @@ public sealed class CombatChecks
         Expect.Equal(70, enemy.Health.Current);
     }
 
+    /// <summary>
+    /// Ice that would not kill only hurts; ice that would freezes the enemy with its health as it was, solid and not
+    /// behaving, and it thaws no sooner than its fifty updates.
+    /// </summary>
     [Check]
     public void AStatusInsteadOfDyingFreezesTheEnemyAndLeavesItAlive()
     {
@@ -95,6 +161,7 @@ public sealed class CombatChecks
         Expect.False(solid.Enabled);
     }
 
+    /// <summary>The player falling onto a frozen enemy lands on its top and is not hurt by it.</summary>
     [Check]
     public void AFrozenEnemyCanBeStoodOn()
     {
@@ -111,6 +178,7 @@ public sealed class CombatChecks
         Expect.Equal(99, world.Player.Inventory.Amount(Inventory.Energy));
     }
 
+    /// <summary>An enemy over the player costs them its contact damage and knocks them back, from its second turn on.</summary>
     [Check]
     public void AnEnemyHurtsThePlayerItTouches()
     {
@@ -118,14 +186,13 @@ public sealed class CombatChecks
         world.Assets.With("enemy.json", ToughEnemy);
         world.Place(new StandInEnemy { Name = "Enemy", DataFile = "enemy.json" }, 104, 72);
 
-        // The first turn an enemy ever takes makes no touch: it has shown nothing yet to touch with.
-        world.Step(1);
-        Expect.Equal(99, world.Player.Inventory.Amount(Inventory.Energy));
+        // By the plain rules an enemy touches from the first turn it takes.
         world.Step(1);
         Expect.Equal(89, world.Player.Inventory.Amount(Inventory.Energy));
         Expect.True(world.Player.State is KnockedBackState);
     }
 
+    /// <summary>A hit that kills an enemy leaves the room with none alive and that one gone at once, and out of its list an update after.</summary>
     [Check]
     public void ADestroyedEnemyLeavesTheRoomAndIsRecordedAsGone()
     {
@@ -141,6 +208,7 @@ public sealed class CombatChecks
         Expect.Equal(0, world.Room.Enemies.Count);
     }
 
+    /// <summary>An enemy that may drop energy or a missile drops nothing for a player with use for neither, and the missile for one with room for missiles alone.</summary>
     [Check]
     public void ADropFollowsWhatThePlayerNeeds()
     {
@@ -169,6 +237,7 @@ public sealed class CombatChecks
         Expect.Equal("missiles", world.Room.Pickups[0].Type.AddsTo);
     }
 
+    /// <summary>A pickup beside the player is theirs in an update and gone the next; one out of reach is gone once its five updates are over, and gives nothing.</summary>
     [Check]
     public void APickupIsCollectedOnTouchAndOtherwiseRunsOut()
     {
@@ -189,6 +258,7 @@ public sealed class CombatChecks
         Expect.Equal(2, world.Player.Inventory.Amount("missiles"));
     }
 
+    /// <summary>A shot of standard settings, fired from afar, does its damage once to the enemy in its way and is gone from the room.</summary>
     [Check]
     public void AShotTravelsHurtsTheEnemyItMeetsAndEnds()
     {
@@ -228,6 +298,7 @@ public sealed class CombatChecks
         Expect.True(world.Session.Progress.Has("hurt_by_thrower"));
     }
 
+    /// <summary>A shot that passes through its targets does its damage to each of two enemies in a row, once each, though it is over them for many updates.</summary>
     [Check]
     public void APiercingShotGoesOnThroughAndHurtsEachEnemyOnce()
     {
@@ -289,6 +360,7 @@ public sealed class CombatChecks
         Expect.Equal(70, behind.Health.Current);
     }
 
+    /// <summary>A shot of standard settings ends before the wall in its way, and one set to pass through terrain is beyond it and going.</summary>
     [Check]
     public void AShotMeetingAWallEndsOrPassesThroughAsItsSettingsSay()
     {
@@ -314,6 +386,7 @@ public sealed class CombatChecks
         Expect.True(through.Position.X > Pixels.FromWhole(150));
     }
 
+    /// <summary>A shot set to hit the terrain it ends on breaks a block that breaks to a shot.</summary>
     [Check]
     public void AShotThatHitsTerrainBreaksTheBlockItMeets()
     {
@@ -327,6 +400,7 @@ public sealed class CombatChecks
         Expect.True(world.Room.Terrain.Blocks[0].Broken);
     }
 
+    /// <summary>A shot that meets nothing and lasts five updates is still going after four and has ended after six.</summary>
     [Check]
     public void AShotLastsOnlyAsLongAsItsSettingsSay()
     {
@@ -340,6 +414,7 @@ public sealed class CombatChecks
         Expect.True(shot.HasEnded);
     }
 
+    /// <summary>A shot going a pixel an update leaves nothing for three updates, its first puff on the fourth and one each second update after, two pixels apart.</summary>
     [Check]
     public void AShotLeavesItsTrailWhereItWasAsEachUpdateBegan()
     {
@@ -363,6 +438,7 @@ public sealed class CombatChecks
         Expect.Equal(2, left[2] - left[1]);
     }
 
+    /// <summary>A weapon fires on a press and takes its cost, does neither while it cools down or with its two shots live, and counts only what it fired.</summary>
     [Check]
     public void AWeaponFiresOnAPressWithinItsCooldownLimitAndCost()
     {
@@ -398,6 +474,7 @@ public sealed class CombatChecks
         Expect.Equal((2, "launcher"), world.Player.Weapons.Firings);
     }
 
+    /// <summary>A beam's hit has the damage and kinds of the equipment held and on, and none of what is not held; charged, it does three times all of that and is of the charged kind too.</summary>
     [Check]
     public void SwitchedOnEquipmentAddsItsPropertiesToAShot()
     {
@@ -420,6 +497,7 @@ public sealed class CombatChecks
         Expect.True(charged.Carries(new HitKind("charged")));
     }
 
+    /// <summary>The player running into a block breaks it only once the power of their body that hits it is active.</summary>
     [Check]
     public void AnActiveBodyPowerHitsWhatThePlayersBodyTouches()
     {
@@ -440,6 +518,7 @@ public sealed class CombatChecks
     }
 
     /// <summary>A world with one tough stand-in enemy named "Enemy", well clear of the player.</summary>
+    /// <param name="enemy">Set to the enemy, a <see cref="ToughEnemy"/> at full health.</param>
     private static StandInWorld WorldWithEnemy(out StandInEnemy enemy)
     {
         var world = new StandInWorld(OpenRoom).StartAt(24, 80);

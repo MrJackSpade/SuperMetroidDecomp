@@ -7,5 +7,6 @@ public partial class AttractDemoMode
     /// The reel begins again. A run ends as the last of its demos plays out (SuperMetroid.HasDiagnosed), before the
     /// reel is played; and nothing is pressed in it to cut a demo short.
     /// </summary>
+    /// <param name="cutShort">Whether the player cut the demo short, which none does here.</param>
     private partial Engine.Core.GameMode AfterDemos(bool cutShort) => new DemoReel();
 }

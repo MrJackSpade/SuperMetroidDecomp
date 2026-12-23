@@ -64,6 +64,10 @@ internal static class Compactor
     }
 
     /// <summary>Writes each full-capture record's layout payload XORed with the previous one; returns the record count.</summary>
+    /// <param name="sourceDirectory">The folder of the full capture.</param>
+    /// <param name="destinationDirectory">The folder the compact trace is written to.</param>
+    /// <param name="layout">Which bytes of the cartridge's memory are kept.</param>
+    /// <param name="initialRecord">The record also written whole, from nought: the one the movie's first update reads its input at.</param>
     private static int WriteRecords(string sourceDirectory, string destinationDirectory, TraceLayout layout, int initialRecord)
     {
         using FileStream sourceFile = File.OpenRead(Path.Combine(sourceDirectory, TraceFiles.CheckpointStream));
@@ -95,6 +99,9 @@ internal static class Compactor
     /// Confirms that the compact trace in <paramref name="compactDirectory"/> holds what its manifest says, the full
     /// capture's update manifest, its initial record whole, and for every record its header and every layout byte.
     /// </summary>
+    /// <param name="sourceDirectory">The folder of the full capture it was made from.</param>
+    /// <param name="compactDirectory">The folder of the compact trace, its manifest already written.</param>
+    /// <param name="layout">The layout it was packed with.</param>
     private static void VerifyRoundTrip(string sourceDirectory, string compactDirectory, TraceLayout layout)
     {
         CompactManifest manifest = JsonSerializer.Deserialize<CompactManifest>(
@@ -154,6 +161,9 @@ internal static class Compactor
     }
 
     /// <summary>Requires a trace file to match its manifest digest.</summary>
+    /// <param name="directory">The trace's folder.</param>
+    /// <param name="name">The file's name in it.</param>
+    /// <param name="expected">The digest the manifest gives, compared letter for letter.</param>
     private static void RequireHash(string directory, string name, string expected)
     {
         if (TraceFiles.HashFile(Path.Combine(directory, name)) != expected)
@@ -161,6 +171,8 @@ internal static class Compactor
     }
 
     /// <summary>Requires two streams to hold identical bytes.</summary>
+    /// <param name="expected">The full capture's list of updates, read to its end.</param>
+    /// <param name="actual">The compact trace's, unpacked.</param>
     private static void RequireSameStream(Stream expected, Stream actual)
     {
         var left = new byte[1 << 16];

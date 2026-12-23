@@ -87,6 +87,8 @@ public sealed class OptionsDebugPageChecks
     }
 
     /// <summary>Presses <paramref name="action"/> for one update, after an update with nothing held.</summary>
+    /// <param name="play">The play, with the options open.</param>
+    /// <param name="action">One of the menus' actions.</param>
     private static void Press(GlitchPlay play, GameAction action)
     {
         play.Step();

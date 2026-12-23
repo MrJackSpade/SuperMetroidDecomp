@@ -21,6 +21,7 @@ public static partial class RoomObjectElevatorPlatformFrames
         RoomObjectFrameExtractor.DrawFamily("Elevator platform", DrawLists, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -37,10 +38,12 @@ public static partial class RoomObjectElevatorPlatformFrames
     }
 
     /// <summary>Maps a platform draw to its stable artwork identifier.</summary>
+    /// <param name="request">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw request) =>
         ElevatorPlatformDrawKeys.Written.Of(RoomObjectDrawIdentity.FrameOf<ElevatorPlatformDraw>(request, "elevator-platform draw list"));
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the elevator platform draws.</summary>
+    /// <param name="draw">One of the platform's frames, all of which cover the same six blocks.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a elevator platform draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGetDraw(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a elevator platform draw.");
@@ -49,6 +52,9 @@ public static partial class RoomObjectElevatorPlatformFrames
     /// The draw list of a platform frame (#1862): its block shape written as its two upper edge blocks, the object's and
     /// the one three right of it, then the four-block row below them.
     /// </summary>
+    /// <param name="request">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is the platform's.</returns>
     internal static bool TryGetDraw(RoomObjectDraw request, out RoomObjectDrawLists.DrawList list)
     {
         if (!RoomObjectDrawIdentity.TryShape(ElevatorPlatformDraws.Family, request, out RoomBlockShape? shape))

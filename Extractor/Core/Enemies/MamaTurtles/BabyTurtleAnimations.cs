@@ -59,9 +59,14 @@ internal static partial class BabyTurtleAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Crawling or hiding facing one way, spinning, or coming out; the trailing strides only follow a crawl's.</param>
     internal static Animation<BabyTurtleSegment> StartingWith(BabyTurtleSegment segment) => StartingAt[segment];
 
     /// <summary>A baby turtle's crawl over a facing's leg poses, <paramref name="legsTucked"/>, <paramref name="legsReaching"/>, <paramref name="legsPlanted"/>, <paramref name="legsPushing"/>.</summary>
+    /// <param name="legsTucked">Shown after the stride's first step.</param>
+    /// <param name="legsReaching">Shown before its second.</param>
+    /// <param name="legsPlanted">Shown after its second step.</param>
+    /// <param name="legsPushing">Shown last, for 10 updates as each is.</param>
     private static AnimationBeat<EnemyFrameId, BabyTurtleCue>[] Crawl(EnemyFrameId legsTucked, EnemyFrameId legsReaching, EnemyFrameId legsPlanted, EnemyFrameId legsPushing) =>
     [
         Cue(new BabyTurtleCue(K.Crawl)),
@@ -73,6 +78,11 @@ internal static partial class BabyTurtleAnimations
     ];
 
     /// <summary>A baby turtle's crawl with its legs trailing, over a facing's leg poses, <paramref name="legsTucked"/>, <paramref name="legsReaching"/>, <paramref name="legsTrailing"/>, <paramref name="legsLifting"/>, <paramref name="legsReturning"/>.</summary>
+    /// <param name="legsTucked">Shown after the first and the third of the four steps.</param>
+    /// <param name="legsReaching">Shown before the second step only.</param>
+    /// <param name="legsTrailing">Shown after the second and the fourth step.</param>
+    /// <param name="legsLifting">Shown after each trailing pose; the last ends the crawl.</param>
+    /// <param name="legsReturning">Shown before the fourth step, where the first half shows the legs reaching.</param>
     private static AnimationBeat<EnemyFrameId, BabyTurtleCue>[] CrawlLegsTrailing(EnemyFrameId legsTucked, EnemyFrameId legsReaching, EnemyFrameId legsTrailing, EnemyFrameId legsLifting, EnemyFrameId legsReturning) =>
     [
         Cue(new BabyTurtleCue(K.Crawl)),
@@ -91,6 +101,9 @@ internal static partial class BabyTurtleAnimations
     ];
 
     /// <summary>A baby turtle hiding in its shell over a facing's poses, <paramref name="legsReturning"/>, <paramref name="legsTrailing"/>, <paramref name="turtleBabyShell"/>.</summary>
+    /// <param name="legsReturning">The legs starting in, for 5 updates.</param>
+    /// <param name="legsTrailing">The legs nearly in, for 5.</param>
+    /// <param name="turtleBabyShell">The shell alone, for 64 before the baby is told to come out, and held until it does.</param>
     private static AnimationBeat<EnemyFrameId, BabyTurtleCue>[] Hiding(EnemyFrameId legsReturning, EnemyFrameId legsTrailing, EnemyFrameId turtleBabyShell) =>
     [
         Show(legsReturning, 5),
@@ -101,11 +114,15 @@ internal static partial class BabyTurtleAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The baby's legs or its shell at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, BabyTurtleCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, BabyTurtleCue>.Frame(frame, duration);
 
     /// <summary>Shows <paramref name="frame"/> for good: the animation rests on it until its owner plays another (#1607).</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, BabyTurtleCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, BabyTurtleCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes: step, turn round or crawl on, leave the shell, or govern its spin.</param>
     private static AnimationBeat<EnemyFrameId, BabyTurtleCue> Cue(BabyTurtleCue cue) => new AnimationBeat<EnemyFrameId, BabyTurtleCue>.Event(cue);
 }

@@ -20,6 +20,11 @@ internal sealed partial class SpcSoundLibraries
     private readonly SpcVoices _voices;
 
     /// <summary>Builds the component from the collaborators it uses.</summary>
+    /// <param name="ram">Audio RAM, which the sound programs are read from.</param>
+    /// <param name="channels">The eight music voices' states, which the sound effects borrow and give back.</param>
+    /// <param name="soundLibraries">Each library's state with its channels.</param>
+    /// <param name="dsp">The DSP, for the envelope writes that do not go through the shared voices.</param>
+    /// <param name="voices">The shared DSP state everything else is written through.</param>
     internal SpcSoundLibraries(SpcRam ram, ManagedSpcMusicChannel[] channels, IReadOnlyDictionary<SoundEffectLibrary, ManagedSpcSoundLibrary> soundLibraries, ManagedSnesDsp dsp, SpcVoices voices)
     {
         this.ram = ram;
@@ -30,6 +35,7 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>The next byte of a sound-effect stream: the channel's stream pointer plus its index, wrapping at 16 bits.</summary>
+    /// <param name="channel">The channel, whose index is moved to the next byte, wrapping at 256.</param>
     private byte ReadSoundByte(ManagedSpcSoundChannel channel)
     {
         int address = unchecked((ushort)(channel.Pointer + channel.PointerIndex));
@@ -41,6 +47,8 @@ internal sealed partial class SpcSoundLibraries
     /// One sound-effect service of <paramref name="soundLibrary"/>: Handle CPU IO
     /// ($1EE7/$3157/$4706) followed by Write/read CPU IO ($1621).
     /// </summary>
+    /// <param name="soundLibrary">The library served.</param>
+    /// <param name="poll">The request it finds, if any, and whether it has changed since the last service.</param>
     /// <remarks>
     /// The handler acts on the value latched by the previous service and starts a sound only
     /// when that value changed. $1621 then echoes the acted-on value and latches the CPU's
@@ -60,6 +68,8 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Selects the stream of sound <paramref name="command"/> in <paramref name="soundLibrary"/>, silencing the sound it played.</summary>
+    /// <param name="soundLibrary">The library that plays it, whose own table of streams the request selects from.</param>
+    /// <param name="command">The request byte, already admitted. The sound's voices are taken at the library's next service.</param>
     private void StartSound(SoundEffectLibrary soundLibrary, int command)
     {
         ManagedSpcSoundLibrary library = soundLibraries[soundLibrary];
@@ -92,6 +102,10 @@ internal sealed partial class SpcSoundLibraries
     /// blocks everything except its clearing request, and each library has requests exempt from
     /// priority. The offline clip exporter (#1305) reads its policy from this rule.
     /// </summary>
+    /// <param name="soundLibrary">The library asked.</param>
+    /// <param name="command">The request byte, not zero.</param>
+    /// <param name="priority">The priority of the sound it plays: 0 low, anything else high.</param>
+    /// <param name="mode">Whether its low-health beep holds it; read for the rooms' library alone.</param>
     internal static bool RejectsRequest(SoundEffectLibrary soundLibrary, int command, int priority, SoundLibraryMode mode)
     {
         bool lowHealth = SpcSoundEffectTables.HasLowHealthMode(soundLibrary) && mode == SoundLibraryMode.LowHealth;
@@ -105,6 +119,9 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Applies native allocation-policy writes for a validated sound library.</summary>
+    /// <param name="soundLibrary">Which library it is, and so whose policies the key is among.</param>
+    /// <param name="library">Its state: the voices to take, and the priority and mode where the policy sets them.</param>
+    /// <param name="policyKey">The policy's written key.</param>
     /// <remarks>#1165 original-handler proof covers all policy cases. Mode is unchanged
     /// except for library-three cancel/low-health operations; low-health preserves priority.
     /// Native handler identities are documented on the SpcLibraryNPolicy catalog members.</remarks>
@@ -130,6 +147,8 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Applies a library-one policy's writes: its voices and priority.</summary>
+    /// <param name="library">The library's state, written to.</param>
+    /// <param name="policy">The policy of the sound being started.</param>
     private static void Configure(ManagedSpcSoundLibrary library, SpcLibrary1Policy policy)
     {
         (int voices, int priority) = policy switch
@@ -146,6 +165,8 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Applies a library-two policy's writes: its voices and priority.</summary>
+    /// <param name="library">The library's state, written to.</param>
+    /// <param name="policy">The policy of the sound being started.</param>
     private static void Configure(ManagedSpcSoundLibrary library, SpcLibrary2Policy policy)
     {
         (int voices, int priority) = policy switch
@@ -161,6 +182,8 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Applies a library-three policy's writes: its voices, priority and low-health mode.</summary>
+    /// <param name="library">The library's state, written to. The low-health beep leaves its priority as it was.</param>
+    /// <param name="policy">The policy of the sound being started.</param>
     private static void Configure(ManagedSpcSoundLibrary library, SpcLibrary3Policy policy)
     {
         switch (policy)
@@ -196,6 +219,7 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Allocates borrowed voices on first service and then ticks each sound-effect stream.</summary>
+    /// <param name="soundLibrary">The library, which plays a sound.</param>
     private void ProcessSoundLibrary(SoundEffectLibrary soundLibrary)
     {
         ManagedSpcSoundLibrary library = soundLibraries[soundLibrary];
@@ -217,6 +241,9 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Scans hardware voices high to low and captures music state before assigning them to a sound library.</summary>
+    /// <param name="soundLibrary">Which library it is, for where its allocation state lies in audio RAM.</param>
+    /// <param name="library">Its state, which says how many voices the sound asks for; it takes as many as are free.</param>
+    /// <param name="libraryChannels">Its channels, given voices in order; those left without one stay disabled.</param>
     private void InitializeSoundLibrary(
         SoundEffectLibrary soundLibrary,
         ManagedSpcSoundLibrary library,
@@ -276,6 +303,8 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Releases a borrowed DSP voice and restores its music instrument, pan and volume ownership.</summary>
+    /// <param name="library">The channel's library, which falls silent once its last voice is given back.</param>
+    /// <param name="soundChannel">The channel, whose program ended or was cut short.</param>
     private void ResetSoundChannel(ManagedSpcSoundLibrary library, ManagedSpcSoundChannel soundChannel)
     {
         soundChannel.Disabled = true;
@@ -297,6 +326,8 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>Interprets one sound stream's timed note, repeat, noise, ADSR and pitch-slide commands.</summary>
+    /// <param name="library">The channel's library.</param>
+    /// <param name="soundChannel">The channel, run for one service; a disabled one does nothing.</param>
     private void RunSoundChannel(ManagedSpcSoundLibrary library, ManagedSpcSoundChannel soundChannel)
     {
         if (soundChannel.Disabled)
@@ -424,10 +455,11 @@ internal sealed partial class SpcSoundLibraries
     }
 
     /// <summary>
-    /// The sound-effect ADSR update as the cartridge driver performs it: the register address is
-    /// formed from voice × 8 rather than the sixteen-byte voice stride, so for odd voices these two
-    /// writes land on another register. The quirk is preserved exactly.
+    /// The sound-effect ADSR update as the cartridge driver performs it: the borrowed voice's two envelope
+    /// registers, counted from where that voice's registers begin, sixteen to a voice.
     /// </summary>
+    /// <param name="voiceIndexTimesEight">What the register addresses are counted from (<see cref="ManagedSpcSoundChannel.VoiceIndexTimesEight"/>).</param>
+    /// <param name="adsr">The first envelope byte in the low half and the second in the high.</param>
     private void WriteSoundEffectAdsr(int voiceIndexTimesEight, int adsr)
     {
         dsp.WriteRegister(unchecked((byte)(voiceIndexTimesEight + SnesDspRegisterLayout.Voice.Adsr1)), unchecked((byte)adsr));

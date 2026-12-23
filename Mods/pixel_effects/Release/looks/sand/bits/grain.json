@@ -1,0 +1,4 @@
+// A grain of sand thrown up where falling sand lands, off a head it breaks over, or where Samus lands in sand, wades through it
+// or sinks in it, in the sand's own colours its throw gives, a pixel, falling back as it goes through whatever lies there, drawn
+// as it is, out of the room's light.
+{ "palette": [[0.5, 0.45, 0.35, 1.0]], "cooling": 30, "size": 1, "depth": "tiles_in_front", "gravity": 0.0888889, "drag": 1.0, "strike": "pass", "lit": false }

@@ -76,6 +76,7 @@ internal static partial class EnemySoundKeys
         [EnemySound.MetroidDrain] = "MetroidDrain",
         [EnemySound.ShotCoven] = "ShotCoven",
         [EnemySound.BabyMetroidRemorse] = "BabyMetroidRemorse",
+        [EnemySound.ShotStoke] = "ShotStoke",
         [EnemySound.ShotBeetom] = "ShotBeetom",
         [EnemySound.SuitAcquired] = "SuitAcquired",
         [EnemySound.DudShot] = "DudShot",

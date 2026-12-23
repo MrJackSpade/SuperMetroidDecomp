@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 namespace SmvUpdates;
 
 /// <summary>A movie the converter cannot turn into updates faithfully: its message says why.</summary>
+/// <param name="message">What of the movie or its trace cannot be converted, and on which frame where one can be told.</param>
 internal sealed class ConversionException(string message) : Exception(message);
 
 /// <summary>
@@ -15,10 +16,13 @@ internal sealed class ConversionException(string message) : Exception(message);
 /// </remarks>
 internal static class Conversion
 {
+    /// <summary>The value of the cartridge's door function while it loads the next room and sets up its enemies.</summary>
     public const int DoorLoaderFunction = 0xE4A9;  // DoorTransitionFunction_LoadSpritesBGPLMsAudio_RunDoorRoomASM
 
     // Native addresses are capture-format identities, not guessed timing rules.
+    /// <summary>Where the cartridge begins to read the controller, and where it has read it.</summary>
     public const int ReadEnter = 0x809459, ReadComplete = 0x809496;
+    /// <summary>Where the main loop begins an update and ends it, and where it then waits for the display's next frame.</summary>
     public const int MainBegin = 0x828948, MainEnd = 0x82897A, NmiWait = 0x808338;
 
     /// <summary>
@@ -34,13 +38,24 @@ internal static class Conversion
     /// </summary>
     public const int MessageBoxReturn = 0x8580BA;
 
+    /// <summary>A whole number of an update.</summary>
+    /// <param name="node">The member's value; one missing or of another kind is an error.</param>
     public static int Int(JsonNode? node) => node!.GetValue<int>();
 
+    /// <summary>A true or false of an update.</summary>
+    /// <param name="node">The member's value; one missing or of another kind is an error.</param>
     public static bool Flag(JsonNode? node) => node!.GetValue<bool>();
 
+    /// <summary>A text of an update.</summary>
+    /// <param name="node">The member's value; one missing or of another kind is an error.</param>
     public static string Text(JsonNode? node) => node!.GetValue<string>();
 
     /// <summary>Describes observed execution; this classification never drops an input.</summary>
+    /// <param name="kind">Whether the interval holds a main-loop dispatch: <c>main-loop</c>, or <c>nmi-continuation</c> for none.</param>
+    /// <param name="uploadActive">Whether the processor was sending data to the sound chip as the interval began.</param>
+    /// <param name="scrollBefore">The door scroll's counter as the interval began.</param>
+    /// <param name="scrollAfter">The same counter as it ended; another value means the scroll went on in it.</param>
+    /// <param name="previousClass">What the interval before was classed as; null for the first.</param>
     public static string ClassifyTiming(string kind, bool uploadActive, int scrollBefore, int scrollAfter, string? previousClass = null)
     {
         if (kind == "main-loop")
@@ -69,6 +84,8 @@ internal static class Conversion
     /// ID ahead of its init AI, so slot k is known complete once slot k+1 has an ID, and every slot once $0E4E holds the
     /// count the routine stores on exit (it zeroes $0E4E on entry). None outside the loader or before the clear.
     /// </remarks>
+    /// <param name="boundaryLoading">At each boundary, the game state, the door's function and whether its scroll had finished.</param>
+    /// <param name="boundaryEnemyIds">At each boundary, the kind in every enemy slot and the count at <c>$0E4E</c>.</param>
     public static List<int?> DoorLoaderEnemyProgress(IReadOnlyList<(int State, int Function, bool Finished)> boundaryLoading,
         IReadOnlyList<(int[] Ids, int Initialised)> boundaryEnemyIds)
     {
@@ -107,6 +124,7 @@ internal static class Conversion
     /// $7E, including the NMI counter and held-input history, before seeding RNG and entering <c>MainGameLoop</c>. Nothing
     /// read by those prelude NMIs survives into gameplay, so they are not port updates.
     /// </remarks>
+    /// <param name="updates">The updates as collected, from the movie's first; with no main-loop one among them it is an error.</param>
     public static int BootPreludeLength(IReadOnlyList<JsonObject> updates)
     {
         for (int index = 0; index < updates.Count; index++)
@@ -125,6 +143,8 @@ internal static class Conversion
     /// main-loop dispatch after the clear is marked <c>consoleReset</c>: the port reboots before it, and the update the reset
     /// interrupted is completed by the post-boot checkpoint read at that dispatch.
     /// </remarks>
+    /// <param name="updates">The updates as collected; the first after each reset is marked here.</param>
+    /// <param name="resetFrames">The movie's frames on which the reset button was pressed.</param>
     public static (HashSet<int> Prelude, List<JsonObject> Resets) ConsoleResetPreludes(IReadOnlyList<JsonObject> updates, IEnumerable<int> resetFrames)
     {
         var prelude = new HashSet<int>();
@@ -173,6 +193,10 @@ internal static class Conversion
     }
 
     /// <summary>Collapses the boot preludes and proven post-scroll upload waits, keeping their input's trail.</summary>
+    /// <param name="updates">The updates as collected and classed, left as they are.</param>
+    /// <param name="initialInput">The buttons held before the first update, by which its new presses are told; not read after a prelude.</param>
+    /// <param name="prelude">How many updates from the first are the boot's (<see cref="BootPreludeLength"/>); 0 for a movie begun mid-game.</param>
+    /// <param name="resetPrelude">The places of the updates that are a reset's boot; null for a movie with no reset.</param>
     public static (List<JsonObject> Normalized, List<JsonObject> Excluded) NormalizeUploadIntervals(
         IReadOnlyList<JsonObject> updates, int initialInput, int prelude = 0, IReadOnlySet<int>? resetPrelude = null)
     {
@@ -249,8 +273,14 @@ internal static class Conversion
         return (normalized, excluded);
     }
 
+    /// <summary>A number the trace writes in hexadecimal.</summary>
+    /// <param name="text">Its digits, with nothing before them.</param>
     private static int Hex(string text) => int.Parse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
+    /// <summary>An update just begun, with no dispatch and no message box yet; its input is added once it is read.</summary>
+    /// <param name="frame">The movie's frame it begins on.</param>
+    /// <param name="inputRecord">The number of the record captured at its controller read; null for one that has no read.</param>
+    /// <param name="bootCleared">Whether it was begun by a dispatch straight out of the boot's clearing of memory.</param>
     private static JsonObject NewUpdate(int frame, JsonNode? inputRecord, bool bootCleared) => new()
     {
         ["sourceFrame"] = frame,
@@ -268,6 +298,10 @@ internal static class Conversion
     /// (<c>inputRecord</c>). A main-loop dispatch entered straight out of CommonBootSection, without an intervening read,
     /// starts its own update (<c>bootCleared</c>) with the cleared latch and no checkpoint of its own.
     /// </remarks>
+    /// <param name="events">The rows of the trace's events, by the names of its columns, in order.</param>
+    /// <param name="inputs">The buttons held on each frame of the movie, as controller words.</param>
+    /// <param name="frames">The movie's last frame; an event after it is an error.</param>
+    /// <param name="fromReset">Whether the movie begins as the console is switched on, so that its first dispatch must follow the boot's clear.</param>
     public static (List<JsonObject> Updates, int Reads) CollectInputUpdates(IEnumerable<IReadOnlyDictionary<string, string>> events, IReadOnlyList<int> inputs, int frames, bool fromReset)
     {
         HashSet<int> known = [ReadEnter, ReadComplete, MainBegin, MainEnd, NmiWait, MessageBox, MessageBoxReturn];

@@ -26,16 +26,149 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/wrecked_ship/wrecked_ship_east_super_default_in_wrecked_ship_power_off.json",
-   "light_passes": ["tiles/wrecked_ship_power_off/350_v.png", "tiles/wrecked_ship_power_off/351_v.png", "tiles/wrecked_ship_power_off/458.png", "tiles/wrecked_ship_power_off/459.png", "tiles/wrecked_ship_power_on/382_v.png", "tiles/wrecked_ship_power_on/383_v.png", "tiles/wrecked_ship_power_on/458.png", "tiles/wrecked_ship_power_on/459.png"]
+   "lit_through": ["tiles/clear.png"],
+   "light_passes": ["tiles/clear_glass.png"]
   },
-  "ToWreckedShipMainShaft": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_main_shaft.room",
-   "leads_to_exit": "ToWreckedShipEastSuper",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToWreckedShipMainShaft"
+  },
+  "AtomicDome": {
+   "definition": "objects/atomic_dome.json",
+   "at": [832, 112]
+  },
+  "AtomicDome2": {
+   "definition": "objects/atomic_dome.json",
+   "at": [944, 112]
+  },
+  "HangingEmptyDome": {
+   "definition": "objects/empty_atomic_dome_upside_down.json",
+   "at": [144, 96]
+  },
+  "HangingEmptyDome2": {
+   "definition": "objects/empty_atomic_dome_upside_down.json",
+   "at": [272, 96]
+  },
+  "HangingEmptyDome3": {
+   "definition": "objects/empty_atomic_dome_upside_down.json",
+   "at": [448, 96]
+  },
+  "HangingEmptyDome4": {
+   "definition": "objects/empty_atomic_dome_upside_down.json",
+   "at": [576, 96]
+  },
+  "HousingRing": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [832, 128]
+  },
+  "HousingWires": {
+   "definition": "objects/atomic_housing_wires.json",
+   "at": [832, 144]
+  },
+  "HousingJoint": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [832, 160]
+  },
+  "HousingLength": {
+   "definition": "objects/atomic_housing_length.json",
+   "at": [832, 176]
+  },
+  "HousingJoint2": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [832, 192]
+  },
+  "HousingTangledWires": {
+   "definition": "objects/atomic_housing_tangled_wires.json",
+   "at": [832, 208]
+  },
+  "HousingJoint3": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [832, 224]
+  },
+  "HousingLength2": {
+   "definition": "objects/atomic_housing_length.json",
+   "at": [832, 240]
+  },
+  "HousingRing2": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [944, 128]
+  },
+  "HousingWires2": {
+   "definition": "objects/atomic_housing_wires.json",
+   "at": [944, 144]
+  },
+  "HousingJoint4": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [944, 160]
+  },
+  "HousingLength3": {
+   "definition": "objects/atomic_housing_length.json",
+   "at": [944, 176]
+  },
+  "HousingJoint5": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [944, 192]
+  },
+  "HousingTangledWires2": {
+   "definition": "objects/atomic_housing_tangled_wires.json",
+   "at": [944, 208]
+  },
+  "HousingJoint6": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [944, 224]
+  },
+  "HousingLength4": {
+   "definition": "objects/atomic_housing_length.json",
+   "at": [944, 240]
+  },
+  "HousingJoint7": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [144, 32]
+  },
+  "HousingTangledWires3": {
+   "definition": "objects/atomic_housing_tangled_wires.json",
+   "at": [144, 48]
+  },
+  "HousingRing3": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [144, 64]
+  },
+  "HousingJoint8": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [272, 32]
+  },
+  "HousingTangledWires4": {
+   "definition": "objects/atomic_housing_tangled_wires.json",
+   "at": [272, 48]
+  },
+  "HousingRing4": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [272, 64]
+  },
+  "HousingJoint9": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [448, 32]
+  },
+  "HousingTangledWires5": {
+   "definition": "objects/atomic_housing_tangled_wires.json",
+   "at": [448, 48]
+  },
+  "HousingRing5": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [448, 64]
+  },
+  "HousingJoint10": {
+   "definition": "objects/atomic_housing_joint.json",
+   "at": [576, 32]
+  },
+  "HousingTangledWires6": {
+   "definition": "objects/atomic_housing_tangled_wires.json",
+   "at": [576, 48]
+  },
+  "HousingRing6": {
+   "definition": "objects/atomic_housing_ring.json",
+   "at": [576, 64]
   },
   "Coven": {
    "definition": "enemies/covern.json",
@@ -434,10 +567,17 @@
    },
    "look": "attic_default"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToWreckedShipMainShaft"
+  "DoorToWreckedShipMainShaft": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToWreckedShipMainShaft",
+   "leads_to_room": "rooms/wrecked_ship/wrecked_ship_main_shaft.room",
+   "leads_to_exit": "ToWreckedShipEastSuper",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen3x0": {
    "kind": "camera_zone",
@@ -569,6 +709,7 @@
   "WreckedShipGreenLights": {
    "kind": "colour_effect",
    "steps_file": "colours/{graphics}/wrecked_ship_green_lights.json",
+   "on_things": ["AtomicDome", "AtomicDome2", "HousingRing", "HousingRing2", "HousingRing3", "HousingRing4", "HousingRing5", "HousingRing6"],
    "effect_name": "wrecked_ship_green_lights",
    "present_when": {
     "fact_recorded": "phantoon_defeated"

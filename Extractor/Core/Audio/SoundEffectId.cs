@@ -27,21 +27,27 @@ public abstract partial record SoundEffectId
     internal abstract string Key { get; }
 
     /// <summary>A sound of Samus's library.</summary>
+    /// <param name="sound">A sound Samus or her weapons make, to be requested of her library's queue.</param>
     public static implicit operator SoundEffectId(SamusSound sound) => new OfSamus(sound);
 
     /// <summary>A sound of the enemies' library.</summary>
+    /// <param name="sound">The sound to be requested of the enemies' library's queue.</param>
     public static implicit operator SoundEffectId(EnemySound sound) => new OfEnemies(sound);
 
     /// <summary>A sound of the room's library.</summary>
+    /// <param name="sound">The sound to be requested of the room's library's queue.</param>
     public static implicit operator SoundEffectId(RoomSound sound) => new OfRoom(sound);
 
     /// <summary>A stop of Samus's library.</summary>
+    /// <param name="stop">The request that cuts off one of Samus's sounds and plays nothing.</param>
     public static implicit operator SoundEffectId(SamusSoundStop stop) => new OfSamusStop(stop);
 
     /// <summary>A stop of the enemies' library.</summary>
+    /// <param name="stop">The request that cuts off one of the enemies' sounds and plays nothing.</param>
     public static implicit operator SoundEffectId(EnemySoundStop stop) => new OfEnemiesStop(stop);
 
     /// <summary>A stop of the room's library.</summary>
+    /// <param name="stop">The request that cuts off one of the room's sounds and plays nothing.</param>
     public static implicit operator SoundEffectId(RoomSoundStop stop) => new OfRoomStop(stop);
 
     /// <inheritdoc />

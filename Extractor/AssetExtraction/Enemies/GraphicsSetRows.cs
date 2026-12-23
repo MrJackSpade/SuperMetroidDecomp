@@ -14,6 +14,7 @@ internal sealed partial class GraphicsSetRows
     private readonly Dictionary<EnemyDefinitionId, int> memberRows = [];
 
     /// <summary>The rows set <paramref name="set"/>'s records load their members' colours into.</summary>
+    /// <param name="set">The set's records; an enemy listed twice keeps its first record's row.</param>
     internal GraphicsSetRows(RoomEnemyGraphicsSetMembers set)
     {
         foreach (RoomEnemyGraphicsSetMember record in Ensure.NotNull(set).Records.Span)
@@ -25,6 +26,7 @@ internal sealed partial class GraphicsSetRows
     }
 
     /// <summary>Whether the set loads <paramref name="enemy"/>'s own colours into a row of their own record.</summary>
+    /// <param name="enemy">The enemy looked for among the set's records; one that only borrows a row is not loaded.</param>
     internal bool Loads(EnemyDefinitionId enemy) => memberRows.ContainsKey(enemy);
 
     /// <summary>
@@ -32,6 +34,8 @@ internal sealed partial class GraphicsSetRows
     /// enemy whose row it copies, its own first record's, or, for an enemy the set does not load, the enemy projectiles'
     /// row, as the game's fallback selects.
     /// </summary>
+    /// <param name="enemy">The enemy, loaded by the set or not.</param>
+    /// <returns>The sprite palette row, 0 through 7.</returns>
     internal int RowOf(EnemyDefinitionId enemy)
     {
         if (EnemySheetRowDefinitions.FixedRows.TryGetValue(enemy, out int fixedRow))

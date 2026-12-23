@@ -19,6 +19,8 @@ internal static partial class MapSpriteColouringSets
     };
 
     /// <summary>The sprite set <paramref name="colouring"/> draws in.</summary>
+    /// <param name="colouring">What a map sprite is coloured as: a label, dim or not, a highlight or a kind of marker.</param>
+    /// <returns>The set, 0 through 7.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The colouring is not a map sprite colouring.</exception>
     internal static int SpriteSet(MapSpriteColouring colouring) => Sets.TryGetValue(colouring, out int set)
         ? set

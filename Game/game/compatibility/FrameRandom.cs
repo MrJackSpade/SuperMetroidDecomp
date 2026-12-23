@@ -16,9 +16,11 @@ public sealed class FrameRandom : IUpdateOpener, ILiquidWatcher
     /// <summary>The liquids whose move stirs the number, by their types' names.</summary>
     private static readonly string[] Stirring = ["lava", "acid"];
 
+    /// <summary>The session's sequence of random numbers, whose number the liquids stir.</summary>
     private readonly CartridgeRandom _sequence;
 
     /// <summary>The drawing and stirring of <paramref name="sequence"/>, the session's own sequence of random numbers.</summary>
+    /// <param name="sequence">The sequence, which must be the one the session draws from.</param>
     public FrameRandom(CartridgeRandom sequence)
     {
         ArgumentNullException.ThrowIfNull(sequence);
@@ -34,11 +36,6 @@ public sealed class FrameRandom : IUpdateOpener, ILiquidWatcher
     }
 
     /// <inheritdoc/>
-    public void BeginAgain()
-    {
-    }
-
-    /// <inheritdoc/>
     public void OpenUpdate(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -46,13 +43,8 @@ public sealed class FrameRandom : IUpdateOpener, ILiquidWatcher
     }
 
     /// <summary>The update's number is drawn as it opens; nothing is left for after the room.</summary>
+    /// <param name="session">The session being played, not used.</param>
     public void Step(GameSession session)
     {
     }
-
-    /// <inheritdoc/>
-    public bool WantsToTakeOver => false;
-
-    /// <inheritdoc/>
-    public GameMode? TakesOver(PlayingMode playing) => null;
 }

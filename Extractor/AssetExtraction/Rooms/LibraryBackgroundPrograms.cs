@@ -16,6 +16,7 @@ public static partial class LibraryBackgroundPrograms
             .ToDictionary(program => program.Background);
 
     /// <summary>The command list that builds <paramref name="background"/>, which the player sees as its own picture.</summary>
+    /// <param name="background">A background shown as a picture; the cleared one or a boss's body throws.</param>
     /// <exception cref="InvalidDataException">No program builds the background as its own picture.</exception>
     public static LibraryBackgroundProgram Of(LibraryBackground background) =>
         ByBackground.TryGetValue(background, out LibraryBackgroundProgram? program) ? program

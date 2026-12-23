@@ -22,5 +22,6 @@ namespace SuperMetroid.Core.Fx;
 public sealed partial class RoomFxOverlayState : IGameplayShadingSource
 {
     /// <summary>Whether a room of effect <paramref name="type"/> shows the effect's liquid or atmosphere on the effect overlay.</summary>
+    /// <param name="type">The effect; one whose definition gives the overlay no motion shows nothing there.</param>
     public static bool ShowsOnOverlay(RoomFxType type) => RoomFxTypes.Of(type).Overlay != RoomFxOverlayMotion.None;
 }

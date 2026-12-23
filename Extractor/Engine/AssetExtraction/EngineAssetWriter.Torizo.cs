@@ -75,6 +75,8 @@ public sealed partial class EngineAssetWriter
     /// over its column, tile by tile, for as long as the old change shows it, and the crumble's sound, at the priority
     /// the change asks it at, with the first.
     /// </summary>
+    /// <param name="rules">What the wall's block does, which is given its breaking and the breaking's sound.</param>
+    /// <param name="state">The state of Bomb Torizo's room, whose graphics the pictures are drawn in.</param>
     /// <exception cref="InvalidDataException">The old change does not begin as the wall is struck, moves, lets something through or sounds later.</exception>
     private void AddAnimalWallBreaking(BlockTypeData rules, RoomStateSettings state)
     {
@@ -108,19 +110,23 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The name the Godot Torizo plays one of the old animations by.</summary>
+    /// <param name="animation">The old animation of its body.</param>
     private static string TorizoTimeline(TorizoAnimation animation) => EngineSheets.FileName(animation.ToString());
 
     /// <summary>The name the Godot Torizo knows one of the looks of its body by.</summary>
+    /// <param name="key">The look's written key, as the sheet's frames carry it.</param>
     private static string TorizoLookName(string key) => EngineSheets.FileName(key);
 
     /// <summary>What one of the old Torizo's events becomes.</summary>
+    /// <param name="cue">The event its body's animation raises; one this does not know throws.</param>
+    /// <returns>The cue the Godot Torizo's timelines raise: a word, and what goes with it after colons.</returns>
     private static string? TorizoCueOf(TorizoCue cue)
     {
         static string Side(HorizontalDirection side) => EngineNames.Side(side);
         switch (cue)
         {
             case TorizoCue.Branch branch:
-                return "branch:" + branch.Kind switch
+                return "way_out:" + branch.Kind switch
                 {
                     TorizoBranchKind.BombJumpBackFromSamusInFront or TorizoBranchKind.GoldenJumpBackFromSamusInFront => "jump_back",
                     TorizoBranchKind.GoldenSitOnSamusMorphedBehind => "sit",
@@ -231,6 +237,9 @@ public sealed partial class EngineAssetWriter
     /// What one of the events of something a Torizo throws becomes. <paramref name="smoke"/> is the timeline a death's
     /// explosion sometimes turns to.
     /// </summary>
+    /// <param name="cue">The event; one this does not know throws.</param>
+    /// <param name="smoke">The smoke's timeline file, or null for something that never turns to smoke.</param>
+    /// <returns>The cue, or null for an event the shot's own data answers instead.</returns>
     private static string? TorizoShotCue(TorizoProjectileCue cue, string? smoke) => cue switch
     {
         TorizoProjectileCue.PlaySound sound => EngineNames.SoundCue(sound.Sound, sound.Priority),
@@ -273,6 +282,12 @@ public sealed partial class EngineAssetWriter
     /// that <paramref name="startsPassedByShots"/> is passed by Samus's shots from its first update, until its
     /// timelines have them meet it.
     /// </summary>
+    /// <param name="file">The timeline's data file.</param>
+    /// <param name="spawner">The written key of the enemy whose spawned objects' sheets hold the pictures.</param>
+    /// <param name="animation">The old animation it plays.</param>
+    /// <param name="smoke">The timeline file of the smoke it may turn to, or null for one that never does.</param>
+    /// <param name="startsHarmless">Whether it cannot hurt Samus until a cue makes it.</param>
+    /// <param name="startsPassedByShots">Whether her shots go through it until a cue has them meet it.</param>
     private string TorizoShotTimeline(
         string file, string spawner, Animation<TorizoProjectileSegment> animation, string? smoke = null, bool startsHarmless = false, bool startsPassedByShots = false)
     {
@@ -300,6 +315,9 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes the data file of a projectile that is a scene of its own: the values its type reads, and the timelines it changes to.</summary>
+    /// <param name="file">The data file.</param>
+    /// <param name="data">The values, which are given the timelines too.</param>
+    /// <param name="timelines">The timelines' files, by the name the projectile changes to each by; none are written where empty.</param>
     private void TorizoProjectileData(string file, CuedProjectileValues data, Dictionary<string, string> timelines)
     {
         if (timelines.Count > 0)
@@ -308,6 +326,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes one Torizo: its values, its colours, every animation of its body as a timeline, and its shots.</summary>
+    /// <param name="file">Its data file.</param>
+    /// <param name="id">The old enemy it is.</param>
+    /// <param name="variant">What the old game sets it apart by: its start, its walk, its colours and where its drops fall.</param>
+    /// <param name="golden">Whether it is the Golden Torizo, which throws eggs, beams and super missiles back.</param>
     private void WriteTorizo(string file, EnemyDefinitionId id, TorizoVariant variant, bool golden)
     {
         const string family = AssetFamilyNames.EnemySheetDirectoryName;
@@ -670,6 +692,9 @@ public sealed partial class EngineAssetWriter
     /// Writes the timeline of something a Torizo throws as an effect left in the room: it shows itself and asks for its
     /// sounds, and that is all an effect does. Returns the file.
     /// </summary>
+    /// <param name="file">The timeline's data file, whose path without its ending is its pictures' folder.</param>
+    /// <param name="spawner">The written key of the enemy whose spawned objects' sheets hold the pictures.</param>
+    /// <param name="segment">The segment the animation starts at; one that never ends throws.</param>
     private string EffectOfTorizoShot(string file, string spawner, TorizoProjectileSegment segment)
     {
         (List<IAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>> lead, List<IAnimationBeat<EnemyProjectileFrameId, TorizoProjectileCue>>? cycle) =

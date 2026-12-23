@@ -14,6 +14,13 @@ namespace Game.Menus;
 /// the arrows, and what it does: on the row, what left and right do and what confirm does; on a setting, what left and
 /// right do, what confirm does and what cancel does, named as on the cartridge's controller.
 /// </summary>
+/// <param name="Names">The tabs' names, in order, in the player's language.</param>
+/// <param name="Quit">The words of QUIT TO TITLE.</param>
+/// <param name="Shown">Which tab is shown, the first being 0; the one a page a tab opens is under.</param>
+/// <param name="QuitChosen">Whether the cursor is on QUIT TO TITLE where it is on the row at all.</param>
+/// <param name="OnRow">Whether the cursor is on the row.</param>
+/// <param name="Turns">False on a page a tab opens, where the row is not gone to.</param>
+/// <param name="Hint">The parts of the line at the foot, left to right; null for no line.</param>
 public sealed record OptionsTabs(
     IReadOnlyList<string> Names, string Quit, int Shown, bool QuitChosen, bool OnRow, bool Turns,
     IReadOnlyList<(string Button, string Words)>? Hint);
@@ -91,58 +98,92 @@ public sealed class PauseOptionsLook : IOptionsLook
 
     /// <summary>The room between a chosen choice's words and its arrows.</summary>
     private const int ChoiceRoom = 3;
-
-    /// <summary>
-    /// The figures and marks drawn for the equipment page's letterings, as rows of pixels from the top of their letters,
-    /// which stand on a cell's third to seventh rows.
-    /// </summary>
-    private static readonly Dictionary<char, string[]> Drawn = new()
-    {
-        ['0'] = ["0110", "1001", "1001", "1001", "0110"], ['1'] = ["0010", "0110", "0010", "0010", "0111"],
-        ['2'] = ["1110", "0001", "0110", "1000", "1111"], ['3'] = ["1110", "0001", "0110", "0001", "1110"],
-        ['4'] = ["1010", "1010", "1111", "0010", "0010"], ['5'] = ["1111", "1000", "1110", "0001", "1110"],
-        ['6'] = ["0110", "1000", "1110", "1001", "0110"], ['7'] = ["1111", "0001", "0010", "0100", "0100"],
-        ['8'] = ["0110", "1001", "0110", "1001", "0110"], ['9'] = ["0110", "1001", "0111", "0001", "0110"],
-        ['>'] = ["100", "110", "111", "110", "100"], ['+'] = ["000", "010", "111", "010", "000"],
-        [':'] = ["0", "1", "0", "1", "0"], ['.'] = ["0", "0", "0", "0", "1"], ['/'] = ["0001", "0001", "0010", "0100", "1000"],
-        ['('] = ["01", "10", "10", "10", "01"], [')'] = ["10", "01", "01", "01", "10"], ['%'] = ["1001", "0010", "0100", "1001", "0000"],
-    };
-
+    /// <summary>The game, whose content the pictures are loaded from.</summary>
     private readonly GameSession _session;
+
+    /// <summary>The pause screen, whose bar of buttons is shown at the foot.</summary>
     private readonly IPageRing _ring;
+
+    /// <summary>The pieces of the pause screen's pictures, and its colours, that the page is drawn with.</summary>
     private readonly OptionsPageData _pictures;
+
+    /// <summary>The rows' lettering, the equipment page's labels'; and the frame's name's, its boxes'.</summary>
     private readonly Font _rowsFont, _headingFont;
 
     /// <summary>The rows' lettering as its picture draws it, whose letters' ink a flag is set level with.</summary>
-    private readonly PixelFont _rowsLetters;
+    private readonly LetterFont _rowsLetters;
+
+    /// <summary>What words are written in: usually; where the cursor is on them; and where they are held, off or only report.</summary>
     private readonly Color _white, _lit, _dim;
+
+    /// <summary>What everything of the page is laid on.</summary>
     private readonly ScreenLayer _layer;
+
+    /// <summary>The colour behind the page, over the whole display, by which it is told how wide the display is.</summary>
     private readonly ScreenCover _backdrop;
+
+    /// <summary>The label settings of each font in each colour, made as they are first wanted.</summary>
     private readonly Dictionary<(Font, Color), LabelSettings> _letterings = [];
+
+    /// <summary>What was added to the layer for the page as laid out, taken away as it is laid out again.</summary>
     private readonly List<Node> _parts = [];
+
+    /// <summary>What each row's parts are added to, in the page's order.</summary>
     private readonly List<Control> _rows = [];
+
+    /// <summary>Where each row's band would stand on the plane, in the same order.</summary>
     private readonly List<Rect2I> _rowPlaces = [];
+
+    /// <summary>Where each tab can be pressed, in the view, and QUIT TO TITLE after the last.</summary>
     private readonly List<Rect2I> _tabPlaces = [];
+
+    /// <summary>The page shown; null until one is.</summary>
     private OptionsPage? _page;
+
+    /// <summary>The row of tabs as last given; null until it is.</summary>
     private OptionsTabs? _tabs;
+
+    /// <summary>The rows of the page shown, the one it is left by among them.</summary>
     private IReadOnlyList<OptionsRow> _shown = [];
+
+    /// <summary>The frame's inside down to the bar, which the tabs and the box are laid on; null until a page is shown.</summary>
     private Control? _view;
+
+    /// <summary>What every row is laid on, moved up behind its clip as the page scrolls; null until a page is shown.</summary>
     private Control? _plane;
 
     /// <summary>The line at the box's foot, saying what the buttons do, or why the row chosen is held; null where there is none.</summary>
     private Control? _hint;
+
+    /// <summary>The row the cursor is on, or would be on once it leaves the row of tabs, the first being 0.</summary>
     private int _row;
+
+    /// <summary>How far up the rows are moved, in pixels.</summary>
     private int _scroll;
+
+    /// <summary>How much of the rows shows at once, in pixels down.</summary>
     private int _viewHeight;
+
+    /// <summary>How wide the lines at the box's foot may be, in pixels; and how many of them there are for the row chosen, as its longest words need.</summary>
     private int _hintWidth, _aboutLines = 1;
+
+    /// <summary>Where in the bullet's picture its dot is; null until it is first drawn.</summary>
     private Rect2I? _bulletDot;
+
+    /// <summary>The pixels of the box's picture, whose edge's colours the open tab's sides turn into the box's in; null until first wanted.</summary>
     private Image? _boxPixels;
+
+    /// <summary>How tall all the rows stand, shown or not, in pixels.</summary>
     private int _planeHeight;
 
     /// <summary>How far either side of the middle the frame reaches, which the display's width decides.</summary>
     private int _reach;
 
     /// <summary>The look laid over <paramref name="owner"/> at <paramref name="depth"/> among the screen's layers, as a page of <paramref name="ring"/>.</summary>
+    /// <param name="owner">The menu, which the look's layer is added to and goes with.</param>
+    /// <param name="session">The game, whose content the pictures and letterings are read from.</param>
+    /// <param name="ring">The pause screen, which gives the pieces, the letterings, the backdrop and the bar.</param>
+    /// <param name="depth">Which of the screen's layers it is, a higher one lying over a lower.</param>
     public PauseOptionsLook(Node owner, GameSession session, IPageRing ring, int depth)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -153,13 +194,12 @@ public sealed class PauseOptionsLook : IOptionsLook
         _lit = new Color(_pictures.Label.Lit.Field);
         _dim = new Color(_pictures.Label.Dim.Field);
 
-        // The equipment page's letterings, in the colours the page gives them. They have no figures, nor marks but the
-        // hyphen and the full stop: those are drawn to stand with their letters, and any other character they lack is
-        // written in the menus' small lettering.
+        // The equipment page's letterings, in the colours the page gives them. Their font files hold the figures and marks
+        // drawn to stand with their letters; any other character they lack is written in the menus' small lettering.
         (string rows, string headings) = ring.OptionsLettering;
-        _rowsLetters = PixelFont.Read(session.Content, rows);
-        _rowsFont = WithDrawn(_rowsLetters.Tintable(OptionsMenuLook.SmallFont));
-        _headingFont = WithDrawn(PixelFont.Read(session.Content, headings).Tintable(OptionsMenuLook.SmallFont));
+        _rowsLetters = LetterFont.Read(session.Content, rows);
+        _rowsFont = new FontVariation { BaseFont = _rowsLetters.Face, Fallbacks = [OptionsMenuLook.SmallFont] };
+        _headingFont = new FontVariation { BaseFont = LetterFont.Read(session.Content, headings).Face, Fallbacks = [OptionsMenuLook.SmallFont] };
         _layer = new ScreenLayer { Name = "Screen", Layer = depth };
         owner.AddChild(_layer);
         _backdrop = new ScreenCover { Name = "Backdrop", Color = ring.Backdrop };
@@ -167,6 +207,8 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>Shows <paramref name="tabs"/> as the row of tabs, the page laid out again with it where <paramref name="lay"/> and one is shown.</summary>
+    /// <param name="tabs">The row as it now stands: its tabs, which is shown and where the cursor is.</param>
+    /// <param name="lay">False where a page is about to be shown, which lays everything out itself.</param>
     public void ShowTabs(OptionsTabs tabs, bool lay = true)
     {
         _tabs = tabs ?? throw new ArgumentNullException(nameof(tabs));
@@ -175,6 +217,7 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>The tab the pointer stands over, by its place in the row; QUIT TO TITLE after the last; null for none.</summary>
+    /// <param name="pointer">The update's pointer, which may be nowhere.</param>
     public int? TabAt(Pointer pointer)
     {
         ArgumentNullException.ThrowIfNull(pointer);
@@ -344,6 +387,7 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>The frame's name in the gap of its top, between the gap's ends, in the middle, in the headings' lettering.</summary>
+    /// <param name="heading">The page's heading, which the gap is made as wide as.</param>
     private void AddTitle(string heading)
     {
         int words = WidthOf(_headingFont, heading);
@@ -359,12 +403,18 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>A box, framed as the equipment page frames its own, at <paramref name="box"/>.</summary>
+    /// <param name="parent">What it is added to: the view.</param>
+    /// <param name="box">Where it stands in that, its edge counted.</param>
     private void AddBox(Control parent, Rect2I box) => parent.AddChild(BoxPicture("Box", box, _pictures.Box, whole: true));
 
     /// <summary>
     /// The box's picture at <paramref name="place"/>: whole, or its top and sides alone, open at its foot, as the tab
     /// shown is, joined to the box below it.
     /// </summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="place">Where it stands, its corners kept as they are and its sides repeated to fill it.</param>
+    /// <param name="picture">Where the box's picture lies in the assets tree.</param>
+    /// <param name="whole">False for one open at its foot.</param>
     private NinePatchRect BoxPicture(string name, Rect2I place, string picture, bool whole)
     {
         Texture2D texture = Picture(picture);
@@ -383,6 +433,9 @@ public sealed class PauseOptionsLook : IOptionsLook
     /// <paramref name="behind"/>; or the one shown, open into the box, with QUIT TO TITLE at the row's end. Says whether
     /// QUIT TO TITLE has no room there, and stands at the box's foot instead.
     /// </summary>
+    /// <param name="view">What they are added to; those behind before the box is, the one shown after it.</param>
+    /// <param name="box">Where the box stands, which the tabs reach down into.</param>
+    /// <param name="behind">Which of the two halves of the work is done; both are, one call after the other.</param>
     private bool LayTabs(Control view, Rect2I box, bool behind)
     {
         if (_tabs is not { } tabs)
@@ -454,6 +507,10 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>QUIT TO TITLE, ending at <paramref name="end"/>, its top at <paramref name="y"/>, with the cursor beside it while it is chosen; gives where it can be pressed.</summary>
+    /// <param name="view">What it is added to.</param>
+    /// <param name="tabs">Its words, and whether the cursor is on it.</param>
+    /// <param name="end">Where the words' right edge is, across the view.</param>
+    /// <param name="y">Where their top is, down it.</param>
     private Rect2I AddQuit(Control view, OptionsTabs tabs, int end, int y)
     {
         int width = WidthOf(_rowsFont, tabs.Quit);
@@ -470,6 +527,10 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>The line saying what the buttons do, from <paramref name="x"/>: the arrows and what they do, then A and what it does, then B and what it does.</summary>
+    /// <param name="view">What it is added to.</param>
+    /// <param name="hint">Its parts, each a button's name, empty for the arrows, and what it does.</param>
+    /// <param name="x">Where the first part begins across.</param>
+    /// <param name="y">Where the line's top is.</param>
     private void AddHint(Control view, IReadOnlyList<(string Button, string Words)> hint, int x, int y)
     {
         for (int part = 0; part < hint.Count; part++)
@@ -496,6 +557,8 @@ public sealed class PauseOptionsLook : IOptionsLook
     /// one, the rows split between them where the taller column is least tall, a split between groups taken before one
     /// within a group; a group's heading above its rows, with room above it but at the top of a column.
     /// </summary>
+    /// <param name="plane">What each row's own holder is added to.</param>
+    /// <param name="width">How wide the box's inside is, in pixels.</param>
     private void LayRows(Control plane, int width)
     {
         // The lines in order: a heading (its group's first row, negated less one), or a row.
@@ -563,6 +626,10 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>How tall the lines <paramref name="from"/> up to <paramref name="to"/> of <paramref name="lines"/> stand as a column.</summary>
+    /// <param name="lines">Rows by their numbers, and headings as numbers below nothing.</param>
+    /// <param name="from">The first line of the column.</param>
+    /// <param name="to">The first line past it.</param>
+    /// <returns>In pixels, with no room above a heading at the column's top.</returns>
     private static int Height(List<int> lines, int from, int to)
     {
         int height = 0;
@@ -572,6 +639,11 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>A group's heading: its name, and a line after it to the column's end.</summary>
+    /// <param name="plane">What it is added to.</param>
+    /// <param name="heading">The group's name, as shown.</param>
+    /// <param name="x">Where the column begins across the plane.</param>
+    /// <param name="y">Where the heading's top is.</param>
+    /// <param name="width">How wide the column is.</param>
     private void AddGroupHeading(Control plane, string heading, int x, int y, int width)
     {
         int words = WidthOf(_rowsFont, heading);
@@ -580,6 +652,7 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>The least <paramref name="row"/> takes across: its name, and its setting as it now stands, or a slider.</summary>
+    /// <param name="row">The row, whose setting is asked for as it is measured.</param>
     private int LeastWidth(OptionsRow row) =>
         NameIndent + WidthOf(_rowsFont, row.ShownName) + SettingRoom + Trailing + (row.Level is not null ? SliderLength + SettingRoom / 2 + FigureWidth
             : WidthOf(_rowsFont, row.Shows()) + (IsChoice(row) ? ChoiceArrows : 0));
@@ -589,6 +662,10 @@ public sealed class PauseOptionsLook : IOptionsLook
     /// bullet and band where it is <paramref name="chosen"/>, its name, and at its right its setting: ON in green or OFF
     /// dim, a level as a slider, or its words; held, dim.
     /// </summary>
+    /// <param name="holder">What the row's parts are added to, in place of those it held.</param>
+    /// <param name="row">What is shown, asked for its setting and whether it is held.</param>
+    /// <param name="width">How wide the row's column is, its setting ending at the right.</param>
+    /// <param name="chosen">Whether the cursor is on it, and not on the row of tabs.</param>
     private void ShowRow(Control holder, OptionsRow row, int width, bool chosen)
     {
         foreach (Node part in holder.GetChildren())
@@ -656,6 +733,7 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>A setting's words and the flag after them, a run of characters past the font's own (as Unicode's regional indicators are); null for none.</summary>
+    /// <param name="setting">What a row is set to, as shown; a flag is what follows its last space.</param>
     private static (string Words, string? Flag) Flagged(string setting)
     {
         int space = setting.LastIndexOf(' ');
@@ -667,6 +745,9 @@ public sealed class PauseOptionsLook : IOptionsLook
     /// with the middle of <paramref name="words"/>' letters: its glyphs, from the font it falls back on, as the text
     /// server shapes them, and the letters' rows of the lettering's picture that hold any of their ink.
     /// </summary>
+    /// <param name="words">The words the flag stands after, whose letters' height is looked at.</param>
+    /// <param name="flag">The flag's characters alone.</param>
+    /// <returns>In whole pixels, less than nothing for up; kept once worked out.</returns>
     private int FlagShift(string words, string flag)
     {
         if (_flagShifts.TryGetValue((words, flag), out int shift))
@@ -695,29 +776,24 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>The first and last rows of a cell that any of <paramref name="words"/>' letters inks in the rows' lettering; null for none.</summary>
+    /// <param name="words">In any case; letters the lettering has not are passed over.</param>
     private (int First, int Last)? LettersInk(string words)
     {
-        Image picture = _rowsLetters.Picture.GetImage();
         int first = int.MaxValue, last = -1;
-        foreach (char letter in words.ToUpperInvariant().Distinct().Where(letter => letter != ' ' && _rowsLetters.Has(letter)))
+        foreach (char letter in words.ToUpperInvariant().Distinct())
         {
-            Rect2I region = (Rect2I)_rowsLetters.RegionOf(letter)!.Value;
-            for (int y = 0; y < region.Size.Y; y++)
-            {
-                for (int x = 0; x < region.Size.X; x++)
-                {
-                    if (picture.GetPixel(region.Position.X + x, region.Position.Y + y).A > 0)
-                        (first, last) = (Math.Min(first, y), Math.Max(last, y));
-                }
-            }
+            if (_rowsLetters.InkOf(letter) is { } ink)
+                (first, last) = (Math.Min(first, ink.Position.Y), Math.Max(last, ink.End.Y - 1));
         }
 
         return last < 0 ? null : (first, last);
     }
 
+    /// <summary>What <see cref="FlagShift"/> has worked out, by the words and the flag after them.</summary>
     private readonly Dictionary<(string Words, string Flag), int> _flagShifts = [];
 
     /// <summary>Whether <paramref name="row"/> is a choice from a list: a setting stepped through, neither on or off nor a level.</summary>
+    /// <param name="row">Any row of a page, one that opens or does something being no choice.</param>
     private static bool IsChoice(OptionsRow row) => row.Steps && row.IsOn is null && row.Level is null;
 
     /// <summary>The gutter right of every setting, where a chosen choice's next arrow hangs.</summary>
@@ -764,6 +840,8 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary><paramref name="words"/> cut short, letter by letter from their end, until they are no wider than <paramref name="most"/>.</summary>
+    /// <param name="words">In the rows' lettering; their first letter is always kept.</param>
+    /// <param name="most">In pixels.</param>
     private string Fitting(string words, int most)
     {
         while (words.Length > 1 && WidthOf(_rowsFont, words) > most)
@@ -775,6 +853,8 @@ public sealed class PauseOptionsLook : IOptionsLook
     private static int LockRoom => Lock[0].Length + 4;
 
     /// <summary><paramref name="words"/> broken between words into lines that fit the foot's width after <paramref name="indent"/>; none where there are no words.</summary>
+    /// <param name="words">What is said of a row; null for nothing.</param>
+    /// <param name="indent">How far in the lines begin, in pixels, as after the lock.</param>
     private IReadOnlyList<string> AboutLines(string? words, int indent)
     {
         var lines = new List<string>();
@@ -790,9 +870,18 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>How wide <paramref name="words"/> are in <paramref name="font"/>, in capitals, as they are written.</summary>
+    /// <param name="font">The rows' font or the headings'.</param>
+    /// <param name="words">In any case, on one line.</param>
+    /// <returns>In whole pixels, a part of one dropped.</returns>
     private static int WidthOf(Font font, string words) => (int)font.GetStringSize(words.ToUpperInvariant(), HorizontalAlignment.Left, -1, Cell).X;
 
     /// <summary>Words in <paramref name="font"/> and <paramref name="colour"/>, in capitals, their top left at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+    /// <param name="name">What the label's node is called.</param>
+    /// <param name="words">In any case.</param>
+    /// <param name="font">The rows' font or the headings'.</param>
+    /// <param name="colour">What every letter is drawn in.</param>
+    /// <param name="x">How far across what the label is added to.</param>
+    /// <param name="y">How far down it.</param>
     private Label Written(string name, string words, Font font, Color colour, int x, int y)
     {
         if (!_letterings.TryGetValue((font, colour), out LabelSettings? lettering))
@@ -805,12 +894,20 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>A rectangle of <paramref name="colour"/> at <paramref name="place"/>.</summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="place">In the pixels of what it is added to.</param>
+    /// <param name="colour">What it is filled with.</param>
     private static ColorRect Rect(string name, Rect2I place, Color colour) => new()
     {
         Name = name, Color = colour, Position = place.Position, Size = place.Size, MouseFilter = Control.MouseFilterEnum.Ignore,
     };
 
     /// <summary>A small picture drawn from rows of pixels (1 <paramref name="colour"/>, the page's white where none is given), its top left at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="rows">From the top down, a character to a pixel, 0 for a clear one.</param>
+    /// <param name="x">How far across what it is added to.</param>
+    /// <param name="y">How far down it.</param>
+    /// <param name="colour">Null for the page's white.</param>
     private Sprite2D Dots(string name, string[] rows, int x, int y, Color? colour = null)
     {
         var image = Image.CreateEmpty(rows.Max(row => row.Length), rows.Length, false, Image.Format.Rgba8);
@@ -829,47 +926,17 @@ public sealed class PauseOptionsLook : IOptionsLook
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
         };
     }
-
-    /// <summary>
-    /// <paramref name="font"/> with the figures and marks drawn for the equipment page's letterings (<see cref="Drawn"/>)
-    /// that it lacks, each a pixel wider than its picture, on a picture of their own. They are the font's own, not a
-    /// font it falls back on: Godot writes a character a font lacks among its letters in the last font it falls back on.
-    /// </summary>
-    private static FontFile WithDrawn(FontFile font)
-    {
-        // The font's own characters, not those of the fonts it falls back on, which it says it has too.
-        Rid own = font.GetRids()[0];
-        char[] characters = [.. Drawn.Keys.Where(character => !TextServerManager.GetPrimaryInterface().FontHasChar(own, character))];
-        var image = Image.CreateEmpty(Math.Max(1, characters.Length) * Cell, Cell, false, Image.Format.La8);
-        var size = new Vector2I(Cell, 0);
-        int picture = font.GetTextureCount(0, size);
-        for (int index = 0; index < characters.Length; index++)
-        {
-            char character = characters[index];
-            string[] rows = Drawn[character];
-            for (int row = 0; row < rows.Length; row++)
-            {
-                for (int column = 0; column < rows[row].Length; column++)
-                    image.SetPixel(index * Cell + column, row + 2, new Color(1, 1, 1, rows[row][column] == '1' ? 1 : 0));
-            }
-
-            font.SetGlyphAdvance(0, Cell, character, new Vector2(rows[0].Length + 1, 0));
-            font.SetGlyphOffset(0, size, character, new Vector2(0, -Cell));
-            font.SetGlyphSize(0, size, character, new Vector2(Cell, Cell));
-            font.SetGlyphUVRect(0, size, character, new Rect2(index * Cell, 0, Cell, Cell));
-            font.SetGlyphTextureIdx(0, size, character, picture);
-        }
-
-        font.SetTextureImage(0, size, picture, image);
-        return font;
-    }
-
+    /// <summary>One of the pause screen's pieces, as a picture.</summary>
+    /// <param name="file">Where it lies in the assets tree, as <see cref="OptionsPageData"/> names it.</param>
     private Texture2D Picture(string file) => _session.Content.LoadTexture(file);
 
     /// <summary>
     /// The equipment page's red bullet, as the cartridge marks an item on: the cursor on the row chosen, its left at
     /// <paramref name="x"/> and its dot centred on the line of words whose top is at <paramref name="y"/>.
     /// </summary>
+    /// <param name="name">What its node is called.</param>
+    /// <param name="x">How far across what it is added to.</param>
+    /// <param name="y">How far down the words are, whose middle its dot is level with.</param>
     private Sprite2D Bullet(string name, int x, int y)
     {
         Texture2D bullet = Picture(_pictures.Label.Lit.Bullet);
@@ -882,6 +949,8 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>Adds a part of the page shown to its layer, which goes as the page is laid out again.</summary>
+    /// <typeparam name="T">The kind of node, given back as it was.</typeparam>
+    /// <param name="part">What is added, over everything on the layer so far.</param>
     private T Add<T>(T part)
         where T : Node
     {
@@ -890,5 +959,6 @@ public sealed class PauseOptionsLook : IOptionsLook
         return part;
     }
 
+    /// <summary>The error of using the look before it has been given a page.</summary>
     private static InvalidOperationException NotShown() => new("The options page has not been shown.");
 }

@@ -25,26 +25,33 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/tourian/blue_hopper_in_tourian.json"
+   "layout_file": "rooms/tourian/blue_hopper_in_tourian.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToDustTorizo": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/dust_torizo.room",
-   "leads_to_exit": "ToBlueHopper",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [352, 64]
   },
-  "ToMetroids4": {
-   "kind": "door",
-   "at": [352, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/tourian/metroids4.room",
-   "leads_to_exit": "ToBlueHopper",
-   "arrival_offset": [32, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToDustTorizo"
+  },
+  "CeilingBulb": {
+   "definition": "objects/tourian_bulb.json",
+   "at": [240, 32]
+  },
+  "DomedPost": {
+   "definition": "objects/tourian_post.json",
+   "at": [224, 160]
+  },
+  "DomedPost2": {
+   "definition": "objects/tourian_post.json",
+   "at": [368, 144]
+  },
+  "HangingDomedPost": {
+   "definition": "objects/tourian_post_upside_down.json",
+   "at": [96, 80]
   },
   "SidehopperTourian": {
    "definition": "enemies/sidehopper_tourian.json",
@@ -55,15 +62,31 @@
    "definition": "enemies/sidehopper_tourian.json",
    "at": [134, 169]
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [352, 48],
-   "closes_behind_entry": "ToMetroids4"
+  "DoorToMetroids4": {
+   "kind": "standard_door",
+   "at": [352, 0],
+   "facing": "down",
+   "way_out": "ToMetroids4",
+   "leads_to_room": "rooms/tourian/metroids4.room",
+   "leads_to_exit": "ToBlueHopper",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "distance": 48
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToDustTorizo"
+  "DoorToDustTorizo": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToDustTorizo",
+   "leads_to_room": "rooms/tourian/dust_torizo.room",
+   "leads_to_exit": "ToBlueHopper",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "TourianGlowingArkanoidBlocksAndRedOrbs": {
    "kind": "colour_effect",

@@ -21,9 +21,11 @@ public static class InPlaceGlow
     /// added; looked for by the name as given, a glow was never found and another was added every frame, a glow and a
     /// light more each frame, until a Skree killed by the Screw Attack lit the air about it white (#4890).
     /// </summary>
+    /// <param name="visual">The visual the glow is of.</param>
     private static string NameFor(ActorVisual visual) => $"{visual.Name}InPlaceGlow".ValidateNodeName();
 
     /// <summary>Gives <paramref name="visual"/> its glow, unless it has one.</summary>
+    /// <param name="visual">The visual that shows the cartridge's picture; the glow is put beside it, under what it stands under.</param>
     /// <exception cref="InvalidOperationException">The visual stands under nothing.</exception>
     public static void Give(ActorVisual visual)
     {

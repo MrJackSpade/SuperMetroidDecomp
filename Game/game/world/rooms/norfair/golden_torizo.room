@@ -30,24 +30,34 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/norfair/golden_torizo_in_heated_norfair.json"
+   "layout_file": "rooms/norfair/golden_torizo_in_heated_norfair.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToAcidStatue": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/acid_statue.room",
-   "leads_to_exit": "ToGoldenTorizo",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [480, 352],
+   "doorway_of": "ToScrewAttack"
   },
-  "ToScrewAttack": {
-   "kind": "door",
-   "at": [496, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/screw_attack.room",
-   "leads_to_exit": "ToGoldenTorizo",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToAcidStatue"
+  },
+  "Claw": {
+   "definition": "objects/norfair_claw.json",
+   "at": [192, 176]
+  },
+  "Claw2": {
+   "definition": "objects/norfair_claw.json",
+   "at": [448, 176]
+  },
+  "MirroredClaw": {
+   "definition": "objects/norfair_claw_mirrored.json",
+   "at": [64, 176]
+  },
+  "MirroredClaw2": {
+   "definition": "objects/norfair_claw_mirrored.json",
+   "at": [320, 176]
   },
   "GoldenTorizo": {
    "definition": "bosses/golden_torizo.json",
@@ -80,41 +90,56 @@
    "at": [344, 136],
    "remembered_as": "golden_torizo_shot_block_super_missile_tank"
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_left.json",
-   "at": [480, 352],
-   "held_shut_by": {
-    "fact_recorded": "golden_torizo_defeated"
-   },
-   "held_open_by": {
-    "all": [
-     {
-      "fact_recorded": "all_items_spawn"
+  "DoorToScrewAttack": {
+   "kind": "standard_door",
+   "at": [496, 352],
+   "facing": "left",
+   "way_out": "ToScrewAttack",
+   "leads_to_room": "rooms/norfair/screw_attack.room",
+   "leads_to_exit": "ToGoldenTorizo",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "held_shut_by": {
+      "fact_recorded": "golden_torizo_defeated"
      },
-     {
-      "none": [
+     "held_open_by": {
+      "all": [
        {
-        "item_taken": true
+        "fact_recorded": "all_items_spawn"
        },
        {
-        "fact_recorded": "golden_torizo_defeated"
-       },
-       {
-        "enemy_hurt": "GoldenTorizo"
+        "none": [
+         {
+          "item_taken": true
+         },
+         {
+          "fact_recorded": "golden_torizo_defeated"
+         },
+         {
+          "enemy_hurt": "GoldenTorizo"
+         }
+        ]
        }
       ]
-     }
-    ]
-   },
-   "shuts_once_clear": true,
-   "remembered": "plain",
-   "closes_behind_entry": "ToScrewAttack",
-   "remembered_as": "golden_torizo_grey_door_facing_left"
+     },
+     "shuts_once_clear": true,
+     "remembered_as": "golden_torizo_grey_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToAcidStatue"
+  "DoorToAcidStatue": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToAcidStatue",
+   "leads_to_room": "rooms/norfair/acid_statue.room",
+   "leads_to_exit": "ToGoldenTorizo",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -194,50 +219,16 @@
    "at_entry": "ToAcidStatue"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
    "type_file": "liquids/acid.json",
    "low_surface": 710,
    "high_surface": 710,
    "tide_reach": 8
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid"
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer"
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase"
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow"
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow"
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow"
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"]
+  "RoomHeat": {
+   "kind": "room_heat",
+   "phase_on_things": ["Claw", "Claw2", "MirroredClaw", "MirroredClaw2"]
   },
   "Backdrop": {
    "kind": "backdrop",

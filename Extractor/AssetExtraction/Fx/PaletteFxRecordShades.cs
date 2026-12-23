@@ -20,12 +20,17 @@ internal static partial class PaletteFxRecordShades
     /// Every colour group and frame <paramref name="objects"/> can show, each once, ordered by group, then by effect and
     /// frame, the order of the cartridge's records (<see cref="ColourEffectShownFrames"/>).
     /// </summary>
+    /// <param name="objects">The colour effects.</param>
     internal static ShownColourEffectFrame[] ShownBy(IEnumerable<ColourEffectId> objects) => ColourEffectShownFrames.ShownBy(objects);
 
     /// <summary>
     /// The shade of <paramref name="group"/> showing <paramref name="frame"/> over <paramref name="inks"/>, coloured from
     /// <paramref name="colours"/> with the colours of the record the frame shows, skipping the colours its layout skips.
     /// </summary>
+    /// <param name="group">The colours the effect writes, which with the frame names the shade.</param>
+    /// <param name="frame">The effect and its frame.</param>
+    /// <param name="inks">Where a sheet holds those colours: the first ink written, and the one after the last that may be.</param>
+    /// <param name="colours">The extracted colour effects' records.</param>
     /// <exception cref="InvalidDataException">A colour is missing from the extractor's palette-effect colours, or the record writes at or past the end of <paramref name="inks"/>.</exception>
     internal static SheetShade Shade(ColourEffectColours group, ColourEffectFrame frame, InkRange inks, IPaletteFxColorSource colours)
     {
@@ -44,12 +49,18 @@ internal static partial class PaletteFxRecordShades
     /// Where the cartridge holds each colour <see cref="Shade"/> writes of <paramref name="frame"/>, by the ink it writes:
     /// the colour's word in the record, in bank $8D.
     /// </summary>
+    /// <param name="group">The colours the effect writes, for the error.</param>
+    /// <param name="frame">The effect and its frame.</param>
+    /// <param name="inks">The first ink written, and the one after the last that may be.</param>
     /// <exception cref="InvalidDataException">The frame writes past <paramref name="inks"/>.</exception>
     internal static IReadOnlyDictionary<int, int> Addresses(ColourEffectColours group, ColourEffectFrame frame, InkRange inks) =>
         Written(group, frame, inks).ToDictionary(written => written.Ink,
             written => RoomFxBankSourceDefinitions.PaletteFx | PaletteFxRecordSources.ColorAddress(written.Key));
 
     /// <summary>Each colour <paramref name="frame"/>'s record writes, with the ink it writes, from the first of <paramref name="inks"/>.</summary>
+    /// <param name="group">The colours the effect writes, for the error.</param>
+    /// <param name="frame">The effect and its frame.</param>
+    /// <param name="inks">The first ink written, and the one after the last that may be; a colour the record skips passes its ink over.</param>
     /// <exception cref="InvalidDataException">The frame writes past <paramref name="inks"/>.</exception>
     private static IEnumerable<(int Ink, PaletteFxColorKey Key)> Written(ColourEffectColours group, ColourEffectFrame frame, InkRange inks)
     {

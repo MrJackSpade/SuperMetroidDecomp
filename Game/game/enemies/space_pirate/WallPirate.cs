@@ -45,16 +45,32 @@ public partial class WallPirate : SpacePirate
     [Export]
     public int JumpSpan { get; set; } = 96;
 
+    /// <summary>What it is doing, as its timelines' cues set it.</summary>
     private enum Doing
     {
+        /// <summary>It climbs its wall, and attacks when Samus is level with it.</summary>
         Climbing,
+
+        /// <summary>It holds to its wall while it fires and readies its leap.</summary>
         Attacking,
+
+        /// <summary>It is in the air, on its way to the wall opposite.</summary>
         Leaping,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>Whether it climbs up its wall, and not down.</summary>
     private bool _climbsUp;
+
+    /// <summary>The middle of the half oval its leap follows, in the room's pixels: halfway across its shaft, at the height it leaped from.</summary>
     private (int X, int Y) _arcCentre;
+
+    /// <summary>
+    /// Where on its leap it is, in 256ths of a turn: a quarter turn at the left wall and three quarters at the right,
+    /// none between them at the top.
+    /// </summary>
     private int _arcAngle;
 
     /// <inheritdoc/>
@@ -67,9 +83,7 @@ public partial class WallPirate : SpacePirate
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        if (TakePose(cue))
-            return;
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         Facing side = parts.Length > 1 && parts[1] == "right" ? Facing.Right : Facing.Left;
         switch (parts[0])
         {
@@ -78,7 +92,7 @@ public partial class WallPirate : SpacePirate
                 Wall = side;
                 break;
             case "climb":
-                if (Room.Mover.MoveDown(MovingBody(), Pixels.FromWhole(int.Parse(parts[1], CultureInfo.InvariantCulture)), Moves).Blocked)
+                if (MoveDownBy(Pixels.FromWhole(parts.Whole(1))).Blocked)
                 {
                     _climbsUp = !_climbsUp;
                     Play(ClimbTimeline, restart: true);
@@ -97,7 +111,7 @@ public partial class WallPirate : SpacePirate
                 // A laser that takes a place asks for its sound a second time, as the cartridge's wall pirate does; one
                 // with no place free in the room is not made, and is not heard.
                 Projectile laser = Fire("laser", muzzle, new PixelVelocity(side.Toward(Pixels.FromWhole(LaserSpeed)), Pixels.Zero));
-                if (Room.PlaceOf(laser) is not null)
+                if (Room.Launched.Has(laser))
                     Sound(Shot("laser").Sound);
                 break;
             case "prepare_jump":
@@ -108,6 +122,9 @@ public partial class WallPirate : SpacePirate
                 _doing = Doing.Leaping;
                 Wall = side;
                 break;
+            default:
+                base.OnCue(cue);
+                break;
         }
     }
 
@@ -116,7 +133,7 @@ public partial class WallPirate : SpacePirate
     {
         if (_doing == Doing.Climbing)
         {
-            if (Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.DetectionBand)
+            if (PlayerWithinDown(Values.DetectionBand))
                 Play(Wall == Facing.Left ? "fire_and_jump_right" : "fire_and_jump_left", restart: true);
             return;
         }
@@ -139,7 +156,7 @@ public partial class WallPirate : SpacePirate
     }
 
     /// <summary>The name of its climbing timeline for its wall and the way it climbs.</summary>
-    private string ClimbTimeline => $"moving_{(_climbsUp ? "up" : "down")}_{(Wall == Facing.Left ? "left" : "right")}_wall";
+    private string ClimbTimeline => $"moving_{(_climbsUp ? "up" : "down")}_{Wall.Word()}_wall";
 
     /// <summary>
     /// Puts it against the wall it has reached: less than eleven pixels into its block it goes back to the half
@@ -153,14 +170,4 @@ public partial class WallPirate : SpacePirate
         int half = Values.BlockSize / 2;
         Position = new PixelPosition(Position.X.WithWhole(within < Values.BlockSize * 11 / 16 ? start + within / half * half : start + Values.BlockSize), Position.Y);
     }
-
-    /// <summary>
-    /// How its climb is tried, as the cartridge moves an enemy up and down: only where it would end, and sloped ground
-    /// that holds things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The wall Space Pirate \"{Name}\" has no body collider.");
 }

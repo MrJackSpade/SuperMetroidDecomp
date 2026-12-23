@@ -7,9 +7,11 @@ namespace SuperMetroid.AssetExtraction.Frontend.Pause;
 internal static partial class ShownEquipmentPageLabels
 {
     /// <summary>Reading one ordinary item label.</summary>
+    /// <param name="page">What an equipment page shows.</param>
     extension(ShownEquipmentPage page)
     {
         /// <summary>How <paramref name="label"/> shows.</summary>
+        /// <param name="label">An upgrade's label, not Hyper's.</param>
         /// <exception cref="ArgumentOutOfRangeException">The label is not an ordinary item label.</exception>
         internal ShownEquipmentLabel Label(PauseEquipmentLabelId label)
         {

@@ -69,6 +69,7 @@ public partial class PlayerMedium : Resource
     public int PictureHold { get; set; }
 
     /// <summary>The move values of the state named <paramref name="state"/>.</summary>
+    /// <param name="state">The name, as <see cref="PlayerState.RunningMoves"/>.</param>
     /// <exception cref="InvalidOperationException">The medium has no move values for that state.</exception>
     public MoveValues MovesFor(string state) =>
         Moves.TryGetValue(state, out MoveValues? values)
@@ -76,6 +77,7 @@ public partial class PlayerMedium : Resource
             : throw new InvalidOperationException($"The player's medium \"{MediumName}\" has no move values for \"{state}\".");
 
     /// <summary>The further speed named <paramref name="name"/>.</summary>
+    /// <param name="name">The name the game's data gives it, as "bounce".</param>
     /// <exception cref="InvalidOperationException">The medium has no speed of that name.</exception>
     public Pixels Speed(string name) =>
         Speeds.TryGetValue(name, out double speed)
@@ -126,6 +128,8 @@ public partial class PlayerMedium : Resource
     }
 
     /// <summary>The medium named <paramref name="name"/> that <paramref name="data"/> writes.</summary>
+    /// <param name="name">"air", or the name of a liquid type.</param>
+    /// <param name="data">Its values; a jump's other speeds left out are the plain jump's, and a knockback's left out is none.</param>
     public static PlayerMedium From(string name, PlayerMediumData data)
     {
         ArgumentNullException.ThrowIfNull(data);

@@ -1,7 +1,9 @@
 using Engine.Actors;
 using Engine.Actors.Components;
+using Engine.Content;
 using Engine.World;
 using Engine.World.Objects;
+using Game.Rooms;
 using Godot;
 
 namespace Game.Objects;
@@ -12,10 +14,40 @@ namespace Game.Objects;
 /// it takes a place, unless the player holds still what enemies launch then, as in indirect G-Mode, when the
 /// cartridge drops the column's shot; opening, it gives it back once its column has risen out of sight; shutting, it
 /// takes one as its column starts down after the open gate's wait. With no place free it holds none, and goes on as it
-/// would. It shows itself on its first turn (<see cref="Barrier.ShownOnFirstTurn"/>).
+/// would. It shows itself on its first turn (<see cref="Rebirth.Values.BarrierValues.ShownOnFirstTurn"/>).
+/// It lays its switch beside itself (<see cref="Lays"/>), which a room's file does not place.
 /// </summary>
-public partial class Gate : Barrier
+/// <remarks>
+/// It is drawn as its housing, one picture that reaches over the near half of its switch's block, and its column, one
+/// picture that slides up behind the housing: its timelines show the two together (#5499). They are drawn for a switch on
+/// its left, and its visual, which stands at the middle of its column, is turned about there for one on its right.
+/// </remarks>
+public partial class Gate : Barrier, ILaysThings
 {
+    /// <summary>The colours a gate's switch may be, each set off by shots of its own.</summary>
+    public enum Colour
+    {
+        /// <summary>Set off by any shot but a Power Bomb.</summary>
+        Blue,
+
+        /// <summary>Set off by a Missile or a Super Missile.</summary>
+        Red,
+
+        /// <summary>Set off by a Super Missile.</summary>
+        Green,
+
+        /// <summary>Set off by a Power Bomb alone on the gate's left, and by any shot but one on its right.</summary>
+        Yellow,
+    }
+
+    /// <summary>The colour of its switch.</summary>
+    [Export]
+    public Colour SwitchColour { get; set; } = Colour.Blue;
+
+    /// <summary>The side of it its switch is on, which its housing reaches out to.</summary>
+    [Export]
+    public Facing SwitchSide { get; set; } = Facing.Left;
+
     /// <summary>
     /// The updates from the one it opens on to the one its column has risen out of sight: four blocks at a pixel an
     /// update.
@@ -36,7 +68,7 @@ public partial class Gate : Barrier
     /// <summary>The updates since it began to open or to shut, counting that one as nought; null once neither is under way.</summary>
     private int? _moving;
 
-    /// <summary>The picture it showed as its last turn ended, and whether that turn moved it on to another.</summary>
+    /// <summary>What it showed as its last turn ended, its housing and its column as they lay, by the name of the picture they make, and whether that turn moved it on to another.</summary>
     private (string Picture, bool Moved) _shown = ("", false);
 
     /// <summary>
@@ -45,9 +77,37 @@ public partial class Gate : Barrier
     /// </summary>
     public override bool IsDark => base.IsDark || !_shown.Moved;
 
+    /// <summary>
+    /// Its switch, of its colour and on its side: at the gate's own place, from which it stands out to
+    /// that side, and there when the gate is. It never opens, and tells the gate each time the right shot lands, which
+    /// opens it or shuts it.
+    /// </summary>
+    /// <param name="content">What makes the switch from its definition.</param>
+    public IEnumerable<LaidThing> Lays(ContentLibrary content)
+    {
+        yield return new LaidThing(RoomLaying.Numbered("GateSwitch", this), LaidPlace.Beside, () => Switch(content));
+    }
+
+    /// <summary>A new switch of its own.</summary>
+    /// <param name="content">What makes the switch from its definition.</param>
+    private GateSwitch Switch(ContentLibrary content)
+    {
+        const string file = "objects/gate_switch.json";
+        var made = (GateSwitch)content.MakeFrom(file);
+        (made.DataFile, made.Colour, made.Side) = (file, SwitchColour, SwitchSide);
+        ((Node2D)made).Position = ((Node2D)this).Position;
+        made.ComesBack = ComesBackWhen.AtOnce;
+        made.TellsWhenOpened = [new NodePath($"../{Name}")];
+        made.TellsWhat = "toggle";
+        made.PresentWhen = PresentWhen;
+        return made;
+    }
+
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
+            visual.Turned = SwitchSide == Facing.Right ? PictureTurn.FlipX : PictureTurn.None;
         base.OnEnterRoom();
         (_place, _wasOpen, _moving, _shown) = (null, IsOpen, null, ("", false));
         if (!IsOpen && !Room.Player.Stops.HasFlag(Stopped.Launched))
@@ -58,7 +118,7 @@ public partial class Gate : Barrier
     protected override void OnStep()
     {
         base.OnStep();
-        string picture = EntityNode.ChildrenOf<ActorVisual>(this).FirstOrDefault()?.Picture ?? "";
+        string picture = EntityNode.ChildrenOf<ActorVisual>(this).FirstOrDefault()?.ShownName ?? "";
         _shown = (picture, _shown.Picture.Length > 0 && picture != _shown.Picture);
         if (IsOpen != _wasOpen)
             _moving = 0;

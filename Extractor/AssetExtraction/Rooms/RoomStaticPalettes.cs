@@ -10,6 +10,7 @@ public sealed partial class RoomStaticPalettes
     internal readonly Dictionary<RoomPaletteSet, RoomStaticPalette> byRoomPaletteSet;
 
     /// <summary>Copies the lookup and requires an entry for every retail graphics set's palette.</summary>
+    /// <param name="palettes">Each palette's colours.</param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="InvalidDataException">A graphics set's palette is missing or null.</exception>
     public RoomStaticPalettes(IReadOnlyDictionary<RoomPaletteSet, RoomStaticPalette> palettes)
@@ -25,6 +26,7 @@ public sealed partial class RoomStaticPalettes
     }
 
     /// <summary>The extracted RoomStaticPalette for <paramref name="set"/>.</summary>
+    /// <param name="set">The palette's name.</param>
     /// <exception cref="InvalidDataException">None is extracted for <paramref name="set"/>.</exception>
     public RoomStaticPalette Get(RoomPaletteSet set) =>
         byRoomPaletteSet.TryGetValue(set, out RoomStaticPalette? value)

@@ -47,19 +47,34 @@ public partial class SamusXray : Node2D
     [Export]
     public int EyeAhead { get; set; } = 3;
 
+    /// <summary>How much the cone opens to each side on its next update, in 256ths of a turn, growing as it opens.</summary>
     private Pixels _widening;
+
+    /// <summary>How far the cone has opened to each side in all, its part of a 256th of a turn kept.</summary>
     private Pixels _opened;
+
+    /// <summary>Whether the scope has been looked through since it was opened: until then nothing of it shows.</summary>
     private bool _lookedThrough;
+
+    /// <summary>Whether the cone has opened to its widest, from when it can be swung.</summary>
     private bool _fullyOpen;
+
+    /// <summary>How far the cone's middle has swung from level, in 256ths of a turn, less than nothing for up.</summary>
     private int _swing;
 
     /// <summary>How far the cone's middle has swung from level, in 256ths of a turn: up when negative.</summary>
     public int Swing => _swing;
+
+    /// <summary>How far the cone opens to each side of its middle, in whole 256ths of a turn; with none it is a ray.</summary>
     private int _halfWidth;
 
     /// <summary>How far the cone opens to each side of its middle, in 256ths of a turn.</summary>
     public int HalfWidth => _halfWidth;
+
+    /// <summary>Where the scope looks from, from her middle, in pixels.</summary>
     private Vector2 _eye;
+
+    /// <summary>Whether it looks left, as she faced when it was last looked through.</summary>
     private bool _facingLeft;
 
     /// <summary>The terrain it looks over and the tiles (rows and columns) within its reach; none where it sees nothing of the room's tiles.</summary>
@@ -107,6 +122,8 @@ public partial class SamusXray : Node2D
 
     /// <summary>The dark the Firefleas of the room it was opened in lay over it, if they do, and the world's light it is laid in.</summary>
     private FirefleaDarkness? _firefleaDark;
+
+    /// <summary>The world's light in the game it was opened in, which the dark it lays again is undone of.</summary>
     private WorldLight? _light;
 
     /// <summary>The Firefleas' dark it has lifted from the room while it looks, laying it again outside its cone; none while it has not.</summary>
@@ -214,6 +231,8 @@ public partial class SamusXray : Node2D
     /// Opens the scope, level, with its cone closed, its beam to warm up, and the room suspended; holding time still
     /// itself where <paramref name="holdsTime"/> (<see cref="HoldsTime"/>).
     /// </summary>
+    /// <param name="samus">Samus, whose room it is opened in and whose values and rules it goes by.</param>
+    /// <param name="holdsTime">Whether it holds time still itself, about her own control.</param>
     public void Open(Samus samus, bool holdsTime = false)
     {
         IsOpen = true;
@@ -243,6 +262,7 @@ public partial class SamusXray : Node2D
     /// a little more, or finds the run action let go and begins to close; a beam that has closed finishes, which puts
     /// the scope away if time is held still (<see cref="Finish"/>), and otherwise leaves it stranded open.
     /// </summary>
+    /// <param name="samus">Samus, by whether the run action is held and whether time stands still about her.</param>
     public void StepBeam(Samus samus)
     {
         IsLooking = false;
@@ -291,6 +311,7 @@ public partial class SamusXray : Node2D
     }
 
     /// <summary>Puts the scope away: its beam ends, the room is no longer suspended, and its end is heard.</summary>
+    /// <param name="samus">Samus, whose game its end is heard in; a scope not open changes nothing.</param>
     public void Finish(Samus samus)
     {
         if (!IsOpen)
@@ -324,6 +345,8 @@ public partial class SamusXray : Node2D
     /// within its reach sight sees otherwise is shown inside it. The first update it is looked through it is a ray no
     /// wider than a pixel, and it opens from the next.
     /// </summary>
+    /// <param name="samus">Samus, by where she is, which way she faces and whether she crouches.</param>
+    /// <param name="swing">-1 to swing it up, 1 down, 0 to hold it where it is.</param>
     public void Look(Samus samus, int swing)
     {
         if (!_lookedThrough)
@@ -435,6 +458,7 @@ public partial class SamusXray : Node2D
     /// behind itself: a part of a backdrop that scrolls with the room lies there (<see cref="RockParts"/>), and inside
     /// its cone, which its window clips the rock to.
     /// </summary>
+    /// <param name="at">The point, in Godot's global places.</param>
     public bool ShowsRockAt(Vector2 at)
     {
         if (_hidingBackdrops is not { } room || Cone() is not { } cone || !Geometry2D.IsPointInPolygon(ToLocal(at), cone))
@@ -447,6 +471,8 @@ public partial class SamusXray : Node2D
     private const int DirectionLength = 32767;
 
     /// <summary>A direction at <paramref name="angle"/> below level, as distances ahead and below by the cartridge's fine sine.</summary>
+    /// <param name="angle">The angle, in 256ths of a turn, less than nothing for above level.</param>
+    /// <returns>The two distances, of a direction <see cref="DirectionLength"/> long.</returns>
     private static (long Ahead, long Below) Direction(int angle) =>
         (CartridgeAngles.FineSignedSine(angle + Turns.PerTurn / 4), CartridgeAngles.FineSignedSine(angle));
 
@@ -507,6 +533,8 @@ public partial class SamusXray : Node2D
     }
 
     /// <summary>Draws the cone on <paramref name="on"/>, which lies where the scope does, in <paramref name="colour"/>.</summary>
+    /// <param name="on">What is drawing: a window, which what it shows is clipped to.</param>
+    /// <param name="colour">The one colour the cone is filled with.</param>
     private void DrawCone(CanvasItem on, Color colour)
     {
         // Nothing is seen until the scope is first looked through.
@@ -524,6 +552,8 @@ public partial class SamusXray : Node2D
         _halfWidth == 0 ? null : [_eye, _eye + Ahead(_swing - _halfWidth), _eye + Ahead(_swing + _halfWidth)];
 
     /// <summary>How far and which way the cone's edge at <paramref name="angle"/> below level reaches from the eye.</summary>
+    /// <param name="angle">The angle, in 256ths of a turn, less than nothing for above level.</param>
+    /// <returns>The offset from the eye, 400 pixels long.</returns>
     private Vector2 Ahead(int angle)
     {
         (long ahead, long below) = Direction(angle);

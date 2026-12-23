@@ -13,6 +13,8 @@ internal readonly partial record struct PowerBombOvalPlay
     private readonly int _next;
 
     /// <summary>A play standing at <paramref name="next"/> of <paramref name="radii"/>, which holds it.</summary>
+    /// <param name="radii">The radius of each oval the stage shows, in order.</param>
+    /// <param name="next">The place in them of the oval the next update shows.</param>
     private PowerBombOvalPlay(IReadOnlyList<int> radii, int next)
     {
         _radii = radii;
@@ -20,6 +22,7 @@ internal readonly partial record struct PowerBombOvalPlay
     }
 
     /// <summary>A stage's play from its first oval of <paramref name="radii"/>, checked once to hold one.</summary>
+    /// <param name="radii">The radius of each oval the stage shows, one an update; not empty.</param>
     /// <exception cref="ArgumentException">The stage has no oval.</exception>
     public static PowerBombOvalPlay Starting(IReadOnlyList<int> radii) =>
         Ensure.NotNull(radii).Count != 0

@@ -22,6 +22,7 @@ internal static partial class GrappleTileSources
     };
 
     /// <summary>Where the cartridge keeps a transfer's characters.</summary>
+    /// <param name="transfer">The transfer, known here by its asset.</param>
     extension(GrappleTileTransfer transfer)
     {
         /// <summary>The cartridge address of the transfer's first character byte.</summary>

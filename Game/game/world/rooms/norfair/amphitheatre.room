@@ -19,22 +19,15 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/amphitheatre_in_heated_norfair.json"
   },
-  "ToRedKihunterShaft": {
-   "kind": "door",
-   "at": [1008, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/red_kihunter_shaft.room",
-   "leads_to_exit": "ToAmphitheatre",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [992, 96],
+   "doorway_of": "ToRedKihunterShaft"
   },
-  "ToWorstRoomInTheGame": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/worst_room_in_the_game.room",
-   "leads_to_exit": "ToAmphitheatre",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToWorstRoomInTheGame"
   },
   "PirateGoldWalking": {
    "definition": "enemies/walking_pirate_gold.json",
@@ -100,18 +93,35 @@
    "laser_speed": 2,
    "flinches_from_shots": true
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [992, 96],
-   "closes_behind_entry": "ToRedKihunterShaft"
+  "DoorToRedKihunterShaft": {
+   "kind": "standard_door",
+   "at": [1008, 96],
+   "facing": "left",
+   "way_out": "ToRedKihunterShaft",
+   "leads_to_room": "rooms/norfair/red_kihunter_shaft.room",
+   "leads_to_exit": "ToAmphitheatre",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToWorstRoomInTheGame"
+  "DoorToWorstRoomInTheGame": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToWorstRoomInTheGame",
+   "leads_to_room": "rooms/norfair/worst_room_in_the_game.room",
+   "leads_to_exit": "ToAmphitheatre",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
    "type_file": "liquids/acid.json",
    "low_surface": 208,
    "high_surface": 208,
@@ -120,64 +130,16 @@
    },
    "tide_reach": 8
   },
-  "BoilingLook": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid",
-   "present_when": {
-    "entered_at": "ToRedKihunterShaft"
-   }
-  },
-  "HeatShimmer": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer",
-   "present_when": {
-    "entered_at": "ToRedKihunterShaft"
-   }
-  },
-  "Heat": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true,
-   "present_when": {
-    "entered_at": "ToRedKihunterShaft"
-   }
-  },
-  "NorfairForegroundAndHeatPhase": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase",
-   "present_when": {
-    "entered_at": "ToRedKihunterShaft"
-   }
-  },
-  "NorfairGreenForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToRedKihunterShaft"
-   }
-  },
-  "NorfairPurpleForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow",
-   "present_when": {
-    "entered_at": "ToRedKihunterShaft"
-   }
-  },
-  "NorfairDarkForegroundHeatGlow": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow",
+  "RoomHeat": {
+   "kind": "room_heat",
    "present_when": {
     "entered_at": "ToRedKihunterShaft"
    }
   },
   "Liquid2": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "boiling_look": true,
+   "quakes": "rumbling",
    "type_file": "liquids/acid.json",
    "low_surface": 1256,
    "high_surface": 208,
@@ -193,113 +155,14 @@
    "move_delay": 96,
    "tide_reach": 8
   },
-  "BoilingLook2": {
-   "kind": "boiling_liquid",
-   "liquid": "Liquid2",
+  "RoomHeat2": {
+   "kind": "room_heat",
    "present_when": {
     "none": [
      {
       "entered_at": "ToRedKihunterShaft"
      }
     ]
-   }
-  },
-  "HeatShimmer2": {
-   "kind": "heat_shimmer",
-   "wave_file": "effects/backdrop_wave_heat.json",
-   "effect_name": "heat_shimmer",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToRedKihunterShaft"
-     }
-    ]
-   }
-  },
-  "Heat2": {
-   "kind": "overlay_effect",
-   "effect_name": "heat",
-   "damage_hundredths": 25,
-   "among_colours": true,
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToRedKihunterShaft"
-     }
-    ]
-   }
-  },
-  "NorfairForegroundAndHeatPhase2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_foreground_and_heat_phase.json",
-   "effect_name": "norfair_foreground_and_heat_phase",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToRedKihunterShaft"
-     }
-    ]
-   }
-  },
-  "NorfairGreenForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_green_foreground_heat_glow.json",
-   "effect_name": "norfair_green_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToRedKihunterShaft"
-     }
-    ]
-   }
-  },
-  "NorfairPurpleForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_purple_foreground_heat_glow.json",
-   "effect_name": "norfair_purple_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToRedKihunterShaft"
-     }
-    ]
-   }
-  },
-  "NorfairDarkForegroundHeatGlow2": {
-   "kind": "colour_effect",
-   "steps_file": "colours/{graphics}/norfair_dark_foreground_heat_glow.json",
-   "effect_name": "norfair_dark_foreground_heat_glow",
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToRedKihunterShaft"
-     }
-    ]
-   }
-  },
-  "HeatGlow": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase", "NorfairGreenForegroundHeatGlow", "NorfairPurpleForegroundHeatGlow", "NorfairDarkForegroundHeatGlow"],
-   "present_when": {
-    "entered_at": "ToRedKihunterShaft"
-   }
-  },
-  "HeatGlow2": {
-   "kind": "heat_glow",
-   "glows_with": ["NorfairForegroundAndHeatPhase2", "NorfairGreenForegroundHeatGlow2", "NorfairPurpleForegroundHeatGlow2", "NorfairDarkForegroundHeatGlow2"],
-   "present_when": {
-    "none": [
-     {
-      "entered_at": "ToRedKihunterShaft"
-     }
-    ]
-   }
-  },
-  "LiquidQuake": {
-   "kind": "rising_liquid_quake",
-   "sound": "enemy_lavaquake",
-   "starts_when": {
-    "all": []
    }
   },
   "Backdrop": {

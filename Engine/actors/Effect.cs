@@ -11,32 +11,24 @@ namespace Engine.Actors;
 /// projectile or an enemy. A cue of its timeline that is "sound:" and a sound's name asks for that sound; one that
 /// is "drift:" and two numbers, pixels across and down an update, makes that its velocity from then on.
 /// </summary>
-public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlace, Core.ISoundSource
+public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, Core.ISoundSource, Engine.Looks.IDrawnByLook
 {
-    /// <summary>
-    /// What it leaves in the place it holds among the room's: one whose leaver gave it a speed to leave
-    /// (<see cref="SpeedLeftInPlace"/>) leaves that where it is; any other, null, leaves where it is with the speed it
-    /// found there.
-    /// </summary>
-    public PlaceLeftover? LeftInPlace =>
-        SpeedLeftInPlace is { } speed ? new PlaceLeftover(Position, speed)
-        : null;
-
-    /// <summary>
-    /// The speed it leaves in the place it holds, where whoever leaves it says: it never moves by it. Null for one
-    /// that leaves the speed it found.
-    /// </summary>
-    public PixelVelocity? SpeedLeftInPlace { get; set; }
-
     /// <inheritdoc/>
     public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps) => _visual?.Recolour(source, swaps);
 
     /// <inheritdoc/>
     public bool ShowsPicturesIn(string place) => _visual?.ShowsPicturesIn(place) ?? false;
 
+    /// <summary>What it plays, given as it is made (<see cref="Of"/>).</summary>
     private FrameTimeline? _timeline;
+
+    /// <summary>What steps its timeline; null until it is in a room.</summary>
     private TimelinePlayer? _player;
+
+    /// <summary>What draws its picture; null until it is in a room.</summary>
     private ActorVisual? _visual;
+
+    /// <summary>The room it plays in; null until it has entered one.</summary>
     private Room? _room;
 
     /// <summary>The effect's velocity, for one that drifts or falls.</summary>
@@ -70,6 +62,49 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     }
 
     /// <summary>
+    /// A piece thrown off something at <paramref name="at"/> with <paramref name="velocity"/>, playing
+    /// <paramref name="timeline"/> as it flies as <paramref name="flight"/> says: falling, slowing, spinning, and gone
+    /// when its flight or its timeline is over. It is only looked at, as every effect is.
+    /// </summary>
+    /// <param name="timeline">What it plays; one that loops for a piece that lasts as long as its flight.</param>
+    /// <param name="at">Where it is thrown from.</param>
+    /// <param name="velocity">The speed it is thrown with.</param>
+    /// <param name="flight">How it flies.</param>
+    /// <param name="standing">Where it stands against the player; null for where what is launched and left lies.</param>
+    public static Effect Thrown(FrameTimeline timeline, PixelPosition at, PixelVelocity velocity, Flight flight, Standing? standing = null)
+    {
+        ArgumentNullException.ThrowIfNull(timeline);
+        ArgumentOutOfRangeException.ThrowIfNegative(flight.LastsUpdates);
+        return new Effect { _timeline = timeline, Position = at, Name = "Effect", Standing = standing, Velocity = velocity, Flight = flight };
+    }
+
+    /// <summary>
+    /// Throws a set of pieces off <paramref name="at"/> into <paramref name="room"/>, one for each of
+    /// <paramref name="velocities"/> in the order given, each as <see cref="Thrown"/> makes one. Returns the pieces.
+    /// </summary>
+    public static IReadOnlyList<Effect> ThrowAll(
+        Room room, FrameTimeline timeline, PixelPosition at, IEnumerable<PixelVelocity> velocities, Flight flight, Standing? standing = null)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(velocities);
+        var pieces = new List<Effect>();
+        foreach (PixelVelocity velocity in velocities)
+        {
+            Effect piece = Thrown(timeline, at, velocity, flight, standing);
+            room.Spawn(piece);
+            pieces.Add(piece);
+        }
+
+        return pieces;
+    }
+
+    /// <summary>How it flies, for a piece thrown off something (<see cref="Thrown"/>); null for one that only drifts at its velocity.</summary>
+    public Flight? Flight { get; private init; }
+
+    /// <summary>How many updates a thrown piece has flown.</summary>
+    private int _flown;
+
+    /// <summary>
     /// The side, in pixels, of the square from the view's corner that it must lie in to go on. On any update of its
     /// own that finds its place left of or above the view's corner, or this far or further right of or below it, it
     /// is gone at once, the first such update among them, and a place it held is free. Null for one that plays where
@@ -87,6 +122,8 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     /// Something that shows nothing for <paramref name="updates"/> updates at <paramref name="at"/> and holds one of
     /// the room's places for what its enemies launch and leave meanwhile: what a spent drop leaves in its place.
     /// </summary>
+    /// <param name="at">Where in the room it is.</param>
+    /// <param name="updates">How many updates it holds the place for, at least 1.</param>
     public static Effect HoldingPlace(PixelPosition at, int updates) =>
         Of(new FrameTimeline([new TimelineStep("", updates, [])], null), at, holdsPlace: true);
 
@@ -94,8 +131,9 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     /// Something that shows nothing at <paramref name="at"/> and holds one of the room's places for what its enemies
     /// launch and leave until whoever made it takes it out of the room: the place a part of an enemy or a fitting of
     /// the room holds where a game counts those among them. With no place free it is not made
-    /// (<see cref="World.Room.Spawn"/> says so), and what it stands for goes without.
+    /// (<see cref="World.Room.Spawn(Node2D)"/> says so), and what it stands for goes without.
     /// </summary>
+    /// <param name="at">Where in the room it is.</param>
     public static Effect HoldingPlace(PixelPosition at) =>
         Of(new FrameTimeline([new TimelineStep("", 1, [])], 0), at, holdsPlace: true);
 
@@ -105,6 +143,8 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     /// its place takes, as a turret the cartridge counts among its enemies' shots goes on its own turn, after the
     /// enemies have had theirs. One that takes itself out of the room so has nothing more of its turn.
     /// </summary>
+    /// <param name="at">Where in the room it is.</param>
+    /// <param name="onTurn">What is done first on each of its turns.</param>
     public static Effect HoldingPlace(PixelPosition at, Action onTurn)
     {
         ArgumentNullException.ThrowIfNull(onTurn);
@@ -121,9 +161,10 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
 
     /// <summary>
     /// Gives its picture a faint glow as strong as <paramref name="glow"/> (<see cref="SurfaceEmission.AddFaintTo"/>):
-    /// for one that shows a creature, which glows as an enemy does (<see cref="SurfaceEmission.CreatureGlow"/>), so it
+    /// for one that shows a creature, which glows as an enemy does (<see cref="Core.GameDefinition.EnemyGlow"/>), so it
     /// can be made out in the dark: Draygon's brood (#4601). Given once it is in the room.
     /// </summary>
+    /// <param name="glow">The glow's strength at the picture's brightest, as a share of its own light.</param>
     /// <exception cref="InvalidOperationException">It is not in a room yet.</exception>
     public void GlowFaintly(float glow) =>
         SurfaceEmission.AddFaintTo(_visual ?? throw new InvalidOperationException("An effect glows faintly only once it is in a room."), glow);
@@ -151,7 +192,54 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
         if (!HoldsPlace || room.TakesOverPlace(this))
             Play(room, _player);
         _visual.Show(_player.Shown);
+
+        // One played from a data file is drawn by a look of that file's name where one gives it (#5311).
+        if (timeline.File.Length > 0)
+            room.JoinDrawn(this, timeline.File);
     }
+
+    /// <inheritdoc/>
+    /// <remarks>An effect's is its timeline's data file's name, as <c>big_dust_cloud</c> for <c>effects/big_dust_cloud.json</c>; none for one made in code.</remarks>
+    public string LookName => Path.GetFileNameWithoutExtension(_timeline?.File ?? "");
+
+    /// <summary>Whether its picture is shown, not made clear for a look drawn in its place.</summary>
+    private bool _showsOwn = true;
+
+    /// <summary>Whether its picture is shown, rather than made clear while a look draws in its place (#5311): one a look draws so the game's own looks pass over.</summary>
+    internal bool ShowsOwnPicture => _showsOwn;
+
+    /// <summary>Its picture is shown, or made clear, as the look that draws in its place has it (#5311).</summary>
+    /// <param name="shown">True to show it; false to make it clear while the look draws in its place.</param>
+    public void ShowOwn(bool shown)
+    {
+        if (_showsOwn == shown)
+            return;
+        _showsOwn = shown;
+        _visual?.Tint(shown ? Colors.White : new Color(1, 1, 1, 0));
+    }
+
+    /// <summary>What a look sees of it, once asked.</summary>
+    private Engine.Looks.SeenEffect? _seen;
+
+    /// <inheritdoc/>
+    public object Seen => _seen ??= new Engine.Looks.SeenEffect(this);
+
+    /// <summary>
+    /// The middle of the picture it shows now, in the room, mirrored as the picture is; its own place where it shows none:
+    /// for a look drawn in its place.
+    /// </summary>
+    internal (double X, double Y) ShownMiddle => _visual is { } visual
+        ? (Position.X.ToNumber() + visual.ShownMiddle.X, Position.Y.ToNumber() + visual.ShownMiddle.Y)
+        : (Position.X.ToNumber(), Position.Y.ToNumber());
+
+    /// <summary>The colours of the picture it shows now, the most used first; none where it shows none: for a look drawn in its place.</summary>
+    internal IReadOnlyList<Engine.Looks.LookColour> ShownColours => _visual is { } visual ? Engine.Looks.LookColour.OfShown([visual]) : [];
+
+    /// <summary>The picture it shows now as a look is handed it (#5311), fixed as it is now; none while it shows none, or before it is in a room.</summary>
+    internal Engine.Looks.SeenPicture? ShownSeen => _visual is { } visual && _room is { } room ? Engine.Looks.SeenPicture.Of(visual, room) : null;
+
+    /// <summary>Which step of its timeline it shows now, counted from nought: for a look drawn in its place.</summary>
+    internal int ShownStep => (_player ?? throw new InvalidOperationException("The effect is not in a room.")).StepIndex;
 
     /// <summary>
     /// Plays one update of the effect's timeline. One whose timeline does not loop is gone on the update after its
@@ -169,7 +257,18 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
         }
 
         Position += Velocity.OverOneUpdate;
-        if (player.IsOver || LiesOutsideItsSquare(room))
+        bool flightOver = false;
+        if (Flight is { } flight)
+        {
+            // A thrown piece's speed changes once it has moved, and is felt from the next update.
+            Velocity = flight.After(Velocity);
+            _flown++;
+            if (_visual is not null)
+                _visual.RotationDegrees += flight.SpinDegrees;
+            flightOver = flight.LastsUpdates > 0 && _flown > flight.LastsUpdates;
+        }
+
+        if (player.IsOver || flightOver || LiesOutsideItsSquare(room))
         {
             room.Remove(this);
             return;
@@ -180,6 +279,7 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     }
 
     /// <summary>Whether it is one that must lie in a square of the view to go on (<see cref="StaysWithin"/>), and lies outside it.</summary>
+    /// <param name="room">The room it is in, whose camera gives the view's corner.</param>
     private bool LiesOutsideItsSquare(Room room)
     {
         if (StaysWithin is not { } side)
@@ -190,6 +290,8 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     }
 
     /// <summary>Moves its timeline on an update and acts on the cues reached.</summary>
+    /// <param name="room">The room it is in, whose session its sounds are asked of.</param>
+    /// <param name="player">What steps its timeline.</param>
     private void Play(Room room, TimelinePlayer player)
     {
         foreach (string cue in player.Step())
@@ -198,10 +300,15 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
                 room.Session.Sounds.Request(cue["sound:".Length..], channel: "effects", from: this);
             else if (cue.StartsWith("drift:", StringComparison.Ordinal))
                 Velocity = DriftOf(cue);
+            else if (cue != "drop")
+                throw Cue.Unknown(cue, "An effect");
+
+            // "drop" is where what dies leaves what it drops (Remains). Its death played only to be looked at drops nothing.
         }
     }
 
     /// <summary>Reads the velocity a "drift:" cue names.</summary>
+    /// <param name="cue">The whole cue: "drift:" and two numbers with a colon between, pixels across and down an update.</param>
     private static PixelVelocity DriftOf(string cue)
     {
         string[] parts = cue.Split(':');

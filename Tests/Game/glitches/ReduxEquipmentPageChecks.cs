@@ -31,10 +31,12 @@ public sealed class ReduxEquipmentPageChecks
             Expect.Equal(100, on.Session.Layout.Items.Count, "the places items lie");
             Expect.Equal(("045.0%", new Vector2(4 * 8, 7 * 8 - 1)), Written(on, ItemsFound), "the share of the items found, and where it is written");
             Expect.True(Shows(on, "pause/redux_equipment_items_box.png", new Vector2(2 * 8, 6 * 8 - 1)), "the items' box is shown above the supply box");
+            Expect.Equal(("SAMUS", new Vector2(104, 40 - 1)), Written(on, PageTitle), "the page's title, on the option's own base");
         }
 
         using GlitchPlay off = Paused([new ProjectMod("redux")], found: 45);
         Expect.True(Written(off, ItemsFound) is null, "without the option the page shows no share of the items found");
+        Expect.Equal(("SAMUS", new Vector2(104, 40 - 1)), Written(off, PageTitle), "the page's title, on the game's base");
     }
 
     /// <summary>
@@ -89,10 +91,10 @@ public sealed class ReduxEquipmentPageChecks
     [Check]
     public void TheShareOfItemsFoundIsWrittenInThreeFiguresAndATenth()
     {
-        Expect.Equal("000.0", Game.Data.Figures.Share(0, 100));
-        Expect.Equal("007.0", Game.Data.Figures.Share(7, 100));
-        Expect.Equal("100.0", Game.Data.Figures.Share(100, 100));
-        Expect.Equal("033.3", Game.Data.Figures.Share(1, 3));
+        Expect.Equal("000.0", Engine.Core.Figures.Share(0, 100));
+        Expect.Equal("007.0", Engine.Core.Figures.Share(7, 100));
+        Expect.Equal("100.0", Engine.Core.Figures.Share(100, 100));
+        Expect.Equal("033.3", Engine.Core.Figures.Share(1, 3));
     }
 
     /// <summary>
@@ -101,6 +103,12 @@ public sealed class ReduxEquipmentPageChecks
     /// updates played, and turns to the equipment page; <paramref name="setup"/> gives her what else the check needs
     /// before she pauses.
     /// </summary>
+    /// <param name="mods">The project's mods, with the page's option on or off.</param>
+    /// <param name="found">How many items count as found, the first by the names their places are remembered by.</param>
+    /// <param name="playUpdates">The time played, in updates.</param>
+    /// <param name="had">The equipment she has; null for none.</param>
+    /// <param name="setup">What is done to her before she pauses; null for nothing.</param>
+    /// <returns>The play, on the page, which the caller disposes of.</returns>
     internal static GlitchPlay Paused(
         ProjectMod[] mods, int found, long playUpdates = 0, string[]? had = null, Action<Samus>? setup = null)
     {
@@ -134,11 +142,14 @@ public sealed class ReduxEquipmentPageChecks
     }
 
     /// <summary>Where the equipment page's selector is drawn.</summary>
+    /// <param name="play">The play, paused on the page.</param>
     private static Vector2 Selector(GlitchPlay play) =>
         (((PauseScreen)play.Session.Mode).FindChild("Selector", recursive: true, owned: false) as Sprite2D
             ?? throw new CheckFailedException("The equipment page shows no selector.")).Position;
 
     /// <summary>Whether the equipment page shows a whole picture, not a piece of one, with its corner at <paramref name="at"/>.</summary>
+    /// <param name="play">The play, paused on the page.</param>
+    /// <param name="at">The place in the page's pixels; the selector there does not count.</param>
     private static bool ShowsAt(GlitchPlay play, Vector2 at) =>
         ((PauseScreen)play.Session.Mode).FindChild("Equipment", recursive: true, owned: false)!
             .FindChildren("*", nameof(Sprite2D), recursive: true, owned: false).OfType<Sprite2D>()
@@ -147,12 +158,20 @@ public sealed class ReduxEquipmentPageChecks
     /// <summary>The words the option's panels write the share of the items found and the time played in.</summary>
     private const string ItemsFound = "redux_items_found", PlayTime = "redux_play_time";
 
+    /// <summary>The words of the page's title (#5395).</summary>
+    private const string PageTitle = "pause_heading_samus";
+
     /// <summary>What the equipment page writes as its words <paramref name="words"/>, and where on the page; null where it writes none.</summary>
+    /// <param name="play">The play, paused on the page.</param>
+    /// <param name="words">The words' key in the language's file, which their node is named by.</param>
     private static (string Text, Vector2 At)? Written(GlitchPlay play, string words) =>
         ((PauseScreen)play.Session.Mode).FindChild(words, recursive: true, owned: false) is PixelText written
             ? (written.Text, written.GetParent<Node2D>().Position + written.Position) : null;
 
     /// <summary>Whether the equipment page shows the picture <paramref name="picture"/> with its corner at <paramref name="at"/>.</summary>
+    /// <param name="play">The play, paused on the page.</param>
+    /// <param name="picture">The picture's path among the assets.</param>
+    /// <param name="at">Its place, in the page's pixels.</param>
     private static bool Shows(GlitchPlay play, string picture, Vector2 at)
     {
         Node equipment = ((PauseScreen)play.Session.Mode).FindChild("Equipment", recursive: true, owned: false)

@@ -35,17 +35,24 @@ public sealed class KeptScrollCells : IScrollCells
     /// <summary>A map's cells are read in runs of eight along a row: four runs to a row of each half, the left half's 32 rows first.</summary>
     private const int RunCells = 8, RunsPerHalfRow = 4, MapRows = 32;
 
+    /// <summary>How many runs a half of a map has, how many a whole map has, and how many cells wide a half is.</summary>
     private const int RunsPerHalf = RunsPerHalfRow * MapRows, RunsPerMap = RunsPerHalf * 2, HalfWidth = RunCells * RunsPerHalfRow;
 
+    /// <summary>The session's kept explored maps, which a read past the cells reads.</summary>
     private readonly KeptExploredMaps _maps;
+
+    /// <summary>The fifty cells, a room's screens row by row and then what was left past them.</summary>
     private readonly ScreenScroll[] _cells = new ScreenScroll[Count];
+
+    /// <summary>How many screens wide the room last loaded is, which a cell is found by.</summary>
     private int _columns = 1;
 
     /// <summary>The cells of <paramref name="session"/>, whose kept explored maps a read past them reads.</summary>
+    /// <param name="session">The session the cells are kept for.</param>
     public KeptScrollCells(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        _maps = KeptExploredMaps.Of(session);
+        _maps = session.Service<KeptExploredMaps>();
     }
 
     /// <inheritdoc/>
@@ -82,6 +89,10 @@ public sealed class KeptScrollCells : IScrollCells
     /// by area, each run of eight cells as one screen. A run with nothing explored is a closed screen, one whose only
     /// explored cell is its last an open one aligned to its top, and any other an open one.
     /// </summary>
+    /// <param name="cellsPast">How many cells past the fiftieth the read falls, none for the first after it.</param>
+    /// <param name="column">The column of the screen asked about, for the error's words alone.</param>
+    /// <param name="row">Its row, likewise.</param>
+    /// <exception cref="InvalidOperationException">The read falls past the last map the cartridge keeps.</exception>
     private ScreenScroll ReadPast(int cellsPast, int column, int row)
     {
         int map = cellsPast / RunsPerMap;

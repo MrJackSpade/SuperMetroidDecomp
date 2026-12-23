@@ -1,9 +1,15 @@
 ﻿namespace OggVorbisEncoder.Setup.Templates.FloorBooks;
 
+/// <summary>
+///     Writes which book each post goes by, in the floor of 256 lines and 4 posts for low bit rates: an entry for each of
+///     the 256 ways the four may choose among four books.
+/// </summary>
 public class Line256X4LowClass0 : IStaticCodeBook
 {
+    /// <summary>An entry is one number, the choices of all four posts together.</summary>
     public int Dimensions { get; } = 1;
 
+    /// <inheritdoc/>
     public byte[] LengthList { get; } = {
         4, 5, 6, 11, 5, 5, 6, 10, 7, 7, 6, 6, 14, 13, 9, 9,
         6, 6, 6, 10, 6, 6, 6, 9, 8, 7, 7, 9, 14, 12, 8, 11,
@@ -23,10 +29,21 @@ public class Line256X4LowClass0 : IStaticCodeBook
         18, 18, 18, 18, 18, 18, 18, 18, 18, 12, 13, 18, 16, 11, 9, 18
     };
 
+    /// <summary>None: an entry's number is all it stands for, two bits of it for each post, the first post's the lowest.</summary>
     public CodeBookMapType MapType { get; } = CodeBookMapType.None;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantMin { get; } = 0;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantDelta { get; } = 0;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int Quant { get; } = 0;
+
+    /// <summary>Not used, as the entries have no values.</summary>
     public int QuantSequenceP { get; } = 0;
+
+    /// <summary>Null, as the entries have no values.</summary>
     public int[] QuantList { get; } = null;
 }

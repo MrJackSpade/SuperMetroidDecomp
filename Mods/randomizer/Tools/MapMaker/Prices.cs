@@ -10,8 +10,15 @@ namespace MapMaker;
 /// </summary>
 internal sealed class Prices
 {
+    /// <summary>The prices a map asks for one at a time, kept off the device: of an area by when it is begun, of a room by its area and by its step.</summary>
     private readonly float[,] _areaOrder, _roomArea, _roomStep;
 
+    /// <summary>Finds every price, from the nets the model was trained with.</summary>
+    /// <param name="world">The rooms priced.</param>
+    /// <param name="weights">The model's file, which holds the nets and which doors they were trained to join.</param>
+    /// <param name="settings">What is asked of a map, as one row of numbers.</param>
+    /// <param name="device">Where the model reckons, and the prices are kept for it.</param>
+    /// <exception cref="InvalidDataException">The model has it otherwise which doors may be joined.</exception>
     public Prices(World world, Weights weights, Tensor settings, Device device)
     {
         using var scope = NewDisposeScope();
@@ -77,12 +84,23 @@ internal sealed class Prices
     /// <summary>The price of the room of each end being laid at each step.</summary>
     public Tensor RoomStep { get; }
 
+    /// <summary>The price of a room being laid at a step.</summary>
+    /// <param name="room">The room's number.</param>
+    /// <param name="step">How many rooms were laid before it.</param>
     public float OfRoomAtStep(int room, int step) => _roomStep[room, step];
 
+    /// <summary>The price of a room being in an area; 0 for one kept in an area.</summary>
+    /// <param name="room">The room's number.</param>
+    /// <param name="area">The area's number.</param>
     public float OfRoomInArea(int room, int area) => _roomArea[room, area];
 
+    /// <summary>The price of an area being begun so early or late.</summary>
+    /// <param name="order">How many areas were begun before it.</param>
+    /// <param name="area">The area's number.</param>
     public float OfAreaInOrder(int order, int area) => _areaOrder[order, area];
 
+    /// <summary>A copy of a table of prices off the device, by row and column.</summary>
+    /// <param name="prices">The table, of two sides and in whole numbers.</param>
     private static float[,] Table(Tensor prices)
     {
         float[] values = prices.cpu().data<float>().ToArray();
@@ -91,6 +109,10 @@ internal sealed class Prices
         return table;
     }
 
+    /// <summary>What one of the nets the model was balanced with says, a price for each thing it prices.</summary>
+    /// <param name="weights">The model's file, which its three layers are read from.</param>
+    /// <param name="name">The net's name in the model, as "door_net".</param>
+    /// <param name="settings">What is asked of a map, all it is told.</param>
     private static Tensor Net(Weights weights, string name, Tensor settings)
     {
         Tensor x = settings;
@@ -106,6 +128,10 @@ internal sealed class Prices
     }
 
     /// <summary>The model was trained on which doors may be joined: ours must be the same.</summary>
+    /// <param name="world">The rooms as this has them, each end with those it may be joined to.</param>
+    /// <param name="way">The way the ends checked are left by.</param>
+    /// <param name="theirs">What the model has of them: a row for each end, whether it may be joined to each left the other way.</param>
+    /// <exception cref="InvalidDataException">One differs; it names the rooms of the first that does.</exception>
     private static void CheckCompatible(World world, int way, Tensor theirs)
     {
         bool[] may = theirs.cpu().data<bool>().ToArray();
@@ -123,6 +149,8 @@ internal sealed class Prices
     }
 
     /// <summary>How often each two doors are joined where every door is, each way of joining them all as often (sinkhorn_door_target).</summary>
+    /// <param name="compatible">Whether each door left one way may be joined to each left the other.</param>
+    /// <returns>A share for each two, the shares of every door coming to one.</returns>
     private static Tensor Evenly(Tensor compatible)
     {
         Tensor likely = compatible.cpu().to(ScalarType.Float64);
@@ -136,6 +164,8 @@ internal sealed class Prices
     }
 
     /// <summary>How likely each room is wanted to be in each area (compute_area_balance_targets).</summary>
+    /// <param name="world">The rooms, whose map stations, heat, water and landmarks say where they are wanted.</param>
+    /// <returns>A share for each area, room after room, each room's coming to one.</returns>
     private static float[] Wanted(World world)
     {
         int areas = World.Areas.Length;

@@ -18,22 +18,15 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/east_ocean_in_upper_crateria.json"
   },
-  "ToElectricDeath": {
-   "kind": "door",
-   "at": [0, 1120],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/wrecked_ship/electric_death.room",
-   "leads_to_exit": "ToEastOcean",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [1760, 1120],
+   "doorway_of": "ToForgottenHighwayKagos"
   },
-  "ToForgottenHighwayKagos": {
-   "kind": "door",
-   "at": [1776, 1120],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/forgotten_highway_kagos.room",
-   "leads_to_exit": "ToEastOcean",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1120],
+   "doorway_of": "ToElectricDeath"
   },
   "Choot": {
    "definition": "enemies/choot.json",
@@ -113,15 +106,30 @@
    "speed": 0,
    "fastest_mark": 40
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 1120],
-   "closes_behind_entry": "ToElectricDeath"
+  "DoorToElectricDeath": {
+   "kind": "standard_door",
+   "at": [0, 1120],
+   "way_out": "ToElectricDeath",
+   "leads_to_room": "rooms/wrecked_ship/electric_death.room",
+   "leads_to_exit": "ToEastOcean",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [1760, 1120],
-   "closes_behind_entry": "ToForgottenHighwayKagos"
+  "DoorToForgottenHighwayKagos": {
+   "kind": "standard_door",
+   "at": [1776, 1120],
+   "facing": "left",
+   "way_out": "ToForgottenHighwayKagos",
+   "leads_to_room": "rooms/crateria/forgotten_highway_kagos.room",
+   "leads_to_exit": "ToEastOcean",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"
@@ -235,14 +243,12 @@
    "at": [1536, 768]
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water.json",
    "low_surface": 1264,
    "high_surface": 1264,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
   },
   "CeilingPadding": {
    "kind": "hidden_area",
@@ -252,9 +258,9 @@
   "Backdrop": {
    "kind": "banded_backdrop",
    "bands_file": "backdrops/scrolling_sky_bands.json",
-   "picture": "backdrops/{graphics}/scrolling_sky_east_ocean.png",
+   "picture": "backdrops/{graphics}/scrolling_sky_ocean.png",
    "scroll_share": [0, 1],
-   "moving_file": "backdrops/{graphics}/scrolling_sky_east_ocean_crateria_lake.json"
+   "moving_file": "backdrops/{graphics}/scrolling_sky_ocean_crateria_lake.json"
   }
  }
 }

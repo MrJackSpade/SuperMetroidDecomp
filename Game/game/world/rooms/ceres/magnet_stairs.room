@@ -22,34 +22,41 @@
  "things": {
   "Terrain": {
    "kind": "terrain",
-   "layout_file": "rooms/ceres/magnet_stairs_in_blue_ceres.json"
+   "layout_file": "rooms/ceres/magnet_stairs_in_blue_ceres.json",
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToDeadScientist": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/ceres/dead_scientist.room",
-   "leads_to_exit": "ToMagnetStairs",
-   "arrival_offset": [-24, 40]
+  "Sign": {
+   "definition": "objects/ceres_sign.json",
+   "at": [48, 112]
   },
-  "ToFallingTile": {
-   "kind": "door",
+  "MirroredSign": {
+   "definition": "objects/ceres_sign_mirrored.json",
+   "at": [208, 368]
+  },
+  "DoorFrame": {
+   "definition": "objects/ceres_door_frame.json",
+   "at": [0, 96]
+  },
+  "MirroredDoorFrame": {
+   "definition": "objects/ceres_door_frame_mirrored.json",
+   "at": [256, 352]
+  },
+  "DoorToFallingTile": {
+   "kind": "ceres_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "sliding_door": "CeresDoor",
+   "way_out": "ToFallingTile",
    "leads_to_room": "rooms/ceres/falling_tile.room",
-   "leads_to_exit": "ToMagnetStairs",
-   "arrival_offset": [40, 40]
+   "leads_to_exit": "ToMagnetStairs"
   },
-  "CeresDoor": {
-   "definition": "objects/ceres_door_right.json",
-   "at": [32, 127],
-   "turns_with_enemies": true
-  },
-  "CeresDoor2": {
-   "definition": "objects/ceres_door_left.json",
-   "at": [224, 383],
-   "turns_with_enemies": true
+  "DoorToDeadScientist": {
+   "kind": "ceres_door",
+   "at": [240, 352],
+   "sliding_door": "CeresDoor2",
+   "facing": "left",
+   "way_out": "ToDeadScientist",
+   "leads_to_room": "rooms/ceres/dead_scientist.room",
+   "leads_to_exit": "ToMagnetStairs"
   },
   "Backdrop": {
    "kind": "backdrop",

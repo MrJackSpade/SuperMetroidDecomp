@@ -52,6 +52,10 @@ internal static partial class NorfairRidleyHealthBandDefinitions
     /// <summary>
     /// One launch: its rightward speed and upward speed, then its upward and downward accelerations.
     /// </summary>
+    /// <param name="rightward">Horizontal launch speed in pixels and 256ths an update.</param>
+    /// <param name="upwardSpeed">Upward launch speed, given positive.</param>
+    /// <param name="upward">The acceleration that slows him while he rises, a gain in downward speed each update.</param>
+    /// <param name="downward">The acceleration while he falls.</param>
     private static RidleyPogoDefinition Pogo(SignedEightEight rightward, SignedEightEight upwardSpeed, SignedEightEight upward, SignedEightEight downward) =>
         new(new PixelVelocity<RoomPixels>(rightward, -upwardSpeed), upward, downward);
 }

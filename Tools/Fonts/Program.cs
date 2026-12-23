@@ -10,9 +10,13 @@ namespace Fonts;
 internal static partial class Program
 {
     /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="errorMode">The failures no dialog is put up over, a bit each.</param>
     [LibraryImport("kernel32.dll")]
     private static partial uint SetErrorMode(uint errorMode);
 
+    /// <summary>Runs the command named; what goes wrong is written whole to the console's error output.</summary>
+    /// <param name="args">The command, alone.</param>
+    /// <returns>The program's exit code: 0 when it is done, 1 when something failed, 2 for no such command.</returns>
     private static int Main(string[] args)
     {
         try
@@ -41,6 +45,7 @@ internal static partial class Program
     }
 
     /// <summary>The folder of this program's source, Tools/Fonts.</summary>
+    /// <param name="file">Left out: the compiler gives the path of the file that calls, which is this one.</param>
     private static string Here([CallerFilePath] string file = "") =>
         Path.GetDirectoryName(file) ?? throw new InvalidOperationException("The program's own folder is unknown.");
 }

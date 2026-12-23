@@ -39,8 +39,13 @@ public partial class WalkingPirate : SpacePirate
     [Export]
     public bool FlinchesFromShots { get; set; }
 
+    /// <summary>Whether it walks on its turns, as its timelines' cues "walk" and "still" last said.</summary>
     private bool _walking;
+
+    /// <summary>Where across the room its beat ends on the left, in pixels.</summary>
     private int _leftPost;
+
+    /// <summary>Where across the room its beat ends on the right, in pixels.</summary>
     private int _rightPost;
 
     /// <inheritdoc/>
@@ -54,9 +59,7 @@ public partial class WalkingPirate : SpacePirate
     /// <inheritdoc/>
     protected override void OnCue(string cue)
     {
-        if (TakePose(cue))
-            return;
-        string[] parts = cue.Split(':');
+        Cue parts = Cue.Of(cue);
         switch (parts[0])
         {
             case "still":
@@ -68,7 +71,7 @@ public partial class WalkingPirate : SpacePirate
                 break;
             case "fire":
                 Facing way = parts[1] == "left" ? Facing.Left : Facing.Right;
-                int height = int.Parse(parts[2], CultureInfo.InvariantCulture);
+                int height = parts.Whole(2);
                 PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (way == Facing.Left ? -Values.MuzzleAhead : Values.MuzzleAhead), Position.Y.Whole - height);
                 Fire("laser", muzzle, new PixelVelocity(way.Toward(Pixels.FromWhole(LaserSpeed)), Pixels.Zero));
                 break;
@@ -78,6 +81,9 @@ public partial class WalkingPirate : SpacePirate
                     Play(samusRight ? "fire_lasers_right" : "fire_lasers_left", restart: true);
                 else
                     Play(samusRight ? "walking_left" : "walking_right", restart: true);
+                break;
+            default:
+                base.OnCue(cue);
                 break;
         }
     }
@@ -102,7 +108,7 @@ public partial class WalkingPirate : SpacePirate
     }
 
     /// <summary>Whether Samus is near enough its own height to be fired on.</summary>
-    private bool IsLevelWithSamus => Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.FiringBand;
+    private bool IsLevelWithSamus => PlayerWithinDown(Values.FiringBand);
 
     /// <summary>Walks one update the way it faces; it stops to fire, and stops to look about where its beat ends.</summary>
     private void Walk()
@@ -114,7 +120,7 @@ public partial class WalkingPirate : SpacePirate
         }
 
         // It settles a pixel toward the floor each update, and walks only once it stands on it.
-        if (!Drop(Pixels.FromWhole(1)))
+        if (!MoveDownBy(Pixels.FromWhole(1)).Blocked)
             return;
 
         // Left and right are not mirrors in the old game: each way has its own reach for a ledge and its own step. It
@@ -123,9 +129,9 @@ public partial class WalkingPirate : SpacePirate
         bool left = Facing == Facing.Left;
         Pixels here = Position.X;
         Position = new PixelPosition(here + Pixels.FromWhole(left ? -Values.LedgeReachLeft : Values.LedgeReachRight), Position.Y);
-        bool floorAhead = Drop(Pixels.FromWhole(1));
+        bool floorAhead = MoveDownBy(Pixels.FromWhole(1)).Blocked;
         Position = new PixelPosition(here, Position.Y);
-        if (floorAhead && !Stride(left ? -Pixels.FromNumber(Values.WalkSpeedLeft) : Pixels.FromNumber(Values.WalkSpeedRight)))
+        if (floorAhead && !MoveAcrossBy(left ? -Pixels.FromNumber(Values.WalkSpeedLeft) : Pixels.FromNumber(Values.WalkSpeedRight)).Blocked)
         {
             bool withinBeat = left ? Position.X.Whole >= _leftPost : Position.X.Whole < _rightPost;
             if (withinBeat)
@@ -134,23 +140,4 @@ public partial class WalkingPirate : SpacePirate
 
         Play(left ? "looking_left" : "looking_right", restart: true);
     }
-
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>Moves it down by <paramref name="distance"/>; returns whether something stopped it.</summary>
-    private bool Drop(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>Moves it across by <paramref name="distance"/>, sloped ground no part of the move; returns whether a wall stopped it.</summary>
-    private bool Stride(Pixels distance) => Room.Mover.MoveAcross(MovingBody(), distance, MovesAcross).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The walking Space Pirate \"{Name}\" has no body collider.");
 }

@@ -73,6 +73,8 @@ public sealed partial class EngineAssetWriter
     /// projectile does, any shot of Samus's that meets it shoots it down into a burst where it is, which still hurts
     /// to the touch, and as the burst ends it leaves what a Kago leaves. Writes the bug's own data file too.
     /// </summary>
+    /// <param name="kago">The Kago being written, whose own drops are what its bug leaves.</param>
+    /// <returns>The same Kago, to go on being written.</returns>
     private EngineEnemy<KagoValues> WithKagoBug(EngineEnemy<KagoValues> kago) => kago.Shot("bug", RoomEnemyProjectileKind.KagoBug, (_, shot, projectile) =>
     {
         EnemyProjectileDefinition old = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.KagoBug];

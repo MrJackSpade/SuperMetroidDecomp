@@ -26,19 +26,43 @@ public partial class MamaTurtle : Enemy
     /// <inheritdoc/>
     protected override MamaTurtleValues NewValues() => new();
 
+    /// <summary>What she is doing.</summary>
     private enum Doing
     {
+        /// <summary>She has just been placed, and is asleep from her next turn.</summary>
         Placed,
+
+        /// <summary>A baby was bothered before her first turn, and she is woken from her next.</summary>
         PlacedAndWoken,
+
+        /// <summary>She stands while a timeline plays, out of her shell or back into it, whose cue says what comes next.</summary>
         Posed,
+
+        /// <summary>She sleeps in her shell, which Samus can walk over.</summary>
         Asleep,
+
+        /// <summary>A baby has been bothered, and she starts to come out on her next turn.</summary>
         Woken,
+
+        /// <summary>She shudders up out of the ground.</summary>
         LeavingShell,
+
+        /// <summary>She turns to Samus and goes back into her shell.</summary>
         EnteringShell,
+
+        /// <summary>She spins, and lifts off the ground to where she hovers.</summary>
         RisingToHover,
+
+        /// <summary>She spins about the room, from wall to wall.</summary>
         Hovering,
+
+        /// <summary>Samus rides her, and she climbs high into the room.</summary>
         RisingToPeak,
+
+        /// <summary>She hangs at the top of that climb a while.</summary>
         HoveringAtPeak,
+
+        /// <summary>She falls until she lands.</summary>
         Falling,
     }
 
@@ -53,14 +77,25 @@ public partial class MamaTurtle : Enemy
     /// How her push out of her shell and her drift are tried, as the cartridge moves an enemy across: only where each
     /// would end, and sloped ground that holds things up by their middle no part of it.
     /// </summary>
-    private static readonly MoveOptions MovesAcross =
+    private static readonly MoveOptions ShellMovesAcross =
         MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.IgnoreMiddleHeld };
 
+    /// <summary>How high her shell stands at each pixel from her middle to the left, her middle first, in pixels and negative.</summary>
     private readonly List<int> _shellLeft = [];
+
+    /// <summary>How high her shell stands at each pixel to the right of her middle, the first of them first, in pixels and negative.</summary>
     private readonly List<int> _shellRight = [];
+
+    /// <summary>What she is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left of her rise to where she hovers, or of her pause at the top of her climb.</summary>
     private Countdown _wait;
+
+    /// <summary>The speed across she gains each update as she hovers; less than nothing for leftward.</summary>
     private Pixels _quickening;
+
+    /// <summary>The part of her that hurts, her hitbox, off until she is awake; null where her scene gives her none.</summary>
     private Collider? _hurts;
 
     /// <summary>Whether she lies in her shell, asleep or only just woken, so that her babies walk over it.</summary>
@@ -79,6 +114,7 @@ public partial class MamaTurtle : Enemy
     /// How high her shell stands above her middle, in pixels and negative, under something <paramref name="across"/>
     /// pixels to the right of her middle; null beyond the shell's edge.
     /// </summary>
+    /// <param name="across">How far right of her middle, in pixels; less than nothing for left.</param>
     public int? ShellSurface(int across)
     {
         int distance = Math.Abs(across);
@@ -125,6 +161,8 @@ public partial class MamaTurtle : Enemy
             _wait = Countdown.Of(Values.RiseUpdates);
             Play("spinning", restart: true);
         }
+        else
+            base.OnCue(cue);
     }
 
     /// <inheritdoc/>
@@ -185,7 +223,7 @@ public partial class MamaTurtle : Enemy
                 if (ridden)
                     ShiftPlayer(PixelOffset.FromWhole(-1, 0));
                 SetShellHeight(Values.AwakeHalfHeight);
-                if (Room.Mover.MoveAcross(Shell(), Pixels.FromWhole(1), MovesAcross).Blocked)
+                if (Room.Mover.MoveAcross(Shell(), Pixels.FromWhole(1), ShellMovesAcross).Blocked)
                     return;
                 Play("leave_shell_left", restart: true);
                 _doing = Doing.Posed;
@@ -220,7 +258,7 @@ public partial class MamaTurtle : Enemy
             case Doing.Hovering:
                 // Her drift moves her alone, whether a wall stops it or not: it takes no rider with it, and pushes
                 // nobody it meets, as the cartridge moves her through whoever stands there.
-                bool walled = Room.Mover.TryAcross(Shell(), Velocity.X, MovesAcross, out PixelPosition drift).Blocked;
+                bool walled = Room.Mover.TryAcross(Shell(), Velocity.X, ShellMovesAcross, out PixelPosition drift).Blocked;
                 Position = drift;
                 if (walled)
                 {
@@ -297,6 +335,7 @@ public partial class MamaTurtle : Enemy
     }
 
     /// <summary>Makes her shell, and the part of her that hurts, stand <paramref name="halfHeight"/> pixels each way from her middle.</summary>
+    /// <param name="halfHeight">How many pixels; none, or fewer, and her shell stops no one.</param>
     private void SetShellHeight(int halfHeight)
     {
         if (Solid is not { } shell)
@@ -309,6 +348,7 @@ public partial class MamaTurtle : Enemy
     private Collider Shell() => Solid ?? throw new InvalidOperationException($"The Mama Turtle \"{Name}\" has no shell collider.");
 
     /// <summary>A speed turned round as the cartridge turns it: its whole pixels complemented and its fine part negated.</summary>
+    /// <param name="speed">Her speed across, or what it gains, in pixels an update.</param>
     private static Pixels Reversed(Pixels speed) =>
         Pixels.FromParts(~speed.Whole, (Pixels.FractionsPerPixel - speed.Fraction) % Pixels.FractionsPerPixel);
 }

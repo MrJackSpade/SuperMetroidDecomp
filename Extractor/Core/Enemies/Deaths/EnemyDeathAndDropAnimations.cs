@@ -146,12 +146,19 @@ internal static partial class EnemyDeathAndDropAnimations
         });
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The explosion or the pickup as it looks at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) => new AnimationBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue>.Frame(frame, duration);
 
     /// <summary>Shows nothing for <paramref name="duration"/> updates (#2558): the projectile is hidden until its next frame.</summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationHiddenBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue> Hide(int duration) =>
         new AnimationHiddenBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue>(duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">
+    /// What the beat does as it passes: scatter an effect actor, turn the explosion into its drop, delete it, respawn the
+    /// enemy or queue a death sound.
+    /// </param>
     private static AnimationBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue>.Unpaused Cue(EnemyDeathAndDropCue cue) => new AnimationBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue>.Event(cue);
 }

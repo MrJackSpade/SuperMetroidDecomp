@@ -9,30 +9,27 @@ namespace Game.Enemies;
 
 /// <summary>
 /// A shard thrown as a pane of Mother Brain's glass bursts. It flies up and falls back through everything, and is gone
-/// once it has fallen out of the room's top screen. Each update it may shed a sparkle somewhere about it.
+/// once it has fallen out of the room's top screen. Each update it may shed a sparkle somewhere about it. It shows its looks
+/// (#5311) the cue "mother_brain_glass_shard_thrown" where it is thrown, and a look may draw it in its place by its data file's
+/// name.
 /// </summary>
-public partial class MotherBrainGlassShard : Projectile
+public partial class MotherBrainGlassShard : ValuedProjectile<MotherBrainGlassShardValues>
 {
-    private MotherBrainGlassShardValues? _values;
-
-    /// <summary>The values its data file gives it.</summary>
-    public MotherBrainGlassShardValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+    private PixelVelocity _speed;
 
     /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
-    private PixelVelocity _speed;
+    /// <remarks>Its own data file: a look draws it by <c>draw_mother_brain_glass_shard</c> (#5311).</remarks>
+    protected override string LookFile => DataFile;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         if (Values.SparkleSpread < 2 || !BitOperations.IsPow2(Values.SparkleSpread))
             throw new InvalidOperationException($"A shard of Mother Brain's glass has a sparkle spread of {Values.SparkleSpread}, which is not a power of two.");
         // It moves itself, so that it sheds its sparkles from where it has just moved to.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
+        room.Shows("mother_brain_glass_shard_thrown", Position);
     }
 
     /// <inheritdoc/>
@@ -60,12 +57,5 @@ public partial class MotherBrainGlassShard : Projectile
         int across = random.Draw().Part(0, bits) - Values.SparkleCentre, down = random.Draw().Part(0, bits) - Values.SparkleCentre;
         // The sparkle holds one of those places while it plays, as the cartridge's does.
         room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.SparkleEffect), Position + PixelOffset.FromWhole(across, down), holdsPlace: true));
-    }
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        MotherBrainGlassShardValues values = content.Data<MotherBrainGlassShardValues>(DataFile);
-        _values = values;
     }
 }

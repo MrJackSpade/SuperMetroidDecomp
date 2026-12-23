@@ -63,16 +63,20 @@ internal static partial class DachoraAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">A run at one of its paces, idling, blinking, charging, an echo or a fall, facing one way.</param>
     internal static Animation<DachoraSegment> StartingWith(DachoraSegment segment) => StartingAt[segment];
 
     /// <summary>
     /// One <paramref name="stride"/> (#2477), each of its poses shown for <paramref name="updates"/> updates: the runs at every
     /// pace play the same poses, so a run that quickens keeps its place in them.
     /// </summary>
+    /// <param name="stride">The run's poses for the way it runs.</param>
+    /// <param name="updates">The run's pace: fewer is quicker.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Stride(DachoraStride stride, int updates) =>
         [.. stride.Poses.Select(pose => Show(pose, updates))];
 
     /// <summary>An idle Dachora standing with its head up, then stretching its neck, facing as <paramref name="stance"/> does.</summary>
+    /// <param name="stance">One facing's standing pictures, of which this shows the raised head and the stretched neck.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Idle(DachoraStance stance) =>
     [
         Show(stance.HeadUp, 48),
@@ -80,6 +84,7 @@ internal static partial class DachoraAnimations
     ];
 
     /// <summary>One peck at the ground, facing as <paramref name="stance"/> does.</summary>
+    /// <param name="stance">One facing's standing pictures, of which this shows the head going down to the ground.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Peck(DachoraStance stance) =>
     [
         Show(stance.HeadLowered, 7),
@@ -89,6 +94,7 @@ internal static partial class DachoraAnimations
     ];
 
     /// <summary>A standing Dachora's three blinks, facing as <paramref name="stance"/> does.</summary>
+    /// <param name="stance">One facing's standing pictures, of which this shows the eye open, half shut and shut.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Blink(DachoraStance stance) =>
     [
         Show(stance.HeadUp, 11),
@@ -103,8 +109,11 @@ internal static partial class DachoraAnimations
     ];
 
     /// <summary>A still picture (#2275): <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.HeldFrame(frame);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its pose at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 }

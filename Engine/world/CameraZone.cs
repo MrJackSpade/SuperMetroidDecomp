@@ -24,21 +24,32 @@ public partial class CameraZone : Node2D, IPlaced, ITriggerTarget
     [Export]
     public Condition? PresentWhen { get; set; }
 
+    /// <summary>The room the zone is in; null until that is set up.</summary>
     private Room? _room;
 
     /// <summary>The screen's column in the room.</summary>
-    public int Column => Mathf.FloorToInt(Position.X / Camera.Screen);
+    public int Column => Mathf.FloorToInt(Position.X / Told.Session.Camera.Screen);
 
     /// <summary>The screen's row in the room. A zone may stand below the room's last row: a game whose scroll cells outlive a room keeps such a screen's state too.</summary>
-    public int Row => Mathf.FloorToInt(Position.Y / Camera.Screen);
+    public int Row => Mathf.FloorToInt(Position.Y / Told.Session.Camera.Screen);
 
     /// <summary>Whether the view may show the screen right now.</summary>
     public bool IsOpen => Told.Session.ScrollCells.Read(Column, Row) != ScreenScroll.Closed;
 
     /// <summary>The room the zone is in.</summary>
-    private Room Told => _room ?? throw new InvalidOperationException($"The camera zone \"{Name}\" is not in a room that has been set up.");
+    private Room Told
+    {
+        get
+        {
+            // Something of the room set up before the zone may tell it already: the zone is the room's from the start.
+            for (Node? node = _room is null ? GetParent() : null; node is not null && _room is null; node = node.GetParent())
+                _room = node as Room;
+            return _room ?? throw new InvalidOperationException($"The camera zone \"{Name}\" is not in a room.");
+        }
+    }
 
     /// <summary>Takes up the room the zone is in.</summary>
+    /// <param name="room">The room, whose session's screens the zone reads and writes.</param>
     internal void Setup(Room room)
     {
         _room = room;
@@ -61,6 +72,10 @@ public partial class CameraZone : Node2D, IPlaced, ITriggerTarget
         Told.Session.ScrollCells.Write(Column, Row, state);
     }
 
-    /// <inheritdoc/>
-    public override void _Draw() => Region.DrawInEditor(this, new Vector2I(Camera.Screen, Camera.Screen), Colors.Orange);
+    /// <summary>Its outline in the editor: one screen of the project's game.</summary>
+    public override void _Draw()
+    {
+        if (Godot.Engine.IsEditorHint())
+            Region.DrawInEditor(this, Region.ScreenInEditor(), Colors.Orange);
+    }
 }

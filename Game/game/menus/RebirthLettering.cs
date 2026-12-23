@@ -17,10 +17,15 @@ public sealed partial class RebirthLettering : Sprite2D, IRecoloured
     /// <summary>Where its top-left corner lies from the logo's: it overlaps the foot of METROID's depth, drawn over it.</summary>
     public static readonly Vector2I FromLogo = new(20, 59);
 
+    /// <summary>The path of the logo's picture, which a change of colours written for it is known by.</summary>
     private string _logoPicture = "";
+
+    /// <summary>What shows the changes of colours on the lettering; null until the first.</summary>
     private Recolouring? _recolouring;
 
     /// <summary>The lettering for the logo whose picture is <paramref name="logoPicture"/>, its top-left corner at <paramref name="logoCorner"/>; unseen until its turn.</summary>
+    /// <param name="logoPicture">Where that picture lies in the assets tree.</param>
+    /// <param name="logoCorner">In the pixels of what both are added to.</param>
     public static RebirthLettering Of(string logoPicture, Vector2I logoCorner)
     {
         ArgumentException.ThrowIfNullOrEmpty(logoPicture);

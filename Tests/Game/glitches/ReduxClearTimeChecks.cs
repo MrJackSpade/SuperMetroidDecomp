@@ -14,6 +14,7 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class ReduxClearTimeChecks
 {
+    /// <summary>The scene of the room play is begun in before the ending; which room it is makes no difference.</summary>
     private const string MainHall = "rooms/norfair/main_hall.room";
 
     /// <summary>The play time the checks clear the game in: 1 hour, 23 minutes, 45 seconds and half a second.</summary>
@@ -57,6 +58,8 @@ public sealed class ReduxClearTimeChecks
     /// <paramref name="mods"/> laid: its figures, how many of them show at each step, the updates those steps come on
     /// from the first, and where the words and the figures begin.
     /// </summary>
+    /// <param name="mods">The project's mods, with CLEAR TIME on or off.</param>
+    /// <param name="endingMinutes">The player's ending time, in minutes, shown in place of the time played; null for none set.</param>
     private static Shown ClearTime(IReadOnlyList<ProjectMod> mods, int? endingMinutes = null)
     {
         // The ending's data is not look or sound alone, so the option is laid only with TAS SYNC off.
@@ -101,5 +104,10 @@ public sealed class ReduxClearTimeChecks
     }
 
     /// <summary>What the ending shows of the clear time, as <see cref="ClearTime"/> finds it.</summary>
+    /// <param name="Figures">The time as it reads once whole.</param>
+    /// <param name="Steps">How many of its figures and colons are seen at each step, with commas between.</param>
+    /// <param name="Updates">The update of each step, the first being 0, with commas between.</param>
+    /// <param name="WordsX">Where the words' left edge is on the screen, in pixels.</param>
+    /// <param name="FiguresX">Where the figures' left edge is, in the same.</param>
     private sealed record Shown(string Figures, string Steps, string Updates, int WordsX, int FiguresX);
 }

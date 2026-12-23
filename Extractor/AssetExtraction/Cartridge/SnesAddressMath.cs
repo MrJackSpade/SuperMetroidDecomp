@@ -14,15 +14,20 @@ public static partial class SnesAddressMath
     /// This models the native routines that increment a 16-bit pointer under a separately
     /// fixed data bank and therefore wrap <c>$xx:FFFF</c> to <c>$xx:0000</c>.
     /// </summary>
+    /// <param name="address">The 24-bit address moved from; anything past 24 bits throws.</param>
+    /// <param name="byteCount">The bytes to move on by; a negative count moves back.</param>
     public static int AddWithinBank(int address, int byteCount) =>
         (int)SnesAddress.FromBusAddress(address).AddWithinBank(byteCount);
 
     /// <summary>The first address of <paramref name="address"/>'s bank (<c>$xx:0000</c>): the bank byte kept in place.</summary>
+    /// <param name="address">A 24-bit address.</param>
     public static int BankBase(int address) => address & SnesCpuAddressLayout.BankMask;
 
     /// <summary>The bank number of a 24-bit address: its third byte, as an index.</summary>
+    /// <param name="address">The address, not checked to be of 24 bits.</param>
     public static int BankNumber(int address) => address >> SnesCpuAddressLayout.OffsetBits;
 
     /// <summary>The sixteen-bit offset of <paramref name="address"/> within its bank.</summary>
+    /// <param name="address">A 24-bit address.</param>
     public static int OffsetInBank(int address) => address & SnesCpuAddressLayout.OffsetMask;
 }

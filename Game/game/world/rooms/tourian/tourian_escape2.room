@@ -17,23 +17,14 @@
    "kind": "terrain",
    "layout_file": "rooms/tourian/tourian_escape2_in_tourian.json"
   },
-  "ToTourianEscape1": {
-   "kind": "door",
-   "at": [96, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/tourian/tourian_escape1.room",
-   "leads_to_exit": "ToTourianEscape2",
-   "arrival_offset": [32, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [96, 64]
   },
-  "ToTourianEscape3": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/tourian/tourian_escape3.room",
-   "leads_to_exit": "ToTourianEscape2",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToTourianEscape3"
   },
   "PirateSilverWall": {
    "definition": "enemies/wall_pirate_silver.json",
@@ -46,18 +37,36 @@
    "wall": "right",
    "jump_span": 160
   },
-  "GreyCap": {
-   "definition": "objects/door_cap_grey_down.json",
-   "at": [96, 48],
-   "held_shut_by": {
-    "any": []
-   },
-   "closes_behind_entry": "ToTourianEscape1"
+  "DoorToTourianEscape1": {
+   "kind": "standard_door",
+   "at": [96, 0],
+   "facing": "down",
+   "way_out": "ToTourianEscape1",
+   "leads_to_room": "rooms/tourian/tourian_escape1.room",
+   "leads_to_exit": "ToTourianEscape2",
+   "parts": {
+    "GreyCap": {
+     "kind": "door_cap",
+     "colour": "grey",
+     "distance": 48,
+     "held_shut_by": {
+      "any": []
+     }
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 352],
-   "closes_behind_entry": "ToTourianEscape3"
+  "DoorToTourianEscape3": {
+   "kind": "standard_door",
+   "at": [240, 352],
+   "facing": "left",
+   "way_out": "ToTourianEscape3",
+   "leads_to_room": "rooms/tourian/tourian_escape3.room",
+   "leads_to_exit": "ToTourianEscape2",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "TourianBackgroundRedFlashing": {
    "kind": "colour_effect",

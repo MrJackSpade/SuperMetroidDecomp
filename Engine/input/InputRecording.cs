@@ -55,6 +55,8 @@ public sealed class InputRecording : IDisposable
     /// <summary>The fingers on a touch screen last written: none at first.</summary>
     private IReadOnlyList<Touch> _touches = [];
 
+    /// <summary>A recording to <paramref name="file"/>, its thread started and no line written yet.</summary>
+    /// <param name="file">The file's path on disk, in a folder that is there; one there already is written over.</param>
     private InputRecording(string file)
     {
         File = file;
@@ -69,6 +71,9 @@ public sealed class InputRecording : IDisposable
     /// The file <paramref name="arguments"/> ask the session to be recorded to: the one named after <c>--record=</c>,
     /// or, for <c>--record</c> alone, one in <paramref name="defaultFolder"/> named for the time; null when none asks.
     /// </summary>
+    /// <param name="arguments">The arguments the game was started with.</param>
+    /// <param name="defaultFolder">The folder on disk a recording not named is put in.</param>
+    /// <exception cref="ArgumentException">The argument has "=" and no file after it.</exception>
     public static string? AskedFile(IEnumerable<string> arguments, string defaultFolder)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -93,6 +98,12 @@ public sealed class InputRecording : IDisposable
     /// <paramref name="playerFolder"/>, the options in <paramref name="options"/> and the saves in <paramref name="saves"/>
     /// as they stand now, of the game's version <paramref name="version"/>, with the mods <paramref name="mods"/>.
     /// </summary>
+    /// <param name="file">The recording's path on disk, whose folder is made if there is none.</param>
+    /// <param name="playerFolder">The player's folder, every data file directly in which is kept; one not there holds none.</param>
+    /// <param name="options">The options' file, which goes before any copy in the player's folder; one not there is left out.</param>
+    /// <param name="saves">The saves folder; one not there holds none.</param>
+    /// <param name="version">The game's version, as it is written.</param>
+    /// <param name="mods">The mods that change play the session has, the first over the rest.</param>
     public static InputRecording Begin(string file, string playerFolder, string options, string saves, string version, IReadOnlyList<Content.RecordedMod> mods)
     {
         ArgumentNullException.ThrowIfNull(mods);
@@ -123,6 +134,8 @@ public sealed class InputRecording : IDisposable
     }
 
     /// <summary>Writes the input of update <paramref name="update"/>, before it is played.</summary>
+    /// <param name="update">The update's number, counting from 1.</param>
+    /// <param name="input">What the player did in it.</param>
     public void Played(long update, InputSample input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -142,6 +155,7 @@ public sealed class InputRecording : IDisposable
     }
 
     /// <summary>Whether the fingers are not as last written; if not, they are taken as written.</summary>
+    /// <param name="touches">The fingers on a touch screen in the update being written.</param>
     private bool TouchesChanged(IReadOnlyList<Touch> touches)
     {
         if (touches.SequenceEqual(_touches))
@@ -154,6 +168,8 @@ public sealed class InputRecording : IDisposable
     /// Writes the player's coming into a room in update <paramref name="update"/>, <paramref name="arrival"/>, when it
     /// is another than was last written: each coming in is its own, into the same room again among them.
     /// </summary>
+    /// <param name="update">The number of the update just played, counting from 1.</param>
+    /// <param name="arrival">The session's last arrival (<see cref="Core.GameSession.LastArrival"/>); null for none yet, which writes nothing.</param>
     public void Arrived(long update, Core.GameSession.RoomArrival? arrival)
     {
         if (arrival is null || ReferenceEquals(arrival, _arrival))
@@ -163,6 +179,9 @@ public sealed class InputRecording : IDisposable
     }
 
     /// <summary>Writes the size of the picture, in the game's pixels, as of update <paramref name="update"/>, when it has changed.</summary>
+    /// <param name="update">The number of the first update shown at that size, counting from 1.</param>
+    /// <param name="width">The picture's width.</param>
+    /// <param name="height">The picture's height.</param>
     public void Screen(long update, int width, int height)
     {
         if (_screen == (width, height))
@@ -183,6 +202,7 @@ public sealed class InputRecording : IDisposable
     }
 
     /// <summary>Hands a line to the writer, first throwing what stopped the writing, if anything did.</summary>
+    /// <param name="line">The line's text, with no end of line.</param>
     private void Add(string line)
     {
         if (_failure is { } failure)

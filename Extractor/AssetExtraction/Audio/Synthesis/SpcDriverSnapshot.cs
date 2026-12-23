@@ -12,6 +12,8 @@ namespace SuperMetroid.AssetExtraction.Audio.Synthesis;
 internal static partial class SpcDriverSnapshot
 {
     /// <summary>Appends each driver byte in <paramref name="values"/>, in order.</summary>
+    /// <param name="state">The snapshot, added to.</param>
+    /// <param name="values">The values, each 0 through 255; any other throws.</param>
     public static void AddBytes(List<byte> state, ReadOnlySpan<int> values)
     {
         foreach (int value in values)
@@ -19,12 +21,15 @@ internal static partial class SpcDriverSnapshot
     }
 
     /// <summary>The driver's byte for an on/off mark (#2560): the active byte when set, zero when clear.</summary>
+    /// <param name="set">Whether the mark is on.</param>
     public static int Mark(bool set) => set ? SpcDriverDefinitions.SoundEffects.Active : 0;
 
     /// <summary>The driver's byte for the music's publication dirty marker (#2560): its high bit when set.</summary>
+    /// <param name="dirty">Whether the music has a volume or pitch still to be written to the DSP.</param>
     public static int DirtyByte(bool dirty) => dirty ? SpcDriverDefinitions.Music.DirtyMarker : 0;
 
     /// <summary>The driver's byte for the form of a channel's last slide instruction: the legato opcode, or zero (#2560).</summary>
+    /// <param name="form">Whether the slide struck its note anew (plain) or ran on from the last (legato).</param>
     public static int Byte(SoundEffectSlideForm form) => form switch
     {
         SoundEffectSlideForm.Plain => 0,
@@ -33,6 +38,7 @@ internal static partial class SpcDriverSnapshot
     };
 
     /// <summary>The form of slide instruction <paramref name="opcode"/> starts, the legato opcode's or the plain one's (#2560).</summary>
+    /// <param name="opcode">The instruction byte read from a sound-effect program.</param>
     /// <exception cref="ArgumentOutOfRangeException">The opcode starts no slide.</exception>
     public static SoundEffectSlideForm SlideFormOf(int opcode) => SlideForms.TryGetValue(opcode, out SoundEffectSlideForm form)
         ? form
@@ -47,6 +53,7 @@ internal static partial class SpcDriverSnapshot
         });
 
     /// <summary>The driver's byte for library three's request mode (#2560).</summary>
+    /// <param name="mode">Whether the library is keeping to its low-health alarm.</param>
     public static int Byte(SoundLibraryMode mode) => mode switch
     {
         SoundLibraryMode.Normal => 0,
@@ -55,6 +62,7 @@ internal static partial class SpcDriverSnapshot
     };
 
     /// <summary>The driver's byte for a pitch envelope's direction (#2560).</summary>
+    /// <param name="direction">Whether a note's pitch slides away from the note or toward it.</param>
     public static int Byte(PitchEnvelopeDirection direction) => direction switch
     {
         PitchEnvelopeDirection.From => 0,
@@ -63,6 +71,8 @@ internal static partial class SpcDriverSnapshot
     };
 
     /// <summary>Appends each driver word in <paramref name="words"/>, in order, low byte first.</summary>
+    /// <param name="state">The snapshot, added to.</param>
+    /// <param name="words">The values, each 0 through 65535; any other throws.</param>
     public static void AddWords(List<byte> state, ReadOnlySpan<int> words)
     {
         foreach (int word in words)

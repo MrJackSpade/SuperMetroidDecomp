@@ -9,6 +9,7 @@ namespace Engine.Tests.World;
 /// </summary>
 public sealed class WorldLightChecks
 {
+    /// <summary>With the darkness setting at none, a room's own full dark still leaves no light in it, and lights are given nothing.</summary>
     [Check]
     public void AFireflyRoomWithEveryFireflyDeadIsAtItsDarkestAtNoDarkness()
     {
@@ -25,6 +26,7 @@ public sealed class WorldLightChecks
         }
     }
 
+    /// <summary>With the lighting switched off as a look, a room's own full dark still leaves no light in it.</summary>
     [Check]
     public void AFireflyRoomWithEveryFireflyDeadIsAtItsDarkestWithTheLightsOff()
     {
@@ -41,6 +43,7 @@ public sealed class WorldLightChecks
         }
     }
 
+    /// <summary>In a room with no dark of its own, lights are given as large a share as the darkness setting, none at 0 and all at 1, and no more than all past that; at 0 the room is fully lit and glows black.</summary>
     [Check]
     public void NoDarknessGivesNoLightAndNoGlowAndTheUsualAndPastItGiveAll()
     {

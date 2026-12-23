@@ -7,7 +7,7 @@
 [node name="CeresDoor" type="Node2D"]
 z_index = 10
 script = ExtResource("1")
-DataFile = "objects/ceres_door_left.json"
+DataFile = "objects/ceres_door_right.json"
 OpensWhenNear = 48
 
 [node name="Visual" type="Node2D" parent="."]

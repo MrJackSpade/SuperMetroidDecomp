@@ -11,6 +11,7 @@ public readonly partial record struct SpeedShare
     private const int WholeParts = 256;
 
     /// <summary>Keeps a share of <paramref name="twoHundredFiftySixths"/> 256ths.</summary>
+    /// <param name="twoHundredFiftySixths">The share, already checked: 256 is the whole.</param>
     private SpeedShare(int twoHundredFiftySixths) => TwoHundredFiftySixths = twoHundredFiftySixths;
 
     /// <summary>The whole of the move or the speed: nothing is scaled away.</summary>

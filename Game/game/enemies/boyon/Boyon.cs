@@ -30,15 +30,26 @@ public partial class Boyon : Enemy
     /// <summary>How many steps the curve has before its speed stops growing.</summary>
     private const int CurveSteps = 23;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>Its first update: it works out the step its bounce starts at.</summary>
         FindingBaseline,
+
+        /// <summary>It rests until Samus comes near.</summary>
         Resting,
+
+        /// <summary>It rises in a bounce.</summary>
         Rising,
+
+        /// <summary>It falls in one.</summary>
         Falling,
+
+        /// <summary>It is back where it rests, still shown bouncing: it bounces again, or rests if she has gone.</summary>
         Landed,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
 
     /// <summary>How many steps down from the top of its arc it is; -1 once it has risen past the top.</summary>
@@ -72,7 +83,7 @@ public partial class Boyon : Enemy
 
         if (_doing is Doing.Resting or Doing.Landed)
         {
-            if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Reach)
+            if (!PlayerWithinAcross(Reach))
             {
                 if (_doing == Doing.Landed)
                 {
@@ -103,6 +114,7 @@ public partial class Boyon : Enemy
     }
 
     /// <summary>The speed of the bounce at a step down from the top of its arc.</summary>
+    /// <param name="step">How many steps down from the top it is, the top being none.</param>
     private Pixels SpeedAt(int step)
     {
         int parts = step < CurveSteps ? step * (step + 1) / 2 : 255;

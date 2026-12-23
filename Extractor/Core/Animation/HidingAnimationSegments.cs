@@ -19,6 +19,8 @@ internal sealed partial class HidingAnimationSegments<TSegment, TFrame, TEvent>
     /// Creates the segments; every one of <paramref name="required"/> must be present, and a held frame must end its
     /// segment, since nothing plays after it.
     /// </summary>
+    /// <param name="segments">Each segment's beats, hidden stretches among them, in the order they play; copied.</param>
+    /// <param name="required">The segments the family's animations rely on being there.</param>
     /// <exception cref="ArgumentException">A required segment is missing, or a segment plays on past a held frame.</exception>
     internal HidingAnimationSegments(IReadOnlyDictionary<TSegment, IHidingAnimationBeat<TFrame, TEvent>[]> segments, IEnumerable<TSegment> required)
         : base(segments, required)

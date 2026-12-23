@@ -10,9 +10,11 @@ internal static partial class SamusAnimationDelays
         new(SamusAnimationDelayDefinitions.All.ToDictionary(animation => animation.Name));
 
     /// <summary>The animation <paramref name="pose"/> animates by.</summary>
+    /// <param name="pose">The pose; several can share one animation.</param>
     /// <exception cref="InvalidOperationException">The pose is undefined.</exception>
     internal static SamusPoseAnimation AnimationForPose(SamusPoseId pose) => SamusPoseTraits.Of(pose).Animation;
 
     /// <summary>The animation named <paramref name="name"/>.</summary>
+    /// <param name="name">A name some defined animation holds.</param>
     internal static SamusPoseAnimation AnimationNamed(SamusAnimationName name) => ByName[name];
 }

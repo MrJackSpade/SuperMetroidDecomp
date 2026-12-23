@@ -11,37 +11,36 @@
   }
  },
  "player_in_view": [96, 160],
- "hides_below_view_rest": true,
  "view_above_while_rising": 160,
  "things": {
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/brinstar/spore_spawn_super_in_green_blue_brinstar.json",
-   "lit_through": ["tiles/green_blue_brinstar/100.png", "tiles/green_blue_brinstar/101.png", "tiles/green_blue_brinstar/102.png", "tiles/green_blue_brinstar/69.png", "tiles/green_blue_brinstar/70.png", "tiles/green_blue_brinstar/71.png", "tiles/green_blue_brinstar/72.png", "tiles/green_blue_brinstar/73.png"]
+   "lit_through": ["tiles/clear.png"]
+  },
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToSporeSpawn"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 2144],
+   "doorway_of": "ToSporeSpawnFarming"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo.json",
+   "at": [416, 2160]
+  },
+  "PipeOpening": {
+   "definition": "objects/pipe_opening.json",
+   "at": [176, 176]
   },
   "HiddenShaft": {
    "kind": "hidden_area",
    "hides": [[320, 224, 128, 928]],
    "reveals": [[368, 176, 32, 976]],
    "remembered_as": "spore_spawn_super_hidden_shaft"
-  },
-  "ToSporeSpawn": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/spore_spawn.room",
-   "leads_to_exit": "ToSporeSpawnSuper",
-   "arrival_offset": [40, 40]
-  },
-  "ToSporeSpawnFarming": {
-   "kind": "door",
-   "at": [0, 2144],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/spore_spawn_farming.room",
-   "leads_to_exit": "ToSporeSpawnSuper",
-   "arrival_offset": [40, 40]
   },
   "Zeb": {
    "definition": "enemies/zeb.json",
@@ -51,28 +50,32 @@
   "SuperMissileTank": {
    "definition": "items/super_missile_tank.json",
    "at": [424, 2168],
+   "in_ball": true,
    "remembered_as": "spore_spawn_super_chozo_super_missile_tank"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [416, 2160],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "spore_spawn_super_chozo_super_missile_tank"
-     }
-    ]
+  "DoorToSporeSpawn": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToSporeSpawn",
+   "leads_to_room": "rooms/brinstar/spore_spawn.room",
+   "leads_to_exit": "ToSporeSpawnSuper",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
    }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToSporeSpawn"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 2144],
-   "closes_behind_entry": "ToSporeSpawnFarming"
+  "DoorToSporeSpawnFarming": {
+   "kind": "standard_door",
+   "at": [0, 2144],
+   "way_out": "ToSporeSpawnFarming",
+   "leads_to_room": "rooms/brinstar/spore_spawn_farming.room",
+   "leads_to_exit": "ToSporeSpawnSuper",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "ShownToDisplay1x1": {
    "kind": "screen_shown_to_display",
@@ -188,6 +191,10 @@
    "starts_when": {
     "all": []
    }
+  },
+  "WideDisplay": {
+   "kind": "wide_display",
+   "hides_below_view_rest": true
   }
  }
 }

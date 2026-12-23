@@ -14,11 +14,16 @@ using System.Text.RegularExpressions;
 
 return SymbolizeTrace.Start(args);
 
+/// <summary>The program: tells which of the cartridge's named routines ran on each frame of an instruction trace.</summary>
 internal static class SymbolizeTrace
 {
+    /// <summary>Win32 SetErrorMode: keeps Windows from putting up a dialog over a failure.</summary>
+    /// <param name="mode">Bits for the failures Windows is to say nothing of: 1 critical errors, 2 crashes, 0x8000 files not found.</param>
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);
 
+    /// <summary>Prints the trace's routines and gives the exit code: 0, or 1 for an error, which is printed whole.</summary>
+    /// <param name="args">The trace, the folder of the disassembly, and perhaps <c>--include-local</c>, anywhere among them.</param>
     public static int Start(string[] args)
     {
         if (OperatingSystem.IsWindows())
@@ -40,6 +45,7 @@ internal static class SymbolizeTrace
     }
 
     /// <summary>Each 24-bit address's label, by each label's first <c>;BBAAAA;</c> comment.</summary>
+    /// <param name="disassembly">The folder of the <c>bank_*.asm</c> files; where two labels share an address the first is kept.</param>
     private static Dictionary<uint, string> LoadLabels(string disassembly)
     {
         var labels = new Dictionary<uint, string>();
@@ -79,6 +85,13 @@ internal static class SymbolizeTrace
         return labels;
     }
 
+    /// <summary>
+    /// Prints a heading for each frame and a line for each label reached in it, one reached several times running printed once
+    /// with how many.
+    /// </summary>
+    /// <param name="trace">The packed trace, eight bytes an instruction: the movie's frame, then the address.</param>
+    /// <param name="labels">The label at each address that has one; an instruction at any other is passed over.</param>
+    /// <param name="includeLocal">Whether labels local to a routine, those with a dot in them, are printed too.</param>
     private static void Print(string trace, Dictionary<uint, string> labels, bool includeLocal)
     {
         string? previous = null;

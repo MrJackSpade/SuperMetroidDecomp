@@ -10,6 +10,7 @@ namespace SuperMetroid.AssetExtraction.Samus;
 public static partial class SamusDeathTileExtractor
 {
     /// <summary>The five 32-character death-explosion pages, four-bit planar, in atlas order.</summary>
+    /// <param name="bus">The cartridge, which holds the characters at $9B:8000-$9B:93FF in the order the spritemaps name them.</param>
     /// <remarks>Animation timing and OAM placement are not read.</remarks>
     internal static SamusDeathTileAtlas Decode(ISnesAddressSpace bus)
     {

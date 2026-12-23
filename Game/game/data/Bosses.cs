@@ -41,5 +41,6 @@ public static class Bosses
     public static IReadOnlyList<string> All { get; } = [BombTorizo, SporeSpawn, Kraid, Crocomire, Phantoon, Botwoon, Draygon, GoldenTorizo, Ridley, CeresRidley, MotherBrain];
 
     /// <summary>The fact progress records when <paramref name="boss"/> is defeated.</summary>
+    /// <param name="boss">The boss's name, one of these.</param>
     public static string Defeated(string boss) => $"{boss}_defeated";
 }

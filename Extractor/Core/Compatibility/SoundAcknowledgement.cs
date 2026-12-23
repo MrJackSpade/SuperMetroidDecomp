@@ -20,6 +20,7 @@ public readonly partial record struct SoundAcknowledgement<TSound>
     public static SoundAcknowledgement<TSound> MusicLoading { get; } = new(new MusicLoadingReport());
 
     /// <summary>The library acknowledges <paramref name="request"/>, or reports nothing for no request.</summary>
+    /// <param name="request">The request the library acted on at its last check, or null when it had none.</param>
     public static SoundAcknowledgement<TSound> Of(RequestedSound<TSound>? request) => request is { } acknowledged ? new(new SoundReport(acknowledged)) : default;
 
     /// <summary>The acknowledged request, or none.</summary>
@@ -32,6 +33,7 @@ public readonly partial record struct SoundAcknowledgement<TSound>
     private readonly Report? reported;
 
     /// <summary>Holds what the library reports.</summary>
+    /// <param name="reported">An acknowledged sound, or music loading; the default value reports nothing.</param>
     private SoundAcknowledgement(Report reported) => this.reported = reported;
 
     /// <inheritdoc />

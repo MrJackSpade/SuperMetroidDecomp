@@ -27,8 +27,13 @@ public partial class FirefleaDarkness : RoomEffect
     /// <summary>How many updates each step of the pulse lasts.</summary>
     private const int PulseStepUpdates = 6;
 
+    /// <summary>How many Firefleas have died, counted no further than the darkest of <see cref="DarknessLevels"/>.</summary>
     private int _killed;
+
+    /// <summary>The number of the pulse's step that shows, in <see cref="Pulse"/>.</summary>
     private int _pulse;
+
+    /// <summary>How many more updates it shows for.</summary>
     private int _wait = PulseStepUpdates;
 
     /// <summary>How dark the room is shown, out of one; less than nothing before any has been shown.</summary>
@@ -79,6 +84,7 @@ public partial class FirefleaDarkness : RoomEffect
     /// again outside its cone itself, as the cartridge's colour math there is kept outside the beam's window. It keeps
     /// its count and its pulse meanwhile.
     /// </summary>
+    /// <param name="lifted">Whether the dark is lifted, or laid again.</param>
     public void Lift(bool lifted)
     {
         _lifted = lifted;
@@ -104,6 +110,7 @@ public partial class FirefleaDarkness : RoomEffect
     /// Shows the dark as it now stands, none while it is not at work or is lifted: taken from everything drawn in the
     /// room, and every light of the room lit as strongly.
     /// </summary>
+    /// <param name="room">The room it is in, whose lights are lit.</param>
     private void Darken(Room room)
     {
         float dark = _lifted ? 0f : Dark;

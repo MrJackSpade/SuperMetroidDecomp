@@ -16,11 +16,16 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class LibraryBackgroundReplay
 {
     /// <summary>
-    /// Replays <paramref name="program"/> as a room entered through <paramref name="activeDoor"/> (null for a door the program
-    /// names no transfer for) runs it, into
+    /// Replays <paramref name="program"/> as a room that shows <paramref name="picture"/> (the ordinary one for a door the
+    /// program names no transfer for) runs it, into
     /// <paramref name="vram"/>. The tilemap staging starts empty and the enemy BG2 staging holds
     /// <paramref name="enemyBg2Staging"/> (empty for none, as a room load leaves it).
     /// </summary>
+    /// <param name="vram">The VRAM the list's transfers write.</param>
+    /// <param name="program">The background's command list.</param>
+    /// <param name="picture">The background's ordinary picture, or the one a door shows, whose own transfer then runs.</param>
+    /// <param name="artwork">What the list decompresses and copies.</param>
+    /// <param name="enemyBg2Staging">The staging's leading bytes, at most 4 KiB; the rest are zero.</param>
     /// <exception cref="InvalidDataException">
     /// The list holds a command the interpreter does not accept, a zero-length transfer, or a transfer from ROM that no
     /// extracted artwork owns.
@@ -34,6 +39,12 @@ internal static partial class LibraryBackgroundReplay
     /// <see cref="Execute(SnesVram, LibraryBackgroundProgram, LibraryBackgroundPicture, LibraryBackgroundArtwork, ReadOnlyMemory{byte})"/>
     /// replays a background's program: a list decoded for comparison builds no background of its own.
     /// </summary>
+    /// <param name="vram">The VRAM the list's transfers write.</param>
+    /// <param name="list">The list's name; an empty one throws.</param>
+    /// <param name="instructions">The commands, in the order they run.</param>
+    /// <param name="picture">The background's ordinary picture, or the one a door shows, whose own transfer then runs.</param>
+    /// <param name="artwork">What the list decompresses and copies.</param>
+    /// <param name="enemyBg2Staging">The enemy BG2 staging's leading bytes, at most 4 KiB; the rest are zero.</param>
     /// <exception cref="InvalidDataException">
     /// The list holds a command the interpreter does not accept, a zero-length transfer, or a transfer from ROM that no
     /// extracted artwork owns.
@@ -90,6 +101,10 @@ internal static partial class LibraryBackgroundReplay
     /// copy their extracted artwork; the Tourian statue ghost's characters reach the sprite characters, which only the
     /// statue ghost would draw, and it draws nothing, so they are written nowhere; a sky page copies its extracted rows.
     /// </summary>
+    /// <param name="staging">The work RAM the replay has written so far.</param>
+    /// <param name="vram">The VRAM written.</param>
+    /// <param name="transfer">What is copied, where to and how many bytes.</param>
+    /// <param name="artwork">The extracted characters and sky pages.</param>
     /// <exception cref="InvalidDataException">
     /// The transfer is empty, reads a source no extracted artwork owns, moves only part of the statue ghost's characters,
     /// or moves the HUD's characters from a list other than Kraid's.
@@ -116,6 +131,8 @@ internal static partial class LibraryBackgroundReplay
     }
 
     /// <summary>Checks the statue ghost's transfer brings all of its extracted characters.</summary>
+    /// <param name="transfer">The transfer, of which only the byte count is read.</param>
+    /// <param name="artwork">The extracted room characters.</param>
     /// <exception cref="InvalidOperationException">No room characters are extracted.</exception>
     /// <exception cref="InvalidDataException">The transfer brings only some of them.</exception>
     private static void RequireWholeStatueGhost(LibraryBackgroundInstruction.Copy transfer, LibraryBackgroundArtwork artwork)
@@ -127,6 +144,8 @@ internal static partial class LibraryBackgroundReplay
     }
 
     /// <summary>The extracted HUD characters Kraid's list copies.</summary>
+    /// <param name="transfer">The transfer, whose byte count is how much of them is copied.</param>
+    /// <param name="artwork">The extracted HUD characters.</param>
     /// <exception cref="InvalidDataException">A list other than Kraid's copies them.</exception>
     /// <exception cref="InvalidOperationException">No HUD characters are extracted.</exception>
     private static ReadOnlyMemory<byte> KraidHudCharacters(LibraryBackgroundInstruction.Copy transfer, LibraryBackgroundArtwork artwork)
@@ -138,6 +157,9 @@ internal static partial class LibraryBackgroundReplay
     }
 
     /// <summary>Fills the staging as <paramref name="clear"/> names, then transfers it to its VRAM destination.</summary>
+    /// <param name="staging">The work RAM filled.</param>
+    /// <param name="vram">The VRAM written.</param>
+    /// <param name="clear">The tile word filled with, how much of it, and where it is copied from and to.</param>
     private static void FillAndTransfer(Staging staging, SnesVram vram, LibraryBackgroundClear clear)
     {
         staging.FillWords(clear.WorkRamDestination, clear.ByteCount, clear.FillValue.Raw);
@@ -161,12 +183,19 @@ internal static partial class LibraryBackgroundReplay
         private readonly byte[] enemy;
 
         /// <summary>The staged bytes at <paramref name="address"/>, which must lie in one staging.</summary>
+        /// <param name="address">The 24-bit work-RAM address of the first byte, in bank $7E.</param>
+        /// <param name="byteCount">How many bytes.</param>
+        /// <returns>A view of the staging, not a copy.</returns>
         /// <exception cref="InvalidDataException">The range lies in neither staging.</exception>
         public ReadOnlySpan<byte> Read(int address, int byteCount) =>
             TryRead(address, byteCount, out ReadOnlySpan<byte> bytes) ? bytes
                 : throw new InvalidDataException($"Library-background work-RAM transfer ${address:X6}+{byteCount} has no staging.");
 
         /// <summary>Whether <paramref name="source"/> is a staging holding <paramref name="byteCount"/> bytes, and those bytes.</summary>
+        /// <param name="source">What a transfer reads.</param>
+        /// <param name="byteCount">How many bytes, from the staging's start.</param>
+        /// <param name="bytes">A view of them; empty when the source is no staging.</param>
+        /// <returns>Whether the source is one of the two stagings.</returns>
         /// <exception cref="InvalidDataException">The range leaves the staging.</exception>
         public bool TryRead(LibraryBackgroundSource source, int byteCount, out ReadOnlySpan<byte> bytes)
         {
@@ -185,6 +214,10 @@ internal static partial class LibraryBackgroundReplay
         }
 
         /// <summary>Whether <paramref name="address"/> and its <paramref name="byteCount"/> bytes lie in one staging, and those bytes.</summary>
+        /// <param name="address">The 24-bit work-RAM address of the first byte, in bank $7E.</param>
+        /// <param name="byteCount">How many bytes.</param>
+        /// <param name="bytes">A view of them; empty when they lie in neither staging.</param>
+        /// <returns>Whether they lie in one staging.</returns>
         private bool TryRead(int address, int byteCount, out ReadOnlySpan<byte> bytes)
         {
             if (Within(address, byteCount, (int)LibraryBackgroundStagingDefinitions.TilemapStagingAddress, LibraryBackgroundStagingDefinitions.TilemapStagingByteCount))
@@ -202,12 +235,18 @@ internal static partial class LibraryBackgroundReplay
         }
 
         /// <summary>Writes a decompressed tilemap at bank-$7E <paramref name="destination"/>.</summary>
+        /// <param name="destination">The address within bank $7E.</param>
+        /// <param name="bytes">The tilemap's words, low byte first.</param>
+        /// <param name="source">The compressed tilemap, for the error.</param>
         /// <exception cref="InvalidDataException">The tilemap leaves the staging.</exception>
         public void WriteDecompressed(int destination, ReadOnlySpan<byte> bytes, LibraryBackgroundSource source) =>
             bytes.CopyTo(tilemap.AsSpan(Offset(destination, bytes.Length,
                 $"Library-background decompression of {source} to $7E:{destination:X4} leaves the tilemap staging buffer.")));
 
         /// <summary>Fills <paramref name="byteCount"/> bytes at bank-$7E <paramref name="destination"/> with <paramref name="value"/> words.</summary>
+        /// <param name="destination">The address within bank $7E.</param>
+        /// <param name="byteCount">How many bytes; an odd count throws.</param>
+        /// <param name="value">The word, written low byte first.</param>
         /// <exception cref="InvalidDataException">The fill leaves the staging.</exception>
         public void FillWords(int destination, int byteCount, int value)
         {
@@ -223,6 +262,9 @@ internal static partial class LibraryBackgroundReplay
         }
 
         /// <summary>The staging offset of bank-$7E <paramref name="destination"/>, whose range must lie in the tilemap staging.</summary>
+        /// <param name="destination">The address within bank $7E.</param>
+        /// <param name="byteCount">The bytes to be written there.</param>
+        /// <param name="failure">What is thrown when they leave the staging.</param>
         private static int Offset(int destination, int byteCount, string failure)
         {
             int first = destination - LibraryBackgroundStagingDefinitions.TilemapStagingBankOffset;
@@ -230,10 +272,15 @@ internal static partial class LibraryBackgroundReplay
         }
 
         /// <summary>Whether <paramref name="byteCount"/> bytes from <paramref name="address"/> lie in the staging at <paramref name="first"/>.</summary>
+        /// <param name="address">The address of the first byte.</param>
+        /// <param name="byteCount">How many bytes.</param>
+        /// <param name="first">The staging's own first address.</param>
+        /// <param name="stagingBytes">The staging's length in bytes.</param>
         private static bool Within(int address, int byteCount, int first, int stagingBytes) =>
             address >= first && address + byteCount <= first + stagingBytes;
 
         /// <summary>A 4 KiB staging holding <paramref name="leading"/> first.</summary>
+        /// <param name="leading">The first bytes, at most 4 KiB; zeroes follow.</param>
         private static byte[] Copied(ReadOnlyMemory<byte> leading)
         {
             var bytes = new byte[LibraryBackgroundStagingDefinitions.EnemyBg2StagingByteCount];

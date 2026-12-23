@@ -7,7 +7,10 @@ using Game.Data;
 namespace Game.Settings;
 
 /// <summary>
-/// What hard mode does (#3038): everything VARIA's hard mode does (RandomMetroidSolver at 5ce97e1,
+/// What hard mode does (#3038) beyond what the game's difficulty scales in data (<c>difficulties.json</c>: the damage
+/// she takes doubled ahead of the suits' division, $A0:A45E, spikes among it; her beams', Missiles', Super Missiles' and
+/// bombs' damage halved and rounded up, $A0:A6E4; no energy dropped, and a Missile drop of half, $86:F0EB). All of it
+/// together is everything VARIA's hard mode does (RandomMetroidSolver at 5ce97e1,
 /// <c>patches/common/src/hard_mode.asm</c> and <c>HardMode/</c>), its refill at save stations
 /// (<c>refill_before_save.asm</c>), and no energy dropped at all, which the owner asked for beyond VARIA. It is chosen as
 /// a file is made and recorded as a fact of the game, kept with its save (<see cref="Fact"/>), and like every option that
@@ -33,44 +36,23 @@ public static class HardModeRules
     /// <summary>How many 65536ths of a point of energy one point is: the cartridge keeps parts of a point so.</summary>
     private const int PartsPerPoint = 0x10000;
 
-    /// <summary>The hit kinds of her shots, whose damage VARIA halves where an enemy is shot ($A0:A6DE): beams, Missiles, Super Missiles and bombs.</summary>
-    private static readonly HitKind[] HerShots =
-        [new(HitKinds.Beam), new(HitKinds.Missile), new(HitKinds.SuperMissile), new(HitKinds.Bomb)];
-
     /// <summary>The fact a game on Hard records as it begins (#3038).</summary>
     public const string Fact = "hard mode";
 
-    /// <summary>What a save made before v2.0.0 kept among its own settings for a game on Hard (<see cref="SaveData.OldSettings"/>).</summary>
-    private const string OldSetting = "hard_mode";
-
     /// <summary>Whether hard mode holds in <paramref name="session"/> now: the game is on Hard, and play is not held to the cartridge's.</summary>
+    /// <param name="session">The game, by the facts it has recorded.</param>
     public static bool Holds(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         return session.Progress.Has(Fact) && !CartridgePlay.Holds(session);
     }
 
-    /// <summary>Whether the game saved as <paramref name="save"/> is on Hard: it recorded so, or kept so among its old settings.</summary>
+    /// <summary>Whether the game saved as <paramref name="save"/> is on Hard: it recorded so.</summary>
     public static bool IsOn(SaveData save)
     {
         ArgumentNullException.ThrowIfNull(save);
-        return save.Facts.Contains(Fact) || save.OldSettings.GetValueOrDefault(OldSetting) == "true";
+        return save.Facts.Contains(Fact);
     }
-
-    /// <summary>A game saved on Hard before v2.0.0, kept so among its old settings, records it as it is loaded, and keeps it with its next save (#4647).</summary>
-    public static void TakeUp(GameSession session, SaveData save)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        if (IsOn(save))
-            session.Progress.Record(Fact);
-    }
-
-    /// <summary>
-    /// The damage a hit does her before her suit lessens it: doubled in hard mode, as VARIA doubles it ahead of the
-    /// suits' division ($A0:A45E). Spikes are hits here, and VARIA doubles theirs too ($94:8EAF, $94:8EEA, $94:8F25,
-    /// $94:9886).
-    /// </summary>
-    public static int DamageToSamus(GameSession session, int damage) => Holds(session) ? damage * 2 : damage;
 
     /// <summary>
     /// What a liquid that does <paramref name="hundredths"/> adds to the update's ongoing damage, which has gathered
@@ -79,6 +61,10 @@ public static class HardModeRules
     /// of it is a point added to the whole, and the whole the liquid adds is not doubled. Lava alone does a point an
     /// update in place of half a point; acid two in place of one and a half.
     /// </summary>
+    /// <param name="session">The game, by whether hard mode holds in it.</param>
+    /// <param name="gathered">The update's ongoing damage so far, in hundredths of a point; not less than nothing.</param>
+    /// <param name="hundredths">The liquid's own damage an update, in hundredths of a point; not less than nothing.</param>
+    /// <returns>What is added, in hundredths of a point, and not the total.</returns>
     public static int LiquidAdds(GameSession session, int gathered, int hundredths)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(gathered);
@@ -95,36 +81,6 @@ public static class HardModeRules
         return HundredthsOf(after) - gathered;
     }
 
-    /// <summary>
-    /// The damage a hit brings to an enemy: one of her shots in hard mode has half of its damage, rounded down, taken
-    /// off ($A0:A6E4), so it does half, rounded up. Her body's attacks, her grapple and her Power Bombs are not halved.
-    /// </summary>
-    public static int DamageToEnemies(GameSession session, Hit hit)
-    {
-        ArgumentNullException.ThrowIfNull(hit);
-        if (hit.Side != HitSide.Player || !hit.CarriesAny(HerShots) || !Holds(session))
-            return hit.Damage;
-        return hit.Damage - hit.Damage / 2;
-    }
-
-    /// <summary>
-    /// What a drop rolled as <paramref name="rolled"/> leaves: in hard mode, no energy at all, and a Missile drop that
-    /// gives half, rounded down, as VARIA halves it ($86:F0EB). Super Missiles and Power Bombs are left as they are, as
-    /// VARIA leaves them ($86:F0DC, $86:F0FA).
-    /// </summary>
-    public static PickupType? DropLeft(GameSession session, PickupType rolled)
-    {
-        ArgumentNullException.ThrowIfNull(rolled);
-        if (!Holds(session))
-            return rolled;
-        return rolled.AddsTo switch
-        {
-            Amounts.Energy => null,
-            Amounts.Missiles => rolled.WithQuantity(rolled.Quantity / 2),
-            _ => rolled,
-        };
-    }
-
     private static long PartsOf(int hundredths)
     {
         long scaled = (long)hundredths * PartsPerPoint;
@@ -133,6 +89,8 @@ public static class HardModeRules
         return scaled / 100;
     }
 
+    /// <summary>The cartridge's 65536ths of a point as hundredths; a number that is no whole number of those throws.</summary>
+    /// <param name="parts">The damage, in 65536ths of a point.</param>
     private static int HundredthsOf(long parts)
     {
         long scaled = parts * 100;

@@ -31,19 +31,38 @@ public partial class Kzan : Enemy
     [Export]
     public int FallDistance { get; set; } = 64;
 
+    /// <summary>What it is doing.</summary>
     private enum Doing
     {
+        /// <summary>It hangs at the top of its run.</summary>
         WaitingToFall,
+
+        /// <summary>It drops, faster and faster.</summary>
         Falling,
+
+        /// <summary>It rests at the bottom of its run.</summary>
         WaitingToRise,
+
+        /// <summary>It climbs back.</summary>
         Rising,
     }
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
+
+    /// <summary>The updates left of its wait at the top, counted within sixteen bits, so that one of none goes round to the longest.</summary>
     private int _wait;
+
+    /// <summary>The updates left of its rest at the bottom.</summary>
     private Countdown _rest;
+
+    /// <summary>How fast it drops now, in pixels an update; set to its first speed again before each drop.</summary>
     private Pixels _speed;
+
+    /// <summary>The height in the room it was placed at, in pixels: the top of its run.</summary>
     private int _top;
+
+    /// <summary>The height in the room of the bottom of its run, in pixels.</summary>
     private int _bottom;
 
     /// <inheritdoc/>
@@ -66,12 +85,10 @@ public partial class Kzan : Enemy
     /// it comes down on is not pushed ahead of it, and what it gives her is part of her own move of that update, so
     /// a Samus whose state makes no such move is left where she is.
     /// </summary>
+    /// <param name="height">Where in the room it goes to, down from the top, part of a pixel and all.</param>
     private void MoveTo(Pixels height)
     {
-        int before = Position.Y.Whole;
-        Position = Position with { Y = height };
-        if (IsRiddenByPlayer(StandingBias))
-            ShiftPlayer(PixelOffset.FromWhole(0, Position.Y.Whole - before));
+        MoveWithRider(StandingBias, () => Position = Position with { Y = height }, riddenWhereItComes: true);
     }
 
     /// <inheritdoc/>

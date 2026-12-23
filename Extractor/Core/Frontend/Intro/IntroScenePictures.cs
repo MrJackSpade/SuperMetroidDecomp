@@ -15,8 +15,10 @@ public static partial class IntroScenePictures
     public const string Portrait = "portrait";
 
     /// <summary>The name of scene page <paramref name="page"/>'s picture.</summary>
+    /// <param name="page">The scene, by whose written name the picture's ends.</param>
     internal static string Page(IntroScenePage page) => $"page-{IntroScenePageKeys.Written.Of(page)}";
 
     /// <summary>The name of eye frame <paramref name="frame"/>'s picture.</summary>
+    /// <param name="frame">How far shut the eyes are, by whose written name the picture's ends.</param>
     internal static string Eye(IntroEyeFrame frame) => $"eye-{IntroEyeFrameKeys.Written.Of(frame)}";
 }

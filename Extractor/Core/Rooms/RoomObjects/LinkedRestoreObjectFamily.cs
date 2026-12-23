@@ -37,6 +37,7 @@ internal static partial class LinkedRestoreObjectFamily
     /// The blocks a restoration of each arrangement but a single block rebuilds: the top-left block carries
     /// <paramref name="parent"/>, and the others link to it.
     /// </summary>
+    /// <param name="parent">How the rebuilt parent collides, the one thing the two kinds of block differ in.</param>
     private static Dictionary<BlockArrangement, RoomBlockShape> Linked(RoomCollisionType parent) =>
         BlockArrangementDefinitions.Children.Where(arrangement => arrangement.Key != BlockArrangement.Single)
             .ToDictionary(arrangement => arrangement.Key, arrangement => RoomBlockShapes.Linked(parent, arrangement.Value));

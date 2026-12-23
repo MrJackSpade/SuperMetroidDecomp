@@ -65,7 +65,11 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
 
     /// <summary>The pictures the layer steps through, none for one that shows one picture; how long each is shown; and the updates it has been stepped.</summary>
     private Texture2D[] _moving = [];
+
+    /// <summary>How many updates each of those pictures is shown.</summary>
     private int _movingUpdates = 1;
+
+    /// <summary>How many updates it has been stepped since it was set up.</summary>
     private long _updates;
 
     /// <summary>
@@ -122,12 +126,22 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <summary>The part of the picture that lies in front of the room's things; null for a picture with none.</summary>
     private Texture2D? _textureInFront;
 
+    /// <summary>
+    /// The picture shown now and the part of it in front of the room's things, none for one it has not, and where in the room
+    /// the corner of one laying of it lies: what a look's shader reads it as (<see cref="Looks.LookTiles"/>).
+    /// </summary>
+    internal (Texture2D? Picture, Texture2D? InFront, Vector2 LaidAt) Shown => (_texture, _textureInFront, Position + PictureAt);
+
     /// <summary>What draws that part, made the first time a picture has one.</summary>
     private BackdropFront? _front;
 
     /// <summary>The emission map of each picture it steps through (of its one picture), null where one has none; and what draws the one shown, made the first time any has one.</summary>
     private Texture2D?[] _maps = [];
+
+    /// <summary>The emission map of the picture shown now; null where it has none.</summary>
     private Texture2D? _map;
+
+    /// <summary>What draws that map over the picture; null until any picture of the layer's has one.</summary>
     private BackdropGlow? _glow;
 
     /// <summary>The size of the room the layer fills, in pixels.</summary>
@@ -147,6 +161,10 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <paramref name="on"/>: only what lies within the room, once a room has placed the layer, so what lies behind a
     /// room never shows past its edges.
     /// </summary>
+    /// <param name="on">What is being drawn, at the layer's own place: the layer, or what draws its picture again.</param>
+    /// <param name="texture">The picture the part is taken from.</param>
+    /// <param name="to">Where it is drawn, in the layer's own pixels.</param>
+    /// <param name="from">The part of the picture drawn, in the picture's pixels.</param>
     protected void DrawWithinRoom(CanvasItem on, Texture2D texture, Rect2 to, Rect2 from)
     {
         Rect2 shown = _roomArea is not null ? to.Intersection(Fills) : to;
@@ -160,6 +178,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// where it is taken from in the picture, for a layer that scrolls with the room and is shown behind it: the rock
     /// of a room drawn behind it, as a scope that sees through the room shows it in its cone. Any other kind has none.
     /// </summary>
+    /// <param name="area">The part of the room asked about.</param>
     internal IEnumerable<(Texture2D Picture, Rect2 To, Rect2 From)> PartsScrollingWithRoom(Rect2 area)
     {
         if (ScrollShare != Vector2.One || DarkensRoom || _texture is not { } texture)
@@ -184,8 +203,10 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
 
     /// <summary>
     /// Loads the layer's pictures, its emission maps and its moving pictures with them: as it is set up, and ahead of
-    /// that, as its room is made ready (<see cref="Room.Prepare"/>, #4938), when its setup finds them loaded.
+    /// that, as its room is made ready (<see cref="Room.PrepareNext"/>, #4938), when its setup finds them loaded.
     /// </summary>
+    /// <param name="content">The room's library, which draws with the room's own set of graphics.</param>
+    /// <exception cref="ContentException">Its data file of moving pictures lists none, or shows each for no time.</exception>
     internal void LoadPictures(ContentLibrary content)
     {
         _texture = Picture.Length > 0 ? content.LoadTexture(Picture) : null;
@@ -208,6 +229,8 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     }
 
     /// <summary>Loads the layer's picture.</summary>
+    /// <param name="content">The room's library, which draws with the room's own set of graphics.</param>
+    /// <param name="roomSize">The room's size, in its pixels, which a repeating picture fills.</param>
     internal virtual void Setup(ContentLibrary content, Vector2I roomSize)
     {
         _roomSize = roomSize;
@@ -250,6 +273,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <see cref="BackdropWaveEffect"/> asks of what lies behind the room. A kind that places its picture some other
     /// way than by its share of the view's place is not waved.
     /// </summary>
+    /// <param name="wave">The wave, in the layer's own rows.</param>
     internal virtual void ShowWave(Ui.RowWave? wave)
     {
         if (wave is null && _recolouring is null)
@@ -277,6 +301,9 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// Places the layer, in its room, for a standard screen whose top-left corner is at <paramref name="viewTopLeft"/>
     /// in the room, and draws it only within <paramref name="area"/>, the room's area in the room's pixels.
     /// </summary>
+    /// <param name="viewTopLeft">The corner, in the room's pixels.</param>
+    /// <param name="thrown">How far a shake of the room throws the layer now, in pixels; nothing for none.</param>
+    /// <param name="area">The room's area.</param>
     internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown, Rect2 area)
     {
         var position = new Vector2(
@@ -303,6 +330,8 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// where it lies. A kind of backdrop that shows its picture another way draws it so here, for itself and for what
     /// draws it again over it.
     /// </summary>
+    /// <param name="on">What is being drawn: the layer, or what draws its picture again.</param>
+    /// <param name="texture">The picture shown now, or another of its size laid as it is.</param>
     protected virtual void DrawPicture(CanvasItem on, Texture2D texture) => Lay(on, texture);
 
     /// <summary>Draws the picture again where it is shown now, and what draws it again over it.</summary>
@@ -313,6 +342,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     }
 
     /// <summary>Draws, on <paramref name="glow"/>, the picture shown now as the layer shows it, to glow red as shown.</summary>
+    /// <param name="glow">What draws it again, being drawn now.</param>
     internal void DrawRedGlow(CanvasItem glow)
     {
         if (_texture is not null)
@@ -320,6 +350,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     }
 
     /// <summary>Draws, on <paramref name="front"/>, the part of the picture that lies in front of the room's things, laid as the picture is.</summary>
+    /// <param name="front">What draws that part, being drawn now.</param>
     internal void DrawFront(CanvasItem front)
     {
         if (_textureInFront is not null)
@@ -330,6 +361,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// Draws, on <paramref name="glow"/>, the emission map of the picture shown now, laid as the picture is drawn: a
     /// kind that shows its picture another way (a turning floor) lays its map that way too.
     /// </summary>
+    /// <param name="glow">What draws the map, being drawn now.</param>
     internal void DrawGlow(CanvasItem glow)
     {
         if (_map is not null)
@@ -349,9 +381,13 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     internal Vector2I LaidAt => PictureAt;
 
     /// <summary>Draws <paramref name="texture"/>, the picture's size, on <paramref name="on"/> laid as the picture is drawn now: what glows of it (#4394).</summary>
+    /// <param name="on">What draws it, being drawn now, at the layer's own place.</param>
+    /// <param name="texture">The picture to lay.</param>
     internal void DrawLaid(CanvasItem on, Texture2D texture) => DrawPicture(on, texture);
 
     /// <summary>Lays a picture where the layer lies: once, or over and over as far as the layer fills.</summary>
+    /// <param name="on">What is being drawn, at the layer's own place.</param>
+    /// <param name="texture">What is laid, whole each time, the layer's own picture or one of its size.</param>
     private void Lay(CanvasItem on, Texture2D texture)
     {
         Vector2 size = texture.GetSize();

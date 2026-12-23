@@ -9,6 +9,7 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 public static partial class RgbaPng
 {
     /// <summary>The pixels of a PNG file, row by row from the top, and its size: one of 8-bit RGBA, not interlaced, as the project's own are kept.</summary>
+    /// <param name="file">The whole file. Its checksums are not checked, and chunks other than the header and data are passed over.</param>
     /// <exception cref="InvalidDataException">It is no such file.</exception>
     internal static (RgbaPixel[] Pixels, int Width, int Height) Decode(ReadOnlySpan<byte> file)
     {

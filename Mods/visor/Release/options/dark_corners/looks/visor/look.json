@@ -1,0 +1,4 @@
+{
+  "hud": { "darkens_banners": true },
+  "pens": { "corners": { "values": { "strength": [1.0] } }, "lens": { "values": { "strength": [1.0] } } }
+}

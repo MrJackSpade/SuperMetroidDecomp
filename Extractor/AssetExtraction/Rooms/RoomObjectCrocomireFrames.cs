@@ -32,6 +32,7 @@ public static partial class RoomObjectCrocomireFrames
         RoomObjectFrameExtractor.DrawFamily("Crocomire arena", All, VisualId);
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static RoomObjectFamilyPictures Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 
@@ -48,6 +49,7 @@ public static partial class RoomObjectCrocomireFrames
     }
 
     /// <summary>The draw list of <paramref name="draw"/>, which must be one of the Crocomire arena draws.</summary>
+    /// <param name="draw">A change the fight makes to the arena's bridge or to its wall.</param>
     /// <exception cref="InvalidDataException"><paramref name="draw"/> is not a Crocomire arena draw.</exception>
     internal static RoomObjectDrawLists.DrawList DrawListOf(RoomObjectDraw draw) =>
         TryGet(draw, out RoomObjectDrawLists.DrawList list) ? list : throw new InvalidDataException($"{draw} is not a Crocomire arena draw.");
@@ -57,6 +59,9 @@ public static partial class RoomObjectCrocomireFrames
     /// colliding as the game's block shape for the frame says (#1608). The run form is the cartridge's; the game draws
     /// the shape.
     /// </summary>
+    /// <param name="draw">Any room object's draw.</param>
+    /// <param name="list">The draw list; the default when the draw is another object's.</param>
+    /// <returns>Whether the draw is one of the arena's.</returns>
     internal static bool TryGet(RoomObjectDraw draw, out RoomObjectDrawLists.DrawList list)
     {
         if (!RoomObjectDrawIdentity.TryShape(CrocomireArenaDraws.Family, draw, out RoomBlockShape? described))
@@ -81,6 +86,7 @@ public static partial class RoomObjectCrocomireFrames
     }
 
     /// <summary>Maps an arena draw to the published bridge or wall artwork key.</summary>
+    /// <param name="draw">The draw; another object's throws.</param>
     internal static string VisualId(RoomObjectDraw draw) =>
         CrocomireArenaDrawKeys.Written.Of(RoomObjectDrawIdentity.FrameOf<CrocomireArenaMutation>(draw, "Crocomire arena"));
 }

@@ -1,0 +1,11 @@
+// Smoke off her as she burns: grey, half seen, rising and swelling into a round puff as it thins.
+{
+  "palette": [[0.439, 0.408, 0.408, 0.627], [0.345, 0.314, 0.329, 0.502], [0.251, 0.235, 0.251, 0.376], [0.188, 0.173, 0.188, 0.251]],
+  "cooling": 29,
+  "step": 7,
+  "size": 2,
+  "depth": "in_front_of_things",
+  "gravity": -0.03,
+  "drag": 0.92,
+  "swell": 0.12
+}

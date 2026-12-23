@@ -245,6 +245,8 @@ public sealed class ShotChecks
     }
 
     /// <summary>Classic's fixtures of the original CPU's records, from the repository's root.</summary>
+    /// <param name="name">The fixture's file name.</param>
+    /// <returns>Its whole path.</returns>
     private static string Fixture(string name) =>
         Engine.Tests.RepositoryFolder.Of("Tests", "TestFixtures", "movement-release", name);
 
@@ -425,6 +427,12 @@ public sealed class ShotChecks
     /// fired from (its left with <paramref name="left"/>), a floor at her feet where she stands
     /// (<see cref="Captures.StandingFloor"/>, written "f"), and the tiles <paramref name="tile"/> gives elsewhere.
     /// </summary>
+    /// <param name="name">The room's name, which its layout's file has.</param>
+    /// <param name="width">How many blocks across.</param>
+    /// <param name="height">How many blocks down.</param>
+    /// <param name="left">Whether the solid column is the first, not the last.</param>
+    /// <param name="stood">Her middle where she stands, in the room's pixels.</param>
+    /// <param name="tile">The letter at a column and row, before the floor's; null to leave the place to the floor or air.</param>
     private static GlitchRoom WrapRoom(string name, int width, int height, bool left, PixelPosition stood, Func<int, int, char?> tile)
     {
         int solid = left ? 0 : width - 1;
@@ -440,6 +448,15 @@ public sealed class ShotChecks
     /// not at all; the game's play stands her where the probe stood her, through a lead-in past the arrival, in which no
     /// shot is fired, and as she fires on the first update.
     /// </summary>
+    /// <param name="room">The case's room.</param>
+    /// <param name="stood">Her middle where she stands, in the room's pixels.</param>
+    /// <param name="left">Whether she faces left.</param>
+    /// <param name="beams">The beams she has, all switched on.</param>
+    /// <param name="header">The names of the capture's columns.</param>
+    /// <param name="rows">The case's rows, one to an update from 0.</param>
+    /// <param name="label">What a failure calls the case.</param>
+    /// <param name="assets">The folder the room's layout is written into, shared by the cases.</param>
+    /// <param name="also">The further column compared, what its recorded word is read as, and what the play has for it.</param>
     private static void PlayWrapShot(GlitchRoom room, PixelPosition stood, bool left, string[] beams, string[] header, string[][] rows,
         string label, GlitchAssets assets, (string Column, Func<string, string> Read, Func<GlitchPlay, string> Actual) also)
     {

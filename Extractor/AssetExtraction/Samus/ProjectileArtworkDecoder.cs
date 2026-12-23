@@ -12,6 +12,7 @@ namespace SuperMetroid.AssetExtraction.Samus;
 internal static partial class ProjectileArtworkDecoder
 {
     /// <summary>The projectile presentation the sheets are composed from.</summary>
+    /// <param name="bus">The cartridge, which each part's own extractor reads from.</param>
     internal static DecodedProjectileArtwork Decode(ISnesAddressSpace bus)
     {
         BeamPaletteSet beamPalettes = BeamPaletteExtractor.Decode(bus);

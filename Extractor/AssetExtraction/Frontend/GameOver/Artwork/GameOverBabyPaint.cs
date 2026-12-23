@@ -13,6 +13,7 @@ internal sealed partial class GameOverBabyPaint
     private readonly Dictionary<GameOverBabyColouring, RgbColor[]> palettes;
 
     /// <summary>Retains the four extracted phases the presentation loader validated.</summary>
+    /// <param name="palettes">Each phase's sixteen colours; copied.</param>
     /// <exception cref="InvalidDataException">A phase is missing or does not hold sixteen colours.</exception>
     internal GameOverBabyPaint(IReadOnlyDictionary<GameOverBabyColouring, RgbColor[]> palettes)
     {
@@ -26,6 +27,8 @@ internal sealed partial class GameOverBabyPaint
     }
 
     /// <summary>The sixteen colours the Baby shows in <paramref name="palette"/>, which the extractor pre-colours its shade in (#1512).</summary>
+    /// <param name="palette">The Baby at rest, or one of its three cries.</param>
+    /// <returns>A new array of the colours.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The palette identity is unsupported.</exception>
     internal RgbColor[] Colours(GameOverBabyColouring palette)
     {
@@ -36,6 +39,8 @@ internal sealed partial class GameOverBabyPaint
     }
 
     /// <summary>The extracted colour <paramref name="color"/> of phase <paramref name="palette"/>.</summary>
+    /// <param name="palette">The phase of the animation the colour is shown in.</param>
+    /// <param name="color">The colour, 0 through 15.</param>
     /// <exception cref="ArgumentOutOfRangeException">The phase or colour is outside the Baby's colours.</exception>
     internal RgbColor Read(GameOverBabyColouring palette, int color)
     {

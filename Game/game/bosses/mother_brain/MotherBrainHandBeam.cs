@@ -9,9 +9,11 @@ namespace Game.Enemies;
 /// </summary>
 public partial class MotherBrainHandBeam : Projectile
 {
+    /// <summary>The Mother Brain who lays the beam down; null until it is told.</summary>
     private MotherBrain? _owner;
 
     /// <summary>Says whose hand it glows at.</summary>
+    /// <param name="owner">The Mother Brain who fires it, asked for the next piece at each "piece" cue while she lives.</param>
     public void FiredBy(MotherBrain owner) => _owner = owner;
 
     /// <inheritdoc/>

@@ -20,65 +20,21 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/grapple_tutorial3_in_unheated_norfair.json"
   },
-  "ToGrappleTutorial2": {
-   "kind": "door",
-   "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/grapple_tutorial2.room",
-   "leads_to_exit": "ToGrappleTutorial3",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToPostCrocomireShaft"
   },
-  "ToPostCrocomireShaft": {
-   "kind": "door",
-   "at": [752, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/post_crocomire_shaft.room",
-   "leads_to_exit": "ToGrappleTutorial3",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToGrappleTutorial2"
   },
   "Gamet": {
    "definition": "enemies/gamet.json",
    "at": [208, 360],
    "trigger_width": 48,
-   "speed": 3,
-   "always_active": true
-  },
-  "Gamet2": {
-   "definition": "enemies/gamet.json",
-   "at": [208, 360],
-   "leader": "Gamet",
-   "speed": 3,
-   "spread_down": -16,
-   "departure_wait": 96,
-   "always_active": true
-  },
-  "Gamet3": {
-   "definition": "enemies/gamet.json",
-   "at": [208, 360],
-   "leader": "Gamet",
-   "speed": 3,
-   "spread_down": -32,
-   "departure_wait": 88,
-   "always_active": true
-  },
-  "Gamet4": {
-   "definition": "enemies/gamet.json",
-   "at": [208, 360],
-   "leader": "Gamet",
-   "speed": 3,
-   "spread_down": 16,
-   "departure_wait": 112,
-   "always_active": true
-  },
-  "Gamet5": {
-   "definition": "enemies/gamet.json",
-   "at": [208, 360],
-   "leader": "Gamet",
-   "speed": 3,
-   "spread_down": 32,
-   "departure_wait": 120,
-   "always_active": true
+   "speed": 3
   },
   "Puyo": {
    "definition": "enemies/puyo.json",
@@ -117,40 +73,43 @@
   },
   "Gate": {
    "definition": "objects/gate.json",
-   "at": [672, 80]
-  },
-  "GateSwitch": {
-   "definition": "objects/gate_switch_green_left.json",
    "at": [672, 80],
-   "comes_back": "at_once",
-   "tells_when_opened": ["Gate"],
-   "tells_what": "toggle"
+   "switch_colour": "green"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToGrappleTutorial2"
+  "DoorToGrappleTutorial2": {
+   "kind": "standard_door",
+   "at": [0, 96],
+   "way_out": "ToGrappleTutorial2",
+   "leads_to_room": "rooms/norfair/grapple_tutorial2.room",
+   "leads_to_exit": "ToGrappleTutorial3",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToPostCrocomireShaft"
+  "DoorToPostCrocomireShaft": {
+   "kind": "standard_door",
+   "at": [752, 96],
+   "facing": "left",
+   "way_out": "ToPostCrocomireShaft",
+   "leads_to_room": "rooms/norfair/post_crocomire_shaft.room",
+   "leads_to_exit": "ToGrappleTutorial3",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 184,
    "high_surface": 184,
    "tide_reach": 8,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

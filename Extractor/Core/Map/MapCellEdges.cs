@@ -17,6 +17,8 @@ public readonly partial record struct MapCellEdges(MapCellEdge Top, MapCellEdge 
     public string Name => string.Concat(Segment("Top", Top), Segment("Bottom", Bottom), Segment("Left", Left), Segment("Right", Right));
 
     /// <summary>The name segment of the edge on <paramref name="side"/>; empty for an open edge.</summary>
+    /// <param name="side">The side's word in the cell's name, put before the edge's own.</param>
+    /// <param name="edge">What bounds the cell there.</param>
     private static string Segment(string side, MapCellEdge edge) =>
         edge == MapCellEdge.Open ? "" : $".{side}{MapCellEdgeKeys.Written.Of(edge)}";
 }

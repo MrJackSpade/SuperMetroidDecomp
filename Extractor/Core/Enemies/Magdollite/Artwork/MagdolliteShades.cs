@@ -26,6 +26,7 @@ internal static partial class MagdolliteShades
     /// The shade of glow frame <paramref name="glow"/>, named by the frame it shows (#2474), as the Work Robot's shades are
     /// named by the place of its glow (#2451).
     /// </summary>
+    /// <param name="glow">The step of the room-wide glow, the same for every Magdollite in the room.</param>
     /// <exception cref="ArgumentOutOfRangeException">The frame has no written name.</exception>
     internal static PictureShade Glow(MagdolliteGlow glow) => new(GlowKeys[glow], 0);
 }

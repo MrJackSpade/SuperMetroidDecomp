@@ -7,6 +7,7 @@ namespace Engine.Tests.Core;
 /// <summary>Checks that the loop plays whole updates in order, hands control between modes and keeps the session's state.</summary>
 public sealed class GameLoopChecks
 {
+    /// <summary>Three steps enter the mode once and run it three times, the clock one further at each, moved on after the mode has run.</summary>
     [Check]
     public void EachStepRunsTheModeOnceAndMovesTheClockOn()
     {
@@ -25,6 +26,7 @@ public sealed class GameLoopChecks
         loop.Free();
     }
 
+    /// <summary>The mode a step gives is in control as that step ends, entered and alone on screen, and first run on the next.</summary>
     [Check]
     public void AModeHandsOverToTheModeItNames()
     {
@@ -119,6 +121,7 @@ public sealed class GameLoopChecks
         loop.Free();
     }
 
+    /// <summary>A jump held for two updates, let go for one and pressed again is two presses to the mode.</summary>
     [Check]
     public void TheModeSeesTheUpdatesInput()
     {
@@ -135,6 +138,7 @@ public sealed class GameLoopChecks
         loop.Free();
     }
 
+    /// <summary>What one of two games records the other has not, and each draws the same first number from the same seed.</summary>
     [Check]
     public void ASessionKeepsItsOwnProgressAndRandomSequence()
     {
@@ -151,6 +155,7 @@ public sealed class GameLoopChecks
         second.Free();
     }
 
+    /// <summary>A step of a loop with no game started in it throws.</summary>
     [Check]
     public void ALoopThatWasNotStartedRefusesToStep()
     {

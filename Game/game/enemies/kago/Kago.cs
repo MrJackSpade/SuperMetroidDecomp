@@ -28,6 +28,7 @@ public partial class Kago : Enemy
     [Export]
     public int HitCount { get; set; } = 4;
 
+    /// <summary>How many hits it has answered so far, each with a bug.</summary>
     private int _hits;
 
     /// <summary>The cartridge's hive touches as any enemy does, with a damage of nothing.</summary>
@@ -68,12 +69,14 @@ public partial class Kago : Enemy
     /// Whether the hive answers <paramref name="hit"/> by shaking the room and letting out a bug. Shots and bombs it
     /// answers; a power bomb's blast only hurts it, as it hurts any enemy, and is not counted among its hits.
     /// </summary>
+    /// <param name="hit">The hit that landed, told by its kinds.</param>
     private static bool Answers(Hit hit) => !hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>
     /// Answers a hit: the room shakes, a bug comes out, and the hive goes once it has taken enough, counted among the
     /// room's killed. One the hit is killing already dies of it instead.
     /// </summary>
+    /// <param name="dying">Whether the hit has emptied its health, so that its death takes it away and not this count.</param>
     private void Struck(bool dying)
     {
         Room.Shake(Values.ShakeStrength, Values.ShakeUpdates, Values.ShakeWay, Values.ShakeReach);
@@ -103,6 +106,6 @@ public partial class Kago : Enemy
         // A bug sets no speed of its own as it comes out: it has the speed its place's last holder left there, in
         // this room or the one before, until its first jump gives it one. It does not move by it; it is what the
         // bug leaves in its turn if it goes before it jumps.
-        bug.Velocity = Room.FoundInPlace(bug).Speed;
+        bug.Velocity = Compatibility.CartridgeEnemySlots.Of(Room).FoundBy(bug).Speed;
     }
 }

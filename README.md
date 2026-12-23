@@ -4,7 +4,9 @@
 
 # Super Metroid: Rebirth
 
-Super Metroid written new in Godot, for Windows, Linux and Android. It plays exactly as the cartridge does, from the opening to
+<a href="https://recomplauncher.com/game/supermetroiddecomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
+Super Metroid written new in Godot, for Windows, Linux, macOS and Android. It plays exactly as the cartridge does, from the opening to
 the ending, and adds widescreen, dynamic lighting, effects in depth, shader filters and a full options menu.
 
 Nothing of the game itself is shipped: you supply your own ROM, and the game's pictures, sounds and data are made from it
@@ -71,6 +73,7 @@ All optional, except the map tiles.
 - Respin (VARIA)
 - Speedkeep (VARIA)
 - Infinite Space Jump (VARIA)
+- Turning around in a fall with down held
 - Map tiles (VARIA)
 - Super Metroid Redux's physics, Heavy Physics and weapon cooldowns, as a mod on the MODS page, each an option of it
 - [Classic, Modern and GBA controls](#control-styles); mods can add more (from 2.1.0)
@@ -110,6 +113,7 @@ Each [release](https://github.com/MrJackSpade/SuperMetroidDecomp/releases) carri
 | `SuperMetroid-Rebirth-linux-x86_64.tar.gz` | Linux (x86_64), an archive |
 | `SuperMetroid-Rebirth-linux-arm64.AppImage` | Linux (ARM64), one file to run |
 | `SuperMetroid-Rebirth-linux-arm64.tar.gz` | Linux (ARM64), an archive |
+| `SuperMetroid-Rebirth-macos-arm64.zip` | macOS (Apple Silicon), untested |
 | `SuperMetroid-Rebirth-android-arm64.apk` | Android (ARM64), signed |
 | `SuperMetroid-Rebirth-android-diagnostic.apk` | Android, the [performance diagnostic](docs/reporting-issues/README.md#performance-the-diagnostic), for reporting slowness |
 
@@ -138,6 +142,16 @@ Keep `SuperMetroidRebirthAssets.exe`, which makes the assets, beside the game.
 Or unpack the archive instead (`tar -xzf SuperMetroid-Rebirth-linux-x86_64.tar.gz`), and start
 `SuperMetroidRebirth.x86_64`. Keep `SuperMetroidRebirthAssets`, which makes the assets, beside it. On an ARM64 computer
 take the files named `arm64`.
+
+### macOS
+
+For Apple Silicon Macs. Nobody has tried this build on a Mac, and it is not signed by an Apple developer account, so
+macOS refuses it until you allow it.
+
+1. Unpack the ZIP and move `Super Metroid Rebirth.app` to your Applications folder.
+2. Allow it, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Super Metroid Rebirth.app"`.
+3. Start it. The first time, choose your ROM.
+4. Wait while the game makes its assets from the ROM; a bar shows the progress. The game then begins.
 
 ### Android
 

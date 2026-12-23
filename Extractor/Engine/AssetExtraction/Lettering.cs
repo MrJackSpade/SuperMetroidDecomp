@@ -1,3 +1,4 @@
+using SuperMetroid.AssetExtraction.Engine.Fonts;
 using SuperMetroid.Core.Assets;
 
 namespace SuperMetroid.AssetExtraction.Engine;
@@ -10,11 +11,17 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 internal sealed class Lettering
 {
+    /// <summary>Its characters in the order they were added.</summary>
     private readonly List<char> _characters = [];
+    /// <summary>Each character's cell of pixels, row by row.</summary>
     private readonly Dictionary<char, RgbaPixel[]> _cells = [];
+    /// <summary>How far each character takes the next, in pixels; null for a lettering whose letters are a cell wide.</summary>
     private readonly Dictionary<char, int>? _widths;
 
     /// <summary>A lettering of no characters yet, of cells <paramref name="cellWidth"/> by <paramref name="cellHeight"/>; each as wide as it is where <paramref name="proportional"/>.</summary>
+    /// <param name="cellWidth">The width of every cell in pixels, one at least.</param>
+    /// <param name="cellHeight">The height of every cell in pixels, one at least.</param>
+    /// <param name="proportional">Whether each character is given a width of its own.</param>
     public Lettering(int cellWidth, int cellHeight, bool proportional)
     {
         if (cellWidth <= 0 || cellHeight <= 0)
@@ -25,6 +32,11 @@ internal sealed class Lettering
     }
 
     /// <summary>The lettering of <paramref name="characters"/> drawn side by side in <paramref name="strip"/>, each a cell, as wide as <paramref name="widths"/> give where they are given.</summary>
+    /// <param name="strip">The strip's pixels row by row, exactly its cells' and no more.</param>
+    /// <param name="characters">The characters, from the strip's left.</param>
+    /// <param name="cellWidth">The width of every cell in pixels.</param>
+    /// <param name="cellHeight">The strip's height in pixels.</param>
+    /// <param name="widths">How far each character takes the next, in the same order; null for letters a cell wide.</param>
     public static Lettering FromStrip(ReadOnlySpan<RgbaPixel> strip, string characters, int cellWidth, int cellHeight, IReadOnlyList<int>? widths = null)
     {
         ArgumentNullException.ThrowIfNull(characters);
@@ -63,16 +75,23 @@ internal sealed class Lettering
     public Dictionary<string, int>? Kerning { get; set; }
 
     /// <summary>Whether it has <paramref name="character"/>.</summary>
+    /// <param name="character">The character looked for, small letters apart from capitals.</param>
     public bool Has(char character) => _cells.ContainsKey(character);
 
     /// <summary>The cell of <paramref name="character"/>.</summary>
+    /// <param name="character">One it has; any other throws.</param>
+    /// <returns>The cell itself, row by row, not a copy.</returns>
     public RgbaPixel[] CellOf(char character) =>
         _cells.TryGetValue(character, out RgbaPixel[]? cell) ? cell : throw new KeyNotFoundException($"The lettering has no {character}.");
 
     /// <summary>How far <paramref name="character"/> takes the next: its width, or a cell's.</summary>
+    /// <param name="character">One it has.</param>
     public int WidthOf(char character) => _widths is null ? CellWidth : _widths[character];
 
     /// <summary>Adds <paramref name="character"/>, drawn as <paramref name="cell"/>, as wide as <paramref name="width"/> where its letters are as wide as each is.</summary>
+    /// <param name="character">One it does not have yet; one it has throws.</param>
+    /// <param name="cell">Its pixels row by row, a cell's worth, kept and not copied.</param>
+    /// <param name="width">How far it takes the next, in pixels; null where every letter is a cell wide, and only there.</param>
     public void Add(char character, RgbaPixel[] cell, int? width = null)
     {
         ArgumentNullException.ThrowIfNull(cell);
@@ -88,6 +107,7 @@ internal sealed class Lettering
     }
 
     /// <summary>Makes every cell <paramref name="width"/> wide, each drawing kept at its left.</summary>
+    /// <param name="width">The new width in pixels, no less than the old. Only letters each as wide as they are can be widened.</param>
     public void Widen(int width)
     {
         if (width < CellWidth)
@@ -106,52 +126,64 @@ internal sealed class Lettering
         CellWidth = width;
     }
 
-    /// <summary>Its cells side by side, in the order of its characters.</summary>
-    public RgbaPixel[] Strip()
-    {
-        var strip = new RgbaPixel[_characters.Count * CellWidth * CellHeight];
-        for (int index = 0; index < _characters.Count; index++)
-        {
-            RgbaPixel[] cell = _cells[_characters[index]];
-            for (int y = 0; y < CellHeight; y++)
-                cell.AsSpan(y * CellWidth, CellWidth).CopyTo(strip.AsSpan((y * _characters.Count + index) * CellWidth, CellWidth));
-        }
-
-        return strip;
-    }
-
-    /// <summary>Where its capitals stand in their cells, as its H's ink does; none for a lettering with no H.</summary>
-    private Rebirth.Values.CapitalsData? Capitals()
-    {
-        if (!_cells.TryGetValue('H', out RgbaPixel[]? cell))
-            return null;
-        int[] inked = [.. Enumerable.Range(0, CellHeight).Where(y => cell.AsSpan(y * CellWidth, CellWidth).ToArray().Any(pixel => pixel.A != 0))];
-        if (inked.Length == 0)
-            throw new InvalidDataException("The lettering's H has no ink.");
-        return new Rebirth.Values.CapitalsData { Top = inked[0], Height = inked[^1] + 1 - inked[0] };
-    }
-
     /// <summary>
     /// Completes it (<see cref="LetteringCompletion"/>), with what <paramref name="family"/>, letterings of the same hand,
-    /// draw, and writes it to <paramref name="file"/>, its data file, with its picture beside it; gives back the file.
+    /// draw, and writes it to <paramref name="file"/>, its data file; gives back the file. Its
+    /// shapes are kept for the font of its hand, which the tree writes once it has every lettering.
     /// </summary>
-    public string Write(EngineAssetTree tree, string file, IReadOnlyList<Lettering>? family = null)
+    /// <param name="tree">The tree all are written into.</param>
+    /// <param name="file">The data file.</param>
+    /// <param name="family">The letterings a character it lacks may be taken from, itself passed over; null for none.</param>
+    /// <param name="marks">Characters drawn for it, each as rows of pixels with 1 for ink, which it is given where it still lacks them, a pixel wider than drawn; null for none.</param>
+    /// <param name="marksTop">The row of a cell the marks' first row lies on.</param>
+    /// <exception cref="InvalidDataException">It is given marks and is not drawn in one colour, or a mark does not fit its cell.</exception>
+    public string Write(EngineAssetTree tree, string file, IReadOnlyList<Lettering>? family = null, IReadOnlyDictionary<char, string[]>? marks = null, int marksTop = 0)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
         LetteringCompletion.Complete(this, family ?? []);
-        string picture = file[..file.LastIndexOf('.')] + ".png";
-        tree.WritePicture(picture, _characters.Count * CellWidth, CellHeight, Strip(), PictureSource.Made("a lettering's characters in a strip, completed from the letterings of its hand"));
-        tree.WriteData(file, new Rebirth.Values.PixelFontData
+        if (marks is not null)
         {
-            Picture = picture,
+            RgbaPixel[] inks = [.. _cells.Values.SelectMany(cell => cell).Where(pixel => pixel.A != 0).Distinct()];
+            if (inks.Length != 1)
+                throw new InvalidDataException($"The lettering {file} is given marks of one colour, and is drawn in {inks.Length}.");
+            foreach ((char character, string[] rows) in marks.Where(mark => !Has(mark.Key)))
+            {
+                if (rows.Any(row => row.Length >= CellWidth) || marksTop + rows.Length > CellHeight)
+                    throw new InvalidDataException($"The mark {character} given to {file} does not fit a cell of {CellWidth} by {CellHeight}.");
+                var cell = new RgbaPixel[CellWidth * CellHeight];
+                for (int row = 0; row < rows.Length; row++)
+                {
+                    for (int column = 0; column < rows[row].Length; column++)
+                    {
+                        if (rows[row][column] == '1')
+                            cell[(marksTop + row) * CellWidth + column] = inks[0];
+                    }
+                }
+
+                Add(character, cell, rows[0].Length + 1);
+            }
+        }
+
+        return WriteAsDrawn(tree, file);
+    }
+
+    /// <summary>
+    /// Writes it as it stands, with no character added, to <paramref name="file"/>, its data file; gives back the file. Its
+    /// shapes are kept for the font of its hand, which the tree writes, with the data, once it has every lettering.
+    /// </summary>
+    /// <param name="tree">The tree all are written into.</param>
+    /// <param name="file">The data file.</param>
+    public string WriteAsDrawn(EngineAssetTree tree, string file)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        ArgumentException.ThrowIfNullOrWhiteSpace(file);
+        tree.GiveLettering(new LetteringShapes(file, this, new Rebirth.Values.LetterFontData
+        {
             Cell = new Rebirth.Values.CellSizeData { Width = CellWidth, Height = CellHeight },
-            Characters = new string([.. _characters]),
-            Capitals = Capitals(),
             LineHeight = LineHeight,
-            Widths = _widths is null ? null : [.. _characters.Select(character => _widths[character])],
-            Kerning = Kerning is { Count: > 0 } ? Kerning : null,
-        }.Serialize());
+            Proportional = _widths is not null || Kerning is { Count: > 0 } ? true : null,
+        }));
         return file;
     }
 }

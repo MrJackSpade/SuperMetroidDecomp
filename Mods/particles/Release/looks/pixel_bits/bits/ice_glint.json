@@ -1,0 +1,10 @@
+// A glint on an enemy as it freezes: white, cooling through ice blue, holding where it shows. It gives its own light.
+{
+  "palette": [[1.0, 1.0, 1.0, 1.0], [0.784, 0.941, 1.0, 1.0], [0.471, 0.784, 0.973, 1.0]],
+  "cooling": 14,
+  "step": 4,
+  "size": 1,
+  "depth": "blasts",
+  "drag": 0.8,
+  "lit": false
+}

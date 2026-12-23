@@ -1,0 +1,94 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://engine/world/objects/fixture/Fixture.cs" id="1"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="2"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="3"]
+
+[node name="MotherBrainTank" type="Node2D"]
+z_index = -10
+script = ExtResource("1")
+DataFile = "objects/mother_brain_tank.json"
+Look = "intact"
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Glow1x1" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_1_1"
+
+[node name="Glow2x1" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_2_1"
+
+[node name="Glow3x1" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_3_1"
+
+[node name="Glow4x1" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_4_1"
+
+[node name="Glow1x2" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_1_2"
+
+[node name="Glow2x2" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_2_2"
+
+[node name="Glow3x2" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_3_2"
+
+[node name="Glow4x2" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_4_2"
+
+[node name="Glow1x3" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_1_3"
+
+[node name="Glow2x3" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_2_3"
+
+[node name="Glow3x3" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_3_3"
+
+[node name="Glow4x3" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_4_3"
+
+[node name="Glow1x4" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_1_4"
+
+[node name="Glow2x4" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_2_4"
+
+[node name="Glow3x4" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_3_4"
+
+[node name="Glow4x4" type="Node2D" parent="."]
+script = ExtResource("3")
+GlowsByMap = true
+Map = "emission_4_4"

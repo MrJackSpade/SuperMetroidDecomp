@@ -346,6 +346,7 @@ internal static partial class CrocomireBodyAnimations
     /// Shows <paramref name="frame"/> for good (#1627): the body rests on it until its owner starts another animation. A shot
     /// that adds to or resets the body's frame timer only moves the update the rest is reached again, which plays nothing.
     /// </summary>
+    /// <param name="frame">The body's picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue> Hold(EnemyFrameId frame) =>
         new AnimationBeat<EnemyFrameId, CrocomireBodyCue>.HeldFrame(frame);
 
@@ -353,6 +354,7 @@ internal static partial class CrocomireBodyAnimations
     /// His mouth opening as he waits for damage, his arm upright (#2465): from nearly shut through closing and opening less
     /// to open, each picture for <paramref name="updates"/>.
     /// </summary>
+    /// <param name="updates">How long each of the six pictures shows, so how fast the mouth opens.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue>[] MouthOpening(int updates) =>
     [
         Show(F.CrocomireBodyArmUprightMouthNearlyShut, updates),
@@ -367,6 +369,7 @@ internal static partial class CrocomireBodyAnimations
     /// His mouth closing as he waits for damage, his arm upright (#2465): from opening less back to nearly shut, each
     /// picture for <paramref name="updates"/>; the shut mouth that follows is held as long as the wait says.
     /// </summary>
+    /// <param name="updates">How long each of the five pictures shows, so how fast the mouth closes.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue>[] MouthClosing(int updates) =>
     [
         Show(F.CrocomireBodyArmUprightMouthOpenLess, updates),
@@ -377,18 +380,23 @@ internal static partial class CrocomireBodyAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The body's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue> Show(EnemyFrameId frame, int duration) =>
         new AnimationBeat<EnemyFrameId, CrocomireBodyCue>.Frame(frame, duration);
 
     /// <summary>Publishes a signalling cue of <paramref name="kind"/>.</summary>
+    /// <param name="kind">What he does as the beat passes: choose his next move, cry, shake the screen and the like.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue> Cue(CrocomireBodyCueKind kind) =>
         new AnimationBeat<EnemyFrameId, CrocomireBodyCue>.Event(new CrocomireBodyCue.Signal(kind));
 
     /// <summary>Marks the moment <paramref name="kind"/> names (#2301), which his state notes and which plays nothing.</summary>
+    /// <param name="kind">The moment marked, raised to him as a signal is.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue> Mark(CrocomireBodyCueKind kind) =>
         new AnimationBeat<EnemyFrameId, CrocomireBodyCue>.Marker(new CrocomireBodyCue.Signal(kind));
 
     /// <summary>Publishes a big dust cloud <paramref name="offset"/> pixels from the body.</summary>
+    /// <param name="offset">Pixels along the floor from the body's position, negative to its left.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue> Dust(int offset) =>
         new AnimationBeat<EnemyFrameId, CrocomireBodyCue>.Event(new CrocomireBodyCue.Dust(offset));
 
@@ -397,6 +405,8 @@ internal static partial class CrocomireBodyAnimations
     /// with the big explosion sound; dust rises at <paramref name="startDust"/> as it starts and at
     /// <paramref name="reachDust"/> as it reaches out.
     /// </summary>
+    /// <param name="startDust">The first cloud's horizontal offset from the body, in pixels.</param>
+    /// <param name="reachDust">The second cloud's horizontal offset from the body, in pixels.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue>[] ClawSwing(int startDust, int reachDust) =>
     [
         Dust(startDust),
@@ -414,6 +424,8 @@ internal static partial class CrocomireBodyAnimations
     /// <paramref name="raisingDust"/> on the first and fourth and <paramref name="plain"/> otherwise, shaking the screen on
     /// the last, then his fight's next choice.
     /// </summary>
+    /// <param name="plain">The step back that raises no dust.</param>
+    /// <param name="raisingDust">The step back that raises dust at his feet.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue>[] Retreat(CrocomireStep plain, CrocomireStep raisingDust) =>
     [
         Show(F.CrocomireBodyFarFootForwardArmUpright, 8),
@@ -434,6 +446,8 @@ internal static partial class CrocomireBodyAnimations
     /// His charge (#2557): a stride on the near foot, <paramref name="plainStep"/>, a stride on the far foot, then his
     /// fight's next choice; each pose shows for <paramref name="updates"/>.
     /// </summary>
+    /// <param name="updates">How long each pose shows: 4 after a Power Bomb, 3 near the spiked wall.</param>
+    /// <param name="plainStep">The beat that moves him without dust: a step forward, or one toward the spiked wall.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue>[] ChargeWalk(int updates, AnimationBeat<EnemyFrameId, CrocomireBodyCue> plainStep) =>
     [
         .. ChargeStride([F.CrocomireBodyNearFootForwardArmBent, F.CrocomireBodyNearFootForwardArmSquare, F.CrocomireBodyNearFootForwardArmReaching,
@@ -448,6 +462,9 @@ internal static partial class CrocomireBodyAnimations
     /// One foot's stride of his charge: its six poses from bent to upright, shaking the screen and raising dust as it lands
     /// and raising dust again on the fourth pose, taking <paramref name="plainStep"/> after the others but the last.
     /// </summary>
+    /// <param name="poses">The foot's six pictures, his arm bent, square, reaching, sweeping, lifting and upright.</param>
+    /// <param name="updates">How long each pose shows.</param>
+    /// <param name="plainStep">The beat that moves him without dust.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue>[] ChargeStride(
         F[] poses, int updates, AnimationBeat<EnemyFrameId, CrocomireBodyCue> plainStep) =>
     [
@@ -466,6 +483,7 @@ internal static partial class CrocomireBodyAnimations
     ];
 
     /// <summary>Publishes a walk cue taking <paramref name="step"/>.</summary>
+    /// <param name="step">Which way he moves, when he may, and the dust his foot raises.</param>
     private static AnimationBeat<EnemyFrameId, CrocomireBodyCue> Step(CrocomireStep step) =>
         new AnimationBeat<EnemyFrameId, CrocomireBodyCue>.Event(new CrocomireBodyCue.Step(step));
 }

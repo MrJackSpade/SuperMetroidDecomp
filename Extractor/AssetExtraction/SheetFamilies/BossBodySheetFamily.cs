@@ -37,6 +37,7 @@ public static partial class BossBodySheetFamily
         IReadOnlyList<NamedConvertedSheet> Sheets);
 
     /// <summary>Composes every boss's body sheet from the cartridge's decoded parts.</summary>
+    /// <param name="cartridge">The decoded parts, of which the rooms, tilesets and backgrounds the bosses' bodies are drawn from are taken.</param>
     internal static ComposedFamily Compose(DecodedCartridge cartridge) =>
         Compose(BossBodySheetComposer.Compose(RoomBlockSheetInputs.Load(cartridge)));
 
@@ -57,6 +58,10 @@ public static partial class BossBodySheetFamily
     /// The manifest entry of <paramref name="frame"/>, <paramref name="owner"/>'s frame keyed <paramref name="key"/>; a frame
     /// whose picture dissolves names its map's tag, and its map joins <paramref name="dissolves"/> (#2478).
     /// </summary>
+    /// <param name="owner">The boss, whose written name begins the tag.</param>
+    /// <param name="key">The frame's name among its boss's frames, which ends the tag.</param>
+    /// <param name="frame">The composed frame: its picture and depth, or none, its anchor and any dissolve.</param>
+    /// <param name="dissolves">The family's dissolve maps by tag, added to in place.</param>
     private static FrameDocument Document(BossBodyOwner owner, string key, ComposedBossBodyFrame frame,
         List<KeyValuePair<string, PictureDissolve>> dissolves)
     {

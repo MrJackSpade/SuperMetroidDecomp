@@ -12,5 +12,6 @@ public sealed partial record ColourKeyDocument
     public required int Region { get; init; }
 
     /// <summary>The manifest entry of <paramref name="key"/>.</summary>
+    /// <param name="key">The colour and its region, whose colour is written as text.</param>
     internal static ColourKeyDocument Of(ColourKey key) => new() { Colour = ColourText.Format(key.Colour), Region = key.Region };
 }

@@ -14,12 +14,17 @@ public partial class GameLoop
     /// <summary>The timing of the run; none before it begins, or once it is written.</summary>
     private FrameTimes? _frameTimes;
 
+    /// <summary>Begins the diagnostic run as the program starts: what the build readies first, then the run.</summary>
+    /// <param name="definition">The game to be played.</param>
     partial void Begin(GameDefinition definition) => BeforeRun(definition, () => Settle(definition));
 
     /// <summary>What the build readies before its run, which then goes on with <paramref name="then"/>.</summary>
+    /// <param name="definition">The game to be played.</param>
+    /// <param name="then">What goes on with the run, called at once where there is nothing to ready.</param>
     private partial void BeforeRun(GameDefinition definition, Action then);
 
     /// <summary>Settles the renderer and has the game's shaders drawn, then plays the run.</summary>
+    /// <param name="definition">The game to be played, which says what its options and shaders are.</param>
     private void Settle(GameDefinition definition)
     {
         try
@@ -29,18 +34,11 @@ public partial class GameLoop
             Options before = OptionsBeforePlay(definition);
             SettleRenderer(definition, before, startsAgain: false);
 
-            // The game's shaders are drawn once before play where what this machine has compiled of them is not what is
-            // used now, so that none is compiled while the run is timed.
+            // The game's shaders are drawn before play, so that none is compiled while the run is timed. A run is
+            // unattended: one that ended drawing them is not asked about.
             ContentLibrary content = ContentLibrary.ForProject();
-            if (Renderer.Draws)
-                ShaderSetup.KeepMaterials();
-            if (ShaderSetup.IsNeeded)
-            {
-                AddChild(ShaderSetup.Of(WordsBeforePlay(definition, before, content), () => Run(definition, content), Fail));
-                return;
-            }
-
-            Run(definition, content);
+            if (!DrawsShaders(definition, before, content, asksAfterCrash: false, () => Run(definition, content)))
+                Run(definition, content);
         }
         catch (Exception exception)
         {
@@ -49,15 +47,16 @@ public partial class GameLoop
     }
 
     /// <summary>Plays the run, its shaders drawn: from the player's options and mods, nothing pressed, timed.</summary>
+    /// <param name="definition">The game to be played.</param>
+    /// <param name="content">The project's files, which it is played from.</param>
     private void Run(GameDefinition definition, ContentLibrary content)
     {
         try
         {
-            Options options = Options.Load(PlayerFiles.PathOfPlay(PlayerFiles.OptionsFile), definition.StandardBindings);
+            Options options = OptionsOf(definition);
             SettleRenderer(definition, options, startsAgain: false);
-            var saves = new SaveFile(PlayerFiles.PathOfPlay(PlayerFiles.SavesFolder), definition.SaveSlots);
-            var mods = new InstalledMods(PlayerFiles.PathOfPlay(InstalledMods.Folder), definition.IsLookOrSound);
-            options.AddMissingControls(definition.StandardControls);
+            SaveFile saves = SavesOf(definition);
+            InstalledMods mods = InstalledModsOf(definition);
             Play(definition, new NothingPressed(), content, mods, saves, options);
 
             // Nothing the player presses reaches the run: no devices are watched (its input is NothingPressed), the
@@ -74,8 +73,11 @@ public partial class GameLoop
     }
 
     /// <summary>A run held back by its build plays nothing until it is let go.</summary>
+    /// <param name="held">Set to whether the run waits still.</param>
     partial void Holds(ref bool held) => held = _frameTimes is { Waits: true };
 
+    /// <summary>Has the update just played timed, and ends the run once the game has played all it plays.</summary>
+    /// <param name="microseconds">How long the update took, by the wall clock.</param>
     partial void Updated(ulong microseconds)
     {
         if (_frameTimes is not { } times)

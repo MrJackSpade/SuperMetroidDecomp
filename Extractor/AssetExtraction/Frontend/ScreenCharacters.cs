@@ -28,6 +28,9 @@ internal sealed partial class ScreenCharacters
     internal SpriteImageColours Colours => Depth == TileInkDepth.SixteenColours ? SpriteImageColours.Background : SpriteImageColours.TwoBppBackground;
 
     /// <summary>Places <paramref name="characters"/>, whole characters, at consecutive tile numbers from <paramref name="firstTile"/>.</summary>
+    /// <param name="firstTile">The tile number of the first character.</param>
+    /// <param name="characters">The planar characters, end to end; kept, not copied.</param>
+    /// <returns>This, so that runs can be placed one after another.</returns>
     /// <exception cref="InvalidDataException">The bytes are not whole characters of the depth.</exception>
     internal ScreenCharacters Place(int firstTile, ReadOnlyMemory<byte> characters)
     {
@@ -39,6 +42,8 @@ internal sealed partial class ScreenCharacters
     }
 
     /// <summary>The bytes of the character tile number <paramref name="tile"/> shows; false where no run places one.</summary>
+    /// <param name="tile">The tile number a page names.</param>
+    /// <param name="character">The character's planar bytes from the last run placed over the number, or none.</param>
     internal bool TryCharacter(int tile, out ReadOnlySpan<byte> character)
     {
         for (int run = runs.Count - 1; run >= 0; run--)

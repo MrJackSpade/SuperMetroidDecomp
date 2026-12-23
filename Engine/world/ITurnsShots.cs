@@ -12,5 +12,12 @@ public interface ITurnsShots
     /// The way the shot that delivered <paramref name="hit"/> goes on: -1, 0 or 1 across (left, neither, right) and
     /// down (up, neither, down).
     /// </summary>
+    /// <param name="hit">The hit it has just turned back.</param>
     (int Across, int Down) TurnedWay(Hit hit);
+
+    /// <summary>
+    /// Whether a shot it turns is turned on the player whose shot it is, and meets them from the next update
+    /// (<see cref="Engine.Actors.Projectile.TurnOnLauncher"/>). Most that turn a shot only send it another way.
+    /// </summary>
+    bool TurnsShotsOnTheirOwner => false;
 }

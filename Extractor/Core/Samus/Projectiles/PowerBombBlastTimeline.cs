@@ -114,6 +114,8 @@ public sealed partial class PowerBombBlastTimeline
     /// afterglow fade left, and nothing shown yet. The glow colour is left as it is: a start or a reset blackens it, and an
     /// ordinary afterglow ends on the colour its fades left.
     /// </summary>
+    /// <param name="phase">The stage the blast stands in next.</param>
+    /// <param name="radius">What both the pre-explosion's and the explosion's radius become.</param>
     private void Clear(PowerBombExplosionPhase phase, PowerBombRadius radius)
     {
         PreExplosionRadius = radius;
@@ -131,6 +133,7 @@ public sealed partial class PowerBombBlastTimeline
     /// Runs one update of the blast's active stage step, its glow shown in <paramref name="colors"/>: the extracted glow
     /// colours, extracted content its owner holds rather than blast state (#2397).
     /// </summary>
+    /// <param name="colors">The colours the glow is chosen from, passed to whichever stage runs.</param>
     /// <remarks>The update after the afterglow's last fade ends the blast: it stops running (<see cref="IsRunning"/>).</remarks>
     public void StepFrame(PowerBombGlowColorSet colors)
     {
@@ -182,6 +185,7 @@ public sealed partial class PowerBombBlastTimeline
     }
 
     /// <summary>Displays the current white flash radius, then slows expansion until the yellow pre-explosion takes over.</summary>
+    /// <param name="colors">The colours whose pre-explosion sequence the flash's glow is read from.</param>
     private void StepPreExplosionWhite(PowerBombGlowColorSet colors)
     {
         RenderedPreExplosionRadius = PreExplosionRadius;
@@ -224,6 +228,8 @@ public sealed partial class PowerBombBlastTimeline
     /// the test runs before either value changes, so a held update leaves the radius (and the blast's speed change) as
     /// they were.
     /// </summary>
+    /// <param name="radius">The radius to grow, the pre-explosion's or the explosion's.</param>
+    /// <param name="grown">The radius with the speed added, or as it was when the growth is held.</param>
     /// <returns>True with the grown radius when the radius grows.</returns>
     private bool TryGrowRadius(PowerBombRadius radius, out PowerBombRadius grown)
     {
@@ -238,6 +244,7 @@ public sealed partial class PowerBombBlastTimeline
     }
 
     /// <summary>Shows each yellow oval in turn and primes the damaging radius after the stage's last update.</summary>
+    /// <param name="colors">The colours whose pre-explosion sequence the yellow ovals' glow is read from.</param>
     private void StepPreExplosionYellow(PowerBombGlowColorSet colors)
     {
         RenderedPreExplosionRadius = PreExplosionRadius;
@@ -269,6 +276,7 @@ public sealed partial class PowerBombBlastTimeline
     }
 
     /// <summary>Expands the damaging yellow radius with acceleration, then starts the white explosion's ovals.</summary>
+    /// <param name="colors">The colours whose explosion sequence the growing radius picks from.</param>
     private void StepExplosionYellow(PowerBombGlowColorSet colors)
     {
         RenderedExplosionRadius = ExplosionRadius;
@@ -291,6 +299,7 @@ public sealed partial class PowerBombBlastTimeline
     }
 
     /// <summary>Shows the white ovals (<see cref="PowerBombExplosionDefinitions.WhiteOvalRadii"/>) and primes the afterglow that fades the glow.</summary>
+    /// <param name="colors">The colours whose explosion sequence the white ovals' glow is read from.</param>
     private void StepExplosionWhite(PowerBombGlowColorSet colors)
     {
         RenderedExplosionRadius = ExplosionRadius;
@@ -327,6 +336,7 @@ public sealed partial class PowerBombBlastTimeline
     }
 
     /// <summary>Uses the explosion curve to expand Crystal Flash only to its smaller radius limit.</summary>
+    /// <param name="colors">The colours whose explosion sequence it shares with the Power Bomb.</param>
     private void StepCrystalFlashExplosion(PowerBombGlowColorSet colors)
     {
         // Crystal Flash's explosion is a deliberately shorter clone of the yellow Power Bomb expansion.
@@ -382,10 +392,14 @@ public sealed partial class PowerBombBlastTimeline
     /// repeating once the radius passes the last band. The repeat is load-bearing: the white flash ends past that band
     /// and its yellow updates grow it further, so its last colours are the sequence's first ones again.
     /// </summary>
+    /// <param name="radius">The pre-explosion's radius on this update.</param>
     private static int PreExplosionGlowStep(PowerBombRadius radius) =>
         radius.GlowColorBand % PowerBombGlowColorFormat.Count(PowerBombGlowSequence.PreExplosion);
 
     /// <summary>Selects the glow colour of <paramref name="colors"/> a sequence shows at a radius-derived step.</summary>
+    /// <param name="colors">The extracted glow colours.</param>
+    /// <param name="sequence">Whether the pre-explosion's colours or the explosion's are read.</param>
+    /// <param name="glowStep">The colour's place in that sequence, from 0.</param>
     private void SelectGlowColor(PowerBombGlowColorSet colors, PowerBombGlowSequence sequence, int glowStep) =>
         GlowColor = colors.Resolve(sequence, glowStep);
 }

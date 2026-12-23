@@ -28,6 +28,8 @@ internal sealed partial class EnemyFrameDisplayBindings
     internal readonly Dictionary<EnemyFrameId, EnemyFrameId> extended;
 
     /// <summary>Retains the validated <paramref name="ordinary"/> and <paramref name="extended"/> bindings.</summary>
+    /// <param name="ordinary">The frame displayed for each ordinary frame shown; kept, not copied.</param>
+    /// <param name="extended">The frame displayed for each extended frame shown; kept, not copied.</param>
     internal EnemyFrameDisplayBindings(Dictionary<EnemyFrameId, EnemyFrameId> ordinary, Dictionary<EnemyFrameId, EnemyFrameId> extended)
     {
         this.ordinary = ordinary;
@@ -35,6 +37,8 @@ internal sealed partial class EnemyFrameDisplayBindings
     }
 
     /// <summary>The bindings of the extractor's compositions <paramref name="spritemaps"/> and <paramref name="extendedFrames"/>.</summary>
+    /// <param name="spritemaps">The ordinary frames' compositions.</param>
+    /// <param name="extendedFrames">The extended frames' compositions.</param>
     internal static EnemyFrameDisplayBindings Of(EnemySpritemapCatalog spritemaps, EnemyExtendedFrameCatalog extendedFrames) =>
         new(spritemaps.selection.DisplayFrames, extendedFrames.selection.DisplayFrames);
 
@@ -67,6 +71,8 @@ internal sealed partial class EnemyFrameDisplayBindings
     }
 
     /// <summary>Adds <paramref name="frame"/> to the frames the enemies show.</summary>
+    /// <param name="frames">The frames gathered so far, added to.</param>
+    /// <param name="frame">The frame, not yet among them.</param>
     /// <exception cref="InvalidDataException">The frame is already among them.</exception>
     private static void AddFrame(HashSet<EnemyFrameId> frames, EnemyFrameId frame)
     {

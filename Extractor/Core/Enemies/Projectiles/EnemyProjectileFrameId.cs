@@ -1218,6 +1218,16 @@ public enum EnemyProjectileFrameId
     CacatacSpikeDownRight,
     /// <summary>A Cacatac's spike: pointing right, a pixel lower.</summary>
     CacatacSpikeRightLow,
+    /// <summary>A Stoke's fireball: a dark ring with a ray to each side, up and down.</summary>
+    StokeFireballRaysStraight,
+    /// <summary>A Stoke's fireball: a dark ring with a ray to each corner.</summary>
+    StokeFireballRaysSlanted,
+    /// <summary>One of the orbs of Shaktool's attack: a small dim ball.</summary>
+    ShaktoolOrbSmall,
+    /// <summary>One of the orbs of Shaktool's attack: a round ball, pale in its middle.</summary>
+    ShaktoolOrbMedium,
+    /// <summary>One of the orbs of Shaktool's attack: a large pale ball with a dark rim.</summary>
+    ShaktoolOrbLarge,
     /// <summary>Spore Spawn's spore spawner: closed.</summary>
     SporeSpawnSpawnerClosed,
     /// <summary>Spore Spawn's spore spawner: opening.</summary>

@@ -148,12 +148,14 @@ internal static partial class SporeSpawnAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">The husk, the wait to descend, a point of the fight or the death; the segments between start none.</param>
     internal static Animation<SporeSpawnBodySegment> StartingWith(SporeSpawnBodySegment segment) => StartingAt[segment];
 
     /// <summary>
-    /// The fight's cycle, begun at <paramref name="segment"/>: she opens and stops, pulses open
+    /// The fight's cycle, begun at <paramref name="segment"/>: he opens and stops, pulses open
     /// <see cref="OpenPulseRepeats"/> times, then closes and moves, round again.
     /// </summary>
+    /// <param name="segment">Which of the cycle's three segments comes first; the others keep their order round it.</param>
     private static AnimationPhase<SporeSpawnBodySegment>[] FightCycleFrom(SporeSpawnBodySegment segment)
     {
         AnimationPhase<SporeSpawnBodySegment>[] cycle =
@@ -166,6 +168,7 @@ internal static partial class SporeSpawnAnimations
     /// One step of the death fade (#2331): the step's shade, a hardening dust cloud, and the husk held for the step's
     /// dwell.
     /// </summary>
+    /// <param name="step">How far toward the husk's colours the body and room are shown.</param>
     private static AnimationBeat<EnemyFrameId, SporeSpawnCue>[] FadeStep(SporeSpawnDeathFadeStep step) =>
     [
         Cue(new SporeSpawnCue.ShowDeathShade(DeathShadeStep: step)),
@@ -174,18 +177,23 @@ internal static partial class SporeSpawnAnimations
     ];
 
     /// <summary>Selects <paramref name="movement"/> as the main-AI movement.</summary>
+    /// <param name="movement">How the body moves from this beat on.</param>
     private static AnimationBeat<EnemyFrameId, SporeSpawnCue> SelectMovement(SporeSpawnMovement movement) =>
         Cue(new SporeSpawnCue.SetMovement(Movement: movement));
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the fight does as the beat passes: a movement, a death shade, dust or another signal.</param>
     private static AnimationBeat<EnemyFrameId, SporeSpawnCue> Cue(SporeSpawnCue cue) =>
         new AnimationBeat<EnemyFrameId, SporeSpawnCue>.Event(cue);
 
     /// <summary>Pauses on the shown frame for <paramref name="duration"/> updates.</summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, SporeSpawnCue> Wait(int duration) =>
         new AnimationBeat<EnemyFrameId, SporeSpawnCue>.Pause(duration);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The body's picture: the husk, or the head parted so far.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, SporeSpawnCue> Show(EnemyFrameId frame, int duration) =>
         new AnimationBeat<EnemyFrameId, SporeSpawnCue>.Frame(frame, duration);
 

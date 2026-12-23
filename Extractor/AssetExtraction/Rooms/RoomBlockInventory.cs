@@ -27,9 +27,11 @@ internal sealed partial class RoomBlockInventory
     private readonly Dictionary<TilesetDefinition, SortedSet<int>> shown;
 
     /// <summary>Keeps the blocks each tileset's rooms can show.</summary>
+    /// <param name="shown">Each tileset's blocks; kept, not copied.</param>
     private RoomBlockInventory(Dictionary<TilesetDefinition, SortedSet<int>> shown) => this.shown = shown;
 
     /// <summary>The blocks the rooms of <paramref name="tileset"/> can show, ascending.</summary>
+    /// <param name="tileset">A tileset at least one inventoried room state loads.</param>
     /// <exception cref="InvalidDataException">No inventoried room state loads the tileset.</exception>
     internal IReadOnlySet<int> Shown(TilesetDefinition tileset) =>
         shown.TryGetValue(tileset, out SortedSet<int>? blocks) ? blocks
@@ -39,6 +41,7 @@ internal sealed partial class RoomBlockInventory
     /// The inventory of every retail room state, from the levels' layouts and terrain and the room-object catalogs and X-ray
     /// reveal the cartridge decodes to.
     /// </summary>
+    /// <param name="cartridge">The cartridge's decoded parts.</param>
     /// <exception cref="InvalidDataException">A layout, terrain, catalog or reveal is invalid, or a room state's level is not decoded.</exception>
     internal static RoomBlockInventory Decode(DecodedCartridge cartridge)
     {
@@ -53,6 +56,8 @@ internal sealed partial class RoomBlockInventory
     /// The inventory of <paramref name="states"/>, each showing what its level places and what <paramref name="writers"/> its
     /// extracted data starts write; a Ceres state shows only what its level places.
     /// </summary>
+    /// <param name="states">The room states, several to a tileset.</param>
+    /// <param name="writers">What writes blocks into a running room, each with the states it does so in.</param>
     internal static RoomBlockInventory Of(IEnumerable<InventoriedRoomState> states, IReadOnlyList<RoomBlockWriter> writers)
     {
         Ensure.NotNull(states);
@@ -83,6 +88,9 @@ internal sealed partial class RoomBlockInventory
     /// shot's straddled read sets off there through <paramref name="straddled"/> (read once for each level the states
     /// share), and the doors into its room.
     /// </summary>
+    /// <param name="levels">The block each cell of each level shows.</param>
+    /// <param name="terrain">How each level's blocks collide and react.</param>
+    /// <param name="straddled">The terrain a shot finds where it reads halfway through a block.</param>
     private static IEnumerable<InventoriedRoomState> RetailStates(RoomLevelArtworks levels, RoomLevelStreams terrain,
         StraddledTerrain<RoomTerrainBlock> straddled)
     {

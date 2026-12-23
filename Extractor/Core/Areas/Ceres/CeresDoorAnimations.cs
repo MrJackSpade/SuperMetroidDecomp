@@ -43,6 +43,7 @@ internal static partial class CeresDoorAnimations
     /// Every segment's beats, an ordinary door's showing <paramref name="door"/>'s slide: it closes from open to a quarter
     /// open and opens back the other way. The door of Ridley's room always shows the right-facing slide.
     /// </summary>
+    /// <param name="door">The five pictures of an ordinary door's slide on the side the door is on.</param>
     private static Dictionary<CeresDoorSegment, AnimationBeat<EnemyFrameId, CeresDoorCue>[]> SegmentBeats(CeresDoorPoses door) => new()
     {
         [P.RidleyRoomDoor] =
@@ -119,20 +120,26 @@ internal static partial class CeresDoorAnimations
     };
 
     /// <summary><paramref name="door"/> sliding shut: open, three quarters, half and a quarter open, each for the slide's updates.</summary>
+    /// <param name="door">The pictures of the slide, whose closed one is not among these beats.</param>
     private static AnimationBeat<EnemyFrameId, CeresDoorCue>[] Closing(CeresDoorPoses door) =>
         Beats.Steady(SlideUpdates, door.Open, door.ThreeQuartersOpen, door.HalfOpen, door.QuarterOpen);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The door's picture at this point of its slide.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, CeresDoorCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, CeresDoorCue>.Frame(frame, duration);
 
     /// <summary>
     /// Waits <paramref name="duration"/> updates while the door is unseen (#2424): it shows nothing, so it names no picture.
     /// </summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, CeresDoorCue> Wait(int duration) => new AnimationBeat<EnemyFrameId, CeresDoorCue>.Pause(duration);
 
     /// <summary>Shows <paramref name="frame"/> for good (#2096): a blocked door or a wall rests on its picture.</summary>
+    /// <param name="frame">The picture the animation ends on; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, CeresDoorCue> Hold(EnemyFrameId frame) => new AnimationBeat<EnemyFrameId, CeresDoorCue>.HeldFrame(frame);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the door does as the beat passes, such as hiding, turning solid or sounding.</param>
     private static AnimationBeat<EnemyFrameId, CeresDoorCue> Cue(CeresDoorCue cue) => new AnimationBeat<EnemyFrameId, CeresDoorCue>.Event(cue);
 }

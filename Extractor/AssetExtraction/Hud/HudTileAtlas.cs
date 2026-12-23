@@ -10,6 +10,7 @@ public sealed partial class HudTileAtlas
     /// <summary>Contiguous HUD characters followed by the zero-filled half that clears BG2's words.</summary>
     private readonly byte[] bytes;
     /// <summary>Retains the HUD characters and their cleared half.</summary>
+    /// <param name="bytes">The characters, sixteen bytes each, then the zeroes; kept, not copied.</param>
     internal HudTileAtlas(byte[] bytes) => this.bytes = bytes;
     /// <summary>The HUD characters and their cleared half.</summary>
     internal ReadOnlyMemory<byte> Bytes => bytes;

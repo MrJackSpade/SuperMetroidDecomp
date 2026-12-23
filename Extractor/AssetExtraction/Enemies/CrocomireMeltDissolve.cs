@@ -19,9 +19,13 @@ internal static partial class CrocomireMeltDissolve
     /// The first of the room's tile characters <paramref name="band"/>'s characters show over: the first character of the
     /// band's row of the melt image.
     /// </summary>
+    /// <param name="band">The band, from 0 at the image's top.</param>
     internal static int BandFirstCharacter(int band) => band * BandRowCharacters;
 
     /// <summary>The bytes of the characters <paramref name="band"/> shows in an assembled melt <paramref name="image"/>.</summary>
+    /// <param name="image">The melt image's four-bit characters, sixteen to a row, a row per band.</param>
+    /// <param name="band">The band, from 0 at the image's top.</param>
+    /// <returns>A view of the image, which later dissolve steps change.</returns>
     internal static ReadOnlyMemory<byte> BandCharacters(byte[] image, int band) =>
         image.AsMemory(band * BandRowCharacters * RoomCharacterAtlasFormat.BytesPerTile,
             BandCharacterCount * RoomCharacterAtlasFormat.BytesPerTile);

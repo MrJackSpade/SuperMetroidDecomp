@@ -7,9 +7,11 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class DynamicCollectibleGraphics
 {
     /// <summary>Whether <paramref name="kind"/> has a dynamic graphics upload: whether <see cref="RoomObjectDynamicCollectibleGraphicsDefinitions.Kinds"/> lists it.</summary>
+    /// <param name="kind">Any item; of them all only the energy tank and the three ammo tanks have none.</param>
     internal static bool HasUpload(InWorldCollectibleKind kind) => Kinds.Contains(kind);
 
     /// <summary>Combines a permanent item's eight palette selectors and tile bytes.</summary>
+    /// <param name="kind">The collectible; one with no upload, as a tank, throws.</param>
     internal static RoomObjectDynamicCollectibleGraphic Get(InWorldCollectibleKind kind)
     {
         if (!HasUpload(kind))
@@ -22,6 +24,7 @@ internal static partial class DynamicCollectibleGraphics
     }
 
     /// <summary>The place of <paramref name="kind"/> in <see cref="RoomObjectDynamicCollectibleGraphicsDefinitions.Kinds"/>, the order the dynamic uploads list it.</summary>
+    /// <param name="kind">An item that loads graphics of its own.</param>
     /// <exception cref="InvalidDataException"><paramref name="kind"/> has no dynamic graphics upload.</exception>
     internal static int UploadOrder(InWorldCollectibleKind kind) => HasUpload(kind)
         ? Array.IndexOf(Kinds, kind)
@@ -29,6 +32,7 @@ internal static partial class DynamicCollectibleGraphics
 
 
     /// <summary>Maps collectible identity to its distinct bank $89 tile block, independent of enum order.</summary>
+    /// <param name="kind">The collectible; one with no upload, as a tank, throws.</param>
     internal static ItemGraphic GraphicFor(InWorldCollectibleKind kind) => kind switch
     {
         InWorldCollectibleKind.Bombs => ItemGraphic.Bombs,
@@ -60,6 +64,8 @@ internal static partial class DynamicCollectibleGraphics
     /// select their accent palette in the top-right tile of each frame; X-ray
     /// uses its top row with different palettes between the two frames.
     /// </summary>
+    /// <param name="kind">The collectible; one with no upload, as a tank, throws.</param>
+    /// <param name="tile">The tile, 0 through 3 of the first frame and 4 through 7 of the second; any other throws.</param>
     internal static byte PaletteOffset(InWorldCollectibleKind kind, int tile)
     {
         if (!HasUpload(kind))

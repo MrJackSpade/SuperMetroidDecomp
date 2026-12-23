@@ -7,7 +7,7 @@ namespace Game.Tests;
 /// <summary>
 /// A picture a mod's list of pictures' names draws from parts of the tree's own pictures (<c>"parts"</c>, read by
 /// <see cref="PictureNames.PartsOf"/>), each a picture stored in a file, laid where the list says and turned as it
-/// says, read through the library as any picture is.
+/// says, read through the library as any picture is; and the picture the extractor's own list draws so.
 /// </summary>
 public sealed class PicturePartsChecks
 {
@@ -51,6 +51,48 @@ public sealed class PicturePartsChecks
             content.LayOver([]);
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// The picture of Zebes that comes clear out of coarse blocks (#5565) is drawn from a planet of its own and the pictures
+    /// of the stars shown once it is clear, each a pixel lower than they are then put; every pixel any of them draws is
+    /// seen in it, and nothing else.
+    /// </summary>
+    [Check]
+    public void ZebesComingClearIsDrawnFromItsPlanetAndTheStarsShownAfterIt()
+    {
+        ContentLibrary content = ContentLibrary.ForProject();
+        CeresDestructionData scene = content.Data<CeresDestructionData>("cinematics/ceres_destruction.json");
+        IReadOnlyList<PicturePart> parts = PictureNames.Of(ContentLibrary.ProjectFolder).PartsOf(scene.Zebes)
+            ?? throw new CheckFailedException($"{scene.Zebes} is not drawn from parts.");
+        string[] stars = ["stars_upper_left", "stars_upper_right", "stars_lower_left", "stars_lower_right"];
+        Expect.Equal(string.Join(" ", stars.Select(name => $"{scene.Timelines[name].Steps[0].Picture}@{Corner(name) + Vector2I.Down}")),
+            string.Join(" ", parts.Skip(1).Select(part => $"{part.Picture}@{part.At}")), "the stars, each a pixel lower");
+        Expect.False(parts[0].Picture == scene.Timelines["planet"].Steps[0].Picture, "its planet is a drawing of its own");
+
+        Image whole = content.ReadPicture(scene.Zebes);
+        Expect.Equal(new Vector2I(256, 256), whole.GetSize(), "the picture's size");
+        int drawn = 0;
+        foreach (PicturePart part in parts)
+        {
+            Image picture = content.ReadPicture(part.Picture);
+            for (int y = 0; y < picture.GetHeight(); y++)
+            {
+                for (int x = 0; x < picture.GetWidth(); x++)
+                {
+                    if (picture.GetPixel(x, y).A == 0)
+                        continue;
+                    Expect.Equal(picture.GetPixel(x, y), whole.GetPixel(part.At.X + x, part.At.Y + y), $"{part.Picture} at ({x}, {y})");
+                    drawn++;
+                }
+            }
+        }
+
+        Expect.Equal(drawn, Enumerable.Range(0, 256 * 256).Count(at => whole.GetPixel(at % 256, at / 256).A > 0), "the pixels drawn");
+
+        // Where the picture of something that holds still lies on the screen once the scene has put it up.
+        Vector2I Corner(string name) => new(
+            scene.Places[name].X + scene.Timelines[name].Offset!.X, scene.Places[name].Y + scene.Timelines[name].Offset!.Y);
     }
 
     /// <summary>
@@ -133,6 +175,8 @@ public sealed class PicturePartsChecks
     }
 
     /// <summary>A picture drawn from <paramref name="part"/> is refused as the list is laid, <paramref name="named"/> in what is said of it.</summary>
+    /// <param name="part">The one part of a picture 8 pixels each way, as the list writes it in JSON.</param>
+    /// <param name="named">What the error must say, such as the picture that is not there.</param>
     private static void Refused(string part, string named)
     {
         string folder = Layer("""
@@ -199,6 +243,8 @@ public sealed class PicturePartsChecks
     private const string Other = "samus/shots/characters/plasma/spazer/1.png";
 
     /// <summary>Whether two pictures are as large and alike pixel for pixel.</summary>
+    /// <param name="one">A picture, made four bytes a pixel.</param>
+    /// <param name="other">The picture it is held against, made so too.</param>
     private static bool SamePixels(Image one, Image other)
     {
         one.Convert(Image.Format.Rgba8);
@@ -207,6 +253,8 @@ public sealed class PicturePartsChecks
     }
 
     /// <summary>A folder to lay over the tree, holding <paramref name="pictures"/> as its pictures' names.</summary>
+    /// <param name="pictures">The whole of the list, as JSON.</param>
+    /// <returns>The folder's path, which the check deletes.</returns>
     private static string Layer(string pictures)
     {
         string folder = Path.Combine(Path.GetTempPath(), "game-checks", Guid.NewGuid().ToString("N"));

@@ -11,5 +11,7 @@ public interface IMovesInStead
     /// Moves the player through one update in place of <paramref name="state"/>'s own movement. Returns null while it
     /// goes on; otherwise the state its movement puts them in.
     /// </summary>
+    /// <param name="owner">The player who is moved.</param>
+    /// <param name="state">The state they are in, whose own movement is not played.</param>
     PlayerState? Move(Player owner, PlayerState state);
 }

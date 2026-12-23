@@ -7,6 +7,7 @@ namespace SuperMetroid.Core.Frontend.FileSelect;
 public readonly partial record struct FileCopyArrowRotationStep
 {
     /// <summary>The step at <paramref name="step"/> of the rotation.</summary>
+    /// <param name="step">From 0, below <see cref="FileCopyArrowDefinitions.RotationSteps"/>; not checked here.</param>
     private FileCopyArrowRotationStep(int step) => Step = step;
 
     /// <summary>The step's place in the rotation, from zero: how many places the colours have moved, and the step of its extracted shade.</summary>

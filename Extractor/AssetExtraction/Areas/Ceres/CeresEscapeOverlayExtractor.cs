@@ -10,6 +10,7 @@ namespace SuperMetroid.AssetExtraction.Areas.Ceres;
 internal static partial class CeresEscapeOverlayExtractor
 {
     /// <summary>Every warning page's tiles, in tilemap order.</summary>
+    /// <param name="bus">The cartridge the pages' tilemap words are read from.</param>
     internal static CeresEscapeOverlays Decode(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
@@ -30,6 +31,7 @@ internal static partial class CeresEscapeOverlayExtractor
     /// Where the cartridge stores <paramref name="page"/>'s words: the title on its own, the Japanese subtitle's lines one
     /// after another, each its upper row and then its lower.
     /// </summary>
+    /// <param name="page">The title, or one of the Japanese subtitle's two lines.</param>
     /// <exception cref="InvalidDataException"><paramref name="page"/> is not one of the overlays.</exception>
     internal static SnesAddress Source(CeresEscapeWarningPicture page)
     {

@@ -32,6 +32,7 @@ public static partial class RoomObjectMotherBrainGlassFrames
         new("Mother Brain glass", Layouts());
 
     /// <summary>The frames' pictures, each as the cartridge draws it (#1557).</summary>
+    /// <param name="pictures">Each extracted frame's picture, by its published name.</param>
     internal static MotherBrainGlassFrames Compile(IReadOnlyDictionary<string, RoomObjectFrameImage> pictures) =>
         new(RoomObjectFrameExtractor.Images(pictures, Family));
 

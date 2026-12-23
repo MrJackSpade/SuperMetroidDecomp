@@ -14,6 +14,9 @@ namespace SuperMetroid.AssetExtraction.Enemies.Corpses;
 internal static partial class CorpseRowPictures
 {
     /// <summary>The corpse among <paramref name="corpses"/> whose rows frame <paramref name="frame"/> reads, or none.</summary>
+    /// <param name="name">The frame's name, for the error.</param>
+    /// <param name="frame">The frame, its parts naming characters of the sprite character table.</param>
+    /// <param name="corpses">The corpses that rot in the rooms the frame is drawn in.</param>
     /// <exception cref="InvalidDataException">The frame reads two corpses' rows.</exception>
     internal static RottingCorpseCells? CorpseOf(string name, SpriteFrame frame, IReadOnlyList<RottingCorpseCells> corpses)
     {
@@ -29,6 +32,9 @@ internal static partial class CorpseRowPictures
     }
 
     /// <summary>Where <paramref name="corpse"/> lies in a picture of frame <paramref name="frame"/>.</summary>
+    /// <param name="name">The picture's name, for the error.</param>
+    /// <param name="frame">The frame, whose topmost part's top is the picture's row 0.</param>
+    /// <param name="corpse">The corpse the frame shows.</param>
     /// <exception cref="InvalidDataException">
     /// The frame turns the corpse's rows over, draws its characters off one row of the picture per band, or draws none.
     /// </exception>
@@ -52,6 +58,7 @@ internal static partial class CorpseRowPictures
     }
 
     /// <summary>Each character <paramref name="part"/> draws, at its place in the frame.</summary>
+    /// <param name="part">One part of a frame, its size in pixels.</param>
     private static IEnumerable<DrawnCharacter> Characters(SpriteFramePart part)
     {
         bool flipped = (part.Flip & PictureFlip.Vertical) != PictureFlip.None;

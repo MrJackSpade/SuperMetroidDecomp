@@ -32,12 +32,15 @@ public partial class Corpse : Enemy
     [Export]
     public Vector2I DustFrom { get; set; } = new(-14, 16);
 
+    /// <summary>How its rows come apart; null until something disturbs it.</summary>
     private RowCrumble? _crumble;
 
     /// <summary>
     /// A hit starts it crumbling and lands as on any enemy that nothing harms: the shot goes on as from such an enemy,
     /// a shot that pierces enemies through it and any other ended, as the cartridge's ordinary shot reaction has it.
     /// </summary>
+    /// <param name="hit">The hit, whatever it is of.</param>
+    /// <param name="part">The part of it that was struck, not used.</param>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         Crumble();

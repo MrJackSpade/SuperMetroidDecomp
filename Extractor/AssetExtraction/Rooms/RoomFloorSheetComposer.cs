@@ -23,6 +23,8 @@ internal static partial class RoomFloorSheetComposer
     /// <summary>
     /// Composes <paramref name="tileset"/>'s floor sheet over the room as it has loaded.
     /// </summary>
+    /// <param name="inputs">The extracted characters and palettes.</param>
+    /// <param name="tileset">The tileset, one whose rooms show a turning floor.</param>
     /// <exception cref="InvalidDataException">The extracted palettes are invalid, no cell of the floor shows anything, or the floor's pictures overlap.</exception>
     internal static ComposedSpriteSheet Compose(RoomBlockSheetInputs inputs, TilesetDefinition tileset)
     {
@@ -44,6 +46,8 @@ internal static partial class RoomFloorSheetComposer
     /// The floor sheet of floor memory <paramref name="words"/>, coloured from <paramref name="colours"/>: each of its first
     /// 16384 words holds a floor cell in its low byte and a tile pixel in its high byte.
     /// </summary>
+    /// <param name="words">The memory's bytes, each word's low byte first.</param>
+    /// <param name="colours">The 256 colours the tile pixels number, the background's half before the sprites'.</param>
     /// <exception cref="InvalidDataException">The memory holds less than the whole floor, no cell of it shows anything, or the floor's pictures overlap.</exception>
     internal static ComposedSpriteSheet ComposeFloor(ReadOnlySpan<byte> words, ReadOnlySpan<RgbColor> colours)
     {

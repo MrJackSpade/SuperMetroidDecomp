@@ -48,17 +48,23 @@ internal static partial class FallingSparkAnimations
     /// A spark flickering <paramref name="times"/> times (#2432): <paramref name="frame"/> for an update, then nothing for an
     /// update.
     /// </summary>
+    /// <param name="frame">The spark's shape while it is seen.</param>
+    /// <param name="times">How many flickers, each two updates long.</param>
     private static IEnumerable<IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>> Flickering(EnemyProjectileFrameId frame, int times) =>
         Enumerable.Repeat<IUnpausedHidingAnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>[]>([Show(frame, 1), Hide(1)], times)
             .SelectMany(flicker => flicker);
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The spark's shape at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Unpaused Show(EnemyProjectileFrameId frame, int duration) => new AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Frame(frame, duration);
 
     /// <summary>Shows nothing for <paramref name="duration"/> updates (#2558): the projectile is hidden until its next frame.</summary>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationHiddenBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue> Hide(int duration) =>
         new AnimationHiddenBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>(duration);
 
     /// <summary>Publishes <paramref name="cue"/>.</summary>
+    /// <param name="cue">What the beat does as it passes; the floor's flickers end on the spark's deletion.</param>
     private static AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Unpaused Cue(EnemyProjectileCommonCue cue) => new AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Event(cue);
 }

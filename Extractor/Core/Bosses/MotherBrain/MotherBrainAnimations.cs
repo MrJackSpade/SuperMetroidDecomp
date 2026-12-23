@@ -105,6 +105,7 @@ internal static partial class MotherBrainAnimations
     };
 
     /// <summary>A forward walk whose frames last <paramref name="duration"/> updates.</summary>
+    /// <param name="duration">How long each picture shows, so how fast she walks; the distance walked is the same.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainBodyCue>[] WalkForward(int duration) =>
     [
         Pose(MotherBrainBodyPose.Walking),
@@ -129,6 +130,7 @@ internal static partial class MotherBrainAnimations
     ];
 
     /// <summary>A backward walk whose frames last <paramref name="duration"/> updates.</summary>
+    /// <param name="duration">How long each picture shows, so how fast she walks; the distance walked is the same.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainBodyCue>[] WalkBackward(int duration) =>
     [
         Pose(MotherBrainBodyPose.Walking),
@@ -153,6 +155,8 @@ internal static partial class MotherBrainAnimations
     ];
 
     /// <summary>Lowers the body into the crouch; the lean and uncrouch frames last the given updates.</summary>
+    /// <param name="lean">Updates of the picture leaning down, twelve pixels lower than standing.</param>
+    /// <param name="uncrouch">Updates of the picture between leaning and crouched, sixteen pixels lower again.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainBodyCue>[] Crouch(int lean, int uncrouch) =>
     [
         Pose(MotherBrainBodyPose.CrouchingTransition),
@@ -167,6 +171,7 @@ internal static partial class MotherBrainAnimations
     ];
 
     /// <summary>Raises the body from the crouch to standing, each frame lasting <paramref name="duration"/> updates.</summary>
+    /// <param name="duration">How long each of the four pictures shows, so how fast she rises.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainBodyCue>[] StandUp(int duration) =>
     [
         Pose(MotherBrainBodyPose.CrouchingTransition),
@@ -187,14 +192,18 @@ internal static partial class MotherBrainAnimations
     private static MotherBrainBodyCue ChargeEnergy => new MotherBrainBodyCue.SpawnHandDust(new(34, -42), DustExplosionAnimation.MotherBrainElbowChargeEnergy);
 
     /// <summary>Shows a body frame.</summary>
+    /// <param name="frame">Her body's picture at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainBodyCue> BodyShow(EnemyFrameId frame, int duration) =>
         new AnimationBeat<EnemyFrameId, MotherBrainBodyCue>.Frame(frame, duration);
 
     /// <summary>Raises a body event.</summary>
+    /// <param name="cue">What her body does as the beat passes: move, step, take a pose or throw dust from her hand.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainBodyCue> BodyCue(MotherBrainBodyCue cue) =>
         new AnimationBeat<EnemyFrameId, MotherBrainBodyCue>.Event(cue);
 
     /// <summary>Raises a body pose.</summary>
+    /// <param name="pose">What she counts as doing from this beat on: standing, walking, crouched or between.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainBodyCue> Pose(MotherBrainBodyPose pose) =>
         BodyCue(new MotherBrainBodyCue.SetPose(pose));
 
@@ -352,6 +361,11 @@ internal static partial class MotherBrainAnimations
     /// <paramref name="ringShot"/> for each ring after it and <paramref name="end"/>, each played once in turn; then each of
     /// <paramref name="cycle"/> in turn, over and over.
     /// </summary>
+    /// <param name="opening">The segments up to and including the first ring's.</param>
+    /// <param name="ringShot">The segment that fires one more ring.</param>
+    /// <param name="rings">The rings fired in all, the opening's included.</param>
+    /// <param name="end">The segment that closes her mouth.</param>
+    /// <param name="cycle">What her head goes on with for good afterwards.</param>
     private static Animation<H> OnionRingVolley(H[] opening, H ringShot, int rings, H end, params H[] cycle) =>
         Animation<H>.LeadingInto(
             [.. opening.Select(HeadSegments.Whole), HeadSegments.Repeated(ringShot, rings - 1), HeadSegments.Whole(end)],
@@ -363,6 +377,10 @@ internal static partial class MotherBrainAnimations
     /// the volley plays once. Phase two's volleys first hold her neck still and cry out; phase three's held it as they
     /// aimed and cry unless she has attacked the Baby eleven times.
     /// </summary>
+    /// <param name="head">The pictures of the head's mouth, whole or damaged.</param>
+    /// <param name="beforeOpening">Beats played before the mouth moves, which may be none.</param>
+    /// <param name="cry">The beat raised as the mouth reaches its widest.</param>
+    /// <param name="ring">The beats that aim and fire a ring.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] OnionRingVolleyOpening(HeadMouth head,
         AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] beforeOpening, AnimationBeat<EnemyFrameId, MotherBrainHeadCue> cry,
         AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] ring) =>
@@ -377,6 +395,8 @@ internal static partial class MotherBrainAnimations
     ];
 
     /// <summary>One more ring of a volley from <paramref name="head"/> (#2470): its widest mouth, then <paramref name="ring"/>.</summary>
+    /// <param name="head">The pictures of the head's mouth, of which the widest shows for four updates.</param>
+    /// <param name="ring">The beats that aim and fire a ring.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] OnionRingShot(HeadMouth head,
         AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] ring) =>
     [
@@ -388,6 +408,7 @@ internal static partial class MotherBrainAnimations
     /// A volley's end from <paramref name="head"/> (#2470): its widest mouth holds after the last ring, closes, and lets her
     /// neck move again.
     /// </summary>
+    /// <param name="head">The pictures of the head's mouth, whole or damaged, of which the three widest are used.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] OnionRingVolleyEnd(HeadMouth head) =>
     [
         Show(head.Widest, 17),
@@ -416,6 +437,7 @@ internal static partial class MotherBrainAnimations
     /// drools three times more from its widest mouth before it begins to close. Phase two stretches the whole head, phase
     /// three the damaged one.
     /// </summary>
+    /// <param name="head">The pictures of the head's mouth, of which the three widest are used.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] Stretching(HeadMouth head) =>
     [
         Cue(MotherBrainHeadCueKind.ShakeBrain),
@@ -438,6 +460,7 @@ internal static partial class MotherBrainAnimations
     /// <paramref name="head"/> idling: its mouth opens and closes again. Phase two idles with the whole head, phase three
     /// with the damaged one.
     /// </summary>
+    /// <param name="head">The pictures of the head's mouth, of which the three from closed to open are used.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] Neutral(HeadMouth head) =>
     [
         Show(head.Closed, 5),
@@ -452,6 +475,8 @@ internal static partial class MotherBrainAnimations
     /// A bomb lob from <paramref name="head"/>: phase two lobs a seven-afterburn bomb from the whole head, phase three a
     /// one-afterburn bomb from the damaged one.
     /// </summary>
+    /// <param name="head">The pictures of the head's mouth, whole or damaged, opened from closed to widest.</param>
+    /// <param name="afterburns">The bursts of flame the bomb leaves behind it.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue>[] Bomb(HeadMouth head, int afterburns) =>
     [
         Show(head.Closed, 5),
@@ -490,28 +515,36 @@ internal static partial class MotherBrainAnimations
     /// Shows brain frame <paramref name="frame"/> for <paramref name="updates"/> updates (#2317), the updates it shows at
     /// her brain's draws.
     /// </summary>
+    /// <param name="frame">Her head's picture at this beat.</param>
+    /// <param name="updates">How long before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue> Show(EnemyFrameId frame, int updates) =>
         new AnimationBeat<EnemyFrameId, MotherBrainHeadCue>.Frame(frame, updates);
 
     /// <summary>Shows brain frame <paramref name="frame"/> for good: the still picture her brain rests on (#2318).</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue> Held(EnemyFrameId frame) =>
         new AnimationBeat<EnemyFrameId, MotherBrainHeadCue>.HeldFrame(frame);
 
     /// <summary>Raises a brain event that carries no values.</summary>
+    /// <param name="kind">What she does as the beat passes, such as drooling, breathing or holding her neck still.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue> Cue(MotherBrainHeadCueKind kind) =>
         HeadCue(MotherBrainHeadCue.Of(kind));
 
     /// <summary>Raises a brain event.</summary>
+    /// <param name="cue">What she does as the beat passes, with its sound or its bomb's afterburns.</param>
     private static AnimationBeat<EnemyFrameId, MotherBrainHeadCue> HeadCue(MotherBrainHeadCue cue) =>
         new AnimationBeat<EnemyFrameId, MotherBrainHeadCue>.Event(cue);
 
     /// <summary>An animation that plays each of <paramref name="cycle"/> once in turn, over and over.</summary>
+    /// <param name="cycle">The head segments repeated, at least one, each played whole.</param>
     private static Animation<H> Looping(params H[] cycle) => Animation<H>.Looping([.. cycle.Select(HeadSegments.Whole)]);
 
     /// <summary>
     /// An animation that plays each of <paramref name="lead"/> once in turn, then each of <paramref name="cycle"/> in turn,
     /// over and over (#2414).
     /// </summary>
+    /// <param name="lead">The head segments played only the first time through.</param>
+    /// <param name="cycle">The head segments repeated after them, at least one.</param>
     private static Animation<H> LeadingInto(H[] lead, params H[] cycle) =>
         Animation<H>.LeadingInto([.. lead.Select(HeadSegments.Whole)], [.. cycle.Select(HeadSegments.Whole)]);
 
@@ -519,5 +552,6 @@ internal static partial class MotherBrainAnimations
     /// An animation of <paramref name="segments"/>, each played once in turn, that rests on the still picture the last one
     /// holds (#2353): her brain shows it for good, until she plays another.
     /// </summary>
+    /// <param name="segments">The head segments in turn, the last ending on a held picture.</param>
     private static Animation<H> Resting(params H[] segments) => new([.. segments.Select(HeadSegments.Whole)], AnimationEnd.Holds);
 }

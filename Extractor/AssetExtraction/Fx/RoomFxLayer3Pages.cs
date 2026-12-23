@@ -15,9 +15,11 @@ public sealed partial class RoomFxLayer3Pages
     private readonly Dictionary<RoomFxType, BackgroundTile[]> pages;
 
     /// <summary>Keeps every page.</summary>
+    /// <param name="pages">The lava, acid, water, spore, rain and fog pages; kept, not copied.</param>
     internal RoomFxLayer3Pages(Dictionary<RoomFxType, BackgroundTile[]> pages) => this.pages = pages;
 
     /// <summary>The tiles of the page <paramref name="type"/> shows; the Tourian entrance statue room shows water's.</summary>
+    /// <param name="type">The room effect.</param>
     /// <exception cref="InvalidDataException">The effect shows no page.</exception>
     public ReadOnlyMemory<BackgroundTile> Resolve(RoomFxType type) => type switch
     {

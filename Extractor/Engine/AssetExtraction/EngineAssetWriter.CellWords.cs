@@ -20,7 +20,10 @@ public sealed partial class EngineAssetWriter
     /// <param name="advance">How far one character lies from the next, when not a cell.</param>
     private sealed class LetteringCells(string name, int tall, int? advance = null)
     {
+        /// <summary>Each character's different drawings, in the order they were first shown, with how many times each was.</summary>
         private readonly Dictionary<char, List<(RgbaPixel[] Cell, int Shown)>> _cells = [];
+
+        /// <summary>The characters in the order they were first added, which is the order they are written in.</summary>
         private readonly StringBuilder _order = new();
 
         /// <summary>Its data file.</summary>
@@ -30,6 +33,9 @@ public sealed partial class EngineAssetWriter
         public int Tall => tall;
 
         /// <summary>Adds the cell <paramref name="cell"/>, a cell wide, drawing <paramref name="character"/>, as <paramref name="from"/> shows it.</summary>
+        /// <param name="character">The character drawn.</param>
+        /// <param name="cell">Its pixels, row by row; the lettering keeps the array.</param>
+        /// <param name="from">The picture it was taken from, named in a failure.</param>
         /// <exception cref="InvalidDataException">The cell is not a cell.</exception>
         public void Add(char character, RgbaPixel[] cell, string from)
         {
@@ -49,6 +55,7 @@ public sealed partial class EngineAssetWriter
         }
 
         /// <summary>The drawing of <paramref name="character"/> kept: the one shown most often, the first of those shown as often.</summary>
+        /// <param name="character">A character that has been added.</param>
         private RgbaPixel[] Kept(char character)
         {
             List<(RgbaPixel[] Cell, int Shown)> drawings = _cells[character];
@@ -61,6 +68,13 @@ public sealed partial class EngineAssetWriter
         /// character's cell at (<paramref name="left"/>, <paramref name="top"/>): each character's cell is added to the
         /// lettering and left clear. The words are named <paramref name="words"/>, and placed where they were.
         /// </summary>
+        /// <param name="pixels">The picture, row by row, which is changed.</param>
+        /// <param name="width">How many pixels a row of it has.</param>
+        /// <param name="left">The words' left edge in the picture, in pixels.</param>
+        /// <param name="top">The words' top edge in the picture, in pixels.</param>
+        /// <param name="text">The characters the picture shows, one to a cell.</param>
+        /// <param name="words">The name the game finds the words by.</param>
+        /// <param name="from">The picture, named in a failure.</param>
         /// <exception cref="InvalidDataException">The words reach past the picture.</exception>
         public PlacedWordsData Take(RgbaPixel[] pixels, int width, int left, int top, string text, string words, string from)
         {
@@ -83,6 +97,7 @@ public sealed partial class EngineAssetWriter
         }
 
         /// <summary>Writes it, completed (<see cref="Lettering"/>), and gives back its data file.</summary>
+        /// <param name="tree">The tree its picture and data file are written in.</param>
         public string Write(EngineAssetTree tree)
         {
             var lettering = new Lettering(Cell, tall, proportional: advance is not null);
@@ -97,7 +112,11 @@ public sealed partial class EngineAssetWriter
     /// first cell with anything drawn in its row, into the lettering <paramref name="cells"/>, and gives back the words,
     /// placed as the picture showed them.
     /// </summary>
+    /// <param name="pixels">The picture, row by row, left wholly clear.</param>
+    /// <param name="width">How many pixels a row of it has.</param>
+    /// <param name="cells">The lettering, which says how high a line is.</param>
     /// <param name="lines">Each line's words, its name and the cell row its top is on.</param>
+    /// <param name="from">The picture, named in a failure.</param>
     /// <exception cref="InvalidDataException">The picture shows anything besides the words.</exception>
     private List<PlacedWordsData> CellWordsOnly(
         RgbaPixel[] pixels, int width, LetteringCells cells, IReadOnlyList<(string Text, string Name, int Row)> lines, string from)
@@ -118,6 +137,11 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Whether the cell of <paramref name="pixels"/>, <paramref name="width"/> wide, at (<paramref name="left"/>, <paramref name="top"/>) shows anything.</summary>
+    /// <param name="pixels">The picture, row by row.</param>
+    /// <param name="width">How many pixels a row of it has.</param>
+    /// <param name="left">The cell's left edge, in pixels.</param>
+    /// <param name="top">The cell's top edge, in pixels.</param>
+    /// <param name="tall">How many pixels high the cell is.</param>
     private static bool CellShows(RgbaPixel[] pixels, int width, int left, int top, int tall)
     {
         for (int y = top; y < top + tall; y++)
@@ -133,6 +157,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Requires that nothing is left of a picture once its words have been taken out.</summary>
+    /// <param name="pixels">What is left of the picture.</param>
+    /// <param name="from">The picture, named in the failure.</param>
     /// <exception cref="InvalidDataException">Something is left.</exception>
     private static void RequireClear(RgbaPixel[] pixels, string from)
     {

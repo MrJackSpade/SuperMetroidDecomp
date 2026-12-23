@@ -26,6 +26,7 @@ internal sealed partial class RgbaPngBuffers : IDisposable
     /// The first <paramref name="length"/> bytes of the row buffer, grown when an image needs more; they still hold the
     /// previous image's rows, so the caller writes every byte.
     /// </summary>
+    /// <param name="length">The bytes of all the image's rows, a filter byte in front of each.</param>
     internal Span<byte> Scanlines(int length)
     {
         if (scanlines.Length < length)
@@ -34,6 +35,7 @@ internal sealed partial class RgbaPngBuffers : IDisposable
     }
 
     /// <summary><paramref name="length"/> zeros, the row above an image's first.</summary>
+    /// <param name="length">The bytes of one of the image's rows, without its filter byte.</param>
     internal ReadOnlySpan<byte> Zeros(int length)
     {
         if (zeros.Length < length)

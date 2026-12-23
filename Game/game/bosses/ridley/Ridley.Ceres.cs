@@ -15,7 +15,8 @@ namespace Game.Enemies;
 /// breathes fire, lunges at Samus or swoops across the room, and hovers again. After enough hits it makes as if to
 /// leave, drops the capsule, snatches it back up and flies off; if Samus's energy runs low it simply goes. Once it is
 /// gone the station's self-destruct begins, which is for others to run: it tells them so.
-/// Where play is not held to the cartridge's (<see cref="Settings.CartridgePlay"/>) those hits kill it instead (#5052):
+/// Where play is not held to the cartridge's (<see cref="Settings.CartridgePlay"/>) hits kill it instead (#5052), more of
+/// them (<see cref="HitsToEndFight"/>):
 /// it blows apart, the capsule falls to the floor and stays there, and the self-destruct begins.
 /// </summary>
 /// <remarks>
@@ -46,67 +47,166 @@ public partial class Ridley
     /// <summary>The colours of the band of hits it shows, or none before the first.</summary>
     private ColourChange? _ceresBandColours;
 
+    /// <summary>A band of the hits it has taken, and the look it has in it.</summary>
+    /// <param name="Hits">The fewest hits in the band, where its fight takes as many as on the cartridge.</param>
+    /// <param name="Colours">The colours it shows from then on.</param>
     private sealed record CeresBand(int Hits, ColourChange Colours);
 
+    /// <summary>What it is doing in its fight aboard Ceres, once it has left the ground.</summary>
     private enum CeresPhase
     {
+        /// <summary>It rises faster and faster from the floor.</summary>
         LiftoffAccelerating,
+
+        /// <summary>Its rise slows, and its fight begins at the end of it.</summary>
         LiftoffDecelerating,
+
+        /// <summary>It hovers before chance picks what it does next, or its fight is over.</summary>
         Hovering,
+
+        /// <summary>It goes to the height it breathes fire from.</summary>
         FireballMove,
+
+        /// <summary>It wavers there breathing fire.</summary>
         FireballShooting,
+
+        /// <summary>It begins a lunge.</summary>
         LungeSetup,
+
+        /// <summary>It lunges to just over Samus.</summary>
         Lunge,
+
+        /// <summary>It begins a swoop.</summary>
         SwoopSetup,
+
+        /// <summary>It goes to where its swoop starts.</summary>
         SwoopMove,
+
+        /// <summary>It dives from there for eleven updates, three pixels each, its heading turned a little leftward.</summary>
         SwoopDive,
+
+        /// <summary>It sweeps leftward across the room.</summary>
         SwoopSweep,
+
+        /// <summary>It turns upward, its tail lashing.</summary>
         SwoopClimb,
+
+        /// <summary>It turns the last of the way up, and hovers again.</summary>
         SwoopFinalClimb,
+
+        /// <summary>Beaten, it makes for the right side as if to leave.</summary>
         FakeRetreatMove,
+
+        /// <summary>It rises, and lets the capsule drop.</summary>
         FakeRetreatRising,
+
+        /// <summary>It hangs a moment without the capsule.</summary>
         WaitBeforeRetrieving,
+
+        /// <summary>It goes down after the capsule and takes it in its feet.</summary>
         RetrieveBaby,
+
+        /// <summary>It flies up out of the room.</summary>
         Retreat,
+
+        /// <summary>It is out of the room, for a while before it is gone.</summary>
         RetreatDelay,
+
+        /// <summary>On its next update it is gone, and says so.</summary>
         HandingOver,
+
+        /// <summary>It has flown off.</summary>
         Gone,
+
+        /// <summary>Killed, it roars as it is drawn back to where it hovers.</summary>
         DeathRoar,
+
+        /// <summary>Blasts break out over it.</summary>
         DeathExplosions,
+
+        /// <summary>It is in pieces, and lets the capsule go.</summary>
         DeathBreakup,
+
+        /// <summary>The capsule and its pieces fall.</summary>
         CapsuleFalling,
+
+        /// <summary>It is dead, and stays only for the capsule that lies there.</summary>
         Dead,
     }
 
+    /// <summary>Where the baby Metroid's capsule is.</summary>
     private enum Baby
     {
+        /// <summary>In its arms.</summary>
         InArms,
+
+        /// <summary>In its feet, once it has snatched it back up.</summary>
         InFeet,
+
+        /// <summary>Just let go of, to fall from this update.</summary>
         Dropping,
+
+        /// <summary>On its way to the floor.</summary>
         Dropped,
+
+        /// <summary>On the floor.</summary>
         Lying,
     }
 
     /// <summary>The name of the visual that is the capsule.</summary>
     private const string CapsuleVisual = "Baby";
 
+    /// <summary>Where it hovers between its attacks aboard Ceres.</summary>
     private static readonly PixelPosition HoverPoint = PixelPosition.FromWhole(192, 100);
+
+    /// <summary>Where it makes for as it leaves Ceres, above the room.</summary>
     private static readonly PixelPosition RetreatPoint = PixelPosition.FromWhole(192, -128);
 
+    /// <summary>What it is doing in its fight aboard Ceres.</summary>
     private CeresPhase _ceresPhase;
+
+    /// <summary>Whether its fight aboard Ceres is on, from its leaving the ground until it is beaten or leaves: its tail may lash and its look goes by its hits.</summary>
     private bool _fighting;
+
+    /// <summary>How many more updates it goes on with what it is doing aboard Ceres, where that has a length.</summary>
     private int _ceresTimer;
+
+    /// <summary>How many more updates it hovers, unless it comes to its hovering place first.</summary>
     private int _hoverWait;
+
+    /// <summary>How many more updates it may spend too high to breathe fire before it swoops instead.</summary>
     private int _fireballWait;
+
+    /// <summary>How many more updates it holds its opening roar aboard Ceres before it takes off.</summary>
     private int _roarHold;
+
+    /// <summary>How many hits it has taken aboard Ceres.</summary>
     private int _hits;
+
+    /// <summary>How many times the hits its data gives it takes now: once where play is held to the cartridge's (#5394).</summary>
+    private int HitsTimes => Settings.CartridgePlay.Holds(Room.Session) ? 1 : Values.OwnPlayHitsTimes;
+
+    /// <summary>How many hits end its fight aboard Ceres now, driving it off or killing it.</summary>
+    public int HitsToEndFight => Values.HitsToDriveOff * HitsTimes;
+
+    /// <summary>Where it was as it began to breathe fire, which it wavers about.</summary>
     private PixelPosition _fireballBase;
+
+    /// <summary>Where the capsule is.</summary>
     private Baby _baby;
+
+    /// <summary>The capsule's place in the room.</summary>
     private PixelPosition _babyPosition;
+
+    /// <summary>How fast the capsule falls; none while it is held or lies.</summary>
     private Pixels _babyFall;
+
+    /// <summary>What the capsule plays; null in Norfair, where there is none.</summary>
     private TimelinePlayer? _babyTimeline;
 
     /// <summary>What a hit does to it aboard Ceres.</summary>
+    /// <param name="hit">The hit, any of which counts as one, whatever its harm.</param>
+    /// <param name="part">The part of it the hit met; its tail stops none.</param>
     private HitResult CeresTakeHit(Hit hit, Collider part)
     {
         // Aboard Ceres his tail stops nothing: the cartridge resolves the tail's armour against her shots only in
@@ -138,7 +238,8 @@ public partial class Ridley
     {
         if (!_fighting)
             return;
-        if (_ceresBands.FirstOrDefault(band => _hits >= band.Hits) is { } reached)
+        int times = HitsTimes;
+        if (_ceresBands.FirstOrDefault(band => _hits >= band.Hits * times) is { } reached)
             _ceresBandColours = reached.Colours;
     }
 
@@ -166,6 +267,7 @@ public partial class Ridley
     }
 
     /// <summary>Aboard Ceres, flying hard into the left wall shakes the room.</summary>
+    /// <param name="proposed">Where its speed would take it, were nothing to stop it.</param>
     private void ShakeOnHittingWall(PixelPosition proposed)
     {
         // Flying hard into the left wall shakes the room.
@@ -200,6 +302,7 @@ public partial class Ridley
     }
 
     /// <summary>One update of its fight.</summary>
+    /// <param name="samus">The player it lunges at, whose low energy sends it off.</param>
     private void StepCeresFight(Player samus)
     {
         int y = Position.Y.Whole;
@@ -221,7 +324,7 @@ public partial class Ridley
                 break;
 
             case CeresPhase.Hovering:
-                if (_hits >= Values.HitsToDriveOff)
+                if (_hits >= HitsToEndFight)
                 {
                     _fighting = false;
                     if (!Settings.CartridgePlay.Holds(Room.Session))
@@ -432,8 +535,7 @@ public partial class Ridley
     /// <summary>Tells those that wait for it that it is gone.</summary>
     private void TellGone()
     {
-        foreach (NodePath path in ToldWhenGone)
-            (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"Ridley is to tell \"{path}\" that it has gone, but that is nothing that can be told.")).Triggered(GoneMessage);
+        this.Tell(ToldWhenGone, GoneMessage);
     }
 
     /// <summary>Hides all of it but the capsule, as it breaks up.</summary>
@@ -444,6 +546,10 @@ public partial class Ridley
     }
 
     /// <summary>One update of a leg of its swoop, turning leftward toward a heading. Moves on to the next leg when its time is up.</summary>
+    /// <param name="turn">How far its heading turns an update, in 256ths of a 256th of a turn.</param>
+    /// <param name="heading">The heading it turns no further than, in the same, from straight down toward the right.</param>
+    /// <param name="next">The leg that follows.</param>
+    /// <param name="nextUpdates">How many updates that leg lasts.</param>
     private void CeresSwoop(int turn, int heading, CeresPhase next, int nextUpdates)
     {
         SetSwoopSpeed(turn, true, heading, Pixels.FromWhole(3));
@@ -451,8 +557,10 @@ public partial class Ridley
             (_ceresPhase, _ceresTimer) = (next, nextUpdates);
     }
 
+    /// <summary>Has it hover, before chance picks its next attack.</summary>
     private void BeginHover() => (_ceresPhase, _hoverWait) = (CeresPhase.Hovering, 124);
 
+    /// <summary>Has it leave Ceres for good, up out of the room.</summary>
     private void BeginRetreat()
     {
         _ceresPhase = CeresPhase.Retreat;
@@ -506,14 +614,17 @@ public partial class Ridley
             return;
         foreach (string cue in timeline.Step())
         {
-            if (cue == "reacts" && !_babyFall.IsZero)
+            if (cue == "reacts")
             {
+                // It reacts only once it is falling.
+                if (_babyFall.IsZero)
+                    continue;
                 _babyTimeline = new TimelinePlayer(Timelines.Get("baby_expressive"));
                 break;
             }
 
             if (cue != "cries")
-                continue;
+                throw Cue.Unknown(cue, "The capsule's baby");
             if (_babyFall.IsZero && Random.Last.Part(0, 1) == 1)
             {
                 _babyTimeline = new TimelinePlayer(Timelines.Get("baby_idle"));

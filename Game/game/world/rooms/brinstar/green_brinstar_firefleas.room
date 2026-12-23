@@ -16,22 +16,15 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/green_brinstar_firefleas_in_green_blue_brinstar.json"
   },
-  "ToGreenBrinstarMainShaft": {
-   "kind": "door",
-   "at": [752, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
-   "leads_to_exit": "ToGreenBrinstarFirefleas",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [736, 96],
+   "doorway_of": "ToGreenBrinstarMainShaft"
   },
-  "ToGreenBrinstarMissileRefill": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/green_brinstar_missile_refill.room",
-   "leads_to_exit": "ToGreenBrinstarFirefleas",
-   "arrival_offset": [40, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToGreenBrinstarMissileRefill"
   },
   "Fireflea": {
    "definition": "enemies/fireflea.json",
@@ -76,15 +69,30 @@
    "remembered": "plain",
    "remembered_as": "green_brinstar_firefleas_green_door_facing_right"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [736, 96],
-   "closes_behind_entry": "ToGreenBrinstarMainShaft"
+  "DoorToGreenBrinstarMainShaft": {
+   "kind": "standard_door",
+   "at": [752, 96],
+   "facing": "left",
+   "way_out": "ToGreenBrinstarMainShaft",
+   "leads_to_room": "rooms/brinstar/green_brinstar_main_shaft.room",
+   "leads_to_exit": "ToGreenBrinstarFirefleas",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToGreenBrinstarMissileRefill"
+  "DoorToGreenBrinstarMissileRefill": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToGreenBrinstarMissileRefill",
+   "leads_to_room": "rooms/brinstar/green_brinstar_missile_refill.room",
+   "leads_to_exit": "ToGreenBrinstarFirefleas",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Darkness": {
    "kind": "fireflea_darkness",

@@ -26,7 +26,7 @@ namespace Engine.Actors;
 ///            "by_kind": { "power_bomb": "effects/other_explosion.json" } },
 /// "picture_offset": { "x": -8, "y": -8 }, "standing": "in_front"
 /// </code>
-/// "standing" names where it stands against the player (<see cref="World.Standing"/>); without it, behind them.
+/// "standing" names where it stands against the player (<see cref="Rebirth.Shared.Standing"/>); without it, behind them.
 /// "hurt_colours" is a change of its pictures' colours (<see cref="Ui.ColourChange"/>) shown while its hurt flash
 /// shows, on each of its visuals; without it the flash is its picture shown brighter. "frozen_colours" is the same
 /// for the look of a frozen one; without it a frozen one is shown in a blue tint.
@@ -49,6 +49,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
+    /// <summary>What its data file gave it, read as it enters its room; null until then.</summary>
     private EnemyValues? _values;
 
     /// <summary>The values its data file gives it, of the class its own kind reads (<see cref="NewValues"/>).</summary>
@@ -83,26 +84,65 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <summary>Whether it stops behaving while it flashes from being hurt.</summary>
     public bool StunnedWhileHurt { get; private set; } = true;
 
+    /// <summary>The room it is in; null until it has entered one.</summary>
     private Room? _room;
+
+    /// <summary>Its health, full as it enters its room; null until then.</summary>
     private Health? _health;
+
+    /// <summary>How it answers each kind of hit, as its data file lists it ("reactions").</summary>
     private Reactions _reactions = Reactions.None;
+    private HitAnswers _answers = HitAnswers.None;
+
+    /// <summary>What it leaves when destroyed, as its data file gives it ("drops"); nothing where it gives none.</summary>
     private DropTable _drops = DropTable.Nothing;
+
+    /// <summary>The updates left for which no hit can land on it, set by the last hit's reaction or by itself.</summary>
     private Countdown _unhittable = Countdown.Over;
+
+    /// <summary>The updates left of the status it is in; it may be over while the status still waits for its next turn to end.</summary>
     private Countdown _statusLeft = Countdown.Over;
+
+    /// <summary>The updates left of its hurt flash.</summary>
     private Countdown _flash = Countdown.Over;
 
     /// <summary>Whether a hit's hurt still holds it: from the hit until its flash has run down far enough.</summary>
     private bool _hurt;
+
+    /// <summary>What steps the timeline it shows; null until it has shown one.</summary>
     private TimelinePlayer? _animation;
+
+    /// <summary>The shots it launches, by the names its data file gives them ("shots").</summary>
     private readonly Dictionary<string, ShotType> _shots = new(StringComparer.Ordinal);
+
+    /// <summary>The sound asked for as each status begins, by the status's name ("status_sounds").</summary>
     private readonly Dictionary<string, string> _statusSounds = new(StringComparer.Ordinal);
+
+    /// <summary>The sound of its being hurt, by name; empty for none.</summary>
     private string _hurtSound = "";
+
+    /// <summary>The data file of the timeline a harmless shot leaves on it; empty for none.</summary>
     private string _dudEffect = "";
+
+    /// <summary>The sound of a harmless shot on it, by name; empty for none.</summary>
     private string _dudSound = "";
+
+    /// <summary>
+    /// The copy of it as it was placed that takes its place once it is killed; null for one that does not come back,
+    /// and once the copy has been handed on.
+    /// </summary>
     private Enemy? _replacement;
+
+    /// <summary>The data file of the timeline its death plays where no kind of the hit names another; empty for none.</summary>
     private string _deathEffect = "";
+
+    /// <summary>The death timelines for particular kinds of hit, in the order its data lists them: the first the hit carries is played.</summary>
     private readonly List<(HitKind Kind, string Effect)> _deathEffectsByKind = [];
+
+    /// <summary>The hit that emptied its health; null while none has.</summary>
     private Hit? _destroyedBy;
+
+    /// <summary>The sound of its death, by name; empty for none.</summary>
     private string _deathSound = "";
 
     /// <summary>Where it is, exactly.</summary>
@@ -233,6 +273,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     protected GameRandom Random => Room.Session.Random;
 
     /// <summary>Reads its values from its data file, as <paramref name="content"/> gives it.</summary>
+    /// <param name="content">The game's content, the mods played with laid over it.</param>
     private void ReadDefinition(ContentLibrary content)
     {
         EnemyValues values = content.Data(DataFile, NewValues);
@@ -275,7 +316,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     protected void GlowFaintly()
     {
         foreach (ActorVisual visual in Visuals.ToArray())
-            SurfaceEmission.AddFaintTo(visual, SurfaceEmission.CreatureGlow);
+            SurfaceEmission.AddFaintTo(visual, Room.Session.Definition.EnemyGlow);
     }
 
     /// <summary>
@@ -299,6 +340,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         _ => Enumerable.Empty<ActorVisual>(),
     });
 
+    /// <summary>What <see cref="Standing"/> says, behind the player until its data is read.</summary>
     private Standing _standing = Standing.Behind;
 
     /// <summary>
@@ -315,6 +357,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         }
     }
 
+    /// <summary>What <see cref="InFrontOfTiles"/> says.</summary>
     private bool _inFrontOfTiles;
 
     /// <summary>
@@ -333,6 +376,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         }
     }
 
+    /// <summary>Draws it at the depth its standing gives it, or in front of the whole room where it is in front of the tiles.</summary>
     private void ShowDepth()
     {
         RoomDepth.Stand(this, _standing);
@@ -355,11 +399,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// Takes from its values, once they are read, what it keeps of them in forms of its own. A kind that keeps more of
     /// its own values takes them here too, after its base.
     /// </summary>
+    /// <param name="content">The game's content, which the files its values name are read from.</param>
     /// <exception cref="InvalidDataException">The values cannot be used.</exception>
     protected virtual void ReadValues(ContentLibrary content)
     {
         EnemyValues values = Values;
         _reactions = Reactions.From(values.Reactions);
+        _answers = HitAnswers.From(values.Answers);
         _drops = values.Drops is { } drops ? DropTable.From(drops) : DropTable.Nothing;
         Timelines = TimelineSet.From(DataFile, values.Timelines);
         if (Look.Length > 0)
@@ -494,11 +540,11 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         // Its hits are settled in its own turn, before it acts and where it stood before moving: the player's shots
         // are tried against it, then its touch against the player. An enemy that could not be hit as its turn began
-        // takes part in neither, on the update that ends that too; nor does one on the first turn it ever takes,
-        // which has shown nothing yet for a shot to land on or a touch to be made with.
+        // takes part in neither, on the update that ends that too; nor, where the game's rules say so, does one on the
+        // first turn it ever takes, which has shown nothing yet for a shot to land on or a touch to be made with.
         bool hadTurn = _hadTurn;
         _hadTurn = true;
-        bool settlesHits = !unhittableAtStart && hadTurn;
+        bool settlesHits = !unhittableAtStart && (hadTurn || !Room.Session.Definition.PlayRules.EnemyTakesNoHitsOnFirstTurn);
         if (settlesHits && !SettlesHitsAfterActing && !SettleHits())
             return;
 
@@ -635,6 +681,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// timeline's first cues come as its first step begins. It is the timeline playing from now.
     /// </summary>
     /// <exception cref="InvalidOperationException">It shows no timeline for another to follow.</exception>
+    /// <param name="name">The timeline, by its name among the definition's <c>timelines</c>.</param>
     protected void PlayAfterStep(string name)
     {
         TimelinePlayer playing = _animation ?? throw new InvalidOperationException($"The enemy \"{Name}\" shows no timeline for \"{name}\" to follow.");
@@ -648,6 +695,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// timeline it leaves come. It is the timeline playing from now.
     /// </summary>
     /// <exception cref="InvalidOperationException">It shows no timeline for another to follow.</exception>
+    /// <param name="name">The timeline, by its name among the definition's <c>timelines</c>.</param>
+    /// <param name="updates">How many more updates the picture showing is held, at least 1.</param>
     protected void PlayAfterHolding(string name, int updates)
     {
         TimelinePlayer playing = _animation ?? throw new InvalidOperationException($"The enemy \"{Name}\" shows no timeline for \"{name}\" to follow.");
@@ -677,6 +726,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     }
 
     /// <summary>Picks its timeline up again from a place marked earlier.</summary>
+    /// <param name="mark">The place, as <see cref="MarkTimeline"/> gave it.</param>
     protected void ResumeTimeline(TimelineMark mark)
     {
         Playing = mark.Name;
@@ -688,26 +738,162 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// The picture shown for a step of its timeline. The engine's enemy shows the step's own; an enemy whose pictures
     /// depend on something more, such as what state its body is in, says which here.
     /// </summary>
+    /// <param name="step">The step about to be shown.</param>
+    /// <returns>The picture's file; empty to show nothing.</returns>
     protected virtual string PictureOf(TimelineStep step) => step.Picture;
 
     /// <summary>
     /// Shows a step of its timeline on its own visual: the picture it shows for the step, where the step puts its
     /// picture. A timeline that places its own pictures is shown where it places them.
     /// </summary>
-    private void ShowStep(TimelineStep step) => Visual?.Show(step with { Picture = PictureOf(step) });
+    /// <param name="step">The step to show, of its own timeline or of the copy played for the look alone.</param>
+    private void ShowStep(TimelineStep step)
+    {
+        // A step shown as another picture than its own is shown as that picture, not as the pieces the step has.
+        string shown = PictureOf(step);
+        Visual?.Show(shown == step.Picture ? step : step with { Picture = shown, Pieces = null });
+    }
 
     /// <summary>
     /// Called for each cue the enemy's timeline reaches that is the enemy's own. The base acts on three itself:
     /// "sound:" and a sound's name asks for that sound, "always_active" makes the enemy go on behaving however far
-    /// from the view it is, and "not_always_active" ends that.
+    /// from the view it is, and "not_always_active" ends that. For an enemy whose colliders have poses
+    /// (<see cref="PoseColliders"/>) it acts on a fourth: "pose:" and a pose's name puts them in that pose. And two let
+    /// a timeline react: "branch:" with a condition and a timeline goes to that timeline where the condition holds, and
+    /// "interrupt:" with the same breaks off for it and comes back (<see cref="ConditionHolds"/>, <see cref="Interrupt"/>).
     /// </summary>
     /// <param name="cue">The cue, as the timeline's step writes it.</param>
     [AsksMods]
     protected virtual void OnCue(string cue)
     {
+        if (!TakesAnyCue)
+            throw Cue.Unknown(cue, $"The enemy \"{Name}\"");
+    }
+
+    /// <summary>
+    /// Whether a cue it does not act on is no error: so for a kind whose cues are for code the engine cannot read, as
+    /// a mod's enemy's are. For every other kind a cue nothing acts on is a mistake in its data, and stops the game.
+    /// </summary>
+    protected virtual bool TakesAnyCue => false;
+
+    private const string PoseCue = "pose:", BranchCue = "branch:", InterruptCue = "interrupt:";
+
+    /// <summary>The place in the timeline it broke off for another (<see cref="Interrupt"/>); none while it has broken off none.</summary>
+    private TimelineMark? _interrupted;
+
+    /// <summary>The playing of the timeline it broke off for, which gives way when it has played to its end.</summary>
+    private TimelinePlayer? _interrupting;
+
+    /// <summary>
+    /// Whether a condition one of its timelines names holds now: asked as the timeline reaches a "branch:" or an
+    /// "interrupt:" cue, by the condition's name, as a cue is answered by its name. The timeline's data says what is
+    /// shown and asked; the enemy's code says what is so. The engine's enemy knows no condition: one it is asked is an error.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The enemy does not know the condition.</exception>
+    protected virtual bool ConditionHolds(string condition) =>
+        throw new InvalidOperationException($"The timeline \"{Playing}\" of the enemy \"{Name}\" asks whether \"{condition}\" holds, which the enemy does not know.");
+
+    /// <summary>
+    /// Breaks its timeline off for <paramref name="timeline"/> and comes back: the place it has reached is kept
+    /// (<see cref="MarkTimeline"/>), the other plays from its start, and when that has played to its end the first goes on
+    /// from the place kept. Something else played meanwhile leaves the place kept, to be come back to by
+    /// <see cref="ResumeInterrupted"/>. Breaking off again before coming back keeps only the later place.
+    /// </summary>
+    protected void Interrupt(string timeline)
+    {
+        _interrupted = MarkTimeline();
+        Play(timeline, restart: true);
+        _interrupting = _animation;
+    }
+
+    /// <summary>Whether it has broken a timeline off that it has yet to come back to.</summary>
+    protected bool HasInterrupted => _interrupted is not null;
+
+    /// <summary>Goes on with the timeline it broke off, from the place kept.</summary>
+    /// <exception cref="InvalidOperationException">It has broken none off.</exception>
+    protected void ResumeInterrupted()
+    {
+        TimelineMark mark = _interrupted ?? throw new InvalidOperationException($"The enemy \"{Name}\" has broken off no timeline to go on with.");
+        (_interrupted, _interrupting) = (null, null);
+        ResumeTimeline(mark);
+    }
+
+    /// <summary>The condition and the timeline a cue of <paramref name="kind"/> names, a colon between them.</summary>
+    private (string Condition, string Timeline) ConditionAndTimeline(string cue, string kind)
+    {
+        string[] parts = cue[kind.Length..].Split(':');
+        return parts.Length == 2 && parts[0].Length > 0 && parts[1].Length > 0
+            ? (parts[0], parts[1])
+            : throw new InvalidOperationException($"The timeline \"{Playing}\" of the enemy \"{Name}\" gives the cue \"{cue}\", which is not \"{kind}\" with a condition and a timeline.");
+    }
+
+    /// <summary>
+    /// Where its colliders are in each pose it takes, by the pose's name; none for an enemy whose colliders stay as its
+    /// scene has them. A kind with poses sets it as it reads its values, and a "pose:" cue of its timeline then takes one.
+    /// </summary>
+    protected Engine.Collision.ColliderPoses? PoseColliders
+    {
+        get;
+        set
+        {
+            foreach (string answer in value?.ShotAnswers ?? [])
+            {
+                if (!_answers.Has(answer) && !HasOwnAnswer(answer))
+                    throw new InvalidDataException($"A pose of the enemy \"{Name}\" has a part answer a hit as \"{answer}\", which is none of its answers.");
+            }
+
+            field = value;
+        }
+    }
+
+    /// <summary>
+    /// The answer the whole of it gives a hit while it is in a state that shields it, by the answer's name; empty
+    /// while nothing shields it, and each part answers as its pose says.
+    /// </summary>
+    protected virtual string ShieldedAs => "";
+
+    /// <summary>Whether <paramref name="name"/> is an answer the kind acts on itself, which its data need give no rules.</summary>
+    protected virtual bool HasOwnAnswer(string name) => false;
+
+    /// <summary>
+    /// The name of the answer <paramref name="part"/> gives a hit now: what shields the whole of it, or else what its
+    /// pose says of the part; empty where neither says. A hitbox named for a hurtbox, with "Touch" after, is the same part.
+    /// </summary>
+    protected string ShotAnswer(Collider part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        return ShieldedAs is { Length: > 0 } shield ? shield : PoseColliders?.ShotAnswer(PartNameOf(part)) ?? "";
+    }
+
+    /// <summary>What <paramref name="part"/> does at a touch in its pose, in the kind's own words; empty where the pose says nothing.</summary>
+    protected string TouchAnswer(Collider part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        return PoseColliders?.TouchAnswer(PartNameOf(part)) ?? "";
+    }
+
+    private static string PartNameOf(Collider part)
+    {
+        const string Touch = "Touch";
+        string name = part.Name.ToString();
+        return name.EndsWith(Touch, StringComparison.Ordinal) ? name[..^Touch.Length] : name;
+    }
+
+    /// <summary>Called as a hit is turned back by the answer of <paramref name="part"/>: for what the enemy does besides.</summary>
+    protected virtual void OnTurnedBack(Hit hit, Collider part)
+    {
+    }
+
+    /// <summary>The pose its colliders are in, by name; empty before its first, and for an enemy with none.</summary>
+    protected string PoseName => PoseColliders?.Current ?? "";
+
+    /// <summary>Called once a "pose:" cue has put its colliders in the pose <paramref name="pose"/>: for what else of the enemy goes by its pose.</summary>
+    protected virtual void OnPoseTaken(string pose)
+    {
     }
 
     /// <summary>The shot of the given name from its data file.</summary>
+    /// <param name="name">The shot, by its name among the definition's <c>shots</c>.</param>
     /// <exception cref="InvalidOperationException">The enemy's data gives it no shot of that name.</exception>
     protected ShotType Shot(string name) =>
         _shots.TryGetValue(name, out ShotType? shot) ? shot : throw new InvalidOperationException($"The enemy \"{Name}\" has no shot named \"{name}\".");
@@ -735,6 +921,42 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         return projectile;
     }
 
+    /// <summary>Launches one of its shots from <paramref name="at"/> straight toward <paramref name="target"/> at <paramref name="speed"/>.</summary>
+    protected Projectile FireAt(string shot, PixelPosition at, PixelPosition target, Pixels speed) =>
+        Fire(shot, at, Heading.Toward(at, target).Velocity(speed));
+
+    /// <summary>
+    /// Launches a volley of one of its shots from <paramref name="at"/>, one along each of <paramref name="headings"/>
+    /// in the order given, each at <paramref name="speed"/>. Returns the shots launched, in that order.
+    /// </summary>
+    protected IReadOnlyList<Projectile> FireVolley(string shot, PixelPosition at, Pixels speed, IEnumerable<Heading> headings)
+    {
+        ArgumentNullException.ThrowIfNull(headings);
+        return [.. headings.Select(heading => Fire(shot, at, heading.Velocity(speed)))];
+    }
+
+    /// <summary>
+    /// Launches a fan of <paramref name="count"/> of one of its shots from <paramref name="at"/>, spread evenly about
+    /// <paramref name="middle"/> with <paramref name="between"/> of a turn from each to the next
+    /// (<see cref="Heading.PerTurn"/> to a whole turn), from the one furthest back round to the one furthest on.
+    /// </summary>
+    protected IReadOnlyList<Projectile> FireFan(string shot, PixelPosition at, Pixels speed, Heading middle, int count, int between)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        Heading first = middle.Turned(-between * (count - 1) / 2);
+        return FireVolley(shot, at, speed, Enumerable.Range(0, count).Select(index => first.Turned(between * index)));
+    }
+
+    /// <summary>
+    /// Launches a ring of <paramref name="count"/> of one of its shots from <paramref name="at"/>, evenly all the way
+    /// round, the first along <paramref name="from"/>.
+    /// </summary>
+    protected IReadOnlyList<Projectile> FireRing(string shot, PixelPosition at, Pixels speed, int count, Heading from = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        return FireVolley(shot, at, speed, Enumerable.Range(0, count).Select(index => from.Turned(Heading.PerTurn / count * index)));
+    }
+
     /// <summary>Asks for a sound, with a priority for a name that does not say its own.</summary>
     /// <param name="sound">The sound, by its name: its file is <c>sounds/</c>, the name, and <c>.ogg</c>.</param>
     /// <param name="priority">How readily it gives way where many of the game's own sounds wait; normal when not given.</param>
@@ -747,6 +969,12 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <inheritdoc/>
     public virtual bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsDead && !IsAsleep;
+
+    /// <summary>
+    /// Whether it has risen to fight, where it is a boss whose fight has started: most have from the first, and one that lies or sits
+    /// a while, or fights first as something else, says when it has. Presentation alone asks.
+    /// </summary>
+    public virtual bool HasRisenToFight => true;
 
     /// <summary>An enemy is not part of the room, unless it is one the old game made of the room's blocks.</summary>
     public virtual bool IsOfTheRoom => false;
@@ -771,6 +999,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// Makes the enemy hurt with no hit, flashing for <paramref name="updates"/> updates: whatever a hurt holds off
     /// is held off from its next turn, as after a hit that hurt it.
     /// </summary>
+    /// <param name="updates">For how many updates it flashes; with 0 it is hurt for the one turn alone.</param>
     protected void BeHurtFor(int updates)
     {
         FlashFor(updates);
@@ -796,6 +1025,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// The damage <paramref name="hit"/> does to the enemy, by its answer to it (<paramref name="reaction"/>): the damage
     /// the hit brings in this game (<see cref="GameDefinition.DamageToEnemies"/>), lessened or added to by the answer.
     /// </summary>
+    /// <param name="reaction">Its answer to the hit, as <see cref="ReactionTo"/> gives it.</param>
+    /// <param name="hit">The hit that landed.</param>
     protected int DamageOf(Reaction reaction, Hit hit)
     {
         ArgumentNullException.ThrowIfNull(reaction);
@@ -811,6 +1042,14 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         // A hit its reaction lets pass takes no notice of it, whatever state it is in.
         Reaction reaction = ReactionTo(hit, part);
+
+        // One the part's answer turns is turned back before anything else is made of it.
+        if (_answers.To(ShotAnswer(part), hit) is (HitOutcome.Turned, var unlessHarmed) && !(unlessHarmed && DamageOf(reaction, hit) > 0))
+        {
+            OnTurnedBack(hit, part);
+            return HitResult.TurnedBack;
+        }
+
         if (reaction.Passes)
             return HitResult.Ignored;
 
@@ -858,6 +1097,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         }
 
         health.Take(damage);
+        if (ReferenceEquals(health, Health))
+            TakeFromGroupHealth(damage);
         _unhittable = Countdown.Of(reaction.UnhittableUpdates);
         BeHurtFor(Math.Max(0, HurtFlashUpdates - hit.FlashFewer));
         WasJustHurt = true;
@@ -878,7 +1119,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>
     /// Called when a hit has emptied the enemy's health. An enemy whose death plays out over some updates returns
-    /// false, takes no more hits, and calls <see cref="Die"/> itself when it is done.
+    /// false, takes no more hits, and calls <see cref="Die()"/> itself when it is done.
     /// </summary>
     /// <param name="hit">The hit that emptied it: the damage it brings, its kinds, and where it came from.</param>
     /// <returns>True to die now, false to be dead only once <c>die</c> is called.</returns>
@@ -886,14 +1127,26 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     protected virtual bool DiesAtOnce(Hit hit) => true;
 
     /// <summary>
-    /// The reaction to a hit that landed on <paramref name="part"/>. An enemy whose parts react differently says so here.
+    /// The reaction to a hit that landed on <paramref name="part"/>: what its reactions say, as the answer the part
+    /// gives (<see cref="ShotAnswer"/>) changes it. An enemy whose parts react differently yet says so here.
     /// </summary>
-    protected virtual Reaction ReactionTo(Hit hit, Collider part) => _reactions.To(hit);
+    protected virtual Reaction ReactionTo(Hit hit, Collider part)
+    {
+        Reaction reaction = _reactions.To(hit);
+        return _answers.To(ShotAnswer(part), hit).Outcome switch
+        {
+            HitOutcome.Passes => reaction with { Passes = true },
+            HitOutcome.Swallowed => reaction with { Swallows = true },
+            HitOutcome.Nothing => reaction.TakingNothing(),
+            _ => reaction,
+        };
+    }
 
     /// <summary>
     /// The health a hit that landed on <paramref name="part"/> is taken from; emptying it destroys the enemy. The
     /// engine's enemy has one health. An enemy whose parts each have health of their own says which here.
     /// </summary>
+    /// <param name="part">The collider of the enemy's the hit met.</param>
     protected virtual Health HealthOf(Collider part) => Health;
 
     /// <summary>What the enemy leaves when it is destroyed, as its data file gives it.</summary>
@@ -905,6 +1158,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// one: the answer is then that the hit was a dud, and otherwise that it was absorbed. An enemy that answers a
     /// hit itself answers a harmless one with this.
     /// </summary>
+    /// <param name="hit">The harmless hit; what is left is left where it says it is, and nothing is for one with no place.</param>
     protected HitResult LeaveDud(Hit hit)
     {
         if (hit.At is not { } at || (_dudEffect.Length == 0 && _dudSound.Length == 0))
@@ -916,6 +1170,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     }
 
     /// <summary>Called when a hit landed on the enemy and did it no damage and gave it no status.</summary>
+    /// <param name="hit">The harmless hit.</param>
+    /// <param name="part">The collider of the enemy's it met.</param>
     protected virtual void OnAbsorbed(Hit hit, Collider part)
     {
     }
@@ -934,21 +1190,27 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// the one its data gives for what destroyed it.
     /// </summary>
     [ForMods]
-    public void Die() => Die(DeathEffectFor(_destroyedBy));
+    public void Die() => DieOf(DeathEffectFor(_destroyedBy), _destroyedBy);
 
     /// <summary>
     /// Destroys the enemy in the death its data gives when no hit decides it, whatever hit last emptied its health: for
     /// an end that does not strike it, as Mother Brain's end of her first form ends her Rinkas, one of which a hit
     /// emptied before and which formed again whole since.
     /// </summary>
-    protected void DieUnstruck() => Die(DeathEffectFor(null));
+    protected void DieUnstruck() => DieOf(DeathEffectFor(null), null);
 
     /// <summary>
     /// Destroys the enemy as <see cref="Die()"/> does, in the death it names itself: <paramref name="death"/>, the
     /// data file of the timeline its remains play, in place of the one its data gives for what destroyed it; empty
     /// for no death to play. For an enemy whose death is settled by something of its own as it dies.
     /// </summary>
-    protected void Die(string death)
+    /// <param name="death">The data file of the death's timeline; empty for a death that shows nothing.</param>
+    protected void Die(string death) => DieOf(death, _destroyedBy);
+
+    /// <summary>Destroys the enemy in <paramref name="death"/>, as <see cref="Die(string)"/> does, struck by <paramref name="by"/>, the hit that emptied its health; null for none.</summary>
+    /// <param name="death">The data file of the timeline its remains play; empty to leave its drop at once.</param>
+    /// <param name="by">The hit that emptied its health, which only the room's looks are told of here; null for none.</param>
+    private void DieOf(string death, Hit? by)
     {
         ArgumentNullException.ThrowIfNull(death);
         if (IsDead)
@@ -989,10 +1251,56 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                 Room.SpawnLater(replacement, pickup is null ? [] : [pickup], Room.Session.Definition.SpentDropUpdates);
         }
 
+        LetGoOfAll();
         OnDied();
+        TellGroupOfDeath(sharedHealthSpent: SharesGroupHealth && Health.IsEmpty);
         if (Room.AnswersMoments)
             Room.Happens(RoomMoments.EnemyDied, Name, DataFile);
+        if (Room.TellsLooks)
+        {
+            Room.Signal(Engine.Looks.LookSignals.EnemyDied, Position, DeathFacts(death, by));
+            // The drop its remains leave is told as its own.
+            if (LeftRemains is { } left)
+                Room.Looks!.KeepRemainsOf(left, Room.Looks.SeenOf(this));
+        }
+
         Room.Remove(this);
+    }
+
+    /// <summary>
+    /// Its death as a look is told of it (#5311), in <paramref name="death"/>, struck by <paramref name="by"/>, as it is now: its
+    /// body, its colours, the handle the room's looks know it by, whether it is frozen, the hit, and each picture it shows.
+    /// </summary>
+    /// <param name="death">The data file of the death's timeline; empty where it plays none.</param>
+    /// <param name="by">The hit that emptied its health; null for a death nothing struck.</param>
+    private Engine.Looks.DeathFacts DeathFacts(string death, Hit? by)
+    {
+        Engine.Looks.KillingHit? hit = null;
+        if (by is not null)
+        {
+            // Whoever caused it, where that is something with a place that is still there.
+            PixelPosition? stood = by.Source is GodotObject gone && !IsInstanceValid(gone) ? null : (by.Source as ICollisionOwner)?.Position;
+            hit = new Engine.Looks.KillingHit(by.Direction.X.ToNumber(), by.Direction.Y.ToNumber(), [.. by.Kinds.Select(kind => kind.Name)],
+                stood?.X.ToNumber(), stood?.Y.ToNumber());
+        }
+
+        Engine.Looks.SeenEnemy seen = Room.Looks!.SeenOf(this);
+        return new Engine.Looks.DeathFacts(OwnRect is { } own ? Engine.Looks.LookRect.Of(own) : null, DataFile, death, Engine.Looks.LookColour.OfShown(Visuals),
+            seen, IsFrozen, hit, seen.Pictures);
+    }
+
+    /// <summary>It as a look is told of it (#5311): its body and the colours of the pictures it shows, as they are now.</summary>
+    internal Engine.Looks.ThingFacts LookFacts => new(OwnRect is { } own ? Engine.Looks.LookRect.Of(own) : null, Engine.Looks.LookColour.OfShown(Visuals));
+
+    /// <summary>
+    /// Tells the room's looks that it was frozen or thawed, where that is what <paramref name="wasFrozen"/> says has just
+    /// happened and it lives on, and any look is told what happens.
+    /// </summary>
+    /// <param name="wasFrozen">Whether it was frozen before the status it is in now began, or the last one ended.</param>
+    private void TellFreeze(bool wasFrozen)
+    {
+        if (IsFrozen != wasFrozen && !IsDead && Room.TellsLooks)
+            Room.Signal(IsFrozen ? Engine.Looks.LookSignals.EnemyFrozen : Engine.Looks.LookSignals.EnemyThawed, Position, LookFacts);
     }
 
     /// <summary>What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.</summary>
@@ -1002,6 +1310,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     protected string SoundOfDeath => _deathSound;
 
     /// <summary>The timeline of its death by <paramref name="hit"/>; of its death by nothing in particular when that is null.</summary>
+    /// <param name="hit">The hit that emptied its health; null for none.</param>
+    /// <returns>The timeline's data file; empty for a death that shows nothing.</returns>
     private string DeathEffectFor(Hit? hit)
     {
         if (hit is { } by)
@@ -1029,6 +1339,10 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// Leaves an effect in the room at <paramref name="at"/>, by the data file of its timeline; standing where
     /// <paramref name="standing"/> says, or where what is launched and left lies.
     /// </summary>
+    /// <param name="file">The timeline's data file, as "effects/dud_shot.json".</param>
+    /// <param name="at">Where in the room it is left.</param>
+    /// <param name="standing">Where it stands against the player; null for where what is launched and left lies.</param>
+    /// <returns>The effect left.</returns>
     protected Effect LeaveEffect(string file, PixelPosition at, Standing? standing = null)
     {
         Effect effect = Effect.Of(FrameTimeline.Read(Room.Content, file), at, standing: standing);
@@ -1047,6 +1361,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// hurt flash and its status take those counts in place of their own, a status of none ending the one it has.
     /// It counts them down on its own turns from then. Nothing of its health changes.
     /// </summary>
+    /// <param name="left">What the hit left, as the enemy it landed on gives it (<see cref="AftermathOfHit"/>).</param>
     public void TakeAftermath(HitAftermath left)
     {
         if (IsDead)
@@ -1067,19 +1382,70 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// </summary>
     public void BeTakenOut() => Vanish();
 
+    /// <summary>The holds it has on the player, each let go as it dies, is frozen or leaves its room.</summary>
+    private readonly List<Hold> _holdsOnPlayer = [];
+
+    /// <summary>
+    /// Keeps <paramref name="hold"/> as a hold of this enemy's on the player: it is let go, if it holds, as the enemy
+    /// dies, is frozen or leaves its room, so that the enemy does not have to remember to. Returns the hold.
+    /// </summary>
+    protected Hold NewHold(Hold hold)
+    {
+        ArgumentNullException.ThrowIfNull(hold);
+        _holdsOnPlayer.Add(hold);
+        return hold;
+    }
+
+    /// <summary>Lets go of every hold it has on the player.</summary>
+    private void LetGoOfAll()
+    {
+        foreach (Hold hold in _holdsOnPlayer)
+            hold.LetGo();
+    }
+
+    /// <summary>
+    /// Whether the player is safe from being taken by it now. A player still safe from their last hurt is, unless their
+    /// body is itself an attack, and that meeting ends their safety. What takes hold of the player on touching them asks
+    /// this once, in place of testing it itself.
+    /// </summary>
+    protected bool PlayerIsSafeFromBeingTaken()
+    {
+        Player player = Room.Player;
+        bool bodyIsWeapon = player.BodyPowers.Any(power => power.IsActive);
+        if (player.IsInvincible && !bodyIsWeapon)
+            return true;
+        if (bodyIsWeapon)
+            player.BeInvincibleFor(0);
+        return false;
+    }
+
     /// <summary>Takes the enemy out of its room with no death: no effect, no drop, and not recorded as gone.</summary>
     protected void Vanish()
     {
         if (IsDead)
             return;
         IsDead = true;
+        LetGoOfAll();
         Room.Remove(this);
     }
 
     /// <summary>Rolls a drop table and leaves what it gives at <paramref name="at"/>. Returns the pickup left, if any.</summary>
+    /// <param name="table">The table rolled: its own (<see cref="Drops"/>), or another a kind scatters by.</param>
+    /// <param name="at">Where in the room the pickup is left.</param>
     protected Pickup? Drop(DropTable table, PixelPosition at)
     {
-        return Pickup.Dropped(Room, table, at);
+        return Pickup.Dropped(Room, table, at, this);
+    }
+
+    /// <summary>
+    /// Rolls a drop table <paramref name="count"/> times, each drop left where one draw of the play's generator puts it
+    /// in <paramref name="about"/>, laid from <paramref name="from"/>: a place is drawn, then that drop is rolled, and
+    /// so on in turn.
+    /// </summary>
+    protected void DropScattered(DropTable table, int count, Scatter about, PixelPosition from)
+    {
+        for (int drop = 0; drop < count; drop++)
+            Drop(table, from + about.Place(Random.Draw()));
     }
 
     /// <summary>Called as the enemy is destroyed, before it leaves its room.</summary>
@@ -1093,6 +1459,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// yet entered the room. A kind something of which is not set afresh by its setup, and so is found by the next
     /// of its place as the last one left it, hands that on here.
     /// </summary>
+    /// <param name="replacement">The copy that will take its place, of the same class as it, in no room yet.</param>
     protected virtual void OnReplacedBy(Enemy replacement)
     {
     }
@@ -1144,7 +1511,11 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         }
         if (IsFrozen != wasFrozen || !wasFrozen)
             Sound(_statusSounds.GetValueOrDefault(status, ""));
+        if (IsFrozen)
+            LetGoOfAll();
+        TellFreeze(wasFrozen);
         OnStatusBegan(status);
+        GiveGroupStatus(status, updates);
     }
 
     /// <summary>Called as the enemy is put in a status.</summary>
@@ -1165,10 +1536,45 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// Moves the enemy across by its speed and returns what happened. No solid stops an enemy but one that stands as
     /// part of the room, whatever the options say of solids.
     /// </summary>
+    /// <summary>
+    /// How its moves are tried against the room's blocks, unless a move says otherwise: the way the game's definition
+    /// gives for its enemies (<see cref="GameDefinition.EnemyMoves"/>).
+    /// </summary>
+    protected MoveOptions Moves => Room.Session.Definition.EnemyMoves;
+
+    /// <summary>How its moves across are tried, unless a move says otherwise (<see cref="GameDefinition.EnemyMovesAcross"/>).</summary>
+    protected MoveOptions MovesAcross => Room.Session.Definition.EnemyMovesAcross;
+
+    /// <summary>
+    /// Moves it across by <paramref name="distance"/>, leftward when less than nothing, and says what stopped it:
+    /// tried as its moves across are (<see cref="MovesAcross"/>), or as <paramref name="options"/> say.
+    /// </summary>
+    protected MoveResult MoveAcrossBy(Pixels distance, MoveOptions? options = null) =>
+        Room.Mover.MoveAcross(MovingBody(), distance, options ?? MovesAcross);
+
+    /// <summary>
+    /// Moves it down by <paramref name="distance"/>, upward when less than nothing, and says what stopped it: tried
+    /// as its moves are (<see cref="Moves"/>), or as <paramref name="options"/> say.
+    /// </summary>
+    protected MoveResult MoveDownBy(Pixels distance, MoveOptions? options = null) =>
+        Room.Mover.MoveDown(MovingBody(), distance, options ?? Moves);
+
+    /// <summary>Whether it stands on the room's blocks, by the way its moves are tried.</summary>
+    protected bool IsOnGround => Room.Mover.IsOnGround(MovingBody(), Moves);
+
+    /// <summary>
+    /// Settles it on the sloped ground it stands in: a move across of no length, tried as its moves down are, which
+    /// brings it to the slope's surface where it has sunk into it.
+    /// </summary>
+    protected void SettleOnSlope() => Room.Mover.MoveAcross(MovingBody(), Pixels.Zero, Moves);
+
+    /// <summary>Moves it across by its speed, as <paramref name="options"/> say, past any solid that is no part of the room.</summary>
+    /// <param name="options">How it takes slopes, blocks and ways out as it moves.</param>
     protected MoveResult MoveAcross(MoveOptions options) =>
         Room.Mover.MoveAcross(RequireBody(), Velocity.X, options with { StoppedBySolids = false });
 
     /// <summary>Moves the enemy down by its speed and returns what happened; as across, no solid but the room's stops it.</summary>
+    /// <param name="options">How it takes slopes, blocks and ways out as it moves.</param>
     protected MoveResult MoveDown(MoveOptions options) =>
         Room.Mover.MoveDown(RequireBody(), Velocity.Y, options with { StoppedBySolids = false });
 
@@ -1179,14 +1585,22 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// passes the collider's, and one that close over it rides already. How close is the game's to say, and may be
     /// one enemy's own.
     /// </summary>
-    protected bool IsRiddenByPlayer(int feetAbove)
+    protected bool IsRiddenByPlayer(int feetAbove) => Solid is { } solid && Riders.IsRidden(solid, Room.Player, feetAbove);
+
+    /// <summary>
+    /// Makes a move of its own and takes whoever stands on it along: it asks whether the player rides it
+    /// (<see cref="IsRiddenByPlayer"/>), runs <paramref name="move"/>, and gives the rider the whole pixels it went
+    /// (<see cref="ShiftPlayer"/>). The rider is the one who stood on it before it moved, unless
+    /// <paramref name="riddenWhereItComes"/> asks for the one who stands on it where it then is.
+    /// </summary>
+    protected void MoveWithRider(int feetAbove, Action move, bool riddenWhereItComes = false)
     {
-        if (Solid is not { Enabled: true } solid)
-            return false;
-        PixelRect top = solid.RoomRect, rider = Room.Player.BodyRect;
-        if (rider.Left >= top.Right || rider.Right <= top.Left)
-            return false;
-        return top.Top - rider.Bottom <= feetAbove && rider.Top + rider.Bottom + 2 * feetAbove < top.Top + top.Bottom;
+        ArgumentNullException.ThrowIfNull(move);
+        bool ridden = !riddenWhereItComes && IsRiddenByPlayer(feetAbove);
+        PixelPosition before = Position;
+        move();
+        if (riddenWhereItComes ? IsRiddenByPlayer(feetAbove) : ridden)
+            ShiftPlayer(PixelOffset.FromWhole(Position.X.Whole - before.X.Whole, Position.Y.Whole - before.Y.Whole));
     }
 
     /// <summary>
@@ -1195,13 +1609,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// move of that update (<see cref="Player.MoveFromOutside"/>), so the enemies whose turns come after meet
     /// the player where they were; given at any other time it moves them at once, as far as terrain lets them go.
     /// </summary>
-    protected void ShiftPlayer(PixelOffset offset)
-    {
-        // Moved at once, the player is carried as far as terrain lets them go, and into a way out of the room as by
-        // their own move.
-        MoveOptions carried = MoveOptions.AmongBlocks with { Slopes = SlopeTreatment.Wall, StoppedByWaysOut = false };
-        Room.Player.MoveFromOutside(offset, carried);
-    }
+    protected void ShiftPlayer(PixelOffset offset) => Riders.Carry(Room.Player, offset);
 
     /// <inheritdoc/>
     public void ShowPosition()
@@ -1234,6 +1642,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <paramref name="timelineTurns"/> of them its timeline stands as well. A game whose player can stop an enemy
     /// short without hurting it, as this game's grapple line does the enemy its end reaches, asks it here.
     /// </summary>
+    /// <param name="turns">How many of its turns it does not behave on, from its next; 0 lets it go.</param>
+    /// <param name="timelineTurns">How many of those, from the first, its timeline stands through; no more than <paramref name="turns"/>.</param>
     public void HoldOff(int turns, int timelineTurns = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(turns);
@@ -1252,7 +1662,6 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     {
     }
 
-    /// <summary>Moves the enemy's timeline on by one update and hands it the cues reached.</summary>
     /// <summary>
     /// Called in each of its turns once its timeline has moved on, or would have: what of the enemy goes by where its
     /// timeline has left it takes its place here, as a part that the cartridge keeps as an enemy of its own, taking its
@@ -1262,8 +1671,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     {
     }
 
+    /// <summary>
+    /// Moves its timeline on by one update, acts on the cues reached, going straight on into a timeline a cue starts,
+    /// and shows the picture of the step the update fell in. Nothing while its timeline is held.
+    /// </summary>
     private void StepAnimation()
     {
+        // A timeline that broke another off and has played to its end gives way to the one it broke off.
+        if (_interrupted is not null && _animation is { IsOver: true } && ReferenceEquals(_animation, _interrupting))
+            ResumeInterrupted();
         if (_animation is null || HoldsTimeline)
             return;
         // A cue may start another timeline. The rest of the old step's cues are then dropped, and the new timeline's
@@ -1289,7 +1705,28 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                     AlwaysActive = false;
                 else
                 {
-                    OnCue(cue);
+                    // An enemy whose colliders have poses takes the one a "pose:" cue names; a timeline may go to
+                    // another, or break off for one, where a condition the enemy answers holds; any other cue is its own.
+                    if (PoseColliders is { } poses && cue.StartsWith(PoseCue, StringComparison.Ordinal))
+                    {
+                        string pose = cue[PoseCue.Length..];
+                        poses.Take(pose);
+                        OnPoseTaken(pose);
+                    }
+                    else if (cue.StartsWith(BranchCue, StringComparison.Ordinal))
+                    {
+                        (string condition, string timeline) = ConditionAndTimeline(cue, BranchCue);
+                        if (ConditionHolds(condition))
+                            Play(timeline, restart: true);
+                    }
+                    else if (cue.StartsWith(InterruptCue, StringComparison.Ordinal))
+                    {
+                        (string condition, string timeline) = ConditionAndTimeline(cue, InterruptCue);
+                        if (ConditionHolds(condition))
+                            Interrupt(timeline);
+                    }
+                    else
+                        OnCue(cue);
                     if (Room.AnswersMoments)
                         Room.Happens(RoomMoments.CueReached, cue, Name);
                 }
@@ -1311,6 +1748,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>The step whose cues are being acted on, and which of them; the latter is below nothing when none is.</summary>
     private int _cueStep;
+
+    /// <summary>Which of the cues of <see cref="_cueStep"/> is being acted on, counted from 0; -1 when none is.</summary>
     private int _cueBeingActedOn = -1;
 
     /// <summary>
@@ -1483,12 +1922,14 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <summary>Ends the enemy's status.</summary>
     private void EndStatus()
     {
-        if (IsFrozen)
+        bool wasFrozen = IsFrozen;
+        if (wasFrozen)
             LetGoOfFrozenBody();
         else
             DropFrozenSolid();
         string ended = Status;
         Status = "";
+        TellFreeze(wasFrozen);
         OnStatusEnded(ended);
     }
 
@@ -1552,6 +1993,10 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     }
 
     /// <summary>The first of its enabled colliders of <paramref name="role"/> that overlaps <paramref name="player"/>; whether it has any enabled.</summary>
+    /// <param name="role">The part colliders play that are tried.</param>
+    /// <param name="player">The player's body, in room pixels.</param>
+    /// <param name="hasAny">Whether it has any enabled collider of that role, whether or not one overlaps the player.</param>
+    /// <returns>The collider that overlaps the player; null for none.</returns>
     private Collider? Touching(ColliderRole role, PixelRect player, out bool hasAny)
     {
         hasAny = false;

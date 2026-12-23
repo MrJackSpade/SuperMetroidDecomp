@@ -9,6 +9,10 @@ namespace SuperMetroid.AssetExtraction.Frontend.Intro;
 internal static partial class IntroCinematicSpriteFrameExtractor
 {
     /// <summary>Decodes a bank-$8C opening spritemap and checks its authored OAM part count before importing editable visual attributes.</summary>
+    /// <param name="bus">The cartridge the spritemap's part count, and then five bytes a part, are read from.</param>
+    /// <param name="pointer">The spritemap's address within bank $8C.</param>
+    /// <param name="expectedParts">The parts it must have; any other count throws.</param>
+    /// <param name="name">The frame's name, for the error.</param>
     internal static SpriteVisualPart[] Extract(ISnesAddressSpace bus,
         int pointer, int expectedParts, string name)
     {

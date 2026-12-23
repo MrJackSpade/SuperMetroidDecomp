@@ -21,6 +21,9 @@ internal static partial class RoomAppearanceComposition
         [AppearancePrecedence.Animation, AppearancePrecedence.KraidBackdrop, AppearancePrecedence.EncounterLook]));
 
     /// <summary>The inputs some option of which shows over any of <paramref name="characters"/> of <paramref name="set"/>, in token order.</summary>
+    /// <param name="set">The background characters.</param>
+    /// <param name="characters">The characters' numbers in the set.</param>
+    /// <param name="options">What the inputs can show.</param>
     internal static ImmutableArray<AppearanceInput> InputsOver(BgCharacterSet set, IEnumerable<int> characters, AppearanceOptions options)
     {
         Ensure.NotNull(options);
@@ -37,6 +40,9 @@ internal static partial class RoomAppearanceComposition
     /// Every assignment of a value to each of <paramref name="inputs"/>, in order: the room's load, when
     /// <paramref name="withLoaded"/>, and each value an option gives the input.
     /// </summary>
+    /// <param name="inputs">The inputs; for none, one assignment of nothing is returned.</param>
+    /// <param name="options">What gives each input its values.</param>
+    /// <param name="withLoaded">Whether an input may also show what the room loads, its first value then.</param>
     internal static IEnumerable<AppearanceAssignment> Assignments(ImmutableArray<AppearanceInput> inputs, AppearanceOptions options, bool withLoaded)
     {
         Ensure.NotNull(options);
@@ -57,6 +63,12 @@ internal static partial class RoomAppearanceComposition
     /// <paramref name="load"/> binds there. False where
     /// nothing shows, or where an animation's selected frame does not reach them.
     /// </summary>
+    /// <param name="characters">A run of one character set, all of which one artwork shows over.</param>
+    /// <param name="assignment">The value each input takes; an input it does not hold shows nothing of its own.</param>
+    /// <param name="options">The artwork each value of each input shows.</param>
+    /// <param name="load">What the room's load binds, or null to show nothing where no input does.</param>
+    /// <param name="shown">The artwork, and where in it the first character lies.</param>
+    /// <returns>Whether something shows there.</returns>
     internal static bool TryShowing(CharacterSpan characters, AppearanceAssignment assignment, AppearanceOptions options,
         BgArtworkBindings? load, out BgArtworkShown shown)
     {
@@ -101,7 +113,9 @@ internal static partial class RoomAppearanceComposition
     }
 
 
-    /// <summary>Whether <paramref name="input"/>'s artwork shows over another's where both reach the same characters.</summary>
+    /// <summary>The precedence <paramref name="input"/>'s artwork shows with where it and another's reach the same characters.</summary>
+    /// <param name="input">The appearance input.</param>
+    /// <returns>The input's precedence, whose place in <see cref="Precedence"/> settles it.</returns>
     /// <exception cref="InvalidDataException">The input is of no kind extraction pictures.</exception>
     private static AppearancePrecedence PrecedenceOf(AppearanceInput input) => input switch
     {

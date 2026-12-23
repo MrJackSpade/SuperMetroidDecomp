@@ -336,14 +336,18 @@ internal static partial class EncounterArtworkDrawingDefinitions
     ];
 
     /// <summary>A sprite statue's picture, <paramref name="frame"/>, drawn in every look of <paramref name="encounter"/>.</summary>
+    /// <param name="encounter">The statue's encounter.</param>
+    /// <param name="frame">The enemy projectile frame the statue's eyes are drawn by.</param>
     private static EncounterArtworkDrawing StatueEyes(ComposedEncounter encounter, EnemyProjectileFrameId frame) =>
         new(encounter, EncounterLookUploads.Looks(encounter)) { Projectiles = [frame] };
 
     /// <summary>Bomb Torizo's <paramref name="looks"/>.</summary>
+    /// <param name="looks">The Torizo artwork looks to name as this encounter's.</param>
     private static IEnumerable<ComposedLook> Bomb(params TorizoArtworkLook[] looks) =>
         looks.Select(look => ComposedLook.Of(ComposedEncounter.BombTorizo, look.Of(EncounterArtwork.BombTorizo)));
 
     /// <summary>Golden Torizo's <paramref name="looks"/>.</summary>
+    /// <param name="looks">The Torizo artwork looks to name as this encounter's.</param>
     private static IEnumerable<ComposedLook> Golden(params TorizoArtworkLook[] looks) =>
         looks.Select(look => ComposedLook.Of(ComposedEncounter.GoldenTorizo, look.Of(EncounterArtwork.GoldenTorizo)));
 }

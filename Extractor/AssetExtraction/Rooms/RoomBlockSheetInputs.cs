@@ -32,6 +32,7 @@ internal sealed partial record RoomBlockSheetInputs(RoomCharacterAtlases Charact
     EscapeTypewriterPresentation EscapeTypewriter, DecodedAreaMapPresentation Maps, EnemySheetInputs Objects)
 {
     /// <summary>The stock artwork, from the cartridge's decoded parts.</summary>
+    /// <param name="cartridge">The cartridge's decoded parts.</param>
     internal static RoomBlockSheetInputs Load(DecodedCartridge cartridge)
     {
         Ensure.NotNull(cartridge);

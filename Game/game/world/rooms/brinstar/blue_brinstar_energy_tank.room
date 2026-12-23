@@ -26,29 +26,21 @@
    "kind": "terrain",
    "layout_file": "rooms/brinstar/blue_brinstar_energy_tank_in_green_blue_brinstar.json"
   },
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 608],
+   "doorway_of": "ToConstructionZone"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [544, 96],
+   "doorway_of": "ToBlueBrinstarBoulders"
+  },
   "HiddenShaftTop": {
    "kind": "hidden_area",
    "hides": [[608, 512, 48, 32]],
    "reveals": [[624, 160, 16, 384], [624, 544, 32, 112]],
    "remembered_as": "blue_brinstar_energy_tank_hidden_shaft_top"
-  },
-  "ToBlueBrinstarBoulders": {
-   "kind": "door",
-   "at": [512, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/blue_brinstar_boulders.room",
-   "leads_to_exit": "ToBlueBrinstarEnergyTank",
-   "arrival_offset": [40, 40]
-  },
-  "ToConstructionZone": {
-   "kind": "door",
-   "at": [0, 608],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/brinstar/construction_zone.room",
-   "leads_to_exit": "ToBlueBrinstarEnergyTank",
-   "arrival_offset": [40, 40]
   },
   "MorphBallEye": {
    "definition": "objects/morph_ball_eye.json",
@@ -105,15 +97,29 @@
    "at": [456, 552],
    "remembered_as": "blue_brinstar_energy_tank_shot_block_energy_tank"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [528, 96],
-   "closes_behind_entry": "ToBlueBrinstarBoulders"
+  "DoorToBlueBrinstarBoulders": {
+   "kind": "standard_door",
+   "at": [512, 96],
+   "way_out": "ToBlueBrinstarBoulders",
+   "leads_to_room": "rooms/brinstar/blue_brinstar_boulders.room",
+   "leads_to_exit": "ToBlueBrinstarEnergyTank",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 608],
-   "closes_behind_entry": "ToConstructionZone"
+  "DoorToConstructionZone": {
+   "kind": "standard_door",
+   "at": [0, 608],
+   "way_out": "ToConstructionZone",
+   "leads_to_room": "rooms/brinstar/construction_zone.room",
+   "leads_to_exit": "ToBlueBrinstarEnergyTank",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone"

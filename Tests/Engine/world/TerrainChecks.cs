@@ -8,9 +8,13 @@ namespace Engine.Tests.World;
 /// <summary>Checks of terrain: its solid pixels, its slopes, its blocks' rules and its patches.</summary>
 public sealed class TerrainChecks
 {
+    /// <summary>A hit of the player's by a shot, which the stand-in room's shot blocks break for.</summary>
     private static readonly Hit Shot = new(1, HitSide.Player, new HitKind("shot"));
+
+    /// <summary>A hit of the player's by a bomb, which shot blocks stand up to and the hidden block shows itself for.</summary>
     private static readonly Hit Bomb = new(1, HitSide.Player, new HitKind("bomb"));
 
+    /// <summary>A solid tile is solid to its very last pixel, the empty ones beside it are not, and the terrain is as wide as its tiles.</summary>
     [Check]
     public void SolidAndEmptyTilesAreSolidAndEmpty()
     {
@@ -20,6 +24,7 @@ public sealed class TerrainChecks
         Expect.Equal(32, room.Terrain.WidthInPixels);
     }
 
+    /// <summary>A slope is solid from its surface down in each column of pixels, is found by any box over its surface, and is not there at all for one that ignores slopes.</summary>
     [Check]
     public void ASlopeIsSolidOnlyBelowItsSurface()
     {
@@ -33,6 +38,7 @@ public sealed class TerrainChecks
         Expect.False(room.Terrain.IsSolidIn(new PixelRect(0, 0, 16, 16), SlopeTreatment.Ignore));
     }
 
+    /// <summary>A shot block stands up to a bomb and breaks for a shot, and is solid still until the blocks are next stepped.</summary>
     [Check]
     public void AHitOfTheRightKindBreaksABlockAndAnotherKindDoesNot()
     {
@@ -52,6 +58,7 @@ public sealed class TerrainChecks
         Expect.False(room.Terrain.IsSolidIn(area, SlopeTreatment.Climb));
     }
 
+    /// <summary>A block broken by a hit that opens the way at once is no longer solid even before the blocks are stepped.</summary>
     [Check]
     public void AHitThatOpensTheWayAtOnceLeavesNothingStanding()
     {
@@ -62,6 +69,7 @@ public sealed class TerrainChecks
         Expect.False(room.Terrain.IsSolidIn(area, SlopeTreatment.Climb));
     }
 
+    /// <summary>The stand-in's regrowing block is still broken three steps after the shot, and whole and solid on the fourth.</summary>
     [Check]
     public void ABlockThatRegrowsComesBackWhenItsTimeIsUp()
     {
@@ -78,6 +86,7 @@ public sealed class TerrainChecks
         Expect.True(room.Terrain.IsSolidIn(area, SlopeTreatment.Climb));
     }
 
+    /// <summary>A plain shot block is still broken 100 steps after the shot.</summary>
     [Check]
     public void ABlockThatDoesNotRegrowStaysBroken()
     {
@@ -88,6 +97,7 @@ public sealed class TerrainChecks
         Expect.True(room.Terrain.Blocks[0].Broken);
     }
 
+    /// <summary>A crumbling block, stood on once, holds through one step and breaks on the second.</summary>
     [Check]
     public void ABlockGivesWayAShortWhileAfterBeingStoodOn()
     {
@@ -102,6 +112,7 @@ public sealed class TerrainChecks
         Expect.True(room.Terrain.Blocks[0].Broken);
     }
 
+    /// <summary>A hidden block is solid as it is, and a bomb shows what it is without breaking it.</summary>
     [Check]
     public void AHiddenBlockIsRevealedByItsKindAndStillBlocksWhileHidden()
     {
@@ -116,6 +127,7 @@ public sealed class TerrainChecks
         Expect.False(block.Broken);
     }
 
+    /// <summary>A patch named in the layout opens the corner and taking it back closes it again, a block outside it stays broken throughout, and a name the layout has not is refused.</summary>
     [Check]
     public void APatchReplacesTilesAndCanBeTakenBack()
     {

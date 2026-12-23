@@ -1,0 +1,11 @@
+// Pixel bits: small bits thrown about every room while the effects are drawn in depth, as play goes. Its code throws them
+// where something happens, and the engine moves them and has them meet the room's terrain. Its one pen draws each big dust
+// cloud as a plume of smoke in the dust's colours, at the cloud's own depth, that of what is launched and left in the room.
+{
+  "of": "rooms",
+  "display": { "effects_3d": true },
+  "pens": {
+    "plume": { "depth": "launched", "shader": "looks/pixel_bits/plume.gdshader" }
+  },
+  "code": "looks/pixel_bits/bits.luau"
+}

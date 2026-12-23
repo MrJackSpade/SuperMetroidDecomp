@@ -16,6 +16,7 @@ public partial class LeaningBackground : WidePicture
     private const int PlanetRight = 170, EdgeRoom = 8;
 
     /// <summary>How far right it stands on a display that reaches <paramref name="beyond"/> past the standard screen's right edge.</summary>
+    /// <param name="beyond">In the standard screen's pixels; none on a display no wider than it.</param>
     public static int LeanOf(int beyond) =>
         Math.Max(0, Math.Min(2 * beyond, OptionsMenuLook.ScreenWidth + beyond - EdgeRoom - PlanetRight));
 

@@ -31,6 +31,8 @@ internal sealed partial record CommonSpawnerPresence
     public IReadOnlyList<CommonSpawnerShades> Shades { get; init; } = [];
 
     /// <summary>Whether the spawner runs in any of <paramref name="states"/> or for any of <paramref name="drawn"/>.</summary>
+    /// <param name="states">The room states, whose mains, setups and placed PLMs are read.</param>
+    /// <param name="drawn">The enemies drawn in those rooms.</param>
     internal bool RunsIn(IReadOnlyList<RoomStateSettings> states, IReadOnlyCollection<EnemyDefinitionId> drawn)
     {
         Ensure.NotNull(states);

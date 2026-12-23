@@ -27,14 +27,17 @@ public abstract partial class EnemySpritemapParts : IReadOnlyList<SpritePart>
     /// <summary>Shared composition with no parts.</summary>
     internal static EnemySpritemapParts Empty { get; } = new StoredParts([]);
     /// <summary>Takes ownership of a newly compiled array without copying its parts.</summary>
+    /// <param name="parts">The parts in draw order, which the caller must not change afterwards.</param>
     /// <remarks>The loader transfers its newly compiled, unexposed array to this immutable view.</remarks>
     internal static EnemySpritemapParts FromOwnedArray(SpritePart[] parts) => new StoredParts(parts);
     /// <summary>Immutable view over an array whose ownership the loader has transferred.</summary>
+    /// <param name="parts">The parts in draw order, frontmost first; kept, not copied.</param>
     private sealed partial class StoredParts(SpritePart[] parts) : EnemySpritemapParts
     {
         /// <summary>Uses the owned array's exact part count.</summary>
         public override int Count => parts.Length;
         /// <summary>Preserves the loader's part order during indexed access.</summary>
+        /// <param name="index">The part's place in draw order, from 0.</param>
         public override SpritePart this[int index] => parts[index];
     }
 }

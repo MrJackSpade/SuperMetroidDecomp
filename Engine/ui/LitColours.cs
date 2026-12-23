@@ -22,12 +22,17 @@ public sealed class LitColours
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName LitColourUniform = "lit_colour";
+
+    /// <summary>The uniform that holds how many colours stay lit.</summary>
     private static readonly StringName LitCountUniform = "lit_count";
+
+    /// <summary>The uniform that holds the region each colour is lit in; less than nothing for everywhere.</summary>
     private static readonly StringName LitRegionUniform = "lit_region";
 
     /// <summary>The most colours one list can keep lit.</summary>
     public const int Most = 32;
 
+    /// <summary>The shader that shows the lit colours of whatever is drawn with it, and nothing of the rest.</summary>
     private const string Code = """
         shader_type canvas_item;
         uniform int lit_count = 0;
@@ -60,12 +65,19 @@ public sealed class LitColours
         }
         """;
 
+    /// <summary>The colours that stay lit, each with the region it is lit in (<see cref="ColourSwap.Everywhere"/> for all).</summary>
     private readonly (Color Colour, int Region)[] _lit;
+
+    /// <summary>What <see cref="Material"/> gives; null until it is first asked for.</summary>
     private ShaderMaterial? _material;
 
+    /// <summary>The colours <paramref name="lit"/> keeps lit.</summary>
+    /// <param name="lit">The colours, no more than <see cref="Most"/>, each with the region it is lit in.</param>
     private LitColours((Color Colour, int Region)[] lit) => _lit = lit;
 
     /// <summary>Reads a list of lit colours.</summary>
+    /// <param name="colours">The colours, each as a data file writes it.</param>
+    /// <exception cref="InvalidDataException">There are too many, or one is not written as a colour and a region.</exception>
     public static LitColours From(IReadOnlyList<string> colours)
     {
         ArgumentNullException.ThrowIfNull(colours);

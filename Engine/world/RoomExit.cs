@@ -40,12 +40,17 @@ public partial class RoomExit : Node2D
     /// <summary>Where a player arriving by this exit appears.</summary>
     public PixelPosition ArrivalPoint => ArrivalAt(Area, ArrivalOffset);
 
+    /// <summary>Where a player arriving by an exit that covers <paramref name="area"/> appears.</summary>
+    /// <param name="area">The region of the room the exit covers.</param>
+    /// <param name="offset">How far from the region's top-left corner they appear, in pixels.</param>
     private static PixelPosition ArrivalAt(PixelRect area, Vector2I offset) => PixelPosition.FromWhole(area.Left + offset.X, area.Top + offset.Y);
 
     /// <summary>
     /// The barriers of <paramref name="barriers"/> that stand at the exit: those that close behind whoever comes in by it, or,
     /// where none does, those whose corner lies within a tile of <paramref name="tileSize"/> pixels of its doorway across it.
     /// </summary>
+    /// <param name="barriers">The room's barriers, as they stand now.</param>
+    /// <param name="tileSize">The width and height of the room's tiles, in pixels.</param>
     public List<Objects.Barrier> HeadsOf(IEnumerable<Objects.Barrier> barriers, int tileSize) =>
         HeadsOf(Name, Area, barriers, PlacedBarrier.Of, tileSize);
 
@@ -53,6 +58,12 @@ public partial class RoomExit : Node2D
     /// Those of <paramref name="barriers"/>, each standing as <paramref name="placed"/> says, that stand at the exit named
     /// <paramref name="exit"/> whose doorway is <paramref name="doorway"/>, as <see cref="HeadsOf(IEnumerable{Objects.Barrier}, int)"/> says.
     /// </summary>
+    /// <typeparam name="T">What a barrier is here: the barrier itself in a room made, or what its room's file says of it.</typeparam>
+    /// <param name="exit">The exit's name in its room, which a barrier that closes behind it gives.</param>
+    /// <param name="doorway">The region of the room the exit covers.</param>
+    /// <param name="barriers">All the room's barriers.</param>
+    /// <param name="placed">Says how one of them stands.</param>
+    /// <param name="tileSize">The width and height of the room's tiles, in pixels.</param>
     protected static List<T> HeadsOf<T>(string exit, PixelRect doorway, IEnumerable<T> barriers, Func<T, PlacedBarrier> placed, int tileSize)
     {
         ArgumentNullException.ThrowIfNull(placed);
@@ -62,6 +73,9 @@ public partial class RoomExit : Node2D
     }
 
     /// <summary>Whether <paramref name="barrier"/>'s corner lies within a tile of <paramref name="tileSize"/> pixels of <paramref name="doorway"/> across it.</summary>
+    /// <param name="doorway">The region of the room an exit covers; one no taller than it is wide is a way up or down.</param>
+    /// <param name="barrier">A barrier as it stands in the room.</param>
+    /// <param name="tileSize">The width and height of the room's tiles, in pixels.</param>
     internal static bool StandsAt(PixelRect doorway, PlacedBarrier barrier, int tileSize)
     {
         PixelRect head = doorway.Height > doorway.Width
@@ -71,6 +85,8 @@ public partial class RoomExit : Node2D
     }
 
     /// <summary>Puts <paramref name="barrier"/>'s corner a tile of <paramref name="tileSize"/> pixels from the doorway, on the side of it that the barrier is on.</summary>
+    /// <param name="barrier">The barrier, moved before it enters the room.</param>
+    /// <param name="tileSize">The width and height of the room's tiles, in pixels: how far a barrier's corner lies before the doorway, left of or above it.</param>
     public void PutBeside(Objects.Barrier barrier, int tileSize)
     {
         ArgumentNullException.ThrowIfNull(barrier);
@@ -82,6 +98,7 @@ public partial class RoomExit : Node2D
     }
 
     /// <summary>The region of one whose room's file gives it <paramref name="values"/>.</summary>
+    /// <param name="values">What the file says of the exit; one that gives no size has the standard one.</param>
     protected static PixelRect AreaOf(PlacedValues values)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -89,6 +106,8 @@ public partial class RoomExit : Node2D
     }
 
     /// <summary>The exit <paramref name="exit"/> as authored, apart from its room, whose file gives it <paramref name="values"/>.</summary>
+    /// <param name="exit">The exit, by its room and its name there.</param>
+    /// <param name="values">What the file says of it; one that names no room to lead to is a way in alone.</param>
     /// <exception cref="Rebirth.Json.JsonReadException">It names a room to lead to and no exit there, or an exit and no room.</exception>
     protected static AuthoredExit Authored(ExitRef exit, PlacedValues values)
     {

@@ -11,5 +11,6 @@ internal static partial class FileSelectTextControls
     };
 
     /// <summary>The control <paramref name="word"/> is, or null for a tilemap cell.</summary>
+    /// <param name="word">A word of a text stream.</param>
     internal static FileSelectTextControl? Of(int word) => Controls.TryGetValue(word, out FileSelectTextControl control) ? control : null;
 }

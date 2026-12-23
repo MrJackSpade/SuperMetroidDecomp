@@ -102,6 +102,10 @@ public sealed class UnderwaterSpinChecks
     }
 
     /// <summary>The picture Samus shows after each of so many updates with <paramref name="held"/> held.</summary>
+    /// <param name="play">The play stepped.</param>
+    /// <param name="updates">How many updates are played.</param>
+    /// <param name="held">The actions held on every one of them.</param>
+    /// <returns>The picture's path on each update, in order.</returns>
     private static string[] Shown(GlitchPlay play, int updates, params GameAction[] held)
     {
         var shown = new string[updates];
@@ -115,6 +119,7 @@ public sealed class UnderwaterSpinChecks
     }
 
     /// <summary>How many updates each picture is shown in turn.</summary>
+    /// <param name="shown">The picture on each update, as <see cref="Shown"/> gives them.</param>
     private static List<int> Lengths(string[] shown)
     {
         var lengths = new List<int>();

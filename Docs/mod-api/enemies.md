@@ -69,6 +69,21 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `spin_speed` | a whole number | How far it spins across each update, in pixels. |
 | `spin_fall_speed` | a whole number | How far it sinks each update while spinning, in pixels. |
 
+## BangValues
+
+What the data file of a bang gives it.
+
+It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `wait_updates` | a whole number | How many updates it waits before each drift. |
+| `acceleration_step` | a number | How much its gain of speed itself grows each time, as a number of pixels. |
+| `off_target_turn` | a whole number | How far off its line Samus must be, in 256ths of a turn, for it to stop and aim again. |
+| `kick_speed` | a number | The speed a shot knocks it away with. |
+| `kick_acceleration` | a number | The loss of speed a knock starts with. |
+| `death_with_shots_full` | text | The timeline it bursts in while as many of Samus's shots are out as may be, in place of its death's own. |
+
 ## BeetomValues
 
 What the data file of a beetom gives it.
@@ -743,6 +758,24 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `feeding_sound_least_energy` | a whole number | The least energy Samus must have for its feeding to be heard. |
 | `feeding_sound` | text | The sound of it feeding, by name. |
 
+## MouthCreatureValues
+
+What the data file of a mouth creature gives it. All of it is made up for this game: the cartridge has only its pictures.
+
+It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `wait_updates` | a whole number | How many updates it waits before each drift. |
+| `acceleration_interval` | a whole number | How many updates pass between one gain of speed and the next. |
+| `acceleration_step` | a number | How much its gain of speed itself grows each time, as a number of pixels. |
+| `maximum_speed` | a number | The speed at which it stops gathering more, as a number of pixels, of which it goes nearly half. |
+| `off_target_turn` | a whole number | How far off its line Samus must be, in 256ths of a turn, for it to stop and aim again. |
+| `part_open_within` | a whole number | How near Samus must be, in pixels across and in pixels down, for its mouth to be part open. |
+| `wide_open_within` | a whole number | How near Samus must be, in pixels across and in pixels down, for its mouth to be wide open, which is when it bites. |
+| `draw_back_speed` | a number | The speed it draws back with once it has bitten her, as a number of pixels, of which it goes nearly half. |
+| `draw_back_updates` | a whole number | How many updates it draws back for once it has bitten her. |
+
 ## NinjaPirateValues
 
 What the data file of a ninja pirate gives it.
@@ -787,17 +820,6 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `right_burst_effect` | text | The effect thrown up to the right as it breaks the surface. |
 | `surface_sound` | text | The sound of it breaking the surface on its way out, by name. |
 
-## OumPoseData
-
-One pose of an Oum's colliders, and how its parts answer shots and touches.
-
-It has all a [ColliderPoseData](shared.md#colliderposedata) has, and:
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `shots` | an object, each name with text; may be left out | How each part answers a shot: "shell" or "soft", by the part's name. |
-| `touches` | an object, each name with text; may be left out | How each part answers a touch: "hurts" or "shoves", by the part's name. |
-
 ## OumValues
 
 What the data file of an oum gives it.
@@ -818,7 +840,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `push_reach` | a whole number | How much further ahead, in pixels, it feels for a wall while it rolls toward Samus near it. |
 | `shove_distance` | a whole number | How far its touch shoves Samus aside, in pixels. |
 | `speed_curve` | text | The data file of the speed curve its bounces follow. |
-| `poses` | an object, each name with a [OumPoseData](#oumposedata) | The poses of its colliders, each by its name. |
+| `poses` | an object, each name with a [ColliderPoseData](shared.md#colliderposedata) | The poses of its colliders, each by its name. |
 
 ## OwtchValues
 
@@ -853,16 +875,6 @@ What the data file of a pirate claw gives it.
 | --- | --- | --- |
 | `speed_change` | a number | The speed it loses each update going out, and gains coming back, as a number of pixels. |
 | `sink` | a whole number | How far it sinks each update, in pixels. |
-
-## PiratePoseData
-
-One pose of a space pirate's colliders, and how its parts answer shots.
-
-It has all a [ColliderPoseData](shared.md#colliderposedata) has, and:
-
-| Value | Written as | What it is |
-| --- | --- | --- |
-| `shots` | an object, each name with text; may be left out | How each part answers a shot in the pose: "plain", "vulnerable" or "armour", by the part's name. |
 
 ## PolypRockValues
 
@@ -932,6 +944,18 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `speed_curve` | text | The data file of the speed curve its hops follow. |
 | `hops` | an object, each name with a [PuyoHopData](#puyohopdata) | The kinds of hop it makes, each by its name. |
 
+## ReflecValues
+
+What the data file of a reflec gives it.
+
+It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `unhittable_updates` | a whole number | How many updates it cannot be hit for after a shot or a bomb has met it, turned or not. |
+| `turn_sound` | text | The sound of a shot turned, by name. |
+| `glow` | a [ColourStepsData](shared.md#colourstepsdata); may be left out | The steps of its glow, round and round. |
+
 ## RinkaValues
 
 What the data file of a rinka gives it.
@@ -991,6 +1015,7 @@ One part of Shaktool.
 | `turn` | a whole number | The turn it starts with. |
 | `look` | text | Its look. |
 | `bob` | text | Its bob. |
+| `attack` | text | The timeline it plays through the attack. |
 
 ## ShaktoolValues
 
@@ -1005,6 +1030,9 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `straighten_restart` | a whole number | The count its curl starts again from once every part points the same way. |
 | `straightening_turn` | a whole number | How fast every part turns while the chain straightens, in 256ths of an angle step an update. |
 | `convergence_shares` | a whole number | After a wall, each part turns each update by its angle short of the chain's new aim divided by this. |
+| `attack_chance_bits` | a whole number | The bits of the number drawn that must all be clear for it to attack, for one that does: with five bits, one update in 32. |
+| `orb_reach` | a whole number | How far from its head's middle an orb starts where the head points straight, in pixels. |
+| `orb_reach_aslant` | a whole number | How far across and down from its head's middle an orb starts where the head points aslant, in pixels. |
 | `parts` | a list, each a [ShaktoolPartData](#shaktoolpartdata) | Its parts, in order. |
 | `orbit` | a list, each a [Pixels](shared.md#pixels) | Its orbit, at each angle step of a turn. |
 
@@ -1026,7 +1054,7 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `poses` | an object, each name with a [PiratePoseData](#pirateposedata) | The poses of its colliders, each by its name. |
+| `poses` | an object, each name with a [ColliderPoseData](shared.md#colliderposedata) | The poses of its colliders, each by its name. |
 
 ## SparkValues
 
@@ -1054,6 +1082,18 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `block_height` | a whole number | How tall the lowest block of a screen is, in pixels. |
 | `jump_sound` | text | The sound of it leaping, by name. |
 | `launch_speeds` | a list, each a [Pixels](shared.md#pixels) | Its four launch speeds. |
+
+## StokeValues
+
+What the data file of a stoke gives it.
+
+It has all a [EnemyValues](shared.md#enemyvalues) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `attack_chances` | a whole number | Out of 256, how many of the numbers that can be drawn on an update of walking set off an attack. |
+| `floor_reach` | a whole number | How far below where it stands it looks for the floor as it walks, in pixels: with no solid block there it turns round. |
+| `mouth_drop` | a whole number | How far below its middle its fireball starts, in pixels. |
 
 ## SwooperValues
 

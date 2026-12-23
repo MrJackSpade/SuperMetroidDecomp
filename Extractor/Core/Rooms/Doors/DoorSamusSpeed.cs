@@ -10,6 +10,7 @@ public readonly partial record struct DoorSamusSpeed
     private readonly SignedEightEight? _perStep;
 
     /// <summary>Keeps <paramref name="perStep"/>.</summary>
+    /// <param name="perStep">Pixels a step of the scroll, or null for the default of the door's axis.</param>
     private DoorSamusSpeed(SignedEightEight? perStep) => _perStep = perStep;
 
     /// <summary>The game's default push for the door's axis; most doors use it.</summary>
@@ -32,6 +33,9 @@ public readonly partial record struct DoorSamusSpeed
         new(Pixels(wholePixels, numerator, denominator));
 
     /// <summary>A forward speed of <paramref name="wholePixels"/> and <paramref name="numerator"/>/<paramref name="denominator"/> of a pixel.</summary>
+    /// <param name="wholePixels">Zero or more.</param>
+    /// <param name="numerator">The parts of a pixel added, below <paramref name="denominator"/>.</param>
+    /// <param name="denominator">How many parts a pixel is cut into.</param>
     /// <exception cref="ArgumentOutOfRangeException">A part of the speed lies outside its range.</exception>
     private static SignedEightEight Pixels(int wholePixels, int numerator, int denominator) =>
         SignedEightEight.FromPixels(Ensure.AtLeastZero(wholePixels)) +

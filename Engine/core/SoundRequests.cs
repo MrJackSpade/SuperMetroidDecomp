@@ -14,6 +14,7 @@ namespace Engine.Core;
 public sealed class SoundRequests
 {
     /// <summary>Requests that go by <paramref name="flow"/>.</summary>
+    /// <param name="flow">What says whether each request is let in and when it starts, the game's own.</param>
     public SoundRequests(ISoundFlow flow)
     {
         ArgumentNullException.ThrowIfNull(flow);
@@ -61,6 +62,8 @@ public sealed class SoundRequests
     }
 
     /// <summary>The priority a sound's name says after its colon.</summary>
+    /// <param name="name">What follows the colon.</param>
+    /// <param name="sound">The whole name as it was asked for, for what is said where the priority is none.</param>
     private static SoundPriority PriorityNamed(string name, string sound) => name switch
     {
         "when_idle" => SoundPriority.WhenIdle,
@@ -75,6 +78,7 @@ public sealed class SoundRequests
     /// Asks for every sound to stop, as when the game is paused, with the priority of a sound asked for. The music
     /// plays on.
     /// </summary>
+    /// <param name="priority">How readily the asking gives way to what is already waiting.</param>
     public void StopAll(SoundPriority priority = SoundPriority.Normal) => Flow.AskSilence(priority);
 
     /// <summary>Asks for the music to be <paramref name="music"/>, by name; empty for silence.</summary>
@@ -90,6 +94,7 @@ public sealed class SoundRequests
     /// Asks for a fanfare: a piece heard in the music's place, after which the music there was comes back, when the
     /// session's flow says.
     /// </summary>
+    /// <param name="fanfare">The fanfare, by name.</param>
     public void RequestFanfare(string fanfare)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fanfare);
@@ -100,6 +105,7 @@ public sealed class SoundRequests
     public void EndFanfare() => Flow.EndFanfare();
 
     /// <summary>Asks for the music of a room being set up to be played. The room asks, once its version is chosen.</summary>
+    /// <param name="room">The room, whose version says what music it has.</param>
     public void EnterRoom(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -113,28 +119,37 @@ public sealed class SoundRequests
     public IReadOnlyList<AcceptedSound> TakeAccepted() => Flow.TakeStarted();
 
     /// <summary>Asks for <paramref name="rumble"/> to be felt from this update, unless the one felt now holds (<see cref="Rumbles"/>).</summary>
+    /// <param name="rumble">How hard it is and how many updates it lasts.</param>
     public void RequestRumble(Rumble rumble) => _rumbles.Request(rumble);
 
     /// <summary>The rumble that started since it was last taken; none if none did. The game loop takes it once per update.</summary>
     public Rumble? TakeRumble() => _rumbles.TakeStarted();
 
     /// <summary>The sounds made by the game itself asked for since they were last taken, each with its channel; none to stop the channel.</summary>
-    private readonly List<(string Channel, Godot.AudioStream? Sound, bool Music, float Gain, double From)> _made = [];
+    private readonly List<(string Channel, Godot.AudioStream? Sound, bool Music, float Gain, double From, float Pitch)> _made = [];
 
     /// <summary>
     /// Plays <paramref name="sound"/>, a sound the game made itself rather than one read from a file, on
     /// <paramref name="channel"/> from its start, in place of what that channel plays. It goes by no flow: it is heard on
     /// the update it is asked for, at the sounds' volume, or the music's if it is <paramref name="music"/>, and nothing
     /// of play waits on it. The channel is its own, named as no flow names one. It is heard <paramref name="gain"/> times
-    /// as loud as it is, from <paramref name="from"/> seconds into it.
+    /// as loud as it is, from <paramref name="from"/> seconds into it, at <paramref name="pitch"/> times its own speed
+    /// and pitch.
     /// </summary>
-    public void PlayMade(string channel, Godot.AudioStream sound, bool music = false, float gain = 1, double from = 0)
+    /// <param name="channel">The channel's name; a gain asked for it and not yet taken is dropped.</param>
+    /// <param name="sound">What the game made, ready to be played; it has no name and no file.</param>
+    /// <param name="music">Whether it is heard at the music's volume, not the sounds'.</param>
+    /// <param name="gain">How many times as loud as it is: 1 for as it is, 0 for silence.</param>
+    /// <param name="from">How far into it playing starts, in seconds, not less than nothing.</param>
+    /// <param name="pitch">How many times its own speed and pitch it is heard at: 1 for as it is.</param>
+    public void PlayMade(string channel, Godot.AudioStream sound, bool music = false, float gain = 1, double from = 0, float pitch = 1)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(channel);
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentOutOfRangeException.ThrowIfNegative(from);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pitch);
         _madeGains.Remove(channel);
-        Made((channel, sound, music, gain, from));
+        Made((channel, sound, music, gain, from, pitch));
     }
 
     /// <summary>The new gains asked for channels of sounds the game made itself since they were last taken, the last for each.</summary>
@@ -145,6 +160,8 @@ public sealed class SoundRequests
     /// on <paramref name="gain"/> times as loud as it is from now on, not started over: a sound faded a step an update.
     /// A sound played on it after takes its own gain.
     /// </summary>
+    /// <param name="channel">The channel's name.</param>
+    /// <param name="gain">How many times as loud as it is: 1 for as it is, 0 for silence; not less than nothing.</param>
     public void ChangeMadeGain(string channel, float gain)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(channel);
@@ -163,10 +180,11 @@ public sealed class SoundRequests
     }
 
     /// <summary>Stops what <paramref name="channel"/>, a channel of sounds the game made itself (<see cref="PlayMade"/>), plays.</summary>
+    /// <param name="channel">The channel's name.</param>
     public void StopMade(string channel)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(channel);
-        Made((channel, null, false, 1, 0));
+        Made((channel, null, false, 1, 0, 1));
     }
 
     /// <summary>
@@ -174,23 +192,25 @@ public sealed class SoundRequests
     /// that would be undone by it as soon as heard, and where nothing takes them, as in a session with no audio
     /// director, they are as many as the channels, not every one ever asked for.
     /// </summary>
-    private void Made((string Channel, Godot.AudioStream? Sound, bool Music, float Gain, double From) made)
+    /// <param name="made">The channel, the sound on it, none to stop it, and how it is heard (<see cref="PlayMade"/>).</param>
+    private void Made((string Channel, Godot.AudioStream? Sound, bool Music, float Gain, double From, float Pitch) made)
     {
         _made.RemoveAll(was => was.Channel == made.Channel);
         _made.Add(made);
     }
 
     /// <summary>The sounds made by the game itself asked for since they were last taken, in order, none for a stop. The audio director takes them once per update.</summary>
-    public IReadOnlyList<(string Channel, Godot.AudioStream? Sound, bool Music, float Gain, double From)> TakeMade()
+    public IReadOnlyList<(string Channel, Godot.AudioStream? Sound, bool Music, float Gain, double From, float Pitch)> TakeMade()
     {
         if (_made.Count == 0)
             return [];
-        (string, Godot.AudioStream?, bool, float, double)[] taken = [.. _made];
+        (string, Godot.AudioStream?, bool, float, double, float)[] taken = [.. _made];
         _made.Clear();
         return taken;
     }
 
     /// <summary>Opens an update, before the mode in control plays it.</summary>
+    /// <param name="musicTurn">Whether the music waiting gets its turn.</param>
     internal void OpenUpdate(bool musicTurn)
     {
         Flow.OpenUpdate(musicTurn);
@@ -198,5 +218,6 @@ public sealed class SoundRequests
     }
 
     /// <summary>Closes an update, after the mode in control has played it.</summary>
+    /// <param name="work">Whether the music waiting gets a turn here, and how many turns the sounds get.</param>
     internal void CloseUpdate(ClosingSoundWork work) => Flow.CloseUpdate(work);
 }

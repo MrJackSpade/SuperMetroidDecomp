@@ -18,39 +18,32 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/crab_hole_in_sandless_maridia.json"
   },
-  "ToCrabTunnel": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 352],
+   "doorway_of": "ToMaridiaMap"
+  },
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToEastTunnel"
+  },
+  "DoorToCrabTunnel": {
+   "kind": "standard_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "way_out": "ToCrabTunnel",
    "leads_to_room": "rooms/maridia/crab_tunnel.room",
-   "leads_to_exit": "ToCrabHole",
-   "arrival_offset": [40, 40]
+   "leads_to_exit": "ToCrabHole"
   },
-  "ToEastTunnel": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/east_tunnel.room",
-   "leads_to_exit": "ToCrabHole",
-   "arrival_offset": [40, 40]
-  },
-  "ToMaridiaMap": {
-   "kind": "door",
-   "at": [240, 352],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/maridia/maridia_map.room",
-   "leads_to_exit": "ToCrabHole",
-   "arrival_offset": [-24, 40]
-  },
-  "ToWestSandHallTunnel": {
-   "kind": "door",
+  "DoorToWestSandHallTunnel": {
+   "kind": "standard_door",
    "at": [240, 96],
-   "samus_step": 0.78125,
+   "no_cap": true,
+   "facing": "left",
+   "way_out": "ToWestSandHallTunnel",
    "leads_to_room": "rooms/maridia/west_sand_hall_tunnel.room",
-   "leads_to_exit": "ToCrabHole",
-   "arrival_offset": [-24, 40]
+   "leads_to_exit": "ToCrabHole"
   },
   "Sciser": {
    "definition": "enemies/sciser.json",
@@ -84,17 +77,32 @@
    "always_active": true,
    "look": "main_street"
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_left.json",
-   "at": [224, 352],
-   "remembered": "plain",
-   "closes_behind_entry": "ToMaridiaMap",
-   "remembered_as": "crab_hole_red_door_facing_left"
+  "DoorToMaridiaMap": {
+   "kind": "standard_door",
+   "at": [240, 352],
+   "facing": "left",
+   "way_out": "ToMaridiaMap",
+   "leads_to_room": "rooms/maridia/maridia_map.room",
+   "leads_to_exit": "ToCrabHole",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "crab_hole_red_door_facing_left"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToEastTunnel"
+  "DoorToEastTunnel": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToEastTunnel",
+   "leads_to_room": "rooms/maridia/east_tunnel.room",
+   "leads_to_exit": "ToCrabHole",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x0": {
    "kind": "camera_zone",
@@ -162,14 +170,12 @@
    "at_entry": "ToMaridiaMap"
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
    "type_file": "liquids/water_teal.json",
    "low_surface": 16,
    "high_surface": 16,
    "tide_reach": 8
-  },
-  "WaterLook": {
-   "kind": "real_water"
   },
   "Backdrop": {
    "kind": "backdrop",

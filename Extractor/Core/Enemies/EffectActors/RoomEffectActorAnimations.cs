@@ -307,34 +307,45 @@ internal static partial class RoomEffectActorAnimations
     };
 
     /// <summary>The animation <paramref name="kind"/> plays from its spawn.</summary>
+    /// <param name="kind">The effect actor spawned; its kind alone decides whether it plays once, loops or stands still.</param>
     internal static Animation<RoomEffectActorSegment> StartingWith(RoomEffectActorKind kind) => StartingAt[kind];
 
     /// <summary><paramref name="actor"/>'s own run, played once before the actor ends.</summary>
+    /// <param name="actor">An effect that passes by itself, such as an explosion or a dust puff.</param>
     private static Animation<RoomEffectActorSegment> Once(RoomEffectActorKind actor) => new([Segments.Whole(P.Of(actor))], AnimationEnd.Stops);
 
     /// <summary><paramref name="actor"/>'s own run, looping until its owner ends it.</summary>
+    /// <param name="actor">An effect that lasts as long as its owner, such as a nuclear waffle's body.</param>
     private static Animation<RoomEffectActorSegment> Looping(RoomEffectActorKind actor) => Animation<RoomEffectActorSegment>.Looping([Segments.Whole(P.Of(actor))]);
 
     /// <summary><paramref name="actor"/>'s still picture, held until its owner ends it.</summary>
+    /// <param name="actor">An effect of one picture: a Yapping Maw's base.</param>
     private static Animation<RoomEffectActorSegment> Still(RoomEffectActorKind actor) => new([Segments.Whole(P.Of(actor))], AnimationEnd.Holds);
 
     /// <summary>
     /// A Metroid's shell flickering <paramref name="times"/> times (#2369): <paramref name="frame"/> for an update, then
     /// nothing for an update.
     /// </summary>
+    /// <param name="frame">The shell's picture, shown on every other update.</param>
+    /// <param name="times">How many flickers, each two updates long.</param>
     private static IEnumerable<AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.Unpaused> Flickering(EnemyFrameId frame, int times) =>
         Enumerable.Repeat<AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.Unpaused[]>([Show(frame, 1), Show(EnemyFrameId.PointAtOrigin, 1)], times)
             .SelectMany(flicker => flicker);
 
     /// <summary>A still picture (#2275): enemy-sheet frame <paramref name="frame"/>, held from the update it shows.</summary>
+    /// <param name="frame">The picture; it must be the segment's last beat.</param>
     private static AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.Unpaused Hold(EnemyFrameId frame) =>
         new AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.HeldFrame(RoomEffectActorPicture.OfEnemyFrame(frame));
 
     /// <summary>Shows enemy-sheet frame <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">The actor's picture at this beat; the point at the origin shows nothing.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.Unpaused Show(EnemyFrameId frame, int duration) =>
         new AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.Frame(RoomEffectActorPicture.OfEnemyFrame(frame), duration);
 
     /// <summary>Shows Samus's hit-burst sprite <paramref name="sprite"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="sprite">A picture of Samus's projectile sheets, which no enemy sheet has.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.Unpaused Burst(ProjectileSpriteId sprite, int duration) =>
         new AnimationBeat<RoomEffectActorPicture, NoAnimationCue>.Frame(RoomEffectActorPicture.OfHitBurst(sprite), duration);
 }

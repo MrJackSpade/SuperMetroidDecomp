@@ -75,7 +75,7 @@ internal static partial class EnemySheetRowDefinitions
     /// <summary>The colour within its row a dead Sidehopper's drain starts at; colour zero stays transparent.</summary>
     internal const int SidehopperDrainFirstColour = 1;
 
-    /// <summary>The colour within its row the face block's and the Work Robot's glows start at.</summary>
+    /// <summary>The colour within its row the face block's, the Work Robot's and the Reflec's glows start at.</summary>
     internal const int GlowFirstColour = 9;
 
     /// <summary>

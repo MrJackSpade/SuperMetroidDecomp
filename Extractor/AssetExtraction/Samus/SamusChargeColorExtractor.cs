@@ -35,6 +35,8 @@ public static partial class SamusChargeColorExtractor
     /// Where the cartridge holds <paramref name="palette"/>'s colours, its colour zero's word: the suit's list of six phase
     /// pointers in bank $91, named by the family's table, and the phase's pointer in it into bank $9B.
     /// </summary>
+    /// <param name="bus">The cartridge, whose bank-$91 tables at $D7D5 (charged beam) and $D7FF (pseudo-Screw) are followed.</param>
+    /// <param name="palette">The charge family, suit and phase whose palette is found.</param>
     /// <exception cref="ArgumentOutOfRangeException">The palette names no charge family, no suit Samus wears or no phase.</exception>
     internal static int Address(ISnesAddressSpace bus, SamusChargeShade palette)
     {
@@ -60,6 +62,8 @@ public static partial class SamusChargeColorExtractor
     /// Where the cartridge holds the Hyper shot's flash colours shown at <paramref name="frame"/>, its colour zero's word: the
     /// list is read backward from its last pointer, skipping the padding word before its first.
     /// </summary>
+    /// <param name="bus">The cartridge, whose pointer list at $91:D829 names each frame's palette in bank $9B.</param>
+    /// <param name="frame">The flash's frame in the order the cartridge shows them, 0 through 9.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="frame"/> is past the flash's frames.</exception>
     internal static int HyperShotAddress(ISnesAddressSpace bus, int frame)
     {

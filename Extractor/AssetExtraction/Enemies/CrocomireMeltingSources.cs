@@ -11,6 +11,7 @@ namespace SuperMetroid.AssetExtraction.Enemies;
 internal static partial class CrocomireMeltingSources
 {
     /// <summary>The bank and the offset of the first graphics chunk of <paramref name="illustration"/>'s image.</summary>
+    /// <param name="illustration">The flesh, drawn by the first pass, or the bare skull, by the second.</param>
     /// <exception cref="InvalidOperationException"><paramref name="illustration"/> is not a melt image.</exception>
     internal static MeltingGraphicsSource Graphics(CrocomireMeltingIllustration illustration) => illustration switch
     {
@@ -22,6 +23,7 @@ internal static partial class CrocomireMeltingSources
     };
 
     /// <summary>The cartridge source of <paramref name="illustration"/>'s 256-word tilemap.</summary>
+    /// <param name="illustration">The flesh, or the bare skull.</param>
     /// <exception cref="InvalidOperationException"><paramref name="illustration"/> is not a melt image.</exception>
     internal static int Tilemap(CrocomireMeltingIllustration illustration) => illustration switch
     {
@@ -31,6 +33,8 @@ internal static partial class CrocomireMeltingSources
     };
 
     /// <summary>Offset within its image's bank of <paramref name="band"/>'s graphics chunk: the first chunk plus one stride per earlier band.</summary>
+    /// <param name="illustration">The flesh, or the bare skull.</param>
+    /// <param name="band">The band, from 0 at the image's top; it is not checked.</param>
     internal static int SourceWord(CrocomireMeltingIllustration illustration, int band) =>
         Graphics(illustration).FirstChunk + band * CrocomireMeltingSourceDefinitions.ChunkStride;
 
@@ -38,5 +42,6 @@ internal static partial class CrocomireMeltingSources
     /// The byte of the assembled image <paramref name="band"/>'s copy starts at. Each copy moves one word more than a row,
     /// so a band's copy also fills the first word of the next row until the next band's copy replaces it.
     /// </summary>
+    /// <param name="band">The band, from 0 at the image's top; it is not checked.</param>
     internal static int ImageByte(int band) => band * CrocomireMeltingSourceDefinitions.ChunkStride;
 }

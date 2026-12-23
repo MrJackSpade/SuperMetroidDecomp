@@ -16,10 +16,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Rebirth.Shared" />
+    <Using Include="Rebirth.Values.Game" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../Shared/Generators/Json/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../../../Shared/Core/Rebirth.Core.csproj" />
+    <ProjectReference Include="../../../../Shared/Game/Values/Rebirth.Values.Game.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Runs Map Rando's trained model, on the graphics card. -->

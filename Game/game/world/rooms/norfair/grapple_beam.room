@@ -20,49 +20,53 @@
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/norfair/grapple_beam_in_unheated_norfair.json",
-   "lit_through": ["tiles/unheated_norfair/100_h.png", "tiles/unheated_norfair/101_h.png", "tiles/unheated_norfair/102_h.png", "tiles/unheated_norfair/69_h.png", "tiles/unheated_norfair/70_h.png", "tiles/unheated_norfair/71_h.png", "tiles/unheated_norfair/72_h.png", "tiles/unheated_norfair/73_h.png"]
+   "lit_through": ["tiles/clear.png"]
   },
-  "ToGrappleTutorial1": {
-   "kind": "door",
-   "at": [240, 96],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/grapple_tutorial1.room",
-   "leads_to_exit": "ToGrappleBeam",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 96],
+   "doorway_of": "ToGrappleTutorial1"
   },
-  "ToPostCrocomireJump": {
-   "kind": "door",
-   "at": [240, 608],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/post_crocomire_jump.room",
-   "leads_to_exit": "ToGrappleBeam",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 608],
+   "doorway_of": "ToPostCrocomireJump"
+  },
+  "SeatedChozo": {
+   "definition": "objects/seated_chozo_mirrored.json",
+   "at": [80, 624]
   },
   "GrappleBeam": {
    "definition": "items/grapple_beam.json",
    "at": [72, 632],
+   "in_ball": true,
    "remembered_as": "grapple_beam_chozo_grapple_beam"
   },
-  "ItemShell": {
-   "definition": "objects/item_shell.json",
-   "at": [64, 624],
-   "present_when": {
-    "none": [
-     {
-      "fact_recorded": "grapple_beam_chozo_grapple_beam"
-     }
-    ]
+  "DoorToGrappleTutorial1": {
+   "kind": "standard_door",
+   "at": [240, 96],
+   "facing": "left",
+   "way_out": "ToGrappleTutorial1",
+   "leads_to_room": "rooms/norfair/grapple_tutorial1.room",
+   "leads_to_exit": "ToGrappleBeam",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
    }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 96],
-   "closes_behind_entry": "ToGrappleTutorial1"
-  },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 608],
-   "closes_behind_entry": "ToPostCrocomireJump"
+  "DoorToPostCrocomireJump": {
+   "kind": "standard_door",
+   "at": [240, 608],
+   "facing": "left",
+   "way_out": "ToPostCrocomireJump",
+   "leads_to_room": "rooms/norfair/post_crocomire_jump.room",
+   "leads_to_exit": "ToGrappleBeam",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Screen0x3": {
    "kind": "camera_zone",

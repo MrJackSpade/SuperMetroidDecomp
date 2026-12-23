@@ -11,12 +11,17 @@ namespace SuperMetroid.Core.Rooms.Doors;
 public sealed partial class DoorSetup
 {
     /// <summary>Keeps a setup's name and its screen changes in order; it starts no room event.</summary>
+    /// <param name="name">What the setup does and where, for diagnostics.</param>
+    /// <param name="screenChanges">Changes to screens of the room the door leads into, a later one winning over an earlier.</param>
     internal DoorSetup(string name, IReadOnlyList<ScreenScrollChange> screenChanges)
         : this(name, screenChanges, DoorRoomEvent.None)
     {
     }
 
     /// <summary>Keeps a setup's name, its screen changes in order and its room event.</summary>
+    /// <param name="name">What the setup does and where, for diagnostics.</param>
+    /// <param name="screenChanges">Changes to screens of the room the door leads into; empty for a setup that only starts its event.</param>
+    /// <param name="roomEvent">What it starts in that room, or <see cref="DoorRoomEvent.None"/>.</param>
     internal DoorSetup(string name, IReadOnlyList<ScreenScrollChange> screenChanges, DoorRoomEvent roomEvent)
     {
         Name = Ensure.NotNull(name);

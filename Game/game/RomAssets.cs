@@ -1,7 +1,7 @@
 #if GODOT_ANDROID
 using Engine.Content;
 using Made = global::SuperMetroid.AssetExtraction.Engine.RebirthAssets;
-using MadeProgress = global::Rebirth.Values.RebirthAssetsProgress;
+using MadeProgress = global::Rebirth.Values.Game.RebirthAssetsProgress;
 
 namespace Game;
 
@@ -38,6 +38,7 @@ public sealed class RomAssets : ExtractorAssets
     }
 
     /// <summary>Hands the extractor's reports to the bar.</summary>
+    /// <param name="bar">The bar the player watches the making on, which each report is shown by as it comes.</param>
     private sealed class Told(Bar bar) : IProgress<MadeProgress>
     {
         /// <inheritdoc/>

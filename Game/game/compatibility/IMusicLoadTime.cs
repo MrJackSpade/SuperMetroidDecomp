@@ -10,6 +10,7 @@ namespace Game.Compatibility;
 public interface IMusicLoadTime
 {
     /// <summary>How many updates' worth of time the load of <paramref name="set"/>, made on this update, takes beyond the update itself.</summary>
+    /// <param name="set">The set of music's name.</param>
     int UpdatesToLoad(string set);
 }
 
@@ -19,6 +20,7 @@ public sealed class MusicLoadedAtOnce : IMusicLoadTime
     /// <summary>The one there is.</summary>
     public static MusicLoadedAtOnce Instance { get; } = new();
 
+    /// <summary>Made once, as <see cref="Instance"/>: it keeps nothing, so one serves for all.</summary>
     private MusicLoadedAtOnce()
     {
     }

@@ -13,6 +13,9 @@ internal static partial class SamusProjectileCooldowns
     /// its own (<see cref="SamusProjectileCooldownDefinitions.HeldFireShot"/>). A Spazer and Plasma combination's cooldowns are read past the authored ones, which
     /// <c>SuperMetroid.Core.Compatibility.UnauthoredBeamFiring&lt;TBeams&gt;</c> reproduces (#1506).
     /// </summary>
+    /// <param name="beams">The beams fired, a combination that can be equipped; only an uncharged shot's cooldown depends on them.</param>
+    /// <param name="shot">Whether the shot was uncharged, charged or repeated by held fire.</param>
+    /// <returns>The updates before she can fire again.</returns>
     /// <exception cref="InvalidDataException">The combination pairs Spazer with Plasma, which the cooldowns do not author.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The shot is undefined.</exception>
     internal static int Read(SamusBeamCombination beams, BeamShotCooldowns.Shot shot)

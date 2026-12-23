@@ -36,8 +36,9 @@ public sealed class DemoRecording
     /// <summary>Whether the demo goes on holding its last update's actions once it has been played.</summary>
     public bool HoldsLast { get; private init; }
 
-    /// <summary>Reads a demo from its data file.</summary>
     /// <summary>The recorded demo the data file at <paramref name="path"/> writes.</summary>
+    /// <param name="content">The library the file is read from.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
     /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static DemoRecording Read(ContentLibrary content, string path)
     {
@@ -47,6 +48,7 @@ public sealed class DemoRecording
     }
 
     /// <summary>The recorded demo <paramref name="data"/> writes.</summary>
+    /// <param name="data">The demo as its data file writes it, in stretches of updates.</param>
     /// <exception cref="InvalidDataException">A stretch lasts no updates, or it ends holding a last stretch it does not have.</exception>
     public static DemoRecording From(DemoRecordingData data)
     {

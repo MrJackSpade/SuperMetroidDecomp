@@ -36,6 +36,27 @@ The steps of a wave through a backdrop's colours.
 | `moves_down` | true or false | Whether it moves down. |
 | `shown_at_start` | a whole number | The step shown at its start. |
 
+## BitKindData
+
+A kind of bit a look throws, `looks/<look>/bits/<kind>.json`: sparks, dust, drops, embers. Each bit is a small square of whole pixels, a round puff once it has swelled past two across, or a streak along its way, that cools through its colours as it lives, falls, slows, and meets the room's terrain as the engine works it out.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `palette` | a list, each a list, each a number | The colours it cools through as it lives, from its first to its last, each red, green, blue and how much of it is drawn, from 0 to 1; a throw may give colours of its own in their place. |
+| `cooling` | a whole number | How many updates it lives, where its throw gives no life of its own: it is gone at the end of them. |
+| `step` | a whole number; may be left out | How many updates it holds each of its colours, stepping from one to the next and going out over its last 8 updates in quarter steps; where it is left out, it blends from one colour to the next over its whole life. |
+| `size` | a number | How big it is as it is thrown, in whole pixels, where its throw gives no size of its own. |
+| `depth` | text | Where it is drawn: one of [the depths a look draws at](names.md#look-depths). |
+| `gravity` | a number; may be left out | How much faster it falls each update, in pixels an update; none for a bit that does not fall. |
+| `drag` | a number; may be left out | The share of its speed it keeps each update, from 0 to 1; all of it where it is left out. |
+| `lit` | true or false; may be left out | Whether the room's light falls on it, darkening it as the room is dark; where false it is drawn as it is, as a thing that gives its own light. |
+| `lit_by` | a list, each text; may be left out | The kinds of light that fall on one that is lit, each one of [the kinds there are](names.md#look-light-kinds): the room's own alone where it is left out, and none for an empty list. |
+| `strike` | text; may be left out | What it does where it strikes the room's terrain: `rest`, falling onto it, lies there until its life is out, and striking it any other way is gone; `gone` is gone; `pass`, or left out, passes through it. |
+| `below` | text; may be left out | A line it is gone below once it falls back past it: `liquid`, the surface of the room's liquid, as lava heaved up falls back into it; `thrown`, the line it was thrown from, as sand thrown up off quicksand. None where it is left out. |
+| `swell` | a number; may be left out | How many whole pixels bigger it grows each update; it keeps its size where it is left out. |
+| `streak` | a number; may be left out | How long a streak it is drawn as, behind it along its way, as a share of its speed; a square where it is left out. |
+| `tail` | a whole number; may be left out | How many pixels of tail it draws behind it, back along its way, one whole pixel each, each a step of its colours cooler than the one before (step, which a kind with a tail gives); none where it is left out, or while it is all but still. |
+
 ## BlockContact
 
 What a block does to something touching it.
@@ -68,6 +89,7 @@ The pictures of a block.
 | --- | --- | --- |
 | `intact` | text; may be left out | Its picture intact. |
 | `intact_parts` | a list, each text; may be left out | The pictures of its parts intact, for a block drawn in parts. |
+| `intact_whole` | a [BlockWholePictureData](#blockwholepicturedata); may be left out | Its one picture intact, for a block of several tiles drawn whole: each tile shows the part of it that lies on it. |
 | `hidden` | text; may be left out | Its picture hidden. |
 
 ## BlockTypeData
@@ -111,6 +133,37 @@ A kind of block: what it is, what breaks it, and what touching it does.
 | `regrowing` | a [TimelineData](shared.md#timelinedata); may be left out | Its regrowing. |
 | `break_sound` | text; may be left out | The sound of its breaking. |
 | `break_sound_by_kind` | an object, each name with text; may be left out | The sound of its breaking by each kind of hit, in place of its plain one. |
+
+## BlockWholePictureData
+
+The one picture of a block of several tiles, and how the tiles lie on it.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `picture` | text | The picture, as large as the whole block. |
+| `across` | a whole number | How many tiles the block is across. |
+| `down` | a whole number | How many tiles the block is down. |
+| `tile_size` | a whole number | How many pixels a tile is across and down. |
+
+## DifficultiesValues
+
+What a game's data file of its difficulties gives: each difficulty a file may be played on, by its name.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `difficulties` | an object, each name with a [DifficultyData](#difficultydata) | Each difficulty, by its name. A game on none of them is played as the game is. |
+
+## DifficultyData
+
+A difficulty (difficulties): the fact a file on it records, and what it scales.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `fact` | text | The fact a game on this difficulty records as it begins. |
+| `damage_taken` | a [ScalingData](#scalingdata); may be left out | What the damage of a hit on the player is scaled by, before anything of the player's lessens it; as it is when not given. |
+| `damage_dealt` | a [ScalingData](#scalingdata); may be left out | What the damage of a hit of the player's on an enemy is scaled by; as it is when not given. |
+| `damage_dealt_by` | a list, each text; may be left out | The kinds of hit whose damage on an enemy is scaled; every kind when not given. |
+| `drops` | an object, each name with a [ScalingData](#scalingdata); may be left out | What a drop gives of each amount, by the amount it adds to: its quantity scaled, or no drop at all where it is scaled by nothing. |
 
 ## DoorLitData
 
@@ -176,6 +229,14 @@ What each piece of a game's equipment lets the player do.
 | --- | --- | --- |
 | `equipment` | an object, each name with a [EquipmentData](#equipmentdata) | Each piece of equipment, by its name. |
 
+## GraphicsColouringsData
+
+Which colouring of each thing a set of graphics shows: several sets draw a thing in the same colours, and its pictures are named for the colouring.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `colourings` | an object, each name with text | The colouring's name, by the thing's. |
+
 ## ItemInShellData
 
 How an item held in a shell is heard as it is collected, where that differs from its kind's own.
@@ -200,6 +261,7 @@ A kind of item: what it grants, and how it is shown and announced.
 | `fills` | true or false; may be left out | Whether it fills the amount. |
 | `switches_off` | a list, each text; may be left out | The equipment it switches off. |
 | `message` | text; may be left out | The message it shows. |
+| `first_message` | text; may be left out | The message shown in that one's place the first time an item of this type is taken; that one every time when not given. |
 | `picture` | text; may be left out | Its picture. |
 | `timeline` | text; may be left out | Its timeline. |
 | `fanfare` | text; may be left out | Its fanfare. |
@@ -228,6 +290,88 @@ A kind of liquid: how it slows and harms, and how it is drawn.
 | `splash_sound` | text; may be left out | The sound of a splash into it. |
 | `splash_out_sound` | text; may be left out | The sound of a splash out of it. |
 
+## LookData
+
+A look: a folder of a mod, `looks/<name>/`, whose `look.json` this is. It says what the look is a look of, the pens it draws with, each at a depth and with a shader of its own, and the file of its code, where it has any. A look sees the game and never changes it: TAS SYNC leaves it on.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `of` | one of [LookOf](#lookof) | What it is a look of. |
+| `hud` | a [LookHudData](#lookhuddata); may be left out | For a look of the HUD, what it is as a style of the HUD; none for a look of anything else. |
+| `rooms` | a list, each text; may be left out | The rooms it is a look of, each by its file's path; none for every room of the areas it names, or every room. |
+| `areas` | a list, each text; may be left out | The areas of whose rooms it is a look, each by its name; none for every area. |
+| `display` | an object, each name with true or false; may be left out | What the display must be for it to be shown: each of [the display's conditions](names.md#display-conditions) by its name, with whether it must be so or must not. None for whatever the display is. |
+| `pens` | an object, each name with a [LookPenData](#lookpendata) | The pens it draws with, each by a name of its own, which its code asks for it by. |
+| `passes` | an object, each name with a [LookPassData](#lookpassdata); may be left out | Its passes, each by a name of its own: pictures of its own that a shader draws anew from what it drew the frame before, as a surface's waves or a trail are worked out, which its pens' shaders read. None for a look with none. |
+| `code` | text; may be left out | The file of its code, by its path: one in its own folder, under `looks/`. None for a look that is data and shaders alone. |
+
+## LookHudCountdownData
+
+Where an escape's countdown stands with a mod's style of the HUD.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `top` | a whole number | How far down it lies at the top of the display's middle. |
+| `under_map` | a whole number | How far down it lies under the map, where the icons of what is carried have the middle. |
+
+## LookHudData
+
+What a look of the HUD is as a style of it: the name the player chooses it by, and how the game lays out its own HUD for it. The game draws the energy, what is carried, the map and the countdown as with its own style over the room, and the look's pens draw under it, with it and over it.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `name` | text | What the player knows the style by, in the menu: the name of some of the game's words or of the mod's own, from its `languages` folder, or the words themselves. |
+| `inset` | a whole number | How much further in from the display's edges the HUD is laid than with the game's own styles, in pixels, each way. |
+| `glows` | true or false; may be left out | Whether the energy and what is carried are drawn with a faint glow of their own about them; not where it is left out. |
+| `countdown` | a [LookHudCountdownData](#lookhudcountdowndata); may be left out | Where an escape's countdown stands; where it is left out, it comes to rest as with the game's own styles. |
+| `curves_banners` | true or false; may be left out | Whether the band MODERN BANNERS shows messages on is curved, as glass seen from within; flat where it is left out. |
+| `darkens_banners` | true or false; may be left out | Whether that band darkens the corners of the display while it shows, as with the game's own styles; so where it is left out. |
+| `tells_done` | a list, each text; may be left out | The messages that a station's work is done, each by its name, that the look tells of itself. The game leaves such a message out only where a mod answers the decision `hud_tells_work_done` yes too, since play goes on without waiting for it. |
+
+## LookOf
+
+What a look is a look of.
+
+| Word | What it is |
+| --- | --- |
+| `rooms` | Rooms: it is shown in each room it names, as the room is entered, and goes as the room is left. |
+| `hud` | The HUD: it is a style of the HUD the player chooses in the menu beside the game's own, shown while it is the one chosen, in whatever room play is in. Its pens draw at [the HUD's depths](names.md#hud-depths), in the HUD's pixels. |
+| `message` | A message: it is shown with each message shown on the band of MODERN BANNERS, whatever the HUD, made as the message is and gone with it. Its pens draw [in the band's words](names.md#message-depths), in the pixels of the standard screen. |
+
+## LookPassData
+
+A pass of a look's: a picture of its own, so many cells across and down, that its shader draws anew each frame in which play has moved on, from what it drew before (`last`), as a simulation steps. It lies over a part of the room, which its shader and every pen of the look are told, and every pen's shader reads it as `pass_<name>`.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `shader` | text | The shader that draws it, by its file's path: a canvas shader in the look's own folder, a `.gdshader`. |
+| `width` | a whole number | How many cells across it is. |
+| `height` | a whole number | How many cells down it is. |
+| `covers` | one of [PenCovers](#pencovers) | The part of the room it lies over: what the display shows, which moves with the view, or the whole room. |
+| `rooms` | a list, each text; may be left out | The rooms of its look's it is made in, each by its file's path, as the look's own are named: none for every room the look is shown in. In any other it is not made, drawn or handed to a shader, and its look's code asks for it there in vain. |
+| `precise` | true or false; may be left out | Whether each cell holds more than 8 bits a colour, as a simulation needs that adds small amounts up; not where it is left out. |
+| `reads_solid` | true or false; may be left out | Whether its shader is given where the room is solid, a texel a tile (`look:solid`), as a pen's is; not where it is left out. |
+| `reads_tiles` | true or false; may be left out | Whether its shader is given the room's tiles and the picture laid behind it as the game draws them (`look:tiles`), made for the room once and shared by every pass that asks; not where it is left out. |
+| `values` | an object, each name with a list, each a number; may be left out | What its shader is given at first, each by the name of its uniform, as a pen's are. |
+| `rounds` | a whole number; may be left out | How many rounds it is drawn for each update of the look clock, each round from the picture the round before drew, its shader told which round of the frame it is (`pass_round`, from nought) and how many the frame draws (`pass_rounds`): as a simulation that settles a field takes several steps a frame. Where it is left out it is drawn once a frame, however many updates the frame played (`steps`). |
+| `reads` | a list, each text; may be left out | The other passes of its look whose pictures its shader reads, each by its name, as `pass_<name>` and the part of the room it lies over as `pass_<name>_area`, as a pen's does: one before it in the look's data as drawn this frame, one after it as drawn the frame before. None where it reads none. |
+
+## LookPenData
+
+A pen of a look's: what it draws with at one depth among the room's pictures. It draws with its shader, where it has one, what it covers, and whatever the look's code draws with it.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `depth` | text | Where it draws among the room's pictures: one of [the depths a look draws at](names.md#look-depths), just in front of what lies there; or, for a look of the HUD, one of [the HUD's](names.md#hud-depths), and for a look of a message [a message's](names.md#message-depths). |
+| `shader` | text; may be left out | The shader it draws with, by its file's path: a shader in Godot's shading language in the look's own folder, a `.gdshader`. None to draw as it is told. |
+| `lit_by` | a list, each text; may be left out | The kinds of light that fall on what it draws, each one of [the kinds there are](names.md#look-light-kinds): the room's own alone where it is left out, and none for an empty list, as none falls on the picture far behind the room. |
+| `covers` | one of [PenCovers](#pencovers); may be left out | What it covers with its shader each frame without being told to; none for a pen that draws only what the look's code draws with it. |
+| `reads_beneath` | true or false; may be left out | Whether its shader reads the picture beneath it at its depth (`hint_screen_texture`), which is copied for it; not where it is left out. Of a look of the HUD one pen may, at `under_hud`: what is beneath it is the room as it is drawn, with what the look's pens before it drew there, and none of the HUD, which is drawn in a picture of its own. |
+| `reads_beneath_at` | text; may be left out | In place of reading the picture beneath it at its own depth, the depth whose picture its shader reads (`hint_screen_texture`): one of [the depths a look draws at](names.md#look-depths) drawn before its own, at which the picture is copied for it, as a pen there that reads beneath would have it copied; the copy is shared by the pens of its look that read the same depth. No pen shown copies the picture beneath between that copy and this pen, which would be the picture it read: the mod is stopped where one would. None for a pen that reads no other depth's picture. |
+| `reads_solid` | true or false; may be left out | Whether its shader is given where the room is solid, a texel a tile (`look:solid`), made for the room once and shared by every pen and pass that asks; not where it is left out. |
+| `reads_hud` | true or false; may be left out | For a look of the HUD, whether its shader is given the HUD as the game draws it, with what the look draws on it, as the picture `hud_picture`, as large as the display: the HUD is then drawn in that picture alone, for the pen to show. Not where it is left out. |
+| `values` | an object, each name with a list, each a number; may be left out | What its shader is given at first, each by the name of its uniform: one number for a `float`, or two, three or four for a `vec2`, a `vec3` or a `vec4`, always as a list. |
+
 ## ModManifestData
 
 A mod's manifest, `mod.json` at the top of its archive or folder: what the mod is, who made it, where it is updated from, the options the player switches in it, and the tags and preview pictures it is shown with. A mod has no version. A name it does not know is passed over, as the manifests of mods installed by games before 2.1.0 give their version and the game versions they were made for.
@@ -242,7 +386,7 @@ A mod's manifest, `mod.json` at the top of its archive or folder: what the mod i
 | `requires` | a list, each text; may be left out | The mods, by their ids, it needs switched on beside it; none for a mod that needs none. |
 | `conflicts` | a list, each text; may be left out | The mods, by their ids, it cannot be switched on beside; none for a mod that has none. |
 | `source` | text; may be left out | The GitHub repository whose `Mods` folder holds it, `owner/repository`, which it is updated from; none for a mod with no source to update from. The game writes it for a mod it installs from a repository. |
-| `revision` | a whole number; may be left out | Its revision in source as it was installed (revision): the repository holds an update of it where its revision there is later. None for a mod not installed from a repository. The game writes it with source. |
+| `revision` | a whole number; may be left out | Its revision in source as it was installed, which the repository's list of its mods gives: the repository holds an update of it where its revision there is later. None for a mod not installed from a repository. The game writes it with source. |
 | `options` | a list, each a [ModOptionData](#modoptiondata); may be left out | The parts of it the player switches on and off on their own (mod option data), in the order the mod's page lists them: an option higher in the list is laid over those below it. None for a mod that has none. |
 | `tags` | a list, each text; may be left out | The words it is found by, as the MODS page shows them and as its search and its TAG go by; none for a mod that gives none. |
 | `previews` | a list, each text; may be left out | Its preview pictures, in the order the MODS page shows them, each by its path in the mod: a PNG. One larger than the game's standard screen is shown by its middle. None for a mod that gives none. |
@@ -309,6 +453,15 @@ How a layer over a room looks: its pictures, how it drifts, and how it is blende
 | `winds` | a list, each a [Pixels](shared.md#pixels); may be left out | The winds that may blow it across, one drawn by chance; their number a power of two. |
 | `winds_from` | a whole number; may be left out | The bit of the last number drawn the wind is read from. |
 
+## PenCovers
+
+What a pen covers with its shader each frame without being told to.
+
+| Word | What it is |
+| --- | --- |
+| `view` | All of the room the display shows. |
+| `room` | The whole room. |
+
 ## PickupTypeData
 
 A kind of pickup: what it adds to, how much, and how long it lasts.
@@ -370,6 +523,16 @@ A mod a repository holds: what it is and who made it.
 | `tags` | a list, each text; may be left out | Its tags (tags); none for a mod that gives none. |
 | `previews` | a list, each text; may be left out | Its preview pictures (previews), each by its path in its `Release` folder; none for a mod that gives none. |
 
+## ScalingData
+
+A scaling of a whole amount: so many times it, over so many.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `times` | a whole number | What the amount is multiplied by. |
+| `over` | a whole number; may be left out | What it is then divided by; one when not given. |
+| `rounds_up` | true or false; may be left out | Whether what is left over of the division rounds the answer up; it is cut off when not given. |
+
 ## ScrollLayoutsData
 
 The scroll states the game keeps past some rooms' own screens.
@@ -378,6 +541,15 @@ The scroll states the game keeps past some rooms' own screens.
 | --- | --- | --- |
 | `layouts` | an object, each name with a list, each one of [ScreenScroll](shared.md#screenscroll) | The states past each room's screens, by the room's layout. |
 
+## SoundHoldData
+
+How a sound holds the channel it sounds on (holds).
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `updates` | a whole number | How many updates it holds its channel for, from the one it starts on; none for a sound that holds nothing. |
+| `rank` | a whole number | Its rank: while a channel is held, a sound of a lower rank than its holder's is not heard on it. One of the same rank or a higher cuts in. |
+
 ## SoundLayersData
 
 The layers of a sound played as several at once.
@@ -385,6 +557,15 @@ The layers of a sound played as several at once.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `layers` | a list, each text | The files of its layers. |
+
+## SoundRulesValues
+
+What a game's data file of its sounds' rules gives the plain way with sound: which sounds hold the channel they sound on, and the music of an area whose rooms name none.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `holds` | an object, each name with a [SoundHoldData](#soundholddata) | The hold of each sound that has one, by the sound's name. A sound not named holds nothing and is of rank 0. |
+| `area_music` | an object, each name with text | The music of each area that has its own, by the area: what plays in a room of it whose version names none. |
 
 ## SpeedCurveData
 
@@ -410,7 +591,7 @@ A guardian's statue in the hall: its pictures, where they lie, and what it leave
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `greying_updates` | a list, each a whole number | How long each step of its greying lasts. |
-| `in_room` | true or false | Whether it is drawn in the room, not with the backdrop. |
+| `in_room` | true or false | Whether it stands in front of the room's tiles; otherwise it lies behind them, and the floor hides it as it sinks. |
 | `bright` | text | Its picture with its eyes bright. |
 | `dim` | text | Its picture with its eyes dim. |
 | `dark` | text | Its picture with its eyes dark. |

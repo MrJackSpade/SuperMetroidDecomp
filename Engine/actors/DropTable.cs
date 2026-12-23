@@ -26,12 +26,27 @@ namespace Engine.Actors;
 /// </remarks>
 public sealed class DropTable
 {
+    /// <summary>What every chance is out of: the highest number a roll can draw, at least 1.</summary>
     private readonly int _outOf;
+
+    /// <summary>The chance of nothing, which shares what the major pickups leave with the minor ones.</summary>
     private readonly int _nothing;
+
+    /// <summary>The minor pickups, by their data files, in the order a roll goes through them.</summary>
     private readonly IReadOnlyList<(string Pickup, int Chance)> _minor;
+
+    /// <summary>The major pickups, by their data files, each of which keeps exactly its chance.</summary>
     private readonly IReadOnlyList<(string Pickup, int Chance)> _major;
+
+    /// <summary>The need that narrows what is offered; null for a table that names none.</summary>
     private readonly Need? _need;
 
+    /// <summary>A table of chances already checked (<see cref="From"/>).</summary>
+    /// <param name="outOf">What every chance is out of, at least 1.</param>
+    /// <param name="nothing">The chance of nothing.</param>
+    /// <param name="minor">The minor pickups' data files and chances.</param>
+    /// <param name="major">The major pickups' data files and chances.</param>
+    /// <param name="need">The need it follows; null for none.</param>
     private DropTable(int outOf, int nothing, IReadOnlyList<(string, int)> minor, IReadOnlyList<(string, int)> major, Need? need)
     {
         _outOf = outOf;
@@ -45,6 +60,7 @@ public sealed class DropTable
     public static DropTable Nothing { get; } = new(1, 1, [], [], null);
 
     /// <summary>The drop table <paramref name="data"/> writes.</summary>
+    /// <param name="data">The table as an enemy's data file holds it; a group or number left out counts as none.</param>
     /// <exception cref="InvalidDataException">A chance is below zero, or the chances sum past what they are out of.</exception>
     public static DropTable From(DropTableData data)
     {
@@ -64,23 +80,21 @@ public sealed class DropTable
 
     /// <summary>
     /// Rolls the table for a player with <paramref name="inventory"/>, and returns the data file of the pickup dropped,
-    /// or null for nothing. One number is drawn from <paramref name="random"/>.
+    /// or null for nothing. One number is drawn from <paramref name="random"/>, unless nothing is drawn again.
     /// </summary>
     /// <param name="random">The gameplay random generator.</param>
     /// <param name="inventory">The player's inventory, which decides what is useful and what is needed.</param>
     /// <param name="isUseful">Says whether the player has a use for a pickup, named by its data file.</param>
-    public string? Roll(GameRandom random, Inventory inventory, Func<string, bool> isUseful)
+    /// <param name="noneDrawnAgain">Whether the number is drawn from nothing up, nothing drawn again (<see cref="Core.PlayRules.DropRollOfNoneDrawnAgain"/>).</param>
+    public string? Roll(GameRandom random, Inventory inventory, Func<string, bool> isUseful, bool noneDrawnAgain = false)
     {
         if (_minor.Count == 0 && _major.Count == 0)
             return null;
 
         // The number drawn is 1 through what the chances are out of.
-        int drawn;
-        do
-        {
+        int drawn = noneDrawnAgain ? 0 : random.NextBelow(_outOf) + 1;
+        while (drawn == 0)
             drawn = random.NextBelow(_outOf + 1);
-        }
-        while (drawn == 0);
 
         bool inNeed = false;
         if (_need is { } need)
@@ -136,5 +150,10 @@ public sealed class DropTable
     }
 
     /// <summary>A need a table follows: while the amounts together are short, only the listed pickups are offered.</summary>
+    /// <param name="Name">What the player's inventory remembers the need by from one roll to the next.</param>
+    /// <param name="Amounts">The amounts counted together, as energy and what the reserves hold.</param>
+    /// <param name="Below">The need begins when they come to less than this.</param>
+    /// <param name="Until">The need ends when they come to this or more.</param>
+    /// <param name="Only">The data files of the minor pickups still offered during the need.</param>
     private sealed record Need(string Name, IReadOnlyList<string> Amounts, int Below, int Until, IReadOnlyList<string> Only);
 }

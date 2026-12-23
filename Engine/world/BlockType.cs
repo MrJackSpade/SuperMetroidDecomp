@@ -21,10 +21,10 @@ namespace Engine.World;
 ///   "revealed_by_sight": true,
 ///   "contact": "nothing", "contact_hit": 0, "contact_speed": 0, "carries_only_level": false, "spares_body_powers": false,
 ///   "hurts_only_under": "heavy_spikes_hurt_unpowered",
-///   "pictures": { "intact": "tiles/{graphics}/87.png" },
+///   "pictures": { "intact": "tiles/blocks/{colouring:power_bomb_block}/power_bomb_block.png" },
 ///   "hides_again": true,
-///   "breaking": { "steps": [ { "picture": "tiles/{graphics}/83.png", "updates": 4 } ] },
-///   "regrowing": { "steps": [ { "picture": "tiles/{graphics}/85.png", "updates": 4 } ] },
+///   "breaking": { "steps": [ { "picture": "tiles/blocks/{colouring:breaking_block}/breaking_block_1.png", "updates": 4 } ] },
+///   "regrowing": { "steps": [ { "picture": "tiles/blocks/{colouring:breaking_block}/breaking_block_3.png", "updates": 4 } ] },
 ///   "break_sound": "enemy_block_crumble",
 ///   "break_sound_by_kind": { "power_bomb": "enemy_block_crumble:low" }
 /// }
@@ -32,7 +32,10 @@ namespace Engine.World;
 /// A block is drawn with the picture of the tile it lies on, at each tile it covers. One whose type gives an "intact"
 /// picture starts hidden and shows that picture, at each of its tiles, once it has been revealed or has broken and
 /// come back; a "hidden" picture is shown in place of its tiles' own until then. A block of several tiles whose
-/// tiles differ once it is known gives, in place of "intact", "intact_parts": a picture for each tile, row by row.
+/// tiles differ once it is known gives, in place of "intact", "intact_parts": a picture for each tile, row by row; or
+/// "intact_whole": its one picture, as large as the block, with how many tiles the block is across and down and a tile's
+/// size (<c>{ "picture": "tiles/blocks/{colouring:shot_block_2x2}/shot_block_2x2.png", "across": 2, "down": 2, "tile_size": 16 }</c>), of which each
+/// tile shows the part that lies on it.
 /// One that "hides_again" comes back from breaking looking like plain terrain once more. "breaking" is the timeline shown,
 /// at each of its tiles, from the moment it breaks, and "regrowing" the one whose end is the moment it comes back;
 /// "regrows_after" counts from the break to the return and takes in both. One that "blocks_while_crumbling" goes on
@@ -43,11 +46,21 @@ namespace Engine.World;
 /// the last picture of its breaking has shown, and at once where it has no breaking. "break_sound" is heard as it breaks,
 /// unless the hit that broke it carries a kind "break_sound_by_kind" names, the first listed of them: then that
 /// kind's sound is.
-/// A block that pulls down may say more, as quicksand does: "moving_contact_speed" for what is rising or falling in
-/// it, "rise_limit", "holds_up", "stops_vertical_speed", "feet_only", "stops_momentum", "stops_body_powers" for the body
-/// powers whose bearer it stops outright, "standing_limit" for the most one who stands still
-/// is pressed down into it on an update, and under "eased" the equipment ("by") that eases it with the three numbers
-/// it has for one who wears it.
+/// A block that pulls down ("contact": "pulls_down") is made of rules a game combines, each its own setting:
+/// <list type="bullet">
+/// <item>It pulls what is in it down by "contact_speed" an update; what is rising or falling in it by
+/// "moving_contact_speed" where that is given; only what has its feet in it with "feet_only".</item>
+/// <item>It takes momentum with "stops_momentum": the dash and the speed across of what is in it are lost on each
+/// update, but for what the game's player keeps (<see cref="Actors.Player.SpeedKeptWhereMomentumIsTaken"/>).</item>
+/// <item>It holds up what stands in it, though it is not solid, with "holds_up": a fall lands there, and one standing
+/// still sinks no more than "standing_limit" an update.</item>
+/// <item>It checks a rise with "rise_limit", the most speed upward of what is in it, and stops speed up and down
+/// outright with "stops_vertical_speed".</item>
+/// <item>It stops outright the bearer of the body powers "stops_body_powers" names.</item>
+/// <item>Equipment eases it: under "eased", "by" names the equipment and the three numbers are those it has for one
+/// who wears it.</item>
+/// </list>
+/// None needs another: a pull alone is a current, a pull that holds up is ground that sinks.
 /// </remarks>
 public sealed class BlockType
 {
@@ -116,7 +129,7 @@ public sealed class BlockType
 
     /// <summary>
     /// For a block that hurts, whether it spares a player whose body is an attack on that update: one of its body
-    /// powers is at work, as this game's spike air spares Samus in a shinespark, a boost or a screw attack.
+    /// powers is at work, as this game's spike air spares the player in a shinespark, a boost or a screw attack.
     /// </summary>
     public bool SparesBodyPowers { get; private init; }
 
@@ -179,10 +192,24 @@ public sealed class BlockType
     /// </summary>
     public IReadOnlyList<string> IntactPictures { get; private init; } = [];
 
+    /// <summary>The picture each tile of a block drawn whole shows, row by row: the piece of the one picture that lies on it (<see cref="PictureNames.Piece"/>).</summary>
+    /// <param name="whole">The block's one picture and how its tiles lie on it.</param>
+    /// <param name="file">The type's file, for an error.</param>
+    /// <exception cref="ContentException">It names no picture, or no tiles, or no size of tile.</exception>
+    private static string[] PartsOf(BlockWholePictureData whole, string file)
+    {
+        if (whole.Picture.Length == 0 || whole.Across < 1 || whole.Down < 1 || whole.TileSize < 1)
+            throw new ContentException(file, "gives a block's whole picture without its picture, or its tiles across and down, or a tile's size");
+        return [.. Enumerable.Range(0, whole.Across * whole.Down).Select(part => PictureNames.Piece(whole.Picture,
+            new Godot.Rect2I(part % whole.Across * whole.TileSize, part / whole.Across * whole.TileSize, whole.TileSize, whole.TileSize)))];
+    }
+
     /// <summary>The picture the first of its tiles shows while intact and revealed; empty for the picture of the tile it lies on.</summary>
     public string IntactPicture => IntactPictures.Count > 0 ? IntactPictures[0] : "";
 
     /// <summary>The picture one of its tiles shows while intact and revealed, by the tile's place in it, row by row.</summary>
+    /// <param name="part">The tile's place, the top left being 0.</param>
+    /// <returns>The picture's name; empty for the picture of the tile it lies on.</returns>
     public string IntactPictureOf(int part) => IntactPictures.Count == 0 ? "" : IntactPictures.Count == 1 ? IntactPictures[0]
         : part >= 0 && part < IntactPictures.Count ? IntactPictures[part]
         : throw new ContentException(File, $"gives {IntactPictures.Count} pictures for the tiles of a block that has more of them");
@@ -210,6 +237,8 @@ public sealed class BlockType
     private IReadOnlyList<IReadOnlyList<string>> BreakingParts { get; init; } = [];
 
     /// <summary>The picture one of its tiles shows at a step of its breaking, by the step's place and the tile's place in the block, row by row.</summary>
+    /// <param name="step">The step's place in its breaking, the first being 0.</param>
+    /// <param name="part">The tile's place, the top left being 0.</param>
     /// <exception cref="ContentException">The step gives pictures for fewer tiles than the block has.</exception>
     public string BreakingPictureOf(int step, int part)
     {
@@ -240,6 +269,7 @@ public sealed class BlockType
     /// The sound of it breaking, by name: under <paramref name="hit"/>, the sound of the first listed kind the hit
     /// carries, and otherwise, or broken by nothing that is a hit, its plain one. Empty for none.
     /// </summary>
+    /// <param name="hit">The hit that broke it; null for one that gave way or was broken by no hit.</param>
     public string BreakSoundFor(Hit? hit)
     {
         if (hit is not null)
@@ -255,6 +285,9 @@ public sealed class BlockType
     }
 
     /// <summary>Reads a block type from its data file.</summary>
+    /// <param name="content">The library the file is read from.</param>
+    /// <param name="path">The data file's path within the assets tree.</param>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
     public static BlockType Read(ContentLibrary content, string path)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -263,6 +296,8 @@ public sealed class BlockType
     }
 
     /// <summary>The kind of block <paramref name="data"/> writes, read from the file <paramref name="file"/>.</summary>
+    /// <param name="data">The kind of block as its data file writes it.</param>
+    /// <param name="file">The data file's path within the assets tree.</param>
     /// <exception cref="InvalidDataException">It gives a negative number of updates.</exception>
     public static BlockType From(BlockTypeData data, string file)
     {
@@ -304,6 +339,7 @@ public sealed class BlockType
             EasedBy = eased?.By ?? [],
             Eased = eased is null ? default : (eased.ContactSpeed, eased.MovingContactSpeed, eased.RiseLimit),
             IntactPictures = pictures is null ? []
+                : pictures.IntactWhole is { } whole ? PartsOf(whole, file)
                 : pictures.IntactParts is { } parts ? parts
                 : pictures.Intact is { } intact ? [intact] : [],
             HidesAgain = data.HidesAgain ?? false,

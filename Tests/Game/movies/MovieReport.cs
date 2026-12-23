@@ -5,19 +5,24 @@ namespace Game.Tests.Movies;
 /// with the updates before it and the room, or that every update played agreed. The movie runner
 /// (<see cref="MovieRunner"/>) and the movie on a device (<see cref="AndroidMovie"/>) both tell it so, on the standard
 /// output, and end with the code it gives: 0 when the movie agrees as far as it was played, 1 at the first difference,
-/// and 3 when every update agrees but kinds of enemy the movie met are not compared yet (<see cref="CartridgeEnemies"/>).
+/// and 3 when every update agrees to the movie's end but kinds of enemy it met are not compared yet
+/// (<see cref="CartridgeEnemies"/>); stopped at the update it was asked to stop at, it names those kinds and gives 0.
 /// </summary>
+/// <param name="movie">The movie being played, whose game is described when it differs.</param>
+/// <param name="until">The movie's update to stop at once it has been found to agree; <see cref="int.MaxValue"/> to play to the end.</param>
 public sealed class MovieReport(MoviePlayback movie, int until)
 {
     /// <summary>How many of the latest updates a difference is reported with.</summary>
     private const int Remembered = 12;
 
+    /// <summary>A line for each of the latest updates, <see cref="Remembered"/> at most, the oldest first.</summary>
     private readonly Queue<string> _latest = new();
 
     /// <summary>
     /// Takes a step of the movie's play: gives the exit code once the movie is done with it, at a difference or at the
     /// update it was asked to stop at; null while it plays on.
     /// </summary>
+    /// <param name="step">The step just played; one that does not end an update of the movie is passed over.</param>
     public int? After(MovieStep step)
     {
         ArgumentNullException.ThrowIfNull(step);

@@ -12,13 +12,19 @@ namespace Game.Tools;
 /// </summary>
 public sealed class FfmpegVideo : IFrameSink
 {
+    /// <summary>The ffmpeg that is encoding, which ends once its input is closed.</summary>
     private readonly Process _encoder;
+    /// <summary>The handle of its standard input, which each frame's bytes are written to.</summary>
     private readonly SafeFileHandle _input;
 
     /// <summary>
     /// Begins a video of frames of <paramref name="size"/> at <paramref name="framesPerSecond"/>, encoded by the ffmpeg at
     /// <paramref name="ffmpeg"/> into <paramref name="video"/>.
     /// </summary>
+    /// <param name="ffmpeg">The path of the ffmpeg program.</param>
+    /// <param name="video">The video file, whose ending tells ffmpeg its container; one already there is written over.</param>
+    /// <param name="size">The frames' width and height in pixels.</param>
+    /// <param name="framesPerSecond">How many frames make a second of the video.</param>
     public FfmpegVideo(string ffmpeg, string video, Vector2I size, int framesPerSecond)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ffmpeg);
@@ -62,6 +68,7 @@ public sealed class FfmpegVideo : IFrameSink
     /// machine: what it was built with and the cards present and their drivers decide it, and asking ffmpeg is the one
     /// sure way to know, a machine having one card's encoder whichever card draws the game.
     /// </summary>
+    /// <param name="ffmpeg">The path of the ffmpeg program, run once for each encoder tried; the last is taken untried.</param>
     private static string[] Encoder(string ffmpeg)
     {
         foreach (string[] encoder in Encoders[..^1])
@@ -107,6 +114,11 @@ public sealed class FfmpegVideo : IFrameSink
     }
 
     /// <summary>Windows' own write, for writing from memory the reader keeps rather than from an array.</summary>
+    /// <param name="file">What is written to: ffmpeg's input.</param>
+    /// <param name="buffer">The address of the first byte to write.</param>
+    /// <param name="count">How many bytes to write.</param>
+    /// <param name="written">How many were written, which may be fewer.</param>
+    /// <param name="overlapped">Nought, for a write that returns once it is done.</param>
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool WriteFile(SafeFileHandle file, nint buffer, int count, out int written, nint overlapped);
 }

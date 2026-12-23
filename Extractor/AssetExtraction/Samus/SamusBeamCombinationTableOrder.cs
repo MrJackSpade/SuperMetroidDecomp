@@ -25,6 +25,7 @@ internal static partial class SamusBeamCombinationTableOrder
         Enumerable.Range(0, TableOrder.Length).ToFrozenDictionary(index => TableOrder[index]);
 
     /// <summary>Exposes the beam-table index of a beam combination.</summary>
+    /// <param name="combination">The combination whose place in the tables is wanted; one outside <see cref="TableOrder"/> throws.</param>
     extension(SamusBeamCombination combination)
     {
         /// <summary>The four-bit index the beam tables use.</summary>

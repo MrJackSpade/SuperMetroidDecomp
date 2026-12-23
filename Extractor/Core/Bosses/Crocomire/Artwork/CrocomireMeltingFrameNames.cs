@@ -16,5 +16,6 @@ internal static partial class CrocomireMeltingFrameNames
         });
 
     /// <summary>The body sheet frame of melt image <paramref name="illustration"/> before its dissolve erases any column.</summary>
+    /// <param name="illustration">His flesh melting, or the bare skull after it.</param>
     internal static string Of(CrocomireMeltingIllustration illustration) => Keys[illustration];
 }

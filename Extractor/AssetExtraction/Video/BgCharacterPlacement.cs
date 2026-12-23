@@ -14,12 +14,16 @@ namespace SuperMetroid.AssetExtraction.Video;
 public sealed partial record BgCharacterPlacement(BgArtworkIdentity Identity, BgCharacterSet Set, int FirstCharacter, int CharacterCount)
 {
     /// <summary>Whether the artwork covers <paramref name="character"/> of <paramref name="set"/>.</summary>
+    /// <param name="set">The set the character is of; one of the other set is never covered.</param>
+    /// <param name="character">The character's number in that set.</param>
     public bool Covers(BgCharacterSet set, int character) =>
         set == Set && character >= FirstCharacter && character < FirstCharacter + CharacterCount;
 
     /// <summary>What shows at <paramref name="character"/>, which the artwork covers: it, from that character's place in it.</summary>
+    /// <param name="character">A number in the set, not checked to be covered.</param>
     public BgArtworkShown ShownAt(int character) => new(Identity, (character - FirstCharacter) * Set.CharacterBytes() / sizeof(ushort));
 
     /// <summary>Binds the artwork.</summary>
+    /// <param name="bindings">The room load's bindings, which it joins as the newest.</param>
     public void BindTo(BgArtworkBindings bindings) => Ensure.NotNull(bindings).Bind(Identity, Set, FirstCharacter, CharacterCount);
 }

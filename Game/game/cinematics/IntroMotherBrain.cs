@@ -25,10 +25,16 @@ public partial class IntroMotherBrain : Enemy
     /// <inheritdoc/>
     protected override IntroMotherBrainValues NewValues() => new();
 
+    /// <summary>The parts of the scene she plays, in order.</summary>
     private enum Phase
     {
+        /// <summary>She pulses in her tank and missiles can hit her.</summary>
         TakingHits,
+
+        /// <summary>She is blowing up, and the page is not asked for yet.</summary>
         Exploding,
+
+        /// <summary>She has asked for the next page, and goes on blowing up until it has come.</summary>
         AwaitingNextPage,
     }
 
@@ -56,12 +62,23 @@ public partial class IntroMotherBrain : Enemy
 
     /// <summary>The small blasts, then the big ones: where each goes off from her middle and how long it waits.</summary>
     private static readonly (int X, int Y, int Delay)[] SmallBlasts = [(16, 0, 1), (-16, 4, 8), (-16, -8, 16)];
+
+    /// <summary>The big blasts, given as the small ones are, and waiting from the same update.</summary>
     private static readonly (int X, int Y, int Delay)[] BigBlasts = [(0, 0, 1), (16, -16, 16), (-16, 8, 32), (-8, -16, 48), (8, 8, 64)];
 
+    /// <summary>The rings in the room: whether each strikes Samus, how far across it drifts each update, and how many updates it has been there.</summary>
     private readonly List<(Effect Ring, bool Strikes, double Drift, int Age)> _rings = [];
+
+    /// <summary>The blasts still to go off: the data file of each one's timeline, where in the room, and in how many updates.</summary>
     private readonly List<(string File, PixelPosition At, int Wait)> _blastsToCome = [];
+
+    /// <summary>The blasts that have gone off, which go on until she leaves.</summary>
     private readonly List<Effect> _blasts = [];
+
+    /// <summary>The part of the scene she is in.</summary>
     private Phase _phase;
+
+    /// <summary>How many missiles have hit her.</summary>
     private int _hits;
 
     /// <summary>How far the room's picture jumps as she blows up, in pixels.</summary>
@@ -73,10 +90,22 @@ public partial class IntroMotherBrain : Enemy
     /// <summary>How many updates the room's picture has been shaken.</summary>
     private int _shaken;
 
-    /// <summary>How far the room's picture is shown from where it is while nothing shakes it, as the room has it.</summary>
-    private Godot.Vector2I _rest;
+    /// <summary>The room's picture, the one backdrop it has; null until she enters the room.</summary>
+    private Backdrop? _picture;
+
+    /// <summary>Where the room's picture lies while nothing shakes it, as the room has it.</summary>
+    private Vector2I _rest;
+
+    /// <summary>The room's picture, asked for only once she has entered the room.</summary>
+    private Backdrop RoomPicture => _picture ?? throw new InvalidOperationException("Mother Brain, as the opening remembers her, has not entered her room.");
+
+    /// <summary>The number in <see cref="Waves"/> of the wave of rings to come next; past the last once all have come.</summary>
     private int _wave;
+
+    /// <summary>How many more updates until it comes.</summary>
     private int _waveWait;
+
+    /// <summary>How many more updates she blows up for before she asks for the next page.</summary>
     private int _left;
 
     /// <summary>Whether she has blown up for long enough that the page should turn.</summary>
@@ -92,7 +121,8 @@ public partial class IntroMotherBrain : Enemy
         _rings.Clear();
         _blastsToCome.Clear();
         _blasts.Clear();
-        _rest = Room.Terrain.ShownShift;
+        _picture = Room.GetChildren().OfType<Backdrop>().Single();
+        _rest = _picture.LiesAt;
         Play("pulsing");
     }
 
@@ -130,7 +160,7 @@ public partial class IntroMotherBrain : Enemy
         {
             // For as long as she is blowing up the room's picture, and nothing else, jumps up from where the room shows
             // it on every other update and is back on the one between: she, her blasts and Samus stay where they are.
-            Room.Terrain.ShownShift = _rest + new Godot.Vector2I(0, _shaken++ % 2 == 0 ? -ShakePixels : 0);
+            RoomPicture.LiesAt = _rest + new Vector2I(0, _shaken++ % 2 == 0 ? -ShakePixels : 0);
             StepBlasts();
             if (_phase == Phase.Exploding && --_left <= 0)
             {
@@ -154,10 +184,11 @@ public partial class IntroMotherBrain : Enemy
         _blasts.Clear();
         _rings.Clear();
         _blastsToCome.Clear();
-        Room.Terrain.ShownShift = _rest;
+        RoomPicture.LiesAt = _rest;
         Vanish();
     }
 
+    /// <summary>Counts down the blasts to come, and sets off those whose wait is over.</summary>
     private void StepBlasts()
     {
         for (int index = _blastsToCome.Count - 1; index >= 0; index--)
@@ -175,6 +206,7 @@ public partial class IntroMotherBrain : Enemy
         }
     }
 
+    /// <summary>Brings in the next wave of rings when it is due, and moves the rings there are until each strikes Samus or is gone.</summary>
     private void StepRings()
     {
         if (_wave < Waves.Length && --_waveWait <= 0)

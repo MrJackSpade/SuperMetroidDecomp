@@ -4,7 +4,7 @@ using Engine.Content;
 using Engine.Core;
 using Engine.Input;
 using Engine.Ui;
-using Game.Filters;
+using Engine.Filters;
 using Game.MusicPacks;
 using Game.Settings;
 using Game.Sprites;
@@ -39,7 +39,7 @@ namespace Game.Menus;
 /// </list>
 /// Beneath the rows, a line or two say what the row the cursor is on is, what is under way, and what came of it; a failure
 /// says why and leaves what was installed as it was. Whatever changes the mods lays them again over the assets at once
-/// (<see cref="ShownSettings.Apply"/>). Nothing is downloaded but as the player asks: a repository is read as BROWSE opens.
+/// (<see cref="ShownSettings.Apply"/>). Nothing is downloaded but as the player asks: the repositories are read as the page of mods opens.
 /// Cancel, or BACK, goes back a page; from the first, to the title at its rest. The pointer marks the row it moves onto and
 /// chooses the one it presses (#4627), and a tap flashes what it takes (#4838).
 /// </summary>
@@ -60,10 +60,10 @@ public partial class ModsMode(string? opens = null) : GameMode
         SwitchNameLetters = (SwitchValueX - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1;
 
     /// <summary>Where a mod's details stand, how many lines of them, and where the rows under them begin.</summary>
-    private const int DetailsX = 8, DetailsY = MenuRows.PageFirstRowY, DetailLines = 6, DetailRowsY = DetailsY + DetailLines * LineStep + 4;
+    private const int DetailsX = 8, DetailsY = OptionsMenuLook.PageFirstRowY, DetailLines = 6, DetailRowsY = DetailsY + DetailLines * LineStep + 4;
 
     /// <summary>Where the rows under a mod's description begin, two of them, and how many lines of it a page holds above them.</summary>
-    private const int DetailsRowsY = RowsBottom - 2 * MenuRows.RowStep, DetailsPageLines = (DetailsRowsY - 4 - DetailsY) / LineStep;
+    private const int DetailsRowsY = RowsBottom - 2 * OptionsMenuLook.RowStep, DetailsPageLines = (DetailsRowsY - 4 - DetailsY) / LineStep;
 
     /// <summary>
     /// How many characters fit: of the small lettering across the screen, and of its details; of a row's name with no
@@ -76,67 +76,162 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// <summary>The pages.</summary>
     private enum Page
     {
+        /// <summary>The first, whose rows lead to the others.</summary>
         Top,
+
+        /// <summary>INSTALLED: the mods installed, in the player's order.</summary>
         Installed,
+
+        /// <summary>One mod installed: its switches, its place in the order, its update and its uninstalling.</summary>
         InstalledMod,
+
+        /// <summary>BROWSE: every mod the repositories offer.</summary>
         Browse,
+
+        /// <summary>SEARCH: those of them found by what is typed and by a tag.</summary>
         Search,
+
+        /// <summary>One mod offered, to install, update or uninstall.</summary>
         Offered,
+
+        /// <summary>REPOSITORIES: where mods are found, the project's own first.</summary>
         Repositories,
+
+        /// <summary>One repository, which can be removed where the player added it.</summary>
         Repository,
+
+        /// <summary>DETAILS of a mod, installed or offered, a page of them at a time.</summary>
         Details,
+
+        /// <summary>PREVIEWS of a mod, one picture at a time over the whole screen.</summary>
         Preview,
     }
 
     /// <summary>What a row does.</summary>
     private enum Act
     {
+        /// <summary>Opens the list of the mods installed.</summary>
         Installed,
+
+        /// <summary>Opens the list of the mods offered, reading them again where the last reading failed.</summary>
         Browse,
+
+        /// <summary>Opens the page of searching, reading the mods offered again where the last reading failed.</summary>
         OpenSearch,
+
+        /// <summary>Opens the system's chooser for a file to make a mod of.</summary>
         Import,
+
+        /// <summary>Goes back a page, as cancel does.</summary>
         Back,
+
+        /// <summary>Opens the page of the mod installed that the row names.</summary>
         OpenInstalled,
+
+        /// <summary>Switches the mod shown on or off.</summary>
         Switch,
+
+        /// <summary>Switches the option of the mod shown that the row names.</summary>
         SwitchOption,
+
+        /// <summary>Moves the mod shown a place earlier in the order.</summary>
         MoveUp,
+
+        /// <summary>Moves the mod shown a place later in the order.</summary>
         MoveDown,
+
+        /// <summary>Installs the mod as its repository now has it: from its own page asking whether there is an update, from the page of the one offered at once.</summary>
         Update,
+
+        /// <summary>Takes the mod shown off the player's.</summary>
         Uninstall,
+
+        /// <summary>Asks for the words to search the mods offered for.</summary>
         Search,
+
+        /// <summary>Opens the list of the repositories.</summary>
         Repositories,
+
+        /// <summary>Opens the page of the mod offered that the row names.</summary>
         OpenOffered,
+
+        /// <summary>Downloads and installs the mod offered that is shown.</summary>
         Install,
+
+        /// <summary>Opens the page of the repository the row names.</summary>
         OpenRepository,
+
+        /// <summary>Asks for a repository to find mods in, and adds it.</summary>
         AddRepository,
+
+        /// <summary>Takes the repository shown off those mods are found in.</summary>
         RemoveRepository,
+
+        /// <summary>Steps the tag searched by to the next the mods offered have, and after the last to none.</summary>
         Tag,
+
+        /// <summary>Opens the details of the mod shown.</summary>
         Details,
+
+        /// <summary>Shows the next page of those details.</summary>
         More,
+
+        /// <summary>Shows the preview pictures of the mod shown, downloading those of one offered the first time.</summary>
         Previews,
+
+        /// <summary>Leaves for a page of the mod's own, by the data file the row names.</summary>
         OpenPage,
+
+        /// <summary>Reads the installed mods' files again, for one that has no repository or cannot be read.</summary>
         Reload,
     }
 
     /// <summary>A row: what it does, and what it names: a mod installed, an option of the mod shown, a mod offered, or a repository.</summary>
+    /// <param name="Act">What taking it does.</param>
+    /// <param name="Key">An id, a mod offered's key (<see cref="KeyOf"/>), a repository's name or a page's data file, as the act has it; null for one that names nothing.</param>
     private readonly record struct Row(Act Act, string? Key = null);
 
+    /// <summary>The look and the sounds of the options' menus, which the pages share; null until they are shown.</summary>
     private OptionsMenuData? _data;
+
+    /// <summary>What the pages are laid on; null until they are shown.</summary>
     private ScreenLayer? _layer;
+
+    /// <summary>What points at the row it is on, hidden over a preview; null until the pages are shown.</summary>
     private CinematicSprite? _cursor;
+
+    /// <summary>The rows of the page shown, as laid out; null until the first is.</summary>
     private MenuRows? _rows;
+
+    /// <summary>The heading of the page shown; null over a preview.</summary>
     private Control? _heading;
+
+    /// <summary>What the pages come up out of black and go back into it by; null until they are shown.</summary>
     private ScreenFade? _fade;
+
+    /// <summary>Makes what follows once the pages have faded out; null while they are not left.</summary>
     private Func<GameMode>? _afterFade;
-    private readonly TapTake _tapTake = new();
+
+    /// <summary>The lines now written beneath the rows.</summary>
     private readonly List<Label> _lines = [];
+
+    /// <summary>The lines now written under the heading: a mod's details, or a repository's name.</summary>
     private readonly List<Label> _details = [];
 
     /// <summary>The page shown, what it is of (a mod installed's id, a mod offered's key, a repository), its rows, and the one the cursor is on.</summary>
     private Page _page;
+
+    /// <summary>What the page shown is of: a mod installed's id, a mod offered's key or a repository; null for a page of nothing.</summary>
     private string? _key;
+
+    /// <summary>The rows of the page shown, top to bottom.</summary>
     private Row[] _shown = [];
-    private int _row;
+
+    /// <summary>The cursor on the rows of the page shown, and how the player works it; null until the pages are shown.</summary>
+    private RowsCursor? _onRows;
+
+    /// <summary>The one of them the cursor is on.</summary>
+    private int RowOn => (_onRows ?? throw NotShown()).Row;
 
     /// <summary>The version of the game running, which says which branch of the project's own repository its mods are read from; null for a developer's build.</summary>
     private NuGetVersion? _running;
@@ -154,7 +249,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// <summary>Why the last reading failed, said on BROWSE and SEARCH; null where it did not.</summary>
     private string? _readFailed;
 
-    /// <summary>What BROWSE is narrowed to; empty for every mod.</summary>
+    /// <summary>What SEARCH is narrowed to; empty for every mod.</summary>
     private string _search = "";
 
     /// <summary>What was last done, said beneath the rows until the cursor moves; null for what the cursor's row is.</summary>
@@ -196,6 +291,8 @@ public partial class ModsMode(string? opens = null) : GameMode
 
     /// <summary>The preview pictures shown, and the one shown now; empty while none are.</summary>
     private IReadOnlyList<Image> _previews = [];
+
+    /// <summary>Which of the preview pictures is shown now, the first being 0.</summary>
     private int _previewAt;
 
     /// <summary>The preview picture shown; null while none is.</summary>
@@ -204,6 +301,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// <summary>The preview pictures of the mods offered, by their keys, once downloaded.</summary>
     private readonly Dictionary<string, IReadOnlyList<Image>> _offeredPreviews = [];
 
+    /// <summary>The player's mods, their order and switches, and the repositories they added.</summary>
     private InstalledMods Mods => Session.Mods;
 
     /// <inheritdoc/>
@@ -213,6 +311,13 @@ public partial class ModsMode(string? opens = null) : GameMode
         OptionsMenuData data = _data = Session.Content.Data<OptionsMenuData>(OptionsMenuLook.DataFile);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         (_layer, _cursor) = (layer, cursor);
+
+        // What was said goes as the cursor moves, and the lines beneath are written for the row it comes to.
+        _onRows = new RowsCursor(cursor, moved: () =>
+        {
+            _said = null;
+            Sound(menu => menu.MoveSound);
+        }, stood: _ => ShowLines());
         layer.AddChild(_measure);
         if (opens is not null && Mods.Has(opens))
             Open(Page.InstalledMod, opens, 0);
@@ -257,30 +362,15 @@ public partial class ModsMode(string? opens = null) : GameMode
         if (_page == Page.Preview)
             return StepPreview(input);
 
-        (int? pointed, bool taken) = input.Pointer.Asks((_rows ?? throw NotShown()).RowAt(input.Pointer));
-        if (pointed is { } row && row != _row)
-        {
-            MoveTo(row);
-            if (!taken)
-                return this;
-        }
-
-        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => (_rows ?? throw NotShown()).Flash(_row));
-        int move = input.WasAsked(GameAction.MenuUp) ? _shown.Length - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0 && !taken)
-        {
-            MoveTo((_row + move) % _shown.Length);
-            return this;
-        }
-
-        if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
+        if ((_onRows ?? throw NotShown()).Step(input) != RowsCursor.Asked.Taken)
             return this;
         Sound(menu => menu.SelectSound);
-        Take(_shown[_row]);
+        Take(_shown[RowOn]);
         return this;
     }
 
     /// <summary>Does what <paramref name="row"/> does.</summary>
+    /// <param name="row">The row chosen, of the page shown.</param>
     private void Take(Row row)
     {
         switch (row.Act)
@@ -320,7 +410,7 @@ public partial class ModsMode(string? opens = null) : GameMode
                 return;
             case Act.Update when _page == Page.InstalledMod:
                 InstalledMod updated = Mods.Find(KeyShown());
-                BeginMeasured(progress => Then(ModRepository.Update(Mods, updated, _running, GetTree(), progress),
+                BeginMeasured(progress => Then(ModRepository.Update(Mods, updated, _running, OnGitHub, progress),
                     mod =>
                     {
                         if (mod is null)
@@ -332,7 +422,7 @@ public partial class ModsMode(string? opens = null) : GameMode
             case Act.Update:
             case Act.Install:
                 RepositoryMod installing = OfferedShown();
-                BeginMeasured(progress => Then(ModRepository.Install(Mods, installing, GetTree(), progress), Took));
+                BeginMeasured(progress => Then(ModRepository.Install(Mods, installing, OnGitHub, progress), Took));
                 return;
             case Act.Uninstall:
                 string id = _page == Page.InstalledMod ? KeyShown() : OfferedShown().Id;
@@ -366,7 +456,7 @@ public partial class ModsMode(string? opens = null) : GameMode
                 IReadOnlyList<string> tags = TagsOffered();
                 int next = _tag is null ? 0 : tags.ToList().FindIndex(tag => string.Equals(tag, _tag, StringComparison.OrdinalIgnoreCase)) + 1;
                 _tag = next < tags.Count ? tags[next] : null;
-                Open(Page.Search, null, _row);
+                Open(Page.Search, null, RowOn);
                 return;
             case Act.Reload:
                 Session.ReadModsAgain();
@@ -395,7 +485,7 @@ public partial class ModsMode(string? opens = null) : GameMode
                 if (_offeredPreviews.TryGetValue(KeyOf(offered), out IReadOnlyList<Image>? downloaded))
                     OpenPreviews(downloaded);
                 else
-                    Begin(Then(ModRepository.Previews(offered, GetTree()), pictures =>
+                    Begin(Then(ModRepository.Previews(offered, OnGitHub), pictures =>
                     {
                         _offeredPreviews[KeyOf(offered)] = pictures;
                         OpenPreviews(pictures);
@@ -423,7 +513,9 @@ public partial class ModsMode(string? opens = null) : GameMode
             case Page.Top:
                 ScreenFade fade = _fade ?? throw NotShown();
                 fade.FadeOut(fade.Levels);
-                _afterFade = static () => new TitleMode(TitleMode.Beginning.AtRest);
+
+                // The looks of the mods laid now have their shaders drawn before anything else is shown (#5311).
+                _afterFade = () => Engine.Looks.LookShadersMode.Before(Session, static () => new TitleMode(TitleMode.Beginning.AtRest));
                 return this;
             case Page.Installed:
                 Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Installed));
@@ -455,6 +547,9 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>Shows <paramref name="page"/>, of <paramref name="key"/>, the cursor on <paramref name="row"/>; what was said goes.</summary>
+    /// <param name="page">Which page.</param>
+    /// <param name="key">The mod or repository it is of, as <see cref="_key"/> has it; null for a page of nothing.</param>
+    /// <param name="row">Which of its rows, the first being 0; one past its last goes to the last.</param>
     private void Open(Page page, string? key, int row)
     {
         (_page, _key, _said) = (page, key, null);
@@ -462,14 +557,16 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>Lays the mods again over the assets, as they now are, and shows the page again, saying <paramref name="said"/>.</summary>
+    /// <param name="said">What came of the change, in the player's language; null to say what the cursor's row is.</param>
     private void Changed(string? said)
     {
         ShownSettings.Apply(Session);
         _said = said;
-        ShowRows(_row);
+        ShowRows(RowOn);
     }
 
     /// <summary>Lays the mods again with <paramref name="mod"/>, just installed or updated, read from its files, and shows the page again, saying so.</summary>
+    /// <param name="mod">The mod as it is installed now, named in what is said.</param>
     private void Took(InstalledMod mod)
     {
         Session.LayModsAgain();
@@ -488,7 +585,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     {
         var offered = new List<RepositoryMod>();
         foreach (string repository in Repositories())
-            offered.AddRange((await ModRepository.List(repository, _running, GetTree())).Mods);
+            offered.AddRange((await ModRepository.List(repository, _running, OnGitHub)).Mods);
         return offered;
     }
 
@@ -496,6 +593,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// Takes the mods offered the reading that ended read, and shows them where the page lists mods; a failure is written
     /// to the log in full, and said on BROWSE and SEARCH.
     /// </summary>
+    /// <param name="reading">The reading, over: its mods, or why it failed.</param>
     private void ReadingEnded(Task<IReadOnlyList<RepositoryMod>> reading)
     {
         _reading = null;
@@ -511,13 +609,15 @@ public partial class ModsMode(string? opens = null) : GameMode
         }
 
         if (_page is Page.Installed or Page.Browse or Page.Search && _work is null && _entry is null)
-            ShowRows(_row);
+            ShowRows(RowOn);
     }
 
     /// <summary>Reads <paramref name="repository"/>, and adds it, as GitHub writes its name, to the places mods are found in.</summary>
+    /// <param name="repository">Its owner and name with a slash between, in any case, as the player typed it.</param>
+    /// <returns>What to do once it has been read: add it, unless it is there already, and read what all of them offer again.</returns>
     private async Task<Action> AddRepository(string repository)
     {
-        (string found, _) = await ModRepository.List(repository, _running, GetTree());
+        (string found, _) = await ModRepository.List(repository, _running, OnGitHub);
         return () =>
         {
             if (!Repositories().Contains(found, StringComparer.OrdinalIgnoreCase))
@@ -528,9 +628,15 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>The repositories mods are found in: the project's, always, then the player's.</summary>
-    private IEnumerable<string> Repositories() => [GitHub.Project, .. Mods.Sources];
+    private IEnumerable<string> Repositories() => [Session.Definition.Repository, .. Mods.Sources];
+
+    /// <summary>GitHub, as the game asks it.</summary>
+    private GitHub OnGitHub => GitHub.Of(Session.Definition, GetTree());
 
     /// <summary>Work that ends by doing <paramref name="then"/> with what <paramref name="work"/> gives.</summary>
+    /// <typeparam name="T">What the work gives.</typeparam>
+    /// <param name="work">Work already begun, run beside the page; its failure is the whole's.</param>
+    /// <param name="then">Called on the page's own update once the work has ended (<see cref="Finish"/>), and not by the work.</param>
     private static async Task<Action> Then<T>(Task<T> work, Action<T> then)
     {
         T done = await work;
@@ -547,15 +653,18 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// running game; one without, as the music pack or the shader pack it holds; one track of a music pack, with the rest of
     /// its folder; a single shader with its preset; a sprite sheet as the sprite set it makes.
     /// </summary>
+    /// <param name="chose">False where the player cancelled, and nothing is done.</param>
+    /// <param name="files">What was chosen, each a path or an address of the system's, of which the first is taken.</param>
     private void FileChosen(bool chose, string[] files)
     {
         if (!chose || files.Length == 0)
             return;
 
-        string address = files[0], file = NameOfChosen(address), name = Path.GetFileNameWithoutExtension(file);
+        string address = files[0], file;
         Stream chosen;
         try
         {
+            file = ChosenFile.NameOf(address);
             chosen = ChosenFile.Open(address);
         }
         catch (IOException unreadable)
@@ -567,11 +676,16 @@ public partial class ModsMode(string? opens = null) : GameMode
         Begin(Then(Task.Run(() =>
         {
             using (chosen)
-                return Mods.Install(folder => MakeOf(chosen, address, file, name, folder));
+                return Mods.Install(folder => MakeOf(chosen, address, file, Path.GetFileNameWithoutExtension(file), folder));
         }), Took));
     }
 
     /// <summary>Makes the mod of what <paramref name="chosen"/> holds, the file <paramref name="file"/> at <paramref name="address"/>, in <paramref name="folder"/>.</summary>
+    /// <param name="chosen">The file, open at its beginning.</param>
+    /// <param name="address">Where the chooser said it is, beside which a music track's fellows are looked for.</param>
+    /// <param name="file">Its name with its ending, which tells what kind of file it is.</param>
+    /// <param name="name">Its name without the ending, which a mod made of it is called by.</param>
+    /// <param name="folder">The empty folder the mod's files are put in, before it is installed.</param>
     /// <exception cref="InvalidDataException">It holds nothing a mod is made of.</exception>
     private static void MakeOf(Stream chosen, string address, string file, string name, string folder)
     {
@@ -619,16 +733,13 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>
-    /// The name of the file the chooser named <paramref name="file"/>: a path, or an address whose last part may hide its
-    /// folders behind escapes, as Android's does.
-    /// </summary>
-    private static string NameOfChosen(string file) =>
-        Path.GetFileName(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
-
-    /// <summary>
     /// Asks for words, saying <paramref name="prompt"/>, beneath the rows, <paramref name="typed"/> already there; entered,
     /// they go to <paramref name="entered"/>, and cancel puts the asking away.
     /// </summary>
+    /// <param name="name">What the entry's node is called.</param>
+    /// <param name="prompt">What is asked for, in the player's language.</param>
+    /// <param name="typed">What the entry begins with, shown in capitals; empty for nothing.</param>
+    /// <param name="entered">Given the words as they were entered, in capitals and not trimmed.</param>
     private void Ask(string name, string prompt, string typed, Action<string> entered)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
@@ -654,6 +765,7 @@ public partial class ModsMode(string? opens = null) : GameMode
         entry.GrabFocus();
     }
 
+    /// <summary>Takes the entry of words away, where there is one, so that the page takes input again.</summary>
     private void PutEntryAway()
     {
         _entry?.QueueFree();
@@ -661,6 +773,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>The repository <paramref name="typed"/> names: <c>owner/repository</c>, or GitHub's address of one.</summary>
+    /// <param name="typed">What the player entered, in any case; whether there is such a repository is not looked at.</param>
     private static string RepositoryOf(string typed)
     {
         string repository = typed.Trim();
@@ -674,9 +787,11 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>What is said of a mod installed.</summary>
+    /// <param name="mod">The mod just installed or updated, named in it.</param>
     private string Installed(InstalledMod mod) => Session.Text.Get("mods_installed", ("name", NameOf(mod.Manifest)));
 
     /// <summary>Begins <paramref name="work"/>, saying so until it ends.</summary>
+    /// <param name="work">Work already running, whose end gives what the page is then to do; the page takes no input meanwhile.</param>
     private void Begin(Task<Action> work)
     {
         _work = work;
@@ -687,6 +802,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// Begins the work <paramref name="measured"/> makes, saying so until it ends, with the bar beneath that shows how far
     /// it has come as it tells the progress it is given (#4926).
     /// </summary>
+    /// <param name="measured">Starts the work, given what to tell its share done, from 0 to 1.</param>
     private void BeginMeasured(Func<IProgress<double>, Task<Action>> measured)
     {
         _measure.Value = 0;
@@ -695,6 +811,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>Does with what came of the work that ended what it asks; a failure is said and written to the log in full.</summary>
+    /// <param name="work">The work, over; what it gave is done here, on the page's own update.</param>
     private void Finish(Task<Action> work)
     {
         _work = null;
@@ -717,17 +834,22 @@ public partial class ModsMode(string? opens = null) : GameMode
     private RepositoryMod OfferedShown() => OfferedOf(KeyShown());
 
     /// <summary>The mod offered that <paramref name="key"/> names.</summary>
+    /// <param name="key">As <see cref="KeyOf"/> gives it; one no mod read has is an error.</param>
     private RepositoryMod OfferedOf(string key) =>
         (_offered ?? throw new InvalidOperationException("No mods offered have been read.")).FirstOrDefault(mod => KeyOf(mod) == key)
         ?? throw new KeyNotFoundException($"No mod offered is {key}.");
 
     /// <summary>What names a mod offered: its repository and its id, as one repository's mod is not another's.</summary>
+    /// <param name="mod">A mod as a repository's list offers it.</param>
     private static string KeyOf(RepositoryMod mod) => $"{mod.Repository}|{mod.Id}";
 
     /// <summary>The mod installed under <paramref name="id"/>; none where none is.</summary>
+    /// <param name="id">The mod's id, whichever repository it came from.</param>
     private InstalledMod? InstalledAs(string id) => Mods.All.FirstOrDefault(mod => mod.Id == id);
 
     /// <summary>The rows of <paramref name="page"/>, of <paramref name="key"/>.</summary>
+    /// <param name="page">Which page, shown now or not.</param>
+    /// <param name="key">The mod or repository it is of, as <see cref="_key"/> has it; null for a page of nothing.</param>
     private Row[] RowsOf(Page page, string? key) => page switch
     {
         Page.Top => [new(Act.Installed), new(Act.Browse), new(Act.OpenSearch), new(Act.Repositories), new(Act.Import), new(Act.Back)],
@@ -750,15 +872,18 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// The rows of a mod offered: DETAILS, and PREVIEWS where it has them; INSTALL where none of its id is installed;
     /// else INSTALL where the one installed cannot be read (#5113), UPDATE where it is an update of it, and UNINSTALL.
     /// </summary>
+    /// <param name="offered">The mod as its repository offers it, set against the one of its id installed.</param>
     private Row[] OfferedRows(RepositoryMod offered) => InstalledAs(offered.Id) is { } installed
         ? [.. AboutRows(offered.Manifest), .. installed.Unread is not null ? [new Row(Act.Install)] : IsUpdate(offered, installed) ? [new Row(Act.Update)] : Array.Empty<Row>(), new(Act.Uninstall), new(Act.Back)]
         : [.. AboutRows(offered.Manifest), new(Act.Install), new(Act.Back)];
 
     /// <summary>The pages of its own <paramref name="mod"/> gives, while it is on, by their data files (#4979).</summary>
+    /// <param name="mod">The mod, whose folder a page must lie in as the content now has it; one another mod lies over is not its.</param>
     private IEnumerable<string> PagesOf(InstalledMod mod) => Session.Content.FilesWithin(ScriptedPage.Folder).Select(file => $"{ScriptedPage.Folder}/{file}")
         .Where(page => Path.GetFullPath(Session.Content.FileOf(page)).StartsWith(mod.Folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>DETAILS, and PREVIEWS where the mod <paramref name="manifest"/> describes gives previews.</summary>
+    /// <param name="manifest">What a mod installed, or one offered, says of itself.</param>
     private static Row[] AboutRows(Rebirth.Values.ModManifestData manifest) =>
         [new(Act.Details), .. manifest.Previews is { Count: > 0 } ? [new Row(Act.Previews)] : Array.Empty<Row>()];
 
@@ -770,14 +895,18 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// Whether <paramref name="offered"/> is an update of <paramref name="installed"/>, the mod of its id: never where that
     /// one came from another repository, or from none.
     /// </summary>
+    /// <param name="offered">The mod as a repository offers it.</param>
+    /// <param name="installed">The one of its id the player has.</param>
     private static bool IsUpdate(RepositoryMod offered, InstalledMod installed) =>
         string.Equals(installed.Manifest.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.Updates(installed);
 
     /// <summary>A mod installed as INSTALLED lists it: marked where an update of it is offered, of the mods offered read so far.</summary>
+    /// <param name="installed">The mod, whose name is shortened to leave its ON or OFF room.</param>
     private string Listed(InstalledMod installed) =>
         Listed(NameOf(installed.Manifest), SwitchNameLetters, (_offered ?? []).Any(offered => offered.Id == installed.Id && IsUpdate(offered, installed)));
 
     /// <summary>A mod offered as BROWSE and SEARCH list it: marked where it is an update of a mod installed.</summary>
+    /// <param name="offered">The mod, whose name has the row to itself.</param>
     private string Listed(RepositoryMod offered) =>
         Listed(NameOf(offered.Manifest), WideLetters, InstalledAs(offered.Id) is { } installed && IsUpdate(offered, installed));
 
@@ -785,6 +914,9 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// A mod's name <paramref name="name"/> as its row lists it, in <paramref name="letters"/> letters: marked with an up
     /// arrow where an update of it is offered (#4904), the name shortened to leave the mark its room.
     /// </summary>
+    /// <param name="name">In capitals, as the page shows it.</param>
+    /// <param name="letters">How many characters the row has room for, the mark's among them.</param>
+    /// <param name="updateOffered">Whether it is marked.</param>
     private string Listed(string name, int letters, bool updateOffered)
     {
         if (!updateOffered)
@@ -802,7 +934,9 @@ public partial class ModsMode(string? opens = null) : GameMode
         && (_search.Length == 0 || new[] { mod.Manifest.Name, mod.Manifest.Author, mod.Id, mod.Manifest.Description }.Concat(mod.Manifest.Tags ?? [])
             .Any(words => words?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true)));
 
-    private static bool IsProject(string? repository) => string.Equals(repository, GitHub.Project, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether a repository is the project's own, which is always there and cannot be removed.</summary>
+    /// <param name="repository">Its owner and name, in any case; null is none.</param>
+    private bool IsProject(string? repository) => string.Equals(repository, Session.Definition.Repository, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The manifest of the mod whose details the page shows; none on a page of no mod.</summary>
     private Rebirth.Values.ModManifestData? ManifestShown() => (_page is Page.Details or Page.Preview ? _from : _page) switch
@@ -813,6 +947,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     };
 
     /// <summary>Lays the rows of the page shown, the cursor on <paramref name="row"/>, under their heading, with its details.</summary>
+    /// <param name="row">Which row, the first being 0; one past the last, as rows go, is taken as the last.</param>
     private void ShowRows(int row)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
@@ -833,9 +968,9 @@ public partial class ModsMode(string? opens = null) : GameMode
         ShowDetails();
         bool detailed = _page == Page.Repository;
         _rows?.QueueFree();
-        _rows = new MenuRows([.. _shown.Select(each => new MenuRows.Row(RowWords(each)))], OptionsMenuLook.NameX,
+        _rows = OptionsMenuLook.Rows([.. _shown.Select(each => new MenuRows.Row(RowWords(each)))], OptionsMenuLook.NameX,
             new MenuRows.Column(_page is Page.Installed or Page.InstalledMod ? SwitchValueX : ValueX),
-            firstRowY: _page == Page.Details ? DetailsRowsY : detailed ? DetailRowsY : MenuRows.PageFirstRowY, bottom: RowsBottom);
+            firstRowY: _page == Page.Details ? DetailsRowsY : detailed ? DetailRowsY : OptionsMenuLook.PageFirstRowY, bottom: RowsBottom);
         layer.AddChild(_rows);
         for (int at = 0; at < _shown.Length; at++)
         {
@@ -843,8 +978,7 @@ public partial class ModsMode(string? opens = null) : GameMode
                 _rows.Show(at, value);
         }
 
-        _row = Math.Clamp(row, 0, _shown.Length - 1);
-        PlaceCursor();
+        (_onRows ?? throw NotShown()).Show(_rows, Math.Clamp(row, 0, _shown.Length - 1));
     }
 
     /// <summary>The heading of the page shown.</summary>
@@ -890,17 +1024,21 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>A mod installed's maker, and that it changes play, where it does; or that it is wrong and so is not laid, though it is on.</summary>
+    /// <param name="mod">The mod installed that the cursor is on.</param>
     private string Described(InstalledMod mod) => mod.Unread is not null || Mods.AllSetAside.Any(wrong => wrong.Mod == mod.Id) ? Session.Text.Get("mods_set_aside")
         : Joined(About(mod.Manifest), mod.ChangesPlay ? Session.Text.Get("mods_changes_play") : "");
 
     /// <summary>A mod's maker, where it names one; nothing where it does not.</summary>
+    /// <param name="manifest">What the mod says of itself, of which its author is read.</param>
     private string About(Rebirth.Values.ModManifestData manifest) =>
         manifest.Author is { Length: > 0 } author ? Session.Text.Get("mods_author", ("author", author.ToUpperInvariant())) : "";
 
     /// <summary><paramref name="words"/> one after another, a space between each two, those that are nothing left out.</summary>
+    /// <param name="words">What is said, a phrase each, in order; an empty one is nothing.</param>
     private static string Joined(params string[] words) => string.Join(" ", words.Where(each => each.Length > 0));
 
     /// <summary>The words a row is named by.</summary>
+    /// <param name="row">A row of the page shown; one that names a mod, an option, a page or a repository is called by its name, cut to fit.</param>
     private string RowWords(Row row) => row.Act switch
     {
         Act.Installed => Session.Text.Get("mods_installed_list"),
@@ -935,6 +1073,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// for, and the tag. A mod offered shows none, its name taking the row: that it is installed, or that an update of it
     /// is, is said beneath it (<see cref="ShowLines"/>).
     /// </summary>
+    /// <param name="row">A row of the page shown.</param>
     private string? ValueOf(Row row) => row.Act switch
     {
         Act.OpenInstalled => OnOff(Mods.Find(Key(row)).On),
@@ -945,6 +1084,8 @@ public partial class ModsMode(string? opens = null) : GameMode
         _ => null,
     };
 
+    /// <summary>What a row names, an error for one that names nothing.</summary>
+    /// <param name="row">A row whose act needs a mod, an option, a page or a repository.</param>
     private static string Key(Row row) => row.Key ?? throw new InvalidOperationException($"A row {row.Act} names nothing.");
 
     /// <summary>
@@ -970,6 +1111,8 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>The preview picture at <paramref name="path"/> in <paramref name="mod"/>, installed.</summary>
+    /// <param name="mod">The mod, whose own folder the picture is read from, and which a failure is laid to.</param>
+    /// <param name="path">The PNG's path within the mod, as its manifest names it.</param>
     /// <exception cref="ContentException">It is not there, or is no PNG.</exception>
     private static Image PreviewOf(InstalledMod mod, string path)
     {
@@ -984,6 +1127,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>Shows <paramref name="pictures"/>, the previews of the mod shown, from the first.</summary>
+    /// <param name="pictures">One at least, in the order the mod gives them.</param>
     private void OpenPreviews(IReadOnlyList<Image> pictures)
     {
         (_from, _previews, _previewAt) = (_page, pictures, 0);
@@ -991,6 +1135,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     }
 
     /// <summary>On the page of a mod's previews, shows the next on a press, a tap or a swipe, and the one before the other way.</summary>
+    /// <param name="input">The update's input: right, down, confirm, a tap or a swipe left goes on; left, up or a swipe right goes back.</param>
     private ModsMode StepPreview(GameInput input)
     {
         int by = input.WasAsked(GameAction.MenuRight) || input.WasAsked(GameAction.MenuDown) || input.WasPressed(GameAction.Confirm)
@@ -1031,27 +1176,35 @@ public partial class ModsMode(string? opens = null) : GameMode
             Position = new Vector2((OptionsMenuLook.ScreenWidth - size.X) / 2, (OptionsMenuLook.ScreenHeight - size.Y) / 2),
         };
         layer.AddChild(_picture);
-        _row = 0;
+        (_onRows ?? throw NotShown()).Leave();
         _said = _previews.Count > 1 ? Session.Text.Get("mods_preview_count", ("at", $"{_previewAt + 1}"), ("count", $"{_previews.Count}")) : null;
         ShowLines();
     }
 
     /// <summary>The option of the mod shown that <paramref name="row"/> names.</summary>
+    /// <param name="row">A row that switches an option, by its id; one the mod has not is an error.</param>
     private InstalledOption OptionOf(Row row) => Mods.Find(KeyShown()).Options.FirstOrDefault(option => option.Id == Key(row))
         ?? throw new KeyNotFoundException($"The mod \"{KeyShown()}\" has no option \"{Key(row)}\".");
 
+    /// <summary>The word for a switch's state, in the player's language.</summary>
+    /// <param name="on">Whether what the row shows is switched on.</param>
     private string OnOff(bool on) => Session.Text.Get(on ? "menu_on" : "menu_off");
 
     /// <summary>A mod's name as the page shows it, in capitals, as the lettering draws them.</summary>
+    /// <param name="manifest">What the mod says of itself, of which its name is read.</param>
     private static string NameOf(Rebirth.Values.ModManifestData manifest) => manifest.Name.ToUpperInvariant();
 
     /// <summary>As much of <paramref name="words"/> as <paramref name="letters"/> characters hold.</summary>
+    /// <param name="words">Cut in the middle of a word where they are too long, with nothing to show it.</param>
+    /// <param name="letters">How many characters there is room for.</param>
     private static string Fitted(string words, int letters) => words.Length <= letters ? words : words[..letters];
 
     /// <summary>
     /// A name in <paramref name="letters"/> characters: whole where it fits, else as many of its whole words as fit with
     /// "..." after them, so that no word is cut into another; a first word longer than the room is cut, with "...".
     /// </summary>
+    /// <param name="name">A mod's, an option's or a page's name, as it is shown.</param>
+    /// <param name="letters">How many characters there is room for, the "..." among them.</param>
     private static string Shortened(string name, int letters)
     {
         if (name.Length <= letters)
@@ -1062,24 +1215,8 @@ public partial class ModsMode(string? opens = null) : GameMode
         return (space > 0 ? name[..space] : name[..room]).TrimEnd() + Cut;
     }
 
-    /// <summary>Moves the cursor onto <paramref name="row"/>, with the sound of it moving; what was said goes.</summary>
-    private void MoveTo(int row)
-    {
-        _row = row;
-        _said = null;
-        Sound(menu => menu.MoveSound);
-        PlaceCursor();
-    }
-
-    private void PlaceCursor()
-    {
-        CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = (_rows ?? throw NotShown()).Choose(_row);
-        cursor.ShowPlace();
-        ShowLines();
-    }
-
     /// <summary>Says <paramref name="said"/> beneath the rows; null for what the cursor's row is.</summary>
+    /// <param name="said">In the player's language, broken into two lines at most.</param>
     private void Say(string? said)
     {
         _said = said;
@@ -1097,7 +1234,7 @@ public partial class ModsMode(string? opens = null) : GameMode
         foreach (Label line in _lines)
             line.QueueFree();
         _lines.Clear();
-        Row row = _shown[_row];
+        Row row = _shown[RowOn];
         string? words = _said ?? row.Act switch
         {
             Act.OpenInstalled => Described(Mods.Find(Key(row))),
@@ -1125,7 +1262,10 @@ public partial class ModsMode(string? opens = null) : GameMode
         }
     }
 
+    /// <summary>Asks for one of the menus' sounds.</summary>
+    /// <param name="sound">Which, picked from the options' look.</param>
     private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_data ?? throw NotShown()), channel: "menu");
 
+    /// <summary>The error of using the pages before they have been entered.</summary>
     private static InvalidOperationException NotShown() => new("The page of mods has not been shown.");
 }

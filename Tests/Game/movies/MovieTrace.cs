@@ -10,7 +10,7 @@ namespace Game.Tests.Movies;
 /// side of a movie's check: it names the cartridge's addresses, and nothing of the game learns them from it.
 /// </summary>
 /// <remarks>
-/// The files are the compact trace <c>tools/replay-trace-compactor</c> writes, read as they are: <c>compact-manifest.json</c>,
+/// The files are the compact trace <c>Tests/Tools/ReplayTraceCompactor</c> writes, read as they are: <c>compact-manifest.json</c>,
 /// <c>updates.json.gz</c> (the converter's list of updates), <c>initial.wram.gz</c> (the cartridge's whole memory as
 /// the movie's first update began) and <c>expected.bin.gz</c> (every record in the order captured: two 32-bit words,
 /// the movie's frame and where the cartridge stood, then the layout's cells in ascending order of address, each
@@ -18,19 +18,35 @@ namespace Game.Tests.Movies;
 /// </remarks>
 public sealed class MovieTrace : IDisposable
 {
+    /// <summary>The two 32-bit words before a record's cells, and before the starting memory.</summary>
     private const int RecordHeaderBytes = 8;
 
     /// <summary>How much memory the cartridge has: what <see cref="InitialMemory"/> holds.</summary>
     public const int MemoryBytes = 0x20000;
 
+    /// <summary>The trace's folder, which the starting memory is read from when it is asked for.</summary>
     private readonly string _folder;
+    /// <summary>The layout's runs of the cartridge's memory: the address each starts at and its length in bytes.</summary>
     private readonly (int Start, int Length)[] _ranges;
+    /// <summary>The records, unpacked as they are read, standing at the next one.</summary>
     private readonly Stream _records;
+    /// <summary>The cells of the record last read, run after run; all nought before the first.</summary>
     private readonly byte[] _cells;
+    /// <summary>Room for one record as the file holds it, its header and its cells' differences.</summary>
     private readonly byte[] _read;
+    /// <summary>Where in <see cref="_cells"/> each of <see cref="_ranges"/> begins.</summary>
     private readonly int[] _offsets;
+    /// <summary>How many records have been read, one more than the number of the last.</summary>
     private int _recordsRead;
 
+    /// <summary>A trace whose files have been opened and found to agree, with no record read yet.</summary>
+    /// <param name="folder">The trace's folder, whose own name is the movie's.</param>
+    /// <param name="layout">The name of the layout the records are kept in.</param>
+    /// <param name="updates">The movie's updates, in order.</param>
+    /// <param name="recordCount">How many records the manifest says there are.</param>
+    /// <param name="startsFromReset">Whether the movie begins as the console is switched on, and not from a snapshot.</param>
+    /// <param name="movieSha256">The SHA-256 of the movie's own file, in hexadecimal digits.</param>
+    /// <param name="records">The records, unpacked, from the first; the trace closes it.</param>
     private MovieTrace(string folder, string layout, IReadOnlyList<MovieUpdate> updates, int recordCount, bool startsFromReset, string movieSha256, Stream records)
     {
         (_folder, Layout, Updates, RecordCount, StartsFromReset, MovieSha256, _records) =
@@ -72,6 +88,7 @@ public sealed class MovieTrace : IDisposable
 
     /// <summary>Opens the trace in <paramref name="folder"/>.</summary>
     /// <exception cref="InvalidDataException">The folder does not hold a compact trace of a known layout, or its files disagree.</exception>
+    /// <param name="folder">A movie's folder under <c>replay-traces</c>, or a copy of one.</param>
     public static MovieTrace Open(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
@@ -117,6 +134,7 @@ public sealed class MovieTrace : IDisposable
     /// </summary>
     /// <exception cref="InvalidOperationException">The record lies before the one last read.</exception>
     /// <exception cref="InvalidDataException">The trace ends before the record.</exception>
+    /// <param name="record">The record's number, from nought; that of the one last read reads nothing more.</param>
     public void ReadTo(int record)
     {
         if (record < _recordsRead - 1)
@@ -133,6 +151,7 @@ public sealed class MovieTrace : IDisposable
 
     /// <summary>The 16-bit cell at <paramref name="address"/> of the cartridge's memory, in the record last read.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The layout does not keep that cell.</exception>
+    /// <param name="address">The address of the cell's low byte, from the start of the cartridge's working memory.</param>
     public int Word(int address)
     {
         int at = OffsetOf(address);
@@ -140,9 +159,14 @@ public sealed class MovieTrace : IDisposable
     }
 
     /// <summary>Whether the layout keeps the <paramref name="bytes"/> cells from <paramref name="address"/> of the cartridge's memory.</summary>
+    /// <param name="address">The address of the first byte.</param>
+    /// <param name="bytes">How many bytes from there; they must all lie in one run of the layout.</param>
     public bool Keeps(int address, int bytes) =>
         _ranges.Any(range => address >= range.Start && address + bytes <= range.Start + range.Length);
 
+    /// <summary>Where in <see cref="_cells"/> the 16-bit cell at an address of the cartridge's memory lies.</summary>
+    /// <param name="address">The address of the cell's low byte; its high byte must lie in the same run.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The layout does not keep both of its bytes.</exception>
     private int OffsetOf(int address)
     {
         for (int index = 0; index < _ranges.Length; index++)

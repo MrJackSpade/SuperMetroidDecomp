@@ -14,6 +14,7 @@ internal static partial class TitleSpriteColourings
     private static IReadOnlyList<TitleTextSequenceDefinition> Cards => TitleSequenceDefinitions.TextSequences.All;
 
     /// <summary>The colouring the title draws <paramref name="sprite"/> in.</summary>
+    /// <param name="sprite">The logo or the copyright.</param>
     /// <exception cref="InvalidDataException">The title never draws the composition.</exception>
     internal static TitleSpriteColouring Of(TitleSprite sprite) => sprite switch
     {
@@ -23,6 +24,7 @@ internal static partial class TitleSpriteColourings
     };
 
     /// <summary>The colouring the title draws <paramref name="typed"/>, a card's text typed so far, in: its card's.</summary>
+    /// <param name="typed">The typing step, of which only the card is read.</param>
     /// <exception cref="InvalidDataException">No title card shows the typing.</exception>
     internal static TitleSpriteColouring Of(TitleCardTyping typed) =>
         Cards.Where(card => card.Card.Card == typed.Card).Select(card => (TitleSpriteColouring?)card.Colouring).SingleOrDefault()

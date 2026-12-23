@@ -6,7 +6,7 @@ namespace Engine.World.Objects;
 
 /// <summary>
 /// What is special about a boss fight, kept apart from the boss. When the player enters its region it wakes the
-/// boss; when the boss is destroyed it records the defeat. It asks for no music: the music of a fight and of its
+/// boss; when the boss is gone, or has recorded its fight won while it stays (<c>Boss.RecordWon</c>), it records the defeat. It asks for no music: the music of a fight and of its
 /// end is the boss's own to ask for. It does
 /// not touch the room's barriers: they hold themselves shut on a condition about this fight's fact. The boss itself
 /// knows nothing of any of this.
@@ -17,12 +17,20 @@ public partial class BossEncounter : RoomObject
     [Export]
     public NodePath Boss { get; set; } = new();
 
-    /// <summary>The width and height of the region that starts the fight, in pixels; its top-left is where the encounter stands.</summary>
+    /// <summary>
+    /// The width and height of the region that starts the fight, in pixels; its top-left is where the encounter stands.
+    /// One that gives none has the size of the camera's view.
+    /// </summary>
     [Export]
-    public Vector2I Size { get; set; } = new(256, 224);
+    public Vector2I Size { get; set; }
 
+    /// <summary>The boss's name in the room, by which the room says it is gone; empty where the fight was won before.</summary>
     private string _bossName = "";
+
+    /// <summary>Whether the player has come into the region since the room was set up, and so woken the boss.</summary>
     private bool _started;
+
+    /// <summary>Whether the boss is destroyed: now, or in an earlier visit that progress remembers.</summary>
     private bool _finished;
 
     /// <summary>Whether the fight has started.</summary>
@@ -32,7 +40,9 @@ public partial class BossEncounter : RoomObject
     public bool IsFinished => _finished;
 
     /// <summary>The region that starts the fight.</summary>
-    public PixelRect Area => new(Position.X.Whole, Position.Y.Whole, Size.X, Size.Y);
+    public PixelRect Area => Size == Vector2I.Zero
+        ? new(Position.X.Whole, Position.Y.Whole, Room.Session.Camera.Width, Room.Session.Camera.Height)
+        : new(Position.X.Whole, Position.Y.Whole, Size.X, Size.Y);
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()

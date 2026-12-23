@@ -12,6 +12,7 @@ internal sealed partial class CrocomireMelting
     /// The updates of one round of <paramref name="pass"/>'s bands: its image's six bands, one an update, and for the bare
     /// skull an update after them that shows none.
     /// </summary>
+    /// <param name="pass">The melt image being shown band by band, his flesh's first and his bare skull's second.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="pass"/> is not a melt image.</exception>
     internal static int BandRound(CrocomireMeltingIllustration pass) => pass switch
     {

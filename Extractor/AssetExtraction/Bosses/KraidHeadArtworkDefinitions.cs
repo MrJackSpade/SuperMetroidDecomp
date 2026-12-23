@@ -20,6 +20,7 @@ internal static partial class KraidHeadArtworkDefinitions
     };
 
     /// <summary>The bank-$A7 address of the head tilemap <paramref name="head"/> shows.</summary>
+    /// <param name="head">The head pose, one for each stage his mouth opens through.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="head"/> is no head pose the extractor reads.</exception>
     internal static ushort Address(KraidHeadFrame head) =>
         ByHead.TryGetValue(head, out SnesAddress address) ? address.Offset : throw new ArgumentOutOfRangeException(nameof(head), head, "Kraid's head has no such tilemap.");

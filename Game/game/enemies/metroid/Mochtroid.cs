@@ -20,7 +20,10 @@ public partial class Mochtroid : Enemy
     /// <inheritdoc/>
     protected override MochtroidValues NewValues() => new();
 
+    /// <summary>Whether it has touched Samus since it last acted: its touch says so, and its behaviour reads it and clears it.</summary>
     private bool _touching;
+
+    /// <summary>How many more updates of touching her until it bites.</summary>
     private int _biteIn;
 
     /// <inheritdoc/>
@@ -46,8 +49,7 @@ public partial class Mochtroid : Enemy
             return;
         }
 
-        if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
-            && samus.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+        if (Feeding.SoundIsDue(Room, Values.FeedingSoundEvery, Values.FeedingSoundLeastEnergy))
             Sound(Values.FeedingSound);
         if (_biteIn > 0)
             return;
@@ -65,9 +67,9 @@ public partial class Mochtroid : Enemy
         {
             Pixels fastest = Pixels.FromWhole(Values.FastestFlight);
             Pixels down = Metroid.Limited(Velocity.Y - Metroid.Pull(Position.Y.Whole - Target.Y.Whole), fastest);
-            Velocity = Velocity.WithY(Drop(down) ? Pixels.Zero : down);
+            Velocity = Velocity.WithY(MoveDownBy(down).Blocked ? Pixels.Zero : down);
             Pixels across = Metroid.Limited(Velocity.X - Metroid.Pull(Position.X.Whole - Target.X.Whole), fastest);
-            Velocity = Velocity.WithX(Stride(across) ? Pixels.Zero : across);
+            Velocity = Velocity.WithX(MoveAcrossBy(across).Blocked ? Pixels.Zero : across);
             Play("free");
             return;
         }
@@ -75,29 +77,10 @@ public partial class Mochtroid : Enemy
         int toX = Target.X.Whole - Position.X.Whole;
         Pixels creepAcross = Pixels.FromWhole(Math.Sign(toX) * Values.AttachedSpeed);
         Velocity = Velocity.WithX(creepAcross);
-        Stride(creepAcross);
+        MoveAcrossBy(creepAcross);
         int toY = Target.Y.Whole - Position.Y.Whole;
         Pixels creepDown = Pixels.FromWhole(Math.Sign(toY) * Values.AttachedSpeed);
         Velocity = Velocity.WithY(creepDown);
-        Drop(creepDown);
+        MoveDownBy(creepDown);
     }
-
-    /// <summary>
-    /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
-    /// things up by their middle met under its middle alone.
-    /// </summary>
-    private static readonly MoveOptions Moves =
-        MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.ClimbUnderMiddle, RestsAgainstSlopes = true };
-
-    /// <summary>How a move across is tried: as its other moves, and such sloped ground is no part of it.</summary>
-    private static readonly MoveOptions MovesAcross = Moves with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool Drop(Pixels distance) => Room.Mover.MoveDown(MovingBody(), distance, Moves).Blocked;
-
-    /// <summary>Moves it across by <paramref name="distance"/>, sloped ground no part of the move; returns whether a wall stopped it.</summary>
-    private bool Stride(Pixels distance) => Room.Mover.MoveAcross(MovingBody(), distance, MovesAcross).Blocked;
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The Mochtroid \"{Name}\" has no body collider.");
 }

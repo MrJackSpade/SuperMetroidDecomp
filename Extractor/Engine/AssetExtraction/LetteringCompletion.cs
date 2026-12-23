@@ -30,7 +30,9 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </remarks>
 internal static class LetteringCompletion
 {
+    /// <summary>The capitals a lettering with any of them gets the rest of.</summary>
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    /// <summary>The figures a lettering with any of them gets the rest of.</summary>
     private const string Figures = "0123456789";
 
     /// <summary>The stops a lettering with letters gets where its style draws them.</summary>
@@ -42,11 +44,17 @@ internal static class LetteringCompletion
     /// <summary>A mark an accented capital has.</summary>
     private enum Mark
     {
+        /// <summary>A stroke above the letter falling to the right, as in À.</summary>
         Grave,
+        /// <summary>A stroke above the letter rising to the right, as in Á.</summary>
         Acute,
+        /// <summary>A peak above the letter, as in Â.</summary>
         Circumflex,
+        /// <summary>A wave above the letter, as in Ñ.</summary>
         Tilde,
+        /// <summary>Two dots above the letter, as in Ä.</summary>
         Diaeresis,
+        /// <summary>A hook below the letter, as in Ç: the one mark that does not lie above.</summary>
         Cedilla,
     }
 
@@ -82,6 +90,8 @@ internal static class LetteringCompletion
     /// Completes <paramref name="lettering"/>: every letter, stop and accented capital for one with letters, every figure
     /// for one with figures, taking what its style lacks from <paramref name="family"/>, letterings of the same hand.
     /// </summary>
+    /// <param name="lettering">The lettering, which is added to; one with neither letters nor figures is left as it is.</param>
+    /// <param name="family">The letterings of its hand, itself among them or not.</param>
     /// <exception cref="InvalidDataException">A character cannot be laid in the lettering's cells.</exception>
     public static void Complete(Lettering lettering, IReadOnlyList<Lettering> family)
     {
@@ -107,6 +117,8 @@ internal static class LetteringCompletion
     /// Adds each inverted stop <paramref name="lettering"/> lacks whose stop it has: Spanish's ¡ and ¿, which open what
     /// ! and ? close, each its stop turned half a turn where it lay.
     /// </summary>
+    /// <param name="lettering">The lettering, which is added to.</param>
+    /// <param name="look">Its look, in which each is drawn.</param>
     private static void AddInvertedStops(Lettering lettering, Look look)
     {
         foreach ((char inverted, char stop) in InvertedStops)
@@ -119,6 +131,11 @@ internal static class LetteringCompletion
     }
 
     /// <summary>Adds each of <paramref name="wanted"/> <paramref name="lettering"/> lacks that a source draws, a character of <paramref name="kind"/> being one a style may be matched by.</summary>
+    /// <param name="lettering">The lettering, which is added to.</param>
+    /// <param name="look">Its look, in which each is drawn.</param>
+    /// <param name="wanted">The characters it is to have; one that no source draws is left out.</param>
+    /// <param name="kind">The letters or the figures: the characters whose shapes chose the style.</param>
+    /// <param name="relatives">The looks of the other letterings of its hand, the first that has a character drawing it.</param>
     private static void Fill(Lettering lettering, Look look, string wanted, string kind, IReadOnlyList<Look> relatives)
     {
         (LetteringStyle Style, int Across, int Down)? matched = look.MatchedStyle(kind);
@@ -147,6 +164,12 @@ internal static class LetteringCompletion
     }
 
     /// <summary>Draws <paramref name="shape"/> in <paramref name="lettering"/>'s look as <paramref name="character"/>, its top-left at (<paramref name="left"/>, <paramref name="top"/>) of a cell.</summary>
+    /// <param name="lettering">The lettering, which is given the character, its cells made wider where a letter as wide as it is needs it.</param>
+    /// <param name="look">Its look, which gives the colours, the outline and the gap after a letter.</param>
+    /// <param name="character">The character the shape is added as.</param>
+    /// <param name="shape">The pixels it draws, without an outline.</param>
+    /// <param name="top">The cell's row its top lies at.</param>
+    /// <param name="left">The cell's column its left lies at; in cells of one width it may be moved left to fit.</param>
     /// <exception cref="InvalidDataException">It does not lie within a cell's rows, or a cell a letter wide is too narrow for it.</exception>
     private static void Lay(Lettering lettering, Look look, char character, Shape shape, int top, int left)
     {
@@ -179,6 +202,8 @@ internal static class LetteringCompletion
     }
 
     /// <summary>Adds each accented capital <paramref name="lettering"/> lacks whose letter it has.</summary>
+    /// <param name="lettering">The lettering, which is added to.</param>
+    /// <param name="look">Its look, in which each mark is drawn.</param>
     private static void AddAccents(Lettering lettering, Look look)
     {
         foreach ((char accented, char letter, Mark mark) in AccentedLetters)
@@ -267,6 +292,11 @@ internal static class LetteringCompletion
     }
 
     /// <summary><paramref name="cell"/>, <paramref name="from"/> wide, laid in a cell <paramref name="width"/> wide, moved <paramref name="shift"/> right.</summary>
+    /// <param name="cell">The cell's pixels row by row, which are not changed.</param>
+    /// <param name="width">The new cell's width in pixels; what is moved past it is cut off.</param>
+    /// <param name="height">The height of both in pixels.</param>
+    /// <param name="shift">How many pixels to the right the drawing is moved.</param>
+    /// <param name="from">The old cell's width in pixels.</param>
     private static RgbaPixel[] Shifted(RgbaPixel[] cell, int width, int height, int shift, int from)
     {
         var moved = new RgbaPixel[width * height];
@@ -283,6 +313,13 @@ internal static class LetteringCompletion
     /// <paramref name="cell"/> with its letter, from row <paramref name="top"/> to <paramref name="bottom"/>, made
     /// <paramref name="by"/> rows shorter by the rows <see cref="Shape.Rows"/> takes out; its top or its bottom kept.
     /// </summary>
+    /// <param name="cell">The cell's pixels row by row, which are not changed.</param>
+    /// <param name="width">The cell's width in pixels.</param>
+    /// <param name="top">The first row the letter draws in.</param>
+    /// <param name="bottom">The last row it draws in.</param>
+    /// <param name="by">How many rows shorter it is made, fewer than it has.</param>
+    /// <param name="keepTop">Whether its top stays where it is and its bottom rises, rather than the other way about.</param>
+    /// <param name="look">The lettering's look, which tells the letter's shape from its outline.</param>
     private static RgbaPixel[] Shortened(RgbaPixel[] cell, int width, int top, int bottom, int by, bool keepTop, Look look)
     {
         int rows = bottom - top + 1;
@@ -309,9 +346,13 @@ internal static class LetteringCompletion
         /// <summary>The ways, a pixel each, a shape may be moved to make its outline or shadow.</summary>
         private static readonly (int X, int Y)[] Neighbours = [(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, -1), (1, -1), (-1, 1)];
 
+        /// <summary>Tells a pixel of a letter's shape from one of its outline or shadow, and from a clear one.</summary>
         private readonly Func<RgbaPixel, bool> _isShape;
+        /// <summary>The colour most of the shapes' pixels are in on each row of the cells that has any.</summary>
         private readonly Dictionary<int, RgbaPixel> _shapeColours = [];
+        /// <summary>The colour most of the outlines' pixels are in on each row of the cells that has any.</summary>
         private readonly Dictionary<int, RgbaPixel> _outlineColours = [];
+        /// <summary>The ways a shape is moved to make its outline or shadow; none for a lettering without one.</summary>
         private readonly List<(int X, int Y)> _outline = [];
 
         /// <summary>
@@ -319,8 +360,12 @@ internal static class LetteringCompletion
         /// where one is, or moved off the cell.
         /// </summary>
         private int _outlineMisses;
+        /// <summary>What <see cref="MatchedStyle"/> gives, for the letters and for the figures, where a style matches them.</summary>
         private readonly Dictionary<string, (LetteringStyle Style, int Across, int Down)> _matches = [];
 
+        /// <summary>A look with only its way of telling shapes, which <see cref="Read"/> fills in the rest of.</summary>
+        /// <param name="lettering">The lettering it is the look of.</param>
+        /// <param name="isShape">Whether a pixel is one of a letter's shape.</param>
         private Look(Lettering lettering, Func<RgbaPixel, bool> isShape)
         {
             Lettering = lettering;
@@ -352,12 +397,16 @@ internal static class LetteringCompletion
         public (int Right, int Down) Extents => (_outline.Count == 0 ? 0 : Math.Max(0, _outline.Max(way => way.X)), _outline.Count == 0 ? 0 : Math.Max(0, _outline.Max(way => way.Y)));
 
         /// <summary>Whether <paramref name="pixel"/> draws a shape.</summary>
+        /// <param name="pixel">A pixel of one of its cells; a clear one, or one of an outline, draws none.</param>
         public bool IsShape(RgbaPixel pixel) => _isShape(pixel);
 
         /// <summary>The style of the collection its characters of <paramref name="kind"/> match, and how far from that style's cells its own lie.</summary>
+        /// <param name="kind">Every letter, or every figure, as one text.</param>
+        /// <returns>The style, with the pixels to the right and down from its cells to these; null where none matches.</returns>
         public (LetteringStyle Style, int Across, int Down)? MatchedStyle(string kind) => _matches.TryGetValue(kind, out var match) ? match : null;
 
         /// <summary>The shape <paramref name="cell"/> draws, where it lies in the cell; null where it draws none.</summary>
+        /// <param name="cell">A cell's pixels row by row, of the lettering's own size.</param>
         public Shape? ShapeIn(RgbaPixel[] cell)
         {
             int width = Lettering.CellWidth, height = Lettering.CellHeight;
@@ -372,6 +421,9 @@ internal static class LetteringCompletion
         }
 
         /// <summary>A cell of <paramref name="drawn"/>, a shape where it lies, in this look.</summary>
+        /// <param name="drawn">Which pixels of the cell the shape draws, by row and then column.</param>
+        /// <param name="width">The cell's width in pixels.</param>
+        /// <param name="height">The cell's height in pixels.</param>
         public RgbaPixel[] Render(bool[,] drawn, int width, int height)
         {
             var cell = new RgbaPixel[width * height];
@@ -390,6 +442,10 @@ internal static class LetteringCompletion
         }
 
         /// <summary>Draws the pixels <paramref name="marked"/> of a shape into <paramref name="cell"/> in this look, with their outline where the cell is clear.</summary>
+        /// <param name="cell">The cell's pixels row by row, which are drawn over.</param>
+        /// <param name="width">The cell's width in pixels.</param>
+        /// <param name="height">The cell's height in pixels.</param>
+        /// <param name="marked">The shape's pixels, by column and row of the cell; any outside it are left out.</param>
         public void Draw(RgbaPixel[] cell, int width, int height, IReadOnlyList<(int X, int Y)> marked)
         {
             foreach ((int x, int y) in marked)
@@ -411,6 +467,8 @@ internal static class LetteringCompletion
         }
 
         /// <summary>The colour <paramref name="colours"/> give the row nearest <paramref name="row"/>, the upper of two as near.</summary>
+        /// <param name="colours">The colour of each row the lettering draws in; with none it throws.</param>
+        /// <param name="row">The cell's row a pixel is drawn on.</param>
         private static RgbaPixel Nearest(Dictionary<int, RgbaPixel> colours, int row)
         {
             if (colours.Count == 0)
@@ -419,6 +477,7 @@ internal static class LetteringCompletion
         }
 
         /// <summary>The look of <paramref name="lettering"/>.</summary>
+        /// <param name="lettering">The lettering, of which only the capitals and figures it has are read.</param>
         public static Look Of(Lettering lettering)
         {
             char[] characters = [.. lettering.Characters.Where(character => Letters.Contains(character) || Figures.Contains(character))];
@@ -504,6 +563,10 @@ internal static class LetteringCompletion
         /// The share of <paramref name="lettering"/>'s pixels of <paramref name="colour"/>, in its <paramref name="characters"/>,
         /// that lie beside a clear pixel or the edge of their cell, a pixel up, down, left or right.
         /// </summary>
+        /// <param name="lettering">The lettering whose cells are gone through.</param>
+        /// <param name="characters">The characters of it that count.</param>
+        /// <param name="colour">The colour whose pixels are counted.</param>
+        /// <returns>From 0 to 1; 1 for a colour none of them is drawn in.</returns>
         private static double BesideClear(Lettering lettering, char[] characters, RgbaPixel colour)
         {
             int width = lettering.CellWidth, height = lettering.CellHeight, all = 0, beside = 0;
@@ -528,6 +591,7 @@ internal static class LetteringCompletion
         }
 
         /// <summary>Reads the colours, the outline, the strokes and where letters lie from <paramref name="characters"/>.</summary>
+        /// <param name="characters">The lettering's capitals and figures; where its capitals lie is read from the letters alone.</param>
         private void Read(char[] characters)
         {
             int width = Lettering.CellWidth, height = Lettering.CellHeight;
@@ -640,6 +704,7 @@ internal static class LetteringCompletion
         }
 
         /// <summary>The lengths of the runs of a shape's rows, a stroke's width across each.</summary>
+        /// <param name="shape">A letter's shape, gone through row by row from the top.</param>
         private static IEnumerable<int> Runs(Shape shape)
         {
             for (int y = 0; y < shape.Height; y++)
@@ -661,6 +726,7 @@ internal static class LetteringCompletion
         }
 
         /// <summary>The commonest of <paramref name="values"/>, the least of those as common.</summary>
+        /// <param name="values">The numbers, each as many times as it is met; 0 is given back for none.</param>
         private static int Commonest(IEnumerable<int> values) =>
             values.GroupBy(value => value).OrderByDescending(same => same.Count()).ThenBy(same => same.Key).Select(same => same.Key).DefaultIfEmpty(0).First();
     }

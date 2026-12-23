@@ -13,12 +13,14 @@ public sealed class Reactions
     private readonly IReadOnlyList<Reaction> _reactions;
 
     /// <summary>The given reactions.</summary>
+    /// <param name="reactions">The reactions, of which the first listed goes before another that names as many kinds.</param>
     public Reactions(IEnumerable<Reaction> reactions) => _reactions = [.. reactions];
 
     /// <summary>No reactions: every hit does its full damage.</summary>
     public static Reactions None { get; } = new([]);
 
     /// <summary>The reaction that applies to <paramref name="hit"/>.</summary>
+    /// <param name="hit">The hit landing.</param>
     public Reaction To(Hit hit)
     {
         Reaction? best = null;
@@ -34,6 +36,7 @@ public sealed class Reactions
     }
 
     /// <summary>The reactions <paramref name="list"/> writes, in its order; none when it writes none.</summary>
+    /// <param name="list">The reactions as a data file writes them, each by a name that only an error gives; null for none.</param>
     /// <exception cref="InvalidDataException">One says when a status applies but names none.</exception>
     public static Reactions From(IReadOnlyDictionary<string, ReactionData>? list)
     {

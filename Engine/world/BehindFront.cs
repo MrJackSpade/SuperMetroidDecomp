@@ -26,6 +26,7 @@ public static class BehindFront
     /// Has <paramref name="lamp"/> light only what stands behind the front, and show only in the air there
     /// (<see cref="AirLight"/>), not over the pieces of the room's tiles drawn in front.
     /// </summary>
+    /// <param name="lamp">The light, whose masks of what it lights are written anew.</param>
     public static void Throw(PointLight2D lamp)
     {
         ArgumentNullException.ThrowIfNull(lamp);
@@ -39,6 +40,7 @@ public static class BehindFront
     /// casts shadows for, and her visor's cone in the air, lighting the air without casting its shadows on it, went on
     /// through every wall, pillar and block (#4558).
     /// </summary>
+    /// <param name="lamp">The light, which goes on lighting and casting shadows on all it did.</param>
     public static void ShowInAir(PointLight2D lamp)
     {
         ArgumentNullException.ThrowIfNull(lamp);

@@ -11,13 +11,15 @@ namespace Game;
 /// stops. While the ride is leaving, that step is what meets the door of the shaft and the blocks the elevator rests
 /// on; otherwise she is carried past both. She meets no exit by overlapping it.
 /// </summary>
-public sealed class RidingElevatorState : PlayerState, ISamusLook
+public sealed class RidingElevatorState : PlayerState, IPlayerLook
 {
     /// <summary>
     /// She rides in the body she boarded with: she is shown facing forward, but the cartridge takes up a pose's size
     /// only where it reads her input, which a ride does not, so her step down feels for the blocks under the feet
     /// she had.
     /// </summary>
+    /// <param name="owner">Samus as she boards.</param>
+    /// <returns>Null: no form is asked for.</returns>
     public override FormAsked? EntersIn(Player owner) => null;
 
     /// <inheritdoc/>
@@ -51,6 +53,8 @@ public sealed class RidingElevatorState : PlayerState, ISamusLook
     /// The shaft's triggers are met by her step down alone, the row under her feet, and by nothing on an update the
     /// ride does not move her, as all through a ride arriving upward.
     /// </summary>
+    /// <param name="owner">Samus, the rest of whose body meets no trigger as she rides.</param>
+    /// <returns>That row, a pixel tall, in the room's pixels; null where the ride did not move her.</returns>
     public override PixelRect? TriggerReach(Player owner) => _stepped;
 
     /// <inheritdoc/>
@@ -68,7 +72,7 @@ public sealed class RidingElevatorState : PlayerState, ISamusLook
     public override PlayerState? Move(Player owner)
     {
         owner.Velocity = PixelVelocity.Zero;
-        ElevatorJourney journey = ElevatorJourney.Of(owner.Room.Session);
+        ElevatorJourney journey = owner.Room.Session.Service<ElevatorJourney>();
         _stepped = null;
         if (!journey.MovesSamus)
             return null;

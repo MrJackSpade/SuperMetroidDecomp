@@ -187,9 +187,11 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The name of one step of Spore Spawn's hardening.</summary>
+    /// <param name="step">The step, whose number ends the name.</param>
     private static string HardeningSet(SporeSpawnDeathFadeStep step) => $"hardening_{step.Step}";
 
     /// <summary>How many angle steps a swing of Spore Spawn's turns each update: forward for one the old game turns counterclockwise.</summary>
+    /// <param name="step">How far the old swing turns in an update, and which way.</param>
     private static int SwayTurn(TurnStep step)
     {
         int steps = step.PerUpdate.ToTrigonometryAngle().RawValue;

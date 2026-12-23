@@ -15,6 +15,7 @@ public readonly partial record struct PaletteFxRecord(int Record)
     public ColourEffectFrame Frame => PaletteFxRecords.FrameOf(this);
 
     /// <summary>The record <paramref name="frame"/> shows.</summary>
+    /// <param name="frame">The effect and its frame.</param>
     /// <exception cref="ArgumentOutOfRangeException">The frame is not one its animation shows.</exception>
     public static PaletteFxRecord Of(ColourEffectFrame frame) => PaletteFxRecords.Of(frame);
 }

@@ -21,10 +21,16 @@ public partial class ShaderCrashScreen : Control
     /// <summary>How large the words are written: small enough that everything needed is in one picture of the screen.</summary>
     private const int FontSize = 8;
 
+    /// <summary>The game's words, in the player's language; null for a screen not made by <see cref="Of"/>.</summary>
     private GameText? _words;
+
+    /// <summary>What holds the facts shown; null for a screen not made by <see cref="Of"/>.</summary>
     private ShaderCrash? _crash;
+
+    /// <summary>What the start goes on with once the player continues; null for a screen not made by <see cref="Of"/>.</summary>
     private Action? _continued;
 
+    /// <summary>CONTINUE, whose place on the screen is also where a click or a touch takes it.</summary>
     private readonly Label _continue = new()
     {
         Name = "Continue", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
@@ -32,6 +38,9 @@ public partial class ShaderCrashScreen : Control
     };
 
     /// <summary>The screen over what <paramref name="crash"/> holds, in <paramref name="words"/>, going on to <paramref name="continued"/> once it has taken itself away.</summary>
+    /// <param name="words">The game's words, in the player's language, which hold the screen's own.</param>
+    /// <param name="crash">What holds the facts the start that ended left, which continuing takes away.</param>
+    /// <param name="continued">What the start goes on with.</param>
     public static ShaderCrashScreen Of(GameText words, ShaderCrash crash, Action continued)
     {
         ArgumentNullException.ThrowIfNull(words);
@@ -40,8 +49,10 @@ public partial class ShaderCrashScreen : Control
         return new ShaderCrashScreen { Name = "ShaderCrashScreen", _words = words, _crash = crash, _continued = continued };
     }
 
+    /// <summary>The words given; an error where the screen was given none.</summary>
     private GameText Words => _words ?? throw new InvalidOperationException("The screen was given no words.");
 
+    /// <summary>What holds the facts; an error where the screen was given none.</summary>
     private ShaderCrash Crash => _crash ?? throw new InvalidOperationException("The screen was given no crash.");
 
     /// <inheritdoc/>
@@ -81,6 +92,7 @@ public partial class ShaderCrashScreen : Control
     /// CONTINUE is taken by Enter or Space, a controller's face buttons or Start, and a click or a touch on it: no other
     /// key, as one of them pictures the screen.
     /// </summary>
+    /// <param name="event">What the player did.</param>
     public override void _Input(InputEvent @event)
     {
         bool taken = @event switch

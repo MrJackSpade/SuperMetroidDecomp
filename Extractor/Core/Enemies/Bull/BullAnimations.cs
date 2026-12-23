@@ -31,12 +31,14 @@ internal static partial class BullAnimations
     internal static Animation<BullSegment> Shot { get; } = Animation<BullSegment>.LeadingInto([Segments.Repeated(P.Shot, ShotCycles)], [Segments.Whole(P.Idle)]);
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Only <c>Idle</c>; the reaction to an immune shot is <see cref="Shot"/> instead.</param>
     internal static Animation<BullSegment> StartingWith(BullSegment segment) => StartingAt[segment];
 
     /// <summary>
     /// One sway of its tentacles (#2477), each pose shown for <paramref name="updates"/> updates: upright, tilted, upright and
     /// tilted further. Its idle sway and an immune shot's quick cycles are the same sway at two paces.
     /// </summary>
+    /// <param name="updates">The sway's pace: a quarter of one cycle.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue>[] Sway(int updates) =>
     [
         Show(EnemyFrameId.BullTentaclesUpright, updates),
@@ -46,5 +48,7 @@ internal static partial class BullAnimations
     ];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">How its tentacles stand at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 }

@@ -52,6 +52,7 @@ namespace SuperMetroid.AssetExtraction.Frontend.Map;
 internal static partial class MapPresentationDecoder
 {
     /// <summary>Decodes the map and menu presentation from <paramref name="bus"/>.</summary>
+    /// <param name="bus">The cartridge, which each part's own extractor reads from; null throws.</param>
     /// <exception cref="InvalidDataException">The cartridge does not hold the presentation as expected.</exception>
     internal static DecodedAreaMapPresentation Decode(ISnesAddressSpace bus)
     {
@@ -149,6 +150,7 @@ internal static partial class MapPresentationDecoder
     }
 
     /// <summary>The HUD's 2-bpp characters, in a page the size of the 4-bpp atlases.</summary>
+    /// <param name="bus">The cartridge the HUD's characters are copied from; the rest of the page stays zero.</param>
     private static HudTileAtlas HudCharacters(ISnesAddressSpace bus)
     {
         var bytes = new byte[HudTileAtlasFormat.ByteCount];

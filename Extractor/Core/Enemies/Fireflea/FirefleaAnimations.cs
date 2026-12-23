@@ -52,15 +52,21 @@ internal static partial class FirefleaAnimations
     };
 
     /// <summary>The animation that starts at <paramref name="segment"/>.</summary>
+    /// <param name="segment">Only <c>BrightestWingbeat</c>, where its loop begins.</param>
     internal static Animation<FirefleaSegment> StartingWith(FirefleaSegment segment) => StartingAt[segment];
 
     /// <summary>
     /// One beat of its wings at one glow (#2477): <paramref name="up"/> for two updates, <paramref name="level"/> for one,
     /// <paramref name="down"/> for two and <paramref name="level"/> again for one.
     /// </summary>
+    /// <param name="up">Its wings raised, in the glow's colours.</param>
+    /// <param name="level">Its wings halfway, passed on the way down and on the way back.</param>
+    /// <param name="down">Its wings lowered.</param>
     private static AnimationBeat<F, NoAnimationCue>[] Wingbeat(F up, F level, F down) =>
         [Show(up, 2), Show(level, 1), Show(down, 2), Show(level, 1)];
 
     /// <summary>Shows <paramref name="frame"/> for <paramref name="duration"/> updates.</summary>
+    /// <param name="frame">Its wings and its glow at this beat.</param>
+    /// <param name="duration">The updates before the next beat plays.</param>
     private static AnimationBeat<EnemyFrameId, NoAnimationCue> Show(EnemyFrameId frame, int duration) => new AnimationBeat<EnemyFrameId, NoAnimationCue>.Frame(frame, duration);
 }

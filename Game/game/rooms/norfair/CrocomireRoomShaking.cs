@@ -6,7 +6,7 @@ namespace Game.Rooms.Norfair;
 
 /// <summary>
 /// The wall of Crocomire's room rattling as his skeleton gathers itself behind it: while he rumbles there, the
-/// room's terrain is shown shifted up and down by as much as he says.
+/// room's terrain is shown shifted up and down by as much as he says, and what is set in it (its doorways, its doors' caps) with it.
 /// </summary>
 public partial class CrocomireRoomShaking : RoomSequence
 {

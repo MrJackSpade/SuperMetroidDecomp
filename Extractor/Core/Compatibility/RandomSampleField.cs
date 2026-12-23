@@ -56,6 +56,8 @@ public readonly partial record struct RandomSampleField(int Shift, int Width)
     private static int HalfWidth => Whole.Width / 2;
 
     /// <summary>How many places a field of <paramref name="outcomes"/> values holds.</summary>
+    /// <param name="outcomes">How many values the field can take; the answer is its base-two logarithm.</param>
+    /// <param name="most">The most values the part of the sample read from has room for.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="outcomes"/> is not a power of two from 2 through <paramref name="most"/>.</exception>
     private static int WidthOf(int outcomes, int most)
     {

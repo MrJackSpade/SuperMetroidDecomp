@@ -46,6 +46,7 @@ public partial class VisorLight : Node2D
     private (Room Room, Game.Objects.Gunship? Ship)? _gunshipOf;
 
     /// <summary>Whether she is aboard the gunship of <paramref name="room"/>, where it has one.</summary>
+    /// <param name="room">The room she is in, looked through for a gunship the first time it is asked of.</param>
     private bool Aboard(Room room)
     {
         if (_gunshipOf is not { } known || known.Room != room)
@@ -68,6 +69,7 @@ public partial class VisorLight : Node2D
     /// <summary>How strongly the glint on her glass, her beam and the glow about her glass facing the screen light, at the usual darkness.</summary>
     private const float GlintStrength = 1.2f, BeamStrength = 1.8f, FrontStrength = 0.7f;
 
+    /// <summary>The glint on the glass, a small round light that casts no shadow and does not show in the air.</summary>
     private readonly PointLight2D _point = new()
     {
         Name = "Glint", Texture = LightPictures.Round, TextureScale = 0.035f, Color = Visor, Energy = GlintStrength, Height = 8,
@@ -87,6 +89,7 @@ public partial class VisorLight : Node2D
     /// default, and brighter or fainter in step with the setting. The air takes a light's colour alone,
     /// not its energy (<see cref="AirLight"/>), so its strength is the colour's.
     /// </summary>
+    /// <param name="settings">The player's settings, VISOR LIGHT among those of the display.</param>
     private static Color InAir(IConfiguration settings)
     {
         float strength = settings.Get<DisplaySettings>().VisorLight / (float)Settings.DisplaySettings.DefaultVisorLight;
@@ -113,12 +116,14 @@ public partial class VisorLight : Node2D
         RangeItemCullMask = 0,
     };
 
+    /// <summary>The soft glow about the glass while she faces the screen, in place of her beam; off otherwise.</summary>
     private readonly PointLight2D _front = new()
     {
         Name = "Front", Texture = LightPictures.Round, TextureScale = 0.3f, Color = Visor, Energy = FrontStrength, Height = 160, Enabled = false,
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
+    /// <summary>A visor's light with its four lights under it, the cones given their picture; whose it is is set after (<see cref="Of"/>).</summary>
     public VisorLight()
     {
         // Her light shows in the room's air, as a lamp's beam does, where nothing stands for it to light; thrown from
@@ -190,6 +195,10 @@ public partial class VisorLight : Node2D
     /// Where her visor is shown now: where the picture she shows has it; where it was last seen, as far from her as
     /// then, while her picture shows none; and, before any has been seen, where a standing figure's is in her body's box.
     /// </summary>
+    /// <param name="samus">Samus, by the picture she shows and where it is drawn.</param>
+    /// <param name="room">The room she is in, which may be shown turned.</param>
+    /// <param name="facing">The way she looks: -1 for left, 1 for right.</param>
+    /// <returns>The place in Godot's global places.</returns>
     private Vector2 VisorOf(Samus samus, Room room, int facing)
     {
         ActorVisual picture = samus.GetNode<ActorVisual>("Visual/Picture");
@@ -216,6 +225,7 @@ public partial class VisorLight : Node2D
     }
 
     /// <summary>Where her visor is in <paramref name="picture"/>, from its middle: the middle of its bright green; null where it shows none.</summary>
+    /// <param name="picture">A picture of hers as it is loaded; one lit by a normal map is looked through by its plain picture.</param>
     private static Vector2? VisorIn(Texture2D picture)
     {
         if (Visors.TryGetValue(picture, out Vector2? known))

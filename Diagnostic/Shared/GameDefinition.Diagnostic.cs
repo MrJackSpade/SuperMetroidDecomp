@@ -4,5 +4,6 @@ namespace Engine.Core;
 public abstract partial class GameDefinition
 {
     /// <summary>Whether a diagnostic run's <paramref name="session"/> has played all it plays: the run is written and the program ends.</summary>
+    /// <param name="session">The run's session, asked after each update of it.</param>
     public abstract bool HasDiagnosed(GameSession session);
 }

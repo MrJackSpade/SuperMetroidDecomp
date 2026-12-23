@@ -26,12 +26,14 @@ internal static partial class SoundLibraryNumbers
     private static readonly FrozenDictionary<int, SoundEffectLibrary> Libraries = Numbers.ToFrozenDictionary(entry => entry.Value, entry => entry.Key);
 
     /// <summary>The library sound library <paramref name="number"/> is.</summary>
+    /// <param name="number">The driver's number, 1 through 3.</param>
     /// <exception cref="InvalidDataException">No library has the number.</exception>
     internal static SoundEffectLibrary Decode(int number) => Libraries.TryGetValue(number, out SoundEffectLibrary library)
         ? library
         : throw new InvalidDataException($"Unknown sound library {number}.");
 
     /// <summary>The number the sound driver knows <paramref name="library"/> by.</summary>
+    /// <param name="library">The library: Samus's is 1, the enemies' 2 and the rooms' 3.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="library"/> is not a sound library.</exception>
     internal static int Number(SoundEffectLibrary library) => Numbers.TryGetValue(library, out int number)
         ? number

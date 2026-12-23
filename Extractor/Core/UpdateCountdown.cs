@@ -16,6 +16,7 @@ namespace SuperMetroid.Core;
 public sealed partial class UpdateCountdown
 {
     /// <summary>A wait lasting <paramref name="updates"/> updates with all of them left.</summary>
+    /// <param name="updates">The counts until it is over; none makes a wait already over.</param>
     private UpdateCountdown(int updates)
     {
         Length = updates;
@@ -38,6 +39,7 @@ public sealed partial class UpdateCountdown
     public bool IsRunning => UpdatesLeft != 0;
 
     /// <summary>A wait of <paramref name="updates"/> updates that starts now, its first count on its first update.</summary>
+    /// <param name="updates">The count it is over on, at least one.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="updates"/> is below one.</exception>
     internal static UpdateCountdown Lasting(int updates) => new(Ensure.BetweenInclusive(1, int.MaxValue, updates));
 
@@ -51,10 +53,12 @@ public sealed partial class UpdateCountdown
     /// A wait of <paramref name="updates"/> updates that starts now, or one already over when there are none: a wait whose
     /// length is chosen by the update that starts it.
     /// </summary>
+    /// <param name="updates">The count it is over on, or 0 for one that waits for nothing.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="updates"/> is negative.</exception>
     internal static UpdateCountdown For(int updates) => new(Ensure.BetweenInclusive(0, int.MaxValue, updates));
 
     /// <summary>Starts the wait again, lasting <paramref name="updates"/> updates; a wait restarted for none is over at once.</summary>
+    /// <param name="updates">The wait's new length, which replaces whatever it had left.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="updates"/> is negative.</exception>
     internal void Restart(int updates)
     {

@@ -22,6 +22,7 @@ internal static partial class EndingLogoCrossfadeImage
     internal static int ColourCount => EndingLogoDefinitions.CrossfadeSteps * LayersPerStep * ColoursPerLayer;
 
     /// <summary>The crossfade's colours that <paramref name="image"/>, the resource's colours in its own order, holds.</summary>
+    /// <param name="image">Every colour of the resource, <see cref="ColourCount"/> of them; copied.</param>
     /// <exception cref="ArgumentException"><paramref name="image"/> does not hold the whole crossfade.</exception>
     internal static EndingLogoCrossfadeColours Decode(ReadOnlySpan<RgbColor> image)
     {
@@ -49,6 +50,10 @@ internal static partial class EndingLogoCrossfadeImage
     private static readonly EndingLogoLayer[] Layers = [EndingLogoLayer.Background, EndingLogoLayer.Sprites];
 
     /// <summary>Where the resource holds colour <paramref name="colour"/> of <paramref name="layer"/> at step <paramref name="step"/>.</summary>
+    /// <param name="step">The crossfade's step, from 0; not checked.</param>
+    /// <param name="layer">The background or the sprites.</param>
+    /// <param name="colour">The colour within the layer's palette, from 0; not checked.</param>
+    /// <returns>The colour's place in the resource, from 0.</returns>
     internal static int Position(int step, EndingLogoLayer layer, int colour)
     {
         return (step * LayersPerStep + Array.IndexOf(Layers, layer)) * ColoursPerLayer + colour;

@@ -20,6 +20,7 @@ internal static partial class TitleCards
         All.ToDictionary(card => card.Card, Typed), All.Select(card => card.Card));
 
     /// <summary>What <paramref name="card"/> shows as it types, in typing order: its text typed as far as each letter.</summary>
+    /// <param name="card">The card, each character of whose text is a step, a space too.</param>
     internal static IReadOnlyList<TitleCardTyping> Typings(TitleCardDefinition card) =>
         [.. Enumerable.Range(1, Ensure.NotNull(card).Text.Length).Select(letters => new TitleCardTyping(card.Card, letters))];
 
@@ -27,6 +28,7 @@ internal static partial class TitleCards
     /// The beats of <paramref name="card"/>: its blank opening when it has one, each letter typed for <see cref="TitleCardDefinitions.LetterFrames"/>, the
     /// last held for the card's hold, then its ending cue and its removal.
     /// </summary>
+    /// <param name="card">The card's text, its opening and hold in updates, and the cue it ends on.</param>
     private static AnimationBeat<TitleCardTyping, TitleCardCue>[] Typed(TitleCardDefinition card)
     {
         var beats = new List<AnimationBeat<TitleCardTyping, TitleCardCue>>();

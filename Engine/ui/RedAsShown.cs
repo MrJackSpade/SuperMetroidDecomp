@@ -19,9 +19,14 @@ public static class RedAsShown
     /// object the collector must finalize.
     /// </summary>
     private static readonly StringName SwapCountUniform = "swap_count";
+
+    /// <summary>The uniform that holds each colour changed, as the picture has it.</summary>
     private static readonly StringName SwapFromUniform = "swap_from";
+
+    /// <summary>The uniform that holds what each colour changed is shown as.</summary>
     private static readonly StringName SwapToUniform = "swap_to";
 
+    /// <summary>The shader that adds each pixel changed as strongly as what it is changed to is red.</summary>
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add, unshaded;
@@ -60,6 +65,8 @@ public static class RedAsShown
     /// it, given back. The picture keeps what light is left of its colour; the glow, unshaded, is not darkened, and
     /// adds the rest. Nothing while the dark is not drawn, when the picture shows plainly.
     /// </summary>
+    /// <param name="light">The world's light, whose dark is given back.</param>
+    /// <returns>The strength as a tint, a grey.</returns>
     public static Color Plain(World.WorldLight light)
     {
         ArgumentNullException.ThrowIfNull(light);
@@ -71,6 +78,8 @@ public static class RedAsShown
     public static ShaderMaterial Made() => new() { Shader = KeptShaders.Of(Code) };
 
     /// <summary>Shows on <paramref name="look"/> the colours an effect shows now, in place of those it showed.</summary>
+    /// <param name="look">A material of the look (<see cref="Made"/>).</param>
+    /// <param name="swaps">The colours the effect changes, whose regions are not read; none for no glow.</param>
     /// <exception cref="InvalidOperationException">More colours are changed than the look can show at once.</exception>
     public static void Show(ShaderMaterial look, IReadOnlyList<ColourSwap> swaps)
     {

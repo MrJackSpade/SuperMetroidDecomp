@@ -23,6 +23,8 @@ public static class CartridgeColours
     /// the rest, the earlier's. The later's come first, as the first change that holds for a pixel is the one it shows:
     /// a colour the later changes in one region only is shown so there, though the earlier changes it everywhere.
     /// </summary>
+    /// <param name="under">The earlier change, which shows where the later names no colour.</param>
+    /// <param name="over">The later change.</param>
     public static IReadOnlyList<ColourSwap> LaidOver(IReadOnlyList<ColourSwap> under, IReadOnlyList<ColourSwap> over)
     {
         ArgumentNullException.ThrowIfNull(under);
@@ -37,6 +39,10 @@ public static class CartridgeColours
     /// second does, each of its three parts a step of brightness plus the difference times the fade's step over its
     /// steps, cut off toward nothing. A colour shown as the picture has it is left out.
     /// </summary>
+    /// <param name="from">The change the fade begins at, naming no colour twice; empty for the picture's own colours.</param>
+    /// <param name="to">The change it ends at, likewise.</param>
+    /// <param name="step">How many of its steps it has taken, from none to all of them.</param>
+    /// <param name="steps">How many steps it has, at least one.</param>
     /// <exception cref="ArgumentOutOfRangeException">The fade has no steps, or its step lies outside them.</exception>
     /// <exception cref="ArgumentException">A colour is see-through, or lies off the cartridge's steps of brightness.</exception>
     public static IReadOnlyList<ColourSwap> PartWay(IReadOnlyList<ColourSwap> from, IReadOnlyList<ColourSwap> to, int step, int steps)
@@ -66,6 +72,10 @@ public static class CartridgeColours
     }
 
     /// <summary>One part of a colour, as a channel's value, so far from one to another by the cartridge's steps of brightness.</summary>
+    /// <param name="from">The channel's value at the fade's start, 0 to 255.</param>
+    /// <param name="to">Its value at the fade's end.</param>
+    /// <param name="step">How many of the fade's steps it has taken.</param>
+    /// <param name="steps">How many steps the fade has.</param>
     private static int Part(int from, int to, int step, int steps)
     {
         int start = StepOf(from), end = StepOf(to);
@@ -73,6 +83,8 @@ public static class CartridgeColours
     }
 
     /// <summary>The step of brightness a channel's value is, which must be one of the cartridge's.</summary>
+    /// <param name="value">The channel's value, 0 to 255.</param>
+    /// <exception cref="ArgumentException">The value lies between the cartridge's steps.</exception>
     private static int StepOf(int value)
     {
         int step = value >> 3;
@@ -82,12 +94,19 @@ public static class CartridgeColours
     }
 
     /// <summary>A channel's value for a step of brightness: the steps spread evenly from none to full, both ends included.</summary>
+    /// <param name="step">The step of brightness, 0 to 31.</param>
     private static int Shown(int step) => (step * 8) + (step / 4);
 
     /// <summary>What tells a changed colour apart: its colour in the picture, and the region it holds in.</summary>
+    /// <param name="swap">The change of the one colour.</param>
     private static (int, int) Key(ColourSwap swap) => ((swap.From.R8 << 16) | (swap.From.G8 << 8) | swap.From.B8, swap.Region);
 
+    /// <summary>Whether two colours have the same red, green and blue, whatever is seen through them.</summary>
+    /// <param name="one">The one colour.</param>
+    /// <param name="other">The colour it is held against, a byte of each part to a byte.</param>
     private static bool SameColour(Color one, Color other) => one.R8 == other.R8 && one.G8 == other.G8 && one.B8 == other.B8;
 
+    /// <summary>Whether nothing is seen through a colour.</summary>
+    /// <param name="colour">The colour, opaque only where its alpha is a full 255.</param>
     private static bool IsOpaque(Color colour) => colour.A8 == 255;
 }

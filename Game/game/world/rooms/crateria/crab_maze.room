@@ -17,24 +17,14 @@
    "kind": "terrain",
    "layout_file": "rooms/crateria/crab_maze_in_upper_crateria.json"
   },
-  "ToForgottenHighwayElbow": {
-   "kind": "door",
-   "at": [0, 352],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/crateria/forgotten_highway_elbow.room",
-   "leads_to_exit": "ToCrabMaze",
-   "arrival_offset": [40, 40]
+  "Doorway": {
+   "definition": "objects/doorway_down.json",
+   "at": [864, 48]
   },
-  "ToForgottenHighwayKagos": {
-   "kind": "door",
-   "at": [864, 0],
-   "travel": "up",
-   "samus_step": 1.5,
-   "size": [64, 16],
-   "leads_to_room": "rooms/crateria/forgotten_highway_kagos.room",
-   "leads_to_exit": "ToCrabMaze",
-   "arrival_offset": [32, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 352],
+   "doorway_of": "ToForgottenHighwayElbow"
   },
   "Sciser": {
    "definition": "enemies/sciser.json",
@@ -87,30 +77,39 @@
    "always_active": true,
    "look": "crab_maze"
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_down.json",
-   "at": [864, 32],
-   "closes_behind_entry": "ToForgottenHighwayKagos"
+  "DoorToForgottenHighwayKagos": {
+   "kind": "standard_door",
+   "at": [864, 0],
+   "facing": "down",
+   "way_out": "ToForgottenHighwayKagos",
+   "leads_to_room": "rooms/crateria/forgotten_highway_kagos.room",
+   "leads_to_exit": "ToCrabMaze",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 352],
-   "closes_behind_entry": "ToForgottenHighwayElbow"
+  "DoorToForgottenHighwayElbow": {
+   "kind": "standard_door",
+   "at": [0, 352],
+   "way_out": "ToForgottenHighwayElbow",
+   "leads_to_room": "rooms/crateria/forgotten_highway_elbow.room",
+   "leads_to_exit": "ToCrabMaze",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water.json",
    "low_surface": 432,
    "high_surface": 432,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "Backdrop": {
    "kind": "backdrop",

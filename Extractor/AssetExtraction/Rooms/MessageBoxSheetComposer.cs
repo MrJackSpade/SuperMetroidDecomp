@@ -16,6 +16,8 @@ namespace SuperMetroid.AssetExtraction.Rooms;
 internal static partial class MessageBoxSheetComposer
 {
     /// <summary>Composes <paramref name="tileset"/>'s message box images.</summary>
+    /// <param name="inputs">The extracted artwork, of which the messages, the HUD's characters and the palettes are read.</param>
+    /// <param name="tileset">The tileset, whose palette the boxes show in.</param>
     internal static ComposedSpriteSheet Compose(RoomBlockSheetInputs inputs, TilesetDefinition tileset)
     {
         Ensure.NotNull(inputs);

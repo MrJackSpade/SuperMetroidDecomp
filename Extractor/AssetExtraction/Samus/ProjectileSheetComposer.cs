@@ -45,6 +45,8 @@ internal static partial class ProjectileSheetComposer
     /// The compositions <paramref name="beams"/>'s projectiles show, in storage order: those of every record the
     /// combination's programs reach, as <paramref name="bindings"/> bind them; an unpictured record draws none.
     /// </summary>
+    /// <param name="beams">The combination equipped.</param>
+    /// <param name="bindings">The composition each projectile record draws.</param>
     internal static IEnumerable<ProjectileSpriteId> Compositions(SamusBeamCombination beams, ProjectileFrameBindings bindings)
     {
         Ensure.NotNull(bindings);

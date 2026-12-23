@@ -43,14 +43,23 @@ public sealed partial class SporeSpawnColorCatalog
     }
 
     /// <summary>Gets extracted spore ink 0–15, shown in sprite palette 7.</summary>
+    /// <param name="color">The ink's place in the palette.</param>
     public RgbColor ResolveSpore(int color) => spores.Colour(color);
     /// <summary>Gets extracted ink 0–15 of health band <paramref name="band"/>, selected by boss health and copied to sprite palette 1.</summary>
+    /// <param name="band">The band of health the boss is in.</param>
+    /// <param name="color">The ink's place in the palette.</param>
     public RgbColor ResolveHealth(SporeSpawnHealthBand band, int color) =>
         health.Colour(band, color);
     /// <summary>Gets extracted ink 0–15 of sprite-death phase 0–7.</summary>
+    /// <param name="frame">The phase of the death's fade, which has one more over the sprites than over the room.</param>
+    /// <param name="color">The ink's place in the palette.</param>
     public RgbColor ResolveDeathSprite(int frame, int color) => deathSprite.Colour(frame, color);
     /// <summary>Gets extracted ink 0–15 of level-graphics death phase 0–6, assigned to background palette 4 by the death-script owner.</summary>
+    /// <param name="frame">The phase of the death's fade.</param>
+    /// <param name="color">The ink's place in the palette.</param>
     public RgbColor ResolveDeathLevel(int frame, int color) => deathLevel.Colour(frame, color);
     /// <summary>Gets extracted ink 0–15 of background death phase 0–6, assigned to background palette 7 by the death-script owner.</summary>
+    /// <param name="frame">The phase of the death's fade.</param>
+    /// <param name="color">The ink's place in the palette.</param>
     public RgbColor ResolveDeathBackground(int frame, int color) => deathBackground.Colour(frame, color);
 }

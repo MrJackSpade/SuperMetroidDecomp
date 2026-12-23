@@ -11,6 +11,7 @@ namespace Game.Tests;
 /// <summary>Checks that the engine is pointed at this game, and that the names this game's code refers to are sound.</summary>
 public sealed class GameDefinitionChecks
 {
+    /// <summary>The project's setting names the definition the checks load, and that definition is Super Metroid's.</summary>
     [Check]
     public void TheProjectIsPointedAtThisGame()
     {
@@ -33,19 +34,22 @@ public sealed class GameDefinitionChecks
 
     /// <summary>
     /// Of a mod's files, pictures, sounds and music, a player's tracks, a sound's layers, languages, filters and Samus's
-    /// colours are look or sound alone, and a mod of nothing else is laid under TAS SYNC; any other data may change play (#4860).
+    /// colours are look or sound alone, and so is all of a look, its code among it (#5311), and a mod of nothing else is laid
+    /// under TAS SYNC; any other data, and code anywhere else, may change play (#4860).
     /// </summary>
     [Check]
     public void AModsPicturesSoundsWordsAndFiltersAreLookOrSoundAndItsOtherDataChangesPlay()
     {
         GameDefinition game = ProjectDefinition.Loaded;
         foreach (string path in (string[])["samus/pose.png", "music/crateria_arrival.ogg", "music/crateria_arrival.pcm", "music/crateria_arrival.wav",
-            "sounds/hum.layers.json", "languages/klingon.json", "filters/crt/royale.slangp", "filters/crt/shaders/royale.slang", "samus/colours.json", "pictures.json"])
+            "sounds/hum.layers.json", "languages/klingon.json", "filters/crt/royale.slangp", "filters/crt/shaders/royale.slang", "samus/colours.json", "pictures.json",
+            "looks/rain/look.json", "looks/rain/rain.gdshader", "looks/rain/rain.luau"])
             Expect.True(game.IsLookOrSound(path), $"{path} is look or sound");
-        foreach (string path in (string[])["samus/samus.json", "rooms/crateria/landing_site.json", "enemies/zoomer.json"])
+        foreach (string path in (string[])["samus/samus.json", "rooms/crateria/landing_site.json", "enemies/zoomer.json", "code/rain.luau"])
             Expect.False(game.IsLookOrSound(path), $"{path} may change play");
     }
 
+    /// <summary>The player the game's definition makes is a <see cref="Samus"/>.</summary>
     [Check]
     public void TheGamesPlayerIsSamus()
     {
@@ -54,6 +58,10 @@ public sealed class GameDefinitionChecks
         player.Free();
     }
 
+    /// <summary>
+    /// The game's actions are none of the engine's own; on a fresh options file every action of play and every input of the
+    /// menus has a button, the items' inputs have none, and the menus confirm and cancel by keys alone.
+    /// </summary>
     [Check]
     public void TheGameAddsItsActionsAndBindsEachOne()
     {
@@ -62,25 +70,25 @@ public sealed class GameDefinitionChecks
 
         using var assets = new TempAssets();
         Options options = Options.Load(Path.Combine(assets.Folder, "options.json"), definition.StandardBindings);
-        options.AddMissingControls(definition.StandardControls);
 
         // The menus confirm with the cartridge's key for A; on a controller they follow its printed letters, so no
         // controller button is bound to them (FaceButtons.MenuButton).
-        Expect.True(options.ButtonsOf(GameAction.Confirm.Name).Contains(options.ButtonsOf(GameAction.Jump.Name).Single(button => button.StartsWith("key:", StringComparison.Ordinal))));
+        Expect.True(options.ButtonsOf(GameAction.Confirm.Name).Contains(Schemes.CartridgeControls.ButtonsOf(options, GameAction.Jump.Name).Single(button => button.StartsWith("key:", StringComparison.Ordinal))));
         Expect.False(options.ButtonsOf(GameAction.Confirm.Name).Concat(options.ButtonsOf(GameAction.Cancel.Name)).Any(button => !button.StartsWith("key:", StringComparison.Ordinal)));
         // The actions of play have buttons from the start; the items' inputs have none until the player gives them some.
         foreach (GameAction action in Actions.Play)
-            Expect.True(options.ButtonsOf(action.Name).Count > 0);
+            Expect.True(Schemes.CartridgeControls.ButtonsOf(options, action.Name).Count > 0);
         foreach ((string item, _, _) in Schemes.PlayInputs.Items)
             Expect.Equal(0, options.ButtonsOf(item).Count);
 
         // Every input of the menus has a button, as the game maps them: the cartridge's L, R and SELECT are the
         // controller's own, fixed whatever play has on them (#5227).
-        var mapping = new InputMapping(options);
+        var mapping = new InputMapping(options, () => Schemes.PlayInputs.Menus);
         foreach (SchemeInput input in Schemes.PlayInputs.Menus.Inputs)
             Expect.True(mapping.ButtonsOf(Schemes.PlayInputs.Menus, input.Name).Count > 0, $"the menus' {input.Name} has no button");
     }
 
+    /// <summary>The names of equipment, amounts, kinds of hit, areas, bosses, events, music and actions are all in small letters and figures with underscores between, none twice in its list.</summary>
     [Check]
     public void EveryListOfNamesIsWrittenTheSameWayWithNoNameTwice()
     {
@@ -98,6 +106,7 @@ public sealed class GameDefinitionChecks
         }
     }
 
+    /// <summary>No story event has the name a boss's defeat is recorded by, which is the boss's name and "_defeated".</summary>
     [Check]
     public void NoTwoFactsInProgressShareAName()
     {
@@ -107,6 +116,7 @@ public sealed class GameDefinitionChecks
         Expect.Equal("kraid_defeated", Bosses.Defeated(Bosses.Kraid));
     }
 
+    /// <summary>The amount the engine takes a player's health from has the name this game gives Samus's energy.</summary>
     [Check]
     public void TheEnginesEnergyIsThisGamesEnergy() =>
         Expect.Equal(Engine.Actors.Inventory.Energy, Amounts.Energy);

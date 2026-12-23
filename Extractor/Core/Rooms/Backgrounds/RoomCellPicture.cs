@@ -30,6 +30,7 @@ public readonly partial record struct RoomCellPicture
     private sealed partial record ShownNothing : Shown;
 
     /// <summary>Keeps what the cell shows.</summary>
+    /// <param name="shown">A block or a collectible; a cell showing nothing is the default value.</param>
     private RoomCellPicture(Shown shown) => this.shown = shown;
 
     /// <summary>The block shown, by its number in the room tileset's block set.</summary>

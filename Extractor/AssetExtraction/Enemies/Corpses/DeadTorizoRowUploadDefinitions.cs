@@ -19,14 +19,17 @@ internal static partial class DeadTorizoRowUploadDefinitions
     internal const int BodyRows = 6;
 
     /// <summary>The even or odd half's rows.</summary>
+    /// <param name="odd">False for the upper six body rows' half, true for the lower six's.</param>
     internal static PhaseRows ForHalf(bool odd) => new(odd);
 
     /// <summary>Six body rows and one sand strip; body bounds clip unused tiles on each scanline.</summary>
+    /// <param name="odd">False for the upper six body rows' half, true for the lower six's.</param>
     internal readonly partial struct PhaseRows(bool odd) : IReadOnlyList<CorpseRowUpload>
     {
         /// <summary>Six clipped body-row uploads followed by one sand-strip upload.</summary>
         public int Count => BodyRows + 1;
         /// <summary>Calculates the half's row-specific destination and byte count, including the alternating sand strip.</summary>
+        /// <param name="index">0 through 5 for a body row, from the top, or 6 for the sand strip; any other throws.</param>
         public CorpseRowUpload this[int index]
         {
             get

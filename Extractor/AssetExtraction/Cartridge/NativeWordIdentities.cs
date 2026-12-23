@@ -14,12 +14,14 @@ internal sealed partial class NativeWordIdentities<TIdentity>
     private readonly Dictionary<int, TIdentity> _identities;
 
     /// <summary>Keeps <paramref name="words"/>, requiring one distinct word per identity.</summary>
+    /// <param name="words">The cartridge word that names each identity.</param>
     internal NativeWordIdentities(IReadOnlyDictionary<TIdentity, ushort> words)
         : this(words.Select(entry => KeyValuePair.Create(entry.Value, entry.Key)))
     {
     }
 
     /// <summary>Keeps each word's identity, requiring every word to name one identity.</summary>
+    /// <param name="identities">Each word with the identity it names; several words may name one identity.</param>
     private NativeWordIdentities(IEnumerable<KeyValuePair<ushort, TIdentity>> identities)
     {
         _identities = new Dictionary<int, TIdentity>();
@@ -35,6 +37,9 @@ internal sealed partial class NativeWordIdentities<TIdentity>
     internal IReadOnlyDictionary<TIdentity, ushort[]> WordsByIdentity { get; }
 
     /// <summary>Decodes <paramref name="word"/> or throws, naming <paramref name="meaning"/>.</summary>
+    /// <param name="word">The word read from the cartridge.</param>
+    /// <param name="meaning">What such a word names, in words, for the error.</param>
+    /// <exception cref="InvalidDataException">The word names no identity.</exception>
     internal TIdentity Decode(int word, string meaning) => _identities.TryGetValue(word, out TIdentity? identity)
         ? identity
         : throw new InvalidDataException($"${word:X4} is not a {meaning} ({typeof(TIdentity).Name}).");
@@ -43,6 +48,9 @@ internal sealed partial class NativeWordIdentities<TIdentity>
     /// The one word naming <paramref name="identity"/>. An identity several words name has no one word, so this throws;
     /// a caller that needs those words reads them all from <see cref="WordsByIdentity"/>.
     /// </summary>
+    /// <param name="identity">What the word is to name: an identity the cartridge has exactly one word for.</param>
+    /// <exception cref="ArgumentOutOfRangeException">No word names it.</exception>
+    /// <exception cref="InvalidOperationException">Several words name it.</exception>
     internal ushort Word(TIdentity identity)
     {
         if (!WordsByIdentity.TryGetValue(identity, out ushort[]? words))

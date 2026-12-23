@@ -19,29 +19,41 @@ public sealed class CartridgeSpeedReadings : ISpeedReadings
     private const int HalfRange = Pixels.FractionsPerPixel / 2;
 
     /// <summary>Past the top: the whole pixels read as above the top's, or equal them while the fraction reads as above the top's.</summary>
+    /// <param name="speed">Her speed, in pixels an update.</param>
+    /// <param name="top">The top speed it is read against.</param>
     public bool IsPastTop(Pixels speed, Pixels top) =>
         ReadsAbove(Part(speed.Whole), Part(top.Whole)) || (speed.Whole == top.Whole && ReadsAbove(speed.Fraction, top.Fraction));
 
     /// <summary>At the cap: the whole pixels and the fraction each read as reaching the cap's, on their own.</summary>
+    /// <param name="dash">The speed her dash adds, in pixels an update.</param>
+    /// <param name="cap">The most it may come to.</param>
     public bool IsAtCap(Pixels dash, Pixels cap) =>
         ReadsAtLeast(Part(dash.Whole), Part(cap.Whole)) && ReadsAtLeast(dash.Fraction, cap.Fraction);
 
     /// <summary>At least so many whole pixels: the size's whole pixels, as the cartridge holds them, read as reaching the count.</summary>
+    /// <param name="size">The size of her speed up or down; less than nothing for one worn past rest.</param>
+    /// <param name="whole">The count of whole pixels asked about.</param>
     public bool ReachesWhole(Pixels size, int whole) => ReadsAtLeast(Part(size.Whole), Part(whole));
 
     /// <summary>
     /// The whole pixels of a speed's size as the cartridge holds them, as a plain count from nought to the top of
     /// the range: what the cartridge compares where it does not go by the sign of a difference.
     /// </summary>
+    /// <param name="size">The speed's size; less than nothing for one worn past rest, which counts from the top of the range.</param>
     public static int WholeAsCount(Pixels size) => Part(size.Whole);
 
     /// <summary>A count of whole pixels as the cartridge holds it: within the same range as a fraction.</summary>
+    /// <param name="whole">The whole pixels, which may be less than nothing.</param>
     private static int Part(int whole) => ((whole % Pixels.FractionsPerPixel) + Pixels.FractionsPerPixel) % Pixels.FractionsPerPixel;
 
     /// <summary>Whether a part reads as above another: it reads as reaching it and is not equal to it.</summary>
+    /// <param name="part">The part asked about: whole pixels as the cartridge holds them, or a fraction.</param>
+    /// <param name="other">The limit's part of the same kind.</param>
     private static bool ReadsAbove(int part, int other) => part != other && ReadsAtLeast(part, other);
 
     /// <summary>Whether a part reads as reaching another: their difference keeps a sign that is not negative within the range.</summary>
+    /// <param name="part">The part asked about: whole pixels as the cartridge holds them, or a fraction.</param>
+    /// <param name="other">The limit's part of the same kind.</param>
     private static bool ReadsAtLeast(int part, int other)
     {
         int difference = part - other;

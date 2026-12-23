@@ -82,6 +82,7 @@ public sealed partial class SamusBodyCharacterArtwork
         });
 
     /// <summary>The tile transfers <paramref name="picture"/> makes.</summary>
+    /// <param name="picture">A top or bottom half picture some decoded frame selects.</param>
     /// <exception cref="InvalidDataException">The picture is absent from extracted art.</exception>
     internal SamusBodyTileTransfer Transfer(SamusBodyPicture picture) =>
         pictures.TryGetValue(picture, out SamusBodyTileTransfer? transfer)
@@ -89,6 +90,9 @@ public sealed partial class SamusBodyCharacterArtwork
             : throw new InvalidDataException($"Samus body picture {picture.Name} is absent from installed art.");
 
     /// <summary>Copies <paramref name="definition"/>'s two transfers into their half rows from <paramref name="firstCharacter"/>.</summary>
+    /// <param name="definition">The half picture's characters and how many bytes of them each transfer moves.</param>
+    /// <param name="characters">The body's 32 characters, written in place; what the transfers do not reach is left.</param>
+    /// <param name="firstCharacter">The character the first transfer starts at; the second starts a whole row, sixteen characters, after it.</param>
     private static void CopyHalves(SamusBodyTileTransfer definition, byte[] characters, int firstCharacter)
     {
         ReadOnlySpan<byte> planar = definition.Planar.Span;

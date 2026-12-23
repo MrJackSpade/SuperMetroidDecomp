@@ -32,6 +32,8 @@ internal static partial class ScriptedTerrainChangeDefinitions
     /// A single block's breakup over its four breakup images, <paramref name="sound"/>, when there is one, requested at
     /// <paramref name="soundPriority"/> with the first.
     /// </summary>
+    /// <param name="sound">The breakup's sound, or null for a silent one.</param>
+    /// <param name="soundPriority">How the sound's request ranks against others; unused when there is no sound.</param>
     internal static TerrainChange SingleBlockBreakup(SoundEffectId? sound, SoundRequestPriority soundPriority) => TerrainChange.Breakup(
         ShotBlockObjectDraws.Breakup(BlockArrangement.Single, BlockBreakupStage.Rock), ShotBlockObjectDraws.Breakup(BlockArrangement.Single, BlockBreakupStage.Pieces),
         ShotBlockObjectDraws.Breakup(BlockArrangement.Single, BlockBreakupStage.Dust), ShotBlockObjectDraws.Breakup(BlockArrangement.Single, BlockBreakupStage.Gone),

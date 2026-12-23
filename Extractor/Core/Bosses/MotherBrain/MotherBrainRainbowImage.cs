@@ -7,6 +7,7 @@ namespace SuperMetroid.Core.Bosses.MotherBrain;
 public readonly partial record struct MotherBrainRainbowImage
 {
     /// <summary>The image at <paramref name="step"/> of the cycle.</summary>
+    /// <param name="step">The image's place, 0 through 9.</param>
     private MotherBrainRainbowImage(int step) => Step = step;
 
     /// <summary>The image's place in the cycle, from zero: the step of its extracted shade.</summary>

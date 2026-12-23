@@ -27,6 +27,7 @@ internal static partial class SpeedBoosterBlockObjectDefinitions
     internal const int RegrowDuration = 4;
 
     /// <summary>A block's crumble, the break's sound with its rock: its rock, pieces and dust, each for <paramref name="duration"/>.</summary>
+    /// <param name="duration">The updates each of the three frames shows.</param>
     private static BlockReactionFrame[] Crumbling(int duration) =>
     [
         new(SpeedBoosterBlockObjectDraws.Crumble(BlockBreakupStage.Rock), duration, BreakSoundId) { SoundPriority = BreakSoundPriority },

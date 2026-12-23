@@ -10,10 +10,14 @@ namespace Game.Tests.Movies;
 /// </summary>
 internal sealed class CapturedRoomLoadPace : IRoomLoadPace
 {
+    /// <summary>Every update of the movie, in order; empty before the first is played.</summary>
     private IReadOnlyList<MovieUpdate> _updates = [];
+    /// <summary>The place in <see cref="_updates"/> of the update being played, from nought.</summary>
     private int _playing;
 
     /// <summary>Takes the movie's updates and which of them is about to be played.</summary>
+    /// <param name="updates">Every update of the movie, in order; the list is kept and not copied.</param>
+    /// <param name="playing">The place in <paramref name="updates"/> of the one about to be played, from nought.</param>
     public void Expect(IReadOnlyList<MovieUpdate> updates, int playing) => (_updates, _playing) = (updates, playing);
 
     /// <summary>The first update, from the one being played on, that the cartridge's main loop turned on.</summary>

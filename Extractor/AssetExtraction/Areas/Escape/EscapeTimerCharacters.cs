@@ -24,6 +24,7 @@ public sealed partial class EscapeTimerCharacters
     public SpriteArtwork Artwork { get; }
 
     /// <summary>The timer's characters, SNES 4-bpp planar.</summary>
+    /// <param name="characters">The 25 characters, 32 bytes each, in transfer order; the array is kept, not copied.</param>
     /// <exception cref="InvalidDataException">They are not the timer's whole character run.</exception>
     internal static EscapeTimerCharacters Of(byte[] characters) =>
         Ensure.NotNull(characters).Length == EscapeTimerTileAtlasFormat.TotalByteCount ? new(characters)

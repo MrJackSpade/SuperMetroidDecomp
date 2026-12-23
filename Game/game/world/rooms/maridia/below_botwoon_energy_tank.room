@@ -17,14 +17,24 @@
    "kind": "terrain",
    "layout_file": "rooms/maridia/below_botwoon_energy_tank_in_sandy_maridia.json"
   },
-  "ToAqueduct": {
-   "kind": "door",
+  "Doorway": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 96],
+   "doorway_of": "ToAqueduct"
+  },
+  "DoorToAqueduct": {
+   "kind": "standard_door",
    "at": [0, 96],
-   "travel": "left",
-   "samus_step": 0.78125,
+   "way_out": "ToAqueduct",
+   "way_out_beside": true,
    "leads_to_room": "rooms/maridia/aqueduct.room",
    "leads_to_exit": "ToBelowBotwoonEnergyTank",
-   "arrival_offset": [40, 40]
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap",
+     "after": "Owtch"
+    }
+   }
   },
   "Zoa": {
    "definition": "enemies/zoa.json",
@@ -58,25 +68,14 @@
    "speed": 1.75,
    "travel_distance": 64
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_right.json",
-   "at": [16, 96],
-   "closes_behind_entry": "ToAqueduct"
-  },
   "Liquid": {
-   "kind": "liquid",
+   "kind": "room_liquid",
+   "water_look": true,
+   "waves_backdrop": true,
    "type_file": "liquids/water_purple.json",
    "low_surface": 72,
    "high_surface": 72,
    "drifts": true
-  },
-  "WaterLook": {
-   "kind": "real_water"
-  },
-  "BackdropWave": {
-   "kind": "backdrop_wave_effect",
-   "wave_file": "effects/backdrop_wave_water.json",
-   "effect_name": "backdrop_wave"
   },
   "MaridiaSandPits": {
    "kind": "colour_effect",

@@ -21,6 +21,7 @@ internal static partial class CeresCinematicPictureSheetComposer
     internal const int JapaneseWidth = 8;
 
     /// <summary>The caption character visible letter <paramref name="index"/> draws.</summary>
+    /// <param name="index">The letter's place among those the caption shows, from 0, its spaces not counted.</param>
     internal static char CaptionCharacter(int index) => SpaceColonyCaptionDefinitions.Text[SpaceColonyCaption.TextIndex(index)];
 
     /// <summary>Pixels along each side of a character.</summary>
@@ -33,6 +34,7 @@ internal static partial class CeresCinematicPictureSheetComposer
     /// Composes the sheet from the extracted intro artwork. Every picture shows its own colours (#1544): the gunship
     /// engine's flicker shades only the gunship's floor.
     /// </summary>
+    /// <param name="intro">The opening's decoded artwork, the approach to Ceres and the Zebes reveal among it.</param>
     /// <exception cref="InvalidDataException">A picture's tile names a character the scene never loads.</exception>
     internal static ComposedSpriteSheet Compose(DecodedIntroCinematicArtwork intro) =>
         Compose(Ensure.NotNull(intro).FlightCharacters, intro);
@@ -41,6 +43,8 @@ internal static partial class CeresCinematicPictureSheetComposer
     /// Composes the sheet from the flight artwork <paramref name="ceresFlight"/> and the rest of <paramref name="intro"/>'s
     /// artwork, as an extraction whose flight artwork is replaced composes it.
     /// </summary>
+    /// <param name="ceresFlight">The approach's artwork, whose object characters the captions draw.</param>
+    /// <param name="intro">The opening's artwork, for the shared cinematic sheet, the Zebes reveal and the flight's colours.</param>
     /// <exception cref="InvalidDataException">A picture's tile names a character the scene never loads.</exception>
     internal static ComposedSpriteSheet Compose(CeresFlightCharacters ceresFlight, DecodedIntroCinematicArtwork intro)
     {
@@ -68,6 +72,10 @@ internal static partial class CeresCinematicPictureSheetComposer
     }
 
     /// <summary>The picture of <paramref name="tiles"/>, rows of <paramref name="columns"/>, over <paramref name="characters"/>.</summary>
+    /// <param name="tiles">The map's tiles, row by row from its top left.</param>
+    /// <param name="columns">The tiles across each row.</param>
+    /// <param name="rows">The rows the picture is made to hold.</param>
+    /// <param name="characters">The characters the tiles number from 0, SNES 4-bpp planar.</param>
     /// <exception cref="InvalidDataException">A tile names a character past those loaded.</exception>
     private static RoomTileCanvas Painted(ReadOnlySpan<BackgroundTile> tiles, int columns, int rows, byte[] characters)
     {
@@ -78,6 +86,11 @@ internal static partial class CeresCinematicPictureSheetComposer
     }
 
     /// <summary>Paints <paramref name="tile"/> at (<paramref name="left"/>, <paramref name="top"/>) from <paramref name="characters"/>.</summary>
+    /// <param name="canvas">The picture painted on.</param>
+    /// <param name="left">The canvas column of the tile's left edge, in pixels.</param>
+    /// <param name="top">The canvas row of the tile's top edge, in pixels.</param>
+    /// <param name="tile">The character, with its colour variant and flips.</param>
+    /// <param name="characters">The characters the tile numbers from 0, SNES 4-bpp planar.</param>
     /// <exception cref="InvalidDataException">The tile names a character past those loaded.</exception>
     private static void Paint(RoomTileCanvas canvas, int left, int top, BackgroundTile tile, byte[] characters)
     {

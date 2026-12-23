@@ -71,6 +71,10 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
     };
 
     /// <summary>A room <paramref name="columns"/> blocks wide and <paramref name="rows"/> high, open, with <paramref name="solid"/> solid.</summary>
+    /// <param name="name">The room's name, which its layout's file has.</param>
+    /// <param name="columns">How many blocks across.</param>
+    /// <param name="rows">How many blocks down.</param>
+    /// <param name="solid">Whether the block at a column and a row is solid, both counted from 0 at the top left.</param>
     public static GlitchRoom Open(string name, int columns, int rows, Func<int, int, bool> solid)
     {
         ArgumentNullException.ThrowIfNull(solid);
@@ -81,6 +85,8 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
     }
 
     /// <summary>Makes the room, its layout at <paramref name="layoutFile"/> within the assets.</summary>
+    /// <param name="layoutFile">The path <see cref="GlitchAssets.WriteLayout"/> gave.</param>
+    /// <returns>A new room with its terrain, its liquid and its furnishing, not yet set up.</returns>
     internal Room Build(string layoutFile)
     {
         var room = new Room

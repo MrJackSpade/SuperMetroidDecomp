@@ -36,11 +36,17 @@ public sealed partial class MotherBrainDeathColorCatalog
     internal int CorpseFadeFrameCount => corpseFade.RowCount;
 
     /// <summary>One extracted colour of a body fade frame.</summary>
+    /// <param name="frame">The fade's frame, from 0 in the order they show.</param>
+    /// <param name="color">The colour's place in the frame, from 0; the palette's transparent colour is not among them.</param>
     public RgbColor BodyColor(int frame, int color) => bodyFade.Colour(frame, color);
 
     /// <summary>One extracted colour of a rear-leg fade frame.</summary>
+    /// <param name="frame">The fade's frame, from 0; the body's fade shows the same one beside it.</param>
+    /// <param name="color">The colour's place in the frame, from 0; the palette's transparent colour is not among them.</param>
     public RgbColor LegColor(int frame, int color) => legFade.Colour(frame, color);
 
     /// <summary>One extracted colour of a corpse fade frame.</summary>
+    /// <param name="frame">The fade's frame, from 0 in the order they show.</param>
+    /// <param name="color">The colour's place in the frame, from 0; the palette's transparent colour is not among them.</param>
     public RgbColor CorpseColor(int frame, int color) => corpseFade.Colour(frame, color);
 }

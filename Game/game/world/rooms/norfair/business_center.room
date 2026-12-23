@@ -20,72 +20,49 @@
    "kind": "terrain",
    "layout_file": "rooms/norfair/business_center_in_unheated_norfair.json"
   },
-  "ToCathedralEntrance": {
-   "kind": "door",
-   "at": [240, 864],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/cathedral_entrance.room",
-   "leads_to_exit": "ToBusinessCenter",
-   "arrival_offset": [-24, 40]
+  "Doorway": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 864],
+   "doorway_of": "ToCathedralEntrance"
   },
-  "ToCrocomireEscape": {
-   "kind": "door",
-   "at": [240, 1632],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/crocomire_escape.room",
-   "leads_to_exit": "ToBusinessCenter",
-   "arrival_offset": [-24, 40]
+  "Doorway2": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1376],
+   "doorway_of": "ToFrogSave"
   },
-  "ToFrogSave": {
-   "kind": "door",
-   "at": [240, 1376],
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/frog_save.room",
-   "leads_to_exit": "ToBusinessCenter",
-   "arrival_offset": [-24, 40]
+  "Doorway3": {
+   "definition": "objects/doorway_left.json",
+   "at": [224, 1632],
+   "doorway_of": "ToCrocomireEscape"
   },
-  "ToHiJumpEnergyTank": {
-   "kind": "door",
-   "at": [0, 1376],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/hi_jump_energy_tank.room",
-   "leads_to_exit": "ToBusinessCenter",
-   "arrival_offset": [40, 40]
+  "Doorway4": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 864],
+   "doorway_of": "ToIceBeamGate"
   },
-  "ToIceBeamGate": {
-   "kind": "door",
-   "at": [0, 864],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/ice_beam_gate.room",
-   "leads_to_exit": "ToBusinessCenter",
-   "arrival_offset": [40, 40]
+  "Doorway5": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1120],
+   "doorway_of": "ToNorfairMap"
   },
-  "ToNorfairMap": {
-   "kind": "door",
-   "at": [0, 1120],
-   "travel": "left",
-   "samus_step": 0.78125,
-   "leads_to_room": "rooms/norfair/norfair_map.room",
-   "leads_to_exit": "ToBusinessCenter",
-   "arrival_offset": [40, 40]
+  "Doorway6": {
+   "definition": "objects/doorway_right.json",
+   "at": [32, 1376],
+   "doorway_of": "ToHiJumpEnergyTank"
   },
-  "ToWarehouseEntrance": {
-   "kind": "door",
-   "at": [112, 0],
-   "travel": "up",
-   "size": [32, 16],
-   "leads_to_room": "rooms/brinstar/warehouse_entrance.room",
-   "leads_to_exit": "ToBusinessCenter",
-   "arrival_offset": [16, 40]
+  "ElevatorFrame": {
+   "definition": "objects/elevator_frame.json",
+   "at": [96, 704]
   },
   "Elevator": {
    "definition": "objects/elevator.json",
    "at": [128, 706],
+   "way_out": "ToWarehouseEntrance",
+   "leads_to_room": "rooms/brinstar/warehouse_entrance.room",
+   "leads_to_exit": "ToBusinessCenter",
+   "begins_at": "AtBusinessCenterElevator",
    "arrives_at_y": 24,
-   "rests_on": [112, 704, 32, 16],
-   "turns_with_enemies": true
+   "rests_on": [112, 704, 32, 16]
   },
   "Sova": {
    "definition": "enemies/sova.json",
@@ -117,41 +94,86 @@
    "at": [129, 1512],
    "presses_left": true
   },
-  "GreenCap": {
-   "definition": "objects/door_cap_green_right.json",
-   "at": [16, 864],
-   "remembered": "plain",
-   "closes_behind_entry": "ToIceBeamGate",
-   "remembered_as": "business_center_green_door_facing_right"
+  "DoorToIceBeamGate": {
+   "kind": "standard_door",
+   "at": [0, 864],
+   "way_out": "ToIceBeamGate",
+   "leads_to_room": "rooms/norfair/ice_beam_gate.room",
+   "leads_to_exit": "ToBusinessCenter",
+   "parts": {
+    "GreenCap": {
+     "kind": "door_cap",
+     "colour": "green",
+     "remembered_as": "business_center_green_door_facing_right"
+    }
+   }
   },
-  "YellowCap": {
-   "definition": "objects/door_cap_yellow_right.json",
-   "at": [16, 1120],
-   "remembered": "plain",
-   "closes_behind_entry": "ToNorfairMap",
-   "remembered_as": "business_center_yellow_door_facing_right"
+  "DoorToNorfairMap": {
+   "kind": "standard_door",
+   "at": [0, 1120],
+   "way_out": "ToNorfairMap",
+   "leads_to_room": "rooms/norfair/norfair_map.room",
+   "leads_to_exit": "ToBusinessCenter",
+   "parts": {
+    "YellowCap": {
+     "kind": "door_cap",
+     "colour": "yellow",
+     "remembered_as": "business_center_yellow_door_facing_right"
+    }
+   }
   },
-  "RedCap": {
-   "definition": "objects/door_cap_red_right.json",
-   "at": [16, 1376],
-   "remembered": "plain",
-   "closes_behind_entry": "ToHiJumpEnergyTank",
-   "remembered_as": "business_center_red_door_facing_right"
+  "DoorToHiJumpEnergyTank": {
+   "kind": "standard_door",
+   "at": [0, 1376],
+   "way_out": "ToHiJumpEnergyTank",
+   "leads_to_room": "rooms/norfair/hi_jump_energy_tank.room",
+   "leads_to_exit": "ToBusinessCenter",
+   "parts": {
+    "RedCap": {
+     "kind": "door_cap",
+     "colour": "red",
+     "remembered_as": "business_center_red_door_facing_right"
+    }
+   }
   },
-  "BlueCap": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 864],
-   "closes_behind_entry": "ToCathedralEntrance"
+  "DoorToCathedralEntrance": {
+   "kind": "standard_door",
+   "at": [240, 864],
+   "facing": "left",
+   "way_out": "ToCathedralEntrance",
+   "leads_to_room": "rooms/norfair/cathedral_entrance.room",
+   "leads_to_exit": "ToBusinessCenter",
+   "parts": {
+    "BlueCap": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap2": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 1376],
-   "closes_behind_entry": "ToFrogSave"
+  "DoorToFrogSave": {
+   "kind": "standard_door",
+   "at": [240, 1376],
+   "facing": "left",
+   "way_out": "ToFrogSave",
+   "leads_to_room": "rooms/norfair/frog_save.room",
+   "leads_to_exit": "ToBusinessCenter",
+   "parts": {
+    "BlueCap2": {
+     "kind": "door_cap"
+    }
+   }
   },
-  "BlueCap3": {
-   "definition": "objects/door_cap_blue_left.json",
-   "at": [224, 1632],
-   "closes_behind_entry": "ToCrocomireEscape"
+  "DoorToCrocomireEscape": {
+   "kind": "standard_door",
+   "at": [240, 1632],
+   "facing": "left",
+   "way_out": "ToCrocomireEscape",
+   "leads_to_room": "rooms/norfair/crocomire_escape.room",
+   "leads_to_exit": "ToBusinessCenter",
+   "parts": {
+    "BlueCap3": {
+     "kind": "door_cap"
+    }
+   }
   },
   "Liquid": {
    "kind": "liquid",
@@ -162,12 +184,6 @@
    "kind": "backdrop",
    "picture": "backdrops/{graphics}/norfair_cavern_vertical.png",
    "scroll_share": [0.75, 0.75]
-  },
-  "AtBusinessCenterElevator": {
-   "kind": "entry_point",
-   "at": [128, 680],
-   "places_view": true,
-   "view_at": [0, 512]
   }
  }
 }

@@ -27,15 +27,30 @@ public sealed record AuthoredDoor(
     bool ShowsTilesThrough,
     PixelPosition At,
     Vector2I Size,
-    IReadOnlyList<string> Caps) : AuthoredExit(Ref, LeadsTo, ArrivalPoint)
+    IReadOnlyList<string> Caps) : AuthoredExit(Ref, LeadsTo, ArrivalPoint), IDoorOnMap
 {
+    /// <inheritdoc/>
+    public bool HasCaps => Caps.Count > 0;
+
+    /// <summary>The edge of its cell it leaves by: the side its way of travel out of its room is on.</summary>
+    public AreaCellEdge Edge => Travel switch
+    {
+        Door.Way.Left => AreaCellEdge.Left,
+        Door.Way.Right => AreaCellEdge.Right,
+        Door.Way.Up => AreaCellEdge.Top,
+        Door.Way.Down => AreaCellEdge.Bottom,
+        _ => throw new InvalidOperationException($"The door {Ref} leaves by {Travel}, which is no way a door has."),
+    };
+
     /// <summary>The cell of its room's map it stands in, of cells of <paramref name="cellSize"/>: where its node's place is.</summary>
+    /// <param name="cellSize">How many of the room's pixels a map cell covers, across and down.</param>
     public Vector2I CellAt(Vector2I cellSize) => new(At.X.Whole / cellSize.X, At.Y.Whole / cellSize.Y);
 
     /// <summary>
     /// The cell of its room's map it is left from, of cells of <paramref name="cellSize"/>: the one its room is on the side
     /// of, where its doorway may stand in the cell beyond, as Mt. Everest's lower left one does.
     /// </summary>
+    /// <param name="cellSize">How many of the room's pixels a map cell covers, across and down.</param>
     public Vector2I LeftFrom(Vector2I cellSize) => new(
         Mathf.FloorToInt((Travel == Door.Way.Left ? At.X.Whole + Size.X : At.X.Whole - (Travel == Door.Way.Right ? 1 : 0)) / (float)cellSize.X),
         Mathf.FloorToInt((Travel == Door.Way.Up ? At.Y.Whole + Size.Y : At.Y.Whole - (Travel == Door.Way.Down ? 1 : 0)) / (float)cellSize.Y));

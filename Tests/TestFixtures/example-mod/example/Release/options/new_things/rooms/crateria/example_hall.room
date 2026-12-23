@@ -9,7 +9,9 @@
   "player_in_view": [96, 160],
   "view_above_while_rising": 160,
   "things": {
-    "Terrain": { "kind": "terrain", "layout_file": "rooms/crateria/crateria_tube_in_upper_crateria.json" },
+    "Terrain": { "kind": "terrain", "layout_file": "rooms/crateria/crateria_tube_in_upper_crateria.json", "lit_through": ["tiles/clear.png"] },
+    "TunnelLength": { "definition": "objects/crateria_tunnel_length.json", "at": [0, 96] },
+    "TunnelLength2": { "definition": "objects/crateria_tunnel_length.json", "at": [128, 96] },
     "ToCrateriaTubeFromHall": {
       "kind": "door", "at": [240, 96], "samus_step": 0.78125,
       "leads_to_room": "rooms/crateria/crateria_tube.room", "leads_to_exit": "ToLandingSite", "arrival_offset": [-24, 40],

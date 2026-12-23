@@ -16,6 +16,7 @@ public interface ILatchable
     PixelPosition LatchPoint { get; }
 
     /// <summary>Tells it a line has taken hold of it, and where in the room the line's end was as it did.</summary>
+    /// <param name="at">Where the line's end was, which need not be where it holds (<see cref="LatchPoint"/>).</param>
     void Latched(PixelPosition at);
 
     /// <summary>Tells it the line has let go.</summary>

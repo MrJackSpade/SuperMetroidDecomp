@@ -32,10 +32,19 @@ public partial class FakeKraid : Enemy
     /// <summary>How long after it starts each row first fires.</summary>
     private static readonly int[] SpikeStartDelays = [65, 97, 49];
 
+    /// <summary>How many more times each row of spikes is looked at, which is every third update, before it fires.</summary>
     private readonly int[] _spikeWaits = new int[3];
+
+    /// <summary>The way it walks, which may be backwards.</summary>
     private Facing _walking;
+
+    /// <summary>How many steps it takes before it turns about of itself.</summary>
     private int _turnWait;
+
+    /// <summary>How many steps it takes before it next stops to spit.</summary>
     private int _spitWait;
+
+    /// <summary>The row of spikes looked at on its next update: none the top, one the middle, two the bottom.</summary>
     private int _nextRow;
 
     /// <inheritdoc/>
@@ -55,11 +64,7 @@ public partial class FakeKraid : Enemy
     /// <inheritdoc/>
     protected override void OnDied()
     {
-        for (int drop = 0; drop < Values.DeathDrops; drop++)
-        {
-            RandomDraw draw = Random.Draw();
-            Drop(Drops, Position + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
-        }
+        DropScattered(Drops, Values.DeathDrops, new Engine.Shared.Scatter(PixelOffset.FromWhole(-16, -16), 0, 5, 8, 5), Position);
     }
 
     /// <inheritdoc/>
@@ -74,7 +79,7 @@ public partial class FakeKraid : Enemy
         Projectile spike = Fire("spike", Position + PixelOffset.FromWhole(0, SpikeHeights[row]), new PixelVelocity(Facing.Toward(Shot("spike").Speed), Pixels.Zero));
 
         // A spike with no place free in the room is not fired, and not heard.
-        if (spike.GetParent() == Room && EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
+        if (spike.GetParent() == Room && Room.IsInView(Position.X.Whole, Position.Y.Whole))
             Sound(Values.SpikeSound);
     }
 
@@ -95,7 +100,7 @@ public partial class FakeKraid : Enemy
                 }
                 else
                 {
-                    reverse = Room.Mover.MoveAcross(MovingBody(), _walking.Toward(Pixels.FromWhole(Values.StepPixels)), StridesAcross).Blocked;
+                    reverse = MoveAcrossBy(_walking.Toward(Pixels.FromWhole(Values.StepPixels)), StridesAcross).Blocked;
                 }
 
                 if (reverse)
@@ -104,7 +109,7 @@ public partial class FakeKraid : Enemy
                 break;
 
             case "choose":
-                string side = Facing == Facing.Right ? "right" : "left";
+                string side = Facing.Word();
                 if (_spitWait > 0)
                 {
                     Play(_walking == Facing ? $"step_forwards_{side}" : $"step_backwards_{side}", restart: true);
@@ -122,7 +127,7 @@ public partial class FakeKraid : Enemy
                 break;
 
             case "cry":
-                if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
+                if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
                     Sound(Values.CrySound);
                 break;
 
@@ -140,7 +145,4 @@ public partial class FakeKraid : Enemy
     /// </summary>
     private static readonly MoveOptions StridesAcross =
         MoveOptions.AmongBlocks with { Tries = WayTried.WhereItEnds, Slopes = SlopeTreatment.IgnoreMiddleHeld };
-
-    /// <summary>The collider it moves by.</summary>
-    private Collider MovingBody() => Body ?? throw new InvalidOperationException($"The small Kraid \"{Name}\" has no body collider.");
 }

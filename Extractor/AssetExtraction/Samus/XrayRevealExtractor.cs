@@ -42,6 +42,7 @@ internal static partial class XrayRevealExtractor
     /// shows its own picture by its first frame, and reads the reveal rules, the tanks' reveals and the special rooms'
     /// overlays.
     /// </summary>
+    /// <param name="bus">The cartridge, of which the reveal tables from $91:D2D6, the item draws named at $84:839D and the bank-$8F overlay lists are read.</param>
     /// <remarks>Drawable rules are grouped by collision kind and definition. Item and room-overlay level words are decoded to appearances by <see cref="RoomLevelWordCodec"/>; room coordinates are unsigned 16-pixel block positions.</remarks>
     /// <exception cref="InvalidDataException">A native rule's command differs from the compiled commands, a pointer/command is invalid, the X-ray reveals an item showing its own picture other than by its block pair's first frame, or a room overlay is empty, unterminated, or contains nonvisual words.</exception>
     internal static XrayRevealBlocks Decode(ISnesAddressSpace bus)
@@ -107,6 +108,10 @@ internal static partial class XrayRevealExtractor
     }
 
     /// <summary>Walks the bank-$91 collision-kind and behaviour dispatch tables and decodes only the blocks the selected copy shape copies.</summary>
+    /// <param name="bus">The cartridge, whose table at $91:D2D6 names each block type's own table of behaviour bytes and commands.</param>
+    /// <param name="type">The block's collision kind, the top four bits of its level word.</param>
+    /// <param name="bts">The block's behaviour byte, 0 through 255.</param>
+    /// <returns>The command and the blocks it shows, those null for one that copies none; or null when the tables have no entry.</returns>
     /// <remarks>A collision-kind table key is a level word holding only the kind's collision bits, decoded by <see cref="RoomLevelWordCodec"/>.</remarks>
     private static XrayRevealDefinition? ReadNative(ISnesAddressSpace bus,
         RoomCollisionType type, int bts)
@@ -134,6 +139,8 @@ internal static partial class XrayRevealExtractor
     }
 
     /// <summary>The block item draw <paramref name="index"/> of the X-ray's item draw table reveals.</summary>
+    /// <param name="bus">The cartridge, whose pointers at $84:839D each name a bank-$84 draw instruction; its second word is the block.</param>
+    /// <param name="index">The draw's place in the table: the item block pairs in turn, then the four tanks.</param>
     /// <exception cref="InvalidDataException">The draw pointer is invalid.</exception>
     private static RoomBlockAppearance ItemDrawAppearance(ISnesAddressSpace bus, int index)
     {
@@ -144,6 +151,8 @@ internal static partial class XrayRevealExtractor
     }
 
     /// <summary>Reads one fixed-bank $91 word only after rejecting addresses outside the native table bank.</summary>
+    /// <param name="bus">The cartridge the word is read from.</param>
+    /// <param name="pointer">The word's address within bank $91, $8000 through $FFFE; any other throws.</param>
     private static ushort ReadWord(ISnesAddressSpace bus, int pointer)
     {
         if (pointer is < SnesBusLayout.RomWindowStart or >= ushort.MaxValue)
@@ -165,6 +174,8 @@ internal static partial class XrayRevealExtractor
     /// Reads <paramref name="overlay"/>'s ordered block-coordinate/metatile pairs from its bank-$8F list until the required
     /// zero terminator.
     /// </summary>
+    /// <param name="bus">The cartridge; each pair is a word of the block's column (low byte) and row (high byte), then its level word.</param>
+    /// <param name="overlay">The special room's overlay, whose list's address is looked up.</param>
     private static XrayRoomOverlayBlocks ReadRoomOverlay(ISnesAddressSpace bus, XrayRoomOverlayDefinition overlay)
     {
         int pointer = XrayRoomOverlaySources.PointerOf(overlay);
@@ -195,6 +206,7 @@ internal static partial class XrayRevealExtractor
     private readonly partial record struct XrayRevealVisualKeyDocument(RoomCollisionType Type, BlockReaction? Reaction);
 
     /// <summary>Every reaction <paramref name="type"/> reads, none for a kind that reads none.</summary>
+    /// <param name="type">The collision kind, whose family of reactions is listed in the family's order.</param>
     private static IReadOnlyList<BlockReaction> ReactionsOf(RoomCollisionType type) =>
         BlockReactionFamilies.Of(type) is { } family ? BlockReactionFamilies.Reactions(family) : [];
 

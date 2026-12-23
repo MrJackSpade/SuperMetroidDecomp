@@ -13,5 +13,6 @@ namespace Engine.World;
 public sealed record AreaPart(string Area, Vector2I Offset, string RevealedBy)
 {
     /// <summary>Where the cell at <paramref name="place"/> on the map lies on the part's own area's map, as progress keeps it explored.</summary>
+    /// <param name="place">The cell's column and row on the whole map.</param>
     public Vector2I OwnPlace(Vector2I place) => place - Offset;
 }

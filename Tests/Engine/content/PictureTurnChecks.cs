@@ -25,8 +25,11 @@ public sealed class PictureTurnChecks
     ];
 
     /// <summary>The colour of the stored picture's pixel at (x, y): each its own.</summary>
+    /// <param name="x">The pixel's column, from 0.</param>
+    /// <param name="y">The pixel's row, from 0.</param>
     private static Color Stored(int x, int y) => Color.Color8((byte)(40 * x + 10), (byte)(100 * y + 20), (byte)(30 * x + 60 * y + 5), 255);
 
+    /// <summary>Assets with the picture stored, and seven names more of the one file, each turned its own way: <c>turned_</c> and the turn's number.</summary>
     private static TempAssets Assets()
     {
         Image picture = Image.CreateEmpty(Width, Height, false, Image.Format.Rgba8);
@@ -44,7 +47,8 @@ public sealed class PictureTurnChecks
 
     /// <summary>
     /// A name that shows its picture turned reads as the picture stored turned that way, each of the seven turns as the
-    /// extractor turns a picture to store it; the picture's own name, turned by none, reads it as stored.
+    /// extractor turns a picture to store it; the picture's own name, turned by none, reads it as stored. Where each pixel
+    /// drawn of a turned picture comes from is told the same, as the map asks of the wall beside a way walled up (#5556).
     /// </summary>
     [Check]
     public void APictureIsReadTurnedAsItsNameShowsIt()
@@ -69,6 +73,7 @@ public sealed class PictureTurnChecks
                 {
                     (int fromX, int fromY) = from(x, y);
                     Expect.Equal(Stored(fromX, fromY), turned.GetPixel(x, y), $"the pixel at ({x}, {y}) of the picture {turn}");
+                    Expect.Equal(new Vector2I(fromX, fromY), PictureTurns.SourceOf(flags, new Vector2I(x, y), new Vector2I(Width, Height)), $"where the pixel at ({x}, {y}) of the picture {turn} comes from");
                 }
             }
         }

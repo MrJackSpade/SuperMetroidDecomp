@@ -12,6 +12,7 @@ namespace SuperMetroid.Core.Samus.Death;
 public readonly partial record struct SamusWhiteoutShade
 {
     /// <summary>The shade <paramref name="step"/> of the whiteout, from zero.</summary>
+    /// <param name="step">Its place, below <see cref="SamusShadeDefinitions.Death.WhiteoutShadeCount"/>.</param>
     /// <exception cref="ArgumentOutOfRangeException">There is no such whiteout shade.</exception>
     internal SamusWhiteoutShade(int step) =>
         Step = Ensure.BetweenInclusive(0, SamusShadeDefinitions.Death.WhiteoutShadeCount - 1, step);

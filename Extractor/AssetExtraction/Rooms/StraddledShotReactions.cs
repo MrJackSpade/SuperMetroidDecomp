@@ -61,6 +61,9 @@ internal static partial class StraddledShotReactions
     /// The shootable collision kinds and reactions a Wave shot's horizontal scan sets off in <paramref name="level"/> where
     /// it reads halfway through a block, the straddled terrain read through <paramref name="straddled"/>.
     /// </summary>
+    /// <param name="level">The level's terrain and behaviours.</param>
+    /// <param name="straddled">The block each two neighbouring blocks' words make, read from halfway through the first.</param>
+    /// <returns>Each kind and reaction once.</returns>
     /// <exception cref="InvalidDataException">
     /// The level is large enough for a scan from inside it to reach the end of the scan's cycle, or a straddled read runs
     /// past the level's last block.

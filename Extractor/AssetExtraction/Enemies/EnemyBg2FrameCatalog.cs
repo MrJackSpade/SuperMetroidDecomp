@@ -12,6 +12,7 @@ public sealed partial class EnemyBg2FrameCatalog
     internal readonly Dictionary<EnemyFrameId, EnemyBg2TilemapWrite[]> frames;
 
     /// <summary>Keeps the writes of one boss's frames.</summary>
+    /// <param name="frames">Each extended frame's writes in order; kept, not copied.</param>
     internal EnemyBg2FrameCatalog(Dictionary<EnemyFrameId, EnemyBg2TilemapWrite[]> frames) =>
         this.frames = frames;
 

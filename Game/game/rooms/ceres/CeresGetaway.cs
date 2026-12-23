@@ -1,5 +1,6 @@
 using Engine.Configuration;
 using Engine.Content;
+using Engine.Looks;
 using Engine.Ui;
 using Engine.World;
 using Game.Data;
@@ -112,32 +113,82 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         (20, 48, 1), (32, 128, 1), (32, 256, 3),
     ];
 
+    /// <summary>How far the getaway and the self-destruct after it have got.</summary>
     private enum Stage
     {
+        /// <summary>He flies off over the turning floor.</summary>
         Flying,
+
+        /// <summary>He is gone, and the warning's layer has not come up yet.</summary>
         BeforeWarning,
+
+        /// <summary>The warning's layer is up, with nothing written on it yet.</summary>
         BeforeHeading,
+
+        /// <summary>The heading shows, flashing, and the escape's music plays.</summary>
         HoldingHeading,
+
+        /// <summary>The warning's words are being typed out beneath it.</summary>
         Typing,
+
+        /// <summary>They are all there: the countdown begins as the next update opens.</summary>
         Finishing,
+
+        /// <summary>The countdown runs, and the warning goes on flashing for as long as the room is there.</summary>
         Alarm,
     }
 
+    /// <summary>How far it has got.</summary>
     private Stage _stage;
+
+    /// <summary>How many more updates the stage it is at waits, where that stage waits a set while.</summary>
     private int _wait;
+
+    /// <summary>How many updates of the flight have been played.</summary>
     private int _flown;
+
+    /// <summary>How far the floor has turned, in 65536ths of a whole turn.</summary>
     private int _angle;
+
+    /// <summary>How far the floor has drifted across and down, in its own pixels.</summary>
     private Vector2I _scroll;
+
+    /// <summary>Which of the capsule's pictures shows, by its place among them.</summary>
     private int _capsule;
+
+    /// <summary>Which of his wings' pictures shows, by its place among them.</summary>
     private int _wings;
+
+    /// <summary>Which of the flash's colours the warning is in, by its place among them; -1 before the first.</summary>
     private int _alarm = -1;
+
+    /// <summary>How many updates the words have been typed for, counted only where there is a second wording to show.</summary>
     private int _typedFor;
+
+    /// <summary>The layer the warning is written on, over the room; null until it comes up.</summary>
     private CanvasLayer? _warning;
-    // On the visor: the group the warning is lit through, and the updates since its heading came up.
-    private VisorGlass? _visor;
-    private int _visorUpdates;
+
+    // Drawn by the look of a mod's style of the HUD: the stage the warning is laid on, and the updates since its heading came
+    // up; and the style it was last shown in.
+    /// <summary>What the warning is written on where the HUD's style draws it by a look of its own; null where it does not.</summary>
+    private HudStage? _stageOfPage;
+
+    /// <summary>How many updates the warning has shown to that look, from the one its heading came up on.</summary>
+    private int _shownFor;
+
+    /// <summary>The HUD's style the warning was last shown in, by which a change of it is seen.</summary>
+    private string _style = "";
+
+    /// <summary>The warning's words as they are typed; null until their typing begins.</summary>
     private TypedText? _words;
+
+    /// <summary>The second wording, out of sight until its time; null where there is none in the language read.</summary>
     private Node2D? _subtitle;
+
+    /// <summary>
+    /// What each of his wings' pictures leaves behind it, in their order: the lengths, in updates, of the pictures of
+    /// Samus's stride. It is empty where no file of them is given.
+    /// </summary>
     private IReadOnlyList<int[]> _wingStrideUpdates = [];
 
     /// <inheritdoc/>
@@ -157,11 +208,9 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
                 // The warning's layer comes up, with nothing on it yet.
                 _warning = new ScreenLayer { Name = "Warning", Layer = 5 };
                 AddChild(_warning);
-                if (room.Session.Configuration.Get<DisplaySettings>().OnVisor)
-                {
-                    _visor = new VisorGlass();
-                    _warning.AddChild(_visor);
-                }
+                _style = HudStyles.Of(room.Session).Chosen(room.Session);
+                if ((_stageOfPage = HudStyles.Of(room.Session).StageOf(room.Session, HudPages.CeresWarning)) is not null)
+                    _warning.AddChild(_stageOfPage);
                 (_stage, _wait) = (Stage.BeforeHeading, 8);
                 goto case Stage.BeforeHeading;
 
@@ -169,7 +218,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
                 if (--_wait > 0)
                     break;
                 ShowHeading(room);
-                _visorUpdates = 0;
+                _shownFor = 0;
                 room.Session.Sounds.RequestMusic(EscapeMusic);
                 (_stage, _wait) = (Stage.HoldingHeading, HeadingHeld);
                 break;
@@ -202,7 +251,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
                 throw new InvalidOperationException($"Ridley's getaway has no stage {_stage}.");
         }
 
-        DressVisor();
+        ShowPage();
         return false;
     }
 
@@ -211,6 +260,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     /// turn: the station is going to blow up, and the way out is open. On the cartridge it is Ridley, the first of
     /// the room's enemies, that says so, and the room's door, whose turn comes after his, sees it on that update.
     /// </summary>
+    /// <param name="room">The room, whose game's progress records it and whose escape begins its countdown.</param>
     public void StepOpening(Room room)
     {
         if (_stage != Stage.Finishing)
@@ -218,22 +268,22 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         room.Session.Progress.Record(StoryEvents.CeresSelfDestructStarted);
         room.Session.Progress.Record(Bosses.Defeated(Bosses.CeresRidley));
         room.Session.Service<Escape>().Begin(Escape.CeresTime);
-        foreach (NodePath path in ToldWhenCountdownBegins)
-        {
-            (GetNode(path) as ITriggerTarget
-                ?? throw new InvalidOperationException($"Ridley's getaway is to tell \"{path}\" that the countdown has begun, but that is nothing that can be told."))
-                .Triggered("start");
-        }
+        this.Tell(ToldWhenCountdownBegins, "start");
 
         _stage = Stage.Alarm;
     }
 
+    /// <summary>
+    /// Begins the getaway on its first update: his escape is recorded and the turning floor takes the place of the
+    /// room's own, or, where he was killed, the station's last moments begin at once.
+    /// </summary>
+    /// <param name="room">The room he leaves, whose content holds the file of what his wings leave behind.</param>
     private void Begin(Room room)
     {
         room.Session.Progress.Record(StoryEvents.CeresRidleyEscaped);
         (_stage, _flown, _angle, _scroll) = (Stage.Flying, 0, 1, new Vector2I(-128, 32));
         (_capsule, _wings, _alarm, _typedFor) = (0, 0, -1, 0);
-        (_visor, _visorUpdates) = (null, -1);
+        (_stageOfPage, _shownFor) = (null, 0);
         if (room.Session.Progress.Has(StoryEvents.CeresRidleyKilled))
         {
             BeginLastMoments();
@@ -263,6 +313,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     private void BeginLastMoments() => (_stage, _wait) = (Stage.BeforeWarning, 7);
 
     /// <summary>Plays one update of the flight, or ends it.</summary>
+    /// <param name="room">The room, for its player, whom he throws aside, its sounds and its clock, which times his pictures.</param>
     private void Fly(Room room)
     {
         TurningFloor floor = FloorOf();
@@ -303,6 +354,8 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     }
 
     /// <summary>The floor's size and drift on one update of the flight.</summary>
+    /// <param name="update">Which update of the flight, from 0 and below <see cref="FlightUpdates"/>.</param>
+    /// <returns>The size, in 256ths of a floor pixel to each screen pixel, and the drift in pixels.</returns>
     private static (int Size, Vector2I Drift) FlightStep(int update)
     {
         int size = -1, into = update;
@@ -328,6 +381,9 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         throw new ArgumentOutOfRangeException(nameof(update), update, "The flight has no such update.");
     }
 
+    /// <summary>Shows the floor as it is now turned and drifted, in the tint of its size.</summary>
+    /// <param name="floor">The floor he flies off over.</param>
+    /// <param name="size">How many 256ths of a floor pixel lie to each screen pixel: the more, the farther off it looks.</param>
     private void ShowFloor(TurningFloor floor, int size)
     {
         floor.Turn(_angle * Math.Tau / 65536, size / 256.0, new Vector2(64, 64), _scroll);
@@ -336,6 +392,8 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
             floor.Modulate = SizeTints[Math.Min(whole, SizeTints.Count - 1)];
     }
 
+    /// <summary>Writes the warning's heading, where it is given one.</summary>
+    /// <param name="room">The room, whose content holds the heading's file and font, and whose game holds its words.</param>
     private void ShowHeading(Room room)
     {
         if (HeadingWords.Length == 0)
@@ -346,19 +404,26 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         Written().AddChild(heading);
     }
 
+    /// <summary>The file of what his wings' pictures leave behind, which must be given (<see cref="WingLeftoversFile"/>).</summary>
+    /// <param name="content">What it is read from.</param>
     private WingLeftoversData ReadWingLeftovers(ContentLibrary content)
     {
         WingLeftoversData leftovers = content.Data<WingLeftoversData>(WingLeftoversFile);
         return leftovers;
     }
 
+    /// <summary>
+    /// Lays out the warning's words as its layout says and begins their typing, and puts by the second wording, unseen,
+    /// where the language read has one.
+    /// </summary>
+    /// <param name="room">The room, whose game holds the words, the layout and the language they are read in.</param>
     private void BeginTyping(Room room)
     {
         string layoutFile = $"{LayoutFolder}/{Message}.json";
         TypedWarningData layout = room.Session.Content.Data<TypedWarningData>(layoutFile);
         _words = new TypedText
         {
-            Name = "Words", Font = PixelFont.Read(room.Session.Content, layout.Font), UpdatesPerCharacter = layout.UpdatesPerLetter,
+            Name = "Words", Font = LetterFont.Read(room.Session.Content, layout.Font), UpdatesPerCharacter = layout.UpdatesPerLetter,
             UndelayedCharacters = layout.UndelayedLetters, Sound = layout.LetterSound, LettersPerSound = layout.LettersPerSound,
             Position = new Vector2(layout.X, layout.Y),
         };
@@ -379,6 +444,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     }
 
     /// <summary>Moves the warning's flashing on, every fourth update.</summary>
+    /// <param name="elapsed">How many updates have gone by since the getaway began, which times the flashing.</param>
     private void StepAlarm(int elapsed)
     {
         if (elapsed % 4 != 0 || AlarmColours.Count == 0)
@@ -388,64 +454,73 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
             written.Modulate = AlarmColours[_alarm];
     }
 
+    /// <summary>The warning's layer, which must have come up.</summary>
     private CanvasLayer Warning() => _warning ?? throw new InvalidOperationException("The warning has not come up.");
 
-    /// <summary>What the warning's words are drawn in: the visor's glass on the visor, else the warning's layer.</summary>
-    private Node Written() => _visor?.Drawn ?? Warning();
+    /// <summary>What the warning's words are drawn in: the picture a mod's look draws them from, else the warning's layer.</summary>
+    private Node Written() => _stageOfPage?.Drawn ?? Warning();
 
     // The updates the heading is held before the words begin to be typed.
+    /// <summary>How many updates the heading shows alone; a look is told each line comes on so long after the one before.</summary>
     private const int HeadingHeld = 128;
 
     /// <summary>
-    /// Lights the warning on the visor, from the update its heading came up: the heading, then the words, which begin
-    /// to power on as their typing begins.
+    /// Says how the warning stands to the look that draws it, from the update its heading came up: the heading, then the words,
+    /// which come on as their typing begins.
     /// </summary>
-    private void DressVisor()
+    private void ShowPage()
     {
         FollowStyle();
-        if (_visor is null || _visorUpdates < 0 || !_visor.IsInsideTree())
+        if (_stageOfPage is null || !_stageOfPage.IsInsideTree())
             return;
         static Rect2I Area(Control written, Vector2 from) => new((Vector2I)(from + written.Position), (Vector2I)written.GetCombinedMinimumSize());
-        List<Rect2I> parts = VisorParts(
-            _visor.Drawn.GetChildren().OfType<Control>().Select(written => Area(written, Vector2.Zero)),
+        List<Rect2I> lines = PageLines(
+            Written().GetChildren().OfType<Control>().Select(written => Area(written, Vector2.Zero)),
             _subtitle?.GetChildren().OfType<Control>().Select(line => Area(line, _subtitle.Position)) ?? []);
-        bool moves = VisorOptics.Moves(Room.Session.Configuration);
-        _visor.Light(VisorGlass.Page(parts, moves ? _visorUpdates / 60f : VisorGlass.LongOn, moves ? HeadingHeld / 60f : 0), Hud.StylesOf(Room.Content).LightMargin);
-        _visorUpdates++;
+        _stageOfPage.Show(new HudPage(HudPages.CeresWarning,
+            [.. lines.Select((line, at) => new HudLine(line.Position.X, line.Position.Y, line.Size.X, line.Size.Y, at * HeadingHeld))], _shownFor++, null, null));
     }
 
-    /// <summary>Moves the warning's words onto the visor or off it, as the player changes the HUD's style while they show (#5127).</summary>
+    /// <summary>Has the warning's words drawn as the HUD's style is now, as the player changes it while they show (#5127).</summary>
     private void FollowStyle()
     {
-        if (_warning is null || Room.Session.Configuration.Get<DisplaySettings>().OnVisor == _visor is not null)
+        string style = HudStyles.Of(Room.Session).Chosen(Room.Session);
+        if (_warning is null || style == _style)
             return;
+        _style = style;
         Node from = Written();
-        VisorGlass? gone = _visor;
+        HudStage? gone = _stageOfPage;
         // Every line of it moves, the second line too, which is laid as a group of its own (#5161).
-        Node[] words = [.. from.GetChildren().OfType<CanvasItem>()];
-        _visor = gone is null ? new VisorGlass() : null;
-        if (_visor is not null)
-            _warning.AddChild(_visor);
-        foreach (Node word in words)
-            word.Reparent(Written(), keepGlobalTransform: false);
+        Node[] words = [.. from.GetChildren().OfType<CanvasItem>().Where(child => child != gone)];
+        _stageOfPage = HudStyles.Of(Room.Session).StageOf(Room.Session, HudPages.CeresWarning);
+        if (_stageOfPage is not null)
+            _warning.AddChild(_stageOfPage);
+        if (Written() != from)
+        {
+            foreach (Node word in words)
+                word.Reparent(Written(), keepGlobalTransform: false);
+        }
+
         gone?.QueueFree();
-        // They have been up a while, and do not power on again.
-        if (_visor is not null && _visorUpdates >= 0)
-            _visorUpdates = Math.Max(_visorUpdates, HeadingHeld + 60);
+        // They have been up a while, and do not come on again.
+        _shownFor = Math.Max(_shownFor, HeadingHeld + 60);
     }
 
     /// <summary>
-    /// The parts the visor lights the warning in, in the order they power on: each of <paramref name="written"/>, as the
-    /// heading and then the words, and <paramref name="subtitle"/>'s lines joined to the last, as they show with it.
+    /// The lines a look draws the warning in, in the order they come on: each of <paramref name="written"/>, as the heading and
+    /// then the words, and <paramref name="subtitle"/>'s lines joined to the last, as they show with it.
     /// </summary>
-    public static List<Rect2I> VisorParts(IEnumerable<Rect2I> written, IEnumerable<Rect2I> subtitle)
+    /// <param name="written">Where each piece written on the warning lies, in the screen's pixels.</param>
+    /// <param name="subtitle">Where each line of the second wording lies, in the same; none where it has none.</param>
+    public static List<Rect2I> PageLines(IEnumerable<Rect2I> written, IEnumerable<Rect2I> subtitle)
     {
-        List<Rect2I> parts = [.. written];
-        if (parts.Count > 0)
-            parts[^1] = subtitle.Aggregate(parts[^1], (part, line) => part.Merge(line));
-        return parts;
+        List<Rect2I> lines = [.. written];
+        if (lines.Count > 0)
+            lines[^1] = subtitle.Aggregate(lines[^1], (whole, line) => whole.Merge(line));
+        return lines;
     }
 
+    /// <summary>The floor he flies off over, as the room's scene gives it; anything else there throws.</summary>
     private TurningFloor FloorOf() => GetNode(Floor) as TurningFloor
         ?? throw new InvalidOperationException($"Ridley's getaway \"{Name}\" is to turn \"{Floor}\", but that is no turning floor.");
 }

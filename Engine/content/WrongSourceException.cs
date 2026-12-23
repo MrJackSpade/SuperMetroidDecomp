@@ -5,4 +5,5 @@ namespace Engine.Content;
 /// revision of it, or no such file at all. Its message is written for the player, who chose the file and may choose
 /// another (#4672), in the setup's words (<see cref="AssetsMaker.Words"/>, #4834).
 /// </summary>
+/// <param name="message">What is wrong with the file, in the player's language.</param>
 public sealed class WrongSourceException(string message) : Exception(message);

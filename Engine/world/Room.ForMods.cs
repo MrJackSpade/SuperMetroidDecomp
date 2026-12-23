@@ -8,6 +8,37 @@ namespace Engine.World;
 /// <content>What mods' code is offered of a room that is no member as it stands.</content>
 public partial class Room
 {
+    /// <summary>
+    /// Shows the cue <paramref name="cue"/> at <paramref name="at"/> to the room's looks (#5311), which answer it with
+    /// <c>on_cue</c> after this update: for a look alone, as nothing of play follows it. With no look in the room it does
+    /// nothing.
+    /// </summary>
+    /// <param name="cue">The cue's name: begin your own with your mod's name, so that no other mod's is the same.</param>
+    /// <param name="at">Where in the room it is shown.</param>
+    [ForMods]
+    public void Shows(string cue, PixelPosition at)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cue);
+        if (TellsLooks)
+            Looks!.Tell(new Engine.Looks.LookSignal(cue, at.X.ToNumber(), at.Y.ToNumber(), Facts: null, IsCue: true));
+    }
+
+    /// <summary>
+    /// Shows the cue <paramref name="cue"/> at <paramref name="at"/> to the room's looks, as <see cref="Shows(string, PixelPosition)"/>
+    /// does, of a thing as it is now (<paramref name="thing"/>), which a look is told with it, as the thing may be gone or
+    /// changed by the time it is told. Asked only where the room's looks are told what happens (<see cref="TellsLooks"/>),
+    /// so that nothing is worked out for it where none is.
+    /// </summary>
+    /// <param name="cue">The cue's name, which a look's code answers it by.</param>
+    /// <param name="at">Where in the room it is shown.</param>
+    /// <param name="thing">What the thing was as the cue was shown: its body and its colours, fixed then.</param>
+    internal void Shows(string cue, PixelPosition at, Engine.Looks.ThingFacts thing)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cue);
+        ArgumentNullException.ThrowIfNull(thing);
+        Looks!.Tell(new Engine.Looks.LookSignal(cue, at.X.ToNumber(), at.Y.ToNumber(), thing, IsCue: true));
+    }
+
     /// <summary>Whether <paramref name="fact"/> is recorded in the game's progress.</summary>
     /// <param name="fact">The fact, by its name: the game's own or one of your own.</param>
     /// <returns>Whether it is recorded.</returns>
@@ -63,7 +94,7 @@ public partial class Room
     /// <param name="what">The word it is told.</param>
     [ForMods]
     private void Tell(string name, string what) =>
-        (GetNodeOrNull(name) as ITriggerTarget ?? throw new ArgumentException($"The room has nothing named \"{name}\" that can be told.")).Triggered(what);
+        Telling.Tell(this, name, what);
 
     /// <summary>Puts the patch <paramref name="name"/> of the room's layout in place.</summary>
     /// <param name="name">The patch, by its name in the room's layout.</param>

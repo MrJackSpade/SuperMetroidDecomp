@@ -12,6 +12,7 @@ public static class OwnFiles
     /// <summary>The folder they are in, a path of the project's; the project's setting "engine/own_files" names it.</summary>
     public static string Folder => ProjectSettings.GetSetting("engine/own_files").AsString();
 
+    /// <summary>What <see cref="All"/> gives, read the first time it is asked for.</summary>
     private static readonly Lazy<IReadOnlyDictionary<string, string>> Shipped = new(Read);
 
     /// <summary>Each file's text by its path, read once: they do not change while the game runs.</summary>
@@ -26,6 +27,9 @@ public static class OwnFiles
         return files;
     }
 
+    /// <summary>Reads every file of one folder of them, and of the folders in it. One that is no data file has no place there, and is an error.</summary>
+    /// <param name="within">The folder's path below <see cref="Folder"/>, ending in "/"; empty for that folder itself.</param>
+    /// <param name="files">What each file's text is added to, by its path below <see cref="Folder"/>.</param>
     private static void ReadFolder(string within, Dictionary<string, string> files)
     {
         using DirAccess folder = DirAccess.Open(Folder + "/" + within)

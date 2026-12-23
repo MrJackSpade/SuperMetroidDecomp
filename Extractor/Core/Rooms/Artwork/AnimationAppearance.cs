@@ -16,5 +16,6 @@ public sealed partial record AnimationAppearance(ArtworkAnimation Animation) : A
     public override string Token { get; } = AppearanceInputTokens.AnimationPrefix + Animation.Name;
 
     /// <summary>How a picture's name spells <paramref name="frame"/> showing.</summary>
+    /// <param name="frame">A frame of the animation; its animation's name is not spelled.</param>
     public static string ValueOf(ArtworkFrame frame) => frame.Name;
 }

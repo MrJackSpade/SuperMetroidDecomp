@@ -17,19 +17,15 @@ namespace Game.Enemies;
 /// </summary>
 public partial class RinkaSpawner : Spawner, ITriggerTarget
 {
-    /// <summary>The places Rinkas may form at, in the room's pixels, in the order they are looked through.</summary>
-    [Export]
-    public Godot.Collections.Array<Vector2I> Places { get; set; } = [];
-
     /// <summary>Which of the places is this source's own.</summary>
     [Export]
     public int OwnPlace { get; set; }
 
+    /// <summary>The Rinka it made last, which it puts out when it is stopped; null before its first.</summary>
     private Rinka? _rinka;
-    private bool _stopped;
 
-    /// <summary>The place it looks at first: its own as placed, then the last it took.</summary>
-    private int _own;
+    /// <summary>Whether it has been told to stop, and makes no more Rinkas.</summary>
+    private bool _stopped;
 
     /// <summary>The view as the room was set up, which its first Rinka's place is chosen by; null once that is made.</summary>
     private PixelRect? _viewAtSetUp;
@@ -38,13 +34,17 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     protected override void OnEnterRoom()
     {
         // What its first Rinka's place is chosen by is taken before the spawner makes it, as the room is set up.
-        _own = OwnPlace;
+        // The place it looks at first is its own as placed, then the last it took.
+        LastPlace = OwnPlace;
         _viewAtSetUp = Room.Session.PlayView;
         base.OnEnterRoom();
     }
 
-    /// <summary>The place its Rinka formed at and still holds; below nothing when it holds none.</summary>
-    public int HeldPlace { get; private set; } = -1;
+    /// <summary>The places are held among the Rinka sources of the room, whatever set they name.</summary>
+    protected override bool SharesPlacesWith(Spawner other) => other is RinkaSpawner;
+
+    /// <summary>It takes its place itself as it makes its Rinka, by the view its first is chosen by.</summary>
+    protected override bool PlacesItself => true;
 
     /// <inheritdoc/>
     public void Triggered(string what)
@@ -72,7 +72,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     {
         PixelRect view = _viewAtSetUp ?? Room.Session.PlayView;
         _viewAtSetUp = null;
-        Vector2I place = TakePlace(view);
+        Vector2I place = TakePlace(view) ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" took no place.");
         Position = PixelPosition.FromWhole(place.X, place.Y);
         var rinka = base.CreateEnemy() as Rinka
             ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" makes something that is not a Rinka.");
@@ -90,8 +90,8 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     /// </summary>
     public Vector2I HoldPlaceAgain()
     {
-        HeldPlace = _own;
-        return Places[_own];
+        HeldPlace = LastPlace;
+        return Places[LastPlace];
     }
 
     /// <summary>
@@ -101,24 +101,24 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     public Vector2I PlaceAnew()
     {
         HeldPlace = -1;
-        return TakePlace(Room.Session.PlayView);
+        return TakePlace(Room.Session.PlayView) ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" took no place.");
     }
 
-    /// <summary>Chooses and holds the place its next Rinka forms at, by <paramref name="view"/>, as the type says.</summary>
-    private Vector2I TakePlace(PixelRect view)
+    /// <summary>
+    /// The place its next Rinka forms at, by <paramref name="view"/>: its own, the last it took, if that is in view and
+    /// free; otherwise the first in view that is free; otherwise the first that is free at all.
+    /// </summary>
+    protected override int ChoosePlace(PixelRect view, IReadOnlySet<int> taken)
     {
-        if (Places.Count == 0)
-            throw new InvalidOperationException($"The Rinka source \"{Name}\" has no places for its Rinkas to form at.");
-        HashSet<int> taken = [.. Room.GetChildren().OfType<RinkaSpawner>().Where(other => other != this).Select(other => other.HeldPlace)];
         bool InView(int place) => view.Contains(Places[place].X, Places[place].Y);
-        int chosen = _own >= 0 && _own < Places.Count && InView(_own) && !taken.Contains(_own) ? _own : -1;
+        int own = LastPlace;
+        int chosen = own >= 0 && own < Places.Count && InView(own) && !taken.Contains(own) ? own : -1;
         if (chosen < 0)
             chosen = Enumerable.Range(0, Places.Count).Where(place => InView(place) && !taken.Contains(place)).DefaultIfEmpty(-1).First();
         if (chosen < 0)
             chosen = Enumerable.Range(0, Places.Count).Where(place => !taken.Contains(place)).DefaultIfEmpty(-1).First();
         if (chosen < 0)
             throw new InvalidOperationException($"The Rinka source \"{Name}\" found every place taken; the room has more sources than places.");
-        (HeldPlace, _own) = (chosen, chosen);
-        return Places[chosen];
+        return chosen;
     }
 }

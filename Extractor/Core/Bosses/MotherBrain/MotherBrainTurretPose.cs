@@ -7,6 +7,8 @@ namespace SuperMetroid.Core.Bosses.MotherBrain;
 internal readonly partial record struct MotherBrainTurretPose
 {
     /// <summary>The pose of <paramref name="animation"/> facing <paramref name="direction"/>; the impact smoke faces none.</summary>
+    /// <param name="animation">Whether it is a turret, a bullet or a bullet's impact.</param>
+    /// <param name="direction">The way it points, or null for the impact.</param>
     private MotherBrainTurretPose(MotherBrainTurretSegment animation, MotherBrainTurretDirection? direction)
     {
         Animation = animation;
@@ -20,9 +22,11 @@ internal readonly partial record struct MotherBrainTurretPose
     internal MotherBrainTurretDirection? Direction { get; }
 
     /// <summary>A turret's pose pointing in <paramref name="direction"/>.</summary>
+    /// <param name="direction">The way its barrel points, of eight.</param>
     internal static MotherBrainTurretPose Turret(MotherBrainTurretDirection direction) => new(MotherBrainTurretSegment.TurretPose, direction);
 
     /// <summary>A bullet's pose flying in <paramref name="direction"/>.</summary>
+    /// <param name="direction">The way it was fired, of eight.</param>
     internal static MotherBrainTurretPose Bullet(MotherBrainTurretDirection direction) => new(MotherBrainTurretSegment.BulletPose, direction);
 
     /// <summary>The impact smoke's animation.</summary>

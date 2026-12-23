@@ -3,13 +3,14 @@ using Engine.Content;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
+using Game.Data;
 using Godot;
 
 namespace Game.Enemies;
 
 /// <summary>
 /// What the eye of an eye door spits. It forms in front of the eye, then flies at where Samus was, gathering speed
-/// all the way, and bursts on terrain. A shot stops it where it is in a cloud of fire, which its settings play as its
+/// all the way, and bursts on terrain, its eye destroyed or not. A shot stops it where it is in a cloud of fire, which its settings play as its
 /// end. It harms her at a touch from the update it is spat, forming, flying and bursting alike, as the cartridge's
 /// does, which is never told to pass her by.
 /// </summary>
@@ -17,25 +18,23 @@ namespace Game.Enemies;
 /// Its timeline gives the cue "aim" to take aim, "fly" to set off, "stop" to come to rest, and "end" to take it
 /// away. Its data names its "burst_timeline".
 /// </remarks>
-public partial class EyeDoorSpit : Projectile
+public partial class EyeDoorSpit : ValuedProjectile<EyeDoorSpitValues>
 {
-    private EyeDoorSpitValues? _values;
+    /// <summary>A look draws it by its own data file's name (#5311), <c>eye_door_spit</c>: the kind of shot it is launched as is in its eye's file.</summary>
+    protected override string LookFile => DataFile;
 
-    /// <summary>The values its data file gives it.</summary>
-    public EyeDoorSpitValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
-
-    /// <inheritdoc/>
-    [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
-
+    /// <summary>The speed it flies at now, set as it takes aim and growing on each update of its flight.</summary>
     private PixelVelocity _speed;
+
+    /// <summary>What its speed gains on each update of its flight: a sixteenth of the speed it was aimed with.</summary>
     private PixelVelocity _gain;
+
+    /// <summary>Whether it is in flight: from its cue "fly" until its cue "stop" or its burst.</summary>
     private bool _flying;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        LoadValues(room.Content);
         Velocity = PixelVelocity.Zero;
     }
 
@@ -80,11 +79,15 @@ public partial class EyeDoorSpit : Projectile
 
         _speed = new PixelVelocity(_speed.X + _gain.X, _speed.Y + _gain.Y);
 
-        // With its eye gone it is gone too.
-        if (Launcher is EyeDoorEye { IsDestroyed: true })
+        // The cartridge's spit flies on once its eye is gone, until it meets terrain: its handler, finding its door's
+        // bit set, writes the burst to $1B47+X and $1B8F+X with X the door's bit's byte, not its own index ($86:B6B9):
+        // another shot's fields, or with an odd X the halves of two. With the decision it bursts as its eye is
+        // destroyed, as Redux's fix of that write has it ($86:B704).
+        if (Launcher is EyeDoorEye { IsDestroyed: true } && room.Session.Decisions.To(Decisions.SpitBurstsWithItsEye, room))
             Burst();
     }
 
+    /// <summary>Stops it where it is and starts its burst, whose timeline's cue "end" takes it away.</summary>
     private void Burst()
     {
         _flying = false;
@@ -92,12 +95,6 @@ public partial class EyeDoorSpit : Projectile
     }
 
     /// <summary>So many 256ths of a pixel.</summary>
+    /// <param name="count">How many; less than nothing for a distance left or up.</param>
     private static Pixels TwoFiftySixths(int count) => Pixels.FromWhole(count).Share(1, 256);
-
-    /// <summary>Reads its values from its data file.</summary>
-    private void LoadValues(ContentLibrary content)
-    {
-        EyeDoorSpitValues values = content.Data<EyeDoorSpitValues>(DataFile);
-        _values = values;
-    }
 }

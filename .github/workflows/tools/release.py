@@ -18,6 +18,7 @@ import urllib.request
 import zipfile
 
 TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?\Z")
+MESSAGE_LIMIT = 2000
 RECEIPT = re.compile(r"\n?<!-- discord-release: (\{[^\n]*\}) -->")
 # The tags released that are no version, each a test build, and the version each is built as.
 UNVERSIONED = {"lb-unstable": "0.0.0-lb-unstable"}
@@ -773,10 +774,21 @@ def receipt_body(body, receipt):
     return RECEIPT.sub("", body).rstrip() + "\n\n<!-- discord-release: " + json.dumps(receipt, separators=(",", ":")) + " -->\n"
 
 
-def notification_payload(tag, url, notes):
+def split_by_line(text):
+    """The text in as few messages as Discord's limit on one's length allows, broken only between lines."""
+    messages = []
+    for line in text.split("\n"):
+        if messages and len(messages[-1]) + 1 + len(line) <= MESSAGE_LIMIT:
+            messages[-1] += "\n" + line
+        else:
+            messages.append(line)
+    return messages
+
+
+def notification_payloads(tag, url, notes):
     version(tag)
-    return {"content": f"**Super Metroid {tag} is available**\n\n{notes}\n\nDownloads for Windows, Linux{', macOS' if MACOS else ''} and Android:\n{url}",
-            "allowed_mentions": {"parse": []}, "flags": 4}
+    text = f"**Super Metroid {tag} is available**\n\n{notes}\n\nDownloads for Windows, Linux{', macOS' if MACOS else ''} and Android: {url}"
+    return [{"content": content, "allowed_mentions": {"parse": []}, "flags": 4} for content in split_by_line(text)]
 
 
 def announcement_channel(tag):
@@ -788,6 +800,12 @@ def announcement_channel(tag):
     if not url or not channel:
         raise ValueError(f"Configure {prefix}_WEBHOOK_URL secret and {prefix}_CHANNEL_ID variable. The GitHub release is already published.")
     return url, channel
+
+
+def confirm_delivery(message, channel):
+    if str(message.get("channel_id")) != channel or not str(message.get("id", "")).isdigit():
+        raise ValueError("Discord response did not confirm delivery in the configured channel.")
+    return str(message["id"])
 
 
 def notify():
@@ -806,23 +824,24 @@ def notify():
         raise ValueError("Only a published release can be announced.")
     match = RECEIPT.search(release["body"] or "")
     receipt = json.loads(match.group(1)) if match else None
-    payload = notification_payload(tag, release["url"], release_notes(tag))
+    payloads = notification_payloads(tag, release["url"], release_notes(tag))
     if receipt:
         if receipt.get("status") != "sent":
             raise ValueError("An earlier Discord attempt has uncertain delivery. Reconcile its release-body receipt before retrying; see docs/releases.md.")
-        message_id = str(receipt.get("message_id", ""))
-        if not message_id.isdigit() or receipt.get("webhook_id") != str(info["id"]):
+        if receipt.get("webhook_id") != str(info["id"]):
             raise ValueError("Discord receipt does not match this webhook.")
-        message = webhook_request(url + "/messages/" + message_id, "PATCH", payload)
+        for message_id, payload in zip(receipt["message_ids"], payloads, strict=True):
+            confirm_delivery(webhook_request(url + "/messages/" + message_id, "PATCH", payload), channel)
     else:
-        receipt = {"status": "pending", "webhook_id": str(info["id"]), "run_id": os.environ.get("GITHUB_RUN_ID", "local")}
+        receipt = {"status": "pending", "webhook_id": str(info["id"]), "run_id": os.environ.get("GITHUB_RUN_ID", "local"), "message_ids": []}
         set_body(release, receipt_body(release["body"] or "", receipt))
-        message = webhook_request(url + "?wait=true", "POST", payload)
-    if str(message.get("channel_id")) != channel or not str(message.get("id", "")).isdigit():
-        raise ValueError("Discord response did not confirm delivery in the configured channel.")
-    receipt.update(status="sent", message_id=str(message["id"]))
+        for payload in payloads:
+            receipt["message_ids"].append(confirm_delivery(webhook_request(url + "?wait=true", "POST", payload), channel))
+            # Each message is recorded as it arrives, so that a later one's failure leaves known which did.
+            set_body(release, receipt_body(release["body"] or "", receipt))
+    receipt["status"] = "sent"
     set_body(release, receipt_body(release["body"] or "", receipt))
-    print(f"Discord release announcement confirmed: message {message['id']}.")
+    print(f"Discord release announcement confirmed: {', '.join(receipt['message_ids'])}.")
 
 
 def main():

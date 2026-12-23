@@ -27,7 +27,7 @@ parecido a Lua. El código se conecta a esas mismas cinco cosas.
 
 - El juego, versión 2.1.0 o posterior, iniciado una vez para que se hagan sus recursos. Están en la carpeta `assets`, junto a él:
   JSON, PNG, OGG y fuentes TrueType normales. Todo lo que quieras cambiar o copiar está ahí para leerlo.
-- Un editor de texto. A uno que compruebe Luau se le pueden dar [los tipos](mod-api/rebirth.d.luau).
+- Un editor de texto. A uno que compruebe Luau se le pueden dar [los tipos](mod-api/mods.d.luau).
 
 ## Tu primer mod
 

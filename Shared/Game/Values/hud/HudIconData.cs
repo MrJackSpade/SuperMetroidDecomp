@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>An icon of the HUD.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudIconData
 {
     /// <summary>How far across it lies.</summary>

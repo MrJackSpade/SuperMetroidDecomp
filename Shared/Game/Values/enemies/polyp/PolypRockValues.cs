@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a polyp rock gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PolypRockValues
 {
     /// <summary>How many marks of the curve it moves along each update.</summary>
@@ -11,6 +11,6 @@ public sealed partial class PolypRockValues
     public int FastestFallMark { get; set; } = 64;
 
     /// <summary>The data file of the speed curve it rises and falls by.</summary>
-    [Rebirth.Json.JsonName("speed_curve")]
+    [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
 }

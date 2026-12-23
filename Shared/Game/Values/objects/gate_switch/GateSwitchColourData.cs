@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How a gate's switch of one colour answers what strikes it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GateSwitchColourData
 {
     /// <summary>The kinds of hit that set it off, each with the amount it takes off, which is all a switch has at one. A kind not listed is turned away.</summary>

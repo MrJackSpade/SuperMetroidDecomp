@@ -11,10 +11,10 @@
     <PublishAot>true</PublishAot>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Shared/Scripting/Rebirth.Scripting.csproj" />
+    <ProjectReference Include="../../Engine/Shared/Scripting/Engine.Scripting.csproj" />
     <None Include="waver.luau" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
-  <Import Project="../../Shared/Scripting/Rebirth.Luau.targets" />
+  <Import Project="../../Engine/Shared/Scripting/Engine.Luau.targets" />
   <!-- As in godot/Engine.csproj: the linker is handed these by unquoted paths, which a space in a user's folder breaks. -->
   <Target Name="QuoteNativeLibrariesWithSpaces" AfterTargets="SetupOSSpecificProps" Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <ItemGroup>

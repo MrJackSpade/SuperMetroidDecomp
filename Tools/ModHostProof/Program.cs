@@ -3,7 +3,7 @@
 // Usage: ModHostProof. Exits 0 when every property holds, and 1 when one does not.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 return Boundary.Run(Proof.Run);
 

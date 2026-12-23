@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A change of the colours of a room's doors.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DoorColoursData
 {
     /// <summary>The colours, place by place.</summary>

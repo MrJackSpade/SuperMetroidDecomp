@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A flashback of the opening: a recording, and what Samus has as it plays.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class FlashbackDemoData : DemoRecordingData
 {
     /// <summary>The equipment she has.</summary>

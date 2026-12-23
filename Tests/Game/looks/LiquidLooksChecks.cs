@@ -117,7 +117,7 @@ public sealed class LiquidLooksChecks
             Expect.False(ShowsOwn(breath!), "the cartridge's bubbles are not shown");
             (double x, double y) = breath!.ShownMiddle;
             float at = play.Session.PlaySeconds;
-            float way = room.Player.Facing == Rebirth.Shared.Facing.Left ? -1 : 1;
+            float way = room.Player.Facing == Engine.Shared.Facing.Left ? -1 : 1;
             Expect.Equal(1, room.GetChildren().OfType<BreathBubbles>().Count(), $"one node draws them, the mod on {on}");
             BreathBubbles bubbles = room.GetNode<BreathBubbles>("BreathBubbles");
             Expect.Equal(RoomDepth.Liquid + 1, bubbles.ZIndex);

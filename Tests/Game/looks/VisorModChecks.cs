@@ -92,7 +92,7 @@ public sealed class VisorModChecks
     [Check]
     public void AStyleWhoseModIsNotThereIsKeptAndFloatingShownMeanwhile()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("hud_floor", 32, 16, (_, row) => row >= 14), Engine.Shared.PixelPosition.FromWhole(256, 176), Rebirth.Shared.Facing.Right);
+        using var play = new GlitchPlay(GlitchRoom.Open("hud_floor", 32, 16, (_, row) => row >= 14), Engine.Shared.PixelPosition.FromWhole(256, 176), Engine.Shared.Facing.Right);
         play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Visor });
         play.Steps(2);
         Expect.Equal(HudStyles.Floating, HudStyles.Of(play.Session).Chosen(play.Session));
@@ -357,7 +357,8 @@ public sealed class VisorModChecks
         Frames(play, 90);
         LookPen lens = PenOf(stage, "lens"), corners = PenOf(stage, "corners");
         var canvas = (HudCanvas)hud.FindChild("Canvas", recursive: true, owned: false);
-        int figures = canvas.Shown.Count, rolled = 0;
+        int rolled = 0;
+        bool turned = false;
         Expect.Equal(1f, (float)Given(stage, "lens", "strength"));
         Inventory inventory = play.Session.Player.Inventory;
         inventory.Spend(Inventory.Energy, inventory.Amount(Inventory.Energy));
@@ -375,8 +376,9 @@ public sealed class VisorModChecks
             bright.Add(((Vector4)Given(stage, "glass", "shown_0")).Z);
             map.Add(((Vector4)Given(stage, "glass", "shown_2")).X);
             off.Add((float)Given(stage, "lens", "off"));
-            if (canvas.Shown.Count < figures)
+            if (hud.Facts.Energy is { } now && now.Shown != now.Amount)
                 rolled = update;
+            turned |= canvas.Shown.Exists(drawn => drawn.Text?.Coming is not null);
             if (hud.Facts.Death!.EndingFor is { } gone)
             {
                 ending++;
@@ -391,7 +393,7 @@ public sealed class VisorModChecks
         Expect.True(energy[22 - 1] == 1 && energy[41 - 1] is > 0 and < 1 && energy[42 - 1] == 0, "her energy powers off last, to a dot that lingers");
         Expect.Equal((0f, 1f), (off[12 - 1], off[34 - 1]));
         Expect.True(ending > 40, "the visor came away");
-        Expect.True(rolled is > 20 and <= 26, $"her energy's figures roll on to nought as she dies, over {rolled} updates of it");
+        Expect.True(turned && rolled is > 20 and <= 26, $"her energy's figures roll on to nought as she dies, over {rolled} updates of it");
     }
 
     /// <summary>As pull request #5094 has it, the room goes out of focus as it dims for a pause, and a line sweeps down the glass as the pause's screen comes on; in play neither is drawn, and nothing is read.</summary>
@@ -755,7 +757,7 @@ public sealed class VisorModChecks
         [.. pen.GetChildren().OfType<Node2D>().Where(DrawsNow).Select(part => part.GetInstanceShaderParameter("bead"))
             .Where(bead => bead.VariantType == Variant.Type.Vector4).Select(bead => (Vector4)bead)];
 
-    /// <summary>As pull request #5111 has it, her energy's figures roll to a new value over at most twenty-six updates, drawn by the look in the game's place, and are the game's own at rest; a change of a point or two shows at once, and with REDUCED MOTION every one does.</summary>
+    /// <summary>As pull request #5111 has it, her energy's figures roll to a new value over at most twenty-six updates, written by the game with their glow as at rest; a change of a point or two shows at once, and with REDUCED MOTION every one does.</summary>
     [Check]
     public void HerEnergysFiguresRollToANewValue()
     {
@@ -768,21 +770,29 @@ public sealed class VisorModChecks
             Inventory inventory = play.Session.Player.Inventory;
             int whole = canvas.Shown.Count;
             inventory.Spend(Inventory.Energy, lost);
+            var rolling = new List<int>();
             var turning = new List<int>();
             for (int update = 0; update < 40; update++)
             {
                 Frames(play, 1);
-                if (canvas.Shown.Count == whole - 2)
-                    turning.Add(update);
-                else
-                    Expect.Equal(whole, canvas.Shown.Count);
+                HudEnergy energy = HudOf(play).Facts.Energy;
+                if (energy.Shown != energy.Amount)
+                    rolling.Add(update);
+                Expect.Equal(whole, canvas.Shown.Count, "the game draws all of the figures");
+                HudDrawing.Drawn[] figures = [.. canvas.Shown.Where(drawn => drawn.Text?.Coming is not null)];
+                if (figures.Length == 0)
+                    continue;
+                turning.Add(update);
+                Expect.True(figures.All(figure => figure is { Glows: true, Glow: not null, Text.ComingGlow: not null }), "each figure turning brings its glow");
             }
 
-            Expect.Equal(string.Join(" ", Enumerable.Range(0, rolls)), string.Join(" ", turning), $"{lost} lost");
+            Expect.Equal(string.Join(" ", Enumerable.Range(0, rolls)), string.Join(" ", rolling), $"{lost} lost");
+            // The slow start and end of a roll show values so near a whole one that no row is cut.
+            Expect.True(turning.All(rolling.Contains) && turning.Count > 0 == rolls > 0, $"{lost} lost: turning on {string.Join(" ", turning)}");
         }
     }
 
-    /// <summary>As pull request #5111 has it, her energy's tanks show the value its figures roll through, in the weapon readout and in the strip's pictures: a tank empties as the figures pass its hundred, and not before.</summary>
+    /// <summary>As pull request #5111 has it, her energy's tanks show the value its figures roll through, in the weapon readout and in the strip's pictures: a tank empties as the figures pass its hundred, and not before. The game draws them, at rest and as it rolls (#5395).</summary>
     [Check]
     public void HerEnergysTanksFollowItsFiguresAsTheyRoll()
     {
@@ -794,52 +804,25 @@ public sealed class VisorModChecks
             inventory.SetCapacity(Inventory.Energy, 399);
             inventory.Restore(Inventory.Energy, 310);
             Frames(play, 60);
-            HudStage stage = StageOf(play);
-            Expect.Equal((0, 0), TanksOn(play, stage));
+            Expect.Equal((3, 3), Tanks());
             inventory.Spend(Inventory.Energy, 120);
             var told = new List<(int Full, int All)>();
             for (int update = 0; update < 26; update++)
             {
                 Frames(play, 1);
-                told.Add(TanksOn(play, stage));
+                told.Add(Tanks());
             }
 
-            Expect.True(told.All(tanks => tanks.All == 3), $"{weapon}: the look draws all three tanks: {string.Join(" ", told)}");
+            Expect.True(told.All(tanks => tanks.All == 3), $"{weapon}: all three tanks are drawn: {string.Join(" ", told)}");
             // From 310 the figures turn to 190, past 300 early on and past 200 near the end.
             Expect.Equal("3 2 1", string.Join(" ", told.Select(tanks => tanks.Full).Distinct()), $"{weapon}: {string.Join(" ", told)}");
             Expect.True(told.Count(tanks => tanks.Full == 2) > 10, $"{weapon}: a tank empties as the figures pass its hundred: {string.Join(" ", told)}");
             Frames(play, 1);
-            Expect.Equal((0, 0), TanksOn(play, stage));
-        }
-    }
+            Expect.Equal((1, 3), Tanks());
 
-    /// <summary>The tanks the look drew last on the pen of the HUD's marks: how many full, and how many in all.</summary>
-    /// <param name="play">The game being played, whose tanks' pictures and colours are known by its assets.</param>
-    /// <param name="stage">The stage the visor's look is shown on; none are counted while the figures are at rest, the game drawing them.</param>
-    private static (int Full, int All) TanksOn(ModPlaying play, HudStage stage)
-    {
-        var drawn = (System.Collections.IEnumerable)typeof(LookPen).GetField("_drawn", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(PenOf(stage, "marks"))!;
-        Engine.Content.ContentLibrary content = play.Session.Content;
-        ReadoutLook look = ReadoutLook.Read(content);
-        Hud hud = HudOf(play);
-        Texture2D full = content.LoadTexture(Hud.StylesOf(content).Pictures[hud.Values.TankFull]), empty = content.LoadTexture(Hud.StylesOf(content).Pictures[hud.Values.TankEmpty]);
-        int square = look.Data.Energy.Square, fulls = 0, empties = 0, sides = 0;
-        foreach (object each in drawn)
-        {
-            object? Of(string name) => each.GetType().GetProperty(name)?.GetValue(each);
-            if (Of("Picture") is Texture2D picture)
-                (fulls, empties) = (fulls + (picture == full ? 1 : 0), empties + (picture == empty ? 1 : 0));
-            else if (Of("Rect") is Rect2 rect && Of("Colour") is Color colour)
-            {
-                // A full square is filled, and an empty one has its sides alone: the two along its top and bottom are counted.
-                if (rect.Size == new Vector2(square, square) && colour.IsEqualApprox(WeaponReadoutRules.Snap(new Color(look.Data.Tank))))
-                    fulls++;
-                else if (rect.Size == new Vector2(square, 1) && colour.IsEqualApprox(WeaponReadoutRules.Snap(new Color(look.Data.EmptyTank))))
-                    sides++;
-            }
+            // The tanks the game draws now: how many full, and how many in all.
+            (int Full, int All) Tanks() => (HudOf(play).EnergyTanks.Count(tank => tank.Full), HudOf(play).EnergyTanks.Count);
         }
-
-        return (fulls, fulls + empties + sides / 2);
     }
 
     /// <summary>In every language the bar's words, at work and done, are in its letters and fit across it.</summary>

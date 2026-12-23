@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a kago bug gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KagoBugValues
 {
     /// <summary>The upward speed its lowest jump starts with, in pixels.</summary>
@@ -26,7 +26,7 @@ public sealed partial class KagoBugValues
     public int ClearDistance { get; set; } = 23;
 
     /// <summary>The sound it makes once, by name: a few updates into the air on its first jump.</summary>
-    [Rebirth.Json.JsonName("sound")]
+    [Engine.Json.JsonName("sound")]
     public string BugSound { get; set; } = "";
 
     /// <summary>

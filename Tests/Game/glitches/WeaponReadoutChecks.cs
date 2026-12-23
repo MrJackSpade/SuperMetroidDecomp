@@ -220,7 +220,7 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void TheHudShowsTheReadoutAsWeaponIsSetAndTheStripsItemsWhileItIsOff()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("readout", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        using var play = new GlitchPlay(GlitchRoom.Open("readout", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right);
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
             ?? throw new CheckFailedException("Play shows no HUD.");
@@ -282,7 +282,7 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void EverythingSelectStepsThroughHasALook()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("looks", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        using var play = new GlitchPlay(GlitchRoom.Open("looks", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right);
         ReadoutLook look = Look();
         foreach (string item in ((IHoldsItems)play.Samus).HandItems.Keys)
             Expect.True(look.PictureOf(item, true, _ => false).GetWidth() > 0 && look.ColourOf(item, _ => false).A == 1, $"{item} has its pictures and colour");
@@ -295,7 +295,7 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void TheCountdownIsClearOfTheStripsItemsWhateverWeaponIsSet()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("countdown", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right, projectMods: [new ProjectMod("visor")]);
+        using var play = new GlitchPlay(GlitchRoom.Open("countdown", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right, projectMods: [new ProjectMod("visor")]);
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
             ?? throw new CheckFailedException("Play shows no HUD.");
@@ -330,7 +330,7 @@ public sealed class WeaponReadoutChecks
     [Check]
     public void WeaponSelectClassicShowsTheStripsItemsInPlaceOfTheReadout()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("selector", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        using var play = new GlitchPlay(GlitchRoom.Open("selector", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right);
         play.Samus.Inventory.SetCapacity(Amounts.Missiles, 10);
         GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
             ?? throw new CheckFailedException("Play shows no HUD.");

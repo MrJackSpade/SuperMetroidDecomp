@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The HUD's mark of the reserve tanks' auto refill.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudReserveData
 {
     /// <summary>How far across it lies.</summary>

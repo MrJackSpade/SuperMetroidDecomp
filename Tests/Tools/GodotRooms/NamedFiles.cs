@@ -6,7 +6,7 @@ namespace GodotRooms;
 /// Lists the asset files the Godot project names that no writer of the extractor writes, as far as text can tell.
 /// </summary>
 /// <remarks>
-/// The manifest (Engine/content/asset-manifest.md) lists every asset file the project's scenes and scripts name. A writer
+/// The manifest (Docs/asset-manifest.md) lists every asset file the project's scenes and scripts name. A writer
 /// names the files it writes in its source: outright, or with parts filled in. This matches each file of the manifest's
 /// "Other files named" against every path the writers' source holds, a filled-in part matching anything, and lists the
 /// files nothing matches. Nothing here runs the extractor, so a file may be matched by a path that is written only for

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a magdollite gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MagdolliteValues : EnemyValues
 {
     /// <summary>How far below the surface its pillar and hand wait, in pixels.</summary>

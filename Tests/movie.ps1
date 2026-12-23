@@ -45,8 +45,12 @@ try {
     $err = Join-Path $project ".godot\movie.$name.err.log"
     $arguments = @('--headless', '--path', "`"$project`"", 'res://game_tests/movies/movie_runner.tscn', '--', "`"$trace`"")
     if ($Until -gt 0) { $arguments += @('--until', "$Until") }
-    $process = Start-Process -FilePath $godot -ArgumentList $arguments -NoNewWindow -Wait -PassThru `
+    # Godot runs at the lowest priority, so that a movie takes nothing from whatever else the machine is doing.
+    $process = Start-Process -FilePath $godot -ArgumentList $arguments -NoNewWindow -PassThru `
         -RedirectStandardOutput $out -RedirectStandardError $err
+    $null = $process.Handle
+    $process.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::Idle
+    $process.WaitForExit()
 
     Get-Content $out | Write-Output
     $errors = Get-Content $err

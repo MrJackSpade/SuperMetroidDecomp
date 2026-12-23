@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Something Samus can take in her hand: what firing with it fires.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HandItemData
 {
     /// <summary>The weapon fired with it in her hand; empty for none, and the beam when not given.</summary>

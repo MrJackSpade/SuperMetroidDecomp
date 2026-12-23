@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an owtch gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class OwtchValues : EnemyValues
 {
     /// <summary>How deep it burrows, in pixels, a pixel an update.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a ki hunter acid gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KiHunterAcidValues
 {
     /// <summary>How far forward it jumps as it is launched, in pixels.</summary>

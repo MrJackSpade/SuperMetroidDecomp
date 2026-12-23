@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The HUD's timer.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudTimerData
 {
     /// <summary>The lettering of its figures (#4829), a figure every <see cref="DigitSpacing"/> pixels.</summary>

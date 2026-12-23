@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the cartridge's sound libraries hear the sounds asked of them.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SoundHearingData
 {
     /// <summary>How many updates each sound holds its library, by the sound.</summary>

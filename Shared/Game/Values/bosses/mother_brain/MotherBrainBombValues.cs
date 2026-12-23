@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a mother brain bomb gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MotherBrainBombValues
 {
     /// <summary>The data file of the shot of the fire it leaves.</summary>

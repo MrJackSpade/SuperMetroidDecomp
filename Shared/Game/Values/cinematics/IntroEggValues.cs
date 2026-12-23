@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an intro egg gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class IntroEggValues : RoomObjectValues
 {
     /// <summary>The sound of it hatching, by name.</summary>
@@ -11,11 +11,11 @@ public sealed partial class IntroEggValues : RoomObjectValues
     public string CrySound { get; set; } = "";
 
     /// <summary>The effect of a drop of slime, by the data file of its timeline.</summary>
-    [Rebirth.Json.JsonName("slime")]
+    [Engine.Json.JsonName("slime")]
     public string SlimeEffect { get; set; } = "";
 
     /// <summary>The effect of a drop of slime landing.</summary>
-    [Rebirth.Json.JsonName("slime_splash")]
+    [Engine.Json.JsonName("slime_splash")]
     public string SlimeSplashEffect { get; set; } = "";
     /// <summary>The pictures of the pieces of its shell, one for each piece.</summary>
     public List<string> Shell { get; set; } = [];

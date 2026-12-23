@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where her energy in the readout's figures lies at the top left of the HUD, in pixels.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ReadoutEnergyData
 {
     /// <summary>How far from the HUD's left edge her tanks and figures begin.</summary>

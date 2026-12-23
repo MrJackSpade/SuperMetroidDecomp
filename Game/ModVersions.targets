@@ -15,7 +15,7 @@
       <_ModList Include="$(_Repository)/Mods/mods.json;$(_Repository)/Tests/TestFixtures/example-mod/mods.json" />
       <_ModReleaseFile Include="$(_Repository)/Mods/*/Release/**/*;$(_Repository)/Tests/TestFixtures/example-mod/*/Release/**/*" />
       <_ModOwnFile Include="@(_ModReleaseFile)" Condition=" '%(Filename)%(Extension)' == 'mod.json' or '%(Filename)%(Extension)' == 'needs.json' " />
-      <_ModDataClass Include="$(_Repository)/Shared/Core/Values/engine/content/ModManifestData.cs;$(_Repository)/Shared/Core/Values/engine/content/ModRepositoryData.cs;$(_Repository)/Engine/content/RecordedMod.cs;$(_Repository)/Engine/content/ModFailure.cs" />
+      <_ModDataClass Include="$(_Repository)/Engine/Shared/Core/Values/engine/content/ModManifestData.cs;$(_Repository)/Engine/Shared/Core/Values/engine/content/ModRepositoryData.cs;$(_Repository)/Engine/Godot/content/RecordedMod.cs;$(_Repository)/Engine/Godot/content/ModFailure.cs" />
     </ItemGroup>
     <PropertyGroup>
       <_ModReleasePaths>@(_ModReleaseFile->'%(FullPath)'->Replace('\', '/'))</_ModReleasePaths>

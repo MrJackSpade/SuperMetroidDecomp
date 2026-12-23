@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a dead sidehopper gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DeadSidehopperValues : EnemyValues
 {
     /// <summary>How many updates it pauses between hops.</summary>

@@ -4,7 +4,7 @@ namespace Rebirth.Values.Game;
 /// The pace of the passage through every door: how far its scroll moves the view an update, and how many parts its fades
 /// out and in change the colours in. What it plays as is the cartridge's, at whatever pace this gives.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DoorPassageData
 {
     /// <summary>

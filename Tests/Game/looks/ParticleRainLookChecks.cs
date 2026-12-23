@@ -439,7 +439,7 @@ public sealed class ParticleRainLookChecks
         Room room = Awake(play);
         ColourEffect effect = room.GetChildren().OfType<ColourEffect>().Single(static each => each.EffectName == Flash);
         // Each step's colours' brightness taken together, from the dimmest step's to the brightest's.
-        float[] bright = [.. room.Content.Data<Rebirth.Values.ColourStepsData>(effect.StepsFile).Steps.Select(static step =>
+        float[] bright = [.. room.Content.Data<Engine.Values.ColourStepsData>(effect.StepsFile).Steps.Select(static step =>
             step.Colours.Values.SelectMany(static colours => colours.Values).Select(static to => Engine.Ui.ColourChange.ReadColour(to[..6]).Luminance).DefaultIfEmpty(0).Average())];
         float least = bright.Min(), most = bright.Max();
         var seen = new Engine.Looks.SeenRoom(room);

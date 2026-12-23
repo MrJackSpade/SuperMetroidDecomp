@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The pieces of the spike wall Crocomire breaks.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CrocomireSpikePiecesData
 {
     /// <summary>Where the wall's top lies across.</summary>

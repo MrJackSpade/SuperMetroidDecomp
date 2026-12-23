@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A band of Ridley's health, or aboard Ceres of the hits he has taken.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class RidleyBandData
 {
     /// <summary>Aboard Ceres, the hits taken from which the band holds.</summary>

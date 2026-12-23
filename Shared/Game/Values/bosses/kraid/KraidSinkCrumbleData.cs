@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A crumbling of the floor as Kraid sinks.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidSinkCrumbleData
 {
     /// <summary>The height it is made at.</summary>

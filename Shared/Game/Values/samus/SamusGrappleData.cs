@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The values of Samus's grapple beam.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SamusGrappleData
 {
     /// <summary>How fast it extends straight.</summary>

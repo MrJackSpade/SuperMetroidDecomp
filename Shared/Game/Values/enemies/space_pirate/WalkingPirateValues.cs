@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a walking pirate gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class WalkingPirateValues : SpacePirateValues
 {
     /// <summary>How far it walks each update to the left, as a number of pixels.</summary>

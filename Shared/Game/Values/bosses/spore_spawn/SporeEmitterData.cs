@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A place Spore Spawn's spores are emitted from.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SporeEmitterData
 {
     /// <summary>How far across it lies from Spore Spawn's place.</summary>

@@ -66,20 +66,32 @@
    "colour": "ceefff"
   }
  ],
- "figures": [
-  "hud/readout/figure_0.png",
-  "hud/readout/figure_1.png",
-  "hud/readout/figure_2.png",
-  "hud/readout/figure_3.png",
-  "hud/readout/figure_4.png",
-  "hud/readout/figure_5.png",
-  "hud/readout/figure_6.png",
-  "hud/readout/figure_7.png",
-  "hud/readout/figure_8.png",
-  "hud/readout/figure_9.png"
- ],
  "figure_letters": "hud/readout/figures.json",
  "figure_letters_dark": "hud/readout/figures_dark.json",
+ "figure_glows": [
+  "hud/readout/figure_0.glow.png",
+  "hud/readout/figure_1.glow.png",
+  "hud/readout/figure_2.glow.png",
+  "hud/readout/figure_3.glow.png",
+  "hud/readout/figure_4.glow.png",
+  "hud/readout/figure_5.glow.png",
+  "hud/readout/figure_6.glow.png",
+  "hud/readout/figure_7.glow.png",
+  "hud/readout/figure_8.glow.png",
+  "hud/readout/figure_9.glow.png"
+ ],
+ "figure_glows_large": [
+  "hud/readout/figure_0.glow_2.png",
+  "hud/readout/figure_1.glow_2.png",
+  "hud/readout/figure_2.glow_2.png",
+  "hud/readout/figure_3.glow_2.png",
+  "hud/readout/figure_4.glow_2.png",
+  "hud/readout/figure_5.glow_2.png",
+  "hud/readout/figure_6.glow_2.png",
+  "hud/readout/figure_7.glow_2.png",
+  "hud/readout/figure_8.glow_2.png",
+  "hud/readout/figure_9.glow_2.png"
+ ],
  "inset": 8,
  "energy": {
   "left": 8,

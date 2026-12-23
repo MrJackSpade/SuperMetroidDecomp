@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where Crocomire's spit leaves it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CrocomireSpitData
 {
     /// <summary>How far across.</summary>

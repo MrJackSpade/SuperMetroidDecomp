@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a hibashi gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HibashiValues : EnemyValues
 {
     /// <summary>How many updates it waits before its first burst.</summary>

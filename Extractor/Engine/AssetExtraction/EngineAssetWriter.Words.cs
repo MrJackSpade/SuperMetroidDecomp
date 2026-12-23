@@ -125,7 +125,7 @@ public sealed partial class EngineAssetWriter
         var words = new SortedDictionary<string, string>(StringComparer.Ordinal);
         try
         {
-            var reader = new Rebirth.Json.JsonReader(json);
+            var reader = new global::Engine.Json.JsonReader(json);
             reader.BeginObject();
             while (reader.NextProperty(out string name))
             {
@@ -135,7 +135,7 @@ public sealed partial class EngineAssetWriter
 
             reader.End();
         }
-        catch (Rebirth.Json.JsonReadException problem)
+        catch (global::Engine.Json.JsonReadException problem)
         {
             throw new InvalidDataException($"The translation {resource} {problem.Message}", problem);
         }
@@ -148,7 +148,7 @@ public sealed partial class EngineAssetWriter
     /// <param name="words">Its words by name, written in the names' order.</param>
     private void WriteLanguage(string language, SortedDictionary<string, string> words)
     {
-        var data = new Rebirth.Json.JsonWriter();
+        var data = new global::Engine.Json.JsonWriter();
         data.BeginObject();
         foreach ((string name, string text) in words)
         {

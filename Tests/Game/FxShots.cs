@@ -816,6 +816,11 @@ public partial class FxShots : Node
         ("v22g_strip_classichud_lang-french", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
         ("v22g_gate", "rooms/norfair/kronic_boost.room", "ToMagdolliteTunnel", 140, 379, Facing.Left, false, 60),
         ("v22g_plant_equip_xray", "rooms/brinstar/hellway.room", "ToRedTower", 140, 139, Facing.Right, false, 130),
+        // The visor's energy figures at rest, and two points of a roll begun by forty energy spent at the fortieth update ("_spend40").
+        ("v22j_rest_visorhud", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("v22j_roll_a_visorhud_spend40", Landing, "AtGunship", -1, -1, Facing.Right, false, 47),
+        ("v22j_roll_b_visorhud_spend40", Landing, "AtGunship", -1, -1, Facing.Right, false, 52),
+        ("v22j_roll_c_visorhud_spend40", Landing, "AtGunship", -1, -1, Facing.Right, false, 58),
         ("savemap_v22g_visorhud_planet", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("savemap_v22g_visorhud_area", Landing, "AtGunship", -1, -1, Facing.Right, false, 200),
         // Zebes coming clear after Ceres, a vent's steam in the escape, and the flare of the Spazer with the Ice Beam (#5565, #5512, #5516).
@@ -1252,6 +1257,8 @@ public partial class FxShots : Node
             // One-offs of 2026-12-04's round: X-ray selected at the third update ("_xray"); Phantoon dealt its fatal hit
             // at the 250th ("_killph"); a Fireflea killed every fifty updates from the 50th, the room's dark printed ("_killff").
             string round = Rooms[_index].Name;
+            if (round.Contains("_spend40", StringComparison.Ordinal) && _frames == 40 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } spent)
+                spent.Inventory.Spend(Engine.Actors.Inventory.Energy, 40);
             if (round.Contains("_tapfire", StringComparison.Ordinal) && _frames == 3 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } armed)
                 armed.Select(Game.Data.Amounts.Missiles);
             if (round.Contains("_kraideye", StringComparison.Ordinal) && _frames % 5 == 0)
@@ -2799,7 +2806,7 @@ public partial class FxShots : Node
             {
                 File.WriteAllBytes(InstalledMods.PlaceIn(folder, "previews/half.png"), Picture(128, 112, new Color(0.9f, 0.4f, 0.1f), new Color(0.2f, 0.1f, 0.4f)));
                 File.WriteAllBytes(InstalledMods.PlaceIn(folder, "previews/whole.png"), Picture(256, 224, new Color(0.1f, 0.6f, 0.3f), new Color(0.05f, 0.05f, 0.1f)));
-                File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), new Rebirth.Values.ModManifestData
+                File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), new Engine.Values.ModManifestData
                 {
                     Id = "checkers",
                     Name = "Checkers",

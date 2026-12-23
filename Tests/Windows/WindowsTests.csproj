@@ -1,8 +1,8 @@
-<Project Sdk="Godot.NET.Sdk/4.7.2-rebirth.7">
+<Project Sdk="Godot.NET.Sdk/4.7.2-engine.8">
   <!-- The checks, on a computer: the engine's and the game's (res://engine_tests, res://game_tests), the capture scenes and
        the recorded movies, run against the shared engine and the game, which are folders of its res:// (project.godot,
        filesystem/resource_folders). The game's own start is the game's: the checks start the loop themselves. -->
-  <Import Project="../../Engine/GodotProject.props" />
+  <Import Project="../../Engine/Godot/GodotProject.props" />
   <Import Project="../../Game/GameValues.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -13,16 +13,16 @@
     <WritesModReference>true</WritesModReference>
   </PropertyGroup>
   <ItemGroup>
-    <AdditionalFiles Include="../../Shared/Core/bin/$(Configuration)/net10.0/Rebirth.Core.xml" />
+    <AdditionalFiles Include="../../Engine/Shared/Core/bin/$(Configuration)/net10.0/Engine.Core.xml" />
     <AdditionalFiles Include="../../Shared/Game/Values/bin/$(Configuration)/net10.0/Rebirth.Values.Game.xml" />
-    <AdditionalFiles Include="../../Engine/**/*.tscn;../../Game/game/**/*.tscn;../../Game/game/game_definition.tres" />
+    <AdditionalFiles Include="../../Engine/Godot/**/*.tscn;../../Game/game/**/*.tscn;../../Game/game/game_definition.tres" />
   </ItemGroup>
   <ItemGroup>
     <!-- The checks start their loops in code: the player's start of the game is not theirs. -->
-    <Compile Include="../../Engine/**/*.cs" Exclude="../../Engine/core/GameLoop.PlayerStart.cs" />
+    <Compile Include="../../Engine/Godot/**/*.cs" Exclude="../../Engine/Godot/core/GameLoop.PlayerStart.cs" />
     <!-- The game is never played as a movie; in the checks a game says it is (Tests/Game/movies/CartridgePlay.Movies.cs). -->
     <Compile Include="../../Game/game/**/*.cs" Exclude="../../Game/game/settings/CartridgePlay.Game.cs" />
-    <Compile Include="../Engine/**/*.cs" />
+    <Compile Include="../../Engine/Tests/Engine/**/*.cs" />
     <!-- The device's movie is the Android tests' own. -->
     <Compile Include="../Game/**/*.cs" Exclude="../Game/movies/AndroidMovie.cs" />
     <!-- The checks of the diagnostic (Tests/Diagnostic), and what they check of it: plain C#, which no scene names. -->
@@ -30,9 +30,9 @@
     <Compile Include="../../Diagnostic/Shared/FrameTime.cs;../../Diagnostic/Shared/FrameSummary.cs;../../Diagnostic/Windows/DiagnosticWords.cs;../../Diagnostic/Windows/DiagnosticHost.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Shared/Scripting/Rebirth.Scripting.csproj" />
+    <ProjectReference Include="../../Engine/Shared/Scripting/Engine.Scripting.csproj" />
   </ItemGroup>
-  <Import Project="../../Shared/Scripting/Rebirth.Luau.targets" />
-  <Import Project="../../Engine/GodotProject.targets" />
+  <Import Project="../../Engine/Shared/Scripting/Engine.Luau.targets" />
+  <Import Project="../../Engine/Godot/GodotProject.targets" />
   <Import Project="../../Game/ModVersions.targets" />
 </Project>

@@ -1,8 +1,8 @@
-<Project Sdk="Godot.NET.Sdk/4.7.2-rebirth.7">
+<Project Sdk="Godot.NET.Sdk/4.7.2-engine.8">
   <!-- The game, Rebirth: all of its own code (game/) and the shared engine, a folder of its res:// (res://engine, by
        project.godot's filesystem/resource_folders). What every Godot project builds with is in the engine's
        GodotProject.props and GodotProject.targets. -->
-  <Import Project="../Engine/GodotProject.props" />
+  <Import Project="../Engine/Godot/GodotProject.props" />
   <Import Project="GameValues.props" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -11,7 +11,7 @@
     <WritesModReference>true</WritesModReference>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Engine/**/*.cs" />
+    <Compile Include="../Engine/Godot/**/*.cs" />
   </ItemGroup>
   <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <!-- The Android game makes its own assets on the device, so it alone carries the asset extractor. Game.RomAssets,
@@ -20,25 +20,25 @@
   </ItemGroup>
   <ItemGroup Condition=" $(Configuration.StartsWith('Export')) ">
     <!-- The editor's own code runs in the editor's builds, never in an exported game. -->
-    <Compile Remove="../Engine/editor/**;addons/**" />
+    <Compile Remove="../Engine/Godot/editor/**;addons/**" />
   </ItemGroup>
   <ItemGroup>
     <!-- The randomizer's logic, which the map maker (Mods/randomizer/Tools/MapMaker) reckons with too, without Godot. -->
     <!-- What runs the code a mod carries (#4973), and Luau itself, linked in by the targets below. -->
-    <ProjectReference Include="../Shared/Scripting/Rebirth.Scripting.csproj" />
+    <ProjectReference Include="../Engine/Shared/Scripting/Engine.Scripting.csproj" />
   </ItemGroup>
-  <!-- The reference of what mods reach (Docs/mod-api, #5074) is made by Rebirth.Mods.Generator of the source and, beside it,
+  <!-- The reference of what mods reach (Docs/mod-api, #5074) is made by Engine.Mods.Generator of the source and, beside it,
        the shared core's comments and what scenes and the game's definition name; and every build writes it, so that it is
        never other than the game. -->
   <ItemGroup Condition=" !$(Configuration.StartsWith('Export')) ">
-    <AdditionalFiles Include="../Shared/Core/bin/$(Configuration)/net10.0/Rebirth.Core.xml" />
+    <AdditionalFiles Include="../Engine/Shared/Core/bin/$(Configuration)/net10.0/Engine.Core.xml" />
     <AdditionalFiles Include="../Shared/Game/Values/bin/$(Configuration)/net10.0/Rebirth.Values.Game.xml" />
-    <AdditionalFiles Include="../Engine/**/*.tscn;game/**/*.tscn;game/game_definition.tres" />
+    <AdditionalFiles Include="../Engine/Godot/**/*.tscn;game/**/*.tscn;game/game_definition.tres" />
   </ItemGroup>
   <Target Name="WriteModReference" AfterTargets="Build" Condition=" !$(Configuration.StartsWith('Export')) ">
     <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Tools/mod-api.ps1&quot; -Assembly &quot;$(TargetPath)&quot;" />
   </Target>
-  <Import Project="../Shared/Scripting/Rebirth.Luau.targets" />
-  <Import Project="../Engine/GodotProject.targets" />
+  <Import Project="../Engine/Shared/Scripting/Engine.Luau.targets" />
+  <Import Project="../Engine/Godot/GodotProject.targets" />
   <Import Project="ModVersions.targets" />
 </Project>

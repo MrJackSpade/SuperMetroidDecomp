@@ -11,10 +11,10 @@ public partial class SuperMetroid
 {
 #if GODOT_ANDROID
     /// <summary>On a handheld the game makes its own assets, from the ROM the player chooses.</summary>
-    public override Engine.Content.AssetsMaker AssetsMaker => new RomAssets();
+    internal partial AssetsMaker AssetsMaker => new RomAssets();
 #else
     /// <summary>On a computer the program shipped beside the game makes its assets, from the ROM the player chooses.</summary>
-    public override Engine.Content.AssetsMaker AssetsMaker => new ExtractorProgramAssets();
+    internal partial AssetsMaker AssetsMaker => new ExtractorProgramAssets();
 #endif
 
     /// <summary>The game starts on its title screen.</summary>
@@ -43,7 +43,7 @@ public partial class SuperMetroid
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
 
     /// <summary>Which of the title's demos is due, whether a newer release is out, and what was held on the pause screen from one pause to the next.</summary>
-    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [CreateDemoSchedule(), new ReleaseCheck(this), new PauseHeldButtons()];
+    private partial IEnumerable<ISessionService> ServicesAroundPlay() => [CreateDemoSchedule(), new ReleaseCheck(this, RecompLauncher.StartedTheGame), new PauseHeldButtons()];
 
     /// <summary>Makes the schedule of the title's demos for a session: the title's own, a set each time it is left alone.</summary>
     protected virtual DemoSchedule CreateDemoSchedule() => new();

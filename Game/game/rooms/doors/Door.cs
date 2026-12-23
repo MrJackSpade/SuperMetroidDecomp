@@ -61,7 +61,7 @@ public partial class Door : RoomExit
     private const int TileSize = 16;
 
     /// <summary>The door <paramref name="door"/> as authored, apart from its room, whose file gives it <paramref name="values"/> and which has <paramref name="barriers"/>.</summary>
-    /// <exception cref="Rebirth.Json.JsonReadException">It names a room to lead to and no exit there, or an exit and no room.</exception>
+    /// <exception cref="Engine.Json.JsonReadException">It names a room to lead to and no exit there, or an exit and no room.</exception>
     /// <param name="door">The room's file and the door's name in it.</param>
     /// <param name="values">What the room's file sets on the door's node, its place among them.</param>
     /// <param name="barriers">Every barrier the room's file places, of which the caps that stand at the door are picked out.</param>

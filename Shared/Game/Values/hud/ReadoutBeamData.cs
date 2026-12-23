@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the weapon readout shows her beam while she has an ability.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ReadoutBeamData
 {
     /// <summary>The ability; empty for a beam with none of those before it.</summary>

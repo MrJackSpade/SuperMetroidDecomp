@@ -17,7 +17,7 @@ internal sealed class LetteringShapes
     /// <param name="lettering">The lettering, completed.</param>
     /// <exception cref="InvalidDataException">It draws nothing, a pixel of it is half clear, it kerns a pair it has not, or its colours cannot be told apart as <see cref="ColoursOf"/> says.</exception>
     /// <param name="data">The lettering's data, which the tree writes once it knows the lettering's font.</param>
-    public LetteringShapes(string file, Lettering lettering, Rebirth.Values.LetterFontData data)
+    public LetteringShapes(string file, Lettering lettering, global::Engine.Values.LetterFontData data)
     {
         File = file;
         Data = data;
@@ -52,7 +52,7 @@ internal sealed class LetteringShapes
     public int CellHeight { get; }
 
     /// <summary>The lettering's data, to be written with its font's file, size and colours once the fonts are joined.</summary>
-    public Rebirth.Values.LetterFontData Data { get; }
+    public global::Engine.Values.LetterFontData Data { get; }
 
     /// <summary>The colours it is drawn in, as "rrggbb": its letters' own first, then the one each of the font's features draws.</summary>
     public IReadOnlyList<string> Colours { get; }

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a zebetite gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ZebetiteValues : EnemyValues
 {
     /// <summary>How far above and below the middle the stubs of a pair sit, in pixels.</summary>

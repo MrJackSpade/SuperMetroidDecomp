@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a dachora gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DachoraValues : RoomObjectValues
 {
     /// <summary>How many updates each echo it leaves as it shoots up lasts.</summary>

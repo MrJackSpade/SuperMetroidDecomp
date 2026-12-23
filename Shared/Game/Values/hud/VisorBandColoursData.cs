@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The colours of a message's band on the visor: what its words are drawn in, which its glass turns to the visor's, and the visor's own light, each as red, green and blue from nought to one.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class VisorBandColoursData
 {
     /// <summary>The colour of a title and a notice's words, and of the arrow before an answer: the pause screen's lit labels' amber, which the glass shows brightest.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One step of Kraid's flash on being hurt.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidFlashStepData
 {
     /// <summary>Whether he is shown hurt in it.</summary>

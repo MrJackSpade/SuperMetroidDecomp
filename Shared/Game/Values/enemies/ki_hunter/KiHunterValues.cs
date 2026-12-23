@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a ki hunter gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KiHunterValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How near across Samus must be, in pixels, for it to swoop.</summary>
@@ -75,6 +75,6 @@ public sealed partial class KiHunterValues : EnemyValues, IFollowsSpeedCurve
     public int WingHalfHeight { get; set; } = 10;
 
     /// <summary>The data file of the speed curve its loose wings turn by.</summary>
-    [Rebirth.Json.JsonName("speed_curve")]
+    [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
 }

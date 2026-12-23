@@ -218,7 +218,7 @@
      }
     ]
    },
-   "cartridge_when": {
+   "own_pictures_when": {
     "any": [
      {
       "all": [
@@ -252,6 +252,7 @@
      }
     ]
    },
+   "lightning_effect": "crateria_lightning",
    "look_file": "effects/rain.json",
    "effect_name": "rain",
    "present_when": {

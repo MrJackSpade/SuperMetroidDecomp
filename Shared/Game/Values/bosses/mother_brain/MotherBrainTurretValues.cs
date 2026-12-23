@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a mother brain turret gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MotherBrainTurretValues : EnemyValues
 {
     /// <summary>The least number of updates between one turn and the next; chance may make it up to 255.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The roll of Samus's ball.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BallRollData
 {
     /// <summary>The look it rolls in.</summary>

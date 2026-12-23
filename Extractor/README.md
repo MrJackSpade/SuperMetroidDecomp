@@ -10,7 +10,7 @@ remains of it here is what the extractor reaches; the rest is in the repository'
 
 ## Projects
 
-`Extractor.slnx` holds them all. Each but the generator is built with the shared core (`Shared/Core`), the classes
+`Extractor.slnx` holds them all. Each but the generator is built with the shared core (`Engine/Shared/Core`), the classes
 of the files the game reads:
 
 | Project | What it is |

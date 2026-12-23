@@ -46,7 +46,7 @@ public sealed class HudPagesChecks
     [Check]
     public void TheGameOverPageShowsNothingUntilTheLookHasItsLines()
     {
-        using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Rebirth.Shared.Facing.Right,
+        using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Engine.Shared.Facing.Right,
             projectMods: Mods, first: static () => new GameOverWithHud { Style = Visor });
         bool shown = false;
         for (int update = 0; update < 120 && !shown; update++)
@@ -104,7 +104,7 @@ public sealed class HudPagesChecks
     /// <param name="odd">Whether down is pressed on the first, third and so on, not on the second, fourth and so on.</param>
     private static int Answered(string style, Held held, bool odd)
     {
-        using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Rebirth.Shared.Facing.Right,
+        using var play = new GlitchPlay("rooms/crateria/landing_site.room", PixelPosition.FromWhole(1152, 900), Engine.Shared.Facing.Right,
             projectMods: Mods, tasSync: held == Held.TasSync,
             first: () => new GameOverWithHud { Style = style });
         ((GlitchGame)play.Session.Definition).Movie = held == Held.Movie;
@@ -135,7 +135,7 @@ public sealed class HudPagesChecks
     {
         foreach (bool afterItShows in new[] { true, false })
         {
-            using var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Rebirth.Shared.Facing.Right, projectMods: Mods);
+            using var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Engine.Shared.Facing.Right, projectMods: Mods);
             play.Session.Configuration.Update<TextSettings>(text => text with { Language = "japanese" });
             play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = Visor });
             play.Step();

@@ -1,11 +1,11 @@
-// Makes the Android build template a Godot project of the repository exports from (its .rebirth-engine/android_source.zip,
+// Makes the Android build template a Godot project of the repository exports from (its .export-engine/android_source.zip,
 // which its Android presets name): Godot's own, with the game's Android engine in it in place of Godot's (#4796, #4818),
 // the classes of the Java library built with it in place of Godot's (#5245), so the engine and the Java it calls are of
 // one branch, and the game's activity started once (singleTask). An Android export is never built on Godot's own engine:
 // the game, its diagnostic and its checks run on the engine players get. See Docs/releases.md.
 //
 // The engine is the release of our fork that release.txt beside this file names, its files checked against engine.sha256
-// there, and the profile it was built with checked to be the repository's own (rebirth.gdbuild), so the engine leaves out
+// there, and the profile it was built with checked to be the repository's own (engine.gdbuild), so the engine leaves out
 // only what the game does not use. A template half made is not left for an export to build from.
 //
 //   dotnet run --file Tools/AndroidEngine/BuildTemplate.cs -- <Godot's android_source.zip> <the template to write>
@@ -31,7 +31,7 @@ internal static class BuildTemplate
     private static readonly string Release = File.ReadAllText(Path.Combine(Folder(), "release.txt")).Trim();
 
     /// <summary>The profile the engine was built with, beside its libraries in the release.</summary>
-    private const string Profile = "rebirth.gdbuild";
+    private const string Profile = "engine.gdbuild";
 
     /// <summary>The library package of the template the release's files go into.</summary>
     private const string Package = "libs/release/godot-lib.template_release.aar";
@@ -89,7 +89,7 @@ internal static class BuildTemplate
     /// <param name="output">The path of the one written, whose folder is made where there is none.</param>
     private static void Build(string source, string output)
     {
-        string engine = Path.Combine(Path.GetTempPath(), $"rebirth-android-engine-{Environment.ProcessId}");
+        string engine = Path.Combine(Path.GetTempPath(), $"android-engine-{Environment.ProcessId}");
         Directory.CreateDirectory(engine);
         try
         {

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where an area's map lies among the others' on the planet of the map of a saved game shown in the style of the HUD, in cells: about where the ways between them meet, moved apart so that none lies over another.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudSaveMapAreaData
 {
     /// <summary>The column the map's first lies in.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The plants that eat Samus: the floor's and the ceiling's, and what their chewing does to her.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SamusEatersData
 {
     /// <summary>The plants of the floor.</summary>

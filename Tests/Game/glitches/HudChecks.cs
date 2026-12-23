@@ -7,7 +7,6 @@ using Engine.Ui;
 using Game.Data;
 using Game.Settings;
 using Godot;
-using Rebirth.Shared;
 
 namespace Game.Tests.Glitches;
 
@@ -37,41 +36,6 @@ public sealed class HudChecks
         Expect.True(styles.Pictures.Count > 0, "there are copies");
         foreach ((string strip, string copy) in styles.Pictures)
             Expect.Equal(content.LoadTexture(strip).GetSize() + new Vector2(2, 2), content.LoadTexture(copy).GetSize(), $"{copy} is {strip} with an edge");
-    }
-
-    /// <summary>Each of her energy's figures is drawn where the picture of it the look of a mod's style is handed has it, within that one's edge.</summary>
-    [Check]
-    public void TheStripsFiguresLieWhereTheirPicturesHaveThem()
-    {
-        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
-        HudValues values = content.Data<HudValues>("hud/hud.json");
-        ReadoutLook look = ReadoutLook.Read(content);
-        foreach ((LetterFont font, List<string> pictures) in new[] { (LetterFont.Read(content, StripWords.Figures), values.Digits), (look.Figures, look.Data.Figures) })
-        {
-            for (int numeral = 0; numeral < 10; numeral++)
-            {
-                char figure = (char)('0' + numeral);
-                Rect2I drawn = InkOf(content.LoadTexture(pictures[numeral]).GetImage().GetRegion(new Rect2I(Vector2I.One, font.Cell)));
-                Expect.Equal(font.Cell.X, font.Advance(figure), $"{font.File} {figure}");
-                Expect.Equal<Rect2I?>(drawn, font.InkOf(figure), $"{font.File} {figure}");
-            }
-        }
-
-        // What of a picture is drawn whole: its dark edge is part clear.
-        static Rect2I InkOf(Image picture)
-        {
-            (int left, int top, int right, int bottom) = (int.MaxValue, int.MaxValue, 0, 0);
-            for (int y = 0; y < picture.GetHeight(); y++)
-            {
-                for (int x = 0; x < picture.GetWidth(); x++)
-                {
-                    if (picture.GetPixel(x, y).A >= 1)
-                        (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x + 1), Math.Max(bottom, y + 1));
-                }
-            }
-
-            return new Rect2I(left, top, right - left, bottom - top);
-        }
     }
 
     /// <summary>
@@ -106,6 +70,14 @@ public sealed class HudChecks
         }
 
         Expect.Equal(1, styles.Glows[StripWords.EnergyLetters].Count);
+
+        // The readout's figures have a map for each size they are written at.
+        foreach ((List<string> glows, int scale) in new[] { (look.Data.FigureGlows, 1), (look.Data.FigureGlowsLarge, 2) })
+        {
+            Expect.Equal(10, glows.Count);
+            foreach (string glow in glows)
+                Expect.Equal((Vector2)((look.Figures.Cell + new Vector2I(2, 2)) * scale + new Vector2I(4, 4)), content.LoadTexture(glow).GetSize(), glow);
+        }
     }
 
     /// <summary>CLASSIC writes her energy, what she carries, the most she can carry and AUTO as they are, each at its place; one there is none of is not shown; and the other styles have none of them.</summary>

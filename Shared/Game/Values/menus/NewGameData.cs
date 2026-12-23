@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where a new game begins, once its difficulty is chosen.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class NewGameData
 {
     /// <summary>Whether the opening is played first, as on the cartridge.</summary>

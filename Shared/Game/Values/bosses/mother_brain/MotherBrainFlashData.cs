@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The flash of Mother Brain's room as she seems to die.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MotherBrainFlashData
 {
     /// <summary>The images of the flash.</summary>

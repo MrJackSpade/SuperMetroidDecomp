@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A Torizo's colours from a health down.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TorizoHealthColouringData
 {
     /// <summary>The health they are shown from.</summary>

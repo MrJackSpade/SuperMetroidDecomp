@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The pictures of the grapple beam's line.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GrappleLineData
 {
     /// <summary>How far apart its pictures lie.</summary>

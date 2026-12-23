@@ -43,16 +43,16 @@ internal static class Words
     private static readonly Dictionary<string, string> OwnWords = new(StringComparer.Ordinal)
     {
         ["game/menus/OptionsMenuMode.cs"] = "menu_",
-        ["../Engine/ui/OptionRows.cs"] = "menu_",
-        ["../Engine/input/ButtonMapping.cs"] = "mapping_",
-        ["../Engine/input/ControllerSetup.cs"] = "setup_",
+        ["../Engine/Godot/ui/OptionRows.cs"] = "menu_",
+        ["../Engine/Godot/input/ButtonMapping.cs"] = "mapping_",
+        ["../Engine/Godot/input/ControllerSetup.cs"] = "setup_",
         ["game/menus/DifficultyMode.cs"] = "difficulty_",
         ["game/menus/TitleRestLook.cs"] = "title_menu_",
         ["game/schemes/PlayInputs.cs"] = "mapping_",
         ["game/schemes/ClassicScheme.cs"] = "mapping_item_",
         ["game/schemes/SamusSchemes.cs"] = "menu_",
         ["game/schemes/TouchSchemes.cs"] = "touch_",
-        ["../Engine/ui/TouchLayoutScreen.cs"] = "menu_",
+        ["../Engine/Godot/ui/TouchLayoutScreen.cs"] = "menu_",
         ["game/assists/GlitchBeams.cs"] = "glitch_",
     };
 

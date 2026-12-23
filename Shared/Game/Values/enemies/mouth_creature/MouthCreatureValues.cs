@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a mouth creature gives it. All of it is made up for this game: the cartridge has only its pictures.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MouthCreatureValues : EnemyValues
 {
     /// <summary>How many updates it waits before each drift.</summary>

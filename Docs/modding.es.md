@@ -117,6 +117,12 @@ su fondo, y el archivo de datos que está a su lado, `messages/lettering/button_
 tipografía. Las teclas con que el visor muestra los botones (`key_a.png` y `key_a.json`) son iguales, con las letras recortadas en la
 tecla; el color de su tipografía debe seguir siendo blanco. Un botón sin ese archivo, como una flecha, es todo imagen.
 
+Lo que el HUD escribe sobre la sala, en todos los estilos menos CLASSIC, va sobre un borde oscuro, que es una tipografía aparte cuyas
+letras son un píxel más grandes por cada lado. Un mod que reemplaza una tipografía de la franja o del indicador de armas reemplaza con
+ella su tipografía oscura; si no, bajo las letras del mod queda el borde de las del juego. Las de la franja están emparejadas en `darks`
+de `hud/styles.json`, como `hud/strip_figures.json` con `hud/strip_figures_dark.json`; las del indicador son `hud/readout/figures.json`
+y `auto.json`, con `figures_dark.json` y `auto_dark.json` a su lado.
+
 Las palabras de los menús que añade Rebirth, entre ellos sus opciones y la página MODS, usan fuentes que son parte del propio juego y no
 de sus recursos, y un mod no las reemplaza.
 

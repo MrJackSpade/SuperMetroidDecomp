@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where a message's band on the visor lays what it holds, in pixels.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class VisorBandLayoutData
 {
     /// <summary>How far its edges lie past what it holds, above and below.</summary>

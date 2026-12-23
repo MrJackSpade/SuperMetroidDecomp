@@ -60,7 +60,7 @@ public sealed class TouchChecks
 
         for (int update = 0; update < 30; update++)
             play.Step(faced ? [GameAction.FaceLeft] : update == 0 ? [GameAction.Left] : []);
-        Expect.Equal(Rebirth.Shared.Facing.Left, play.Samus.Facing, "she faces left");
+        Expect.Equal(Engine.Shared.Facing.Left, play.Samus.Facing, "she faces left");
         return (play.Samus.Position.X.Whole, play.Samus.State.GetType().Name);
     }
 
@@ -95,7 +95,7 @@ public sealed class TouchChecks
         Control stick = Overlay(play, "stick");
         Vector2 middle = stick.Size / 2;
         play.TouchAt(stick, middle + new Vector2(-8, 0), 30);
-        Expect.Equal(Rebirth.Shared.Facing.Left, play.Samus.Facing, "the inner zone turned her left");
+        Expect.Equal(Engine.Shared.Facing.Left, play.Samus.Facing, "the inner zone turned her left");
         Expect.Equal(Turned(crouched: false, faced: false).X, play.Samus.Position.X.Whole, "the inner zone turned her as a tap of left does, and did not walk her");
         Expect.True(play.Samus.State is StandingState, $"the inner zone left her standing, in {play.Samus.State.GetType().Name}");
 
@@ -160,7 +160,7 @@ public sealed class TouchChecks
     {
         using (GlitchPlay touched = SpunAtWall(touch: true))
         {
-            Expect.True(touched.Samus is { State: WallJumpingState, Facing: Rebirth.Shared.Facing.Left },
+            Expect.True(touched.Samus is { State: WallJumpingState, Facing: Engine.Shared.Facing.Left },
                 "with the touch controls, she jumped off the wall, facing from it");
         }
 
@@ -197,7 +197,7 @@ public sealed class TouchChecks
     private static GlitchPlay SpunAtWall(bool touch)
     {
         const int Wall = 24 * 16;
-        var play = new GlitchPlay(GlitchRoom.Open("wall", 32, 16, (column, row) => row == 12 || column == 24), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        var play = new GlitchPlay(GlitchRoom.Open("wall", 32, 16, (column, row) => row == 12 || column == 24), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right);
         play.Session.Configuration.Update<PlaySettings>(group => group with { TasSync = false });
         play.Steps(5);
         for (int update = 0; update < 60 && play.Samus.Position.X.Whole < Wall - 70; update++)
@@ -346,7 +346,7 @@ public sealed class TouchChecks
         Control stick = Overlay(play, "stick");
         Expect.Equal(new Vector2(132, 132), stick.Size, "half as large again");
         play.TouchAt(stick, stick.Size / 2 + new Vector2(-27, 0), 30);
-        Expect.True(play.Samus is { State: StandingState, Facing: Rebirth.Shared.Facing.Left }, $"27 pixels, which moved her before, only turn her: in {play.Samus.State.GetType().Name}");
+        Expect.True(play.Samus is { State: StandingState, Facing: Engine.Shared.Facing.Left }, $"27 pixels, which moved her before, only turn her: in {play.Samus.State.GetType().Name}");
         int turned = play.Samus.Position.X.Whole;
         play.TouchAt(stick, stick.Size / 2 + new Vector2(-35, 0), 30);
         Expect.True(play.Samus.Position.X.Whole < turned, "35 move her");
@@ -359,8 +359,8 @@ public sealed class TouchChecks
     {
         const string Scene = "rooms/crateria/landing_site.room";
         PixelPosition at = PixelPosition.FromWhole(1152, 1088);
-        var play = new GlitchPlay(Scene, at, Rebirth.Shared.Facing.Left, tasSync: false,
-            first: () => new TouchLayoutMode(new PlayingMode(Scene, new Engine.World.RoomEntry("", PixelVelocity.Zero, Rebirth.Shared.Facing.Left) { At = at })));
+        var play = new GlitchPlay(Scene, at, Engine.Shared.Facing.Left, tasSync: false,
+            first: () => new TouchLayoutMode(new PlayingMode(Scene, new Engine.World.RoomEntry("", PixelVelocity.Zero, Engine.Shared.Facing.Left) { At = at })));
         play.Session.Configuration.Update<ControlSettings>(controls => controls with { TouchControls = true, TouchScheme = scheme });
         play.Step();
         return play;
@@ -388,7 +388,7 @@ public sealed class TouchChecks
 
     /// <summary>Play on a floor, Samus standing on it facing right.</summary>
     private static GlitchPlay Play() =>
-        new(GlitchRoom.Open("touch", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        new(GlitchRoom.Open("touch", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Engine.Shared.Facing.Right);
 
     /// <summary>The control over play named <paramref name="name"/>.</summary>
     /// <param name="play">The play, which must be in a room with its HUD shown.</param>

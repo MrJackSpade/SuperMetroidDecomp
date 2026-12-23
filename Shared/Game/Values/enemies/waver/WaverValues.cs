@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a waver gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class WaverValues : EnemyValues
 {
     /// <summary>How far it flies across each update, as a number of pixels.</summary>

@@ -1,6 +1,12 @@
 <Project>
   <!-- The classes of this game's own data files (Rebirth.Values.Game), which every project that holds the game builds
        with. The engine's projects do not: the engine sees none of them. -->
+  <PropertyGroup>
+    <!-- For the reference of what mods reach: this game's folders of data files that have a page each, and the assembly of
+         its data files' classes. -->
+    <ModReferenceOwnPages>samus,randomizer</ModReferenceOwnPages>
+    <ModReferenceGameValues>Rebirth.Values.Game</ModReferenceGameValues>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Shared/Game/Values/Rebirth.Values.Game.csproj" />
     <Using Include="Rebirth.Values.Game" />

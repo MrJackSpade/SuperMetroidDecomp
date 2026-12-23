@@ -77,11 +77,11 @@ public sealed class RoomFileChecks
                     room.RemoveChild(item);
             });
 
-            var laid = Rebirth.Json.JsonValue.Parse(File.ReadAllText(Path.Combine(mod, corridor))) as Rebirth.Json.JsonObject;
+            var laid = Engine.Json.JsonValue.Parse(File.ReadAllText(Path.Combine(mod, corridor))) as Engine.Json.JsonObject;
             Expect.Equal(1, laid!.Members.Count);
-            var things = (Rebirth.Json.JsonObject)laid["things"]!;
+            var things = (Engine.Json.JsonObject)laid["things"]!;
             Expect.Equal(3, things.Members.Count);
-            Expect.Equal(1, things.Members.Count(thing => thing.Value is Rebirth.Json.JsonNull));
+            Expect.Equal(1, things.Members.Count(thing => thing.Value is Engine.Json.JsonNull));
 
             ContentLibrary content = ContentLibrary.ForProject();
             content.LayOver([mod]);

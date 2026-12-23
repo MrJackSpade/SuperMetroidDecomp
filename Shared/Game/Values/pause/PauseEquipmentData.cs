@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The pause screen's equipment page.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PauseEquipmentData
 {
     /// <summary>Its base.</summary>

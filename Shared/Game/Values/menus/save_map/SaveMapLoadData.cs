@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the saved game is loaded from the map.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapLoadData
 {
     /// <summary>How many updates pass before the fade.</summary>

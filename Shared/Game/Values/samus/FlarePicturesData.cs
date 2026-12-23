@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where the pictures of the charge flare of some beams lie.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class FlarePicturesData
 {
     /// <summary>The folder of the pictures of its glow and of its sparks facing left, which are in the beams' colours.</summary>

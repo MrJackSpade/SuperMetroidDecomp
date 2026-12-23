@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a gunship gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GunshipValues : RoomObjectValues
 {
     /// <summary>The timelines of its hatch, by their data files.</summary>
@@ -14,11 +14,11 @@ public sealed partial class GunshipValues : RoomObjectValues
     public string PadClosing { get; set; } = "";
 
     /// <summary>The picture of its hull.</summary>
-    [Rebirth.Json.JsonName("hull")]
+    [Engine.Json.JsonName("hull")]
     public string HullPicture { get; set; } = "";
 
     /// <summary>The steps of its lights' glow, by their data file.</summary>
-    [Rebirth.Json.JsonName("glow")]
+    [Engine.Json.JsonName("glow")]
     public string GlowFile { get; set; } = "";
 
     /// <summary>How far its hatch lies above its hull, in pixels.</summary>

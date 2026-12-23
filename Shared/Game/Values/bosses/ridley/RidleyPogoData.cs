@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One launch of Ridley's pogo.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class RidleyPogoData
 {
     /// <summary>Its speed across.</summary>

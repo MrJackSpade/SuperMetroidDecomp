@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a wall pirate gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class WallPirateValues : SpacePirateValues
 {
     /// <summary>How near Samus's height must be to its own, in pixels, for it to attack.</summary>

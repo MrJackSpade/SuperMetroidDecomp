@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a ninja pirate gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class NinjaPirateValues : SpacePirateValues
 {
     /// <summary>How many updates it cannot be hit after it has turned a shot away.</summary>

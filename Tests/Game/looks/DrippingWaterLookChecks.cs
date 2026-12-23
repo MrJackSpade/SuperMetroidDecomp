@@ -132,7 +132,7 @@ public sealed class DrippingWaterLookChecks
         Room room = play.Enter(Room, Entry);
         object seen = room.OnlyLooks.Single(static place => place.LookName == "dripping_water").Seen ?? throw new CheckFailedException("the look was handed what it sees of the dripping water");
         var hang = ((IEnumerable<DripPlace>)typeof(SeenDrips).GetProperty("Drips", Inside)!.GetValue(seen)!).Select(static drip => new Godot.Vector2((float)drip.X, (float)drip.Y));
-        Expect.Equal(string.Join(" ", DrippingWater.DrippingFrom(room.Content.Data<Rebirth.Values.DripsData>("rooms/brinstar/warehouse_entrance_in_red_brinstar_kraid.drips.json"))), string.Join(" ", hang));
+        Expect.Equal(string.Join(" ", DrippingWater.DrippingFrom(room.Content.Data<Engine.Values.DripsData>("rooms/brinstar/warehouse_entrance_in_red_brinstar_kraid.drips.json"))), string.Join(" ", hang));
     }
 
     private const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the weapon readout and the energy display are drawn with, in the HUD styles other than CLASSIC.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class WeaponReadoutData
 {
     /// <summary>How each thing she can take in her hand is shown, by its name.</summary>
@@ -16,14 +16,17 @@ public sealed partial class WeaponReadoutData
     /// <summary>Her beam's pictures: the first whose ability she has is shown, so the last is for a beam with none.</summary>
     public List<ReadoutBeamData> Beams { get; set; } = [];
 
-    /// <summary>The pictures of its ten figures, white, which the look of a mod's style that draws her energy itself is handed; the readout writes its own in text, with the glow maps beside these.</summary>
-    public List<string> Figures { get; set; } = [];
-
     /// <summary>The lettering of its figures, white.</summary>
     public string FigureLetters { get; set; } = "";
 
     /// <summary>The lettering of the dark edge under its figures, its cells a pixel larger all round.</summary>
     public string FigureLettersDark { get; set; } = "";
+
+    /// <summary>The glow maps of its ten figures, from nought, for a mod's style whose HUD brings its own glow.</summary>
+    public List<string> FigureGlows { get; set; } = [];
+
+    /// <summary>The same of its figures at twice their size, as WEAPON LARGE has them.</summary>
+    public List<string> FigureGlowsLarge { get; set; } = [];
 
     /// <summary>The sign of what needs no count, white.</summary>
     public string Unlimited { get; set; } = "";

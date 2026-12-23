@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the map's first reveal opens from the middle of the screen.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapEntryData
 {
     /// <summary>How many updates the screen is black first.</summary>

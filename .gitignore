@@ -43,7 +43,7 @@ Diagnostic/**/obj/
 /Diagnostic/Android/android/
 /Tests/Android/android/
 # Our fork's engine, which the export presets build from (Tools/AndroidEngine/BuildTemplate.cs, and the release's fetch-template).
-/Game/.rebirth-engine/
+/Game/.export-engine/
 # Android signing identities are machine/private backup material, never source artifacts.
 *.keystore
 *.jks
@@ -93,10 +93,9 @@ Game/.godot/
 
 # What Godot makes for the projects beside the game, and their export templates, fetched or made as the game's are.
 /Diagnostic/Windows/.godot/
-/Diagnostic/Windows/.rebirth-engine/
+/Diagnostic/Windows/.export-engine/
 /Diagnostic/Android/.godot/
-/Diagnostic/Android/.rebirth-engine/
+/Diagnostic/Android/.export-engine/
 /Tests/Windows/.godot/
 /Tests/Android/.godot/
-/Tests/Android/.rebirth-engine/
-/Tests/EngineOnly/.godot/
+/Tests/Android/.export-engine/

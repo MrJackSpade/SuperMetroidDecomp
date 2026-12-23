@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The light of Samus's suit as she takes one up.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SuitLightData
 {
     /// <summary>How many updates pass before it.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One rumble of Crocomire's.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CrocomireRumbleData
 {
     /// <summary>Where it returns to.</summary>

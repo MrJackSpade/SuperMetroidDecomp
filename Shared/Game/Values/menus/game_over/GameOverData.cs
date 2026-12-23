@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The game over screen: its page, places, timelines, music and sounds.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GameOverData
 {
     /// <summary>Its music.</summary>

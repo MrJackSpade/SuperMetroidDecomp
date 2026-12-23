@@ -3,7 +3,7 @@ using Engine.Core;
 using Engine.Ui;
 using Game.Data;
 using Godot;
-using Rebirth.Json;
+using Engine.Json;
 
 namespace Game.Assists;
 
@@ -18,7 +18,7 @@ namespace Game.Assists;
 [JsonSerializable]
 [JsonNaming(JsonCase.Pascal)]
 [JsonTolerant]
-[Rebirth.Shared.NotForMods("The tester's own settings, kept on the device.")]
+[Engine.Shared.NotForMods("The tester's own settings, kept on the device.")]
 public sealed partial class AssistSettings
 {
     /// <summary>

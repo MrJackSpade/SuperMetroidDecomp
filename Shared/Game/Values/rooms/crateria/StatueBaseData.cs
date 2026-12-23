@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The base of the statues.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class StatueBaseData
 {
     /// <summary>Its picture.</summary>

@@ -323,6 +323,9 @@ que sigue. [Todo lo que puede dar una regla](mod-api/rooms.md#momentrule) está 
 
 Una regla hace cada cosa que da, en este orden, al momento.
 
+El código puede responder a los momentos de todas las salas sin ninguna regla:
+[Código que responde a momentos](#código-que-responde-a-momentos).
+
 ## Dónde empieza una partida nueva
 
 `menus/new_game.json` dice dónde empieza una partida nueva: la sala, `room`, y su punto de entrada, `entry_point`; si antes se
@@ -408,7 +411,7 @@ return Boss
 - Las distancias van en píxeles y los tiempos en actualizaciones, sesenta por segundo. Hacia la derecha y hacia abajo es más.
 
 **[La referencia](mod-api/README.md)** (en inglés) tiene cada función que el juego ofrece y pide, cada archivo y valor, y cada nombre. Para un editor que
-compruebe Luau, sus tipos están en [`mod-api/rebirth.d.luau`](mod-api/rebirth.d.luau).
+compruebe Luau, sus tipos están en [`mod-api/mods.d.luau`](mod-api/mods.d.luau).
 
 ### Dónde va el código
 
@@ -421,12 +424,54 @@ compruebe Luau, sus tipos están en [`mod-api/rebirth.d.luau`](mod-api/rebirth.d
 | un estado de Samus | un archivo de código, en el que otro código la pone: `player:enter_state("code/lifted.luau")` |
 | una respuesta a una decisión | `{ "code": "..." }` en `decisions.json`: la función con el nombre de la decisión recibe la sala y la respuesta que habría tenido, y devuelve true o false |
 | una respuesta a un momento | `"runs"` en una regla: la función `on_` y el nombre del momento recibe la sala y de quién fue |
+| respuestas a los momentos de todas las salas | `code/events.luau`, que nada nombra. [Código que responde a momentos](#código-que-responde-a-momentos) |
 | una forma de jugar | `modes/<nombre>.json`, `{ "name", "description", "code" }`: se ofrece al empezar una partida, tras la dificultad. [Una forma de jugar](#una-forma-de-jugar) |
 | una página propia | `pages/<nombre>.json`, `{ "name", "code" }`: se abre desde la página de tu mod |
 | una forma de usar los controles | `controls/<nombre>.json` y su código al lado: [Controles](#controles) |
 
 Los `"numbers"` de una definición son para su código: `self:number("speed")` da uno, y así otra definición puede usar el mismo
 código con otros números.
+
+### Código que responde a momentos
+
+Desde la versión 2.2.0 del juego, el archivo `code/events.luau` se ejecuta porque tu mod, o la opción que lo tiene, está activado.
+Cada vez que ocurre [un momento](mod-api/names.md#moments), en cualquier sala, su función `on_` y el nombre del momento recibe la
+sala, y después cada nombre que una regla podría dar en `by`:
+
+```lua
+--!strict
+local Events = {}
+
+function Events.on_item_collected(room, name, definition)
+	if name == "my_hall_boots" then
+		room:tell("MyGate", "open")
+	end
+end
+
+function Events.on_trigger_entered(room, name)
+	if name == "MyThreshold" and not room:has_fact("my_mod_warned") then
+		room:record_fact("my_mod_warned")
+		room:tell("MyWarning", "start")
+	end
+end
+
+return Events
+```
+
+- Se llama a la función de cada mod, y la última es la del mod puesto sobre los demás: ninguna ocupa el lugar de otra. También se
+  avisa de los objetos y disparadores del propio juego. Así que mira primero si el nombre es uno de los tuyos, y da a los tuyos
+  nombres que no use ningún otro mod.
+- Un objeto viene con el nombre con que se recuerda su lugar (`remembered_as`), y después con su definición. Un disparador, con su
+  nombre en la sala.
+- `on_trigger_entered` se llama una vez cada vez que Samus entra en un disparador, si se cumple su `only_when`, cuando lo tiene. No
+  se vuelve a llamar hasta que ha salido y ha vuelto a entrar.
+
+Para marcar una zona, coloca un `trigger` con un `size` y sin `target`. En una sala del juego, da solo eso:
+
+```json
+// rooms/crateria/landing_site.room
+{ "things": { "MyThreshold": { "kind": "trigger", "at": [1200, 1100], "size": [32, 96] } } }
+```
 
 ### Una forma de jugar
 
@@ -590,7 +635,7 @@ dibuja un pincel están en píxeles de la sala. Recibe cada uno de estos donde t
 | --- | --- |
 | `view` | la parte de la sala en pantalla, como x, y, ancho y alto |
 | `room_size` | el ancho y el alto de la sala |
-| `samus_body`, `samus_speed` | su cuerpo, como x, y, ancho y alto, y lo rápido que se mueve, en píxeles por actualización |
+| `player_body`, `player_speed` | su cuerpo, como x, y, ancho y alto, y lo rápido que se mueve, en píxeles por actualización |
 | `liquid_surface` | a qué altura de la sala está la superficie de su líquido, -1 donde no hay |
 | `light_left`, `light_shining` | cuánta luz deja la oscuridad del mundo, y el color que la deshace |
 
@@ -619,7 +664,7 @@ sala en su lugar. Cada una toma las partes que necesita, y tiene uniforms que tu
 en la parte:
 
 - `look:liquid`: lo que comparten los líquidos: dónde está la superficie (`surface`, `surfaced`), REDUCED MOTION (`steady`), el
-  cuerpo de Samus (`samus`), un hash y un ruido de números enteros iguales en cualquier tarjeta gráfica (`whole_hash(at)`,
+  cuerpo de Samus (`player`), un hash y un ruido de números enteros iguales en cualquier tarjeta gráfica (`whole_hash(at)`,
   `whole_noise(at)`), y cómo se lee por píxeles enteros lo que hay detrás (`pixel_read`) y cómo se dobla
   (`liquid_bend(at, time, below)`).
 - `look:liquid_splash`: las salpicaduras y la espuma: `splash_at(at, row)` es cuánto brilla lo lanzado a tantas filas sobre la
@@ -845,9 +890,9 @@ muestra mientras esté elegido, en cualquier sala en la que se juegue, y sigue d
 - `self:hud().energy` es la energía como la dibuja el HUD, cada cosa por el rectángulo que ocupa: sus tanques (`tanks`), sus dos cifras
   (`figures`), los tanques de reserva junto a ellas (`reserves`) y la marca que dice que la rellenan solos (`auto`, nil mientras no se
   dibuja). Así puedes saber hasta dónde llega. `amount` es cuánta hay y `shown` el valor que se ve: tras un cambio gira hasta la nueva
-  cantidad como las ruedas de un contador, y mientras tanto está entre dos valores enteros.
-- El juego calcula cómo responde el HUD a lo que pasa y te lo dice, y dibujarlo es cosa tuya: la imagen del HUD está en reposo. Además del
-  `shown` de la energía, `self:hud().countdown.bright` es cuántas veces más brillante de lo que es se ve la cuenta atrás, más de 1 un
+  cantidad como las ruedas de un contador, y mientras tanto está entre dos valores enteros. Así la dibuja el juego.
+- El juego calcula en qué más responde el HUD a lo que pasa y te lo dice, y eso es cosa tuya dibujarlo: el resto de la imagen del HUD está
+  en reposo. `self:hud().countdown.bright` es cuántas veces más brillante de lo que es se ve la cuenta atrás, más de 1 un
   momento en cada segundo nuevo, y `self:hud().moved` cuánto se aparta el HUD de su sitio al moverse con el jugador: la energía (`energy`),
   lo del medio (`middle`) y el mapa (`map`), cada uno con `x` e `y` en píxeles enteros. Con REDUCED MOTION nada gira ni se mueve.
 - `self:hud().name` es el nombre de la zona, la estación o el jefe al que ha llegado el jugador, nil mientras no toca ninguno o una cuenta
@@ -862,11 +907,11 @@ muestra mientras esté elegido, en cualquier sala en la que se juegue, y sigue d
   lista de celdas se hace cada vez que la pides: pídela una vez, cuando empiece lo que muestras.
 - `draw_countdown(self, countdown)` dibuja la cuenta atrás de una huida en el lugar del juego, como las funciones de abajo: el HUD la
   muestra solo donde la tuya llama a `self:draw_base()`, y aparece de nuevo cuando se vuelve a mostrar.
-- `draw_energy(self, energy)` dibuja los tanques de la energía y sus dos cifras en el lugar del juego, con un pincel en `on_hud`, en el
-  mismo fotograma en que se llama; el resto de la parte de la energía sigue siendo del juego. Recibe cuánta hay (`amount`), los tanques
+- `draw_energy(self, energy)` dibuja los tanques de la energía en el lugar del juego, con un pincel en `on_hud`, en el mismo fotograma en
+  que se llama; sus dos cifras y el resto de la parte de la energía siguen siendo del juego. Recibe cuánta hay (`amount`), los tanques
   como los dibujaría el juego (`tanks`, cada uno con su sitio y si está lleno) y con qué se dibujan uno lleno y uno vacío (`full_tank`,
-  `empty_tank`: un dibujo, o un cuadrado de un color), las cifras como las dibujaría el
-  juego (`figures`, lo que muestra cada una, su sitio y su color), los dibujos de las diez con su brillo (`lettering`) y el color de un cero inicial.
+  `empty_tank`: un dibujo, o un cuadrado de un color), las cifras como las dibuja el
+  juego (`figures`, lo que muestra cada una, su sitio y su color) y el color de un cero inicial.
 - `draw_page(self, page)` dibuja [las páginas de palabras](mod-api/names.md#pages-in-the-huds-style) que el juego muestra en el estilo del
   HUD, la de fin de juego, el aviso en Ceres y el mapa de una partida guardada, en cada fotograma en que se ve una: sus palabras están en `hud_picture`, y `page` dice
   cuál es, dónde están sus líneas, cuánto lleva mostrándose y, cuando se va, desde hace cuánto. El look se hace de nuevo para cada

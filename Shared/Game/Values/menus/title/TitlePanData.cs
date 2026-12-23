@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A move across the floor, which ends where it says.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitlePanData : TitleSceneData
 {
     /// <summary>How far it moves across each update.</summary>

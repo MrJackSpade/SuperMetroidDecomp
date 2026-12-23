@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where something of an eye door lies from it, facing each way.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EyeDoorSidesData
 {
     /// <summary>Where it lies facing left.</summary>

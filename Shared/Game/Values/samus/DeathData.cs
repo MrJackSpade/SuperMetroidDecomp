@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How Samus's death plays: its fades, its music, her pose, the flash and the whiteout.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DeathData
 {
     /// <summary>The parts of the fade of everything but her.</summary>

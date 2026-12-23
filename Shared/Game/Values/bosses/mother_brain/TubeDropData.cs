@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One drop of the tubes of Mother Brain's room as she seems to die.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TubeDropData
 {
     /// <summary>The effect shown; none when not given.</summary>

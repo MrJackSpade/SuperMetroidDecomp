@@ -667,7 +667,7 @@ public sealed class FilterChecks
         {
             File.WriteAllText(Path.Combine(folder, "stock.slangp"), "shaders = 1\nshader0 = stock.slang\n");
             File.WriteAllText(Path.Combine(folder, "stock.slang"), StockSlang);
-            filter = RetroArchFilter.Load(Path.Combine(folder, "stock.slangp"));
+            filter = RetroArchFilter.Load(Path.Combine(folder, "stock.slangp"), 60.0988f);
             filter.Show(new Godot.PlaceholderTexture2D { Size = new Godot.Vector2(16, 12) }, new Godot.Vector2I(4, 3), 4);
             var taken = (Godot.ShaderMaterial)filter.GetNode<Godot.ColorRect>("Original/Drawn").Material;
             Expect.Equal(4f, taken.GetShaderParameter("scale").AsSingle());

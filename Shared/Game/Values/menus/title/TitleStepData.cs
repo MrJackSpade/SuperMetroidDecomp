@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A step of the opening: a card, a pan or a zoom.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitleStepData
 {
     /// <summary>A card.</summary>

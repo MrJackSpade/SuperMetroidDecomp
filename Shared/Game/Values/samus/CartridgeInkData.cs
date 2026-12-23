@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>An ink of a colouring as the cartridge gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CartridgeInkData
 {
     /// <summary>The address in the cartridge its colour is read from, in hexadecimal.</summary>

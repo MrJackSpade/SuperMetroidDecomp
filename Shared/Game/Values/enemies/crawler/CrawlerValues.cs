@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a crawler gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CrawlerValues : EnemyValues
 {
     /// <summary>The speed it takes on landing from a fall when it was placed with none.</summary>

@@ -123,9 +123,8 @@ public sealed partial class EngineAssetWriter
         WriteOwn();
         WriteOwnLetterings();
 
-        var digits = new List<string>();
         for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
-            digits.Add(Copy(new HudEnergyDigitImage(numeral)));
+            FigureGlow(new HudEnergyDigitImage(numeral));
 
         WriteStripFigures();
 
@@ -234,7 +233,6 @@ public sealed partial class EngineAssetWriter
         var data = new HudValues();
         data.AreaFolder = folder + "/areas";
         data.Template = folder + "/template.png";
-        data.Digits = digits;
         data.TankFull = Copied(new HudEnergyTankImage(HudEnergyTank.Full));
         data.TankEmpty = Copied(new HudEnergyTankImage(HudEnergyTank.Empty));
         data.TankPlaces = tankPlaces;

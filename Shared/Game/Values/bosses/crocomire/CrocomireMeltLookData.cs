@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The look of a row of Crocomire melting.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CrocomireMeltLookData
 {
     /// <summary>The height it holds from.</summary>

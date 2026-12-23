@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a stoke gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class StokeValues : EnemyValues
 {
     /// <summary>Out of 256, how many of the numbers that can be drawn on an update of walking set off an attack.</summary>

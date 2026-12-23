@@ -62,7 +62,7 @@ public sealed partial class DeviceRecording : Node
 
     /// <summary>
     /// A row each second, counted by the frames' own time: the game's Android engine is built without Godot's timer,
-    /// which the game does not use (Tools/AndroidEngine/rebirth.gdbuild). A frame longer than a second gives one row.
+    /// which the game does not use (Tools/AndroidEngine/engine.gdbuild). A frame longer than a second gives one row.
     /// </summary>
     /// <param name="delta">The seconds since the frame before.</param>
     public override void _Process(double delta)

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a gamet gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GametValues : EnemyValues
 {
     /// <summary>How far it rises, and spreads, each update, in pixels.</summary>

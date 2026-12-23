@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The colours of the baby Metroid at Mother Brain.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MotherBrainBabyColoursData
 {
     /// <summary>Its colours once it has come.</summary>

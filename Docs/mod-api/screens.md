@@ -444,7 +444,6 @@ What the data file of a hud gives it.
 | --- | --- | --- |
 | `area_folder` | text | The folder, within the assets tree, of the files of the areas' maps: one a file, named for its area. |
 | `template` | text | Its template picture. |
-| `digits` | a list, each text | The pictures of the ten digits of her energy off the strip, which the look of a mod's style that draws her energy itself is handed; the HUD writes its own in text. |
 | `tank_full` | text | The picture of a full energy tank. |
 | `tank_empty` | text | The picture of an empty energy tank. |
 | `tank_places` | a list, each a [Point](shared.md#point) | The places of the energy tanks. |
@@ -539,7 +538,7 @@ How message boxes look and pause play.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `notices` | an object, each name with a [NoticeData](#noticedata) | The messages it shows as the cartridge laid them out, by the name of each form: a message by its name, a question by its name and the answer chosen ("save_confirmation_yes"). |
+| `notices` | an object, each name with a [NoticeData](#noticedata) | The messages it shows whose box and layout are given, by the name of each form: a message by its name, a question by its name and the answer chosen ("save_confirmation_yes"). |
 | `centre_y` | a whole number | The height of its middle. |
 | `full_radius` | a whole number | The radius of its window open. |
 | `radius_step` | a whole number | The step of its window's opening. |
@@ -590,7 +589,7 @@ Where a new game begins, once its difficulty is chosen.
 
 ## NoticeData
 
-A message the box shows as the cartridge laid it out: its box, and the words the game writes over it, each line where the cartridge's lies, in a lettering of the cartridge's own letters.
+A message the box shows as it is laid out here: its box, and the words the game writes over it, each line at its own place, in a lettering of the game's.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
@@ -1071,9 +1070,9 @@ How a map scrolls through the opening it shows through.
 | `bottom_edge` | a whole number | How far down what shows of it may lie before it can no longer move down. |
 | `centre_column` | a whole number | The column it is centred on. |
 | `row_middle_above_centre` | a whole number | How far above its centre the middle of its rows lies. |
-| `here_leftmost` | a whole number | The leftmost place where Samus is may show at. |
-| `here_rightmost` | a whole number | The rightmost place where Samus is may show at. |
-| `here_top` | a whole number | The highest place where Samus is may show at. |
+| `here_leftmost` | a whole number | The leftmost place where the player is may show at. |
+| `here_rightmost` | a whole number | The rightmost place where the player is may show at. |
+| `here_top` | a whole number | The highest place where the player is may show at. |
 | `lowest_map_top` | a whole number | The lowest its top may lie. |
 | `unrevealed` | a [EdgesData](shared.md#edgesdata) | The bounds of a map with nothing to show, in cells. |
 | `scroll_top_speed` | a whole number | Its top speed of scrolling. |
@@ -1301,9 +1300,10 @@ What the weapon readout and the energy display are drawn with, in the HUD styles
 | `inset` | a whole number | How far the readout's column lies from the display's right edge and its foot. |
 | `energy` | a [ReadoutEnergyData](#readoutenergydata) | Where her energy lies. |
 | `beams` | a list, each a [ReadoutBeamData](#readoutbeamdata) | Her beam's pictures: the first whose ability she has is shown, so the last is for a beam with none. |
-| `figures` | a list, each text | The pictures of its ten figures, white, which the look of a mod's style that draws her energy itself is handed; the readout writes its own in text, with the glow maps beside these. |
 | `figure_letters` | text | The lettering of its figures, white. |
 | `figure_letters_dark` | text | The lettering of the dark edge under its figures, its cells a pixel larger all round. |
+| `figure_glows` | a list, each text | The glow maps of its ten figures, from nought, for a mod's style whose HUD brings its own glow. |
+| `figure_glows_large` | a list, each text | The same of its figures at twice their size, as WEAPON LARGE has them. |
 | `unlimited` | text | The sign of what needs no count, white. |
 | `auto` | text | The lettering of the word beside reserves that refill her by themselves, white. |
 | `auto_dark` | text | The lettering of the dark edge under that word, its cells a pixel larger all round. |
@@ -1320,7 +1320,7 @@ What the weapon readout and the energy display are drawn with, in the HUD styles
 
 ## WordedPictureData
 
-A picture with words written over it where the cartridge spelt them: a menu's page, say.
+A picture with words written over it at the places given for them: a menu's page, say.
 
 | Value | Written as | What it is |
 | --- | --- | --- |

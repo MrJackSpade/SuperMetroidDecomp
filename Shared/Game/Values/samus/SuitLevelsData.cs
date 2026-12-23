@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The levels of a suit's light.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SuitLevelsData
 {
     /// <summary>The levels of red, green and blue it starts at.</summary>

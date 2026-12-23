@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Kraid's colours from a health down.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidShadeData
 {
     /// <summary>The health they are shown from.</summary>

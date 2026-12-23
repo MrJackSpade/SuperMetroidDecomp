@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The pause screen: its backdrops, its bar, its pages, its fades and its sounds.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PauseData
 {
     /// <summary>The colour behind it.</summary>

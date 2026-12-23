@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an oum gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class OumValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How near across Samus must be, in pixels, to set it rolling, and to push or be pushed by it.</summary>
@@ -38,7 +38,7 @@ public sealed partial class OumValues : EnemyValues, IFollowsSpeedCurve
     public int ShoveDistance { get; set; } = 4;
 
     /// <summary>The data file of the speed curve its bounces follow.</summary>
-    [Rebirth.Json.JsonName("speed_curve")]
+    [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
     /// <summary>The poses of its colliders, each by its name.</summary>
     public Dictionary<string, ColliderPoseData> Poses { get; set; } = [];

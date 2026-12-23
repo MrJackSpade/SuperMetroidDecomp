@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an alcoon gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class AlcoonValues : EnemyValues
 {
     /// <summary>How near Samus's height must be to where it lands, in pixels, for it to come out.</summary>

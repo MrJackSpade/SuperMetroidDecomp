@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the equipment page shows Samus's reserves.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ReserveData
 {
     /// <summary>Their place with none.</summary>

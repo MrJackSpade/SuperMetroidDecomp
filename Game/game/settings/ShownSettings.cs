@@ -31,6 +31,9 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
     /// <summary>Why the preset the settings name cannot be drawn through, if it cannot; the picture is then shown as it is.</summary>
     public string? FilterFailure { get; private set; }
 
+    /// <summary>The frames a second the cartridge's console shows, which a filter is told the game's picture comes at.</summary>
+    private const float CartridgeFramesPerSecond = 60.0988f;
+
     /// <summary>
     /// The filter the picture is drawn through: the preset the settings name, made once as it is chosen. A preset that
     /// cannot be read or drawn leaves the picture as it is, its reason logged and kept (<see cref="FilterFailure"/>).
@@ -78,7 +81,7 @@ public sealed class ShownSettings(UndrawablePresets undrawable) : ISessionServic
 
         try
         {
-            _filter = RetroArchFilter.Load(FilterPresets.PathOf(session.Content, preset));
+            _filter = RetroArchFilter.Load(FilterPresets.PathOf(session.Content, preset), CartridgeFramesPerSecond);
         }
         catch (Exception exception) when (exception is GlslException or FormatException or IOException or Engine.Content.ContentException)
         {

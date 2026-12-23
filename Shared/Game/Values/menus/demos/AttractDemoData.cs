@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A demo the title plays: a recording, where it starts and what Samus and the game have.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class AttractDemoData : DemoRecordingData
 {
     /// <summary>Where and how Samus starts.</summary>

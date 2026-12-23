@@ -1,11 +1,11 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a corpse gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CorpseValues : EnemyValues
 {
     /// <summary>The timeline it lies in.</summary>
-    [Rebirth.Json.JsonName("look")]
+    [Engine.Json.JsonName("look")]
     public string LiesIn { get; set; } = "corpse";
 
     /// <summary>How many rows of it there are to crumble: the height of its picture.</summary>

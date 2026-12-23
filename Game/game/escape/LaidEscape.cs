@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using Engine.World;
-using Rebirth.Json;
+using Engine.Json;
 
 namespace Game;
 
@@ -12,7 +12,7 @@ namespace Game;
 /// </summary>
 [JsonSerializable]
 [JsonNaming(JsonCase.Pascal)]
-[Rebirth.Shared.NotForMods("A saved game holds it.")]
+[Engine.Shared.NotForMods("A saved game holds it.")]
 public sealed partial class LaidEscape
 {
     /// <summary>The name it is added to a layout under.</summary>

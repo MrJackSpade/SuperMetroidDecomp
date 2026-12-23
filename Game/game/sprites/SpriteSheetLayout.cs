@@ -59,7 +59,7 @@ public sealed class SpriteSheetLayout
         {
             layout.Deserialize(text);
         }
-        catch (Rebirth.Json.JsonReadException exception)
+        catch (Engine.Json.JsonReadException exception)
         {
             throw new InvalidDataException($"The sprite sheet layout {File} cannot be read: {exception.Message}", exception);
         }

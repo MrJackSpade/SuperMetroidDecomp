@@ -884,7 +884,7 @@ public partial class ModsMode(string? opens = null) : GameMode
 
     /// <summary>DETAILS, and PREVIEWS where the mod <paramref name="manifest"/> describes gives previews.</summary>
     /// <param name="manifest">What a mod installed, or one offered, says of itself.</param>
-    private static Row[] AboutRows(Rebirth.Values.ModManifestData manifest) =>
+    private static Row[] AboutRows(Engine.Values.ModManifestData manifest) =>
         [new(Act.Details), .. manifest.Previews is { Count: > 0 } ? [new Row(Act.Previews)] : Array.Empty<Row>()];
 
     /// <summary>The tags of the mods offered, each once, in order.</summary>
@@ -939,7 +939,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     private bool IsProject(string? repository) => string.Equals(repository, Session.Definition.Repository, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The manifest of the mod whose details the page shows; none on a page of no mod.</summary>
-    private Rebirth.Values.ModManifestData? ManifestShown() => (_page is Page.Details or Page.Preview ? _from : _page) switch
+    private Engine.Values.ModManifestData? ManifestShown() => (_page is Page.Details or Page.Preview ? _from : _page) switch
     {
         Page.InstalledMod => Mods.Find(KeyShown()).Manifest,
         Page.Offered => OfferedShown().Manifest,
@@ -1030,7 +1030,7 @@ public partial class ModsMode(string? opens = null) : GameMode
 
     /// <summary>A mod's maker, where it names one; nothing where it does not.</summary>
     /// <param name="manifest">What the mod says of itself, of which its author is read.</param>
-    private string About(Rebirth.Values.ModManifestData manifest) =>
+    private string About(Engine.Values.ModManifestData manifest) =>
         manifest.Author is { Length: > 0 } author ? Session.Text.Get("mods_author", ("author", author.ToUpperInvariant())) : "";
 
     /// <summary><paramref name="words"/> one after another, a space between each two, those that are nothing left out.</summary>
@@ -1095,7 +1095,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// </summary>
     private IReadOnlyList<string> DetailsWords()
     {
-        Rebirth.Values.ModManifestData manifest = ManifestShown() ?? throw new InvalidOperationException("A mod's details are of no mod.");
+        Engine.Values.ModManifestData manifest = ManifestShown() ?? throw new InvalidOperationException("A mod's details are of no mod.");
         var lines = new List<string>();
         if (About(manifest) is { Length: > 0 } maker)
             lines.Add(maker);
@@ -1192,7 +1192,7 @@ public partial class ModsMode(string? opens = null) : GameMode
 
     /// <summary>A mod's name as the page shows it, in capitals, as the lettering draws them.</summary>
     /// <param name="manifest">What the mod says of itself, of which its name is read.</param>
-    private static string NameOf(Rebirth.Values.ModManifestData manifest) => manifest.Name.ToUpperInvariant();
+    private static string NameOf(Engine.Values.ModManifestData manifest) => manifest.Name.ToUpperInvariant();
 
     /// <summary>As much of <paramref name="words"/> as <paramref name="letters"/> characters hold.</summary>
     /// <param name="words">Cut in the middle of a word where they are too long, with nothing to show it.</param>

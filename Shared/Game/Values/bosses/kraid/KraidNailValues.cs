@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a kraid nail gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidNailValues : EnemyValues
 {
     /// <summary>How many updates one that follows another waits before it sets off.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The fades of Kraid's backdrop.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidBackdropFadesData
 {
     /// <summary>Its fade as he grows.</summary>

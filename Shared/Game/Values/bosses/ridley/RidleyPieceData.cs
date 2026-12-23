@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One piece of Ridley's breakup.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class RidleyPieceData
 {
     /// <summary>Its effect.</summary>

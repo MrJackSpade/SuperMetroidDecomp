@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the pause screen fades.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PauseFadeData
 {
     /// <summary>How many levels of darkness it fades through.</summary>

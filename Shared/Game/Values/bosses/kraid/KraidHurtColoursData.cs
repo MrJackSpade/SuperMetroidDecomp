@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Kraid's colours as he is hit in the mouth.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidHurtColoursData
 {
     /// <summary>The colours of his body.</summary>

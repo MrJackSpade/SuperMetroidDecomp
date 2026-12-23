@@ -30,7 +30,7 @@ public partial class ChainsawSpin : Node, Engine.Looks.ISteppedLook, Engine.Look
     /// <summary>It is made through the looks of <paramref name="room"/> as <paramref name="shot"/>, its shot, is launched there: the game's own made, it joins them.</summary>
     /// <param name="shot">The shot whose scene it is in, handed to a look that would take its place.</param>
     /// <param name="room">The room the shot is launched in.</param>
-    /// <exception cref="Rebirth.Scripting.ModCodeException">A look's code failed.</exception>
+    /// <exception cref="Engine.Scripting.ModCodeException">A look's code failed.</exception>
     internal void Launched(ChainsawShot shot, Engine.World.Room room) =>
         room.LoadLook(LookName, (Look: this, Shot: shot, Room: room), static of => new Engine.Looks.SeenShot(of.Shot), static of => of.Look.Join(of.Room));
 

@@ -47,7 +47,7 @@ A place, a speed and a distance are numbers of the game's pixels, held to a 6553
 | [page](#page) | A page of a mod's own that is its code, opened from the mod's page among the mods: a heading, rows the code adds, and a few lines it says beneath them, in the look of the game's own menus (scripted rows). Going back, by cancel or BACK, goes to the mod's page again. |
 | [seen_glass_tube](#seen_glass_tube) | Maridia's glass tube as a look that draws in its place sees it: the pictures its shards show now, as the tube shows them, and nothing to change. |
 | [scheme](#scheme) | A way to play with the controls that is a mod's code. Its data says which inputs it has; once an update its code is given what each is doing, and gives what the player wants. What you keep in `self` is there on the next update. |
-| [seen_energy](#seen_energy) | Her energy's tanks and two figures as a look of the HUD sees them that draws in their place: what the game would have drawn, and nothing to change. |
+| [seen_energy](#seen_energy) | Her energy as a look of the HUD sees it that draws its tanks in the game's place: the tanks the game would have drawn, the two figures it draws, and nothing to change. |
 | [seen_power_bomb](#seen_power_bomb) | A power bomb as a look sees it, as the look that draws its blast in the game's place does (`draw_power_bomb_blast`): where it lies, its fuse, its blast's step and the oval, colour and reach of each step of the blast it plays, and nothing to change. |
 
 ## enemy
@@ -243,7 +243,7 @@ Shows the timeline named `name` from its start. Naming the one showing changes n
 
 #### `self:fire(shot, at_x, at_y, velocity_x, velocity_y, keeps_part_pixel?)`
 
-Launches one of its shots from `at` at `velocity`, and returns the projectile. The shot begins on the whole pixels of the place given, whatever part of a pixel the enemy's own place lends it, as the cartridge starts nearly everything its enemies launch; with `keeps_part_pixel` it begins exactly there, part of a pixel and all, as a Cacatac's spike does.
+Launches one of its shots from `at` at `velocity`, and returns the projectile. The shot begins on the whole pixels of the place given, whatever part of a pixel the enemy's own place lends it, which keeps a shot's path the same wherever the enemy stands within its pixel; with `keeps_part_pixel` it begins exactly there, part of a pixel and all, for a kind that asks it.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -334,7 +334,7 @@ Whether the player owns `equipment`.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `equipment` | text | The equipment, by its name, as "morph_ball". |
+| `equipment` | text | The equipment, by its name, as "double_jump". |
 
 **Gives** boolean: whether they own it, switched on or not.
 
@@ -344,15 +344,15 @@ Gives the player `equipment`, switched on.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `equipment` | text | The equipment, by its name, as "morph_ball". |
+| `equipment` | text | The equipment, by its name, as "double_jump". |
 
 #### `self:amount(what)`
 
-How much of `what` the player has: "energy", "missiles" and the others their data names.
+How much of `what` the player has: "energy", "rockets" and the others their data names.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `what` | text | The amount, by its name, as "missiles". |
+| `what` | text | The amount, by its name, as "rockets". |
 
 **Gives** whole number: how much of it they have now.
 
@@ -362,7 +362,7 @@ The most of `what` the player can hold.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `what` | text | The amount, by its name, as "missiles". |
+| `what` | text | The amount, by its name, as "rockets". |
 
 **Gives** whole number: the most of it they can hold.
 
@@ -372,7 +372,7 @@ Gives the player `quantity` of `what`, up to the most they can hold.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `what` | text | The amount, by its name, as "missiles". |
+| `what` | text | The amount, by its name, as "rockets". |
 | `quantity` | whole number | How much is given. |
 
 #### `self:expand(what, by)`
@@ -381,7 +381,7 @@ Makes the most of `what` the player can hold `by` more, and gives them as much.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `what` | text | The amount, by its name, as "missiles". |
+| `what` | text | The amount, by its name, as "rockets". |
 | `by` | whole number | How many more can be held, and are given. |
 
 #### `self:spend(what, quantity)`
@@ -390,7 +390,7 @@ Takes `quantity` of `what` from the player, and says whether they had it: where 
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `what` | text | The amount, by its name, as "missiles". |
+| `what` | text | The amount, by its name, as "rockets". |
 | `quantity` | whole number | How much is taken. |
 
 **Gives** boolean: whether they had it, and it was taken.
@@ -734,7 +734,7 @@ Makes a picture of the look's own from colours its code worked out, which its pe
 
 #### `self:play_sound(sound, gain?)`
 
-Has a sound heard from its start, in place of any the look played before it that still sounds, at the volume the player set for sounds: on a channel of the look's own, apart from every sound the game asks for. Nothing of play waits on it or is changed by it, and TAS SYNC leaves it on. What still sounds of it stops as the look goes.
+Has a sound heard from its start, in place of any the look played before it that still sounds, at the volume the player set for sounds: on a channel of the look's own, apart from every sound the game asks for. Nothing of play waits on it or is changed by it, and it stays on while play is held to the game's own. What still sounds of it stops as the look goes.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -1137,7 +1137,7 @@ Has a light shine this frame, lighting the room as the game's own lamps do, at t
 | `x` | number | How far across the room its middle is. |
 | `y` | number | How far down the room its middle is. |
 | `reach` | number | How far it reaches from its middle, in pixels: across, for a flat oval. |
-| `strength` | number | How strong it is, as the game's own lights are: Samus's body glowing is 1.5, a lamp over lava 0.62. |
+| `strength` | number | How strong it is, as the game's own lights are: the player's body glowing is 1.5, a lamp over lava 0.62. |
 | `red` | number; may be left out | Its red, from 0 to 1. |
 | `green` | number; may be left out | Its green, from 0 to 1. |
 | `blue` | number; may be left out | Its blue, from 0 to 1. |
@@ -1262,13 +1262,13 @@ The rectangle of the enemy's own body in the room; nil for one with none.
 
 #### `self:definition()`
 
-The enemy's definition, by its file's path, as `enemies/zoomer.json`.
+The enemy's definition, by its file's path, as `enemies/crawler.json`.
 
 **Gives** text.
 
 #### `self:boss()`
 
-The boss it is, by the name its definition's file has, as `kraid`, while the room's fight with it goes on and it has risen to it: a Torizo once it stands up from its seat, Mother Brain once she is on her feet, any other from the fight's start. Nil for any other enemy, and for a boss before that and once it is beaten.
+The boss it is, by the name its definition's file has, as `giant`, while the room's fight with it goes on and it has risen to it: one that sits or lies as the fight starts once it is on its feet, any other from the fight's start. Nil for any other enemy, and for a boss before that and once it is beaten.
 
 **Gives** text or nil.
 
@@ -1574,7 +1574,7 @@ A picture a thing of the game showed, as a look sees it: one of an enemy's as it
 
 #### `self:picture()`
 
-The picture, by its path, as `enemies/zoomer/crawling_1.png`.
+The picture, by its path, as `enemies/crawler/crawling_1.png`.
 
 **Gives** text.
 
@@ -1728,7 +1728,7 @@ Where the middle of the picture the remains show now is in the room; where they 
 
 #### `self:crumbles()`
 
-Whether the death is shown crumbling to dust in place of the remains' pictures, as the game shows the death of an enemy a power bomb kills while its effects in depth are shown: settled within the update the enemy died in, before a look draws.
+Whether the death is shown crumbling to dust in place of the remains' pictures, as the game shows the death of an enemy a great blast kills while its effects in depth are shown: settled within the update the enemy died in, before a look draws.
 
 **Gives** boolean.
 
@@ -1746,7 +1746,7 @@ The room a look is shown in, as the look sees it: it can be asked what is so and
 
 #### `self:name()`
 
-The room's file, by its path, as `rooms/crateria/landing_site.room`.
+The room's file, by its path, as `rooms/surface/first_room.room`.
 
 **Gives** text.
 
@@ -1776,7 +1776,7 @@ The part of the room the display shows.
 
 #### `self:player()`
 
-Samus, or whoever the player is.
+The player.
 
 **Gives** seen_player.
 
@@ -1842,7 +1842,7 @@ How bright the room's colour effect of a name shows now, as its lightning's flas
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `name` | text | The colour effect's name, as the room's file gives it (`effect_name`), as `crateria_lightning`. |
+| `name` | text | The colour effect's name, as the room's file gives it (`effect_name`), as `surface_lightning`. |
 
 **Gives** number or nil: how bright it shows.
 
@@ -1883,7 +1883,7 @@ Whether the room's terrain is solid at a pixel: a wall, a block, or a slope at t
 
 #### `self:stops_light_at(x, y)`
 
-Whether light meets rock at a pixel of the room, as the room's lights and shadows have it: whatever stops Samus there, whole, but for glass light passes and a secret ledge drawn as nothing, and the rock drawn where she passes, an open tile drawn as rock or a slope's rock drawn past its line; past the room's edges is rock. It is what the game's own lamps stand clear of, which is not always where the terrain is solid (as `solid_at` asks).
+Whether light meets rock at a pixel of the room, as the room's lights and shadows have it: whatever stops the player there, whole, but for glass light passes and a secret ledge drawn as nothing, and the rock drawn where the player passes, an open tile drawn as rock or a slope's rock drawn past its line; past the room's edges is rock. It is what the game's own lamps stand clear of, which is not always where the terrain is solid (as `solid_at` asks).
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -1924,7 +1924,7 @@ Which step of its timeline the shot shows now, counted from nought, as its data 
 
 #### `self:timeline()`
 
-The timeline the shot plays now, by its data file's path, as `enemies/eye_door_spit/burst.json`: a shot goes from one to another as it bursts or is shot down. Empty for one that plays none.
+The timeline the shot plays now, by its data file's path, as `enemies/plant_spit/burst.json`: a shot goes from one to another as it bursts or is shot down. Empty for one that plays none.
 
 **Gives** text.
 
@@ -2215,7 +2215,7 @@ The game's water dripping from a ceiling as a look that takes its place sees it:
 
 #### `self:drips()`
 
-Where water drips from, in the room's pixels: the ceiling's tile edge each drip hangs from, of the places the cartridge's drips hung every other one, as the game's own water drips.
+Where water drips from, in the room's pixels: the ceiling's tile edge each drip hangs from, of the places the room's drip blocks hung every other one, as the game's own water drips.
 
 **Gives** table, a list of table, a DripPlace.
 
@@ -2233,7 +2233,7 @@ Whether it is a low haze lying over the room's floors, thick over the ground and
 
 #### `self:drift_x()`
 
-How far it drifts across each second, in the room's pixels: the cartridge fog's own drift, as its data file gives it.
+How far it drifts across each second, in the room's pixels: the drift of the fog's own picture, as its data file gives it.
 
 **Gives** number.
 
@@ -2268,7 +2268,7 @@ The game's rain as a look that takes its place sees it: whether it falls now, by
 
 #### `self:falls()`
 
-Whether it falls now: always where the room's file says it always falls then (the beginning, when the cartridge rains), and otherwise while the session's weather rains.
+Whether it falls now: always where the room's file says it always falls then (the beginning of the game, say), and otherwise while the session's weather rains.
 
 **Gives** boolean.
 
@@ -2436,7 +2436,7 @@ Brings in an enemy made from `definition` at `at`, named `name` in the room.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `definition` | text | The enemy's definition, by its path, as "enemies/multiviola.json". |
+| `definition` | text | The enemy's definition, by its path, as "enemies/flyer.json". |
 | `name` | text | What the room knows it by; no other thing in the room has it. |
 | `at_x` | number | Where in the room it comes in. Across. |
 | `at_y` | number | Where in the room it comes in. Down. |
@@ -2555,7 +2555,7 @@ Starts the room shaking: so hard, for so long, thrown which way, and what of it 
 
 #### `self:show_backdrops(shown)`
 
-Shows or hides the pictures behind the room (its backdrops): a player's scope that sees through the room hides them while it looks, as the cartridge's X-ray shows what it reveals in place of the room's background. A floor (turning floor) is the picture of the room's rock, the cartridge's first layer, which its X-ray keeps, not its background: it stays.
+Shows or hides the pictures behind the room (its backdrops): a player's scope that sees through the room hides them while it looks, what it reveals shown in their place. A floor (turning floor) is the picture of the room's rock, not its background: it stays.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
@@ -3007,13 +3007,13 @@ export type SchemeCode = {
 
 ## seen_energy
 
-Her energy's tanks and two figures as a look of the HUD sees them that draws in their place: what the game would have drawn, and nothing to change.
+Her energy as a look of the HUD sees it that draws its tanks in the game's place: the tanks the game would have drawn, the two figures it draws, and nothing to change.
 
 ### seen_energy: what you can call
 
 #### `self:amount()`
 
-How much energy there is: the figures show what is left of it over the whole tanks, a hundred each.
+How much energy there is; while the figures roll to it, the tanks and the figures are those of the value they have got to.
 
 **Gives** whole number.
 
@@ -3037,15 +3037,9 @@ What an empty tank is drawn with.
 
 #### `self:figures()`
 
-The two figures as the game would draw them now, the tens first.
+The two figures as the game draws them now, the tens first; one turning into another is the one going.
 
 **Gives** table, a list of table, a HudFigure.
-
-#### `self:lettering()`
-
-The ten figures it is written in, from nought.
-
-**Gives** table, a list of table, a HudNumeral.
 
 #### `self:leading_nought_colour()`
 

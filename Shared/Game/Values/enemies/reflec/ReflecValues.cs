@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a reflec gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ReflecValues : EnemyValues
 {
     /// <summary>How many updates it cannot be hit for after a shot or a bomb has met it, turned or not.</summary>

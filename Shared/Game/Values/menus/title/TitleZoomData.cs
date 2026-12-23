@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The floor drawing back to its own size.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitleZoomData : TitleSceneData
 {
     /// <summary>How much it grows each time.</summary>

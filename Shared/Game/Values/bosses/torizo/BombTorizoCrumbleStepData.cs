@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One step of the Bomb Torizo's hand crumbling.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BombTorizoCrumbleStepData
 {
     /// <summary>The picture shown.</summary>

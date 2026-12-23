@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The picture of a Zebetite at a health.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ZebetitePictureData
 {
     /// <summary>The health it is shown from.</summary>

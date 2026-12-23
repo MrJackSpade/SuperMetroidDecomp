@@ -56,7 +56,7 @@ own_files="res://game/world"
 [filesystem]
 
 resource_folders={
-"engine": "../Engine"
+"engine": "../Engine/Godot"
 }
 
 [input_devices]

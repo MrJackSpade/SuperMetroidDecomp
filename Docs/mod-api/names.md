@@ -124,7 +124,7 @@ The questions a condition can ask.
 | `player_is_above` | Is the player's middle above a height in this room? The height, in pixels from the room's top, is what the condition is about. |
 | `enemy_hurt` | Has the named enemy been hurt in this room since it was set up, whether or not the hurt cost it health? |
 | `item_taken` | Has the player taken an item in this room since it was set up? It is about nothing named. |
-| `block_broken` | Is the block at a place in this room broken, nothing solid there now? The place, "x,y" in pixels from the room's top left, is what the condition is about: a part of a room hidden until the block that opens the way to it is broken (the Early Supers Room's top, #5355). |
+| `block_broken` | Is the block at a place in this room broken, nothing solid there now? The place, "x,y" in pixels from the room's top left, is what the condition is about: a part of a room hidden until the block that opens the way to it is broken. |
 
 ## Decisions
 
@@ -254,7 +254,7 @@ The figures of the game so far that the words of a screen may write, each by its
 
 | Name | What it is |
 | --- | --- |
-| `items_found_percent` | The share of the places items lie in the world whose items she has found, out of a hundred, as three figures, a stop and a tenth: `045.0`. |
+| `items_found_percent` | The share of the places items lie in the world whose items the player has found, out of a hundred, as three figures, a stop and a tenth: `045.0`. |
 | `play_hours` | The hours of the time, in two figures, held at 99: of the time played, or on the ending of the time it shows. |
 | `play_minutes` | The minutes of the time past its hours, in two figures. |
 | `play_seconds` | The seconds of the time past its minutes, in two figures. |
@@ -349,7 +349,7 @@ Where a look's pen draws among a room's pictures, by name: just in front of what
 | `just_behind_player` | In front of everything standing in the room at its own depth, and just behind the player. |
 | `in_front_of_things` | In front of the player and of what stands in front of them, and behind what is launched and left. |
 | `launched` | Where what is launched and left in the room in play lies (shots, and what a shot or a death leaves, as the big dust cloud): in front of everything standing in the room, behind what comes there after the looks begin, and behind the room's own front. |
-| `behind_tiles_in_front` | In front of everything launched and standing in the room, and behind the part of the room's tiles that lies in front of it: a pen here that reads beneath reads the room without its tiles in front, as what is in sand the cartridge draws over it, and so does a pen at tiles in front that reads beneath at this depth (`reads_beneath_at`). |
+| `behind_tiles_in_front` | In front of everything launched and standing in the room, and behind the part of the room's tiles that lies in front of it: a pen here that reads beneath reads the room without its tiles in front, as what is in sand that is drawn over it, and so does a pen at tiles in front that reads beneath at this depth (`reads_beneath_at`). |
 | `tiles_in_front` | In front of the part of the room's tiles that lies in front of the things standing in it. |
 | `blasts` | Where a weapon's blast lies, over every tile, those in front of the room's things too: behind a blast that comes after the looks begin. |
 | `in_front_of_room` | In front of what lies in front of every tile of the room and of a weapon's blast, as a drop left to be taken, whether it was there as the room was entered or came since, and behind the room's liquid. |
@@ -409,6 +409,7 @@ The moments that are this game's own (moment), beside those of any room (room mo
 | `item_collected` | An item has been taken; by the name its place is remembered by, or its definition. |
 | `player_hurt` | The player has been hurt; by the name of what hurt them. |
 | `cue_reached` | An enemy's timeline has reached a cue; by the cue, or the enemy's name in the room. |
+| `trigger_entered` | The player has come into a trigger's region from outside it, while the trigger's condition holds; by the trigger's name in the room. Once for each time they come in, however long they stay. |
 | `baby_metroid_let_go` | The baby Metroid has drained Samus almost to nothing and lets her go, as her energy falls below 2 ($A9:F29A); by its name in the room, or its definition. |
 | `kraid_grows` | Kraid, an eighth of its health gone, begins to rise to its full height through the room's false roof; by its name in the room, or its definition. |
 
@@ -465,9 +466,9 @@ The pages of words shown in the style of the HUD, by the name a look of the HUD 
 
 | Name | What it is |
 | --- | --- |
-| `game_over` | The game over page: its title, the larva in its egg, its lines, and each answer with the cursor's place beside it. |
-| `ceres_warning` | The warning as Ridley leaves Ceres: its heading, and then the words that are typed under it. |
-| `save_map` | The map of a saved game as it is loaded: the planet, the map of the area saved in, the time played and her energy, and the answers. |
+| `game_over` | The game over page: its title, its picture, its lines, and each answer with the cursor's place beside it. |
+| `ceres_warning` | The warning as an escape begins: its heading, and then the words that are typed under it. |
+| `save_map` | The map of a saved game as it is loaded: the planet, the map of the area saved in, the time played and the player's energy, and the answers. |
 
 ## Sounds
 

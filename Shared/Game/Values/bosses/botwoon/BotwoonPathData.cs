@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A path Botwoon takes from one hole to another.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BotwoonPathData
 {
     /// <summary>The hole it starts at.</summary>

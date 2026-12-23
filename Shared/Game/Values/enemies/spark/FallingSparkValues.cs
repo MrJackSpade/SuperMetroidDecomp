@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a falling spark gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class FallingSparkValues
 {
     /// <summary>The downward speed it gains each update, as a number of pixels.</summary>

@@ -45,8 +45,8 @@ The repository holds no part of the game's own pictures, sounds or data. You mak
 ### Steps
 
 ```powershell
-# 1. Get the code. The history is not needed.
-git clone --depth 1 https://github.com/MrJackSpade/SuperMetroidDecomp.git
+# 1. Get the code, and the engine it mounts as a submodule. The history is not needed.
+git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/MrJackSpade/SuperMetroidDecomp.git
 cd SuperMetroidDecomp
 
 # 2. Build the asset extractor.

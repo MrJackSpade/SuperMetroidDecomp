@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a powamp gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PowampValues : EnemyValues
 {
     /// <summary>How far above where it rests it climbs by itself, in pixels.</summary>

@@ -3,7 +3,7 @@ namespace Rebirth.Values.Game;
 /// <summary>
 /// A guardian's statue in the hall: its pictures, where they lie, and what it leaves as it is released.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class StatueData
 {
     /// <summary>How long each step of its greying lasts.</summary>

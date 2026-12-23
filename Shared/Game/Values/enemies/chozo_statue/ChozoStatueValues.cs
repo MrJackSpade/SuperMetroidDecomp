@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a chozo statue gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ChozoStatueValues : EnemyValues
 {
     /// <summary>The terrain patch that clears its hand as it wakes; empty for none.</summary>

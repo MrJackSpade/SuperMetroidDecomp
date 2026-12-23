@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One of the brood that buries Draygon.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DraygonBurierData
 {
     /// <summary>How far across it starts.</summary>

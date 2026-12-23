@@ -57,8 +57,8 @@ public sealed partial class EngineAssetWriter
     private static readonly RgbaPixel ReadoutInk = new(255, 255, 255), ReadoutDark = new(0, 0, 0);
 
     /// <summary>
-    /// Writes the weapon readout's ten figures as a lettering and that of their dark edge, a figure a cell; and as the pictures
-    /// with their edge, each with its glow maps, which a look that draws her energy itself is handed.
+    /// Writes the weapon readout's ten figures as a lettering and that of their dark edge, a figure a cell; and each figure's
+    /// glow maps, made from it with its edge.
     /// </summary>
     private void WriteReadoutFigures()
     {
@@ -67,7 +67,6 @@ public sealed partial class EngineAssetWriter
         {
             (RgbaPixel[] pixels, int width, int height) = RgbaPng.Decode(Carried($"{ShapeResource}readout_figure_{figure}.png"));
             string path = $"{ReadoutFolder}figure_{figure}.png";
-            _tree.WritePicture(path, width, height, pixels, PictureSource.Made("the project's own art"));
             WriteGlow(path, pixels, width, height);
             WriteGlow(path, pixels, width, height, LargeReadout);
             figures ??= new Lettering(width - 2, height - 2, proportional: false);

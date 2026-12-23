@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the weapon readout shows a thing Samus can take in her hand.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ReadoutItemData
 {
     /// <summary>Its picture.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A step of a plant's chewing.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PlantChewData
 {
     /// <summary>The patch it shows.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One step of Spore Spawn's hardening.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SporeSpawnHardeningData
 {
     /// <summary>The shade it is shown in.</summary>

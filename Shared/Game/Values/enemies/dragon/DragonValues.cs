@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a dragon gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DragonValues : EnemyValues
 {
     /// <summary>How many updates it takes to rise, and to sink, a pixel each update.</summary>

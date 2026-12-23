@@ -118,6 +118,12 @@ alone, and the data file beside it, `messages/lettering/button_a.json`, says whi
 The keys the visor shows the buttons as (`key_a.png` and `key_a.json`) are the same, their letters cut out of the key; their lettering's
 colour is to stay white. A button with no such file, as an arrow, is all picture.
 
+What the HUD writes over the room, in every style but CLASSIC, lies on a dark edge, which is a lettering of its own whose letters are a
+pixel larger all round. A mod that replaces a lettering of the strip's or of the weapon readout's replaces its dark lettering with it, or
+the edge of the game's letters lies under the mod's. The strip's are paired in `darks` of `hud/styles.json`, as `hud/strip_figures.json`
+with `hud/strip_figures_dark.json`; the readout's are `hud/readout/figures.json` and `auto.json`, with `figures_dark.json` and
+`auto_dark.json` beside them.
+
 The words of the menus Rebirth adds, its options and the MODS page among them, are in fonts that are part of the game itself and not
 of its assets, and a mod does not replace those.
 

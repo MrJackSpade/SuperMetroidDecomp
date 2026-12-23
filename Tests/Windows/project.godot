@@ -43,8 +43,8 @@ own_files="res://game/world"
 
 resource_folders={
 "assets": "../../Game/assets",
-"engine": "../../Engine",
-"engine_tests": "../Engine",
+"engine": "../../Engine/Godot",
+"engine_tests": "../../Engine/Tests/Engine",
 "game": "../../Game/game",
 "game_tests": "../Game"
 }

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an alcoon fireball gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class AlcoonFireballValues
 {
     /// <summary>The speed across it loses each update, as a number of pixels.</summary>

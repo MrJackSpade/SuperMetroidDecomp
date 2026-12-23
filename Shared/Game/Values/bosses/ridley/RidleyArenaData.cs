@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The colours of Ridley's arena in Norfair.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class RidleyArenaData
 {
     /// <summary>Its colours hidden.</summary>

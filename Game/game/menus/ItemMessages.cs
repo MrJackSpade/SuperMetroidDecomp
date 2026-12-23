@@ -161,7 +161,7 @@ public static partial class ItemMessages
     /// <summary>
     /// Whether the item of the type in <paramref name="typeFile"/>, its message showing as it has just been collected, is the
     /// first of its kind: the amount it expands holds no more than Samus starts with and it added. She starts with energy
-    /// alone (<see cref="Rebirth.Values.PlayerValues.StartingEnergy"/>).
+    /// alone (<see cref="Engine.Values.PlayerValues.StartingEnergy"/>).
     /// </summary>
     /// <param name="session">The game, whose player's capacity already holds what the item added.</param>
     /// <param name="typeFile">The data file of the tank's type, which says what it expands and by how much.</param>

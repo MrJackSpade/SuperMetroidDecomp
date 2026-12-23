@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a geega gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GeegaValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How far in front of it Samus may be, in pixels, and still bring it out.</summary>
@@ -20,6 +20,6 @@ public sealed partial class GeegaValues : EnemyValues, IFollowsSpeedCurve
     public int SwoopStartMark { get; set; } = 40;
 
     /// <summary>The data file of the speed curve its swoop follows.</summary>
-    [Rebirth.Json.JsonName("speed_curve")]
+    [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
 }

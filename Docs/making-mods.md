@@ -27,7 +27,7 @@ plugs into those same five things.
 
 - The game, version 2.1.0 or later, started once so that its assets are made. They are in the folder `assets` beside it: plain
   JSON, PNG, OGG and TrueType fonts. Whatever you want to change or copy is there to be read.
-- A text editor. One that checks Luau can be given [the types](mod-api/rebirth.d.luau).
+- A text editor. One that checks Luau can be given [the types](mod-api/mods.d.luau).
 
 ## Your first mod
 

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The box a walking statue's footsteps throw dust about in.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ChozoFootstepScatterData
 {
     /// <summary>How wide it is.</summary>

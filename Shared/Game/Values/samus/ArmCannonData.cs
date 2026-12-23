@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The cover of Samus's arm cannon.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ArmCannonData
 {
     /// <summary>How many updates it is held steady.</summary>

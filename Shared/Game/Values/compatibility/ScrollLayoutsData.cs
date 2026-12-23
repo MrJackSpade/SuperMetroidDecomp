@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The scroll states the game keeps past some rooms' own screens.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ScrollLayoutsData
 {
     /// <summary>The states past each room's screens, by the room's layout.</summary>

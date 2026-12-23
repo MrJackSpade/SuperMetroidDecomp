@@ -1210,7 +1210,7 @@ public sealed class ExplosionsModChecks
             // It leaves missiles, for which she has room.
             play.Session.Player.Inventory.SetCapacity("missiles", 10);
             typeof(Enemy).GetField("_drops", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-                .SetValue(enemy, DropTable.From(new Rebirth.Values.DropTableData { Major = new() { ["pickups/missile.json"] = 1 } }));
+                .SetValue(enemy, DropTable.From(new Engine.Values.DropTableData { Major = new() { ["pickups/missile.json"] = 1 } }));
         }
 
         Engine.Looks.SeenPicture[] pictures = [.. enemy.Visuals.Select(visual => Engine.Looks.SeenPicture.Of(visual, room)).OfType<Engine.Looks.SeenPicture>()];

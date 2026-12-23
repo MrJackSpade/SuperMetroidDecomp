@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The names the FLOATING style shows of areas, stations and bosses as Samus comes to them: their words, lettering and sounds, and where they stand.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudNamesData
 {
     /// <summary>The lettering of a name, by its data file.</summary>
@@ -45,7 +45,7 @@ public sealed partial class HudNamesData
 }
 
 /// <summary>Where the names of the FLOATING style stand, in pixels.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudNamesLayoutData
 {
     /// <summary>How long a rule is at most.</summary>

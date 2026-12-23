@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the options page's labels look, lit and dim.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class OptionsLabelsData
 {
     /// <summary>A label lit.</summary>

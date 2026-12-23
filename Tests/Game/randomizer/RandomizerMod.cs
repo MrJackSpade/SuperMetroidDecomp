@@ -3,7 +3,7 @@ using Engine.Mods;
 using Engine.Tests;
 using Engine.World;
 using Game.Menus;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 namespace Game.Tests.Randomizer;
 

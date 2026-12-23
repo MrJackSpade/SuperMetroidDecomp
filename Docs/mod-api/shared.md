@@ -39,7 +39,7 @@ An area's map: its cells, its markers and its labels, and the sheets of their pi
 | `revealed_by` | text; may be left out | What reveals its map. |
 | `sheet` | text | The sheet of its small pictures. |
 | `unexplored_sheet` | text; may be left out | The sheet of its small pictures unexplored. |
-| `here_sheet` | text; may be left out | The sheet of the small pictures of where Samus is. |
+| `here_sheet` | text; may be left out | The sheet of the small pictures of where the player is. |
 | `fill_sheet` | text | The sheet of its fills. |
 | `tile_size` | a whole number | The size of a small picture, in pixels. |
 | `doorway` | a [AreaDoorwayData](#areadoorwaydata); may be left out | Where a way's gap lies along each edge of its small pictures; none for pictures whose ways are never walled up. |
@@ -368,7 +368,7 @@ It has all a [PlaceData](#placedata) has, and:
 | --- | --- | --- |
 | `words` | text | The words, by the name the game's text files give them under. |
 | `lettering` | text | The lettering they are written in, a font's data file. |
-| `centred` | true or false | Whether the cartridge laid them in the middle of what they are written on: in a language laid out as another, they keep their middle where that one's words have it. |
+| `centred` | true or false | Whether they are laid in the middle of what they are written on: in a language laid out as another, they keep their middle where that one's words have it. |
 
 ## Point
 
@@ -481,7 +481,7 @@ What of a projectile meets terrain.
 
 ## ProjectileTrailData
 
-What a projectile leaves behind it as it flies: a missile its smoke, a beam its sparkles.
+What a projectile leaves behind it as it flies: a rocket its smoke, a beam its sparkles.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
@@ -555,8 +555,8 @@ How hard something is felt in the player's hands: a controller's weak motor or i
 
 | Word | What it is |
 | --- | --- |
-| `light` | Light: the weak motor, as a missile's explosion is felt. |
-| `heavy` | Heavy: the strong motor, as a super missile's, a power bomb's and the escapes' explosions are felt. |
+| `light` | Light: the weak motor, as a small explosion is felt. |
+| `heavy` | Heavy: the strong motor, as a great blast's and an escape's explosions are felt. |
 
 ## ScatterData
 
@@ -670,7 +670,7 @@ When a reaction puts its target into its status.
 | --- | --- |
 | `never` | Never: the reaction has no status. |
 | `always` | On every such hit. |
-| `instead_of_dying` | Only when the hit would otherwise kill, and the target is not already under the status with time of it left: the target takes the status afresh and lives. One whose status's time has run out, on the turn that still holds it, takes it again, as the cartridge's lethal ice beam freezes an enemy whose freeze clock reads nought. |
+| `instead_of_dying` | Only when the hit would otherwise kill, and the target is not already under the status with time of it left: the target takes the status afresh and lives. One whose status's time has run out, on the turn that still holds it, takes it again, as an enemy whose freeze has run out is frozen anew by a hit that would kill it. |
 
 ## TerrainLayoutData
 

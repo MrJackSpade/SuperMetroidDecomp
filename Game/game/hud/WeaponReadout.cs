@@ -156,7 +156,7 @@ public sealed class ReadoutLook
     /// <summary>The game's content the pictures the data names are loaded from.</summary>
     private readonly ContentLibrary _content;
 
-    /// <summary>A look of data already read and found to hold its ten figures.</summary>
+    /// <summary>A look of data already read and found to hold the glow maps of its ten figures.</summary>
     /// <param name="data">The pictures, letterings, places and colours it names.</param>
     /// <param name="content">The game's content those pictures and letterings are loaded from, any mods laid over it.</param>
     private ReadoutLook(WeaponReadoutData data, ContentLibrary content)
@@ -182,13 +182,17 @@ public sealed class ReadoutLook
     public LetterFont AutoDark { get; }
 
     /// <summary>Reads the look <paramref name="content"/> holds.</summary>
-    /// <param name="content">The game's content <see cref="DataFile"/> is read from, any mods laid over it; one whose file lists other than ten figures is an error.</param>
+    /// <param name="content">The game's content <see cref="DataFile"/> is read from, any mods laid over it; one whose file lists the glow maps of other than ten figures is an error.</param>
     public static ReadoutLook Read(ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
         WeaponReadoutData data = content.Data<WeaponReadoutData>(DataFile);
-        if (data.Figures.Count != 10)
-            throw new ContentException(DataFile, $"lists {data.Figures.Count} figures, where there are ten.");
+        foreach (List<string> glows in new[] { data.FigureGlows, data.FigureGlowsLarge })
+        {
+            if (glows.Count != 10)
+                throw new ContentException(DataFile, $"lists the glow maps of {glows.Count} figures, where there are ten.");
+        }
+
         return new ReadoutLook(data, content);
     }
 
@@ -200,6 +204,11 @@ public sealed class ReadoutLook
     /// <param name="path">Where the picture itself lies in the assets tree, beside which its glow maps do.</param>
     /// <param name="scale">How many times its size it is drawn, each size having a map of its own.</param>
     public Texture2D? GlowOf(string path, int scale) => _content.LoadMapOf(path, scale == 1 ? "glow" : $"glow_{scale}");
+
+    /// <summary>The glow map of one of its figures, for the figure written <paramref name="scale"/> times its size.</summary>
+    /// <param name="figure">The number it shows, 0 to 9.</param>
+    /// <param name="scale">1, or 2 with WEAPON LARGE.</param>
+    public Texture2D FigureGlow(int figure, int scale) => Picture((scale == 1 ? Data.FigureGlows : Data.FigureGlowsLarge)[figure]);
 
     /// <summary>The colour of the bar and the dot of <paramref name="item"/>; empty for her beam, whose colour is that of the first beam whose ability she has, as <paramref name="can"/> says.</summary>
     /// <param name="item">What it is of, by its name in her inventory; one the data does not know is an error.</param>
@@ -616,9 +625,9 @@ internal readonly record struct ReadoutPen(HudDrawing On, Vector2I Corner, int S
     /// <param name="y">How far below the corner it begins.</param>
     /// <param name="tint">What it is coloured by, white for as it is, taken to the nearest the console could show.</param>
     public void Figure(ReadoutLook look, int figure, int x, int y, Color tint) =>
-        Words(Written(figure), look.Figures, look.FiguresDark, look.GlowOf(look.Data.Figures[figure], Scale), x, y, tint);
+        Words(Written(figure), look.Figures, look.FiguresDark, look.FigureGlow(figure, Scale), x, y, tint);
 
-    /// <summary>Writes a figure of <paramref name="look"/>'s turning into another, <paramref name="share"/> of the way (<see cref="HudDrawing.TurningWords"/>), its corner there, in a tint.</summary>
+    /// <summary>Writes a figure of <paramref name="look"/>'s turning into another, <paramref name="share"/> of the way (<see cref="HudDrawing.TurningWords"/>), each with its glow map, its corner there, in a tint.</summary>
     /// <param name="look">Whose figures they are.</param>
     /// <param name="going">The number going, 0 to 9.</param>
     /// <param name="coming">The number coming.</param>
@@ -627,7 +636,9 @@ internal readonly record struct ReadoutPen(HudDrawing On, Vector2I Corner, int S
     /// <param name="y">How far below the corner it begins.</param>
     /// <param name="tint">What it is coloured by, taken to the nearest the console could show.</param>
     public void Turning(ReadoutLook look, int going, int coming, double share, int x, int y, Color tint) =>
-        On.TurningWords(Written(going), Written(coming), share, look.Figures, Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale, look.FiguresDark);
+        On.TurningWords(
+            Written(going), Written(coming), share, look.Figures, Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale, look.FiguresDark,
+            look.FigureGlow(going, Scale), look.FigureGlow(coming, Scale));
 
     /// <summary>Writes words, their first letter's cell from that corner, in a tint, with their dark edge and their glow map.</summary>
     /// <param name="words">What is written.</param>

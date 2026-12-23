@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The baby Metroid in its glass on the title's floor.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitleBabyData : PlaceData
 {
     /// <summary>Its timeline.</summary>

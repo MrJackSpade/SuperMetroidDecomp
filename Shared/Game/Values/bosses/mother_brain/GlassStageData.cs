@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One stage of the breaking of Mother Brain's glass.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GlassStageData
 {
     /// <summary>The patch shown at it.</summary>

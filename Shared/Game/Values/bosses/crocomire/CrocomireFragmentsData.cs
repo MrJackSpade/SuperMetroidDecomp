@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The fragments of the bridge Crocomire breaks.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CrocomireFragmentsData
 {
     /// <summary>The height they fall from.</summary>

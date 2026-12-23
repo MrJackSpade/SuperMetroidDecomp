@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The sign of the station on the room's map.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapMarkerData
 {
     /// <summary>What it is laid on.</summary>

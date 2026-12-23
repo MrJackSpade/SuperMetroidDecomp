@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The map a saved game shows before it starts: the world, then the area saved in.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapData
 {
     /// <summary>How many levels of darkness it fades through.</summary>

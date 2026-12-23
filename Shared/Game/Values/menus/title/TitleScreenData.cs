@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A screen of the lab on the title's floor, whose light the lighting shows.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitleScreenData : PlaceData
 {
     /// <summary>Its width.</summary>

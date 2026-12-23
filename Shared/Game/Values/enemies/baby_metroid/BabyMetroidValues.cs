@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a baby metroid gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BabyMetroidValues : EnemyValues
 {
     /// <summary>The terrain patch that walls its arena in.</summary>

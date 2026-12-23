@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A counter of the HUD.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudCounterData
 {
     /// <summary>How far across it lies.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the cartridge colours Samus's pictures, by which a sprite sheet made for it is coloured.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SamusCartridgeColoursData
 {
     /// <summary>Each colouring's inks, by the ink's number, by the colouring.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The save map's sounds.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapSoundsData
 {
     /// <summary>A choice confirmed.</summary>

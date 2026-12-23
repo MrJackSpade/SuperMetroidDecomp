@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The map of the area saved in.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapRoomData
 {
     /// <summary>The colour behind it.</summary>

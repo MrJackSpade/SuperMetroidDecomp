@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a cacatac gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CacatacValues : EnemyValues
 {
     /// <summary>How fast a spike thrown straight across or straight up or down flies.</summary>

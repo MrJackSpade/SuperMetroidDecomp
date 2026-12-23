@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The ending: the escape, the blast, the credits and Samus's reward.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EndingData
 {
     /// <summary>The floor of clouds.</summary>

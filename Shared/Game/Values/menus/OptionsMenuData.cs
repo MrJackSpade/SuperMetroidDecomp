@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The options menus: their backdrop, pages, headings, places and sounds.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class OptionsMenuData
 {
     /// <summary>The colour behind them.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an evir spit gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EvirSpitValues : EnemyValues
 {
     /// <summary>How near across Samus must be to the Evir, in pixels, for it to be thrown.</summary>

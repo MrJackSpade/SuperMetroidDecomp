@@ -19,15 +19,19 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-# One hash standing for every file under Extractor and Shared (the extractor is built with the shared core) as the checkout
-# has it now, tracked or new, committed or not.
+# One hash standing for every file under Extractor and Shared, and under the engine's Shared (the extractor is built with
+# the engine's shared core, in the engine's own repository, mounted at Engine), as the checkout has it now, tracked or
+# new, committed or not.
 function Get-ExtractorSources([string] $Root) {
-    $paths = @(& git -C $Root ls-files --cached --others --exclude-standard -- Extractor Shared)
-    if ($LASTEXITCODE -ne 0) { throw 'git could not list the extractor''s sources.' }
-    $present = @($paths | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) })
-    $hashes = @($present | & git -C $Root hash-object --stdin-paths)
-    if ($LASTEXITCODE -ne 0 -or $hashes.Count -ne $present.Count) { throw 'git could not hash the extractor''s sources.' }
-    $lines = for ($index = 0; $index -lt $present.Count; $index++) { "$($hashes[$index]) $($present[$index])" }
+    $lines = @()
+    foreach ($place in @(@{ Folder = $Root; Paths = @('Extractor', 'Shared') }, @{ Folder = (Join-Path $Root 'Engine'); Paths = @('Shared') })) {
+        $paths = @(& git -C $place.Folder ls-files --cached --others --exclude-standard -- @($place.Paths))
+        if ($LASTEXITCODE -ne 0) { throw "git could not list the extractor's sources in $($place.Folder)." }
+        $present = @($paths | Where-Object { Test-Path -LiteralPath (Join-Path $place.Folder $_) })
+        $hashes = @($present | & git -C $place.Folder hash-object --stdin-paths)
+        if ($LASTEXITCODE -ne 0 -or $hashes.Count -ne $present.Count) { throw "git could not hash the extractor's sources in $($place.Folder)." }
+        for ($index = 0; $index -lt $present.Count; $index++) { $lines += "$($hashes[$index]) $($place.Folder.Substring($Root.Length))/$($present[$index])" }
+    }
     $bytes = [System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
     return [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes))
 }

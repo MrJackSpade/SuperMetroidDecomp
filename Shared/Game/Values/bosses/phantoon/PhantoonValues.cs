@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a phantoon gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PhantoonValues : EnemyValues
 {
     /// <summary>How many steps a fade in or out takes; it takes one every other update.</summary>

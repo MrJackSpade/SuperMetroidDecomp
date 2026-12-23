@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a metroid gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MetroidValues : EnemyValues
 {
     /// <summary>How far above Samus's middle it aims and clamps on, in pixels.</summary>

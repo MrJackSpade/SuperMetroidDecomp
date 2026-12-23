@@ -4,7 +4,7 @@ namespace Rebirth.Values.Game;
 /// The numbers of the grapple beam's swing, as the cartridge has them. Speeds of turning are in 256ths of an angle step
 /// an update, a step being a 256th of a turn; lengths are in pixels.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GrappleSwingData
 {
     /// <summary>What swings her back toward hanging straight down each update, in the lower half of the turn.</summary>

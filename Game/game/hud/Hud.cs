@@ -8,7 +8,7 @@ using Engine.Ui;
 using Engine.World;
 using Game.Data;
 using Game.Settings;
-using Rebirth.Values;
+using Engine.Values;
 using Godot;
 
 namespace Game;
@@ -26,8 +26,7 @@ namespace Game;
 /// Its data names its pictures and places. "template" is its background. Every figure and word of the strip is text
 /// (#5395), in letterings of the strip's own (<see cref="StripWords"/>): CLASSIC writes them in text nodes over the strip, and the
 /// other styles in the HUD's drawing, each with its dark edge and its glow map, as their data gives them (<see cref="HudStylesData.Darks"/>,
-/// <see cref="HudStylesData.Glows"/>). "digits" are the ten pictures of her energy's figures, nought to nine, that the look of a mod's
-/// style is handed. "tank_full" and "tank_empty" are an energy tank, and "tank_places" where each of the fourteen goes.
+/// <see cref="HudStylesData.Glows"/>). "tank_full" and "tank_empty" are an energy tank, and "tank_places" where each of the fourteen goes.
 /// "energy_at" is where the two digits of her energy go. "counters" gives, for "missiles",
 /// "super_missiles" and "power_bombs", where its digits go ("x", "y"), how many "digits", and the "most_digits" it
 /// widens to, a digit to the left, for a count that needs them. "max_counters" gives the same for the most she can
@@ -84,9 +83,6 @@ public partial class Hud : GameHud
     /// <summary>How many updates the map's mark of where Samus is shows for, and then hides for.</summary>
     private const int BlinkUpdates = 8;
 
-    /// <summary>The ten pictures of her energy's figures off the strip, from nought, which the look of a mod's style is handed.</summary>
-    private readonly List<string> _digits = [];
-
     /// <summary>The letterings of what is written off the strip and of their dark edges, read so far, by their data files; none once the data is read again.</summary>
     private readonly Dictionary<string, LetterFont> _letterings = new(StringComparer.Ordinal);
 
@@ -106,7 +102,7 @@ public partial class Hud : GameHud
     private StripWords? _stripWords;
 
     /// <summary>The words written over the countdown's label, each where it goes on it.</summary>
-    private List<Rebirth.Values.PlacedWordsData> _timerLabelWords = [];
+    private List<Engine.Values.PlacedWordsData> _timerLabelWords = [];
 
     /// <summary>The file of the lettering the countdown's figures are written in.</summary>
     private string _timerFigures = "";
@@ -279,10 +275,6 @@ public partial class Hud : GameHud
         // The strip's parts are cut from its picture again, which may now be another.
         (_templateParts, _styles, _look) = (null, null, null);
         _letterings.Clear();
-        _digits.Clear();
-        _digits.AddRange(data.Digits);
-        if (_digits.Count != 10)
-            throw new InvalidDataException("The HUD must list ten pictures as its \"digits\".");
         _tankFull = data.TankFull;
         _tankEmpty = data.TankEmpty;
         _tankPlaces.Clear();
@@ -393,7 +385,7 @@ public partial class Hud : GameHud
         bool mayName = PauseSeen(session) is null && !(readout && escape.IsShown);
         _answers?.Step(session, room, mayName);
         // Where the HUD draws itself, in FLOATING, each part lies as far from its place as it has moved with her, and its controls
-        // stay where they are; the look of a mod's style is told of it, and draws it.
+        // stay where they are; the look of a mod's style is told of it, and draws it. Her energy rolls in both.
         HudAnswers? drawnBy = ofMod is null ? _answers : null;
         (Vector2I energyMoved, Vector2I middleMoved, Vector2I mapMoved) = drawnBy?.Moved ?? default;
         Vector2I energyLeft = left + energyMoved, mapRight = right + mapMoved;
@@ -437,7 +429,7 @@ public partial class Hud : GameHud
         // Her energy: a tank for each hundred she can hold beyond the first, and what is left over as two digits; where it is
         // rolling to a new value, the tanks and the digits both of the value it has got to.
         int energy = inventory.Amount(Inventory.Energy);
-        double energyShown = drawnBy?.Energy ?? energy;
+        double energyShown = _answers?.Energy ?? energy;
         int tanks = Math.Min(inventory.Capacity(Inventory.Energy) / EnergyPerTank, MostTanks);
         Rect2I itemsArea = PartArea(1);
         _readoutControl.Visible = readout;
@@ -456,7 +448,7 @@ public partial class Hud : GameHud
             for (int tank = 0; tank < tanks; tank++)
                 Draw(tank < whole / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank] + energyLeft);
             if (_stage is not null)
-                _energyDrawn = new EnergyDrawn(energy, tanks, left, drawing, from, drawing.All.Count, 0, null, null);
+                _energyDrawn = new EnergyDrawn(energy, energyShown, tanks, left, drawing, from, drawing.All.Count, 0, null, null);
             if (energyShown == whole)
                 DrawNumber("Energy", whole % EnergyPerTank, _energyAt + energyLeft, 2, StripWords.Figures);
             else
@@ -622,13 +614,18 @@ public partial class Hud : GameHud
         string DarkOf(string lettering) => styles.Darks.TryGetValue(lettering, out string? dark) ? dark : throw new ContentException(StylesFile, $"has no dark edge of the lettering {lettering}.");
         List<string> GlowsOf(string lettering) => styles.Glows.TryGetValue(lettering, out List<string>? glows) ? glows : throw new ContentException(StylesFile, $"has no glow maps of the lettering {lettering}.");
 
-        // The two digits of her energy as each turns from the one value to the next.
+        // The two digits of her energy as each turns from the one value to the next, each with its own glow.
         void DrawTurning(int whole, double share, Vector2I at)
         {
             string going = TwoDigits(whole), coming = TwoDigits(whole + 1);
             LetterFont figures = LetteringOf(content, StripWords.Figures), dark = LetteringOf(content, DarkOf(StripWords.Figures));
+            List<string> glows = GlowsOf(StripWords.Figures);
             for (int digit = 0; digit < 2; digit++)
-                drawing.TurningWords(going[digit..(digit + 1)], coming[digit..(digit + 1)], share, figures, at + new Vector2I(digit * DigitWidth, 0), Colors.White, dark: dark);
+            {
+                drawing.TurningWords(
+                    going[digit..(digit + 1)], coming[digit..(digit + 1)], share, figures, at + new Vector2I(digit * DigitWidth, 0), Colors.White, dark: dark,
+                    goingGlow: content.LoadTexture(glows[going[digit] - '0']), comingGlow: content.LoadTexture(glows[coming[digit] - '0']));
+            }
 
             static string TwoDigits(int value) => (Math.Max(0, value) % EnergyPerTank).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -809,15 +806,15 @@ public partial class Hud : GameHud
         public void ShowOwn(bool shown) => Rests = !shown;
     }
 
-    /// <summary>What a look draws her energy's tanks and figures in their place by, after <c>draw_</c>.</summary>
+    /// <summary>What a look draws her energy's tanks in their place by, after <c>draw_</c>.</summary>
     private const string EnergyName = "energy";
 
     /// <summary>
-    /// Her energy's tanks and two figures as the look of a mod's style may draw them in their place (<c>draw_energy</c>), made only where it
-    /// does: where that does not have the game's own drawn, the HUD shows the rest of itself without them, from the same frame.
+    /// Her energy's tanks as the look of a mod's style may draw them in their place (<c>draw_energy</c>), made only where it does: where
+    /// that does not have the game's own drawn, the HUD shows the rest of itself, her energy's figures among it, without them, from the same frame.
     /// </summary>
     /// <param name="hud">The HUD they are part of, whose drawing leaves them out while a look draws them.</param>
-    private sealed class EnergyFigures(Hud hud) : IDrawnByLook
+    private sealed class DrawnTanks(Hud hud) : IDrawnByLook
     {
         /// <inheritdoc/>
         public string LookName => EnergyName;
@@ -826,15 +823,16 @@ public partial class Hud : GameHud
         public object Seen { get; } = new SeenEnergy(hud);
 
         /// <inheritdoc/>
-        public void ShowOwn(bool shown) => hud.HudCanvasNode.Rest(shown || hud._energyDrawn is not { } drawn ? null : (drawn.From, drawn.Figures + 2));
+        public void ShowOwn(bool shown) => hud.HudCanvasNode.Rest(shown || hud._energyDrawn is not { } drawn ? null : (drawn.From, drawn.Figures));
     }
 
     /// <summary>
-    /// Her energy as it was last drawn: how much she has, how many tanks are shown, and from which place; where its tanks and then
+    /// Her energy as it was last drawn: how much she has, the value it shows as, how many tanks are shown, and from which place; where its tanks and then
     /// its two figures begin among what was drawn, one after the other; how many reserve tanks are drawn, and where the mark that they
     /// refill it by themselves is among what was drawn, if it is; and the readout's look where it is in its figures.
     /// </summary>
     /// <param name="Amount">How much energy she had, tanks and all.</param>
+    /// <param name="Shown">The value its tanks and figures were drawn at: what she had, or, while it rolls there, where it had got to, between two whole values.</param>
     /// <param name="Tanks">How many tanks were shown, full or empty.</param>
     /// <param name="Left">What was added to each tank's place, the display's left edge and the style's inset.</param>
     /// <param name="On">The drawing they are in.</param>
@@ -843,32 +841,20 @@ public partial class Hud : GameHud
     /// <param name="Reserves">How many reserve tanks are drawn beside them.</param>
     /// <param name="Auto">Which of the things drawn is the mark that they refill it by themselves; null where it is not drawn.</param>
     /// <param name="Readout">What the readout is drawn with, where the figures are its; null where they are the strip's.</param>
-    internal sealed record EnergyDrawn(int Amount, int Tanks, Vector2I Left, HudDrawing On, int From, int Figures, int Reserves, int? Auto, ReadoutLook? Readout);
+    internal sealed record EnergyDrawn(int Amount, double Shown, int Tanks, Vector2I Left, HudDrawing On, int From, int Figures, int Reserves, int? Auto, ReadoutLook? Readout)
+    {
+        /// <summary>The whole value its tanks are full or empty by, and its figures show or are turning from.</summary>
+        public int Whole => (int)Math.Floor(Shown);
+    }
 
     /// <summary>Her energy as it was last drawn with the look of a mod's style; null with the game's own styles.</summary>
     private EnergyDrawn? _energyDrawn;
 
-    /// <summary>Her energy's tanks and figures, for a look to draw in their place; null until a look of the room gives the function that does.</summary>
-    private EnergyFigures? _energyFigures;
+    /// <summary>Her energy's tanks, for a look to draw in their place; null until a look of the room gives the function that does.</summary>
+    private DrawnTanks? _drawnTanks;
 
     /// <summary>Her energy as it was last drawn, with the look of a mod's style.</summary>
     internal EnergyDrawn EnergyShown => _energyDrawn ?? throw new InvalidOperationException("The HUD has not shown itself with a look yet.");
-
-    /// <summary>The ten figures her energy is written in, with the look of a mod's style: the readout's, or the strip's.</summary>
-    internal IReadOnlyList<HudNumeral> EnergyLettering
-    {
-        get
-        {
-            EnergyDrawn drawn = EnergyShown;
-            ContentLibrary content = _content!;
-            bool glows = drawn.On.All[drawn.Figures].Glows;
-            return [.. (drawn.Readout?.Data.Figures ?? _digits).Select(picture =>
-            {
-                Vector2 size = content.LoadTexture(picture).GetSize();
-                return new HudNumeral(picture, size.X, size.Y, glows ? content.MapOf(picture, "glow") : null);
-            })];
-        }
-    }
 
     /// <summary>The tanks her energy is shown in, with the look of a mod's style: each where it was last drawn, and whether full.</summary>
     internal IReadOnlyList<HudTank> EnergyTanks
@@ -879,7 +865,7 @@ public partial class Hud : GameHud
             return [.. Enumerable.Range(0, drawn.Tanks).Select(tank =>
             {
                 Vector2I at = drawn.Left + (drawn.Readout is { } look ? EnergyReadout.TankAt(look.Data.Energy, tank) : _tankPlaces[tank]);
-                return new HudTank(tank < drawn.Amount / EnergyPerTank, at.X, at.Y);
+                return new HudTank(tank < drawn.Whole / EnergyPerTank, at.X, at.Y);
             })];
         }
     }
@@ -895,7 +881,7 @@ public partial class Hud : GameHud
                 [.. EnergyTanks.Select(each => new LookRect(each.X, each.Y, tank.Width, tank.Height))],
                 [Within(drawn.Figures), Within(drawn.Figures + 1)],
                 drawn.Readout is { } look ? [.. Enumerable.Range(0, drawn.Reserves).Select(reserve => ReserveIn(look.Data.Energy, reserve))] : [],
-                drawn.Auto is { } auto ? Within(auto) : null, drawn.Amount, _answers!.Energy);
+                drawn.Auto is { } auto ? Within(auto) : null, drawn.Amount, drawn.Shown);
 
             // What is drawn there, within its edge.
             LookRect Within(int at)
@@ -943,12 +929,12 @@ public partial class Hud : GameHud
             JoinDrawn(room);
     }
 
-    /// <summary>The countdown is one of the things the looks of <paramref name="room"/> draw, and so are her energy's tanks and figures where one gives their function.</summary>
+    /// <summary>The countdown is one of the things the looks of <paramref name="room"/> draw, and so are her energy's tanks where one gives their function.</summary>
     /// <param name="room">The room whose looks are to be asked to draw them.</param>
     private void JoinDrawn(Room room)
     {
         room.JoinDrawn(_countdown!, CountdownName);
-        room.JoinDrawn(EnergyName, this, static hud => hud._energyFigures ??= new EnergyFigures(hud));
+        room.JoinDrawn(EnergyName, this, static hud => hud._drawnTanks ??= new DrawnTanks(hud));
     }
 
     /// <summary>The update she began to die on, as the look of a mod's style is told of her death by; none while she lives, or with the game's own styles.</summary>
@@ -1060,11 +1046,11 @@ public partial class Hud : GameHud
         _stage = null;
         if (_countdown is not null)
             room.LeaveDrawn(_countdown);
-        if (_energyFigures is not null)
-            room.LeaveDrawn(_energyFigures);
+        if (_drawnTanks is not null)
+            room.LeaveDrawn(_drawnTanks);
         if (_energyDrawn is not null)
             ((HudCanvas)laid[0]!).Rest(null);
-        (_countdown, _energyFigures, _energyDrawn, _diedAt, _map) = (null, null, null, null, null);
+        (_countdown, _drawnTanks, _energyDrawn, _diedAt, _map) = (null, null, null, null, null);
         if (ofMod)
         {
             _session = session;
@@ -1152,7 +1138,7 @@ public partial class Hud : GameHud
         string? auto = AutoOf(session, inventory);
         int from = drawing.All.Count, figures = _energyReadout.Draw(drawing, look, left, energy.Energy, energy.Tanks, inventory.Amount(Amounts.ReserveEnergy), reserves, auto);
         if (_stage is not null)
-            _energyDrawn = new EnergyDrawn(inventory.Amount(Inventory.Energy), energy.Tanks, left, drawing, from, figures, reserves, reserves > 0 && auto is not null ? drawing.All.Count - 1 : null, look);
+            _energyDrawn = new EnergyDrawn(inventory.Amount(Inventory.Energy), energy.Energy, energy.Tanks, left, drawing, from, figures, reserves, reserves > 0 && auto is not null ? drawing.All.Count - 1 : null, look);
         return place;
     }
 

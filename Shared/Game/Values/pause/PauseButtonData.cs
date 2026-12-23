@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A button of the pause screen's bar.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PauseButtonData : PlaceData
 {
     /// <summary>Its picture lit.</summary>

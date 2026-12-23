@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One way the rope of the grapple beam's line is shown, by how the line lies.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GrappleRopeWayData
 {
     /// <summary>Its pictures, in the order they are gone through, which other ways may show turned otherwise.</summary>

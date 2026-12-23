@@ -4,7 +4,7 @@ namespace Rebirth.Values.Game;
 /// A screen of the menus that is a mod's code (#4979): a way to play, offered as a new game begins, in <c>modes/</c>, or a
 /// page of the mod's own, opened from its page among the mods, in <c>pages/</c>.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ScriptedScreenData
 {
     /// <summary>What the player chooses it by, and its heading.</summary>

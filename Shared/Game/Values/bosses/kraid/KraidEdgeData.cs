@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A row of Kraid's body's edge.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidEdgeData
 {
     /// <summary>The height it holds from.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a crocomire gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CrocomireValues : EnemyValues
 {
     /// <summary>How near across Samus must come, in pixels, to wake it.</summary>

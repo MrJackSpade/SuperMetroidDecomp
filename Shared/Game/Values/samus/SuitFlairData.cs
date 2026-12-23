@@ -5,7 +5,7 @@ namespace Rebirth.Values.Game;
 /// the cartridge has not. The light lasts as long as the cartridge's does and she is where the cartridge puts her; only where
 /// the item's message waits for the suit to be on (<see cref="MessageAfter"/>) is she held longer.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SuitFlairData
 {
     /// <summary>

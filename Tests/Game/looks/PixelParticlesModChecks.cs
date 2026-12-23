@@ -8,7 +8,6 @@ using Engine.Tests.World;
 using Engine.World;
 using Game.Tests.Glitches;
 using Godot;
-using Rebirth.Shared;
 
 namespace Game.Tests.Looks;
 
@@ -117,7 +116,7 @@ public sealed class PixelParticlesModChecks
     {
         // It dies in the big death its definition gives.
         var standIn = new StandInWorld(Rows).StartAt(40, 80);
-        standIn.Assets.With(Engine.Tests.Actors.StandInEnemy.ValuesFile, new Rebirth.Values.EnemyValues { Death = new Rebirth.Values.EnemyEffectData { Effect = "effects/enemy_death_big.json" } }.Serialize())
+        standIn.Assets.With(Engine.Tests.Actors.StandInEnemy.ValuesFile, new Engine.Values.EnemyValues { Death = new Engine.Values.EnemyEffectData { Effect = "effects/enemy_death_big.json" } }.Serialize())
             .With("effects/enemy_death_big.json", """{ "steps": [ { "picture": "", "updates": 10 } ] }""");
         using var world = WithTheMod(standIn, () => { });
         var enemy = world.Place(new Engine.Tests.Actors.StandInEnemy { Name = "Enemy" }, 160, 40);
@@ -163,7 +162,7 @@ public sealed class PixelParticlesModChecks
         }
 
         Expect.False(Thrown(world, "dust", "chip"), "nothing is kicked up as she stands by it");
-        Expect.Equal(Rebirth.Shared.Facing.Right, world.Player.Facing);
+        Expect.Equal(Engine.Shared.Facing.Right, world.Player.Facing);
         world.Player.ChangeState(new Engine.Actors.WallJumpingState());
         world.Room.Looks!.AfterUpdate(played: true);
         Expect.True(Thrown(world, "dust"), "dust off the wall she jumps from");
@@ -586,7 +585,8 @@ public sealed class PixelParticlesModChecks
     /// </param>
     private static StandInWorld WithTheMod(StandInWorld world, Action? placing = null)
     {
-        ((Engine.Tests.Core.StandInDefinition)world.Session.Definition).Display["effects_3d"] = true;
+        world.Definition.MakesPlayer = static () => new StandInOfTheGame { Name = "Player" };
+        world.Definition.Display["effects_3d"] = true;
         world.Session.Content.LayOver([RepositoryFolder.Of("Mods", "particles", "Release")]);
         LookShaders.Check(world.Session.Content, world.Session.Definition.AllLookPieces);
         if (placing is null)

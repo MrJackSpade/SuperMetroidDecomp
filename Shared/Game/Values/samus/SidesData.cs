@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A pair of places across, left and right.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SidesData
 {
     /// <summary>The left.</summary>

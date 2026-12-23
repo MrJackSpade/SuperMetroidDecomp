@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The values of Samus's charge flare.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ChargeFlareData
 {
     /// <summary>The charge it shows from.</summary>

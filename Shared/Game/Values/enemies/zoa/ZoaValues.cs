@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a zoa gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ZoaValues : EnemyValues
 {
     /// <summary>How near across Samus must come, in pixels, to set it off.</summary>

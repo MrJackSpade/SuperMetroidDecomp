@@ -1,6 +1,6 @@
 using Engine.Mods;
 using Engine.Tests;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 namespace Game.Tests.Looks;
 

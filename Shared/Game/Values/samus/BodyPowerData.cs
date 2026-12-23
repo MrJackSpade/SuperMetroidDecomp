@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A power of Samus's body: the harm it does, and its kinds of hit.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BodyPowerData
 {
     /// <summary>The damage it does.</summary>

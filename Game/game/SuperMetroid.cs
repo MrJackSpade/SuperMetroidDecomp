@@ -137,14 +137,38 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>Started by RecompLauncher, the game keeps all of the player's files in the folder it names (#4669, #4971).</summary>
     public override string? PlayerFilesFolder => RecompLauncher.DataFolder;
 
+    /// <summary>How the game's assets are made from the ROM the player supplies, which each build gives as its own.</summary>
+    internal partial AssetsMaker AssetsMaker { get; }
+
     /// <summary>Started as RecompLauncher's setup step, the game makes its assets without a window and ends (#4672).</summary>
-    public override int? StepInPlaceOfPlay(IReadOnlyList<string> arguments, Func<(InstalledAssets Assets, GameText Words)> assets)
+    /// <param name="arguments">The arguments the game was started with, which ask for the step or do not.</param>
+    /// <param name="settings">The player's settings, which say what language the step's words are in (#4834).</param>
+    public override int? StepInPlaceOfPlay(IReadOnlyList<string> arguments, IConfiguration settings)
     {
-        ArgumentNullException.ThrowIfNull(assets);
+        ArgumentNullException.ThrowIfNull(settings);
         if (!AssetsPreparation.IsAsked(arguments))
             return null;
-        (InstalledAssets made, GameText words) = assets();
-        return AssetsPreparation.Run(made, words, arguments, Console.Out, Console.Error);
+        var assets = new InstalledAssets(AssetsMaker, Engine.Content.ContentLibrary.InstalledFolder);
+        return AssetsPreparation.Run(assets, assets.Maker.Words(settings), arguments, Console.Out, Console.Error);
+    }
+
+    /// <summary>
+    /// An exported game with no assets installed, or another version's, has them made before anything of it is shown
+    /// (<see cref="AssetsSetup"/>). Assets read from a folder the command line names are read as they are: nothing is
+    /// made into it. A game run from the editor reads the assets it is run among.
+    /// </summary>
+    /// <param name="settings">The player's settings, which say what language the setup's words are in (#4834).</param>
+    /// <param name="then">Goes on with the start once the assets are there.</param>
+    public override Node? SetupBeforePlay(IConfiguration settings, Action then)
+    {
+#if TOOLS
+        return null;
+#else
+        var assets = new InstalledAssets(AssetsMaker, Engine.Content.ContentLibrary.InstalledFolder);
+        if (Engine.Content.ContentLibrary.IsFolderAsked || !assets.IsNeeded)
+            return null;
+        return AssetsSetup.Of(assets, assets.Maker.Words(settings), then);
+#endif
     }
 
     /// <summary>The small rules of play are the cartridge's (<see cref="Compatibility.CartridgeRules"/>).</summary>
@@ -300,7 +324,7 @@ public partial class SuperMetroid : GameDefinition
         BandMessage? shown = Menus.ItemMessages.ForBand(session, message, style.Lettering, VisorBand.DataOf(session.Content)) ?? Menus.StationMessages.ForBand(session, message, asks);
         if (shown is null)
             return null;
-        Rebirth.Values.LookHudData? look = HudStyles.Of(session).LookOf(session);
+        Engine.Values.LookHudData? look = HudStyles.Of(session).LookOf(session);
         return new VisorBand(session, shown, style.Lettering.TextFont, style.CentreY, session.HudOfPlay?.StripHeight ?? 0, curved: look?.CurvesBanners == true, darkens: look?.DarkensBanners != false);
     }
 

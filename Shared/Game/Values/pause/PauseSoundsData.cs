@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The pause screen's sounds.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PauseSoundsData
 {
     /// <summary>The selector moving.</summary>

@@ -10,7 +10,6 @@ using Game.Data;
 using Game.Menus;
 using Game.Schemes;
 using Game.Settings;
-using Rebirth.Shared;
 
 namespace Game.Tests.Glitches;
 

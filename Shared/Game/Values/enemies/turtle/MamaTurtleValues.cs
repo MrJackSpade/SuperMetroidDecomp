@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a mama turtle gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MamaTurtleValues : EnemyValues
 {
     /// <summary>Half her height once awake, in pixels.</summary>

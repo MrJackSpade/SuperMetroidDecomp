@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a yapping maw gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class YappingMawValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How near Samus must be, in pixels, for it to hold back rather than strike.</summary>
@@ -26,7 +26,7 @@ public sealed partial class YappingMawValues : EnemyValues, IFollowsSpeedCurve
     public string BiteSound { get; set; } = "";
 
     /// <summary>The data file of the speed curve its darting follows.</summary>
-    [Rebirth.Json.JsonName("speed_curve")]
+    [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
     /// <summary>Where what it holds lies from it, by the way it reaches.</summary>
     public Dictionary<string, Point> HeldOffsets { get; set; } = [];

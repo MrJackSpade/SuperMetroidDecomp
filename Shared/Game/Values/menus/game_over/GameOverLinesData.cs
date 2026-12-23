@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How far the pictures of the game over page reach among its lines, the larva's egg and the cursor, in pixels.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GameOverLinesData
 {
     /// <summary>How far either side of the larva's place its egg reaches.</summary>

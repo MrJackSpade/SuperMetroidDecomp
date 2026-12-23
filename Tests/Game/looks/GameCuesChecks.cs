@@ -5,7 +5,7 @@ using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
 using Game.Enemies;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 namespace Game.Tests.Looks;
 

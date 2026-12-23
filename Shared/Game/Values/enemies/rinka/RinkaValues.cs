@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a rinka gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class RinkaValues : EnemyValues
 {
     /// <summary>How many updates it hangs before it flies.</summary>

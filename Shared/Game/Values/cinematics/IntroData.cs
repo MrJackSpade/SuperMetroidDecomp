@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The opening: its narration, its flashbacks and the flight to Ceres.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class IntroData
 {
     /// <summary>The colour behind it.</summary>

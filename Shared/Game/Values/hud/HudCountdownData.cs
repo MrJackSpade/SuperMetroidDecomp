@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What an escape's countdown takes up about its place.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudCountdownData
 {
     /// <summary>Its corner, from its place.</summary>

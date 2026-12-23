@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A path a Choot falls along.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ChootPathData
 {
     /// <summary>The sample the fall loops back to.</summary>

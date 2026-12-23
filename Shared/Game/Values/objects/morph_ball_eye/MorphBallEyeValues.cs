@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a morph ball eye gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MorphBallEyeValues : RoomObjectValues
 {
     /// <summary>How many updates each level of its glow lasts.</summary>

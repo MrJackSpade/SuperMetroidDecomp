@@ -3,7 +3,7 @@ namespace Rebirth.Values.Game;
 /// <summary>
 /// An exact angle at which a swing stopped by Samus's hand on the shortest line leaves her in a pose of its own.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class GrappleStopData
 {
     /// <summary>The angle, in 65536ths of a turn.</summary>

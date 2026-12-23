@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a draygon goop gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DraygonGoopValues
 {
     /// <summary>How near Samus it must come across, in pixels, to stick.</summary>

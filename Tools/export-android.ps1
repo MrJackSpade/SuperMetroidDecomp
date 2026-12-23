@@ -2,7 +2,7 @@
 # Android engine: the checks' (Tests/Android) or the diagnostic's (Diagnostic/Android). A release's package is exported
 # and signed by the release, never here.
 # Usage: pwsh -File Tools/export-android.ps1 -Project <the project's folder, from the repository's root> -Preset <name> -Out <apk>
-# The project's build template (.rebirth-engine/android_source.zip, which its Android presets name) is made from Godot's
+# The project's build template (.export-engine/android_source.zip, which its Android presets name) is made from Godot's
 # installed one with the game's engine in it (Tools/AndroidEngine/BuildTemplate.cs). Godot is given editor settings of
 # its own, naming the Android SDK and Java: the user's are not touched. Every step's output is kept in the project's
 # .godot/android-export.
@@ -65,7 +65,7 @@ try {
     $installed = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Godot\export_templates'
     $versions = @(Get-ChildItem $installed -Directory -Filter "$version.*.mono" -ErrorAction Stop)
     if ($versions.Count -ne 1) { throw "Expected one installed set of Godot $version's .NET export templates in $installed, found $($versions.Count)." }
-    & dotnet run --file (Join-Path $PSScriptRoot 'AndroidEngine\BuildTemplate.cs') -- (Join-Path $versions[0].FullName 'android_source.zip') (Join-Path $folder '.rebirth-engine\android_source.zip')
+    & dotnet run --file (Join-Path $PSScriptRoot 'AndroidEngine\BuildTemplate.cs') -- (Join-Path $versions[0].FullName 'android_source.zip') (Join-Path $folder '.export-engine\android_source.zip')
     if ($LASTEXITCODE -ne 0) { throw "The game's Android engine could not be put in the build template ($LASTEXITCODE)." }
 
     # Godot's editor settings of its own, giving the Android SDK and Java, and the templates' version, which an export asks for.

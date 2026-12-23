@@ -19,4 +19,4 @@ anything a mod reaches has no comment, so what is not here is not there. [How mo
 | [Data: sounds](sounds.md) | What those files are written as, value by value |
 | [Data: world](world.md) | What those files are written as, value by value |
 
-For programs: [the types](rebirth.d.luau) for Luau's own checker and editors, and [the code's functions](api.json) as JSON.
+For programs: [the types](mods.d.luau) for Luau's own checker and editors, and [the code's functions](api.json) as JSON.

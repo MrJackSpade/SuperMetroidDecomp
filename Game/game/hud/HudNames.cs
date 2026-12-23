@@ -7,8 +7,7 @@ using Engine.Ui;
 using Engine.World;
 using Engine.World.Objects;
 using Godot;
-using Rebirth.Shared;
-using Rebirth.Values;
+using Engine.Values;
 
 namespace Game;
 

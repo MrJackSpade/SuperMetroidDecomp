@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The pictures and colours the pause screen's options page is cut into.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class OptionsPageData
 {
     /// <summary>Its frame.</summary>

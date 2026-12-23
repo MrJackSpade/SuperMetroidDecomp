@@ -8,13 +8,13 @@ using Engine.Tests;
 using Engine.World;
 using Game.Menus;
 using Game.Tests.Glitches;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 namespace Game.Tests;
 
 /// <summary>
 /// The project's example mod (<c>Mods/example</c>) played as it is published, each thing a mod can do with it: things that
-/// are data alone (#4975, #4977), rooms (#4976), answers to decisions and moments (#4978) and code of every kind (#4979).
+/// are data alone (#4975, #4977), rooms (#4976), answers to decisions and moments (#4978, #5386) and code of every kind (#4979).
 /// </summary>
 public sealed partial class ExampleModChecks
 {
@@ -158,6 +158,130 @@ public sealed partial class ExampleModChecks
         play.Until(_ => !ending.IsRunning);
         Expect.Equal(60, ending.Elapsed - 1);
     }
+
+    /// <summary>
+    /// The functions of a mod's <c>code/events.luau</c> are called with nothing naming the file (#5386): the example's records
+    /// that Samus came into the area its room marks out with a trigger of no target, and that she took the room's item.
+    /// </summary>
+    [Check]
+    public void AModsOwnFunctionsAnswerAnAreaEnteredAndAnItemTaken()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/example_vault.room", "InExampleVault", [], static _ => { }), "code");
+        play.Until(static session => session.Mode is PlayingMode);
+        GameSession session = play.Session;
+        Expect.False(session.Progress.Has("example_threshold_crossed"), "she stands outside the area");
+        session.Player.Position = PixelPosition.FromWhole(136, 186);
+        play.Until(static session => session.Progress.Has("example_threshold_crossed"));
+        Expect.False(session.Progress.Has("example_vault_emptied"), "the item lies there still");
+        session.Player.Position = PixelPosition.FromWhole(200, 186);
+        play.Until(static session => session.Progress.Has("example_vault_emptied"));
+        Expect.True(session.Progress.Has("example_vault_missiles"), "its place remembers it was taken");
+    }
+
+    /// <summary>
+    /// A mod is told of the player's coming into a trigger that names no target once, however long they stay, and again once
+    /// they have left and come back (#5386): the same of a trigger that fires once and of one that fires on every update it is
+    /// touched. Neither fails for having nothing to tell.
+    /// </summary>
+    [Check]
+    public void ATriggerWithNoTargetIsToldOfOnceEachTimeItIsEntered()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn(ProbeRoom, "InProbe", [], static _ => { }), static mods => InstallEvents(mods, "counts", """
+            local Events = {}
+            local times = {}
+            function Events.on_trigger_entered(room, name)
+                times[name] = (times[name] or 0) + 1
+                room:record_fact(name .. "_" .. times[name])
+            end
+            return Events
+            """, withRoom: true));
+        play.Until(static session => session.Mode is PlayingMode);
+        Player player = play.Session.Player;
+        for (int time = 1; time <= 2; time++)
+        {
+            ExpectTold(time - 1);
+            player.Position = PixelPosition.FromWhole(136, 186);
+            play.Until(session => session.Progress.Has($"Once_{time}") && session.Progress.Has($"WhileTouched_{time}"));
+            play.Run(30);
+            ExpectTold(time);
+            player.Position = PixelPosition.FromWhole(60, 186);
+            play.Run(2);
+        }
+
+        ExpectTold(2);
+
+        // That each trigger has been told of no more than so many times.
+        void ExpectTold(int times)
+        {
+            foreach (string trigger in new[] { "Once", "WhileTouched" })
+                Expect.False(play.Session.Progress.Has($"{trigger}_{times + 1}"), $"{trigger} is told of {times} times and no more");
+        }
+    }
+
+    /// <summary>
+    /// Where two mods give the function of one moment, each one's is called, and neither takes the other's place (#5386):
+    /// also where a rule of each has opened its mod's code with another file before the moment's own file is asked for.
+    /// </summary>
+    [Check]
+    public void EveryModsFunctionForAMomentIsCalled()
+    {
+        using var play = new ModPlaying(static () => GameLoad.OfNewGameIn(ProbeRoom, "InProbe", [], static _ => { }), static mods =>
+        {
+            InstallEvents(mods, "one", Records("one_was_told"), withRoom: true, withRule: true);
+            InstallEvents(mods, "two", Records("two_was_told"), withRoom: false, withRule: true);
+        });
+        play.Until(static session => session.Mode is PlayingMode);
+        play.Session.Player.Position = PixelPosition.FromWhole(136, 186);
+        play.Until(static session => session.Progress.Has("one_was_told") && session.Progress.Has("two_was_told"));
+
+        // Code that records a fact as a trigger is entered.
+        static string Records(string fact) => $"local Events = {{}}\nfunction Events.on_trigger_entered(room, name)\n  room:record_fact(\"{fact}\")\nend\nreturn Events";
+    }
+
+    /// <summary>The room <see cref="InstallEvents"/> gives a mod.</summary>
+    private const string ProbeRoom = "rooms/crateria/events_probe.room";
+
+    /// <summary>Installs in <paramref name="mods"/> a mod whose <c>code/events.luau</c> is <paramref name="code"/>.</summary>
+    /// <param name="mods">The store the mod is added to.</param>
+    /// <param name="id">The mod's id, which is its name too.</param>
+    /// <param name="code">The Luau of its functions.</param>
+    /// <param name="withRoom">Whether it holds <see cref="ProbeRoom"/> as well: one screen with two triggers of one region, neither with a target, one of them firing while touched.</param>
+    /// <param name="withRule">Whether it holds a rule that runs another file of its code as a room is entered, which opens its code before the moments' file is asked for.</param>
+    private static void InstallEvents(InstalledMods mods, string id, string code, bool withRoom, bool withRule = false) => mods.Install(folder =>
+    {
+        File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), $"{{ \"id\": \"{id}\", \"name\": \"{id}\" }}");
+        File.WriteAllText(InstalledMods.PlaceIn(folder, "code/events.luau"), code);
+        if (withRule)
+        {
+            File.WriteAllText(InstalledMods.PlaceIn(folder, "rules.json"), $"{{ \"{id}_enters\": {{ \"on\": \"room_entered\", \"runs\": \"code/{id}_enters.luau\" }} }}");
+            File.WriteAllText(InstalledMods.PlaceIn(folder, $"code/{id}_enters.luau"), "local Enters = {}\nfunction Enters.on_room_entered(room)\nend\nreturn Enters");
+        }
+
+        if (!withRoom)
+            return;
+        File.WriteAllText(InstalledMods.PlaceIn(folder, ProbeRoom), """
+            {
+              "area": "crateria",
+              "map_cell": [48, 1],
+              "map_cells": [[0, 0]],
+              "versions": {
+                "otherwise": { "layout_file": "rooms/crateria/bomb_torizo_in_lower_crateria.json", "music": "lower_crateria", "music_set": "lower_crateria", "screens": [2] }
+              },
+              "player_in_view": [96, 160],
+              "view_above_while_rising": 160,
+              "things": {
+                "Terrain": { "kind": "terrain", "layout_file": "rooms/crateria/bomb_torizo_in_lower_crateria.json" },
+                "FromProbe": {
+                  "kind": "door", "at": [0, 96], "travel": "left", "samus_step": 0.78125,
+                  "leads_to_room": "rooms/crateria/landing_site.room", "leads_to_exit": "ToCrateriaTube", "arrival_offset": [40, 40]
+                },
+                "InProbe": { "kind": "entry_point", "at": [56, 186], "places_view": true, "view_at": [0, 0] },
+                "Once": { "kind": "trigger", "at": [128, 160], "size": [16, 48] },
+                "WhileTouched": { "kind": "trigger", "at": [128, 160], "size": [16, 48], "while_touched": true }
+              }
+            }
+            """);
+    });
 
     /// <summary>
     /// An enemy on foot that is code: its touch hurts only as it leaps, and heals it; it takes the shape of its leap and

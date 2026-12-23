@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a work robot gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class WorkRobotValues : EnemyValues
 {
     /// <summary>The downward speed a powered one gains each update in the air, as a number of pixels.</summary>

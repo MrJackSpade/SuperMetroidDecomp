@@ -8,7 +8,7 @@ using Engine.Tests;
 using Engine.World;
 using Game.Menus;
 using Game.Tests.Glitches;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 namespace Game.Tests;
 

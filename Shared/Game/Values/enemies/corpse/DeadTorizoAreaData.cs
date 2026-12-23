@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>An area of the dead Torizo that crumbles at a touch, by its edges from its place.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DeadTorizoAreaData
 {
     /// <summary>Its left edge.</summary>

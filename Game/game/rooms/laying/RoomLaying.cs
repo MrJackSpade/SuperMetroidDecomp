@@ -4,7 +4,7 @@ using Engine.World;
 using Engine.World.Effects;
 using Engine.World.Objects;
 using Godot;
-using Rebirth.Json;
+using Engine.Json;
 
 namespace Game.Rooms;
 

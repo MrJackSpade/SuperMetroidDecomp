@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a fake kraid gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class FakeKraidValues : EnemyValues
 {
     /// <summary>How far each step carries it, in pixels.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The cartridge's sets of music.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MusicSetsData
 {
     /// <summary>The set loaded at power-on.</summary>

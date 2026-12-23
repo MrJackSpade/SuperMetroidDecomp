@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Kraid's flash on being hurt.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidHurtFlashData
 {
     /// <summary>How many updates pass before it.</summary>

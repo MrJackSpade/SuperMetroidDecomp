@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A step of the opening over the floor: how the floor is drawn, and where.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public partial class TitleSceneData
 {
     /// <summary>How much of the floor each pixel shows.</summary>

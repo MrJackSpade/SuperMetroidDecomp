@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The choice of saved game: its pages, headings, fields, places, timelines and sounds.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class FileSelectData
 {
     /// <summary>The colour behind it.</summary>

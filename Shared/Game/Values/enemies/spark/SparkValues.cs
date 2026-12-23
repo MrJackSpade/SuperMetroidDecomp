@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a spark gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SparkValues : EnemyValues
 {
     /// <summary>How many more updates a spell of being off lasts than one of being on.</summary>

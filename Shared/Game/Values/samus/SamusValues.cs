@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a samus gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SamusValues : PlayerValues
 {
     /// <summary>
@@ -20,7 +20,7 @@ public sealed partial class SamusValues : PlayerValues
     public int SparkFinishedGlowUpdates { get; set; } = 1;
 
     /// <summary>The data files of her weapons, each by the weapon's name.</summary>
-    [Rebirth.Json.JsonName("weapons")]
+    [Engine.Json.JsonName("weapons")]
     public Dictionary<string, string> WeaponFiles { get; set; } = [];
 
     /// <summary>

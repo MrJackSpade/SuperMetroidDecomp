@@ -211,9 +211,9 @@ internal sealed class Lettering
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
-        tree.GiveLettering(new LetteringShapes(file, this, new Rebirth.Values.LetterFontData
+        tree.GiveLettering(new LetteringShapes(file, this, new global::Engine.Values.LetterFontData
         {
-            Cell = new Rebirth.Values.CellSizeData { Width = CellWidth, Height = CellHeight },
+            Cell = new global::Engine.Values.CellSizeData { Width = CellWidth, Height = CellHeight },
             LineHeight = LineHeight,
             Proportional = _widths is not null || Kerning is { Count: > 0 } ? true : null,
         }));

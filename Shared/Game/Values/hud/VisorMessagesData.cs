@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the messages shown on Samus's visor are drawn with.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class VisorMessagesData
 {
     /// <summary>The white key each button's glyph is shown as, by the glyph's picture.</summary>

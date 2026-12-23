@@ -1,6 +1,5 @@
 using Engine.Configuration;
 using Engine.Content;
-using Engine.Core;
 using Engine.Shared;
 using Engine.Tests;
 using Engine.Tests.Content;

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A page of the opening's narration.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class IntroPageData
 {
     /// <summary>The name of its words in the game's text.</summary>

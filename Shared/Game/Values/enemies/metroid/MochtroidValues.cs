@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a mochtroid gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MochtroidValues : EnemyValues
 {
     /// <summary>The fastest it flies, in pixels an update.</summary>

@@ -2,7 +2,7 @@ using Engine.Configuration;
 using Engine.Content;
 using Engine.Input;
 using Engine.Mods;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 namespace Game.Schemes;
 

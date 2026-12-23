@@ -292,7 +292,7 @@ A kind of liquid: how it slows and harms, and how it is drawn.
 
 ## LookData
 
-A look: a folder of a mod, `looks/<name>/`, whose `look.json` this is. It says what the look is a look of, the pens it draws with, each at a depth and with a shader of its own, and the file of its code, where it has any. A look sees the game and never changes it: TAS SYNC leaves it on.
+A look: a folder of a mod, `looks/<name>/`, whose `look.json` this is. It says what the look is a look of, the pens it draws with, each at a depth and with a shader of its own, and the file of its code, where it has any. A look sees the game and never changes it, so it stays on while play is held to the game's own.
 
 | Value | Written as | What it is |
 | --- | --- | --- |

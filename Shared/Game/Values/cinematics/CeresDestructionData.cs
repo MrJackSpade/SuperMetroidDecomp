@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The destruction of Ceres: the station's floors, its blast, the flight to Zebes and its titles.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CeresDestructionData
 {
     /// <summary>The colour behind it.</summary>

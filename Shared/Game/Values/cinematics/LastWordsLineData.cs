@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A line of Samus's last words: its font and how far down it lies.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class LastWordsLineData
 {
     /// <summary>Its font.</summary>

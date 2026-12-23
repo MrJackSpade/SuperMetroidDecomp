@@ -61,7 +61,7 @@ public partial class AndroidMovie : Node
             Console.WriteLine($"[movie] {_folder}, until {(_until == int.MaxValue ? "the end" : _until)}; assets in {ContentLibrary.InstalledFolder}");
 
             // Made off the drawing thread, as the game's own setup makes them, and told as the launcher's step tells it.
-            var assets = new InstalledAssets(ProjectDefinition.Loaded.AssetsMaker, ContentLibrary.InstalledFolder);
+            var assets = new InstalledAssets(((SuperMetroid)ProjectDefinition.Loaded).AssetsMaker, ContentLibrary.InstalledFolder);
             Engine.Shared.GameText words = assets.Maker.Words(new Engine.Configuration.ConfigurationRoot([], Game.Settings.SettingNames.Now));
             _making = Task.Run(() => AssetsPreparation.Run(assets, words, [], Console.Out, Console.Error));
         }

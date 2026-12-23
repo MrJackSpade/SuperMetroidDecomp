@@ -56,8 +56,13 @@ a person describing the game to someone would never mention it. Add it here when
 ## Project layout
 
 - The project is `godot/`. It has no references to the old code.
+- The engine is in a repository of its own, which this one mounts as a Git submodule in `Engine`: the engine's code
+  (`Engine/Godot`, every project's `res://engine`), what it shares with programs that are not Godot projects
+  (`Engine/Shared`), its checks (`Engine/Tests`), the scripts that build, import and check a project, and the packages
+  of our build of Godot (`Engine/packages`). A clone takes it with `git submodule update --init`.
+  [The releases document](releases.md) tells how the private and the public repository each name it.
 - What the game shares with the asset extractor and the map maker, and needs no Godot, is beside it in `core/`: exact
-  numbers, the classes of the data files and how they are read (`Rebirth.Core`). The game links them in. The randomizer is
+  numbers, the classes of the data files and how they are read (`Engine.Core`). The game links them in. The randomizer is
   no part of it: it is the project's Randomizer mod, written in Luau, which lays a new file's world out (`WorldLayout`).
 - It has three layers: `engine/` (a game engine with nothing of Super Metroid in it), `game/` (Super Metroid in
   code, built on the engine, including its compatibility layer) and `assets/` (Super Metroid's art, audio and room
@@ -139,10 +144,13 @@ flowchart TD
 - Calls are ordinary synchronous calls with immediate effect. Something is deferred only when it really takes
   effect later, and then the place it is consumed is named. No event bus.
 - **Moments** are the one place something that happens is answered by what does not know of it (`Moment`, `MomentRule`,
-  #4978): a room entered, an enemy dead, an item taken, the player hurt, a cue reached. Each is a direct call where it
-  happens, and the rules of data that answer it act there and then, in their order, before anything else is played. There
-  is no queue, nothing subscribes while the game runs, and with no rule for it a moment costs one look. The game's own
-  things do not talk to each other by moments: they call each other's methods.
+  #4978): a room entered, an enemy dead, an item taken, the player hurt, a cue reached, a trigger's region come into. Each
+  is a direct call where it happens, and the rules of data that answer it act there and then, in their order, before
+  anything else is played; after them each mod's own function for the moment is called, by its name, from the mod's
+  `code/events.luau` (#5386), every mod's and not only the highest, since each tells by what it is given whether the
+  moment is one of its own. There is no queue, nothing subscribes while the game runs, and with no rule and no mod's
+  function for it a moment costs one look. The game's own things do not talk to each other by moments: they call each
+  other's methods.
 - Only complete updates run. Gameplay never takes elapsed time, never interpolates its own positions and never
   skips a phase. When the host falls behind it runs whole updates to catch up, up to a cap.
 - Do not replace Godot's `MainLoop`, and do not move gameplay to a worker thread, unless a specific need is shown.
@@ -720,8 +728,8 @@ scheme is also given Samus's state and the player's configuration (#5088):
   over the room, from copies of the strip's pictures made for that, so that what changes CLASSIC's pictures changes CLASSIC
   alone. Its figures and words, and the weapon readout's, are text (`HudDrawing.Words`), a figure rolling as text too
   (`HudDrawing.TurningWords`): each over its dark edge, which is a lettering of its own, and with its glow map, a picture, for a style
-  whose HUD brings its own glow. CLASSIC's letterings are FLOATING's too, so a mod that replaces one changes both. A look that draws
-  the energy itself is handed pictures of the ten figures. Every other style is a mod's, the VISOR HUD among them (`Mods/visor`). The messages' band (`VisorBand`) is MODERN
+  whose HUD brings its own glow. CLASSIC's letterings are FLOATING's too, so a mod that replaces one changes both. In
+  a mod's style they are written so too, and no figure is a picture. Every other style is a mod's, the VISOR HUD among them (`Mods/visor`). The messages' band (`VisorBand`) is MODERN
   BANNERS', apart from the style: on by default whatever the HUD, flat and with the display's corners dark, but as a mod's style has it (#5306, #5466). With
   REDUCED MOTION on nothing of it moves or flickers. An item's words on it are first in the Chozo's script and decode into the player's
   letters (`ChozoScript`, #5402): a caret reads the name and how it is used, a wave the description, by the band's own updates. The script is
@@ -733,9 +741,10 @@ scheme is also given Samus's state and the player's configuration (#5088):
     parts move with her (`HudMotion`), her energy furthest and the map least. The pointer's controls stay where they are.
     It counts updates of its own, reads play and changes nothing of it, and holds still while play is held; her energy rolls on
     to nought as she dies, by her death's own updates. With REDUCED MOTION her energy shows at once, a name is whole at once, and nothing moves.
-  - Where the HUD draws itself, in FLOATING, it draws what that says. Where a mod's look draws the HUD, its picture is at rest and the look
-    is told it (`HudFacts`: the value her energy shows, how bright the countdown is, how far each part has moved, the name), draws it, and
-    sounds a name itself. So a look holds none of the working-out.
+  - Where the HUD draws itself, in FLOATING, it draws what that says. Where a mod's look draws the HUD, the HUD draws her energy as it rolls,
+    each turning figure with its glow, and its picture is at rest otherwise: the look is told it all (`HudFacts`: the value her energy shows,
+    how bright the countdown is, how far each part has moved, the name), draws the rest, and sounds a name itself. So a look holds none of
+    the working-out.
   - It names where she comes to (`HudNames`, drawn in FLOATING by `HudName`): an area as she enters it, a station as she enters its room, the
     area's name small under it, and a boss once it has shown itself. A name stands in the top strip between her energy and the map, its
     rules shortening, then on two lines, and under the strip where it still does not fit. It is hidden while a countdown has the
@@ -756,7 +765,7 @@ scheme is also given Samus's state and the player's configuration (#5088):
     it is when the look asks. The area's map is a view (`SeenMap`), which reads the game's own map and the player's
     progress as each of its functions is called, so that it follows a world laid out anew and costs nothing until then.
   - It takes the place of a part of the HUD by a function, as of a room's things: an escape's countdown (`draw_countdown`), and the
-    energy's tanks and figures (`draw_energy`).
+    energy's tanks (`draw_energy`), whose figures stay the HUD's.
   - Extending it: a new fact is a field of `HudFacts` the HUD fills in; a part of the HUD a look may draw itself is an `IDrawnByLook`
     of the HUD's.
 - **A look's sounds** (`self:play_sound`) are heard as the sounds the game makes itself are (`SoundRequests.PlayMade`), each look on a
@@ -793,7 +802,7 @@ scheme is also given Samus's state and the player's configuration (#5088):
   (`ShaderSetup`, #4951), showing how far it has come as a bar, once the renderer is settled and before the session
   begins, outside its updates. Godot and the driver keep what they compile, so it is done again only when what was
   compiled is not what is used: when the shaders' version, Godot's version, the renderer, the graphics card or its
-  driver has changed. The build works out what the shaders are: the source generator `Shared/Generators/Shaders`
+  driver has changed. The build works out what the shaders are: the source generator `Engine/Shared/Generators/Shaders`
   writes into `ShaderSetup` every shader the game's code holds (a string constant whose text begins `shader_type`,
   however it is put together from other constants; a static read-only interpolated string of constants; a constant
   `KeptShaders` is asked for), every 3D material its code makes with an initializer, and a hash of them all
@@ -916,13 +925,17 @@ placed from the `ShownView` and fills the display, not the standard screen.
 - No node per tile, and no baking of every possible combination of parts.
 - Assets never ship with the exported project. They are loaded from the installed assets folder, through
   `ContentLibrary` only: a folder named `assets` beside the exported game's executable, or on Android in the
-  game's own folder of the device's storage (`ContentLibrary.InstalledFolder`). An exported game that finds none
-  has them made first, as its definition says (`GameDefinition.AssetsMaker`, which every game gives):
-  `AssetsSetup` opens a file chooser at once (`FileChooser`: the system's, or Godot's own where the system refuses) for the file they are made from, keeps it, has the maker
+  game's own folder of the device's storage (`ContentLibrary.InstalledFolder`). The engine
+  reads a game's assets, and knows nothing of their being made. A game that has something of its own to do before it is
+  prepared to be played gives a node that does it (`GameDefinition.SetupBeforePlay`), plainly none: the loop adds it, and
+  goes on when it says it is done.
+- Super Metroid's assets are made from a file the player supplies, and what makes them is the game's (`game/assets/`).
+  Exported, and finding none installed, it has them made first, by the maker its build gives (`SuperMetroid.AssetsMaker`):
+  `Game.AssetsSetup` opens a file chooser at once (`FileChooser`: the system's, or Godot's own where the system refuses) for the file they are made from, keeps it, has the maker
   make them, showing how far it has come, and then lets the game begin. It does the same, without asking, when the
   assets there were made by another version of the maker, so a new version of the game never plays on an old one's
   assets. What the setup says, on its screen and in the launcher's setup step, is the maker's words
-  (`AssetsMaker.Words`, under the names `Engine.Content.SetupWords` gives, #4834): the setup shows them before there
+  (`AssetsMaker.Words`, under the names `Game.SetupWords` gives, #4834): the setup shows them before there
   are any assets to read words from, so the maker gives them, in the language the player has chosen, or before they
   have, in the one whose `locale` is nearest the device's. This game's makers share those words, which the extractor
   gives in every language it makes (`--setup-words`), and how the extractor's counts are shown
@@ -937,11 +950,11 @@ placed from the `ShownView` and fills the display, not the standard screen.
   shows it (`Engine.Content.PictureNames`, `Engine.Content.PictureTurn`, #4749). Where the extractor is worked on (`godot/assets.ps1`), a picture drawn again
   by a name already drawn fails the making with an error naming every one (#1635, #4749): whatever shows a picture
   again names it; the games make theirs without that check, which is spared them for speed. What both ways of making them
-  share, the file kept to make them from, the version made and the making, is `Engine.Core.InstalledAssets`. A game
+  share, the file kept to make them from, the version made and the making, is `Game.InstalledAssets`. A game
   may have a step of its own done in place of play (`GameDefinition.StepInPlaceOfPlay`): Super Metroid, started
   with `--prepare` (and the file in `--source=`), as RecompLauncher's setup step runs it, makes its
   assets without a window, printing the launcher's lines, and ends (`Game.AssetsPreparation`, #4672); a
-  maker given a file it cannot make them from says so (`Engine.Content.WrongSourceException`), and the file is not
+  maker given a file it cannot make them from says so (`Game.WrongSourceException`), and the file is not
   kept. Started with `--assets=<folder>` (after `--` from the editor or Godot's command line), the game, the editor
   build and the capture scenes read their assets from that folder in place of the project's or the installed one
   (`ContentLibrary.FolderArgument`, `ContentLibrary.ProjectFolder`), so assets made from another ROM, or edited, are
@@ -962,7 +975,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
   needs. The
   folders of the mods switched on are laid over the assets, the first over the rest (`ContentLibrary.LayOver`): a file
   is read from the first that holds it; a data file key by key, the first to give a key giving its value, a key none
-  gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`: a missing key cascades, and an
+  gives the assets', and a key given as `null` null (`Engine.Json.JsonLayers`: a missing key cascades, and an
   explicit null is null). Every reader gets this through the library, with nothing of its
   own. The tree, with the folders laid over it, is flattened whole as the library is made and again as other folders
   are laid (`Engine.Content.AssetTree`, #4883): the one file every path reads, and every data file's values laid key by
@@ -988,11 +1001,11 @@ placed from the `ShownView` and fills the display, not the standard screen.
 - A saved game holds nothing of mods. Every game is played with them as the MODS page has them, on or off, with their options
   as they are there, at the version installed; TAS SYNC sets aside what changes play in every game. A recording names the
   mods it was made with (`RecordedMod`), and is played with those alone.
-- A mod's code is Luau, run by `Shared/Scripting` and linked into the game ahead of time. Only numbers, true and
+- A mod's code is Luau, run by `Engine/Shared/Scripting` and linked into the game ahead of time. Only numbers, true and
   false, text and handles cross between the two, so that another language could stand behind the same boundary, and no
   exception crosses either way. Each folder laid has its own instance (`ModCode`), with no files, network, clock or
   chance but the game's. What the game offers code and asks of it is marked on the game's own classes (`ModKind`, `ForMods`,
-  `AsksMods`), and `Shared/Generators/Mods` writes the bindings, the stand-ins' forwarding and the documents from the
+  `AsksMods`), and `Engine/Shared/Generators/Mods` writes the bindings, the stand-ins' forwarding and the documents from the
   marks. Every build writes the documents (`docs/mod-api`, #5074), of the data a mod gives as of its code, and fails on anything a
   mod reaches that has no comment, and on a data class or a list of names that is neither told of nor says why not (`[NotForMods]`). Nothing stops code that goes on without end but the player, who is told of it
   (`HungScript`).
@@ -1043,7 +1056,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   every window; the room in play shows more of itself about the camera's view (Presentation, "The display").
 - Textures are unfiltered.
 - Godot's physics rate is sixty per second; that tick is the game's update.
-- Godot's generated `.godot/` and `android/` folders, the engine fetched for exports (`.rebirth-engine/`), `assets/`, and
+- Godot's generated `.godot/` and `android/` folders, the engine fetched for exports (`.export-engine/`), `assets/`, and
   what the game writes beside itself when run (saves, mods, options, diagnostics) are git-ignored. Everything else in
   `godot/` is committed.
 - The project was created on Godot 4.7.2 (.NET build) and targets .NET 10, the newest of each when it was made. It
@@ -1066,7 +1079,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 ## Building and checking
 
 - The Godot projects are built and run from the command line without opening the editor.
-  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Tests/EngineOnly`, `Diagnostic/Windows`), and
+  `Tools/build-godot.ps1 -Project <folder>` builds one (`Game`, `Tests/Windows`, `Diagnostic/Windows`), and
   `Tests/check.ps1` builds the checks' project, has Godot import what it holds when that has changed
   (`Tools/import-godot.ps1`), and runs its checks; they are the only way they are built or checked.
   The glitch checks' fixtures come through Git LFS, which a clone skips; the README says how to fetch them.
@@ -1094,7 +1107,7 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   glitch checks' capture runner does; one that says so and never asks fails. Cases restarted one after another in one
   play are played together by one process (`CheckShard.TakesWhole`).
 - Engine checks use only the engine's own stand-in content, so they pass with `game/` and `assets/` deleted:
-  `Tests/check.ps1 --engine-only` runs them in `Tests/EngineOnly`, a project that compiles the engine and its checks alone
+  `Tests/check.ps1 --engine-only` runs them in `Engine/Tests/EngineOnly`, a project that compiles the engine and its checks alone
   and references none of the game's code or value classes, so engine code that names anything of the game does not build.
   The stand-ins are in `engine/tests/`: `StandInRoom` (terrain, collision and a mover), `StandInWorld` (a session,
   a player and one room, stepped directly), `StandInGame` (two rooms played through the loop and the engine's

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A thing seen out of the gunship's rear on the flight to Ceres.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class RearViewData
 {
     /// <summary>Its name, which is that of its timeline and its place.</summary>

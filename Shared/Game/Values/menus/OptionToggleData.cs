@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A special setting's toggle, as it shows on and off.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class OptionToggleData
 {
     /// <summary>Its words with it on, the choice set lit.</summary>

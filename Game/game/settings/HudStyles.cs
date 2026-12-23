@@ -2,7 +2,7 @@ using Engine.Configuration;
 using Engine.Content;
 using Engine.Core;
 using Engine.Looks;
-using Rebirth.Values;
+using Engine.Values;
 
 namespace Game.Settings;
 
@@ -126,7 +126,7 @@ public sealed class HudStyles : ISessionService
     /// <exception cref="ContentException">A look of the HUD says nothing of itself as a style of it.</exception>
     /// <param name="content">The game's content, with the mods laid over it.</param>
     private static List<(string File, LookHudData Hud)> StylesIn(ContentLibrary content) =>
-        [.. LookFile.In(content).Select(file => (File: file, Data: content.Data<LookData>(file))).Where(look => look.Data.Of == Rebirth.Values.LookOf.Hud)
+        [.. LookFile.In(content).Select(file => (File: file, Data: content.Data<LookData>(file))).Where(look => look.Data.Of == Engine.Values.LookOf.Hud)
             .Select(look => (look.File, look.Data.Hud ?? throw new ContentException(look.File, "is a look of the HUD, and says nothing of itself as a style of it (\"hud\").")))];
 
     /// <inheritdoc/>

@@ -97,6 +97,7 @@ godot/
     hud/  pause/  menus/  cinematics/  escape/  maps/  settings/  assists/
     data/          the names this game's code refers to
     saves/  sprites/  musicpacks/    what players import
+    assets/        the making of the assets from the player's ROM, as the game starts
     compatibility/ this game's oddities that plug into the engine
     tests/  tools/ checks and recordings, never in an exported game
 ```
@@ -114,7 +115,7 @@ godot/
   there and not in the list.
 
 **Stripping the game.** Deleting `game/` and `assets/` leaves an engine that still builds and passes its own checks. The
-project `Tests/EngineOnly` shows it: it holds the engine and the engine's checks and nothing of any game, and
+project `Engine/Tests/EngineOnly` shows it: it holds the engine and the engine's checks and nothing of any game, and
 `Tests/check.ps1 --engine-only` builds it and runs the checks in it. The game is named by one project setting (its
 `GameDefinition`), not by engine code.
 
@@ -467,7 +468,7 @@ belongs to an object in the room, or exist outside its room.
 | `ViewReach`, `HiddenArea` | What a display larger than the camera's view may show of a room: no further than the camera could show from where the player can get, and not an area the player has not reached. | Affect play. |
 | `IShownRules` | What a game says of how one room is shown on a display larger than the camera's view, asked by `ShownView` as it places the display; the definition gives a room its rules (`GameDefinition.ShownRulesOf`), plainly none. Super Metroid's rooms were drawn for a smaller screen, and say theirs in `Game/game/rooms/display` (`WideDisplay`, the screens marked `ScreenClosedToDisplay`, `ScreenShownToDisplay` and `ScreenShownFromTop`, and `TilesBeside`). | Affect play, or hold a particular room's fix. |
 | `CameraZone`, `ViewFloor` | One screen, told how to let the view in; a height the view is kept above. | Hold the screen's state, which is the room's. |
-| `Trigger` | A region that tells something a word when the player enters or touches it. | Hold logic. |
+| `Trigger` | A region that tells something a word when the player enters or touches it, or tells nothing and is only the moment of their coming into it. | Hold logic. |
 | `Standing` | Where something stands among the room's things, against the player. | Say where a picture lies against the tiles. |
 
 **Why, and extending it.** A room is a container that forgets. That one decision is why "remembered as" and "present when"
@@ -710,11 +711,10 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 
 | Type | Job | Does not |
 | --- | --- | --- |
-| `ContentLibrary`, `AssetTree`, `PictureNames` | Turning a path into a texture, a sound, a font, a layout or values, through the mods laid over the assets. | Read the ROM or reference the extractor. |
+| `ContentLibrary`, `AssetTree`, `PictureNames` | Turning a path into a texture, a sound, a font, a layout or values, through the mods laid over the assets. | Know how the assets are made, read the ROM or reference the extractor. |
 | `InstalledMods` | The mods installed, their order and their options. | Lay its folders itself. |
 | `DataForm`, `ModFailure` | What the files at a path are written as, for the reference of what mods reach; what went wrong in a mod, and where. | Look for what is wrong: a file is read as it is needed. |
 | `OwnFiles` | The project's own data, beneath the assets. | Hold anything of the cartridge's. |
-| `AssetsMaker` (base), `InstalledAssets`, `AssetsSetup` | Making a game's assets from a file the player supplies, when they are missing or another version's. | Know what the file is: the game's maker does. |
 | `PlayerFiles` | Where the player's own files are kept: with the game, or on the device. | Hold the game's assets. |
 | `ChosenFolder`, `ChosenFolderScreen`, `SharedStorage` | On Android, the folder of the player's own that the saves, the mods and the options are kept in, so that uninstalling the game leaves them. | Hold the assets, which stay with the game. |
 | `FileChooser` | Choosing a file or a folder of the player's: the system's chooser, and Godot's own wherever the system refuses to show it (#5228). | Read what is chosen: whoever asked does. |
@@ -742,7 +742,10 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 **Assets.** Everything of this game that can live in an external file does. They come from the player's ROM, are never
 committed and never shipped. Producing them is the asset extractor's job and no part of the Godot project: a computer's
 game runs the extractor's program shipped beside it, and the Android game, which alone carries the extractor, calls it in
-one place (`RomAssets`).
+one place (`RomAssets`). Having them made as the game starts, when they are missing or another version's, is the game's
+(`game/assets/`): `AssetsMaker` is the base of what makes them, `InstalledAssets` the assets installed and the version they
+are of, and `AssetsSetup` the screen that asks for the ROM. The engine is told only that the game has something to do first
+(`GameDefinition.SetupBeforePlay`).
 
 - The line: **behaviour and structure are in the project; values are in files.** If a thing could be either, it is a value
   in a file.
@@ -762,7 +765,7 @@ changes (`ContentLibrary.Data`): JSON is the files' form, and nothing of the gam
 - A node that holds values has one setting: the data file its values come from (`DataFile`). The values are not
   properties of the node and are not exported, so nothing from the ROM is saved into a scene.
 - Every file the game reads or writes is such a class, marked `[JsonSerializable]` and `partial`, whose reading and writing
-  the generator `Shared/Generators/Json` writes. No type reads its own file its own way, and no file's JSON is built by
+  the generator `Engine/Shared/Generators/Json` writes. No type reads its own file its own way, and no file's JSON is built by
   hand.
 - Names are in snake case. Reading, a missing value is an error unless its type is nullable, and a name the class does not
   have is an error unless the class is `[JsonTolerant]`. Comments are allowed.
@@ -808,7 +811,8 @@ damage their hits do, what a drop gives (`Difficulty`, from the game's `difficul
 does beyond scaling is the game's (`game/settings/HardModeRules.cs`).
 
 **Moment.** A named point of the update at which something has happened (`Moment`), answered by rules of data (`MomentRule`),
-a room's own or the game's. The engine's are `RoomMoments`, the game's `game/data/StoryMoments.cs`.
+a room's own or the game's, and then by each mod's own function of its name. The engine's are `RoomMoments`, the game's
+`game/data/StoryMoments.cs`.
 
 **Figure.** A number of the game so far that the words of a screen may write, by its name in braces. The common ones are
 the engine's (`Figures`: the share of items found, the time played); a game adds its own (`GameDefinition.AddFigures`). A screen gives them to the words it lays (`PlacedWords.Lay`, `GameText.Fill`).

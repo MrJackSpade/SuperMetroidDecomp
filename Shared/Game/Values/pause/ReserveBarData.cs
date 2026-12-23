@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The bar of Samus's reserve tanks.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ReserveBarData
 {
     /// <summary>A full tank.</summary>

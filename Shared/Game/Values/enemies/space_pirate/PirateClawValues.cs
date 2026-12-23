@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a pirate claw gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PirateClawValues
 {
     /// <summary>The speed it loses each update going out, and gains coming back, as a number of pixels.</summary>

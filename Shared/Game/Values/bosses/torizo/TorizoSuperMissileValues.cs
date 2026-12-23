@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a torizo super missile gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TorizoSuperMissileValues : CuedProjectileValues
 {
     /// <summary>The speed it is thrown at, in pixels an update.</summary>

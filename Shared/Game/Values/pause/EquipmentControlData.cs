@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A control of the equipment page: a piece of equipment it switches.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EquipmentControlData : PlaceData
 {
     /// <summary>The side of the page it lies on.</summary>

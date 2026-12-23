@@ -2,7 +2,7 @@ using SuperMetroid.AssetExtraction.Hud;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Hud;
 using SuperMetroid.Core.Hud.Artwork;
-using Rebirth.Values;
+using Engine.Values;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 

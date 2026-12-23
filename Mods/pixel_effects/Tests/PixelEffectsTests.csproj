@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../Shared/Scripting/Rebirth.Scripting.csproj" />
+    <ProjectReference Include="../../../Engine/Shared/Scripting/Engine.Scripting.csproj" />
   </ItemGroup>
-  <Import Project="../../../Shared/Scripting/Rebirth.Luau.targets" />
+  <Import Project="../../../Engine/Shared/Scripting/Engine.Luau.targets" />
 </Project>

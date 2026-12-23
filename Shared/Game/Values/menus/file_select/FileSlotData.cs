@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where a saved game's fields lie on a page of the choice of saved game.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class FileSlotData
 {
     /// <summary>The word for energy.</summary>

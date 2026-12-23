@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where a cannon's pictures lie from its place facing each way.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DraygonCannonOffsetsData
 {
     /// <summary>Where they lie facing left.</summary>

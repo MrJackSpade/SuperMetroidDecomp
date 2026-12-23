@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The sets of music that hold a version of each piece of their own.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MusicVersionsData
 {
     /// <summary>The sets with a version of each piece, by the piece.</summary>

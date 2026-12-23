@@ -48,12 +48,12 @@ public sealed class RandomizedPlayChecks
     [Check]
     public void AJobIsStoppedWhereItIsWhenItsWayToPlayIsLeft()
     {
-        Rebirth.Scripting.ModValue chosen = Rebirth.Scripting.ModValue.Of([
-            new(Rebirth.Scripting.ModValue.Of("items"), Rebirth.Scripting.ModValue.Of(true)),
-            new(Rebirth.Scripting.ModValue.Of("rooms"), Rebirth.Scripting.ModValue.Of("map")),
-            new(Rebirth.Scripting.ModValue.Of("objectives"), Rebirth.Scripting.ModValue.Of("none")),
-            new(Rebirth.Scripting.ModValue.Of("difficulty"), Rebirth.Scripting.ModValue.Of("easy")),
-            new(Rebirth.Scripting.ModValue.Of("seed"), Rebirth.Scripting.ModValue.Of(5.0)),
+        Engine.Scripting.ModValue chosen = Engine.Scripting.ModValue.Of([
+            new(Engine.Scripting.ModValue.Of("items"), Engine.Scripting.ModValue.Of(true)),
+            new(Engine.Scripting.ModValue.Of("rooms"), Engine.Scripting.ModValue.Of("map")),
+            new(Engine.Scripting.ModValue.Of("objectives"), Engine.Scripting.ModValue.Of("none")),
+            new(Engine.Scripting.ModValue.Of("difficulty"), Engine.Scripting.ModValue.Of("easy")),
+            new(Engine.Scripting.ModValue.Of("seed"), Engine.Scripting.ModValue.Of(5.0)),
         ]);
         Engine.Mods.ModeJob job = RandomizerMod.Generating(chosen);
         job.Stop();
@@ -238,7 +238,7 @@ public sealed class RandomizedPlayChecks
             room.Free();
             foreach (string layout in layouts)
             {
-                string graphics = content.Data<Rebirth.Values.TerrainLayoutData>(layout).Graphics ?? "";
+                string graphics = content.Data<Engine.Values.TerrainLayoutData>(layout).Graphics ?? "";
                 foreach ((string cap, string look) in new[] { ("blue_cap", "closed"), ("red_cap", "red_closed"), ("green_cap", "green_closed"), ("yellow_cap", "yellow_closed") })
                 {
                     using Image picture = content.DrawnWith(graphics).LoadTexture($"objects/door_cap/{ContentLibrary.ColouringOpening}{cap}}}/{look}.png").GetImage();

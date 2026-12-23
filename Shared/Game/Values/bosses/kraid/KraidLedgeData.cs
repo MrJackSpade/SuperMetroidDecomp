@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A ledge of Kraid's body that a nail can land on.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidLedgeData
 {
     /// <summary>How far down its top lies from Kraid's place.</summary>

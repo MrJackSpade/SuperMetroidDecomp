@@ -16,7 +16,7 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `health` | a whole number | How much damage opens it. |
 | `any_hit` | a whole number | The amount a hit of any kind not listed takes off; zero when only listed kinds damage it. |
 | `opens_around_player` | true or false | Whether, resting shut, it opens for good as the middle of the player comes to lie inside its solid part, as when it shut on them: a gate never keeps the player in its column ("opens_around_player"). |
-| `shown_on_first_turn` | true or false | Whether, shut as its room is set up, it shows itself and stands in the way only from its first turn: until then it is unseen and passable, and nothing lands on it ("shown_on_first_turn"). Entered while the room's objects are held still, as in indirect G-Mode, it stays so until they are let go, as players see a gate not appear and walk through it then: the cartridge's gate draws its column on its own first update. |
+| `shown_on_first_turn` | true or false | Whether, shut as its room is set up, it shows itself and stands in the way only from its first turn: until then it is unseen and passable, and nothing lands on it ("shown_on_first_turn"). Entered while the room's objects are held still, it stays so until they are let go, as players see a gate not appear and walk through it then: the gate is drawn on its own first turn. |
 | `open_sound` | text | The sound of it opening, by name; empty for none. |
 | `close_sound` | text | The sound of it closing, by name; empty for none. |
 | `hurt_sound` | text | The sound of a hit wearing it down, by name; empty for none. |
@@ -255,7 +255,7 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `refills` | a list, each text | The inventory amounts a refilling station fills to their capacity as it finishes, by name. |
-| `works_when_full` | true or false | Whether a refilling station takes the player when every amount it fills is full already, and works and says it is done all the same. The cartridge's turns them away. |
+| `works_when_full` | true or false | Whether a refilling station takes the player when every amount it fills is full already, and works and says it is done all the same. Otherwise it turns them away. |
 
 ## WingLeftoversData
 

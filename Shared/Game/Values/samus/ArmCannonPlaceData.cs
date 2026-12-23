@@ -3,7 +3,7 @@ namespace Rebirth.Values.Game;
 /// <summary>
 /// Where the middle of the cover of Samus's arm cannon lies at one step of a timeline; nowhere when it gives nothing.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ArmCannonPlaceData
 {
     /// <summary>How far across it lies.</summary>

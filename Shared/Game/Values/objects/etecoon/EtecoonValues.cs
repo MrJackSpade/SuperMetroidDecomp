@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an etecoon gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EtecoonValues : RoomObjectValues
 {
     /// <summary>Its cry as it wakes, by name.</summary>

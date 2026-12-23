@@ -52,7 +52,7 @@ public sealed class StepBubbles
         if (samus.GetNodeOrNull<ActorVisual>("Visual/Picture") is not { ShownPicture: { } picture } shown || !shown.IsVisibleInTree())
             return;
 
-        Vector2I toe = ToeOf(picture, samus.Facing == Rebirth.Shared.Facing.Right != shown.ShownMirrored);
+        Vector2I toe = ToeOf(picture, samus.Facing == Engine.Shared.Facing.Right != shown.ShownMirrored);
         // The middle of the toe's pixel, as the picture is drawn: mirrored, its pixels run the other way about her.
         Vector2 at = new(shown.ShownOffset.X + toe.X + 0.5f, shown.ShownOffset.Y + toe.Y + 0.5f);
         if (shown.ShownMirrored)
@@ -65,7 +65,7 @@ public sealed class StepBubbles
         Engine.World.Room room = samus.Room;
         // A look of the burst is handed where it rises from, her toe.
         room.LoadLook(LookName, (Room: room, Samus: samus, Place: place, Seed: seed),
-            static of => new Engine.Looks.SeenPosition(of.Samus, new Engine.Shared.PixelPosition(Rebirth.Shared.Pixels.FromNumber(of.Place.X), Rebirth.Shared.Pixels.FromNumber(of.Place.Y))),
+            static of => new Engine.Looks.SeenPosition(of.Samus, new Engine.Shared.PixelPosition(Engine.Shared.Pixels.FromNumber(of.Place.X), Engine.Shared.Pixels.FromNumber(of.Place.Y))),
             static of => Burst(of.Room, of.Place, of.Seed));
     }
 

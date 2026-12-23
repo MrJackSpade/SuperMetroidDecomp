@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an eye door sweat gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EyeDoorSweatValues
 {
     /// <summary>How much speed downward it gains each update, in pixels an update.</summary>

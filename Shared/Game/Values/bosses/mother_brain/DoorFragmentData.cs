@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One fragment of the door of Mother Brain's room breaking for the escape.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DoorFragmentData
 {
     /// <summary>How far down it lies.</summary>

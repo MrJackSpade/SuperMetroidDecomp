@@ -279,16 +279,6 @@ function Visor.draw_countdown(self, _countdown)
 	end
 end
 
--- Her energy's figures and tanks are drawn as they roll to a new value; at rest they are the game's own.
-function Visor.draw_energy(self, energy)
-	local shown = self:hud().energy
-	if shown.shown == shown.amount then
-		self:draw_base()
-	else
-		Energy.draw(energy, shown.shown, self:pen("marks"), self:pen("glow"))
-	end
-end
-
 function Visor.draw(self)
 	if self.drops == nil then
 		begin(self)

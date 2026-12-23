@@ -14,7 +14,7 @@ namespace Game.Objects;
 /// it takes a place, unless the player holds still what enemies launch then, as in indirect G-Mode, when the
 /// cartridge drops the column's shot; opening, it gives it back once its column has risen out of sight; shutting, it
 /// takes one as its column starts down after the open gate's wait. With no place free it holds none, and goes on as it
-/// would. It shows itself on its first turn (<see cref="Rebirth.Values.BarrierValues.ShownOnFirstTurn"/>).
+/// would. It shows itself on its first turn (<see cref="Engine.Values.BarrierValues.ShownOnFirstTurn"/>).
 /// It lays its switch beside itself (<see cref="Lays"/>), which a room's file does not place.
 /// </summary>
 /// <remarks>

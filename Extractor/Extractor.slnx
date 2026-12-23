@@ -5,9 +5,9 @@
     <Project Path="Engine/AssetExtraction/SuperMetroid.AssetExtraction.Rebirth.csproj" />
     <Project Path="OggVorbisEncoder/OggVorbisEncoder.csproj" />
     <Project Path="Generators/CodeIdentity/SuperMetroid.Generators.csproj" />
-    <Project Path="../Shared/Core/Rebirth.Core.csproj" />
+    <Project Path="../Engine/Shared/Core/Engine.Core.csproj" />
     <Project Path="../Shared/Game/Values/Rebirth.Values.Game.csproj" />
-    <Project Path="../Shared/Generators/Json/Rebirth.Json.Generator.csproj" />
+    <Project Path="../Engine/Shared/Generators/Json/Engine.Json.Generator.csproj" />
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="Assets/SuperMetroid.RebirthAssets.csproj" />

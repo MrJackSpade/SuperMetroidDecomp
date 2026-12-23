@@ -5,7 +5,7 @@ namespace Rebirth.Values.Game;
 /// colouring, laid over the game's own key by key. It gives nothing else, so whatever else the game's file holds is the
 /// game's, however the game changes it after the set was made.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 [NotForMods("The import of a sprite sheet writes it: a part of SamusColoursData, which tells of the file.")]
 public sealed partial class SamusSpriteColoursData
 {

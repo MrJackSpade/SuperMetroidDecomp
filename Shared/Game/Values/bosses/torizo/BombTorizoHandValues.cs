@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a bomb torizo hand gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BombTorizoHandValues : RoomObjectValues
 {
     /// <summary>The look Bomb Torizo's body takes on as the hand begins to crumble.</summary>

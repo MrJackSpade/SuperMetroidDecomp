@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A floor a haze lies over.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HazeFloorData
 {
     /// <summary>Its left end.</summary>

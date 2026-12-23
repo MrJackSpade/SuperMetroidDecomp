@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A rock of the ceiling that crumbles as Kraid rises.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidRockData
 {
     /// <summary>Where it lies across.</summary>

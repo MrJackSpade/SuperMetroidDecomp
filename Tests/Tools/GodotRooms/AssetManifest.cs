@@ -9,10 +9,10 @@ namespace GodotRooms;
 /// </summary>
 /// <remarks>
 /// <para>The Godot project commits no assets: the asset extractor writes them. This writes down what it must write, as
-/// Engine/content/asset-manifest.md, by reading the project's scenes, its own files (game/world) and its scripts:</para>
+/// Docs/asset-manifest.md, by reading the project's scenes, its own files (game/world) and its scripts:</para>
 /// <list type="bullet">
 /// <item>each data file a scene, a room's file or a definition gives a thing, with the type that reads it and the values
-/// that type takes from it by name: the names its values class (Shared/Core/Values, named by the type's NewValues or
+/// that type takes from it by name: the names its values class (Engine/Shared/Core/Values, named by the type's NewValues or
 /// by the field it keeps its values in, _values or _data) reads, as the generated JSON reader names them;</item>
 /// <item>each room layout, with the terrain patches the project asks it for by name;</item>
 /// <item>every other file a scene or a script names: pictures, timelines, shots, effects.</item>
@@ -31,7 +31,7 @@ internal static class AssetManifest
         Project.Files([extension], folder => folder.Contains(".godot", StringComparison.Ordinal) || folder.Contains("/tests", StringComparison.Ordinal)
                                              || folder.Contains("/assets", StringComparison.Ordinal));
 
-    /// <summary>A property's name in snake case, as the generated JSON reader writes it (Rebirth.Json.Generator's Snake).</summary>
+    /// <summary>A property's name in snake case, as the generated JSON reader writes it (Engine.Json.Generator's Snake).</summary>
     /// <param name="name">A property's name in C#, such as <c>ContactSpeed</c>.</param>
     private static string Snake(string name)
     {
@@ -53,7 +53,7 @@ internal static class AssetManifest
         return output.ToString();
     }
 
-    /// <summary>The values classes of Shared/Core/Values: each one's base, and the names its JSON reader reads.</summary>
+    /// <summary>The values classes of Engine/Shared/Core/Values: each one's base, and the names its JSON reader reads.</summary>
     private sealed class ValueClasses
     {
         /// <summary>A property that can be set, by its name.</summary>
@@ -339,10 +339,10 @@ internal static class AssetManifest
             "# What the project asks of the assets", "",
             "Written by `dotnet run --project Tests/Tools/GodotRooms -- asset-manifest`; do not edit it by hand. It lists every asset file the",
             "project's scenes, rooms, definitions and scripts name. What lies inside each kind of file is in",
-            "[asset-formats.md](asset-formats.md).", "",
+            "[asset-formats.md](../Engine/Godot/content/asset-formats.md).", "",
             "## Data files given to things", "",
             "Each is read by the type shown, which takes the listed values from it by name: every value its values",
-            "class in Shared/Core/Values reads, as its JSON reader names them.", "",
+            "class in Engine/Shared/Core/Values reads, as its JSON reader names them.", "",
             "| File | Read by | Values by name |", "| --- | --- | --- |",
         };
         foreach (string file in data.Keys.Order(StringComparer.Ordinal))

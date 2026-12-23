@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One part of Shaktool.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ShaktoolPartData
 {
     /// <summary>The angle it starts at.</summary>

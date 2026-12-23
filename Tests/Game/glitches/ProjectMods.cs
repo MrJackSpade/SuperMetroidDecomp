@@ -25,27 +25,27 @@ public static class ProjectMods
     {
         ArgumentNullException.ThrowIfNull(wanted);
         var mods = new InstalledMods(folder, ProjectDefinition.Loaded.IsLookOrSound);
-        (string Top, Rebirth.Values.ModRepositoryData Manifest)[] repositories = [.. Repositories.Select(repository =>
+        (string Top, Engine.Values.ModRepositoryData Manifest)[] repositories = [.. Repositories.Select(repository =>
         {
             string top = Engine.Tests.RepositoryFolder.Of(repository);
-            var manifest = new Rebirth.Values.ModRepositoryData();
+            var manifest = new Engine.Values.ModRepositoryData();
             manifest.Deserialize(File.ReadAllText(Path.Combine(top, ModRepository.Manifest)));
             return (top, manifest);
         })];
         foreach ((string id, IReadOnlyList<string> on) in wanted)
         {
-            (string top, Rebirth.Values.ModRepositoryData manifest)[] holding = [.. repositories.Where(repository => repository.Manifest.Mods.ContainsKey(id))];
+            (string top, Engine.Values.ModRepositoryData manifest)[] holding = [.. repositories.Where(repository => repository.Manifest.Mods.ContainsKey(id))];
             if (holding.Length != 1)
                 throw new InvalidDataException($"{holding.Length} of the checks' mod repositories hold a mod \"{id}\", not one.");
-            (string top, Rebirth.Values.ModRepositoryData manifest) = holding[0];
-            Rebirth.Values.RepositoryModData mod = manifest.Mods[id];
-            Rebirth.Values.ModManifestData described = ModRepository.Described(id, mod, ProjectDefinition.Loaded.Repository);
+            (string top, Engine.Values.ModRepositoryData manifest) = holding[0];
+            Engine.Values.RepositoryModData mod = manifest.Mods[id];
+            Engine.Values.ModManifestData described = ModRepository.Described(id, mod, ProjectDefinition.Loaded.Repository);
             string files = Path.Combine(top, id, ModRepository.Released);
             mods.Install(staging => ModRepository.Fill(staging, described, Directory.EnumerateFiles(files, "*", SearchOption.AllDirectories)
                 .Select(file => (Path.GetRelativePath(files, file).Replace('\\', '/'), File.ReadAllBytes(file)))));
             if (on.FirstOrDefault(option => (described.Options ?? []).All(each => each.Id != option)) is { } unknown)
                 throw new KeyNotFoundException($"The project's mod \"{id}\" has no option \"{unknown}\".");
-            foreach (Rebirth.Values.ModOptionData option in described.Options ?? [])
+            foreach (Engine.Values.ModOptionData option in described.Options ?? [])
                 mods.SwitchOption(id, option.Id, on.Contains(option.Id));
         }
 

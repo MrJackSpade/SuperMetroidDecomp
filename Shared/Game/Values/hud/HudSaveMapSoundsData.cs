@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The sound files of the map of where a saved game was saved shown in the style of the HUD, beside those the cartridge's map has.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudSaveMapSoundsData
 {
     /// <summary>The planet coming up.</summary>

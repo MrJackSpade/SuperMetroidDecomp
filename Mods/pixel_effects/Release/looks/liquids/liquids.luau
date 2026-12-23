@@ -444,7 +444,7 @@ function Liquids.draw_liquid(self, liquid)
 		pen:set("splash_cools", if splashing.cools then 1 else 0)
 	end
 	local body = self:room():player():body()
-	pen:set("samus", body.x, body.y, body.x + body.width, body.y + body.height)
+	pen:set("player", body.x, body.y, body.x + body.width, body.y + body.height)
 	hand_over(self, pen, liquid)
 	if kind == 0 then
 		if water == nil then

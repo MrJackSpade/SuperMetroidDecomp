@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Rebirth.Values;
+using Engine.Values;
 using SuperMetroid.AssetExtraction.Engine;
 
 namespace SuperMetroid.RebirthAssets;
@@ -45,7 +45,7 @@ internal static partial class Program
     /// <summary>The setup's words as it prints them for the game: one object of JSON, each language's words by name under its name.</summary>
     private static string SetupWordsWritten()
     {
-        var data = new Rebirth.Json.JsonWriter();
+        var data = new Engine.Json.JsonWriter();
         data.BeginObject();
         foreach ((string language, IReadOnlyDictionary<string, string> words) in AssetExtraction.Engine.RebirthAssets.SetupWords())
         {

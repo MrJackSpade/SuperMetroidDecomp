@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A card of the opening: letters typed one after another on the backdrop.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitleCardData
 {
     /// <summary>How many updates pass before its first letter.</summary>

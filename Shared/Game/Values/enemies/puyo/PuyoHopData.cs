@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One kind of hop a Puyo makes.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PuyoHopData
 {
     /// <summary>How high it hops.</summary>

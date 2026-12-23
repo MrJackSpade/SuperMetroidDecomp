@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The sizes of Draygon's colliders facing each way, each by its name.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DraygonFacingCollidersData
 {
     /// <summary>Their sizes facing left.</summary>

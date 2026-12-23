@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The pause screen's map: how it scrolls, its highlight and arrows, and the sign of where Samus is.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PauseMapData : ScrollingMapData
 {
     /// <summary>How its arrows' highlight moves.</summary>

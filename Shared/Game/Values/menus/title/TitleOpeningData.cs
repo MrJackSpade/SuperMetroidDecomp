@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The title's opening: its music, its steps, the logo and the copyright.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitleOpeningData
 {
     /// <summary>Its music.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Spore Spawn's colours from a health down.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SporeSpawnShadeData
 {
     /// <summary>The health they are shown from.</summary>

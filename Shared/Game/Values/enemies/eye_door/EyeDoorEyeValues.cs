@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an eye door eye gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EyeDoorEyeValues : EnemyValues
 {
     /// <summary>How many missiles destroy it.</summary>

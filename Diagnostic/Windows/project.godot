@@ -48,7 +48,7 @@ own_files="res://game/world"
 resource_folders={
 "assets": "../../Game/assets",
 "diagnostic": "../Shared",
-"engine": "../../Engine",
+"engine": "../../Engine/Godot",
 "game": "../../Game/game"
 }
 

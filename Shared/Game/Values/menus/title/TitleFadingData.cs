@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A picture that fades in where it lies.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TitleFadingData : PlaceData
 {
     /// <summary>The picture.</summary>

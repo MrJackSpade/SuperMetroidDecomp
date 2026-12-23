@@ -305,6 +305,8 @@ follows. [Everything a rule may give](mod-api/rooms.md#momentrule) is in the ref
 
 A rule does each thing it gives, in this order, at once.
 
+Code can answer the moments of every room with no rule: [Code that answers moments](#code-that-answers-moments).
+
 ## Where a new game begins
 
 `menus/new_game.json` says where a new game begins: the `room` and its `entry_point`; whether the `opening` is played first;
@@ -388,7 +390,7 @@ return Boss
 - Distances are in pixels and times in updates, sixty a second. Right and down are more.
 
 **[The reference](mod-api/README.md)** has every function the game offers and asks for, every file and value, and every name. For an editor that checks Luau,
-its types are in [`mod-api/rebirth.d.luau`](mod-api/rebirth.d.luau).
+its types are in [`mod-api/mods.d.luau`](mod-api/mods.d.luau).
 
 ### Where code goes
 
@@ -401,12 +403,52 @@ its types are in [`mod-api/rebirth.d.luau`](mod-api/rebirth.d.luau).
 | a state of Samus's | a file of code, which other code puts her in: `player:enter_state("code/lifted.luau")` |
 | an answer to a decision | `{ "code": "..." }` in `decisions.json`: the function of the decision's name is given the room and the answer it would have had, and returns true or false |
 | an answer to a moment | `"runs"` in a rule: the function `on_` and the moment's name is given the room and who it was by |
+| answers to the moments of every room | `code/events.luau`, which nothing names. [Code that answers moments](#code-that-answers-moments) |
 | a way to play | `modes/<name>.json`, `{ "name", "description", "code" }`: it is offered as a new game begins, after the difficulty. [A way to play](#a-way-to-play) |
 | a page of your own | `pages/<name>.json`, `{ "name", "code" }`: it is opened from your mod's page among the mods |
 | a way to play with the controls | `controls/<name>.json` and its code beside it: [Controls](#controls) |
 
 A definition's `"numbers"` are for its code: `self:number("speed")` gives one, so that another definition can use the same code
 with other numbers.
+
+### Code that answers moments
+
+From game version 2.2.0, the file `code/events.luau` is run because your mod, or the option that holds it, is on. Each time
+[a moment](mod-api/names.md#moments) happens, in any room, its function `on_` and the moment's name is given the room, and then
+each name a rule could give as `by`:
+
+```lua
+--!strict
+local Events = {}
+
+function Events.on_item_collected(room, name, definition)
+	if name == "my_hall_boots" then
+		room:tell("MyGate", "open")
+	end
+end
+
+function Events.on_trigger_entered(room, name)
+	if name == "MyThreshold" and not room:has_fact("my_mod_warned") then
+		room:record_fact("my_mod_warned")
+		room:tell("MyWarning", "start")
+	end
+end
+
+return Events
+```
+
+- Every mod's function is called, that of the mod laid over the rest last: none takes another's place. The game's own items and
+  triggers are told of too. So look first at whether the name is one of yours, and give yours names no other mod uses.
+- An item comes with the name its place is `remembered_as`, and then its definition; a trigger, with its name in the room.
+- `on_trigger_entered` is called once each time Samus comes into a trigger, if its `only_when`, where it has one, holds. It is
+  not called again until she has left and come back.
+
+To mark out an area, place a `trigger` with a `size` and no `target`. In a room of the game's, give only that:
+
+```json
+// rooms/crateria/landing_site.room
+{ "things": { "MyThreshold": { "kind": "trigger", "at": [1200, 1100], "size": [32, 96] } } }
+```
 
 ### A way to play
 
@@ -564,7 +606,7 @@ the room's pixels. It is given each of these where it has a uniform of the name:
 | --- | --- |
 | `view` | the part of the room on the display, as x, y, width and height |
 | `room_size` | how wide and high the room is |
-| `samus_body`, `samus_speed` | her body, as x, y, width and height, and how fast she moves, in pixels an update |
+| `player_body`, `player_speed` | her body, as x, y, width and height, and how fast she moves, in pixels an update |
 | `liquid_surface` | how far down the room its liquid's surface lies, -1 where there is none |
 | `light_left`, `light_shining` | how much light the world's darkness leaves, and the colour that undoes it |
 
@@ -592,7 +634,7 @@ liquid in the game's place. Each takes in the parts it needs, and has uniforms y
 explained in the part:
 
 - `look:liquid`: what the liquids share: where the surface lies (`surface`, `surfaced`), REDUCED MOTION (`steady`), Samus's
-  body (`samus`), a whole-number hash and noise the same on any graphics card (`whole_hash(at)`, `whole_noise(at)`), and how what
+  body (`player`), a whole-number hash and noise the same on any graphics card (`whole_hash(at)`, `whole_noise(at)`), and how what
   lies behind is read by whole pixels (`pixel_read`) and bent (`liquid_bend(at, time, below)`).
 - `look:liquid_splash`: splashes thrown up, and foam: `splash_at(at, row)` is how bright what is thrown is so many rows over the
   surface, and `foam_at(at, below)` the foam under it, by the splashes given it (`splash0` to `splash15`, `crossing0` to
@@ -806,9 +848,9 @@ and it is shown while it is chosen, in whatever room play is in, going on from r
 - `self:hud().energy` is the energy as the HUD draws it, each thing by the rectangle it takes up: its tanks (`tanks`), its two figures
   (`figures`), the reserve tanks beside them (`reserves`) and the mark that says they refill it by themselves (`auto`, nil while it is
   not drawn). So you can tell how far across it reaches. `amount` is how much there is and `shown` the value it shows as: after a
-  change it rolls to the new amount as a counter's wheels turn, and is between two whole values meanwhile.
-- The game works out how the HUD answers play and tells you, and it is yours to draw: the HUD's picture is at rest. Besides the energy's
-  `shown`, `self:hud().countdown.bright` is how many times as bright as it is the countdown shows, more than 1 for a moment on each
+  change it rolls to the new amount as a counter's wheels turn, and is between two whole values meanwhile. The game draws it so.
+- The game works out how else the HUD answers play and tells you, and that is yours to draw: the rest of the HUD's picture is at rest.
+  `self:hud().countdown.bright` is how many times as bright as it is the countdown shows, more than 1 for a moment on each
   new second, and `self:hud().moved` how far the HUD lies from its place as it moves with the player: the energy (`energy`), what is
   in the middle (`middle`) and the map (`map`), each `x` and `y` in whole pixels. With REDUCED MOTION nothing rolls or moves.
 - `self:hud().name` is the name of the area, station or boss the player has come to, nil while none is due or a countdown or a pause has
@@ -822,10 +864,11 @@ and it is shown while it is chosen, in whatever room play is in, going on from r
   each time you ask for it: ask once, as what you show begins.
 - `draw_countdown(self, countdown)` draws an escape's countdown in the game's place, as the functions below do: the HUD shows it only
   where yours calls `self:draw_base()`, and it comes up anew as it is shown again.
-- `draw_energy(self, energy)` draws the energy's tanks and its two figures in the game's place, on a pen at `on_hud`, in the frame it is
-  called in; the rest of the energy's part stays the game's. It is handed how much there is (`amount`), the tanks as the game would draw
+- `draw_energy(self, energy)` draws the energy's tanks in the game's place, on a pen at `on_hud`, in the frame it is called in; its two
+  figures and the rest of the energy's part stay the game's. It is handed how much there is (`amount`), the tanks as the game would draw
   them (`tanks`, each its place and whether it is full) and what a full and an empty one are drawn with (`full_tank`, `empty_tank`: a
-  picture, or a square of a colour), the figures as the game would draw them (`figures`, what each shows, its place and colour), the pictures of all ten with their glows (`lettering`) and the colour of a leading nought.
+  picture, or a square of a colour), the figures as the game draws them (`figures`, what each shows, its place and colour) and the colour
+  of a leading nought.
 - `draw_page(self, page)` draws [the pages of words](mod-api/names.md#pages-in-the-huds-style) the game shows in the style of the HUD, the
   game over page, the warning at Ceres and the map of a saved game, each frame one shows: its words are in `hud_picture`, and `page` says which it is, where
   its lines lie, how long it has shown and, once it goes, for how long. The look is made anew for each page, and its `step` and `draw`

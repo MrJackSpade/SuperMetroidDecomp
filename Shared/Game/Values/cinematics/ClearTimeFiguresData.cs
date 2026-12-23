@@ -4,7 +4,7 @@ namespace Rebirth.Values.Game;
 /// The figures of the ending's clear time: their lettering, where the first of them lies, what they say and how they are put
 /// up.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ClearTimeFiguresData : PlaceData
 {
     /// <summary>Their lettering, a cell a figure.</summary>

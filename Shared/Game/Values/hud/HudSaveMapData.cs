@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>How the map of where a saved game was saved is shown as a page in the style of the HUD, with a mod's style that draws pages.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudSaveMapData
 {
     /// <summary>The colour of the planet's lines and the words.</summary>

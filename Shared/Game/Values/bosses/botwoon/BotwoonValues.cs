@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a botwoon gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BotwoonValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How many updates pass before it first moves.</summary>
@@ -35,7 +35,7 @@ public sealed partial class BotwoonValues : EnemyValues, IFollowsSpeedCurve
     public string ExplosionSound { get; set; } = "";
 
     /// <summary>The data file of the speed curve its falls follow.</summary>
-    [Rebirth.Json.JsonName("speed_curve")]
+    [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
     /// <summary>Its four holes: left, bottom, top, right.</summary>
     public List<Point> Holes { get; set; } = [];

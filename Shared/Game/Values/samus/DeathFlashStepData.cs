@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A step of the flash of Samus's death.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DeathFlashStepData
 {
     /// <summary>The step of her death's colours shown.</summary>

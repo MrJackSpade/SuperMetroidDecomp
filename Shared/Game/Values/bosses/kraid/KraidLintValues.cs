@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a kraid lint gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidLintValues : EnemyValues
 {
     /// <summary>How far it pushes out of the belly before it gathers, in pixels.</summary>

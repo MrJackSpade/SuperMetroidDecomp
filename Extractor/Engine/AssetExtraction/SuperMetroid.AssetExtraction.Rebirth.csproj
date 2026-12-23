@@ -9,7 +9,7 @@
     <!-- Encodes the Godot game's sounds and music as Ogg Vorbis (#4081). -->
     <ProjectReference Include="../../OggVorbisEncoder/OggVorbisEncoder.csproj" />
     <!-- The classes the Godot game reads its files as, which the files are written from (#4793). -->
-    <ProjectReference Include="../../../Shared/Core/Rebirth.Core.csproj" />
+    <ProjectReference Include="../../../Shared/Core/Engine.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The translations made by hand, each a language the game offers beside the cartridge's two (#4834): adding a file
@@ -25,8 +25,8 @@
     <EmbeddedResource Include="Shapes/*.png" LogicalName="Shapes.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="Rebirth.Shared" />
-    <Using Include="Rebirth.Values" />
+    <Using Include="Engine.Shared" />
+    <Using Include="Engine.Values" />
     <Using Include="System.Collections.Generic.Dictionary&lt;string, System.Collections.Generic.Dictionary&lt;string, string&gt;&gt;" Alias="ColourChangeData" />
   </ItemGroup>
   <ItemGroup>

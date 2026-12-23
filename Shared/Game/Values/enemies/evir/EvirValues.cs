@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of an evir gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class EvirValues : EnemyValues
 {
     /// <summary>Where its arms are when it faces right, across from its middle, in pixels.</summary>

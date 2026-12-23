@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a fly gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class FlyValues : EnemyValues
 {
     /// <summary>How near across Samus must come, in pixels, for it to dive.</summary>

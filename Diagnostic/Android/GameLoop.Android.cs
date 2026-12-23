@@ -9,7 +9,9 @@ public partial class GameLoop
 {
     private partial void BeforeRun(GameDefinition definition, Action then)
     {
-        if (!MakesAssets(definition, () => ChooseFolder(definition, then)))
+        if (definition.SetupBeforePlay(definition.ConfigurationOf(OptionsBeforePlay(definition)), () => ChooseFolder(definition, then)) is { } setup)
+            AddChild(setup);
+        else
             ChooseFolder(definition, then);
     }
 

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a boulder gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BoulderValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>The mark of the curve its speeds while bouncing rise to and stay at.</summary>
@@ -38,7 +38,7 @@ public sealed partial class BoulderValues : EnemyValues, IFollowsSpeedCurve
     public string BreakSound { get; set; } = "";
 
     /// <summary>The data file of the speed curve its speeds come from.</summary>
-    [Rebirth.Json.JsonName("speed_curve")]
+    [Engine.Json.JsonName("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
     /// <summary>The mark each later rebound starts at, one for each landing; after the last it rolls.</summary>
     public List<int> ReboundMarks { get; set; } = [];

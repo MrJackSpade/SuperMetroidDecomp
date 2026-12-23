@@ -209,7 +209,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
                 _warning = new ScreenLayer { Name = "Warning", Layer = 5 };
                 AddChild(_warning);
                 _style = HudStyles.Of(room.Session).Chosen(room.Session);
-                if ((_stageOfPage = HudStyles.Of(room.Session).StageOf(room.Session, HudPages.CeresWarning)) is not null)
+                if ((_stageOfPage = HudStyles.Of(room.Session).StageOf(room.Session, HudPages.EscapeWarning)) is not null)
                     _warning.AddChild(_stageOfPage);
                 (_stage, _wait) = (Stage.BeforeHeading, 8);
                 goto case Stage.BeforeHeading;
@@ -477,7 +477,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         List<Rect2I> lines = PageLines(
             Written().GetChildren().OfType<Control>().Select(written => Area(written, Vector2.Zero)),
             _subtitle?.GetChildren().OfType<Control>().Select(line => Area(line, _subtitle.Position)) ?? []);
-        _stageOfPage.Show(new HudPage(HudPages.CeresWarning,
+        _stageOfPage.Show(new HudPage(HudPages.EscapeWarning,
             [.. lines.Select((line, at) => new HudLine(line.Position.X, line.Position.Y, line.Size.X, line.Size.Y, at * HeadingHeld))], _shownFor++, null, null));
     }
 
@@ -492,7 +492,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         HudStage? gone = _stageOfPage;
         // Every line of it moves, the second line too, which is laid as a group of its own (#5161).
         Node[] words = [.. from.GetChildren().OfType<CanvasItem>().Where(child => child != gone)];
-        _stageOfPage = HudStyles.Of(Room.Session).StageOf(Room.Session, HudPages.CeresWarning);
+        _stageOfPage = HudStyles.Of(Room.Session).StageOf(Room.Session, HudPages.EscapeWarning);
         if (_stageOfPage is not null)
             _warning.AddChild(_stageOfPage);
         if (Written() != from)

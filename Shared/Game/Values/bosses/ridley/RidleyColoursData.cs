@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Ridley's colours as he shows himself.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class RidleyColoursData
 {
     /// <summary>His colours hidden.</summary>

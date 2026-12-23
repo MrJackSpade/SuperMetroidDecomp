@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The world's map, the areas on it and their labels.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapWorldData
 {
     /// <summary>Its title.</summary>

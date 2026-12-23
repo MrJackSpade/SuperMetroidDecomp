@@ -5,7 +5,7 @@ using Engine.Tests;
 using Engine.World;
 using Game.Rooms.Crateria;
 using Godot;
-using Rebirth.Values;
+using Engine.Values;
 using Rebirth.Values.Game;
 
 namespace Game.Tests.Glitches;

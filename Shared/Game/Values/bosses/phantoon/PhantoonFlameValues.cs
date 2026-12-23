@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a phantoon flame gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PhantoonFlameValues
 {
     /// <summary>The downward speed it gains each update falling, as a number of pixels.</summary>

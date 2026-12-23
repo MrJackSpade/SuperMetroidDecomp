@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One step of a Covern's flicker.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CovernFlickerData
 {
     /// <summary>How many updates it lasts.</summary>

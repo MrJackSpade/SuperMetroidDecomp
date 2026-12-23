@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where and how Samus starts a demo.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class AttractStartData : PlaceData
 {
     /// <summary>The way she faces: "left" or "right".</summary>

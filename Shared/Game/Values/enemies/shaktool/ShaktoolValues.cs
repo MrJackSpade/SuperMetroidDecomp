@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a shaktool gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ShaktoolValues : EnemyValues
 {
     /// <summary>Half the size of a part, in pixels, for being shot, for meeting walls and for cutting.</summary>

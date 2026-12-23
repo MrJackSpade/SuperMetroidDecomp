@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a torizo egg gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class TorizoEggValues : CuedProjectileValues
 {
     /// <summary>How many updates it bounces before it hatches.</summary>

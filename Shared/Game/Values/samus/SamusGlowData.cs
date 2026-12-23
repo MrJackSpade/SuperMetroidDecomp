@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One of Samus's glows: the colourings it shows in turn.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SamusGlowData
 {
     /// <summary>Its steps, in order.</summary>

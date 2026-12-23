@@ -349,7 +349,7 @@ public sealed class MessageLookChecks
                 band.Open(0, 1, 10);
                 band.Step();
             }
-            catch (Rebirth.Scripting.ModCodeException wrong)
+            catch (Engine.Scripting.ModCodeException wrong)
             {
                 told = wrong.Message;
             }

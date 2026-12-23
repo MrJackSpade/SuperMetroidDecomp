@@ -18,15 +18,15 @@ public sealed class ModRepositoryChecks
     public void TheProjectsListOfModsHasOnlyWhatAModIsDescribedBy()
     {
         string file = Engine.Tests.RepositoryFolder.Of(ModRepository.Folder, ModRepository.Manifest);
-        var manifest = (Rebirth.Json.JsonObject)Rebirth.Json.JsonValue.Parse(File.ReadAllText(file));
+        var manifest = (Engine.Json.JsonObject)Engine.Json.JsonValue.Parse(File.ReadAllText(file));
         Expect.Equal("mods", string.Join(" ", manifest.Members.Select(member => member.Key)));
         string[] mod = ["name", "author", "description", "revision", "options", "tags", "previews"], option = ["id", "name", "description", "on"];
-        foreach ((string id, Rebirth.Json.JsonValue described) in ((Rebirth.Json.JsonObject)manifest["mods"]!).Members)
+        foreach ((string id, Engine.Json.JsonValue described) in ((Engine.Json.JsonObject)manifest["mods"]!).Members)
         {
-            var given = (Rebirth.Json.JsonObject)described;
+            var given = (Engine.Json.JsonObject)described;
             Expect.Equal("", string.Join(" ", given.Members.Select(member => member.Key).Except(mod)), id);
-            foreach (Rebirth.Json.JsonValue part in (given["options"] as Rebirth.Json.JsonArray)?.Items ?? [])
-                Expect.Equal("", string.Join(" ", ((Rebirth.Json.JsonObject)part).Members.Select(member => member.Key).Except(option)), id);
+            foreach (Engine.Json.JsonValue part in (given["options"] as Engine.Json.JsonArray)?.Items ?? [])
+                Expect.Equal("", string.Join(" ", ((Engine.Json.JsonObject)part).Members.Select(member => member.Key).Except(option)), id);
         }
     }
 
@@ -63,7 +63,7 @@ public sealed class ModRepositoryChecks
     public void AModInstalledWithNoRevisionIsOfferedTheRepositorys()
     {
         using var play = new GameModsChecks.ModPlay();
-        var offered = new RepositoryMod("tree", "commit", new Rebirth.Values.ModManifestData { Id = "older", Name = "Older", Revision = 3 });
+        var offered = new RepositoryMod("tree", "commit", new Engine.Values.ModManifestData { Id = "older", Name = "Older", Revision = 3 });
         play.Install("older", static _ => { });
         Expect.True(offered.Updates(play.Mods.Find("older")), "one with no revision is updated");
         play.Install("older", static _ => { }, "\"revision\": 3");

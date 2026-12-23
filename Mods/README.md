@@ -69,7 +69,7 @@ takes the game's place in anything:
 - A function given is called in place of the game's own.
 - An empty function is how a mod switches the game's own off.
 - The function can have the game's own done, where it wants that and something more (`self:draw_base()`).
-- Where two mods give the same function, the higher mod's is called.
+- Where two mods give the same function, the higher mod's is called. What answers a moment is the exception (6).
 - The game finds each function once, as the code is loaded, not each time it would call it.
 
 **There is no second system of flags** that says what a mod takes over. If a mod should be able to replace something,
@@ -102,6 +102,12 @@ definition or data file, and offers a function.
 Where something happens that a mod could not work out by watching, the game says so: a moment, for what play may
 follow; a signal or a cue, for what only a look follows. A mod does not find it out by reading positions or pictures
 each update, and the game adds no event of one class for one effect.
+
+A mod answers the moments of every room in its `code/events.luau`, which is run because the mod is on: a function for each
+moment it wants, `on_` and the moment's name. **Every mod's function is called**, unlike in pattern 3, where the higher mod's
+takes the place of the lower's: a moment is told, not taken over, and one mod must not silence another. Each mod tells by the
+names it is given whether the moment is about something of its own. An area of a room is marked out by a trigger with no
+target, and the player's coming into it is a moment, `trigger_entered`.
 
 ### 7. A mod's code is kept apart
 
@@ -176,9 +182,10 @@ A look of the HUD (`"of": "hud"`) is a style the player chooses beside the game'
   whether rain falls on the room.
 - Its data says how the game's own HUD and the band of its messages are laid out for it: whether that band is curved and darkens the
   display's corners.
-- It is told what the game works out of how the HUD answers play, and draws it: the value her energy shows as it rolls, how bright the
-  countdown flashes, how far each part of the HUD has moved with her, and the name of the area, station or boss she has come to.
-- It takes the place of an escape's countdown (`draw_countdown`) and of the energy's tanks and figures (`draw_energy`), and draws the
+- It is told what the game works out of how the HUD answers play: the value her energy shows, which the game draws as it rolls; and, for
+  it to draw, how bright the countdown flashes, how far each part of the HUD has moved with her, and the name of the area, station or
+  boss she has come to.
+- It takes the place of an escape's countdown (`draw_countdown`) and of the energy's tanks (`draw_energy`), and draws the
   pages of words shown in the HUD's style, the game over page, the warning at Ceres and the
   map of a saved game (`draw_page`).
 

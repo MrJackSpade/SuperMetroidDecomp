@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a polyp gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PolypValues : EnemyValues
 {
     /// <summary>How near Samus must be, in pixels across and down, for it to lob rocks.</summary>

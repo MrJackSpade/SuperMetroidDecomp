@@ -10,8 +10,8 @@ namespace Game;
 /// What of the HUD answers play in every style but CLASSIC, made as the style is chosen and let go of as another is: her energy rolls to
 /// a new value (<see cref="EnergyRoll"/>), the HUD's parts move with her, each by its depth (<see cref="HudMotion"/>), and each new
 /// second of an escape's countdown flashes it bright; and the area, station or boss she comes to is named (<see cref="HudNames"/>).
-/// With REDUCED MOTION her energy shows at once, a name whole at once, and nothing moves. The HUD draws by it in FLOATING, and tells the
-/// look of a mod's style of it (<see cref="Engine.Looks.HudFacts"/>), which draws it.
+/// With REDUCED MOTION her energy shows at once, a name whole at once, and nothing moves. The HUD draws by it in FLOATING; in a mod's
+/// style it draws her energy by it, and tells the look of it all (<see cref="Engine.Looks.HudFacts"/>), which draws the rest.
 /// </summary>
 /// <remarks>
 /// It reads play and changes nothing of it: it counts updates of its own, one for each the HUD is shown for, and what moves by play

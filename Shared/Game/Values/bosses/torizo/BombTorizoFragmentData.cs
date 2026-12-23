@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A fragment that falls from the Bomb Torizo's hand.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class BombTorizoFragmentData
 {
     /// <summary>How far across it falls from, from the hand's place.</summary>

@@ -3,7 +3,7 @@ namespace Rebirth.Values.Game;
 /// <summary>
 /// The hall of the guardians' statue in front of Tourian: its statues, its base, its dust and its crumbling floor.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class StatueHallData
 {
     /// <summary>Each guardian's statue, by the guardian's name in lower case.</summary>

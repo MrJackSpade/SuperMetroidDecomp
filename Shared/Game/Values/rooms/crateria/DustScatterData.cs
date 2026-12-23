@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Where dust is thrown about a place.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DustScatterData
 {
     /// <summary>How wide the box it is thrown in is.</summary>

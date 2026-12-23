@@ -4,9 +4,9 @@ namespace Rebirth.Values.Game;
 /// How far the making of the game's assets has come: the assets are written from the ROM in a fixed number of parts,
 /// and file by file. The extractor's program prints one a line, and the game reads them as it shows its progress.
 /// </summary>
-[Rebirth.Json.JsonSerializable]
-[Rebirth.Json.JsonLine]
-[Rebirth.Shared.NotForMods("What the asset maker tells the game as it works.")]
+[Engine.Json.JsonSerializable]
+[Engine.Json.JsonLine]
+[Engine.Shared.NotForMods("What the asset maker tells the game as it works.")]
 public sealed partial class RebirthAssetsProgress
 {
     /// <summary>What is being done: the name, among the setup's words, of the words that say it (#4834).</summary>

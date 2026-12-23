@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a hud gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class HudValues
 {
     /// <summary>
@@ -10,9 +10,6 @@ public sealed partial class HudValues
     public string AreaFolder { get; set; } = "areas";
     /// <summary>Its template picture.</summary>
     public string Template { get; set; } = "";
-
-    /// <summary>The pictures of the ten digits of her energy off the strip, which the look of a mod's style that draws her energy itself is handed; the HUD writes its own in text.</summary>
-    public List<string> Digits { get; set; } = [];
 
     /// <summary>The picture of a full energy tank.</summary>
     public string TankFull { get; set; } = "";

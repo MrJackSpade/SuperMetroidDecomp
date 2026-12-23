@@ -6,7 +6,7 @@ namespace GodotRooms;
 /// The Godot project's text checks, which read its sources and the extractor's and run nothing, one a run:
 /// <code>dotnet run --project Tests/Tools/GodotRooms -- asset-manifest|check-named-files|check-types-fed|check-audio|check-languages [assets folder]|check-scenes|check-translations|check-value-kinds|check-words</code>
 /// A check prints "0 problems" and ends with 0 when it finds none, but for check-named-files, whose list
-/// is to be read and which ends with 0 whatever it holds; asset-manifest writes Engine/content/asset-manifest.md.
+/// is to be read and which ends with 0 whatever it holds; asset-manifest writes Docs/asset-manifest.md.
 /// </summary>
 internal static partial class Program
 {

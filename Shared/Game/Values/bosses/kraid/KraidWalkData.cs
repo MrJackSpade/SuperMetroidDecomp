@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>A walk Kraid may take from a place.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidWalkData
 {
     /// <summary>How likely it is beside the others.</summary>

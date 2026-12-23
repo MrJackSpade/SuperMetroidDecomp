@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The frames of the Dachora's glows, each the colours it changes.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DachoraGlowData
 {
     /// <summary>The frames of its glow running at speed; at least one.</summary>

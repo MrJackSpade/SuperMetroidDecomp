@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The turn of a cannon a draw of Draygon's choice of cannon stands for.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DraygonCannonTurnData
 {
     /// <summary>The cannon, by name.</summary>

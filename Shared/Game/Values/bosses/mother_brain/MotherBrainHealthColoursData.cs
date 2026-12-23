@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Mother Brain's colours from a health down.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class MotherBrainHealthColoursData
 {
     /// <summary>The least health they are shown at.</summary>

@@ -10,7 +10,6 @@ using Game.Data;
 using Engine.Filters;
 using Game.Schemes;
 using Game.Settings;
-using Rebirth.Shared;
 
 namespace Game.Menus;
 

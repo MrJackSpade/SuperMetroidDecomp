@@ -13,7 +13,7 @@ public sealed class DeviceInputChecks
     [Check]
     public void KeysAreHeldTappedAndLetGo()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("device_input", 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Rebirth.Shared.Facing.Right);
+        using var play = new GlitchPlay(GlitchRoom.Open("device_input", 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Engine.Shared.Facing.Right);
         ControlSchemes schemes = play.Session.Schemes;
         var devices = new DeviceInputSource();
         try

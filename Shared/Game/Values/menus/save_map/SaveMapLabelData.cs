@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>An area's label on the world's map.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SaveMapLabelData : PlaceData
 {
     /// <summary>Its picture lit, for the area saved in.</summary>

@@ -10,14 +10,13 @@ using Engine.World;
 using Game.Data;
 using Game.Settings;
 using Godot;
-using Rebirth.Shared;
 
 namespace Game.Tests.Glitches;
 
 /// <summary>
 /// What of the HUD answers play as FLOATING draws it (<see cref="HudAnswers"/>): her energy rolls to a new value, the escape's countdown
 /// clicks bright each new second, and the HUD's parts move with her, each by its depth. CLASSIC has none of it, a mod's style is
-/// told of it and draws it itself, and play goes the same with it and without.
+/// told of it and draws all but her energy itself, and play goes the same with it and without.
 /// </summary>
 public sealed class FloatingHudChecks
 {
@@ -79,8 +78,8 @@ public sealed class FloatingHudChecks
     }
 
     /// <summary>
-    /// In play the figures turn for the updates of a roll, in the weapon readout and with WEAPON SELECT CLASSIC, and the tanks are full
-    /// or empty as the value shown has them; and with REDUCED MOTION, in CLASSIC and in a mod's style nothing turns.
+    /// In play the figures turn for the updates of a roll, in FLOATING and in a mod's style, in the weapon readout and with WEAPON SELECT
+    /// CLASSIC, and the tanks are full or empty as the value shown has them; and with REDUCED MOTION and in CLASSIC nothing turns.
     /// </summary>
     [Check]
     public void HerEnergysFiguresTurnAndHerTanksFollowThem()
@@ -88,7 +87,7 @@ public sealed class FloatingHudChecks
         foreach ((string style, WeaponSelectStyle weapon, bool still, bool turns) in new[]
         {
             (HudStyles.Floating, WeaponSelectStyle.Modern, false, true), (HudStyles.Floating, WeaponSelectStyle.Classic, false, true), (HudStyles.Floating, WeaponSelectStyle.Modern, true, false),
-            (HudStyles.Classic, WeaponSelectStyle.Modern, false, false), (Visor, WeaponSelectStyle.Modern, false, false),
+            (HudStyles.Classic, WeaponSelectStyle.Modern, false, false), (Visor, WeaponSelectStyle.Modern, false, true), (Visor, WeaponSelectStyle.Classic, false, true), (Visor, WeaponSelectStyle.Modern, true, false),
         })
         {
             using GlitchPlay play = Standing(style, weapon, still);

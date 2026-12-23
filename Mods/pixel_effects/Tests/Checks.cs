@@ -3,7 +3,7 @@
 //
 //   dotnet run --project Mods/pixel_effects/Tests
 using System.Runtime.CompilerServices;
-using Rebirth.Scripting;
+using Engine.Scripting;
 
 string mod = Path.GetDirectoryName(Here())!, released = Path.Combine(mod, "Release");
 List<string> failures = [];

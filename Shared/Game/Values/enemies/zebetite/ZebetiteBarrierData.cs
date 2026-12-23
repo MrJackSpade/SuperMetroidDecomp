@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One barrier of a Zebetite.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class ZebetiteBarrierData
 {
     /// <summary>How far across it lies from the Zebetite's place.</summary>

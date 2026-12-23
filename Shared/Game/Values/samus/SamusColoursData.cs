@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Samus's colourings: what each shows, and which she shows for her suits, beams, hurts and death.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SamusColoursData
 {
     /// <summary>The colouring of her suit at the start.</summary>

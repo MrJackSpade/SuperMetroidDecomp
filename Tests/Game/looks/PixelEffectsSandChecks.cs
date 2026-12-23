@@ -76,7 +76,7 @@ public sealed class PixelEffectsSandChecks
         {
             column = Math.Clamp(column, 0, columns - 1);
             row = Math.Clamp(row, 0, rows - 1);
-            return terrain.BlockTypeAtPixel(column * Tile, row * Tile) is { Contact: Rebirth.Shared.BlockContact.PullsDown, HoldsUp: false, StopsVerticalSpeed: false } type
+            return terrain.BlockTypeAtPixel(column * Tile, row * Tile) is { Contact: Engine.Shared.BlockContact.PullsDown, HoldsUp: false, StopsVerticalSpeed: false } type
                 ? Math.Clamp(type.ContactSpeed.ToNumber() / 2, 0.1, 1) : null;
         }
 
@@ -158,7 +158,7 @@ public sealed class PixelEffectsSandChecks
         play.Run(2);
         play.Session.DrawLooks();
         Terrain terrain = room.Terrain;
-        bool Falls(int x, int y) => terrain.BlockTypeAtPixel(x, y) is { Contact: Rebirth.Shared.BlockContact.PullsDown, HoldsUp: false, StopsVerticalSpeed: false };
+        bool Falls(int x, int y) => terrain.BlockTypeAtPixel(x, y) is { Contact: Engine.Shared.BlockContact.PullsDown, HoldsUp: false, StopsVerticalSpeed: false };
 
         // Each stretch lies along the top of a tile that falling sand lands on, a whole number of tiles across, those above it all
         // falling sand and those it lies on none; the stretches go down the room, then across, as many as the pull request takes.
@@ -325,7 +325,7 @@ public sealed class PixelEffectsSandChecks
         Terrain terrain = room.Terrain;
         int columns = terrain.Columns, rows = terrain.Rows;
         Engine.World.BlockType? KindAt(int column, int row) =>
-            terrain.BlockTypeAtPixel(column * Tile, row * Tile) is { Contact: Rebirth.Shared.BlockContact.PullsDown } type ? type : null;
+            terrain.BlockTypeAtPixel(column * Tile, row * Tile) is { Contact: Engine.Shared.BlockContact.PullsDown } type ? type : null;
         bool Still(int column, int row) => column < 0 || row < 0 || column >= columns || row >= rows
             || KindAt(column, row) is { } kind && (kind.HoldsUp || kind.StopsVerticalSpeed);
 

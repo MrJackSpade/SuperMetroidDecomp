@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>Kraid's spit.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class KraidSpitData
 {
     /// <summary>How far across it leaves him.</summary>

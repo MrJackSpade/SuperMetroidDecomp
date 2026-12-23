@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The door of Phantoon's fight.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PhantoonDoorData
 {
     /// <summary>The patch that holds it shut.</summary>

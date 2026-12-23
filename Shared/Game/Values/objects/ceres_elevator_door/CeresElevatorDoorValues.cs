@@ -1,19 +1,19 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a ceres elevator door gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class CeresElevatorDoorValues : RoomObjectValues
 {
     /// <summary>The picture of it shut.</summary>
-    [Rebirth.Json.JsonName("blocked")]
+    [Engine.Json.JsonName("blocked")]
     public string BlockedPicture { get; set; } = "";
 
     /// <summary>The effect of a blast, by the data file of its timeline.</summary>
-    [Rebirth.Json.JsonName("explosion")]
+    [Engine.Json.JsonName("explosion")]
     public string ExplosionEffect { get; set; } = "";
 
     /// <summary>The effect of a burst of smoke.</summary>
-    [Rebirth.Json.JsonName("smoke")]
+    [Engine.Json.JsonName("smoke")]
     public string SmokeEffect { get; set; } = "";
 
     /// <summary>The sound of a blast, by name.</summary>

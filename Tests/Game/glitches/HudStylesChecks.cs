@@ -39,7 +39,7 @@ public sealed class HudStylesChecks
     [Check]
     public void WithNoModTheStyleIsAskedAndTheLooksDrawnWithNothingMade()
     {
-        using var play = new GlitchPlay(GlitchRoom.Open("styles_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Rebirth.Shared.Facing.Right);
+        using var play = new GlitchPlay(GlitchRoom.Open("styles_floor", 32, 16, (_, row) => row >= 14), PixelPosition.FromWhole(256, 176), Engine.Shared.Facing.Right);
         play.Steps(4);
         HudStyles styles = HudStyles.Of(play.Session);
         DisplaySettings display = play.Session.Configuration.Get<DisplaySettings>();
@@ -71,7 +71,7 @@ public sealed class HudStylesChecks
     /// <param name="escaping">Whether an escape's countdown is running.</param>
     private static string Shown(string style, bool selector, bool escaping)
     {
-        using var play = new GlitchPlay("rooms/brinstar/green_brinstar_missile_refill.room", PixelPosition.FromWhole(130, 150), Rebirth.Shared.Facing.Left, tasSync: false);
+        using var play = new GlitchPlay("rooms/brinstar/green_brinstar_missile_refill.room", PixelPosition.FromWhole(130, 150), Engine.Shared.Facing.Left, tasSync: false);
         play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = style, WeaponSelect = selector ? WeaponSelectStyle.Modern : WeaponSelectStyle.Classic });
         Engine.Actors.Inventory inventory = play.Samus.Inventory;
         inventory.SetCapacity(Engine.Actors.Inventory.Energy, 399);

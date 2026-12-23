@@ -9,12 +9,12 @@
     <Optimize Condition=" '$(Configuration)' == 'ExportRelease' ">true</Optimize>
   </PropertyGroup>
   <ItemGroup>
-    <Using Include="Rebirth.Shared" />
-    <Using Include="Rebirth.Values" />
+    <Using Include="Engine.Shared" />
+    <Using Include="Engine.Values" />
     <Using Include="System.Collections.Generic.Dictionary&lt;string, System.Collections.Generic.Dictionary&lt;string, string&gt;&gt;" Alias="ColourChangeData" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Core/Rebirth.Core.csproj" />
-    <ProjectReference Include="../../Generators/Json/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../../Engine/Shared/Core/Engine.Core.csproj" />
+    <ProjectReference Include="../../../Engine/Shared/Generators/Json/Engine.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

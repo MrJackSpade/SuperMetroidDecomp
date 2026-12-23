@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One piece of debris a Diver throws up as it burrows.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DiverDebrisData
 {
     /// <summary>The side it is thrown to.</summary>

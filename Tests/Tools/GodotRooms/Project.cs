@@ -20,7 +20,7 @@ internal static class Project
     /// <summary>The Godot project's folder.</summary>
     public static readonly string Game = System.IO.Path.Combine(Repository, "Game");
     /// <summary>The shared engine's folder.</summary>
-    public static readonly string Engine = System.IO.Path.Combine(Repository, "Engine");
+    public static readonly string Engine = System.IO.Path.Combine(Repository, "Engine", "Godot");
     /// <summary>The folder of the asset extractor and what it reads.</summary>
     public static readonly string Extractor = System.IO.Path.Combine(Repository, "Extractor");
     /// <summary>The folder of the extractor's writers of the Godot game's assets.</summary>
@@ -28,9 +28,9 @@ internal static class Project
     /// <summary>The folder of what is kept of the old game: the definitions the extractor reads.</summary>
     public static readonly string OldGame = System.IO.Path.Combine(Extractor, "Core");
     /// <summary>The folder of the classes data files are read into.</summary>
-    public static readonly string Values = System.IO.Path.Combine(Repository, "Shared", "Core", "Values");
+    public static readonly string Values = System.IO.Path.Combine(Repository, "Engine", "Shared", "Core", "Values");
     /// <summary>The list of the assets the project names, which <see cref="AssetManifest"/> writes.</summary>
-    public static readonly string Manifest = System.IO.Path.Combine(Engine, "content", "asset-manifest.md");
+    public static readonly string Manifest = System.IO.Path.Combine(Repository, "Docs", "asset-manifest.md");
 
     /// <summary>UTF-8 with no mark at its beginning.</summary>
     private static readonly UTF8Encoding Utf8 = new(false);

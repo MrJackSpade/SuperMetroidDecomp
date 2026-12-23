@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>One pattern of Phantoon's flame rain.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PhantoonRainData
 {
     /// <summary>The place on its path it rains from.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a yard gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class YardValues : EnemyValues
 {
     /// <summary>How far it crawls each update once it has been kicked, until it has touched Samus.</summary>

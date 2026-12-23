@@ -23,12 +23,12 @@ public sealed class EarlierSaveChecks
              "Room": "rooms/crateria/parlor.room"
             }
             """;
-        var save = (Rebirth.Json.JsonObject)Rebirth.Json.JsonValue.Parse(EarlierVersions.Save(Old));
-        var layout = (Rebirth.Json.JsonObject)save["Layout"]!;
+        var save = (Engine.Json.JsonObject)Engine.Json.JsonValue.Parse(EarlierVersions.Save(Old));
+        var layout = (Engine.Json.JsonObject)save["Layout"]!;
         Expect.True(layout["Escape"] is null, "the layout keeps no escape of its own");
         Expect.True(layout["Exits"] is not null && layout["Items"] is not null, "the layout's other parts are as they were");
         var escape = new LaidEscape();
-        escape.Deserialize(((Rebirth.Json.JsonText)((Rebirth.Json.JsonObject)layout["Added"]!)[LaidEscape.Part]!).Value);
+        escape.Deserialize(((Engine.Json.JsonText)((Engine.Json.JsonObject)layout["Added"]!)[LaidEscape.Part]!).Value);
         Expect.True(escape.RecordsAsItBegins.SequenceEqual(["a", "b"]));
         Expect.False(escape.StationsSave);
         Expect.True(escape.BeamAlsoCarries.SequenceEqual(["bomb"]));

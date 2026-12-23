@@ -222,9 +222,9 @@ public sealed class HudLookChecks
 
         view.Free();
         // A way walled up in a world laid out anew is told with where its gap lies.
-        AreaCell walled = unknown with { Walled = new HashSet<Rebirth.Shared.AreaCellEdge> { Rebirth.Shared.AreaCellEdge.Right } };
+        AreaCell walled = unknown with { Walled = new HashSet<Engine.Shared.AreaCellEdge> { Engine.Shared.AreaCellEdge.Right } };
         MapGap gap = new SeenMap(room, () => Area.Composed(area.Name, "", area.TileSize, [walled], [], [])).Cells.Single().Walled.Single();
-        Expect.Equal(new MapGap(Rebirth.Shared.AreaCellEdge.Right, unknown.Sheet.Doorway!.Value.From, unknown.Sheet.Doorway.Value.Length), gap);
+        Expect.Equal(new MapGap(Engine.Shared.AreaCellEdge.Right, unknown.Sheet.Doorway!.Value.From, unknown.Sheet.Doorway.Value.Length), gap);
     }
 
     /// <summary>The energy is told as the HUD draws it: its tanks, its figures, and with the weapon readout its reserve tanks, and AUTO after them while they refill it by themselves, each where it is drawn.</summary>
@@ -349,9 +349,9 @@ public sealed class HudLookChecks
     private static HudDrawing DrawingOf(HudCanvas canvas) =>
         (HudDrawing)typeof(HudCanvas).GetField("_drawing", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(canvas)!;
 
-    /// <summary>A look that draws the energy is handed its tanks and figures as the game would draw them, in the weapon readout and off the strip, and the HUD draws the rest without them in the same frame unless the look asks for them.</summary>
+    /// <summary>A look that draws the energy is handed its tanks as the game would draw them, in the weapon readout and off the strip, and its figures as the game draws them; and the HUD draws the rest, the figures among it, without the tanks in the same frame unless the look asks for them.</summary>
     [Check]
-    public void ALookDrawsTheEnergysFiguresInTheirPlaceAndTheRestStaysTheGames()
+    public void ALookDrawsTheEnergysTanksInTheirPlaceAndTheRestStaysTheGames()
     {
         foreach ((WeaponSelectStyle weapon, bool asks) in new[] { (WeaponSelectStyle.Modern, false), (WeaponSelectStyle.Classic, false), (WeaponSelectStyle.Modern, true) })
         {
@@ -360,7 +360,8 @@ public sealed class HudLookChecks
             Inventory inventory = play.Session.Player.Inventory;
             inventory.SetCapacity(Inventory.Energy, 299);
             inventory.Restore(Inventory.Energy, 107);
-            play.Run(2);
+            // Longer than the twenty-six updates her energy rolls to it over at most.
+            play.Run(30);
             play.Session.DrawLooks();
             var canvas = (HudCanvas)HudOf(play).FindChild("Canvas", recursive: true, owned: false);
             List<HudDrawing.Drawn> all = DrawingOf(canvas).All, shown = canvas.Shown;
@@ -371,12 +372,11 @@ public sealed class HudLookChecks
             }
 
             HudFigure[] figures = [.. new SeenEnergy(HudOf(play)).Figures];
-            IReadOnlyList<HudNumeral> lettering = new SeenEnergy(HudOf(play)).Lettering;
             HudDrawing.Drawn[] rests = [.. all.Where(drawn => !shown.Contains(drawn))];
             // The tanks, full and empty, lie before the figures: each a picture, or a square, the empty one's its dark and its four sides.
             var seen = new SeenEnergy(HudOf(play));
             Expect.Equal("True False", string.Join(" ", seen.Tanks.Select(tank => tank.Full)));
-            Expect.Equal(weapon == WeaponSelectStyle.Modern ? 1 + 5 + 2 : 1 + 1 + 2, rests.Length);
+            Expect.Equal(weapon == WeaponSelectStyle.Modern ? 1 + 5 : 1 + 1, rests.Length);
             for (int at = 0; at < 2; at++)
             {
                 HudTank tank = seen.Tanks[at];
@@ -387,15 +387,14 @@ public sealed class HudLookChecks
                 Expect.Equal(with.Colour, LookColour.Of(rests[at].Picture is null && !tank.Full ? rests[at + 1].Colour : rests[at].Colour));
             }
 
-            rests = rests[^2..];
+            // The figures come right after the tanks, and the game writes them still.
+            int written = all.IndexOf(rests[^1]) + 1;
             for (int at = 0; at < 2; at++)
             {
-                // The game writes it; the picture of it a look is handed is a pixel larger all round, its edge.
-                HudNumeral numeral = lettering[figures[at].Shows];
-                Expect.Equal(figures[at].Shows.ToString(System.Globalization.CultureInfo.InvariantCulture), rests[at].Text?.Words);
-                Expect.Equal(play.Session.Content.LoadTexture(numeral.Picture).GetSize(), new Vector2((float)numeral.Width, (float)numeral.Height), "each is handed with its picture's size");
-                Expect.Equal((rests[at].Area.Size.X + 2.0, rests[at].Area.Size.Y + 2.0), (numeral.Width, numeral.Height));
-                Expect.Equal(((double)rests[at].Area.Position.X, (double)rests[at].Area.Position.Y), (figures[at].X, figures[at].Y));
+                HudDrawing.Drawn figure = all[written + at];
+                Expect.True(shown.Contains(figure), "the game writes the figures itself");
+                Expect.Equal(figures[at].Shows.ToString(System.Globalization.CultureInfo.InvariantCulture), figure.Text?.Words);
+                Expect.Equal(((double)figure.Area.Position.X, (double)figure.Area.Position.Y), (figures[at].X, figures[at].Y));
             }
 
             Expect.Equal("0 7", string.Join(" ", figures.Select(figure => figure.Shows)));
@@ -405,7 +404,7 @@ public sealed class HudLookChecks
     /// <summary>
     /// A look of the HUD is told what the game works out of it, update by update as FLOATING draws it in the same play: the value her energy
     /// shows as it rolls beside what she has, how bright an escape's countdown is, how far each part has moved, and the name of the station she
-    /// is at, its lines, its rules and where it stands, and none while the countdown shows. The HUD's own picture is at rest meanwhile; and with CLASSIC
+    /// is at, its lines, its rules and where it stands, and none while the countdown shows. The HUD's own picture turns her energy's figures as FLOATING's does and is at rest otherwise; and with CLASSIC
     /// there is none of it.
     /// </summary>
     [Check]
@@ -424,6 +423,7 @@ public sealed class HudLookChecks
             Expect.Equal(drawn.Count, told.Count);
             for (int update = 0; update < told.Count; update++)
                 Expect.Equal(drawn[update], told[update], $"{room}, update {update}");
+            Expect.True(told.Exists(each => each.Contains("turning (", StringComparison.Ordinal)), $"{room}: her energy's figures turn");
             return facts;
         }
 
@@ -483,7 +483,7 @@ public sealed class HudLookChecks
                 (Vector2I energy, Vector2I middle, Vector2I map) = answers.Moved;
                 if (name is not null)
                     Expect.Equal((Vector2)middle, name.Position);
-                each.Add(Form(answers.Energy, (energy.X, energy.Y, middle.X, middle.Y, map.X, map.Y),
+                each.Add(Form(answers.Energy, Turning(), (energy.X, energy.Y, middle.X, middle.Y, map.X, map.Y),
                     canvas.Shown.Where(thing => thing.Picture == label).Select(thing => (float?)thing.Colour.R).SingleOrDefault(),
                     name?.Lines.Select(line => $"{line.Text} {line.At.X} {line.At.Y} {line.Under}"), name?.Rules.Select(rule => $"{rule.Position.X} {rule.Position.Y} {rule.Size.X}")));
                 continue;
@@ -491,16 +491,19 @@ public sealed class HudLookChecks
 
             HudFacts now = hud.Facts;
             facts.Add(now);
-            Expect.False(canvas.Shown.Exists(thing => thing.Text?.Coming is not null || thing.Colour.R > 1), "the HUD's own picture is at rest");
+            Expect.False(canvas.Shown.Exists(thing => thing.Colour.R > 1), "the HUD's own countdown is at rest");
             string small = Hud.StylesOf(play.Session.Content).Names.UnderLettering;
-            each.Add(Form(now.Energy.Shown, (now.Moved.Energy.X, now.Moved.Energy.Y, now.Moved.Middle.X, now.Moved.Middle.Y, now.Moved.Map.X, now.Moved.Map.Y),
+            each.Add(Form(now.Energy.Shown, Turning(), (now.Moved.Energy.X, now.Moved.Energy.Y, now.Moved.Middle.X, now.Moved.Middle.Y, now.Moved.Map.X, now.Moved.Map.Y),
                 (float?)now.Countdown?.Bright, now.Name?.Lines.Select(line => $"{line.Text} {line.X} {line.Y} {line.Lettering == small}"), now.Name?.Rules.Select(rule => $"{(float)rule.X} {(float)rule.Y} {(float)rule.Width}")));
         }
 
         return each;
 
-        static string Form(double energy, (double, double, double, double, double, double) moved, float? bright, IEnumerable<string>? lines, IEnumerable<string>? rules) =>
-            $"energy {energy}, moved {moved}, countdown {bright}, name {string.Join("|", lines ?? [])}, rules {string.Join("|", rules ?? [])}";
+        // The figures drawn turning, each the one going, the one coming and the rows it has come.
+        string Turning() => string.Join(" ", canvas.Shown.Where(thing => thing.Text?.Coming is not null).Select(thing => (thing.Text!.Words, thing.Text.Coming, thing.Text.Cut)));
+
+        static string Form(double energy, string turning, (double, double, double, double, double, double) moved, float? bright, IEnumerable<string>? lines, IEnumerable<string>? rules) =>
+            $"energy {energy}, turning {turning}, moved {moved}, countdown {bright}, name {string.Join("|", lines ?? [])}, rules {string.Join("|", rules ?? [])}";
     }
 
     /// <summary>With one of the game's own styles nothing of what a look of the HUD is offered is made or kept.</summary>
@@ -512,7 +515,7 @@ public sealed class HudLookChecks
         play.Session.Configuration.Update<DisplaySettings>(group => group with { HudStyle = HudStyles.Floating });
         play.Run(2);
         play.Session.DrawLooks();
-        string[] kept = [.. new[] { "_stage", "_countdown", "_energyDrawn", "_energyFigures", "_diedAt", "_map" }
+        string[] kept = [.. new[] { "_stage", "_countdown", "_energyDrawn", "_drawnTanks", "_diedAt", "_map" }
             .Where(name => typeof(Hud).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(hud) is not null)];
         Expect.Equal("", string.Join(" ", kept));
         var canvas = (HudCanvas)hud.FindChild("Canvas", recursive: true, owned: false);

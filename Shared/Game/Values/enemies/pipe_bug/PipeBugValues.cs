@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a pipe bug gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class PipeBugValues : EnemyValues
 {
     /// <summary>How far it rises out of its pipe at most, in pixels.</summary>

@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>What the data file of a spore spawn spore gives it.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class SporeSpawnSporeValues
 {
     /// <summary>How far below where it started it is gone, in pixels.</summary>

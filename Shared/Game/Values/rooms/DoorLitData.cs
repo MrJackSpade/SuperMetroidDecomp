@@ -1,7 +1,7 @@
 namespace Rebirth.Values.Game;
 
 /// <summary>The colours a set of graphics keeps lit through a door's transition.</summary>
-[Rebirth.Json.JsonSerializable]
+[Engine.Json.JsonSerializable]
 public sealed partial class DoorLitData
 {
     /// <summary>Those kept lit, each six hexadecimal digits and, after a stroke, a region.</summary>

@@ -24,6 +24,8 @@ on:
       - 'godot/packages/**'
       - 'godot/NuGet.config'
       - 'Game/packages/**'
+      # The engine's commit, where the engine is a submodule: its packages are there (Engine/packages).
+      - 'Engine'
       - 'NuGet.config'
       - '.github/workflows/tools/**'
       - '.github/workflows/release.yml'
@@ -88,6 +90,10 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The engine is a submodule of the game's (Engine), in the engine's public repository. A branch from before it
+          # was one holds the engine as its own files, and nothing more is fetched for it.
+          submodules: true
       - name: Read the layout of what is released
         run: |
           python .github/workflows/tools/release.py layout
@@ -106,7 +112,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**', 'Engine/packages/**') }}
           restore-keys: nuget-${{ runner.os }}-
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -241,6 +247,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The engine is a submodule of the game's (Engine), in the engine's public repository. A branch from before it
+          # was one holds the engine as its own files, and nothing more is fetched for it.
+          submodules: true
       - name: Read the layout of what is released
         run: python3 .github/workflows/tools/release.py layout
       # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
@@ -257,7 +267,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}${{ matrix.cache }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**') }}
+          key: nuget-${{ runner.os }}${{ matrix.cache }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**', 'Engine/packages/**') }}
           restore-keys: nuget-${{ runner.os }}${{ matrix.cache }}-
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -348,6 +358,10 @@ jobs:
       ANDROID_SDK_ROOT: ''
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The engine is a submodule of the game's (Engine), in the engine's public repository. A branch from before it
+          # was one holds the engine as its own files, and nothing more is fetched for it.
+          submodules: true
       - name: Read the layout of what is released
         run: python3 .github/workflows/tools/release.py layout
       # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
@@ -364,7 +378,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'NuGet.config', 'Game/packages/**') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'NuGet.config', 'Game/packages/**', 'Engine/packages/**') }}
           restore-keys: nuget-${{ runner.os }}-
       - name: Fetch our Godot editor and our macOS template
         run: |
@@ -422,6 +436,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The engine is a submodule of the game's (Engine), in the engine's public repository. A branch from before it
+          # was one holds the engine as its own files, and nothing more is fetched for it.
+          submodules: true
       - name: Read the layout of what is released
         run: python .github/workflows/tools/release.py layout
       # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
@@ -439,7 +457,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**', 'Engine/packages/**') }}
           restore-keys: nuget-${{ runner.os }}-
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:

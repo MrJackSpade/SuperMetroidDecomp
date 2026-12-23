@@ -441,17 +441,26 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(json.loads(release.RECEIPT.search(body).group(1))["message_id"], "42")
 
     def test_mentions_disabled(self):
-        self.assertEqual(release.notification_payload("v1.0.0", "https://github.com/a/b/releases/tag/v1.0.0")["allowed_mentions"], {"parse": []})
+        self.assertEqual(release.notification_payloads("v1.0.0", "https://github.com/a/b/releases/tag/v1.0.0", "- A thing.")[0]["allowed_mentions"], {"parse": []})
+
+    def test_long_notes_are_split_between_lines(self):
+        notes = "\n".join(f"- {number} " + "x" * 90 for number in range(50))
+        contents = [payload["content"] for payload in release.notification_payloads("v1.0.0", "https://github.com/a/b", notes)]
+        self.assertEqual(len(contents), 3)
+        self.assertTrue(all(len(content) <= 2000 for content in contents))
+        self.assertIn(notes, "\n".join(contents))
+        self.assertTrue(contents[-1].endswith("Android: https://github.com/a/b"))
 
     def test_notification_records_intent_before_post_and_edits_on_rerun(self):
         info = {"id": "123", "guild_id": release.GUILD_ID, "channel_id": "456"}
         published = {"databaseId": 1, "body": "Notes", "isDraft": False, "url": "https://github.com/a/b/releases/tag/v1.0.0"}
-        calls = []
+        calls, contents = [], []
 
         def request(url, method="GET", payload=None):
             calls.append(method)
             if method == "GET":
                 return info
+            contents.append(payload["content"])
             if method == "POST":
                 self.assertIn('"status":"pending"', published["body"])
             return {"id": "789", "channel_id": "456"}
@@ -462,10 +471,14 @@ class ReleaseTests(unittest.TestCase):
         env = {"DISCORD_RELEASES_WEBHOOK_URL": "https://discord.com/api/webhooks/123/test-token",
                "DISCORD_RELEASES_CHANNEL_ID": "456", "RELEASE_TAG": "v1.0.0"}
         with patch.dict(os.environ, env), patch.object(release, "webhook_request", side_effect=request), \
-                patch.object(release, "release_info", return_value=published), patch.object(release, "set_body", side_effect=body):
+                patch.object(release, "release_info", return_value=published), patch.object(release, "set_body", side_effect=body), \
+                patch.object(release, "release_notes", return_value="x" * 1500 + "\n- A thing." + "y" * 1000):
             release.notify()
             release.notify()
-            self.assertEqual(calls, ["GET", "POST", "GET", "PATCH"])
+            self.assertEqual(calls, ["GET", "POST", "POST", "GET", "PATCH", "PATCH"])
+            self.assertEqual(contents[:2], contents[2:])
+            self.assertIn("- A thing.", contents[1])
+            self.assertEqual(json.loads(release.RECEIPT.search(published["body"]).group(1))["message_ids"], ["789", "789"])
             published["body"] = release.receipt_body("Notes", {"status": "pending"})
             with self.assertRaisesRegex(ValueError, "uncertain"):
                 release.notify()

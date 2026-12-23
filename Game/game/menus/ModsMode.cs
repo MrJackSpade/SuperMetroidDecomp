@@ -552,10 +552,11 @@ public partial class ModsMode(string? opens = null) : GameMode
         if (!chose || files.Length == 0)
             return;
 
-        string address = files[0], file = NameOfChosen(address), name = Path.GetFileNameWithoutExtension(file);
+        string address = files[0], file;
         Stream chosen;
         try
         {
+            file = ChosenFile.NameOf(address);
             chosen = ChosenFile.Open(address);
         }
         catch (IOException unreadable)
@@ -567,7 +568,7 @@ public partial class ModsMode(string? opens = null) : GameMode
         Begin(Then(Task.Run(() =>
         {
             using (chosen)
-                return Mods.Install(folder => MakeOf(chosen, address, file, name, folder));
+                return Mods.Install(folder => MakeOf(chosen, address, file, Path.GetFileNameWithoutExtension(file), folder));
         }), Took));
     }
 
@@ -617,13 +618,6 @@ public partial class ModsMode(string? opens = null) : GameMode
             ShaderImport.MakeOfPack(archive, name, folder);
         }
     }
-
-    /// <summary>
-    /// The name of the file the chooser named <paramref name="file"/>: a path, or an address whose last part may hide its
-    /// folders behind escapes, as Android's does.
-    /// </summary>
-    private static string NameOfChosen(string file) =>
-        Path.GetFileName(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
 
     /// <summary>
     /// Asks for words, saying <paramref name="prompt"/>, beneath the rows, <paramref name="typed"/> already there; entered,

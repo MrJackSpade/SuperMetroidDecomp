@@ -22,6 +22,42 @@ public sealed class ChosenFile : Stream
             ?? throw new IOException($"{Godot.FileAccess.GetOpenError()}"));
     }
 
+    /// <summary>
+    /// The name, with its ending, of the file the chooser named <paramref name="address"/>. Android's address need not hold
+    /// it: a file chosen from Downloads or Images may be a number there (#5632), so Android is asked for it.
+    /// </summary>
+    /// <exception cref="IOException">Android would not say the file's name.</exception>
+    public static string NameOf(string address)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        return address.StartsWith("content://", StringComparison.Ordinal) ? NameOnAndroid(address) : Path.GetFileName(address);
+    }
+
+    /// <summary>The name Android shows for the file at <paramref name="address"/> (<c>OpenableColumns.DISPLAY_NAME</c>), which every file its chooser gives has.</summary>
+    private static string NameOnAndroid(string address)
+    {
+        GodotObject context = Asked(Godot.Engine.GetSingleton("AndroidRuntime"), "getApplicationContext");
+        GodotObject uri = Asked(JavaClassWrapper.Wrap("android.net.Uri"), "parse", address);
+        // Nothing is selected or sorted by: the address is one file's. The words for that are empty, as Godot passes no null
+        // for a Java string.
+        GodotObject rows = Asked(Asked(context, "getContentResolver"), "query", uri, new[] { "_display_name" }, "", System.Array.Empty<string>(), "");
+        try
+        {
+            string name = rows.Call("moveToFirst").AsBool() ? rows.Call("getString", 0).AsString() : "";
+            return name.Length > 0 ? name : throw new IOException($"Android gives no name for {address}.");
+        }
+        finally
+        {
+            rows.Call("close");
+        }
+    }
+
+    /// <summary>The Java object <paramref name="of"/> answers <paramref name="method"/> with.</summary>
+    /// <exception cref="IOException">It answered with none, for the reason Java gives, if any.</exception>
+    private static GodotObject Asked(GodotObject of, string method, params Variant[] given) =>
+        of.Call(method, given).AsGodotObject()
+        ?? throw new IOException($"Android answered {method} with nothing. {JavaClassWrapper.GetException()?.Call("toString").AsString()}".TrimEnd());
+
     /// <inheritdoc/>
     public override int Read(byte[] buffer, int offset, int count)
     {

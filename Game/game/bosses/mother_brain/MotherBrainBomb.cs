@@ -1,10 +1,8 @@
 using Engine.Actors;
-using Engine.Collision;
 using Engine.Content;
 using Engine.Core;
 using Engine.Shared;
 using Engine.World;
-using Game.Data;
 using Godot;
 
 namespace Game.Enemies;
@@ -12,7 +10,8 @@ namespace Game.Enemies;
 /// <summary>
 /// One of the bombs Mother Brain spits. It drops to the floor and bounces along it, each bounce lower than the
 /// last, turning back at the far wall; after its last bounce it bursts, and fire races away along the floor both
-/// ways. Only the burst of one of Samus's bombs destroys it, and then it may leave something behind.
+/// ways. Samus's shots pass it by; only the burst of one of her bombs destroys it, which it looks for itself at the
+/// start of each of its turns ($86:C564), and then it may leave something behind.
 /// </summary>
 /// <remarks>
 /// Its data names the shot of its "flare", the fire it leaves, the "flame_damage" that fire's flames deal, and the
@@ -47,20 +46,17 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
     /// <summary>How many flames follow one another each way from its burst.</summary>
     public int Flames { get; set; }
 
-    /// <inheritdoc/>
-    public override HitResult TakeHit(Hit hit, Collider part)
+    /// <summary>Goes, destroyed by the burst of one of Samus's bombs, leaving its dust and what it may drop.</summary>
+    /// <param name="room">The room it is in, which they are left in.</param>
+    private void GoBombed(Room room)
     {
-        if (!hit.Carries(new HitKind(HitKinds.Bomb)))
-            return HitResult.Ignored;
         // It is gone first, giving back the place it held; then its dust, one of the enemies' shots on the cartridge,
         // takes the highest free place, and is not made with none free; and what it drops comes last.
-        Room room = Room;
         End(room);
         if (Values.DustEffect.Length > 0)
             room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.DustEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Settings.Drops is { } drops)
             Pickup.Dropped(room, drops, Position);
-        return HitResult.Destroyed;
     }
 
     /// <inheritdoc/>
@@ -73,6 +69,13 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
+        // It looks for a burst before all else, where its last turn left it. The burst goes on as it was.
+        if (room.Projectiles.OfType<BombBurst>().Any(burst => burst.Reaches(Area)))
+        {
+            GoBombed(room);
+            return;
+        }
+
         if (_bounce >= BounceGravities.Length)
         {
             Burst(room);

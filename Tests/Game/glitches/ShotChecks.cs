@@ -423,6 +423,96 @@ public sealed class ShotChecks
     }
 
     /// <summary>
+    /// No bomb's burst is tried against the enemies' shots on the cartridge ($A0:996C, which passes by bombs at $A0:99B0):
+    /// a shot of theirs that Samus's shots destroy flies on through one for as long as it burns. The same shot is gone
+    /// where a shot of her beam meets it.
+    /// </summary>
+    [Check]
+    public void AnEnemysShotFliesOnThroughABombsBurst()
+    {
+        PixelPosition at = PixelPosition.FromWhole(208, 104);
+        using GlitchPlay play = BombRoom("burst_enemy_shot");
+        BombBurst burst = BurstAt(play, at);
+        var speed = new PixelVelocity(Pixels.FromWhole(1), Pixels.Zero);
+        Projectile shot = EnemysShot(PixelPosition.FromWhole(204, 104), speed);
+        Expect.True(play.Room.Spawn(shot), "the room has a place for the enemies' shot");
+        for (int update = 1; !burst.HasEnded; update++)
+        {
+            PixelPosition before = shot.Position;
+            play.Step();
+            Expect.True(!shot.HasEnded, $"the enemies' shot is there, {update} updates on");
+            Expect.Equal(before + speed.OverOneUpdate, shot.Position, $"and flies on, {update} updates on");
+        }
+
+        play.Room.Spawn(Projectile.Of(
+            new Hit(20, HitSide.Player, new HitKind(HitKinds.Beam)), shot.Position, PixelVelocity.Zero,
+            new ProjectileSettings { MeetingTerrain = ProjectileTerrain.PassesThrough }, play.Samus));
+        play.Steps(2);
+        Expect.True(shot.HasEnded, "a shot of her beam destroys it");
+    }
+
+    /// <summary>
+    /// Mother Brain's bomb looks for the bursts of Samus's bombs itself ($86:C564): one a burst touches is gone on its next
+    /// turn, and the burst goes on; one the burst does not touch is not, though it is in the same square of 32 pixels,
+    /// by which her other shots and the enemies' meet.
+    /// </summary>
+    [Check]
+    public void OnlyABurstThatTouchesMotherBrainsBombDestroysIt()
+    {
+        PixelPosition at = PixelPosition.FromWhole(196, 100);
+        foreach ((int across, bool touched) in new[] { (0, true), (24, false) })
+        {
+            string what = $"{across} pixels from the burst";
+            using GlitchPlay play = BombRoom($"burst_mother_brain_bomb_{across}");
+            BombBurst burst = BurstAt(play, at);
+            MotherBrainValues motherBrain = play.Room.Content.Data<MotherBrainValues>("bosses/mother_brain.json");
+            ShotType kind = ShotType.From(
+                motherBrain.Shots?["bomb"] ?? throw new CheckFailedException("Mother Brain's data gives her no bomb."), play.Room.Content);
+            Projectile bomb = kind.Launch(
+                at + PixelOffset.FromWhole(across, 0), new PixelVelocity(Pixels.FromNumber(0.875), Pixels.FromWhole(1)), HitSide.Enemies, null, null);
+            Expect.True(play.Room.Spawn(bomb), $"{what}: the room has a place for her bomb");
+            play.Step();
+            Expect.Equal(touched, bomb.HasEnded, $"{what}: whether her bomb is gone");
+            Expect.True(!burst.HasEnded, $"{what}: the burst goes on");
+            while (!burst.HasEnded)
+                play.Step();
+            Expect.Equal(touched, bomb.HasEnded, $"{what}: whether her bomb is gone once the burst is over");
+        }
+    }
+
+    /// <summary>A shot of the enemies' that Samus's shots destroy, which passes through the room's blocks and is not gone out of view.</summary>
+    /// <param name="at">Its middle, in the room's pixels.</param>
+    /// <param name="speed">How far it flies each update.</param>
+    /// <returns>The shot, in no room yet.</returns>
+    internal static Projectile EnemysShot(PixelPosition at, PixelVelocity speed) => Projectile.Of(
+        new Hit(5, HitSide.Enemies, HitKind.Contact), at, speed,
+        new ProjectileSettings { MeetingTerrain = ProjectileTerrain.PassesThrough, MetByShot = ProjectileMetBy.Destroyed, ViewMargin = -1 }, launcher: null);
+
+    /// <summary>Begins play in an empty room of 32 blocks by 16, with Samus on a ledge at its top left, away from what is tried in it.</summary>
+    /// <param name="name">The room's name, which its layout's file has.</param>
+    private static GlitchPlay BombRoom(string name) => new(
+        GlitchRoom.Open(name, 32, 16, (column, row) => row == 14 || (row == 6 && column < 5)), PixelPosition.FromWhole(40, 75), Facing.Right);
+
+    /// <summary>Lays one of Samus's bombs at <paramref name="at"/> and plays on to the update it bursts on.</summary>
+    /// <param name="play">The play, whose Samus the bomb is of.</param>
+    /// <param name="at">Where the bomb lies, its middle, in the room's pixels.</param>
+    /// <returns>The burst it left, as its first update leaves it.</returns>
+    private static BombBurst BurstAt(GlitchPlay play, PixelPosition at)
+    {
+        play.Step();
+        WeaponStats bomb = play.Samus.Weapons.Named(Arsenal.Bomb);
+        play.Samus.Weapons.Launch(play.Samus, bomb, at, PixelVelocity.Zero, bomb.Projectile);
+        for (int update = 0; update < 70; update++)
+        {
+            play.Step();
+            if (play.Room.Projectiles.OfType<BombBurst>().SingleOrDefault() is { } burst)
+                return burst;
+        }
+
+        throw new CheckFailedException("The bomb has not burst.");
+    }
+
+    /// <summary>
     /// A room <paramref name="width"/> blocks by <paramref name="height"/> with a solid column along the side a shot is
     /// fired from (its left with <paramref name="left"/>), a floor at her feet where she stands
     /// (<see cref="Captures.StandingFloor"/>, written "f"), and the tiles <paramref name="tile"/> gives elsewhere.

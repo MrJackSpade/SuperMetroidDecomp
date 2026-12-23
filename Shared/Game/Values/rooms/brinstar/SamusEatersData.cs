@@ -13,6 +13,9 @@ public sealed partial class SamusEatersData
     /// <summary>How long a plant stays shut after it lets her go.</summary>
     public int ReleaseUpdates { get; set; }
 
+    /// <summary>The patch a plant of either kind shows once it has chewed and waits again.</summary>
+    public string WaitingAgain { get; set; } = "";
+
     /// <summary>The damage a bite does, in hundredths.</summary>
     public int DamageHundredths { get; set; }
 

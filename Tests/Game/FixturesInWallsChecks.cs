@@ -398,7 +398,10 @@ public sealed class FixturesInWallsChecks
     /// A plant that seizes Samus is one thing that steps through its pictures as it waits, hidden while the change of any look it
     /// chews with is applied, and one picture in each of those looks, shown while the change of that look is applied and on no other
     /// update; each turned top for bottom where it hangs from a ceiling, over cells of the kinds they were that show nothing of their
-    /// own and that the X-ray scope sees as they are shown (#5542).
+    /// own (#5542). As it waits the X-ray scope sees nothing of the middle of its leaves, which the level has as open air, and the rest
+    /// of it as it is shown (#5649). In each look it chews with the scope sees nothing of the middle of its mouth, which is then open
+    /// air, and the rest as it is shown; and once it has chewed and waits again it looks and does as it did, and all of it is seen as it
+    /// is shown (#5652).
     /// </summary>
     [Check]
     public void APlantThatSeizesSamusIsOneThingAsItWaitsAndOnePictureForEachLookItChewsWith()
@@ -427,18 +430,38 @@ public sealed class FixturesInWallsChecks
                 PictureTurn turn = hangs ? PictureTurn.FlipY : PictureTurn.None;
                 ShownIs("idle");
                 Shows(room, NameOf("waiting", hangs, number), column - 2, top, cells, "objects/samus_eater_plant/red_brinstar_kraid/idle_1.png", turn);
-                for (int cell = 0; cell < 8; cell++)
-                    Expect.True(room.Terrain.PictureSeenAt(top + cell / 4, column - 2 + cell % 4) is null, $"column {column - 2 + cell % 4}, row {top + cell / 4} of {name} is seen as it is shown while the plant waits");
+                SeenAsNothingInTheMiddleOf(hangs ? row + 1 : row - 1, "while the plant waits");
                 foreach (string look in looks)
                 {
                     string patch = $"plant_{column}_{row}_{(hangs ? "ceiling" : "floor")}_{look}";
                     room.Terrain.ApplyPatch(patch);
                     ShownIs(look);
                     Shows(room, NameOf(look, hangs, number), column - 2, top, cells, $"objects/samus_eater_plant/red_brinstar_kraid/{look}.png", turn);
-                    for (int across = -2; across < 2; across++)
-                        Expect.True(room.Terrain.PictureSeenAt(row, column + across) is null, $"column {column + across}, row {row} of {name} is seen as it is shown");
+                    SeenAsNothingInTheMiddleOf(row, $"in the look {look}");
                     room.Terrain.RevertPatch(patch);
                     ShownIs("idle");
+                }
+
+                string again = $"plant_{column}_{row}_{room.Content.Data<SamusEatersData>("objects/samus_eater.json").WaitingAgain}";
+                string[] does = Does();
+                room.Terrain.ApplyPatch(again);
+                ShownIs("idle");
+                Shows(room, NameOf("waiting", hangs, number), column - 2, top, cells, "objects/samus_eater_plant/red_brinstar_kraid/idle_1.png", turn);
+                SeenAsNothingInTheMiddleOf(null, "once the plant has chewed and waits again");
+                Expect.Equal(string.Join(", ", does), string.Join(", ", Does()), $"what the cells at column {column}, row {row} of {name} do once the plant has chewed");
+                room.Terrain.RevertPatch(again);
+
+                // What the blocks of its cells are, each by its data file and place.
+                string[] Does() => [.. room.Terrain.BlocksIn(new PixelRect((column - 2) * 16, top * 16, 4 * 16, 2 * 16)).Select(block => $"{block.Type.File} {block.Rect}")];
+
+                // What the X-ray scope sees of its cells: nothing of the two in the middle of a row, and the rest as they are shown.
+                void SeenAsNothingInTheMiddleOf(int? open, string when)
+                {
+                    for (int cell = 0; cell < 8; cell++)
+                    {
+                        (int x, int y) = (column - 2 + cell % 4, top + cell / 4);
+                        Expect.Equal(y == open && cell % 4 is (1 or 2) ? "" : null, room.Terrain.PictureSeenAt(y, x), $"column {x}, row {y} of {name}, as the X-ray scope sees it {when}");
+                    }
                 }
 
                 // Which of the plant's things is shown, by its look, and no other.
@@ -458,6 +481,39 @@ public sealed class FixturesInWallsChecks
     }
 
     /// <summary>
+    /// A plant that has seized Samus, chewed and stayed shut waits again under the change its data names for that, which the
+    /// X-ray scope sees whole, and takes it off as it seizes her once more (#5652).
+    /// </summary>
+    [Check]
+    public void APlantThatHasChewedWaitsAgainSeenWholeByTheScope()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        Room room = play.Enter("rooms/brinstar/hellway.room", "ToRedTower");
+        play.Run(1);
+        Expect.Equal("", room.Terrain.PictureSeenAt(12, 7), "the middle of its leaves before it has chewed");
+
+        // She stands on the floor beneath its mouth, in the column of its block.
+        Engine.Actors.Player samus = play.Session.Player;
+        samus.Position = PixelPosition.FromWhole(8 * 16, 14 * 16 - samus.HalfHeight);
+        Becomes("floor_teeth_bared", mouth: "", leaves: null);
+        Becomes("floor_fangs_out", mouth: "", leaves: null);
+        Becomes("waiting_again", mouth: null, leaves: null);
+        Becomes("floor_teeth_bared", mouth: "", leaves: null);
+        Expect.False(room.Terrain.IsPatchApplied("plant_8_13_waiting_again"), "the change is taken off as it chews again");
+
+        // Plays until the plant has a look, and holds the middle of its mouth and of its leaves to what the scope sees of them.
+        void Becomes(string look, string? mouth, string? leaves)
+        {
+            play.Until(_ => room.Terrain.IsPatchApplied($"plant_8_13_{look}"));
+            for (int column = 7; column <= 8; column++)
+            {
+                Expect.Equal(mouth, room.Terrain.PictureSeenAt(13, column), $"its mouth at column {column} in the look {look}");
+                Expect.Equal(leaves, room.Terrain.PictureSeenAt(12, column), $"its leaves at column {column} in the look {look}");
+            }
+        }
+    }
+
+    /// <summary>
     /// The plant round the hole in the floor of the Beta Power Bomb room, which seizes no one, is one thing that steps through the
     /// three pictures of a waiting plant, over cells of the kinds they were. Once a door's passage is over it is in step with the
     /// room's moving tiles, which have then been stepped sixteen times and it once (#5542).
@@ -469,9 +525,12 @@ public sealed class FixturesInWallsChecks
         Room room = play.Enter("rooms/brinstar/beta_power_bomb.room", "ToCaterpillar");
         play.Run(1);
         Shows(room, "Plant", 6, 13, ["xoox", "#oo#"], "objects/samus_eater_plant/red_brinstar_kraid/idle_1.png");
-        // Of its mouth the scope sees the right half as nothing, as it did: another plant shows that half's picture on its own block.
-        Expect.True(room.Terrain.PictureSeenAt(14, 7) is null, "the left half of its mouth is seen as it is shown");
-        Expect.Equal("", room.Terrain.PictureSeenAt(14, 8), "the right half of its mouth is seen as nothing");
+        // The scope sees nothing of its middle, leaves and mouth, which is the open air of the hole, and its sides as they are shown (#5649).
+        for (int row = 13; row <= 14; row++)
+        {
+            for (int column = 6; column < 10; column++)
+                Expect.Equal(column is (7 or 8) ? "" : null, room.Terrain.PictureSeenAt(row, column), $"column {column}, row {row}, as the X-ray scope sees it");
+        }
 
         Fixture plant = room.GetNode<Fixture>("Plant");
         var look = new TimelinePlayer(TimelineSet.From(plant.DataFile, plant.Values.Timelines).Get("idle"));

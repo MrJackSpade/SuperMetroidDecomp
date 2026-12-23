@@ -375,9 +375,13 @@ internal sealed partial class EngineLayouts
     /// Whether what the change shows there is a thing's, placed in the room and shown while the patch is applied
     /// (<see cref="LeaveToAThing"/>). Its <paramref name="Block"/> is then none.
     /// </param>
+    /// <param name="AirSeenAsNothing">
+    /// Whether the X-ray scope sees nothing of what a thing shows there where the block is open air, as
+    /// <see cref="ThingInBlocks.AirSeenAsNothing"/> says it of a thing the level's own blocks draw. For a block shown by a thing alone.
+    /// </param>
     internal readonly partial record struct PatchCell(
         int Across, int Down, RoomCollisionType Collision, int? Block, BlockMirroring Mirroring, RoomBlockBehavior? Behavior = null, bool KeepsPicture = false,
-        bool ShownByAThing = false);
+        bool ShownByAThing = false, bool AirSeenAsNothing = false);
 
     /// <summary>
     /// Gives the layout of one state of a room a named patch: the blocks a change to the room leaves, over the
@@ -430,14 +434,20 @@ internal sealed partial class EngineLayouts
                     throw new InvalidDataException($"A block of the patch {name} of the layout {path} keeps its picture and is given one.");
                 if (cell.ShownByAThing && (cell.KeepsPicture || cell.Block is not null))
                     throw new InvalidDataException($"A block of the patch {name} of the layout {path} is shown by a thing and is given a picture too.");
+                if (cell.AirSeenAsNothing && !cell.ShownByAThing)
+                    throw new InvalidDataException($"A block of the patch {name} of the layout {path} says what the X-ray scope sees of a thing there, and is shown by none.");
                 RoomBlockAppearance appearance = cell.KeepsPicture ? layout.Level.Foreground[y * layout.Level.Size.X + x].Appearance
                     : cell.Block is int block ? RoomBlockAppearance.Of(block).WithMirroring(cell.Mirroring) : RoomBlockAppearance.Nothing;
                 // As in the old game, a change gives a block its kind and its picture and leaves what the level says
                 // the block there does, its slope, its reaction, unless it writes that too.
                 RoomBlockBehavior behavior = cell.Behavior ?? layout.Level.Behaviors[y * layout.Level.Size.X + x].In(room.Area);
-                TileData tile = Tile(new RoomTerrainBlock(appearance, cell.Collision), behavior, underElevator: false, layout.Tileset);
+                var terrain = new RoomTerrainBlock(appearance, cell.Collision);
+                TileData tile = Tile(terrain, behavior, underElevator: false, layout.Tileset);
                 if (cell.ShownByAThing)
                     LeaveToAThing(tile, path);
+                // The clear picture stands for the thing's, which the scope sees nothing of on open air.
+                if (cell.AirSeenAsNothing && tile.Kind == TileKind.Empty)
+                    tile.Seen = SeenAs(terrain, behavior, layout.Tileset, ThingsPicture);
                 row.Append(Letter(layout, tile, path));
             }
 

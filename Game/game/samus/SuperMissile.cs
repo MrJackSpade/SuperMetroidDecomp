@@ -1,12 +1,13 @@
 using Engine.Actors;
 using Engine.Shared;
 using Engine.World;
+using Game.Data;
 
 namespace Game;
 
 /// <summary>
-/// One of Samus's super missiles. Its settings fly it and try its middle against the terrain where each move ends.
-/// What is its own is a second point. A super missile gains speed on every update, until one move carries its middle
+/// One of Samus's super missiles. Its settings fly it and try its middle against the terrain where each move ends, and
+/// turned another way it sets off as a turned missile does. What is its own is a second point. A super missile gains speed on every update, until one move carries its middle
 /// over a whole block; so once it moves <see cref="FastFrom"/> whole pixels or more along an axis, it also tries,
 /// after its middle, the point <see cref="Lead"/> pixels on from where that move began (the cartridge's unseen link,
 /// SuperMissileDefinitions.FastLinkSpeed and FastLinkShortfall). A block there is struck as its middle strikes one,
@@ -18,8 +19,11 @@ namespace Game;
 /// the other way, so that of a missile flying aslant it trails by a move the other way. Slower than
 /// <see cref="FastFrom"/> along an axis, it only keeps to the missile's middle along that axis and tries nothing.
 /// </remarks>
-public partial class SuperMissile : Projectile
+public partial class SuperMissile : Missile
 {
+    /// <inheritdoc/>
+    protected override string Weapon => Arsenal.SuperMissile;
+
     /// <summary>The whole pixels of speed along an axis from which the second point is tried.</summary>
     private const int FastFrom = 11;
 

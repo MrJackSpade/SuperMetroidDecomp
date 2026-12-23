@@ -815,6 +815,7 @@ public partial class FxShots : Node
         ("v22g_strip_classichud", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
         ("v22g_strip_classichud_lang-french", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
         ("v22g_gate", "rooms/norfair/kronic_boost.room", "ToMagdolliteTunnel", 140, 379, Facing.Left, false, 60),
+        ("v22g_plant_equip_xray", "rooms/brinstar/hellway.room", "ToRedTower", 140, 139, Facing.Right, false, 130),
         ("savemap_v22g_visorhud_planet", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("savemap_v22g_visorhud_area", Landing, "AtGunship", -1, -1, Facing.Right, false, 200),
         // Zebes coming clear after Ceres, a vent's steam in the escape, and the flare of the Spazer with the Ice Beam (#5565, #5512, #5516).

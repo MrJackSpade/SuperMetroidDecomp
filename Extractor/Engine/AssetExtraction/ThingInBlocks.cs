@@ -61,9 +61,14 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// Whether its blocks step through pictures: what it looks like is then several pictures shown in turn, which are written, with its data
 /// file, by what else is written of the same thing (<c>EngineAssetWriter.WriteSamusEaters</c>). False for a still thing.
 /// </param>
+/// <param name="AirSeenAsNothing">
+/// Whether the X-ray scope sees nothing of it in each cell the level has as open air, as the cartridge's scope sees none of any air
+/// ($91:D2FC). False for a thing whose air is seen as nothing only where its block's picture is shown on something solid in the room too, as
+/// the air the room itself draws is.
+/// </param>
 internal sealed partial record ThingInBlocks(string Name, RoomDefinition Room, int Column, int Row, IReadOnlyList<string> Cells, string? MirrorOf = null, WallBehind? Wall = null, int Links = 1,
     PictureTurn Turn = PictureTurn.FlipX, int CutRows = 0, int CutLeft = 0, int CutRight = 0, RoomGraphicsSet? OnlyIn = null, bool LightPasses = false,
-    int? FloorFrom = null, bool AllInFront = false, bool Moves = false)
+    int? FloorFrom = null, bool AllInFront = false, bool Moves = false, bool AirSeenAsNothing = false)
 {
     /// <summary>Whether the level of <paramref name="state"/>, a state of <paramref name="room"/>, draws it.</summary>
     /// <param name="room">The room, which may be another than its own.</param>

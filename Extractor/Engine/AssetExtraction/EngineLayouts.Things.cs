@@ -514,24 +514,25 @@ internal sealed partial class EngineLayouts
 
         // The plant round the hole in the floor of the Beta Power Bomb room, which looks as those that seize Samus do and is none: its
         // mouth is open air, which she falls through (#5542).
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 6, 13, ["####", "####"], Moves: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 6, 13, ["####", "####"], Moves: true, AirSeenAsNothing: true),
 
         // The plants that seize Samus, as they wait for her: those in a floor, and those in Hellway's ceiling, which are the same picture
-        // turned top for bottom. Each stands two cells left of its own block; the looks it chews with are its patches' (#5542).
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.AlphaPowerBomb, 27, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.AlphaPowerBomb, 33, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.AlphaPowerBomb, 39, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 13, 13, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 21, 13, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 6, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 10, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 14, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 24, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 28, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 32, 12, ["####", "####"], Moves: true),
-        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 5, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true),
-        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 9, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true),
-        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 21, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true),
+        // turned top for bottom. Each stands two cells left of its own block; the looks it chews with are its patches' (#5542). The scope
+        // sees nothing of the middle of its leaves, which is open air, and sees its mouth, which is not, as it is shown (#5649).
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.AlphaPowerBomb, 27, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.AlphaPowerBomb, 33, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.AlphaPowerBomb, 39, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 13, 13, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.BetaPowerBomb, 21, 13, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 6, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 10, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 14, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 24, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 28, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.PlantThing, RoomDefinitions.Hellway, 32, 12, ["####", "####"], Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 5, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 9, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
+        new(EngineAssetWriter.HangingPlantThing, RoomDefinitions.Hellway, 21, 3, ["####", "####"], MirrorOf: EngineAssetWriter.PlantThing, Turn: PictureTurn.FlipY, Moves: true, AirSeenAsNothing: true),
 
         // The soldier lying dead against a pillar outside Kraid's room (#5591).
         new("dead_soldier", RoomDefinitions.KraidEyeDoor, 19, 25, ["##.", "###"]),
@@ -770,7 +771,9 @@ internal sealed partial class EngineLayouts
     /// (<see cref="SeenAs"/>). The scope sees open air as nothing, and the game shows it so, black, only where the room shows
     /// the air's picture on something solid too, a false wall (<c>Terrain.PictureSeenAt</c>); any other keeps its picture.
     /// The cell shows the clear picture now, which says nothing of that, so it is told here from the block's own: the jaws of the
-    /// Warehouse Entrance's monster are drawn with blocks of its solid neck, and are black in the scope (#5588).
+    /// Warehouse Entrance's monster are drawn with blocks of its solid neck, and are black in the scope (#5588). A thing that says so
+    /// has all its air seen as nothing, whatever pictures it shares (<see cref="ThingInBlocks.AirSeenAsNothing"/>): told by the picture alone,
+    /// half the mouth of the plant round the Beta Power Bomb room's hole was black and half was not (#5649).
     /// </summary>
     /// <param name="tiles">The room's tiles, row by row, those of the things showing the clear picture; each is told what the scope sees of it.</param>
     /// <param name="room">The room, whose area decides what its blocks do.</param>
@@ -817,7 +820,7 @@ internal sealed partial class EngineLayouts
             string? own = Own(cell), seen = SeenAs(level.Foreground[cell], level.Behaviors[cell].In(room.Area), tileset, own);
             if (seen is "" && tiles[cell].Kind == TileKind.Empty)
             {
-                if (own is null || !onSolid.Contains(own))
+                if (own is null || (!ofThings[cell].AirSeenAsNothing && !onSolid.Contains(own)))
                     seen = null;
                 else if (!clear.Any(other => solid[other]))
                     throw new InvalidDataException($"The block {cell % level.Size.X} across and {cell / level.Size.X} down of the layout {path} is a thing's that the X-ray scope sees as nothing, and the room's things have no solid cell to tell it by.");
@@ -834,7 +837,8 @@ internal sealed partial class EngineLayouts
     /// <summary>A cell of a room whose picture is a thing's.</summary>
     /// <param name="Behind">What it shows itself: the room's wall behind the thing, or nothing.</param>
     /// <param name="LightPasses">Whether light passes the thing (<see cref="ThingInBlocks.LightPasses"/>).</param>
-    private readonly partial record struct CellOfAThing(RoomBlockAppearance Behind, bool LightPasses);
+    /// <param name="AirSeenAsNothing">Whether the X-ray scope sees nothing of it where the cell is open air (<see cref="ThingInBlocks.AirSeenAsNothing"/>).</param>
+    private readonly partial record struct CellOfAThing(RoomBlockAppearance Behind, bool LightPasses, bool AirSeenAsNothing = false);
 
     /// <summary>
     /// The cells of a room whose pictures are things', by their number in the level, row by row: those of the things that
@@ -863,7 +867,7 @@ internal sealed partial class EngineLayouts
 
                 if (thing.FloorFrom is { } beside && row == thing.Row + thing.Cells.Count - 1)
                     behind = FloorUnder(thing, column, beside, level);
-                cells.Add(cell, new CellOfAThing(behind, thing.LightPasses));
+                cells.Add(cell, new CellOfAThing(behind, thing.LightPasses, thing.AirSeenAsNothing));
             }
         }
 

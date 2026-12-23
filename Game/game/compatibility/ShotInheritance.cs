@@ -13,7 +13,8 @@ namespace Game.Compatibility;
 /// </summary>
 /// <remarks>
 /// The records are cleared once her shots have been fired, before she next moves; the view's speed is read as the
-/// shot is fired. The cartridge reads each way's speed from storage that runs one place into the record before it.
+/// shot is fired. What an enemy turns into a shot of hers sets off with them cleared, and so takes nothing but the
+/// view's part of a pixel, sent to the left (<see cref="Samus.ForgetMovesShotsTake"/>). The cartridge reads each way's speed from storage that runs one place into the record before it.
 /// </remarks>
 public sealed class ShotInheritance
 {

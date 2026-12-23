@@ -110,9 +110,12 @@ public sealed class ReflecChecks
 
             Projectile sent = Shots(play).Single();
             Pixels start = Pixels.FromNumber(1.9375);
-            PixelVelocity speed = samus.ShotVelocity(missile, new PixelVelocity(start * across, start * down), across, down);
+            var own = new PixelVelocity(start * across, start * down);
             Expect.Equal(at, sent.Position, $"{what}: where it is sent from");
-            Expect.Equal(speed, sent.Velocity, $"{what}: its speed");
+            Expect.Equal(own, sent.Velocity, $"{what}: its speed as it is sent on");
+
+            // It sets off on the next update, with what it then takes of her movement on this one.
+            PixelVelocity speed = samus.ShotVelocity(missile, own, across, down);
             Expect.Equal(
                 across != 0 ? "samus/shots/power/burst.json" : "samus/shots/missile_burst.json", sent.Settings.Timeline, $"{what}: what it shows");
             Expect.Equal(bomb.Damage, sent.Hit.Damage, $"{what}: its damage");
@@ -132,6 +135,225 @@ public sealed class ReflecChecks
             play.Step();
             Expect.True(!Shots(play).Any(), $"{what}: it is gone");
             Expect.Equal(0, samus.Weapons.PlacesHeld(bomb.Pool), $"{what}: and its place is free");
+        }
+    }
+
+    /// <summary>
+    /// A bomb's burst a Reflec sends to the right as Samus runs that way sets off on the next update, with its share of
+    /// her movement on the update it was sent on and not on the one before ($90:B2F6): sent on the very update that
+    /// share changes, it is at the exact places the new share gives.
+    /// </summary>
+    [Check]
+    public void ABurstAReflecSendsOnTakesHerMovementOnTheUpdateAfter()
+    {
+        // The first play finds how many updates on the burst is sent on, and how many updates of her run it is before
+        // what a shot takes of it changes; in the second she sets off so that the two fall together.
+        int sentAfter = 0, changesAfter = 0;
+        foreach (bool found in new[] { false, true })
+        {
+            PixelPosition at = PixelPosition.FromWhole(200, 120);
+            using GlitchPlay play = Begin($"reflec_burst_run_{found}", at, Reflec.Ways.UpLeft, out Reflec reflec, samus: PixelPosition.FromWhole(60, 203));
+            play.Steps(2);
+            Samus samus = play.Samus;
+            WeaponStats bomb = samus.Weapons.Named(Arsenal.Bomb), missile = samus.Weapons.Named(Arsenal.Missile);
+            var own = new PixelVelocity(Pixels.FromNumber(1.9375), Pixels.Zero);
+            samus.Weapons.Launch(samus, bomb, at, PixelVelocity.Zero, bomb.Projectile);
+            int idle = found ? sentAfter - changesAfter : 0;
+            PixelVelocity before = own, speed = own;
+            for (int update = 1; !reflec.IsSafeFromHits; update++)
+            {
+                if (update > 70)
+                    throw new CheckFailedException("The bomb's burst has not met it.");
+                before = speed;
+                if (update > idle)
+                    play.Step(GameAction.Right);
+                else
+                    play.Step();
+                speed = samus.ShotVelocity(missile, own, 1, 0);
+                sentAfter = update;
+                if (!found && changesAfter == 0 && speed != own)
+                    changesAfter = update;
+            }
+
+            if (!found)
+            {
+                Expect.True(changesAfter > 0, "a shot takes something of her run");
+                continue;
+            }
+
+            Expect.Equal(own, before, "what a shot would take on the update before is nothing");
+            Expect.True(speed != own, "and on the update it is sent on something");
+            Projectile sent = Shots(play).Single();
+            Pixels gain = missile.Projectile.Acceleration;
+            PixelPosition place = at;
+            for (int update = 1; update <= 4; update++)
+            {
+                play.Step(GameAction.Right);
+                place += speed.OverOneUpdate;
+                Expect.Equal(place, sent.Position, $"where it is, {update} updates on");
+                speed = speed.WithX(speed.X + gain);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A light of the wave beam's special attack and an echo of a shinespark that a Reflec sends to the right, as a shot of
+    /// her beam, as Samus runs that way, take nothing of her movement, which the cartridge has cleared before its enemies
+    /// act ($90:EB05), and set off from a whole pixel ($90:B1F3): the exact places of the first updates after.
+    /// </summary>
+    [Check]
+    public void ALightAndAnEchoAReflecTurnsTakeNothingOfHerMovement()
+    {
+        foreach (bool echo in new[] { false, true })
+        {
+            string what = echo ? "an echo" : "a light";
+            // A light starts 128 pixels right of her and as many above, and swings toward her; an echo flies level from her.
+            PixelPosition at = echo ? PixelPosition.FromWhole(240, 203) : PixelPosition.FromWhole(140, 123);
+            using GlitchPlay play = Begin($"reflec_turned_{(echo ? "echo" : "light")}", at, Reflec.Ways.UpLeft, out Reflec reflec, samus: PixelPosition.FromWhole(60, 203));
+            play.Steps(2);
+            Samus samus = play.Samus;
+            if (echo)
+                LetEchoFlyRight(samus);
+            else
+                Expect.True(samus.PutOutSpecialAttack(Abilities.WaveShots), "the wave lights put out");
+
+            WeaponStats beam = samus.Weapons.Named(Arsenal.Beam);
+            PixelVelocity own = new(beam.SpeedFor(samus.Inventory, diagonal: false), Pixels.Zero), asFired = own;
+            for (int update = 0; !reflec.IsSafeFromHits; update++)
+            {
+                if (update == 60)
+                    throw new CheckFailedException($"{what} has not met it.");
+                asFired = samus.ShotVelocity(beam, own, 1, 0);
+                play.Step(GameAction.Right);
+            }
+
+            Expect.True(asFired.X > own.X, $"{what}: a shot fired on that update would take something of her run");
+            Projectile shot = Shots(play).Single(one => one is not (SpecialAttack or ShinesparkEcho));
+            Expect.Equal(own, shot.Velocity, $"{what}: the speed it is sent on at");
+            PixelPosition place = shot.Position;
+            Expect.Equal(PixelPosition.FromWhole(place.X.Whole, place.Y.Whole), place, $"{what}: it is sent on from a whole pixel");
+            PixelVelocity speed = own;
+            for (int update = 1; update <= 4; update++)
+            {
+                play.Step(GameAction.Right);
+                place += speed.OverOneUpdate;
+                Expect.Equal(place, shot.Position, $"{what}: where it is, {update} updates on");
+                speed = speed.WithX(speed.X + shot.Settings.Acceleration);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A shot of her beam that a Reflec sends up as Samus runs toward it takes nothing of her movement and sets
+    /// off from a whole pixel, as a light and an echo do ($90:EB05, $90:B1F3).
+    /// </summary>
+    [Check]
+    public void ABeamShotAReflecTurnsTakesNothingOfHerMovement()
+    {
+        using GlitchPlay play = Begin("reflec_turned_beam", PixelPosition.FromWhole(240, 203), Reflec.Ways.UpLeft, out Reflec reflec, samus: PixelPosition.FromWhole(60, 203));
+        play.Steps(2);
+        Samus samus = play.Samus;
+        WeaponStats beam = samus.Weapons.Named(Arsenal.Beam);
+        PixelVelocity own = new(beam.SpeedFor(samus.Inventory, diagonal: false), Pixels.Zero), asFired = own;
+        for (int update = 0; update < 20; update++)
+            play.Step(GameAction.Right);
+        play.Step(GameAction.Right, GameAction.Attack);
+        for (int update = 0; !reflec.IsSafeFromHits; update++)
+        {
+            if (update == 60)
+                throw new CheckFailedException("Her shot has not met it.");
+            asFired = samus.ShotVelocity(beam, own, 1, 0);
+            play.Step(GameAction.Right);
+        }
+
+        Expect.True(asFired.X > own.X, "a shot fired on that update would take something of her run");
+        Projectile shot = Shots(play).Single();
+        Expect.Equal(new PixelVelocity(Pixels.Zero, Pixels.Zero - own.X), shot.Velocity, "the speed it is sent up at");
+        Expect.Equal(PixelPosition.FromWhole(shot.Position.X.Whole, shot.Position.Y.Whole), shot.Position, "it is sent on from a whole pixel");
+    }
+
+    /// <summary>
+    /// A burst a Reflec has sent on is a bomb still, which no shot of the enemies' is tried against ($A0:99B0): one that
+    /// shots destroy, lying where the burst is sent from, lies there on.
+    /// </summary>
+    [Check]
+    public void ABurstAReflecSendsOnShootsDownNoShotOfTheEnemies()
+    {
+        foreach (Reflec.Ways faces in new[] { Reflec.Ways.UpLeft, Reflec.Ways.Up })
+        {
+            PixelPosition at = PixelPosition.FromWhole(200, 104);
+            using GlitchPlay play = Begin($"reflec_burst_shot_{faces}", at, faces, out Reflec reflec);
+            play.Step();
+            WeaponStats bomb = play.Samus.Weapons.Named(Arsenal.Bomb);
+            play.Samus.Weapons.Launch(play.Samus, bomb, at, PixelVelocity.Zero, bomb.Projectile);
+            for (int update = 0; !reflec.IsSafeFromHits; update++)
+            {
+                if (update == 70)
+                    throw new CheckFailedException($"facing {faces}: the bomb's burst has not met it.");
+                play.Step();
+            }
+
+            Projectile sent = Shots(play).Single();
+            Projectile lying = ShotChecks.EnemysShot(at, PixelVelocity.Zero);
+            Expect.True(play.Room.Spawn(lying), "the room has a place for the enemies' shot");
+
+            // On each of these updates the two are in the same square of 32 pixels, where the player's shots and theirs meet.
+            for (int update = 1; update <= 3; update++)
+            {
+                play.Step();
+                Expect.Equal(sent, Shots(play).Single(), $"facing {faces}: the burst flies, {update} updates on");
+                Expect.True(!lying.HasEnded, $"facing {faces}: the enemies' shot is there, {update} updates on");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A missile and a super missile a Reflec turns set off on the next update at 1.9375 pixels along each axis they fly on,
+    /// with what they take of her movement, from a whole pixel, and gain on each update after what one she fires gains
+    /// ($90:BE00, $90:B2F6): sent back, up, down and aslant.
+    /// </summary>
+    [Check]
+    public void AMissileAReflecTurnsSetsOffAsTheCartridgesDoes()
+    {
+        foreach ((string name, double straight, double slanted) in new[]
+                 {
+                     (Arsenal.Missile, 0x50 / 256.0, 0x46 / 256.0), (Arsenal.SuperMissile, 1.0, 0xB6 / 256.0),
+                 })
+        {
+            foreach ((Reflec.Ways faces, (int Across, int Down) flight, (int Across, int Down) sent) in new[]
+                     {
+                         (Reflec.Ways.Left, (1, 0), (-1, 0)), (Reflec.Ways.Left, (-1, 0), (1, 0)), (Reflec.Ways.UpLeft, (1, 0), (0, -1)),
+                         (Reflec.Ways.UpRight, (1, 0), (0, 1)), (Reflec.Ways.Up, (1, 1), (1, -1)), (Reflec.Ways.Left, (1, 1), (-1, 1)),
+                     })
+            {
+                string what = $"a {name} flying {flight} at one facing {faces}";
+                PixelPosition at = PixelPosition.FromWhole(200, 120);
+                using GlitchPlay play = Begin($"reflec_{name}_{faces}_{flight.Across}_{flight.Down}", at, faces, out Reflec reflec);
+                play.Step();
+                Samus samus = play.Samus;
+                WeaponStats weapon = samus.Weapons.Named(name);
+                Pixels fired = Pixels.FromNumber(1.5);
+                Projectile shot = samus.Weapons.Launch(
+                    samus, weapon, at, new PixelVelocity(fired * flight.Across, fired * flight.Down), weapon.Projectile);
+                for (int update = 0; !reflec.IsSafeFromHits; update++)
+                {
+                    if (update == 10)
+                        throw new CheckFailedException($"{what}: it has not met it.");
+                    play.Step();
+                }
+
+                Pixels start = Pixels.FromNumber(1.9375), gain = Pixels.FromNumber(sent.Across != 0 && sent.Down != 0 ? slanted : straight);
+                PixelVelocity speed = samus.ShotVelocity(weapon, new PixelVelocity(start * sent.Across, start * sent.Down), sent.Across, sent.Down);
+                PixelPosition before = PixelPosition.FromWhole(shot.Position.X.Whole, shot.Position.Y.Whole);
+                for (int update = 1; update <= 4; update++)
+                {
+                    play.Step();
+                    Expect.True(!shot.HasEnded, $"{what}: it flies, {update} updates on");
+                    Expect.Equal(before + speed.OverOneUpdate, shot.Position, $"{what}: where it is, {update} updates on");
+                    before = shot.Position;
+                    speed = new PixelVelocity(speed.X + gain * sent.Across, speed.Y + gain * sent.Down);
+                }
+            }
         }
     }
 
@@ -204,6 +426,31 @@ public sealed class ReflecChecks
     }
 
     /// <summary>
+    /// A shot of her beam let loose with more damage than her beam's own, as a Bang lets one loose, does her beam's own once
+    /// a Reflec has turned it: the cartridge reads a turned shot's damage from its weapon's table again ($90:BE00).
+    /// </summary>
+    [Check]
+    public void AShotAReflecTurnsDoesItsWeaponsOwnDamage()
+    {
+        using GlitchPlay play = Begin("reflec_damage", PixelPosition.FromWhole(160, 200), Reflec.Ways.Left, out Reflec reflec, samus: PixelPosition.FromWhole(60, 203));
+        play.Steps(2);
+        Player samus = play.Samus;
+        WeaponStats beam = samus.Weapons.Named(Arsenal.Beam);
+        int own = beam.HitFor(samus.Inventory, charged: false).Damage;
+        Projectile shot = samus.Weapons.LaunchFrom(samus, beam, samus.Inventory.Can, charged: false, PixelPosition.FromWhole(100, 200), 1, 0, own + 300);
+        Expect.Equal(own + 300, shot.Hit.Damage, "what it is let loose with");
+        for (int update = 0; !reflec.IsSafeFromHits; update++)
+        {
+            if (update == 60)
+                throw new CheckFailedException("The shot has not reached it.");
+            play.Step();
+        }
+
+        Expect.True(shot.Velocity.X.IsNegative, $"it comes back: {shot.Velocity}");
+        Expect.Equal(own, shot.Hit.Damage, "what it does once turned");
+    }
+
+    /// <summary>
     /// Its glow goes through eight steps of sixteen updates, over and over, by the count that starts over between rooms: the
     /// first is its own colours, and the rest change them.
     /// </summary>
@@ -218,6 +465,19 @@ public sealed class ReflecChecks
             play.Step();
             Expect.Equal(count / 16 % 8 != 0, visual.ShowsColours("reflec_glow"), $"at {count}");
         }
+    }
+
+    /// <summary>Lets one echo of a shinespark go from Samus, flying level to the right, in the last place of her shots as a crash's second echo is.</summary>
+    /// <param name="samus">Samus.</param>
+    private static void LetEchoFlyRight(Samus samus)
+    {
+        var echo = (ShinesparkEcho)ShotType.Read(samus.Room.Content, samus.Values.ShinesparkEchoShot)
+            .Launch(samus.Position, PixelVelocity.Zero, HitSide.Player, samus, samus);
+        echo.Circle(samus, 64, 0);
+        samus.Room.Spawn(echo);
+        string pool = samus.Values.ShinesparkEchoPool;
+        samus.ShotPlaces.TakePlace(pool, samus.Weapons.PlacesIn(pool) - 1, echo, samus.Room);
+        echo.Fly(64, null);
     }
 
     /// <summary>A shot of Samus's, going one way.</summary>

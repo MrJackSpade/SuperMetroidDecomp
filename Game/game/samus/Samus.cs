@@ -1631,12 +1631,8 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     /// <inheritdoc/>
     protected override void BeforeMoving()
     {
-        // Her shots have been fired: the record of her moves that they inherit from starts over before she moves. Not
-        // while her reserves refill her or she is dying: the cartridge clears it only where it handles her firing,
-        // which it does not then (it does under the X-ray scope), so what her last moves recorded is still there for
-        // the first shot afterwards.
-        if (State is not (RefillingFromReservesState or DyingState))
-            _shotInheritance.Clear();
+        // Her shots have been fired: the record of her moves that they inherit from starts over before she moves.
+        ForgetMovesShotsTake();
 
         // Each update's movement says anew which of her body's powers are at work; they stay so for what touches her
         // afterwards, the enemies of the next update among it. The speed booster's breaks the blocks in her way for
@@ -1646,6 +1642,32 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         if (IsBoosting && State is not ShinesparkState && Power(HitKinds.SpeedBoost) is { } boost)
             boost.ClearsWay = true;
         StrikeInWallJump();
+    }
+
+    /// <summary>
+    /// Clears the record of her moves that a shot takes its share of her speed from, as the cartridge does once her
+    /// shots have been fired and have moved, before the enemies act ($90:EB05). It is cleared as she comes to move;
+    /// what becomes a shot of hers on an enemy's turn before that, turned another way, has it cleared first, and so
+    /// takes nothing of her movement (#5651). Not while her reserves refill her or she is dying: the cartridge clears
+    /// it only where it handles her firing, which it does not then (it does under the X-ray scope), so what her last
+    /// moves recorded is still there for the first shot afterwards.
+    /// </summary>
+    private void ForgetMovesShotsTake()
+    {
+        if (State is not (RefillingFromReservesState or DyingState))
+            _shotInheritance.Clear();
+    }
+
+    /// <summary>
+    /// A shot of hers that is turned takes nothing of her movement and sets off from a whole pixel, as the cartridge's
+    /// does ($90:BE00, #5651): a missile and a bomb's burst take her movement of the next update, when they set off.
+    /// </summary>
+    /// <param name="shot">The shot turned.</param>
+    protected internal override void OnShotTurned(Projectile shot)
+    {
+        ArgumentNullException.ThrowIfNull(shot);
+        ForgetMovesShotsTake();
+        shot.Position = PixelPosition.FromWhole(shot.Position.X.Whole, shot.Position.Y.Whole);
     }
 
     /// <summary>

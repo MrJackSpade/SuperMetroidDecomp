@@ -14,6 +14,8 @@ namespace Game;
 /// <remarks>
 /// The cartridge sets up a turned bomb as a turned missile ($90:BE2F), and reads its animation from a table a bomb has only
 /// one entry in: the entries right and down lie in the next tables, those of the two explosions ($93:867B and $93:867F).
+/// As a turned missile it gets its speed on the update after it was turned, with what it then takes of her movement
+/// ($90:B2F6, #5651).
 /// <para>The beam's explosion is shown in the colours of the beams she has on, but for the wave beam's: a shot of those
 /// passes through walls and has no explosion here, so it is shown as without it.</para>
 /// </remarks>
@@ -34,8 +36,22 @@ public partial class BombBurst : Projectile
     /// <summary>Whether it is one that was sent on, and flies.</summary>
     private bool _sent;
 
-    /// <summary>One sent on strikes no shot of the enemies', as no bomb on the cartridge does ($A0:99B0).</summary>
-    protected override bool MeetsShots => !_sent && base.MeetsShots;
+    /// <summary>Whose it is and the way it was sent on, until it sets off that way on its next update; null for one not just sent on.</summary>
+    private (Samus Samus, int Across, int Down)? _toSetOff;
+
+    /// <summary>
+    /// It strikes no shot of the enemies', sent on or not: the cartridge tries their shots against none of her bombs,
+    /// lying or bursting ($A0:99B0), and one sent on is a bomb to it still.
+    /// </summary>
+    protected override bool MeetsShots => false;
+
+    /// <summary>
+    /// Whether it reaches into <paramref name="area"/> where it burst, as the cartridge's test for the one enemy shot that
+    /// looks for her bombs' bursts has it (Mother Brain's bomb, $86:C1B8). One sent on reaches nothing so: that test
+    /// passes by a bomb whose count is not nought, and one sent on counts its speed there.
+    /// </summary>
+    /// <param name="area">What asks, in room pixels.</param>
+    public bool Reaches(PixelRect area) => !_sent && !HasEnded && Area.Overlaps(area);
 
     /// <summary>
     /// Sent on, it is gone, and one that flies takes its place from where it was, before anything else meets it.
@@ -71,8 +87,8 @@ public partial class BombBurst : Projectile
             EndingEffect = "",
             EndingRumble = null,
         };
-        PixelVelocity speed = samus.ShotVelocity(missile, new PixelVelocity(SentSpeed * across, SentSpeed * down), across, down);
-        var sent = new BombBurst { Name = "Projectile", _sent = true };
+        PixelVelocity speed = OwnSpeed(across, down);
+        var sent = new BombBurst { Name = "Projectile", _sent = true, _toSetOff = (samus, across, down) };
         sent.Launch(
             Hit with { Direction = speed.OverOneUpdate }, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole), speed, settings, samus);
         Room room = Room;
@@ -80,4 +96,19 @@ public partial class BombBurst : Projectile
         samus.ShotPlaces.HandOverLeft(this, sent);
         Leave(room);
     }
+
+    /// <inheritdoc/>
+    protected override void BeforeTravel(Room room)
+    {
+        if (_toSetOff is not { } sent)
+            return;
+        (Samus samus, int across, int down) = sent;
+        _toSetOff = null;
+        Velocity = samus.ShotVelocity(samus.Weapons.Named(Arsenal.Missile), OwnSpeed(across, down), across, down);
+    }
+
+    /// <summary>The speed one sent on has of itself, before what it takes of her movement.</summary>
+    /// <param name="across">1 where it is sent right, 0 where it is sent down.</param>
+    /// <param name="down">1 where it is sent down, 0 where it is sent right.</param>
+    private static PixelVelocity OwnSpeed(int across, int down) => new(SentSpeed * across, SentSpeed * down);
 }

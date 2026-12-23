@@ -146,7 +146,8 @@ public partial class SpecialAttack : Projectile
     /// Turned away, it becomes an ordinary shot of her beam flying the turned way, as the cartridge sets up afresh
     /// any shot of the beam's family that is turned: the shot of the one beam its attack is of, charged as the
     /// attack was, but for a spazer light of the trailing pair, and a leading one that has begun to fall, which
-    /// carry the spazer uncharged. It holds the light's place among her shots, and the light is gone as one that
+    /// carry the spazer uncharged. It takes nothing of her movement, and sets off from a whole pixel, the part of one a
+    /// wave light swings through left behind. It holds the light's place among her shots, and the light is gone as one that
     /// has ended: its partner, spent later, empties that place whatever holds it, as on the cartridge.
     /// </summary>
     /// <param name="player">Samus, among whose shots the beam takes its place.</param>

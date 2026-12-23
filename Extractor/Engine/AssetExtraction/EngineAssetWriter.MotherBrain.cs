@@ -269,15 +269,14 @@ public sealed partial class EngineAssetWriter
         });
         string flare = mother.ShotFile("bomb_flare");
 
-        // Her bombs bounce along the floor; only the burst of one of Samus's bombs destroys one, and then it may
-        // leave what her head would.
+        // Her bombs bounce along the floor, and Samus's shots pass them by; only the burst of one of Samus's bombs destroys
+        // one, which it looks for itself, and then it may leave what her head would.
         mother.Shot("bomb", RoomEnemyProjectileKind.MotherBrainBomb, (_, shot, projectile) =>
         {
             shot.Scene = scenes + "mother_brain_bomb.tscn";
             projectile.Timeline = Effect("bomb", MotherBrainEffectSegment.Bomb, NoEffectCue);
             projectile.PictureOffset = EngineEnemy.NoOffset();
             projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
-            projectile.MetByShot = ProjectileMetBy.Destroyed;
             if (Drops(RoomEnemyDefinitionCatalog.ById[EnemyDefinitionId.MotherBrainHead].Drops) is { } drops)
                 projectile.Drops = drops;
         });

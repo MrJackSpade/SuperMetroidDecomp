@@ -990,10 +990,10 @@ public sealed partial class EngineAssetWriter
             Projectile = projectile,
         };
 
-        // A super missile is a class of its own: fast, it tries a second point against the terrain (the game's
-        // SuperMissile), which the cartridge's unseen link is.
-        if (super)
-            weapon.Scene = "res://game/samus/super_missile.tscn";
+        // Each is a class of its own (the game's Missile and SuperMissile): turned another way it sets off faster than
+        // it is fired, and a super missile, fast, tries a second point against the terrain, which the cartridge's
+        // unseen link is.
+        weapon.Scene = super ? "res://game/samus/super_missile.tscn" : "res://game/samus/missile.tscn";
         _tree.WriteData(SamusWeaponFiles[super ? 2 : 1], weapon.Serialize());
     }
 

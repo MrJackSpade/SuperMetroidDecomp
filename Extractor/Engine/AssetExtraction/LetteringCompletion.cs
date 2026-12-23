@@ -326,7 +326,7 @@ internal static class LetteringCompletion
         if (by >= rows)
             throw new InvalidDataException($"A letter {rows} rows high cannot be made {by} rows shorter for its mark.");
         string[] texts = [.. Enumerable.Range(top, rows).Select(y => new string([.. Enumerable.Range(0, width).Select(x => look.IsShape(cell[y * width + x]) ? '#' : '.')]))];
-        int[] kept = Shape.Rows(texts, rows - by);
+        int[] kept = Shape.Rows(texts, rows - by, sparesStrokes: true);
         var shortened = (RgbaPixel[])cell.Clone();
         for (int y = top; y <= bottom; y++)
             shortened.AsSpan(y * width, width).Clear();

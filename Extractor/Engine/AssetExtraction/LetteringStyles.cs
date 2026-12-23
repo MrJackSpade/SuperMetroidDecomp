@@ -235,19 +235,25 @@ internal sealed class Shape(bool[,] drawn, int top, int left)
     /// <summary>
     /// Which of <paramref name="rows"/> make it <paramref name="height"/> rows high, top to bottom: taking out first a row
     /// the same as the one above it, the nearest the middle, then the row nearest the middle; drawing twice the row
-    /// nearest three fifths of the way down that is neither the top nor the bottom.
+    /// nearest three fifths of the way down that is neither the top nor the bottom. Where a letter's strokes are spared
+    /// (<paramref name="sparesStrokes"/>), a row that draws nothing the rows above and below it do not both draw, a stem
+    /// between two bars, goes before the row nearest the middle, so that an E keeps its middle bar.
     /// </summary>
     /// <param name="rows">Each row as text, compared only to find one the same as the row above it.</param>
     /// <param name="height">How many rows there are to be.</param>
+    /// <param name="sparesStrokes">Whether a row that only joins the rows above and below it is taken out before the middle one.</param>
     /// <returns>The number of the row drawn at each height, from 0; one drawn twice is there twice.</returns>
-    public static int[] Rows(IReadOnlyList<string> rows, int height)
+    public static int[] Rows(IReadOnlyList<string> rows, int height, bool sparesStrokes = false)
     {
         var kept = Enumerable.Range(0, rows.Count).ToList();
         while (kept.Count > height)
         {
             double middle = (kept.Count - 1) / 2.0;
             int[] order = [.. Enumerable.Range(1, Math.Max(0, kept.Count - 2)).OrderBy(at => Math.Abs(at - middle)).ThenBy(at => at)];
-            int drop = order.Where(at => rows[kept[at]] == rows[kept[at - 1]]).DefaultIfEmpty(order.Length > 0 ? order[0] : kept.Count - 1).First();
+            bool OnlyJoins(int at) => rows[kept[at]].Select((drawn, x) => drawn != '#' || (rows[kept[at - 1]][x] == '#' && rows[kept[at + 1]][x] == '#')).All(joined => joined);
+            int[] same = [.. order.Where(at => rows[kept[at]] == rows[kept[at - 1]])];
+            int[] joining = sparesStrokes ? [.. order.Where(OnlyJoins)] : [];
+            int drop = same.Length > 0 ? same[0] : joining.Length > 0 ? joining[0] : order.Length > 0 ? order[0] : kept.Count - 1;
             kept.RemoveAt(drop);
         }
 

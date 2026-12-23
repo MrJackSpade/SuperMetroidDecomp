@@ -19,11 +19,12 @@ namespace Game.Rooms.Brinstar;
 /// ("held_offset", in pixels down); its "chew", the looks it goes through once with how many "updates" each shows
 /// and whether it "bites" and is heard ("sound") as the look comes; how many "chews" it takes; and the look it has
 /// once it has "released" her. Each look is a patch of the room's terrain, named "plant_", the column and row of
-/// the plant's block, and the look's name, with underscores between; with no look it is as the room has it. The patch
+/// the plant's block, and the look's name, with underscores between; until it first chews it is as the room has it. The patch
 /// says what kind each block then is; the plant seen in that look is a thing the room places there and shows while the
 /// patch is applied (<see cref="Engine.World.Objects.Fixture"/>), and the plant seen waiting is another, hidden while any
-/// of its patches is. The data
-/// also gives the "release_updates" it stays shut, the "damage_hundredths" of a bite, the "chew_sound", and how many
+/// of the patches it chews with is. The data
+/// also gives the "release_updates" it stays shut, the look it has from then on until it chews again ("waiting_again", which is
+/// seen as the plant waiting is, and which the X-ray scope sees more of), the "damage_hundredths" of a bite, the "chew_sound", and how many
 /// updates nothing else hurts her while she is held and once she is let go ("held_invincible_updates",
 /// "released_invincible_updates").
 /// </remarks>
@@ -166,7 +167,7 @@ public partial class SamusEaters : RoomSequence
             case Stage.Shut:
                 if (--plant.UpdatesLeft > 0)
                     return;
-                Show(room, plant, "");
+                Show(room, plant, Data().WaitingAgain);
                 plant.Doing = Stage.Waiting;
                 return;
 

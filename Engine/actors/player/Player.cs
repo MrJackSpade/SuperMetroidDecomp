@@ -2901,6 +2901,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     }
 
     /// <summary>
+    /// Called as something a shot of the player's has hit turns it another way (<see cref="World.ITurnsShots"/>), before
+    /// the shot is launched anew that way or says what else becomes of it. A game in which a turned shot sets off
+    /// otherwise than a fired one says so here.
+    /// </summary>
+    /// <param name="shot">The shot, where it was turned and not yet sent on.</param>
+    protected internal virtual void OnShotTurned(Projectile shot)
+    {
+    }
+
+    /// <summary>
     /// Called as the room the player is in is left, before they are taken out of it: their shots are still in it,
     /// and go with it. A game in which something of them outlasts the room says so here.
     /// </summary>

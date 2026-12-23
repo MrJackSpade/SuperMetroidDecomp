@@ -221,6 +221,7 @@ The plants that eat Samus: the floor's and the ceiling's, and what their chewing
 | `floor` | a [PlantKindData](#plantkinddata) | The plants of the floor. |
 | `ceiling` | a [PlantKindData](#plantkinddata) | The plants of the ceiling. |
 | `release_updates` | a whole number | How long a plant stays shut after it lets her go. |
+| `waiting_again` | text | The patch a plant of either kind shows once it has chewed and waits again. |
 | `damage_hundredths` | a whole number | The damage a bite does, in hundredths. |
 | `chew_sound` | text | The sound of chewing. |
 | `held_invincible_updates` | a whole number | How long she cannot be hurt while held. |

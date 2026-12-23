@@ -14,7 +14,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 7,
+      "revision": 8,
       "options": [
         {
           "id": "heavy_physics",
@@ -230,7 +230,7 @@
       "name": "Visor HUD",
       "author": "benwolfram",
       "description": "The HUD as light on Samus's visor, a style of its own under HUD in the graphics settings: it curves with the glass, shifts as she moves, powers on part by part, and warns in red as her energy runs low or time runs out; and it shows a station's work as a bar.",
-      "revision": 3,
+      "revision": 4,
       "options": [
         {
           "id": "station_bar_tells",

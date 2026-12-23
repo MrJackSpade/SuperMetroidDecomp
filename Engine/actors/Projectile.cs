@@ -116,7 +116,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <param name="velocity">Its new speed across and down, in pixels an update.</param>
     internal void LaunchAnew(PixelVelocity velocity)
     {
-        Launch(Hit with { Direction = velocity.OverOneUpdate }, Position, velocity, _settings, _launcher);
+        Launch(Hit with { Direction = velocity.OverOneUpdate, Damage = WeaponsOwnDamage ?? Hit.Damage }, Position, velocity, _settings, _launcher);
         if (_hurtbox is not null)
             _hurtbox.Rect = new PixelRect(-_width / 2, -_height / 2, _width, _height);
         if (_settings.Timeline.Length > 0)
@@ -124,6 +124,13 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         else if (_settings.Picture.Length > 0)
             _visual?.Show(Named(_settings.Picture));
     }
+
+    /// <summary>
+    /// The damage its weapon gives a shot of its kind, for one launched with another (<c>Weapons.LaunchFrom</c>); null
+    /// for one that has its weapon's own. Launched anew, by what turned it another way, it does this damage: the
+    /// cartridge reads a turned shot's damage from its weapon's table again (#5472).
+    /// </summary>
+    internal int? WeaponsOwnDamage { get; set; }
 
     /// <summary>Where it is, exactly.</summary>
     [ForMods(Settable = true)]
@@ -1493,6 +1500,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     if (target is not ITurnsShots turner || _launcher is not Player player)
                         throw new InvalidOperationException($"\"{(target as Node)?.Name}\" turned back a hit of \"{Name}\", and either does not say which way or the shot is no player's.");
                     (int across, int down) = turner.TurnedWay(Hit);
+                    player.OnShotTurned(this);
                     OnTurned(player, across, down);
                     if (turner.TurnsShotsOnTheirOwner && !HasEnded)
                         TurnOnLauncher(room);

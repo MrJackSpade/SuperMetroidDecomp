@@ -437,11 +437,13 @@ public sealed class Weapons
             _live[weapon.Name] = live = [];
         Pixels alongAxis = weapon.SpeedFor(can, diagonal: across != 0 && down != 0);
         var velocity = new PixelVelocity(alongAxis * across, alongAxis * down);
-        Hit hit = weapon.HitFor(can, charged) with { Damage = damage, Direction = velocity.OverOneUpdate, Source = player };
+        Hit own = weapon.HitFor(can, charged);
+        Hit hit = own with { Damage = damage, Direction = velocity.OverOneUpdate, Source = player };
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(can, charged);
         WeaponShot shot = shots.FirstOrDefault(one => one.Side == 0) ?? shots[0];
         Projectile projectile = Make(weapon, shot, player.Room.Content);
         projectile.Launch(hit, at, velocity, shot.Projectile, player);
+        projectile.WeaponsOwnDamage = own.Damage;
         player.Room.Spawn(projectile);
         live.Add(projectile);
         Pools.Hold(weapon, [projectile]);

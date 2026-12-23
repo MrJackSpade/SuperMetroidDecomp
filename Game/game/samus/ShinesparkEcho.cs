@@ -63,7 +63,8 @@ public partial class ShinesparkEcho : Projectile
     /// <summary>
     /// Turned away, it becomes an ordinary shot of her beam flying the turned way, as the cartridge sets up afresh
     /// any shot of the beam's family that is turned: the shot of the beams an echo carries, the wave and the plasma,
-    /// uncharged, whatever she has on. It holds the echo's place among her shots, and the echo is gone.
+    /// uncharged, whatever she has on. It takes nothing of her movement, and sets off from the whole pixel the echo is
+    /// at. It holds the echo's place among her shots, and the echo is gone.
     /// </summary>
     /// <param name="player">Samus, among whose shots the beam takes its place.</param>
     /// <param name="across">The way it is turned across: -1 for left, 1 for right, 0 for neither.</param>

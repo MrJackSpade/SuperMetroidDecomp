@@ -147,6 +147,7 @@ public sealed partial class EngineAssetWriter
                 data.Ceiling = kind;
         }
 
+        data.WaitingAgain = EngineLayouts.PlantWaitingAgain;
         data.ReleaseUpdates = SamusEaterObjectDefinitions.ReleaseDuration;
         data.DamageHundredths = Hundredths(SamusEaterObjectDefinitions.ChewDamage);
         data.ChewSound = EngineNames.Sound(SamusEaterObjectDefinitions.ChewSound);

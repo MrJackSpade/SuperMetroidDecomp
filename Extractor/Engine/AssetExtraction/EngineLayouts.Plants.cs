@@ -29,6 +29,12 @@ internal sealed partial class EngineLayouts
     internal static IEnumerable<SamusEaterDraw> PlantLooks(SamusEaterObjectDefinition plant) =>
         plant.Chew.Select(frame => frame.Image).Append(plant.Released).Where(look => look != plant.Idle).Distinct();
 
+    /// <summary>
+    /// The name, in the plants' data and in the names of their patches, of a plant that has chewed and waits again. It looks as one
+    /// that has not chewed yet, and the X-ray scope sees more of it (<see cref="PatchPlant"/>).
+    /// </summary>
+    internal const string PlantWaitingAgain = "waiting_again";
+
     /// <summary>A plant of a layout: the state of its room the layout was built for, and which of the two kinds it is.</summary>
     /// <param name="State">The state, whose set of graphics draws it.</param>
     /// <param name="Kind">The old game's plant, of the floor or of the ceiling.</param>
@@ -44,6 +50,10 @@ internal sealed partial class EngineLayouts
     /// Gives a layout the patches of one plant: for each of its looks but the one the level has it in, what kind of block
     /// each of those the old game draws over it then is. They are named for where the plant's block is. What is seen there
     /// is the plant in that look, a thing placed in the room and shown while the patch is applied (<see cref="DrawnPlant"/>, #5542).
+    /// One patch more is the plant once it has chewed and waits again (<see cref="PlantWaitingAgain"/>): the thing seen of it is the one
+    /// that waits, and its blocks do what the level's do. The X-ray scope sees nothing of a plant's open air: the middle of its
+    /// leaves as the level has it, and the middle of its mouth while it chews and stays shut. The old game draws the leaves as spike air
+    /// from the first chew on, which the scope's table does not list ($91:D2D6), so their middle is then seen as it is shown (#5652).
     /// </summary>
     /// <param name="room">The room the plant grows in.</param>
     /// <param name="state">The state whose layout is patched.</param>
@@ -54,10 +64,10 @@ internal sealed partial class EngineLayouts
     {
         SamusEaterObjectDefinition plant = PlantOf(kind) ?? throw new InvalidDataException($"The air {kind} is no plant.");
         _plants.Add(new PlacedPlant(state, plant));
-        foreach (SamusEaterDraw look in PlantLooks(plant))
+        foreach ((string name, SamusEaterDraw look) in PlantLooks(plant).Select(shown => (PlantLook(shown), shown)).Append((PlantWaitingAgain, plant.Idle)))
         {
-            Patch(room, state, $"plant_{x}_{y}_{PlantLook(look)}", new Position16<RoomBlocks>(x, y),
-                CellsOfPlant(look).Select(cell => cell with { Block = null, Mirroring = BlockMirroring.None, ShownByAThing = true }));
+            Patch(room, state, $"plant_{x}_{y}_{name}", new Position16<RoomBlocks>(x, y),
+                CellsOfPlant(look).Select(cell => cell with { Block = null, Mirroring = BlockMirroring.None, ShownByAThing = true, AirSeenAsNothing = true }));
         }
     }
 

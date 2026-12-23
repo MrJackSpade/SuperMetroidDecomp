@@ -14,7 +14,7 @@ namespace Game;
 /// is ended as it begins, as its rise ends, on every update of the taking and as it lets her go, so whatever touches
 /// her while her ammunition is taken hurts her on every update, and nothing knocks her back.
 /// </summary>
-public sealed class CrystalFlashState : PlayerState, ISamusLook
+public sealed class CrystalFlashState : PlayerState, ISamusLook, IGoesOnBeneathASuit
 {
     /// <summary>How many updates she rises for as the flash begins.</summary>
     private const int RiseUpdates = 10;
@@ -48,8 +48,16 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// </summary>
     private bool _inTheFrontView;
 
-    /// <summary>A suit's collecting laid over the flash has left her in the front view, which the flash goes on in.</summary>
-    public void LeaveInTheFrontView() => _inTheFrontView = true;
+    /// <summary>A flash goes on beneath a suit however far it has come.</summary>
+    public bool GoesOnBeneathASuit => true;
+
+    /// <summary>The suit has left her in the front view, and gives her back to the flash, which goes on in it where it was held.</summary>
+    public PlayerState? GoOnFromSuit(Samus samus)
+    {
+        _inTheFrontView = true;
+        samus.Release();
+        return null;
+    }
 
     /// <summary>
     /// Whether the flash goes on in the front view a suit left her in: a pose the cartridge counts as standing, so a

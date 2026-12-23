@@ -59,4 +59,15 @@ public sealed class StandingForwardState(string look = "facing_forward", bool tu
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner) => null;
+
+    /// <summary>
+    /// Lets her fall from rest out of the front view, for a movement that goes on beneath it and finds no ground: she faces
+    /// right, as the cartridge's fall faces left only out of a pose that does, and the front view faces neither way.
+    /// </summary>
+    public static FallingState LetFall(Player owner)
+    {
+        owner.Facing = Facing.Right;
+        owner.FallFromRest();
+        return new FallingState();
+    }
 }

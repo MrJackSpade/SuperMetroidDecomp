@@ -2549,6 +2549,86 @@ public sealed class MovementChecks
         (mode & 3) switch { 0 => 0, 1 => 8, 2 => -8, _ => 13 });
 
     /// <summary>
+    /// A suit collected while a bomb of hers throws her (#5601): the throw goes on beneath the front view the suit's light
+    /// lets her go in. She faces either way, as the ball or standing, the bomb beneath her or four pixels to either side;
+    /// the suit is collected on the update the throw begins (phase 0, and 3 under a ceiling she meets), five updates on
+    /// (1), or once the throw has given her input back (2); the light holds her over the floor, resting on it or three
+    /// pixels into it; and nothing, left or right is held from then on. Her place, to the part of a pixel, and the pose she
+    /// is in match the original CPU's every update until 90 after the light: capture <c>suit-throw-5601.zip</c>, entry
+    /// <c>throw.csv</c>, 432 cases, with the probe that made it. The probe called the suit's routine at once; the game's
+    /// collection, as play's, holds her two updates longer, so those are played before the probe's next.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void SuitsCollectedInABombsThrowMatchTheCartridge()
+    {
+        string[] lines = Lines("suit-throw-5601.zip", "throw.csv");
+        var groups = lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(6))).ToList();
+        Expect.Equal(432, groups.Count);
+        GlitchRoom open = GlitchRoom.Open("suit_throw", 64, 48, (_, row) => row == 32);
+        GlitchRoom ceiled = GlitchRoom.Open("suit_throw_ceiling", 64, 48, (_, row) => row is 25 or 32);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach ((var group, int caseIndex) in groups.Select((group, at) => (group, at)))
+        {
+            if (!Engine.Tests.CheckShard.Takes(caseIndex))
+                continue;
+            int[] set = [.. group.Key.Split(',').Select(int.Parse)];
+            (bool left, bool ball, int across, int phase, int top, int way) = (set[0] == 1, set[1] == 1, set[2], set[3], set[4], set[5]);
+            using var play = new GlitchPlay(phase == 3 ? ceiled : open, PixelPosition.FromWhole(200, 491), left ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.Bombs);
+            // Rolled up where she stands, on the floor.
+            if (ball)
+                samus.ChangeState(new CrawlingState());
+
+            // Her bomb, laid so that its fuse asks for its throw on update 20.
+            WeaponStats bombs = samus.Weapons.Named(Arsenal.Bomb);
+            ProjectileSettings fuse = bombs.ShotsFor(samus.Inventory, charged: false)[0].Projectile;
+            samus.Weapons.Launch(samus, bombs, PixelPosition.FromWhole(200 + across, ball ? 505 : 491), PixelVelocity.Zero,
+                fuse with { LastsUpdates = 21 + samus.Values.BombJumpFuseLeft });
+            GameAction[] held = way switch { 1 => [GameAction.Left], 2 => [GameAction.Right], _ => [] };
+            bool collected = false;
+            foreach (string[] fields in group)
+            {
+                play.Step(collected ? held : []);
+                if (!collected && fields[7] == "1")
+                {
+                    play.Session.Camera.MoveTo(160, top);
+                    samus.Inventory.Grant(Equipment.VariaSuit);
+                    samus.OnItemCollected();
+                    samus.OnItemPickupEnded();
+                    collected = true;
+                    play.Step(held);
+                    play.Step(held);
+                }
+
+                // The state her pose is, from the light's end on: as the light goes out the game has named what follows it an
+                // update before the cartridge's next moves her.
+                string pose = !collected || fields[7] == "1" ? samus.State.GetType().Name : fields[10] switch
+                {
+                    "00" or "9B" => nameof(StandingForwardState),
+                    "25" or "26" => nameof(TurningState),
+                    "29" or "2A" => nameof(FallingState),
+                    "87" or "88" => nameof(AirTurningState),
+                    "01" or "02" or "A4" or "A5" => nameof(StandingState),
+                    "09" or "0A" => nameof(RunningState),
+                    _ => throw new CheckFailedException($"{group.Key}: no state is known for pose {fields[10]}."),
+                };
+                string expected = $"{fields[8]},{fields[9]},{pose}";
+                string actual = $"{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)},{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)},{samus.State.GetType().Name}";
+                if (actual == expected)
+                    continue;
+                failures.Add($"{group.Key} update {fields[6]}: expected {expected}, got {actual}");
+                break;
+            }
+        }
+
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ (left,ball,across,phase,top,held): {string.Join("; ", failures.Take(12))}.");
+    }
+
+    /// <summary>
     /// Plays one of Classic's captures of a suit collected in a spark's windup (#427, <c>suit-spark-427.zip</c>) as
     /// <see cref="SuitsCollectedInASparksWindupMatchTheCartridge"/> says, with a bomb <paramref name="bombAcross"/> gives,
     /// from where she is, or none.

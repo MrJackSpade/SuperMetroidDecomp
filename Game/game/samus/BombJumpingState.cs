@@ -17,7 +17,7 @@ namespace Game;
 /// rising, at the speed the throw had. Near the top her input is asked again, and input that asks her for another
 /// pose ends the throw too: nothing moves her on that update, and from the next she is what it asked for.
 /// </summary>
-public sealed class BombJumpingState : PlayerState, ISamusLook
+public sealed class BombJumpingState : PlayerState, ISamusLook, IGoesOnBeneathASuit
 {
     /// <summary>The pose a bomb throws her in.</summary>
     public enum ThrowPose
@@ -41,11 +41,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <summary>The name, in each medium's speeds, of the upward speed a bomb jump starts with.</summary>
     public const string Speed = "bomb_jump";
 
-    /// <summary>The way the ball is thrown across: -1 left, 1 right, 0 straight up.</summary>
-    private readonly int _across;
-
-    /// <summary>Whether the throw has yet to set the ball rising.</summary>
-    private bool _starting = true;
+    /// <summary>The throw, which moves her.</summary>
+    private readonly BombThrow _throw;
 
     /// <summary>Whether this update's move set the rise, and so moved her nowhere.</summary>
     private bool _setRise;
@@ -113,7 +110,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// </summary>
     /// <param name="ball">The low form the ball was in as it was thrown, which it goes back into where the top of its rise or a ceiling ends the throw of a ball thrown from the ground.</param>
     public BombJumpingState(int across, ThrowPose pose = ThrowPose.Ball, bool ballWasAirborne = false, CrawlingState? ball = null) =>
-        (_across, Pose, MovesAsAirborne, Ball) = (Math.Sign(across), pose, pose == ThrowPose.Jump || ballWasAirborne, ball);
+        (_throw, Pose, MovesAsAirborne, Ball) = (new BombThrow(Math.Sign(across)), pose, pose == ThrowPose.Jump || ballWasAirborne, ball);
 
     /// <summary>The low form the ball was in as it was thrown; none for a throw of her upright.</summary>
     public CrawlingState? Ball { get; }
@@ -126,6 +123,20 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
     /// <summary>The pose she is thrown in.</summary>
     public ThrowPose Pose { get; }
+
+    /// <summary>Whether the throw still has her: not once it is over and she is only to be set down after it.</summary>
+    public bool GoesOnBeneathASuit => !_settingDown;
+
+    /// <summary>
+    /// The throw goes on beneath the front view the suit left her in (<see cref="BombThrowBeneathAPose"/>), at rest and
+    /// heading neither up nor down, her input still the throw's where it had not given it back (<see cref="Exit"/>).
+    /// </summary>
+    public PlayerState? GoOnFromSuit(Samus samus)
+    {
+        samus.Drift();
+        samus.MovedInsteadBy = new BombThrowBeneathAPose(_throw);
+        return new StandingForwardState(turns: false);
+    }
 
     /// <summary>Whether she is thrown upright, in a jump's pose.</summary>
     private bool Upright => Pose == ThrowPose.Jump;
@@ -349,21 +360,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             return null;
         }
 
-        if (_starting)
-        {
-            // The start sets the rise and moves the ball nowhere.
-            owner.Rise(owner.Medium.Speed(Speed));
-            (_starting, _setRise) = (false, true);
+        _setRise = _throw.SetsRise(owner);
+        if (_setRise)
             return null;
-        }
-
-        if (_across != 0)
-        {
-            Facing toward = _across > 0 ? Facing.Right : Facing.Left;
-            owner.Steer(owner.Moves(Moves));
-            owner.Velocity = owner.Velocity.WithX(toward.Toward(owner.Velocity.X.Abs()));
-            owner.MoveAcross();
-        }
+        _throw.MoveAcross(owner);
 
         // Asked nothing, the ball answers once the throw has moved it (AnswerNothingAsked), unless a ceiling met ends
         // the throw: the meeting outranks the answer, as the cartridge's pose taken from a collision does its pose for
@@ -401,14 +401,13 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         {
             if (answers)
                 AnswerNothingAsked(owner, answersInAir);
-            if (_across != 0)
-                owner.Steering = Steering.Unsteered;
+            _throw.LeaveAtTop(owner);
             return RiseEnded(owner);
         }
 
         // Her input is asked again from the next update once her rise, before this update's move, is slower than a
         // pixel an update.
-        if (owner.IsRising && owner.Velocity.Y.Abs().Whole == 0)
+        if (BombThrow.GivesInputBack(owner))
             _inputBack = true;
         if (!owner.IsRising)
         {

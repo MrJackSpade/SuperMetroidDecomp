@@ -16,7 +16,7 @@ namespace Game;
 /// (<see cref="Compatibility.CrashOrbitTravel"/>). The circling echoes are no shots of hers; let go, each takes one of
 /// her shots' places, the second while one is free and the first only while two are, and one with no place is gone.
 /// </summary>
-public sealed class ShinesparkState : PlayerState, ISamusLook
+public sealed class ShinesparkState : PlayerState, ISamusLook, IGoesOnBeneathASuit
 {
     private enum Stage
     {
@@ -58,9 +58,6 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
     /// <summary>Whether a suit's light took the gain its flight rises by (<see cref="LaunchedOutOfAWindupBeneathAPose"/>).</summary>
     private bool _gainLost;
-
-    /// <summary>What is left of the windup, while she is winding up.</summary>
-    public Countdown WindupLeft => IsWindingUp ? _left : throw new InvalidOperationException("Only a windup has a windup left.");
 
     /// <summary>
     /// A shinespark already launched as it begins: its windup is set up and at once left for the flight, with no
@@ -104,6 +101,20 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
     /// <summary>Whether she is still winding up.</summary>
     public bool IsWindingUp => _stage == Stage.WindingUp;
+
+    /// <summary>Its windup goes on beneath a suit.</summary>
+    public bool GoesOnBeneathASuit => IsWindingUp;
+
+    /// <summary>
+    /// The windup goes on beneath the poses her input gives her (<see cref="WindupBeneathAPose"/>), as the cartridge's suit
+    /// leaves the windup's movement in place and her input free. She is let go in the front view's body she was put in,
+    /// nothing of her place changed.
+    /// </summary>
+    public PlayerState? GoOnFromSuit(Samus samus)
+    {
+        samus.MovedInsteadBy = new WindupBeneathAPose(_left);
+        return new StandingForwardState(turns: false);
+    }
 
     /// <summary>Whether it has crashed and its crash is playing out.</summary>
     public bool IsCrashing => _stage == Stage.Crashed;

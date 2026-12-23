@@ -818,12 +818,6 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     private PixelPosition? _bombThrowWaiting;
 
     /// <summary>
-    /// Has what is left of <paramref name="windup"/>, which a suit's light was laid over, go on beneath the poses she is
-    /// let go in, moving her in their place (<see cref="WindupBeneathAPose"/>).
-    /// </summary>
-    public void CarryOnWindupBeneath(ShinesparkState windup) => MovedInsteadBy = new WindupBeneathAPose(windup.WindupLeft);
-
-    /// <summary>
     /// Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb
     /// asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier
     /// in that update, before her pose changes are taken.
@@ -1570,10 +1564,10 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         (_wayHandedNow, _wayHanded) = (_wayHanded, null);
         StartCrystalFlashIfOffered();
 
-        // A windup going on beneath her pose is hers only while her own input poses her: put out of her own control, as
+        // A windup or a bomb's throw going on beneath her pose is hers only while her own input poses her: put out of her own control, as
         // the scope and a knockback put her, or thrown by a bomb, she is moved as those move her, as the cartridge's
-        // movement of theirs takes the windup's place.
-        if (MovedInsteadBy is WindupBeneathAPose && (!State.InControl || State is BombJumpingState))
+        // movement of theirs takes its place.
+        if (MovedInsteadBy is WindupBeneathAPose or BombThrowBeneathAPose && (!State.InControl || State is BombJumpingState))
             MovedInsteadBy = null;
         _ranFromStart = State is RunningState;
         _rolledFromStart = Decides(PlayerDecisions.RollingBuildsDash) && State is CrawlingState { IsAirborne: false } && MayJumpWhileCrawling;
@@ -1637,17 +1631,32 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
         _suitToPutOn = false;
 
         // A suit that has just become hers holds her while it is put on, from the update its message closes. Putting
-        // it on ends an elevator's ride and disarms its door. A crystal flash she is in, or a spark's windup, is held
-        // off beneath it, and goes on as the suit is on, as the cartridge's suit leaves their movement in place.
+        // it on ends an elevator's ride and disarms its door. A state whose movement goes on is held off beneath it, and
+        // goes on as the suit is on, as the cartridge's suit leaves the movement in place.
         ElevatorJourney.Of(Room.Session).End();
-        if (State is CrystalFlashState or ShinesparkState { IsWindingUp: true })
+        if (State is IGoesOnBeneathASuit { GoesOnBeneathASuit: true })
             CoverWith(new CollectingSuitState());
         else
             ChangeState(new CollectingSuitState());
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// What this update's input asks of the state she is in. A bomb's throw going on beneath her pose is told when that is
+    /// another pose, which ends it.
+    /// </summary>
     protected override PlayerState? ChooseState(PlayerState current)
+    {
+        PlayerState? chosen = ChooseOwnState(current);
+        if (MovedInsteadBy is not BombThrowBeneathAPose thrown || IsInputLockedFromState)
+            return chosen;
+        PlayerState? asked = chosen ?? current.Asked(this);
+        if (AsksAnotherPose(asked))
+            thrown.EndByInput();
+        return asked;
+    }
+
+    /// <summary>What this update's input asks of the state she is in where she answers it in a way of her own; null to leave the asking to the state.</summary>
+    private PlayerState? ChooseOwnState(PlayerState current)
     {
         GameInput input = Input;
 

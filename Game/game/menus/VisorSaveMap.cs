@@ -666,10 +666,11 @@ void fragment() {
         var drawing = new HudDrawing { Edge = new Color(styles.Edge) };
         new EnergyReadout().Draw(drawing, look, -new Vector2I(at.Left, top), save.Amounts.GetValueOrDefault(Amounts.Energy), tanks,
             save.Amounts.GetValueOrDefault(Amounts.ReserveEnergy), save.Capacities.GetValueOrDefault(Amounts.ReserveEnergy) / Hud.EnergyPerTank,
-            save.SwitchedOn.Any(equipment => _session.Player.Inventory.Grants(equipment, Abilities.AutoReserves)));
+            save.SwitchedOn.Any(equipment => _session.Player.Inventory.Grants(equipment, Abilities.AutoReserves)) ? _session.Text.Get("hud_auto") : null);
         var canvas = new HudCanvas { Name = "Energy" };
         canvas.Show(drawing);
-        return (canvas, drawing.All.Select(drawn => drawn.Area).Aggregate((all, area) => all.Merge(area)));
+        // What is written covers its dark edge too.
+        return (canvas, drawing.All.Select(drawn => drawn.Text is null ? drawn.Area : EnergyReadout.InsideOf(drawn).Grow(drawn.Scale)).Aggregate((all, area) => all.Merge(area)));
     }
 
     /// <summary>A picture laid by its corner.</summary>

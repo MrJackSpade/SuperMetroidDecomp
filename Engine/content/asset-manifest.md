@@ -842,7 +842,6 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `enemies/evir_spit.json` | `game/enemies/evir/evir.tscn` |
 | `hud/floating/auto_empty.png` | `game/world/hud/styles.json` |
 | `hud/floating/auto_filled.png` | `game/world/hud/styles.json` |
-| `hud/floating/energy_label.png` | `game/world/hud/styles.json` |
 | `hud/floating/energy_tank_empty.png` | `game/world/hud/styles.json` |
 | `hud/floating/energy_tank_full.png` | `game/world/hud/styles.json` |
 | `hud/floating/grapple_icon_deselected.png` | `game/world/hud/styles.json` |
@@ -857,7 +856,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `hud/floating/x_ray_icon_deselected.png` | `game/world/hud/styles.json` |
 | `hud/floating/x_ray_icon_selected.png` | `game/world/hud/styles.json` |
 | `hud/readout.json` | `game/data/DataForms.cs`, `game/hud/WeaponReadout.cs` |
-| `hud/readout/auto.png` | `game/world/hud/readout.json` |
+| `hud/readout/auto.json` | `game/world/hud/readout.json` |
+| `hud/readout/auto_dark.json` | `game/world/hud/readout.json` |
 | `hud/readout/beam_ice.png` | `game/world/hud/readout.json` |
 | `hud/readout/beam_ice_lit.png` | `game/world/hud/readout.json` |
 | `hud/readout/beam_plasma.png` | `game/world/hud/readout.json` |
@@ -878,6 +878,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `hud/readout/figure_7.png` | `game/world/hud/readout.json` |
 | `hud/readout/figure_8.png` | `game/world/hud/readout.json` |
 | `hud/readout/figure_9.png` | `game/world/hud/readout.json` |
+| `hud/readout/figures.json` | `game/world/hud/readout.json` |
+| `hud/readout/figures_dark.json` | `game/world/hud/readout.json` |
 | `hud/readout/grapple_beam.png` | `game/world/hud/readout.json` |
 | `hud/readout/grapple_beam_lit.png` | `game/world/hud/readout.json` |
 | `hud/readout/missiles.png` | `game/world/hud/readout.json` |
@@ -889,11 +891,15 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `hud/readout/unlimited.png` | `game/world/hud/readout.json` |
 | `hud/readout/xray_scope.png` | `game/world/hud/readout.json` |
 | `hud/readout/xray_scope_lit.png` | `game/world/hud/readout.json` |
+| `hud/strip_auto_dark.json` | `game/world/hud/styles.json` |
 | `hud/strip_auto_empty.json` | `game/hud/StripWords.cs` |
 | `hud/strip_auto_full.json` | `game/hud/StripWords.cs` |
 | `hud/strip_energy.json` | `game/hud/StripWords.cs` |
+| `hud/strip_energy_dark.json` | `game/world/hud/styles.json` |
 | `hud/strip_figures.json` | `game/hud/StripWords.cs` |
+| `hud/strip_figures_dark.json` | `game/world/hud/styles.json` |
 | `hud/strip_most_figures.json` | `game/hud/StripWords.cs` |
+| `hud/strip_most_figures_dark.json` | `game/world/hud/styles.json` |
 | `hud/strip_most_figures_selected.json` | `game/hud/StripWords.cs` |
 | `hud/styles.json` | `game/data/DataForms.cs`, `game/hud/Hud.cs` |
 | `hud/visor_marks.json` | `game/world/hud/visor_messages.json` |

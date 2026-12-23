@@ -78,6 +78,8 @@
   "hud/readout/figure_8.png",
   "hud/readout/figure_9.png"
  ],
+ "figure_letters": "hud/readout/figures.json",
+ "figure_letters_dark": "hud/readout/figures_dark.json",
  "inset": 8,
  "energy": {
   "left": 8,
@@ -91,7 +93,9 @@
   "pitch": 6
  },
  "unlimited": "hud/readout/unlimited.png",
- "auto": "hud/readout/auto.png",
+ "auto": "hud/readout/auto.json",
+ "auto_dark": "hud/readout/auto_dark.json",
+ "auto_glow": "hud/readout/auto.glow.png",
  "low": "ffb500",
  "empty": "ff4a39",
  "dot": "4a4a5a",

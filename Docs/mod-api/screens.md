@@ -413,7 +413,8 @@ What the HUD styles other than CLASSIC show the HUD by: FLOATING over the room, 
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `pictures` | an object, each name with text | Each picture of the strip's, with the copy of it these styles draw: its ground clear and a dark edge about it, a pixel larger each way. |
-| `energy_label` | a [PlacedPictureData](#placedpicturedata) | The word over her energy, which on the strip is part of its picture, and where it lies on the strip. |
+| `darks` | an object, each name with text | Each lettering of the strip's figures and words, with that of the dark edge these styles write under it, its cells a pixel larger all round. |
+| `glows` | an object, each name with a list, each text | The glow maps of what is written in a lettering of the strip's, for a mod's style whose HUD brings its own glow, by the lettering: each figure's, from nought, or its one word's. AUTO has none of its own: its light is in the reserves' sign's. |
 | `map_border` | a [PlacedPictureData](#placedpicturedata) | The edges of the map the strip draws, its top and its right, and where they lie. |
 | `edge` | text | The colour of the dark edge drawn about what has no picture of its own: a bar, a dot, the map. |
 | `countdown` | a [HudCountdownData](#hudcountdowndata) | What an escape's countdown takes up, for a mod's style of the HUD. |
@@ -443,16 +444,13 @@ What the data file of a hud gives it.
 | --- | --- | --- |
 | `area_folder` | text | The folder, within the assets tree, of the files of the areas' maps: one a file, named for its area. |
 | `template` | text | Its template picture. |
-| `digits` | a list, each text | The pictures of its ten digits. |
-| `ammo_digits` | a list, each text | The pictures of the ten digits of ammunition. |
+| `digits` | a list, each text | The pictures of the ten digits of her energy off the strip, which the look of a mod's style that draws her energy itself is handed; the HUD writes its own in text. |
 | `tank_full` | text | The picture of a full energy tank. |
 | `tank_empty` | text | The picture of an empty energy tank. |
 | `tank_places` | a list, each a [Point](shared.md#point) | The places of the energy tanks. |
 | `energy_at` | a [Point](shared.md#point) | Where the energy lies. |
 | `counters` | an object, each name with a [HudCounterData](#hudcounterdata) | The counters of each amount, by the amount. |
 | `max_counters` | an object, each name with a [HudCounterData](#hudcounterdata) | The counters of the most of each amount, by the amount. |
-| `max_digits` | a list, each text | The pictures of the ten digits of the most of an amount. |
-| `selected_max_digits` | a list, each text | The pictures of the ten digits of the most of an amount selected. |
 | `icons` | an object, each name with a [HudIconData](#hudicondata) | Its icons, by what each selects. |
 | `auto_reserve` | a [HudReserveData](#hudreservedata) | Its mark of the reserve tanks' auto refill. |
 | `minimap_at` | a [Point](shared.md#point) | Where the minimap lies. |
@@ -1303,9 +1301,13 @@ What the weapon readout and the energy display are drawn with, in the HUD styles
 | `inset` | a whole number | How far the readout's column lies from the display's right edge and its foot. |
 | `energy` | a [ReadoutEnergyData](#readoutenergydata) | Where her energy lies. |
 | `beams` | a list, each a [ReadoutBeamData](#readoutbeamdata) | Her beam's pictures: the first whose ability she has is shown, so the last is for a beam with none. |
-| `figures` | a list, each text | The pictures of its ten figures, white. |
+| `figures` | a list, each text | The pictures of its ten figures, white, which the look of a mod's style that draws her energy itself is handed; the readout writes its own in text, with the glow maps beside these. |
+| `figure_letters` | text | The lettering of its figures, white. |
+| `figure_letters_dark` | text | The lettering of the dark edge under its figures, its cells a pixel larger all round. |
 | `unlimited` | text | The sign of what needs no count, white. |
-| `auto` | text | The word beside reserves that refill her by themselves, white. |
+| `auto` | text | The lettering of the word beside reserves that refill her by themselves, white. |
+| `auto_dark` | text | The lettering of the dark edge under that word, its cells a pixel larger all round. |
+| `auto_glow` | text | The glow map of that word. |
 | `low` | text | The colour of a count at a quarter or less. |
 | `empty` | text | The colour of a count at nought. |
 | `dot` | text | The colour of the dot of a thing not selected. |

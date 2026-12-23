@@ -157,12 +157,29 @@ public sealed class ReadoutLook
     private readonly ContentLibrary _content;
 
     /// <summary>A look of data already read and found to hold its ten figures.</summary>
-    /// <param name="data">The pictures, places and colours it names.</param>
-    /// <param name="content">The game's content those pictures are loaded from, any mods laid over it.</param>
-    private ReadoutLook(WeaponReadoutData data, ContentLibrary content) => (Data, _content) = (data, content);
+    /// <param name="data">The pictures, letterings, places and colours it names.</param>
+    /// <param name="content">The game's content those pictures and letterings are loaded from, any mods laid over it.</param>
+    private ReadoutLook(WeaponReadoutData data, ContentLibrary content)
+    {
+        (Data, _content) = (data, content);
+        (Figures, FiguresDark) = (LetterFont.Read(content, data.FigureLetters), LetterFont.Read(content, data.FigureLettersDark));
+        (Auto, AutoDark) = (LetterFont.Read(content, data.Auto), LetterFont.Read(content, data.AutoDark));
+    }
 
     /// <summary>The values of the data file.</summary>
     public WeaponReadoutData Data { get; }
+
+    /// <summary>The lettering of the figures, each as wide as its cell.</summary>
+    public LetterFont Figures { get; }
+
+    /// <summary>The lettering of the dark edge under the figures.</summary>
+    public LetterFont FiguresDark { get; }
+
+    /// <summary>The lettering of AUTO.</summary>
+    public LetterFont Auto { get; }
+
+    /// <summary>The lettering of the dark edge under AUTO.</summary>
+    public LetterFont AutoDark { get; }
 
     /// <summary>Reads the look <paramref name="content"/> holds.</summary>
     /// <param name="content">The game's content <see cref="DataFile"/> is read from, any mods laid over it; one whose file lists other than ten figures is an error.</param>
@@ -183,10 +200,6 @@ public sealed class ReadoutLook
     /// <param name="path">Where the picture itself lies in the assets tree, beside which its glow maps do.</param>
     /// <param name="scale">How many times its size it is drawn, each size having a map of its own.</param>
     public Texture2D? GlowOf(string path, int scale) => _content.LoadMapOf(path, scale == 1 ? "glow" : $"glow_{scale}");
-
-    /// <summary>The picture of a figure.</summary>
-    /// <param name="figure">The number it shows, 0 to 9.</param>
-    public Texture2D Figure(int figure) => Picture(Data.Figures[figure]);
 
     /// <summary>The colour of the bar and the dot of <paramref name="item"/>; empty for her beam, whose colour is that of the first beam whose ability she has, as <paramref name="can"/> says.</summary>
     /// <param name="item">What it is of, by its name in her inventory; one the data does not know is an error.</param>
@@ -449,7 +462,7 @@ public sealed class WeaponReadout
 
     /// <summary>Draws a count in the middle of the column, with as many figures as the most she can carry has, the leading noughts dimmed.</summary>
     /// <param name="pen">What draws in the column's own pixels.</param>
-    /// <param name="look">Where the figures' pictures come from.</param>
+    /// <param name="look">Whose figures they are.</param>
     /// <param name="shown">The count, a climb's on its way; no more than <see cref="WeaponReadoutRules.MostShown"/> of it shows.</param>
     /// <param name="capacity">The most she can carry, which says how many figures there are.</param>
     /// <param name="left">Where the column's left edge is now, shaken or not.</param>
@@ -465,7 +478,7 @@ public sealed class WeaponReadout
         {
             int pad = slots - figures.Length;
             int figure = slot < pad ? 0 : figures[slot - pad] - '0';
-            pen.Picture(look, look.Data.Figures[figure], from + slot * WeaponReadoutRules.FigurePitch, top, slot < pad ? dim : colour);
+            pen.Figure(look, figure, from + slot * WeaponReadoutRules.FigurePitch, top, slot < pad ? dim : colour);
         }
     }
 
@@ -596,9 +609,40 @@ internal readonly record struct ReadoutPen(HudDrawing On, Vector2I Corner, int S
     public void Picture(ReadoutLook look, string path, int x, int y, Color tint) =>
         On.EdgedPicture(look.Picture(path), Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale, look.GlowOf(path, Scale));
 
-    /// <summary>Draws a picture of <paramref name="look"/>'s turning into another, by their paths, <paramref name="share"/> of the way (<see cref="HudDrawing.Turning"/>), from that corner, in a tint.</summary>
-    public void Turning(ReadoutLook look, string going, string coming, double share, int x, int y, Color tint) =>
-        On.Turning(look.Picture(going), look.Picture(coming), share, Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale);
+    /// <summary>Writes a figure of <paramref name="look"/>'s with its dark edge and its glow map, its corner there, in a tint.</summary>
+    /// <param name="look">Whose figures it is one of.</param>
+    /// <param name="figure">The number it shows, 0 to 9.</param>
+    /// <param name="x">How far right of the corner it begins, in the readout's pixels.</param>
+    /// <param name="y">How far below the corner it begins.</param>
+    /// <param name="tint">What it is coloured by, white for as it is, taken to the nearest the console could show.</param>
+    public void Figure(ReadoutLook look, int figure, int x, int y, Color tint) =>
+        Words(Written(figure), look.Figures, look.FiguresDark, look.GlowOf(look.Data.Figures[figure], Scale), x, y, tint);
+
+    /// <summary>Writes a figure of <paramref name="look"/>'s turning into another, <paramref name="share"/> of the way (<see cref="HudDrawing.TurningWords"/>), its corner there, in a tint.</summary>
+    /// <param name="look">Whose figures they are.</param>
+    /// <param name="going">The number going, 0 to 9.</param>
+    /// <param name="coming">The number coming.</param>
+    /// <param name="share">How far it has turned, from 0 to 1.</param>
+    /// <param name="x">How far right of the corner it begins, in the readout's pixels.</param>
+    /// <param name="y">How far below the corner it begins.</param>
+    /// <param name="tint">What it is coloured by, taken to the nearest the console could show.</param>
+    public void Turning(ReadoutLook look, int going, int coming, double share, int x, int y, Color tint) =>
+        On.TurningWords(Written(going), Written(coming), share, look.Figures, Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale, look.FiguresDark);
+
+    /// <summary>Writes words, their first letter's cell from that corner, in a tint, with their dark edge and their glow map.</summary>
+    /// <param name="words">What is written.</param>
+    /// <param name="lettering">The lettering it is written in.</param>
+    /// <param name="dark">The lettering of its dark edge.</param>
+    /// <param name="glow">Its glow map, made for the size it is written at; null for none.</param>
+    /// <param name="x">How far right of the corner it begins, in the readout's pixels.</param>
+    /// <param name="y">How far below the corner it begins.</param>
+    /// <param name="tint">What it is coloured by, taken to the nearest the console could show.</param>
+    public void Words(string words, LetterFont lettering, LetterFont dark, Texture2D? glow, int x, int y, Color tint) =>
+        On.Words(words, lettering, Corner + new Vector2I(x, y) * Scale, WeaponReadoutRules.Snap(tint), Scale, dark, glow);
+
+    /// <summary>A figure as it is written.</summary>
+    /// <param name="figure">The number it shows, 0 to 9.</param>
+    private static string Written(int figure) => figure.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 /// <summary>
@@ -621,18 +665,31 @@ public sealed class EnergyReadout
     internal static Vector2I ReserveAt(ReadoutEnergyData at, int tank) => new(at.ReservesX + at.Pitch * tank, at.ReservesY);
 
     /// <summary>How far across, from the HUD's left edge, her energy is drawn, as <paramref name="look"/> has it: as far as its figures, its tanks, its reserves and AUTO reach.</summary>
-    internal static int EndOf(ReadoutLook look, int tanks, int reserveTanks, bool auto)
+    /// <param name="look">The letterings and places it is drawn with.</param>
+    /// <param name="tanks">How many tanks she has, full or empty.</param>
+    /// <param name="reserveTanks">How many reserve tanks she has.</param>
+    /// <param name="auto">AUTO, in the player's language, where her reserves refill her by themselves; null where they do not.</param>
+    internal static int EndOf(ReadoutLook look, int tanks, int reserveTanks, string? auto)
     {
         ReadoutEnergyData at = look.Data.Energy;
-        int figures = at.Left + at.Pitch + WidthOf(look.Data.Figures[0]);
+        int figures = at.Left + at.Pitch + look.Figures.Cell.X;
         int full = tanks > 0 ? TankAt(at, Math.Min(tanks, at.TanksInARow) - 1).X + at.Square : 0;
         int reserves = reserveTanks > 0 ? ReserveAt(at, reserveTanks - 1).X + at.Square : 0;
-        int refills = reserveTanks > 0 && auto ? AutoX(at, reserveTanks) + WidthOf(look.Data.Auto) : 0;
+        int refills = reserveTanks > 0 && auto is not null ? AutoX(at, reserveTanks) + WidthOf(look.Auto, auto) : 0;
         return Math.Max(Math.Max(figures, full), Math.Max(reserves, refills));
-
-        // How wide what lies within a picture's own edge is.
-        int WidthOf(string picture) => look.Picture(picture).GetWidth() - 2;
     }
+
+    /// <summary>How wide <paramref name="words"/> are drawn: a cell each, or, where each letter is as wide as it is, as far as the last is drawn, without the gap after it.</summary>
+    /// <param name="lettering">The lettering they are written in.</param>
+    /// <param name="words">The words, one letter at least.</param>
+    private static int WidthOf(LetterFont lettering, string words) =>
+        lettering.IsMonospaced || lettering.InkOf(words[^1]) is not { } last ? lettering.WidthOf(words) : lettering.WidthOf(words) - lettering.Advance(words[^1]) + last.End.X;
+
+    /// <summary>Where on the HUD what is drawn lies within its edge: a picture within its own, words as wide as they are drawn, and a rectangle as it is.</summary>
+    /// <param name="drawn">One of the things a HUD's drawing holds.</param>
+    internal static Rect2I InsideOf(HudDrawing.Drawn drawn) =>
+        drawn.Text is { } text ? new Rect2I(drawn.Area.Position, new Vector2I(WidthOf(text.Lettering, text.Words) * drawn.Scale, drawn.Area.Size.Y))
+        : drawn.Picture is not null && drawn.Edged ? drawn.Area.Grow(-drawn.Scale) : drawn.Area;
 
     private static int AutoX(ReadoutEnergyData at, int reserveTanks) => at.ReservesX + at.Pitch * reserveTanks + 1;
 
@@ -660,9 +717,8 @@ public sealed class EnergyReadout
     /// <summary>
     /// Draws <paramref name="energy"/> of <paramref name="tanks"/> tanks' worth, its figures turning from the one value to the
     /// other where it lies between two (<see cref="EnergyRoll"/>), and beside it <paramref name="reserve"/> of
-    /// <paramref name="reserveTanks"/> reserve tanks' worth, AUTO after them where <paramref name="auto"/>, the HUD's left edge
-    /// at <paramref name="left"/>. Gives where among what is drawn on it the first of its two figures is, the second after it
-    /// where they are not turning.
+    /// <paramref name="reserveTanks"/> reserve tanks' worth, <paramref name="auto"/> after them where it is given, the HUD's left edge
+    /// at <paramref name="left"/>. Gives where among what is drawn on it the first of its two figures is, the second after it.
     /// </summary>
     /// <param name="on">The HUD's drawing, which it is added to: the tanks, then the two figures, then the reserves.</param>
     /// <param name="look">The pictures, places and colours it is drawn with.</param>
@@ -671,8 +727,8 @@ public sealed class EnergyReadout
     /// <param name="tanks">How many tanks she has, full or empty.</param>
     /// <param name="reserve">How much energy her reserves hold.</param>
     /// <param name="reserveTanks">How many reserve tanks she has; with none nothing of them is drawn.</param>
-    /// <param name="auto">Whether her reserves refill her by themselves, which the word AUTO says.</param>
-    public int Draw(HudDrawing on, ReadoutLook look, Vector2I left, double energy, int tanks, int reserve, int reserveTanks, bool auto)
+    /// <param name="auto">AUTO, in the player's language, where her reserves refill her by themselves; null where they do not.</param>
+    public int Draw(HudDrawing on, ReadoutLook look, Vector2I left, double energy, int tanks, int reserve, int reserveTanks, string? auto)
     {
         ArgumentNullException.ThrowIfNull(on);
         ArgumentNullException.ThrowIfNull(look);
@@ -708,16 +764,16 @@ public sealed class EnergyReadout
                 pen.FillWithin(x, y + at.Square - rows, at.Square, rows, full);
         }
 
-        if (reserveTanks > 0 && auto)
-            pen.Picture(look, look.Data.Auto, AutoX(at, reserveTanks), at.ReservesY, reserve > 0 ? full : hollow);
+        if (reserveTanks > 0 && auto is not null)
+            pen.Words(auto, look.Auto, look.AutoDark, look.Picture(look.Data.AutoGlow), AutoX(at, reserveTanks), at.ReservesY, reserve > 0 ? full : hollow);
         return first;
 
         void Figure(int going, int coming, int x, Color tint)
         {
             if (share == 0 || going == coming)
-                pen.Picture(look, look.Data.Figures[going], x, at.FiguresY, tint);
+                pen.Figure(look, going, x, at.FiguresY, tint);
             else
-                pen.Turning(look, look.Data.Figures[going], look.Data.Figures[coming], share, x, at.FiguresY, tint);
+                pen.Turning(look, going, coming, share, x, at.FiguresY, tint);
         }
     }
 

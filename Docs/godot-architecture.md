@@ -64,7 +64,7 @@ a person describing the game to someone would never mention it. Add it here when
   layouts as plain, neutral, editable files). `engine/` never references `game/`. What is the project's own and yet data,
   the rooms and what the definitions and equipment say, is in `game/world/`, laid out as the assets are, beneath them
   (`OwnFiles`). The project's own pictures and sounds, those that are no part of the cartridge's, are kept with the asset
-  extractor (`Own/`, and `Shapes/` for the shapes it draws symbols and its own letters from), which writes them into the assets with the rest.
+  extractor (`Own/`, and `Shapes/` for the shapes it draws symbols and its own letters and figures from), which writes them into the assets with the rest.
 - [The type system](godot-types.md) gives the folder tree, every kind of type the game is made of, what each owns
   and manages, the rules for access and inheritance, and the questions that decide where a thing belongs. Work
   extends that system.
@@ -718,7 +718,10 @@ scheme is also given Samus's state and the player's configuration (#5088):
     over it, so that nothing of the game's is drawn under or over the look's.
 - **The HUD's styles.** CLASSIC is the cartridge's strip, as the cartridge draws it. FLOATING has no strip and draws the HUD
   over the room, from copies of the strip's pictures made for that, so that what changes CLASSIC's pictures changes CLASSIC
-  alone. Every other style is a mod's, the VISOR HUD among them (`Mods/visor`). The messages' band (`VisorBand`) is MODERN
+  alone. Its figures and words, and the weapon readout's, are text (`HudDrawing.Words`), a figure rolling as text too
+  (`HudDrawing.TurningWords`): each over its dark edge, which is a lettering of its own, and with its glow map, a picture, for a style
+  whose HUD brings its own glow. CLASSIC's letterings are FLOATING's too, so a mod that replaces one changes both. A look that draws
+  the energy itself is handed pictures of the ten figures. Every other style is a mod's, the VISOR HUD among them (`Mods/visor`). The messages' band (`VisorBand`) is MODERN
   BANNERS', apart from the style: on by default whatever the HUD, flat and with the display's corners dark, but as a mod's style has it (#5306, #5466). With
   REDUCED MOTION on nothing of it moves or flickers. An item's words on it are first in the Chozo's script and decode into the player's
   letters (`ChozoScript`, #5402): a caret reads the name and how it is used, a wave the description, by the band's own updates. The script is

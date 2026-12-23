@@ -158,11 +158,11 @@ public sealed class HudNamesChecks
     public void HerEnergyEndsWhereTheLastOfItIsDrawn()
     {
         ReadoutLook look = ReadoutLook.Read(Engine.Content.ContentLibrary.ForProject());
-        foreach ((int tanks, int reserves, bool auto) in new[] { (0, 0, false), (3, 0, true), (0, 4, false), (7, 4, true), (14, 1, false) })
+        foreach ((int tanks, int reserves, string? auto) in new[] { (0, 0, null), (3, 0, "AUTO"), (0, 4, null), (7, 4, "AUTO"), (14, 1, null) })
         {
             var drawing = new HudDrawing();
             new EnergyReadout().Draw(drawing, look, Vector2I.Zero, 99, tanks, 100, reserves, auto);
-            Expect.Equal(drawing.All.Max(drawn => drawn.Picture is null ? drawn.Area.End.X : drawn.Area.End.X - 1), EnergyReadout.EndOf(look, tanks, reserves, auto), $"{tanks} tanks, {reserves} reserves, {auto}");
+            Expect.Equal(drawing.All.Max(drawn => EnergyReadout.InsideOf(drawn).End.X), EnergyReadout.EndOf(look, tanks, reserves, auto), $"{tanks} tanks, {reserves} reserves, {auto}");
         }
     }
 

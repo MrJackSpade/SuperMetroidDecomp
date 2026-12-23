@@ -45,8 +45,8 @@ internal static class Languages
         (new(@"^ending_final_message$"), ["cinematics/ending/final_large_font.json"]),
         (new(@"^ending_item_percentage$"), ["cinematics/ending/percentage_small_font.json"]),
         (new(@"^file_select_[abc]$"), ["menus/lettering/small_0.json"]),
-        (new(@"^hud_energy$"), ["hud/strip_energy.json"]),
-        (new(@"^hud_auto$"), ["hud/strip_auto_full.json", "hud/strip_auto_empty.json"]),
+        (new(@"^hud_energy$"), ["hud/strip_energy.json", "hud/strip_energy_dark.json"]),
+        (new(@"^hud_auto$"), ["hud/strip_auto_full.json", "hud/strip_auto_empty.json", "hud/strip_auto_dark.json", "hud/readout/auto.json", "hud/readout/auto_dark.json"]),
     ];
 
     /// <summary>

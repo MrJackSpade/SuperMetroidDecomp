@@ -9,7 +9,7 @@ namespace Game.Tests.Glitches;
 
 /// <summary>
 /// The game's own styles of the HUD, entries of the list a mod's styles stand in (#5311), are drawn as they were before there was
-/// one: the nodes each has, and each picture and rectangle it is given, where, how large and in what colour, with the weapon
+/// one: the nodes each has, and each picture, rectangle and word it is given, where, how large and in what colour, with the weapon
 /// readout and without it, and an escape's countdown. FLOATING has the name of the station she is at beside them (<see cref="HudNames"/>), hidden while
 /// the countdown shows with the readout.
 /// </summary>
@@ -21,8 +21,8 @@ public sealed class HudStylesChecks
     {
         (string, bool, bool, string)[] cases =
         [
-            (HudStyles.Classic, true, false, "43 24 DA55916AA8C9DAA2"), (HudStyles.Classic, true, true, "63 25 D027A9BD5CAE3AA6"), (HudStyles.Floating, true, false, "23 38 2F0ED8D26D8215EC"),
-            (HudStyles.Floating, true, true, "37 39 F570817062822941"), (HudStyles.Floating, false, false, "23 40 8F870051A870E445"), (HudStyles.Floating, false, true, "46 41 093A23F82FC1E628"),
+            (HudStyles.Classic, true, false, "57 24 419D22F2788F27E6"), (HudStyles.Classic, true, true, "77 25 E929866BDCC542E4"), (HudStyles.Floating, true, false, "45 38 1BEB33BF96B0558F"),
+            (HudStyles.Floating, true, true, "59 39 F957B34EC97C01E7"), (HudStyles.Floating, false, false, "161 40 608533EC5557ECDE"), (HudStyles.Floating, false, true, "184 41 228C5B752F958DA4"),
         ];
         var wrong = new List<string>();
         foreach ((string style, bool selector, bool escaping, string expected) in cases)
@@ -44,7 +44,13 @@ public sealed class HudStylesChecks
         HudStyles styles = HudStyles.Of(play.Session);
         DisplaySettings display = play.Session.Configuration.Get<DisplaySettings>();
         Expect.Equal(0L, Made(() => styles.ShownBy(play.Session, display)), "the style shown, and what its look says");
-        Expect.Equal(Made(play.Room.Looks!.DrawFrame), Made(play.Session.DrawLooks), "a frame's looks, beyond what the room's own make");
+
+        // The two are measured turn about and the least of each compared: measured one after the other, the second
+        // once came out less than the first, the whole less than its part, as the runtime made the same work of less.
+        long rooms = long.MaxValue, whole = long.MaxValue;
+        for (int round = 0; round < 5; round++)
+            (rooms, whole) = (Math.Min(rooms, Made(play.Room.Looks!.DrawFrame)), Math.Min(whole, Made(play.Session.DrawLooks)));
+        Expect.Equal(rooms, whole, "a frame's looks, beyond what the room's own make");
     }
 
     /// <summary>The bytes <paramref name="act"/> allocates each time, once it has been done before.</summary>
@@ -84,7 +90,7 @@ public sealed class HudStylesChecks
         List(hud, "", nodes);
         var canvas = (HudCanvas)hud.FindChild("Canvas", recursive: true, owned: false);
         var drawing = (HudDrawing)typeof(HudCanvas).GetField("_drawing", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(canvas)!;
-        string[] drawn = [.. drawing.All.Select(each => $"{each.Picture?.GetSize()} {each.Area} {each.Colour.ToHtml()} {each.Scale} {each.Edged} {each.Glows} {each.Glow?.GetSize()}")];
+        string[] drawn = [.. drawing.All.Select(each => $"{each.Picture?.GetSize()} {each.Area} {each.Colour.ToHtml()} {each.Scale} {each.Edged} {each.Glows} {each.Glow?.GetSize()}{(each.Text is { } text ? $" {text.Words} {text.Lettering.File} {text.Dark?.File}" : "")}")];
         string all = string.Join("\n", nodes.Concat(drawn));
         return $"{nodes.Count} {drawn.Length} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(all)))[..16]}";
     }

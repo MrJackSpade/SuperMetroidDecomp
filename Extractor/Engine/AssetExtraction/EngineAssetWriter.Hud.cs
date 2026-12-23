@@ -33,10 +33,21 @@ public sealed partial class EngineAssetWriter
         static Point Corner(PlacedHudImage placed) => At(placed.Corner.X, placed.Corner.Y);
 
         // The copy of a picture of the strip's that the styles other than CLASSIC draw over the room (#5128).
+        string OffPath(HudImage image) => $"{folder}/floating/{EngineSheets.FileName(image.FrameName)["hud_".Length..]}.png";
         string Copy(HudImage image)
         {
             (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.PauseHud, image.FrameName);
-            return OffTheStrip(EngineSheets.FileName(image.FrameName)["hud_".Length..], pixels, width, height, edged: true);
+            string path = OffPath(image);
+            WriteOff(path, pixels, width, height);
+            GlowOff(path, pixels, width, height);
+            return path;
+        }
+
+        // The glow map alone of what the strip draws as a figure, which those styles write as text (#5395).
+        void FigureGlow(HudImage image)
+        {
+            (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.PauseHud, image.FrameName);
+            GlowOff(OffPath(image), pixels, width, height);
         }
 
         // A picture of the strip's, with its copy beside it.
@@ -51,7 +62,7 @@ public sealed partial class EngineAssetWriter
         // nothing else: on the cartridge's HUD every black pixel is colour 3 of the digits', the tanks' and AUTO's colour
         // groups, which paint nothing but that ground, and no picture has black ink. The colour's number alone cannot say so,
         // as the icons' groups paint their ink in colour 3 (#5157).
-        string OffTheStrip(string name, ReadOnlySpan<RgbaPixel> pixels, int width, int height, bool edged)
+        static (RgbaPixel[] Pixels, int Width, int Height) OffTheStrip(ReadOnlySpan<RgbaPixel> pixels, int width, int height, bool edged)
         {
             int edge = edged ? 1 : 0, across = width + 2 * edge, down = height + 2 * edge;
             bool[] inked = new bool[across * down];
@@ -83,12 +94,21 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
-            string path = $"{folder}/floating/{name}.png";
-            _tree.WritePicture(path, across, down, drawn, PictureSource.Made($"{name} of the HUD's strip, its black clear{(edged ? " and a dark edge about it" : "")}"));
-            // What is edged is drawn in the HUD's own parts, which the visor lights by their pictures' glow.
-            if (edged)
-                WriteGlow(path, drawn, across, down);
-            return path;
+            return (drawn, across, down);
+        }
+
+        // Writes what the strip draws as it is drawn off it, with its edge.
+        void WriteOff(string path, ReadOnlySpan<RgbaPixel> pixels, int width, int height)
+        {
+            (RgbaPixel[] drawn, int across, int down) = OffTheStrip(pixels, width, height, edged: true);
+            _tree.WritePicture(path, across, down, drawn, PictureSource.Made($"{Path.GetFileNameWithoutExtension(path)} of the HUD's strip, its black clear and a dark edge about it"));
+        }
+
+        // What is edged is drawn in the HUD's own parts, which the visor lights by their glow maps.
+        void GlowOff(string path, ReadOnlySpan<RgbaPixel> pixels, int width, int height)
+        {
+            (RgbaPixel[] drawn, int across, int down) = OffTheStrip(pixels, width, height, edged: true);
+            WriteGlow(path, drawn, across, down);
         }
 
         // Its background is the old game's top row and the rows under it, as one picture.
@@ -104,12 +124,8 @@ public sealed partial class EngineAssetWriter
         WriteOwnLetterings();
 
         var digits = new List<string>();
-        var ammoDigits = new List<string>();
         for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
-        {
             digits.Add(Copy(new HudEnergyDigitImage(numeral)));
-            ammoDigits.Add(Copy(new HudAmmoDigitImage(numeral)));
-        }
 
         WriteStripFigures();
 
@@ -166,35 +182,44 @@ public sealed partial class EngineAssetWriter
             icons[selects] = at;
         }
 
-        var maxDigits = new List<string>();
-        var selectedMaxDigits = new List<string>();
         for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
         {
-            maxDigits.Add(Copy(new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected)));
-            selectedMaxDigits.Add(Copy(new HudMaxAmmoDigitImage(numeral, HudIconShade.Selected)));
+            FigureGlow(new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected));
+            FigureGlow(new HudMaxAmmoDigitImage(numeral, HudIconShade.Selected));
         }
 
         PlacedHudImage full = hud.AutoReserve(HudReserveIndicator.Filled);
         var reserve = new HudReserveData { X = full.Corner.X, Y = full.Corner.Y };
         HudImage empty = hud.AutoReserve(HudReserveIndicator.Empty).Image;
-        Copy(full.Image);
-        Copy(empty);
-        reserve.Full = WriteReserveSign(full.Image, StripAutoFull);
-        reserve.Empty = WriteReserveSign(empty, StripAutoEmpty);
+        // The sign's glow map is of the whole of it, AUTO between its arrows and all, as the lights of the two meet.
+        string Sign(HudImage image, string lettering)
+        {
+            (RgbaPixel[] whole, int width, int height) = _sheets.SpritePixels(SpriteSheetId.PauseHud, image.FrameName);
+            GlowOff(OffPath(image), whole, width, height);
+            (string sign, RgbaPixel[] arrows) = WriteReserveSign(image, lettering);
+            WriteOff(OffPath(image), arrows, width, height);
+            return sign;
+        }
+
+        reserve.Full = Sign(full.Image, StripAutoFull);
+        reserve.Empty = Sign(empty, StripAutoEmpty);
         reserve.Cleared = Picture(hud.AutoReserve(HudReserveIndicator.Cleared).Image);
 
         PlacedHudImage hidden = hud.MinimapCell(default, MinimapHiddenCell.Instance);
 
-        // What the cartridge's strip alone draws of her energy's word and of the map's edges, its top and its right, which lie
-        // just outside the map's cells.
+        // What the cartridge's strip alone draws: her energy's word, whose glow map is made from where the word begins, as it is
+        // written from there; and the map's edges, its top and its right, which lie just outside the map's cells.
         RgbaPixel[] Part(int x, int y, int width, int height) =>
             [.. Enumerable.Range(0, width * height).Select(at => template[(y + at / width) * topWidth + x + at % width])];
         int mapWidth = GameplayHudDefinitions.MinimapSize.X * GameplayHudDefinitions.MinimapSquarePixels, mapHeight = GameplayHudDefinitions.MinimapSize.Y * GameplayHudDefinitions.MinimapSquarePixels, mapLeft = hidden.Corner.X, mapTop = hidden.Corner.Y;
-        OffTheStrip("energy_label", Part(0, mapTop + 2 * GameplayHudDefinitions.MinimapSquarePixels, 6 * GameplayHudDefinitions.MinimapSquarePixels, GameplayHudDefinitions.MinimapSquarePixels), 6 * GameplayHudDefinitions.MinimapSquarePixels, GameplayHudDefinitions.MinimapSquarePixels, edged: true);
+        Point energyAt = Corner(hud.EnergyCount(0).First());
+        int wordWidth = energyAt.X - StripEnergyColumn;
+        GlowOff($"{folder}/floating/energy_label.png", Part(StripEnergyColumn, energyAt.Y, wordWidth, Cell), wordWidth, Cell);
         RgbaPixel[] border = Part(mapLeft, mapTop - 1, mapWidth + 1, mapHeight + 1);
         for (int y = 1; y <= mapHeight; y++)
             border.AsSpan(y * (mapWidth + 1), mapWidth).Clear();
-        OffTheStrip("map_border", border, mapWidth + 1, mapHeight + 1, edged: false);
+        (RgbaPixel[] edges, int edgesWidth, int edgesHeight) = OffTheStrip(border, mapWidth + 1, mapHeight + 1, edged: false);
+        _tree.WritePicture($"{folder}/floating/map_border.png", edgesWidth, edgesHeight, edges, PictureSource.Made("map_border of the HUD's strip, its black clear"));
 
         // The countdown: its label and digits lie about one place, each by the point of its picture the old game puts there.
         EscapeTimerPresentation timer = screens.EscapeTimer;
@@ -210,7 +235,6 @@ public sealed partial class EngineAssetWriter
         data.AreaFolder = folder + "/areas";
         data.Template = folder + "/template.png";
         data.Digits = digits;
-        data.AmmoDigits = ammoDigits;
         data.TankFull = Copied(new HudEnergyTankImage(HudEnergyTank.Full));
         data.TankEmpty = Copied(new HudEnergyTankImage(HudEnergyTank.Empty));
         data.TankPlaces = tankPlaces;
@@ -223,8 +247,6 @@ public sealed partial class EngineAssetWriter
         };
         data.Icons = icons;
         data.MaxCounters = maxCounters;
-        data.MaxDigits = maxDigits;
-        data.SelectedMaxDigits = selectedMaxDigits;
         data.AutoReserve = reserve;
         data.MinimapAt = Corner(hidden);
         data.MinimapBacking = Picture(hidden.Image);
@@ -554,7 +576,7 @@ public sealed partial class EngineAssetWriter
     private const float GlowMost = 0.6f;
 
     /// <summary>
-    /// Writes the glow map beside the picture at <paramref name="path"/> (#5157), for the picture drawn <paramref name="scale"/>
+    /// Writes the glow map of the picture at <paramref name="path"/>, beside where that lies, whether it is written or is text the HUD writes (#5157, #5395), for the picture drawn <paramref name="scale"/>
     /// times its size: the light the VISOR HUD draws about the picture, behind it, in place of the visor's glass working it out
     /// every frame. It is the average of four copies of the picture so drawn, lying <see cref="GlowReach"/> pixels away aslant,
     /// as light (each pixel's colour as much as it covers), held to <see cref="GlowMost"/> and given as a share of that; and it

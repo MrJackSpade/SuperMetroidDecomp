@@ -7,8 +7,11 @@ public sealed partial class HudStylesData
     /// <summary>Each picture of the strip's, with the copy of it these styles draw: its ground clear and a dark edge about it, a pixel larger each way.</summary>
     public Dictionary<string, string> Pictures { get; set; } = [];
 
-    /// <summary>The word over her energy, which on the strip is part of its picture, and where it lies on the strip.</summary>
-    public PlacedPictureData EnergyLabel { get; set; } = new();
+    /// <summary>Each lettering of the strip's figures and words, with that of the dark edge these styles write under it, its cells a pixel larger all round.</summary>
+    public Dictionary<string, string> Darks { get; set; } = [];
+
+    /// <summary>The glow maps of what is written in a lettering of the strip's, for a mod's style whose HUD brings its own glow, by the lettering: each figure's, from nought, or its one word's. AUTO has none of its own: its light is in the reserves' sign's.</summary>
+    public Dictionary<string, List<string>> Glows { get; set; } = [];
 
     /// <summary>The edges of the map the strip draws, its top and its right, and where they lie.</summary>
     public PlacedPictureData MapBorder { get; set; } = new();

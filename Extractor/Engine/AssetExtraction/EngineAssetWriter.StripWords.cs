@@ -10,7 +10,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// The figures and words of the HUD's strip (#5395), which the cartridge draws as pictures: her energy's and what she
 /// carries' figures, the smaller ones of the most she can carry, ENERGY, and AUTO between the arrows of the reserves'
 /// sign. Each is a lettering, which the game writes over the strip in the CLASSIC style, and no picture of the strip's
-/// keeps them. The strip's ground is black, which none of them is drawn in.
+/// keeps them. The strip's ground is black, which none of them is drawn in. Beside each is the lettering of its dark edge
+/// (<see cref="Lettering.EdgeIn"/>), under it where the styles other than CLASSIC write it over the room.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -18,6 +19,16 @@ public sealed partial class EngineAssetWriter
     private const string StripFigures = "hud/strip_figures.json", StripMostFigures = "hud/strip_most_figures.json",
         StripMostFiguresSelected = "hud/strip_most_figures_selected.json", StripEnergy = "hud/strip_energy.json",
         StripAutoFull = "hud/strip_auto_full.json", StripAutoEmpty = "hud/strip_auto_empty.json";
+
+    /// <summary>
+    /// The letterings of their dark edges, each by its data file, which the styles' own data names too: the most she can
+    /// carry has one for both its shades, and AUTO one for both its colours, as each is of the same shapes in both.
+    /// </summary>
+    private const string StripFiguresDark = "hud/strip_figures_dark.json", StripMostFiguresDark = "hud/strip_most_figures_dark.json",
+        StripEnergyDark = "hud/strip_energy_dark.json", StripAutoDark = "hud/strip_auto_dark.json";
+
+    /// <summary>The column ENERGY begins at on the strip, its outline and all.</summary>
+    private const int StripEnergyColumn = 8;
 
     /// <summary>The strip's ground.</summary>
     private static readonly RgbaPixel StripGround = new(0, 0, 0, 255);
@@ -37,7 +48,7 @@ public sealed partial class EngineAssetWriter
         // The word's outline begins a cell across; each letter's reaches a pixel past it on both sides, into the next one's.
         const string word = "ENERGY";
         Words("hud_energy", word);
-        WriteStripWord(StripEnergy, strip, width, energyAt.Y, 7, word, [(8, 5), (13, 5), (18, 5), (23, 5), (28, 5), (33, 6)]);
+        WriteStripWord(StripEnergy, StripEnergyDark, strip, width, energyAt.Y, 7, word, [(StripEnergyColumn, 5), (13, 5), (18, 5), (23, 5), (28, 5), (33, 6)]);
         RgbaPixel[] nought = StripPixels(new HudEnergyDigitImage(0));
         for (int y = 0; y < Cell; y++)
         {
@@ -64,37 +75,39 @@ public sealed partial class EngineAssetWriter
                 throw new InvalidDataException($"The HUD draws the {numeral} of her energy otherwise than that of what she carries, and they are one lettering.");
         }
 
-        Write(StripFigures, numeral => new HudEnergyDigitImage(numeral));
-        Write(StripMostFigures, numeral => new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected));
-        Write(StripMostFiguresSelected, numeral => new HudMaxAmmoDigitImage(numeral, HudIconShade.Selected));
+        Write(StripFigures, StripFiguresDark, numeral => new HudEnergyDigitImage(numeral));
+        Write(StripMostFigures, StripMostFiguresDark, numeral => new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected));
+        Write(StripMostFiguresSelected, StripMostFiguresDark, numeral => new HudMaxAmmoDigitImage(numeral, HudIconShade.Selected));
 
-        void Write(string file, Func<int, HudImage> figure)
+        void Write(string file, string dark, Func<int, HudImage> figure)
         {
             var lettering = new Lettering(Cell, Cell, proportional: false);
             for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
                 lettering.Add((char)('0' + numeral), [.. StripPixels(figure(numeral)).Select(pixel => pixel == StripGround ? default : pixel)]);
             lettering.WriteAsDrawn(_tree, file);
+            lettering.EdgeIn(StripGround).WriteAsDrawn(_tree, dark);
         }
     }
 
-    /// <summary>Writes the reserves' sign <paramref name="image"/> without AUTO, its arrows alone, and AUTO as the lettering <paramref name="lettering"/>; gives back the picture.</summary>
+    /// <summary>Writes the reserves' sign <paramref name="image"/> without AUTO, its arrows alone, and AUTO as the lettering <paramref name="lettering"/>; gives back the picture's path and its pixels, row by row.</summary>
     /// <param name="image">The sign, two cells across and three down, the word on its middle one.</param>
     /// <param name="lettering">The data file of the word's lettering, in the colour of this sign.</param>
-    private string WriteReserveSign(HudImage image, string lettering)
+    private (string Path, RgbaPixel[] Arrows) WriteReserveSign(HudImage image, string lettering)
     {
         (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.PauseHud, image.FrameName);
         const string word = "AUTO";
         Words("hud_auto", word);
-        WriteStripWord(lettering, pixels, width, Cell, 4, word, [(1, 4), (5, 4), (8, 4), (11, 4)]);
-        return SharedPicture(HudPicturePath(image), pixels, width, height, PictureSource.Made($"{EngineSheets.FileName(image.FrameName)} of the HUD's strip without AUTO, its arrows alone"));
+        WriteStripWord(lettering, StripAutoDark, pixels, width, Cell, 4, word, [(1, 4), (5, 4), (8, 4), (11, 4)]);
+        return (SharedPicture(HudPicturePath(image), pixels, width, height, PictureSource.Made($"{EngineSheets.FileName(image.FrameName)} of the HUD's strip without AUTO, its arrows alone")), pixels);
     }
 
     /// <summary>
     /// Takes a word out of a picture of the strip's, its place left the strip's ground, and writes its letters as a
-    /// lettering, completed (<see cref="Lettering.Write"/>). A letter is its pixels in the brightest colour there, and
+    /// lettering, completed (<see cref="Lettering.Write"/>), and their dark edge as another. A letter is its pixels in the brightest colour there, and
     /// its outline, where it has one, those of another colour beside them: one that lies between two letters is both's.
     /// </summary>
     /// <param name="file">The lettering's data file.</param>
+    /// <param name="dark">The data file of the lettering of its dark edge.</param>
     /// <param name="pixels">The picture, row by row, which is changed.</param>
     /// <param name="width">How many pixels a row of it has.</param>
     /// <param name="top">The first of the word's rows, of which there are a cell's.</param>
@@ -105,7 +118,7 @@ public sealed partial class EngineAssetWriter
     /// one nearer, the pair is kerned so.
     /// </param>
     /// <exception cref="InvalidDataException">The place shows more than those letters, or one letter in two ways.</exception>
-    private void WriteStripWord(string file, RgbaPixel[] pixels, int width, int top, int cellWidth, string word, (int Column, int Width)[] letters)
+    private void WriteStripWord(string file, string dark, RgbaPixel[] pixels, int width, int top, int cellWidth, string word, (int Column, int Width)[] letters)
     {
         if (word.Length != letters.Length)
             throw new InvalidDataException($"The word {word} of the HUD's strip is not of {letters.Length} letters.");
@@ -157,6 +170,7 @@ public sealed partial class EngineAssetWriter
         if (kerning.Count > 0)
             lettering.Kerning = kerning;
         lettering.Write(_tree, file);
+        lettering.EdgeIn(StripGround).WriteAsDrawn(_tree, dark);
     }
 
     /// <summary>The pixels of a figure of the strip's, a cell, row by row.</summary>

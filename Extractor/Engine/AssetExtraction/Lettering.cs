@@ -127,6 +127,39 @@ internal sealed class Lettering
     }
 
     /// <summary>
+    /// The lettering of the dark edge under this one's words (#5395): each of its characters as every pixel it draws and
+    /// those about it, in cells a pixel larger all round, as wide and kerned as its own, so that the same words in both,
+    /// this one's a pixel in and down, lie one over the other. The dark is shown part clear, which a font does not hold:
+    /// what draws it says how much.
+    /// </summary>
+    /// <param name="dark">The colour it is drawn in, whole.</param>
+    /// <returns>A lettering of its own, of the characters this one has now: one to be completed is, before its edge is made.</returns>
+    public Lettering EdgeIn(RgbaPixel dark)
+    {
+        int width = CellWidth + 2, height = CellHeight + 2;
+        var edge = new Lettering(width, height, proportional: true) { Kerning = Kerning };
+        foreach (char character in _characters)
+        {
+            RgbaPixel[] cell = _cells[character];
+            var drawn = new RgbaPixel[width * height];
+            for (int pixel = 0; pixel < cell.Length; pixel++)
+            {
+                if (cell[pixel].A == 0)
+                    continue;
+                for (int y = 0; y < 3; y++)
+                    drawn.AsSpan((pixel / CellWidth + y) * width + pixel % CellWidth, 3).Fill(dark);
+            }
+
+            edge.Add(character, drawn, WidthOf(character));
+        }
+
+        // A lettering that draws no space leaves one of its cells for it, which is narrower than one of the edge's.
+        if (!Has(' '))
+            edge.Add(' ', new RgbaPixel[width * height], CellWidth);
+        return edge;
+    }
+
+    /// <summary>
     /// Completes it (<see cref="LetteringCompletion"/>), with what <paramref name="family"/>, letterings of the same hand,
     /// draw, and writes it to <paramref name="file"/>, its data file; gives back the file. Its
     /// shapes are kept for the font of its hand, which the tree writes once it has every lettering.

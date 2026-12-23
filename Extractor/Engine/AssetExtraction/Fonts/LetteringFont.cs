@@ -62,7 +62,7 @@ internal sealed class LetteringFont
     /// <exception cref="InvalidDataException">The letters are of a height no size is known for.</exception>
     public int Size => _letterings[0].CellHeight switch
     {
-        8 or 9 => 8,
+        5 or 7 or 8 or 9 or 10 => 8,
         16 => 16,
         int height => throw new InvalidDataException($"The letters of {File} are {height} pixels high, and it is not known what size they are written at."),
     };

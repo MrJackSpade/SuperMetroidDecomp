@@ -16,14 +16,26 @@ public sealed partial class WeaponReadoutData
     /// <summary>Her beam's pictures: the first whose ability she has is shown, so the last is for a beam with none.</summary>
     public List<ReadoutBeamData> Beams { get; set; } = [];
 
-    /// <summary>The pictures of its ten figures, white.</summary>
+    /// <summary>The pictures of its ten figures, white, which the look of a mod's style that draws her energy itself is handed; the readout writes its own in text, with the glow maps beside these.</summary>
     public List<string> Figures { get; set; } = [];
+
+    /// <summary>The lettering of its figures, white.</summary>
+    public string FigureLetters { get; set; } = "";
+
+    /// <summary>The lettering of the dark edge under its figures, its cells a pixel larger all round.</summary>
+    public string FigureLettersDark { get; set; } = "";
 
     /// <summary>The sign of what needs no count, white.</summary>
     public string Unlimited { get; set; } = "";
 
-    /// <summary>The word beside reserves that refill her by themselves, white.</summary>
+    /// <summary>The lettering of the word beside reserves that refill her by themselves, white.</summary>
     public string Auto { get; set; } = "";
+
+    /// <summary>The lettering of the dark edge under that word, its cells a pixel larger all round.</summary>
+    public string AutoDark { get; set; } = "";
+
+    /// <summary>The glow map of that word.</summary>
+    public string AutoGlow { get; set; } = "";
 
     /// <summary>The colour of a count at a quarter or less.</summary>
     public string Low { get; set; } = "";

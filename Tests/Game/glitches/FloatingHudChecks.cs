@@ -132,8 +132,8 @@ public sealed class FloatingHudChecks
         }
     }
 
-    /// <summary>How many pictures are drawn a part of their rows alone, as a figure that turns is.</summary>
-    private static int Turning(GlitchPlay play) => DrawnOn(play).Count(drawn => drawn.Rows is not null);
+    /// <summary>How many figures are drawn turning.</summary>
+    private static int Turning(GlitchPlay play) => DrawnOn(play).Count(drawn => drawn.Text?.Coming is not null);
 
     private static int FullTanks(GlitchPlay play, WeaponSelectStyle weapon)
     {
@@ -245,10 +245,10 @@ public sealed class FloatingHudChecks
             return [.. drawn.Take(3).Select(part => part.Area.Position)];
         Engine.Content.ContentLibrary content = play.Session.Content;
         ReadoutLook look = ReadoutLook.Read(content);
-        Texture2D[] figures = [.. look.Data.Figures.Select(look.Picture)];
+        // Her energy's figures are the only ones written: her beam, which she has selected, has no count.
         return
         [
-            drawn.Find(each => figures.Contains(each.Picture)).Area.Position, drawn.Find(each => each.Picture == look.Picture(look.Data.Unlimited)).Area.Position,
+            drawn.Find(each => each.Text?.Lettering.File == look.Figures.File).Area.Position, drawn.Find(each => each.Picture == look.Picture(look.Data.Unlimited)).Area.Position,
             drawn.Find(each => each.Picture == content.LoadTexture(Hud.StylesOf(content).MapBorder.Picture)).Area.Position,
         ];
     }
@@ -284,7 +284,7 @@ public sealed class FloatingHudChecks
 
         Expect.True(play.Session.Mode is DeathMode, "she is dying");
         Expect.True(shown[0] == 99 && shown[25] > 0 && shown[26] == 0 && shown.SequenceEqual(shown.OrderDescending()), string.Join(" ", shown));
-        Expect.False(canvas.Shown.Exists(drawn => drawn.Rows is not null), "her figures are drawn at rest on nought");
+        Expect.False(canvas.Shown.Exists(drawn => drawn.Text?.Coming is not null), "her figures are drawn at rest on nought");
     }
 
     private static HudAnswers? AnswersOf(GlitchPlay play) => (HudAnswers?)typeof(Hud).GetField("_answers", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(HudOf(play));

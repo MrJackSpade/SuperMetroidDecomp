@@ -260,7 +260,9 @@ public sealed class HudLookChecks
                 Expect.True(drawn.Any(each => each.Picture is null && each.Area == new Rect2I((int)reserve.X, (int)reserve.Y, (int)reserve.Width, (int)reserve.Height)), $"a reserve tank is drawn at {reserve}");
             if (energy.Auto is not { } mark)
                 continue;
-            Expect.True(drawn.Any(each => each.Picture is not null && each.Area == new Rect2I((int)mark.X, (int)mark.Y, (int)mark.Width, (int)mark.Height).Grow(1)), $"AUTO is drawn at {mark}");
+            // The strip's sign is a picture with its edge; the readout's AUTO is a word, whose last letter leaves a pixel clear after it.
+            var place = new Rect2I((int)mark.X, (int)mark.Y, (int)mark.Width, (int)mark.Height);
+            Expect.True(drawn.Any(each => readout ? each.Text?.Words == session.Text.Get("hud_auto") && each.Area == new Rect2I(place.Position, place.Size + new Vector2I(1, 0)) : each.Picture is not null && each.Area == place.Grow(1)), $"AUTO is drawn at {mark}");
             if (readout)
                 Expect.True(mark.X > energy.Reserves[^1].X + energy.Reserves[^1].Width, "AUTO lies after the reserves");
         }
@@ -347,7 +349,7 @@ public sealed class HudLookChecks
     private static HudDrawing DrawingOf(HudCanvas canvas) =>
         (HudDrawing)typeof(HudCanvas).GetField("_drawing", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(canvas)!;
 
-    /// <summary>A look that draws the energy is handed its tanks and figures as the game would draw them, in the weapon readout and in the strip's pictures, and the HUD draws the rest without them in the same frame unless the look asks for them.</summary>
+    /// <summary>A look that draws the energy is handed its tanks and figures as the game would draw them, in the weapon readout and off the strip, and the HUD draws the rest without them in the same frame unless the look asks for them.</summary>
     [Check]
     public void ALookDrawsTheEnergysFiguresInTheirPlaceAndTheRestStaysTheGames()
     {
@@ -388,9 +390,12 @@ public sealed class HudLookChecks
             rests = rests[^2..];
             for (int at = 0; at < 2; at++)
             {
-                Expect.True(rests[at].Picture == play.Session.Content.LoadTexture(lettering[figures[at].Shows].Picture), "each is handed by its picture");
-                Expect.Equal(((double)rests[at].Area.Size.X, (double)rests[at].Area.Size.Y), (lettering[figures[at].Shows].Width, lettering[figures[at].Shows].Height));
-                Expect.Equal(((double)rests[at].Area.Position.X + 1, (double)rests[at].Area.Position.Y + 1), (figures[at].X, figures[at].Y));
+                // The game writes it; the picture of it a look is handed is a pixel larger all round, its edge.
+                HudNumeral numeral = lettering[figures[at].Shows];
+                Expect.Equal(figures[at].Shows.ToString(System.Globalization.CultureInfo.InvariantCulture), rests[at].Text?.Words);
+                Expect.Equal(play.Session.Content.LoadTexture(numeral.Picture).GetSize(), new Vector2((float)numeral.Width, (float)numeral.Height), "each is handed with its picture's size");
+                Expect.Equal((rests[at].Area.Size.X + 2.0, rests[at].Area.Size.Y + 2.0), (numeral.Width, numeral.Height));
+                Expect.Equal(((double)rests[at].Area.Position.X, (double)rests[at].Area.Position.Y), (figures[at].X, figures[at].Y));
             }
 
             Expect.Equal("0 7", string.Join(" ", figures.Select(figure => figure.Shows)));
@@ -486,7 +491,7 @@ public sealed class HudLookChecks
 
             HudFacts now = hud.Facts;
             facts.Add(now);
-            Expect.False(canvas.Shown.Exists(thing => thing.Rows is not null || thing.Colour.R > 1), "the HUD's own picture is at rest");
+            Expect.False(canvas.Shown.Exists(thing => thing.Text?.Coming is not null || thing.Colour.R > 1), "the HUD's own picture is at rest");
             string small = Hud.StylesOf(play.Session.Content).Names.UnderLettering;
             each.Add(Form(now.Energy.Shown, (now.Moved.Energy.X, now.Moved.Energy.Y, now.Moved.Middle.X, now.Moved.Middle.Y, now.Moved.Map.X, now.Moved.Map.Y),
                 (float?)now.Countdown?.Bright, now.Name?.Lines.Select(line => $"{line.Text} {line.X} {line.Y} {line.Lettering == small}"), now.Name?.Rules.Select(rule => $"{(float)rule.X} {(float)rule.Y} {(float)rule.Width}")));

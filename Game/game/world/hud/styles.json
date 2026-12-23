@@ -15,11 +15,54 @@
   "hud/hud_auto_filled.png": "hud/floating/auto_filled.png",
   "hud/hud_auto_empty.png": "hud/floating/auto_empty.png"
  },
- "energy_label": {
-  "picture": "hud/floating/energy_label.png",
-  "x": 0,
-  "y": 24,
-  "words": []
+ "darks": {
+  "hud/strip_figures.json": "hud/strip_figures_dark.json",
+  "hud/strip_most_figures.json": "hud/strip_most_figures_dark.json",
+  "hud/strip_most_figures_selected.json": "hud/strip_most_figures_dark.json",
+  "hud/strip_energy.json": "hud/strip_energy_dark.json",
+  "hud/strip_auto_full.json": "hud/strip_auto_dark.json",
+  "hud/strip_auto_empty.json": "hud/strip_auto_dark.json"
+ },
+ "glows": {
+  "hud/strip_figures.json": [
+   "hud/floating/energy_digit_0.glow.png",
+   "hud/floating/energy_digit_1.glow.png",
+   "hud/floating/energy_digit_2.glow.png",
+   "hud/floating/energy_digit_3.glow.png",
+   "hud/floating/energy_digit_4.glow.png",
+   "hud/floating/energy_digit_5.glow.png",
+   "hud/floating/energy_digit_6.glow.png",
+   "hud/floating/energy_digit_7.glow.png",
+   "hud/floating/energy_digit_8.glow.png",
+   "hud/floating/energy_digit_9.glow.png"
+  ],
+  "hud/strip_most_figures.json": [
+   "hud/floating/max_ammo_digit0_deselected.glow.png",
+   "hud/floating/max_ammo_digit1_deselected.glow.png",
+   "hud/floating/max_ammo_digit2_deselected.glow.png",
+   "hud/floating/max_ammo_digit3_deselected.glow.png",
+   "hud/floating/max_ammo_digit4_deselected.glow.png",
+   "hud/floating/max_ammo_digit5_deselected.glow.png",
+   "hud/floating/max_ammo_digit6_deselected.glow.png",
+   "hud/floating/max_ammo_digit7_deselected.glow.png",
+   "hud/floating/max_ammo_digit8_deselected.glow.png",
+   "hud/floating/max_ammo_digit9_deselected.glow.png"
+  ],
+  "hud/strip_most_figures_selected.json": [
+   "hud/floating/max_ammo_digit0_selected.glow.png",
+   "hud/floating/max_ammo_digit1_selected.glow.png",
+   "hud/floating/max_ammo_digit2_selected.glow.png",
+   "hud/floating/max_ammo_digit3_selected.glow.png",
+   "hud/floating/max_ammo_digit4_selected.glow.png",
+   "hud/floating/max_ammo_digit5_selected.glow.png",
+   "hud/floating/max_ammo_digit6_selected.glow.png",
+   "hud/floating/max_ammo_digit7_selected.glow.png",
+   "hud/floating/max_ammo_digit8_selected.glow.png",
+   "hud/floating/max_ammo_digit9_selected.glow.png"
+  ],
+  "hud/strip_energy.json": [
+   "hud/floating/energy_label.glow.png"
+  ]
  },
  "map_border": {
   "picture": "hud/floating/map_border.png",

@@ -11,11 +11,8 @@ public sealed partial class HudValues
     /// <summary>Its template picture.</summary>
     public string Template { get; set; } = "";
 
-    /// <summary>The pictures of its ten digits.</summary>
+    /// <summary>The pictures of the ten digits of her energy off the strip, which the look of a mod's style that draws her energy itself is handed; the HUD writes its own in text.</summary>
     public List<string> Digits { get; set; } = [];
-
-    /// <summary>The pictures of the ten digits of ammunition.</summary>
-    public List<string> AmmoDigits { get; set; } = [];
 
     /// <summary>The picture of a full energy tank.</summary>
     public string TankFull { get; set; } = "";
@@ -34,12 +31,6 @@ public sealed partial class HudValues
 
     /// <summary>The counters of the most of each amount, by the amount.</summary>
     public Dictionary<string, HudCounterData> MaxCounters { get; set; } = [];
-
-    /// <summary>The pictures of the ten digits of the most of an amount.</summary>
-    public List<string> MaxDigits { get; set; } = [];
-
-    /// <summary>The pictures of the ten digits of the most of an amount selected.</summary>
-    public List<string> SelectedMaxDigits { get; set; } = [];
 
     /// <summary>Its icons, by what each selects.</summary>
     public Dictionary<string, HudIconData> Icons { get; set; } = [];

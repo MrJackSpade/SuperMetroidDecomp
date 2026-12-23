@@ -13,7 +13,7 @@ namespace Game.Tests.Glitches;
 
 /// <summary>
 /// The HUD's counts: VARIA's max ammo display (#3031) widens a two-digit count to three from a hundred. Off the strip
-/// its pictures are copies of their own, and on it its figures and words are text nodes (#5395).
+/// its pictures are copies of their own; its figures and words are text on it and off it (#5395), off it over a dark edge.
 /// </summary>
 public sealed class HudChecks
 {
@@ -39,24 +39,21 @@ public sealed class HudChecks
             Expect.Equal(content.LoadTexture(strip).GetSize() + new Vector2(2, 2), content.LoadTexture(copy).GetSize(), $"{copy} is {strip} with an edge");
     }
 
-    /// <summary>Each figure of the strip's letterings draws where its picture for off the strip has it, within that one's edge.</summary>
+    /// <summary>Each of her energy's figures is drawn where the picture of it the look of a mod's style is handed has it, within that one's edge.</summary>
     [Check]
     public void TheStripsFiguresLieWhereTheirPicturesHaveThem()
     {
         Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
         HudValues values = content.Data<HudValues>("hud/hud.json");
-        foreach ((string file, List<string> pictures) in new[]
+        ReadoutLook look = ReadoutLook.Read(content);
+        foreach ((LetterFont font, List<string> pictures) in new[] { (LetterFont.Read(content, StripWords.Figures), values.Digits), (look.Figures, look.Data.Figures) })
         {
-            (StripWords.Figures, values.Digits), (StripWords.Figures, values.AmmoDigits), (StripWords.MostFigures, values.MaxDigits), (StripWords.MostFiguresSelected, values.SelectedMaxDigits),
-        })
-        {
-            LetterFont font = LetterFont.Read(content, file);
             for (int numeral = 0; numeral < 10; numeral++)
             {
                 char figure = (char)('0' + numeral);
-                Rect2I drawn = InkOf(content.LoadTexture(pictures[numeral]).GetImage().GetRegion(new Rect2I(1, 1, 8, 8)));
-                Expect.Equal(8, font.Advance(figure), $"{file} {figure}");
-                Expect.Equal<Rect2I?>(drawn, font.InkOf(figure), $"{file} {figure}");
+                Rect2I drawn = InkOf(content.LoadTexture(pictures[numeral]).GetImage().GetRegion(new Rect2I(Vector2I.One, font.Cell)));
+                Expect.Equal(font.Cell.X, font.Advance(figure), $"{font.File} {figure}");
+                Expect.Equal<Rect2I?>(drawn, font.InkOf(figure), $"{font.File} {figure}");
             }
         }
 
@@ -75,6 +72,40 @@ public sealed class HudChecks
 
             return new Rect2I(left, top, right - left, bottom - top);
         }
+    }
+
+    /// <summary>
+    /// What is written off the strip and in the weapon readout has its dark edge, a lettering that takes as much of a line and
+    /// reaches a pixel past it all round; and its glow maps are one for each figure or one for the word, a figure's reaching two pixels past that.
+    /// </summary>
+    [Check]
+    public void WhatIsWrittenOffTheStripHasItsDarkEdgeAndItsGlow()
+    {
+        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        HudStylesData styles = Hud.StylesOf(content);
+        ReadoutLook look = ReadoutLook.Read(content);
+        string[] letterings = [StripWords.Figures, StripWords.MostFigures, StripWords.MostFiguresSelected, StripWords.EnergyLetters, StripWords.AutoFullLetters, StripWords.AutoEmptyLetters];
+        foreach ((LetterFont font, LetterFont dark, string characters) in letterings
+            .Select(file => (LetterFont.Read(content, file), LetterFont.Read(content, styles.Darks[file]), file.Contains("figures", StringComparison.Ordinal) ? "0123456789" : "ENERGYAUTOÉÍ "))
+            .Append((look.Figures, look.FiguresDark, "0123456789")).Append((look.Auto, look.AutoDark, "ENERGYAUTOÉÍ ")))
+        {
+            Expect.Equal(font.Cell.Y + 2, dark.Cell.Y, dark.File);
+            foreach (char character in characters)
+            {
+                Expect.Equal(font.Advance(character), dark.Advance(character), $"{dark.File} {character}");
+                // From the corner of its own cell, which lies a pixel out from the letter's, the edge begins where the letter does in its.
+                Expect.Equal(font.InkOf(character) is { } ink ? new Rect2I(ink.Position, ink.Size + new Vector2I(2, 2)) : (Rect2I?)null, dark.InkOf(character), $"{dark.File} {character}");
+            }
+        }
+
+        foreach (string file in letterings[..3])
+        {
+            Expect.Equal(10, styles.Glows[file].Count, file);
+            foreach (string glow in styles.Glows[file])
+                Expect.Equal(new Vector2(14, 14), content.LoadTexture(glow).GetSize(), glow);
+        }
+
+        Expect.Equal(1, styles.Glows[StripWords.EnergyLetters].Count);
     }
 
     /// <summary>CLASSIC writes her energy, what she carries, the most she can carry and AUTO as they are, each at its place; one there is none of is not shown; and the other styles have none of them.</summary>
@@ -129,18 +160,19 @@ public sealed class HudChecks
         }
     }
 
-    /// <summary>In every language ENERGY and AUTO are in the strip's letters, and fit before her energy's figures and within the reserves' sign.</summary>
+    /// <summary>In every language ENERGY and AUTO are in the strip's letters, and fit before her energy's figures and within the reserves' sign; and AUTO is in the weapon readout's.</summary>
     [Check]
     public void EveryLanguagesWordsFitTheStrip()
     {
         Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
         LetterFont energy = LetterFont.Read(content, StripWords.EnergyLetters), full = LetterFont.Read(content, StripWords.AutoFullLetters), empty = LetterFont.Read(content, StripWords.AutoEmptyLetters);
+        LetterFont readout = ReadoutLook.Read(content).Auto;
         foreach (string language in new[] { "english", "japanese", "french", "italian", "spanish", "brazilian_portuguese" })
         {
             GameText text = GameText.Read(content, $"{ProjectDefinition.Loaded.LanguagesFolder}/{language}.json");
             string word = text.Get("hud_energy"), auto = text.Get("hud_auto");
             Expect.True(word.All(energy.Has) && energy.WidthOf(word) <= 40, $"{language} \"{word}\"");
-            Expect.True(auto.All(full.Has) && auto.All(empty.Has) && full.WidthOf(auto) <= 15, $"{language} \"{auto}\"");
+            Expect.True(auto.All(full.Has) && auto.All(empty.Has) && auto.All(readout.Has) && full.WidthOf(auto) <= 15, $"{language} \"{auto}\"");
         }
     }
 

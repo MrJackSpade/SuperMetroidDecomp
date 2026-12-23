@@ -6,7 +6,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>
 /// The project's own art and sounds, kept as files with the extractor, which carries them in itself: those that are assets
 /// as they stand (<c>Own/</c>, laid out as the assets are, #5129), and the shapes it draws in the cartridge's colours
-/// (<c>Shapes/</c>, white on clear, #5135).
+/// (<c>Shapes/</c>, white on clear, #5135) or makes letterings of (#5395).
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -42,14 +42,71 @@ public sealed partial class EngineAssetWriter
     /// <summary>
     /// Writes the project's own letterings (#5395), each drawn as a strip of cells among the shapes it keeps and written as
     /// it is drawn, with no letter added: the small marks of the visor's messages, the letters of the pause screen's
-    /// CONFIG and OBJ buttons, and the percent sign after the weapon readout's figures.
+    /// CONFIG and OBJ buttons, and the weapon readout's figures, its AUTO and the percent sign after its figures.
     /// </summary>
     private void WriteOwnLetterings()
     {
         WriteOwnLettering("visor_marks", "hud/visor_marks.json", ".,'9", [2, 2, 2, 5], new RgbaPixel(255, 255, 255));
         WriteOwnLettering("config_letters", "pause/config_letters.json", "CONFIGBJ", [6, 6, 7, 6, 3, 7, 6, 6], new RgbaPixel(0, 0, 0));
+        WriteReadoutFigures();
+        WriteReadoutAuto();
         WritePercentSign();
     }
+
+    /// <summary>The white the weapon readout's figures and AUTO are drawn in, for what writes them to tint, and the black of their dark edge.</summary>
+    private static readonly RgbaPixel ReadoutInk = new(255, 255, 255), ReadoutDark = new(0, 0, 0);
+
+    /// <summary>
+    /// Writes the weapon readout's ten figures as a lettering and that of their dark edge, a figure a cell; and as the pictures
+    /// with their edge, each with its glow maps, which a look that draws her energy itself is handed.
+    /// </summary>
+    private void WriteReadoutFigures()
+    {
+        Lettering? figures = null;
+        for (int figure = 0; figure < 10; figure++)
+        {
+            (RgbaPixel[] pixels, int width, int height) = RgbaPng.Decode(Carried($"{ShapeResource}readout_figure_{figure}.png"));
+            string path = $"{ReadoutFolder}figure_{figure}.png";
+            _tree.WritePicture(path, width, height, pixels, PictureSource.Made("the project's own art"));
+            WriteGlow(path, pixels, width, height);
+            WriteGlow(path, pixels, width, height, LargeReadout);
+            figures ??= new Lettering(width - 2, height - 2, proportional: false);
+            figures.Add((char)('0' + figure), WithinEdge(pixels, width, 1, width - 2, height - 2));
+        }
+
+        figures!.WriteAsDrawn(_tree, $"{ReadoutFolder}figures.json");
+        figures.EdgeIn(ReadoutDark).WriteAsDrawn(_tree, $"{ReadoutFolder}figures_dark.json");
+    }
+
+    /// <summary>
+    /// Writes the weapon readout's AUTO as a lettering, completed (<see cref="Lettering.Write"/>), and that of its dark edge;
+    /// and the word's glow map. Its letters are three pixels across and one apart.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The shape is not of those letters and their edge.</exception>
+    private void WriteReadoutAuto()
+    {
+        const string word = "AUTO";
+        const int letter = 3, pitch = letter + 1;
+        (RgbaPixel[] pixels, int width, int height) = RgbaPng.Decode(Carried($"{ShapeResource}readout_auto.png"));
+        if (width != word.Length * pitch + 1)
+            throw new InvalidDataException($"The weapon readout's {word} is {width} pixels wide, which is not {word.Length} letters {letter} across, a pixel apart, and an edge.");
+        // The column after a letter, clear or its edge alone, is part of its cell.
+        var lettering = new Lettering(pitch, height - 2, proportional: true);
+        for (int index = 0; index < word.Length; index++)
+            lettering.Add(word[index], WithinEdge(pixels, width, 1 + index * pitch, pitch, height - 2), pitch);
+        lettering.Write(_tree, $"{ReadoutFolder}auto.json");
+        lettering.EdgeIn(ReadoutDark).WriteAsDrawn(_tree, $"{ReadoutFolder}auto_dark.json");
+        WriteGlow($"{ReadoutFolder}auto.png", pixels, width, height);
+    }
+
+    /// <summary>What a drawing with a dark edge draws within it, from its second row: its whole pixels, in <see cref="ReadoutInk"/>; its edge, part clear, left out.</summary>
+    /// <param name="pixels">The drawing, row by row.</param>
+    /// <param name="width">How many pixels a row of it has.</param>
+    /// <param name="from">The first column taken.</param>
+    /// <param name="across">How many columns are.</param>
+    /// <param name="down">How many rows are.</param>
+    private static RgbaPixel[] WithinEdge(RgbaPixel[] pixels, int width, int from, int across, int down) =>
+        [.. Enumerable.Range(0, across * down).Select(at => pixels[(1 + at / across) * width + from + at % across].A == byte.MaxValue ? ReadoutInk : default)];
 
     /// <summary>
     /// Writes the weapon readout's percent sign as two letterings of that one character: the sign, white, and the dark it

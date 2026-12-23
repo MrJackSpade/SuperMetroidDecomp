@@ -42,13 +42,13 @@ public sealed class WeaponReadoutChecks
     /// <summary>The readouts' look, read afresh from the game's own assets.</summary>
     private static ReadoutLook Look() => ReadoutLook.Read(Engine.Content.ContentLibrary.ForProject());
 
-    /// <summary>Whether the last rectangle drawn over a pixel, pictures left out, is of a colour.</summary>
+    /// <summary>Whether the last rectangle drawn over a pixel, pictures and words left out, is of a colour.</summary>
     /// <param name="drawn">Everything drawn, in order.</param>
     /// <param name="x">The pixel's place across the readout.</param>
     /// <param name="y">Its place down it.</param>
     /// <param name="colour">The colour, before it is brought to five bits a channel as the readout's are.</param>
     private static bool Fills(List<HudDrawing.Drawn> drawn, int x, int y, Color colour) =>
-        drawn.FindLast(each => each.Picture is null && each.Area.HasPoint(new Vector2I(x, y))).Colour == WeaponReadoutRules.Snap(colour);
+        drawn.FindLast(each => each.Picture is null && each.Text is null && each.Area.HasPoint(new Vector2I(x, y))).Colour == WeaponReadoutRules.Snap(colour);
 
     /// <summary>
     /// For a player who asked for less motion a count neither kicks at a shot nor shakes as it reaches nought: everything is
@@ -68,7 +68,7 @@ public sealed class WeaponReadoutChecks
         Expect.False(Places(calm, moves: true).SequenceEqual(Places(emptied, moves: true)), "where the HUD moves, it kicks and shakes");
 
         string Places(WeaponReadout readout, bool moves) =>
-            string.Join(" ", DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, 1, _ => false, moves)).Where(drawn => drawn.Picture is not null).Select(drawn => drawn.Area));
+            string.Join(" ", DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, 1, _ => false, moves)).Where(drawn => drawn.Picture is not null || drawn.Text is not null).Select(drawn => drawn.Area));
     }
 
     /// <summary>An item's meter shows it in use as its data says: from the left as the grapple beam's line runs out, from the middle as the X-ray's cone opens (#5160).</summary>
@@ -269,9 +269,9 @@ public sealed class WeaponReadoutChecks
         ReadoutLook look = Look();
         var readout = new EnergyReadout();
         readout.Step(hit: false);
-        Color Tens(int energy) => DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, energy, 2, 0, 0, false))
-            // Tanks are filled squares; the first picture is the tens figure.
-            .Find(each => each.Picture is not null).Colour;
+        Color Tens(int energy) => DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, energy, 2, 0, 0, null))
+            // Tanks are filled squares; the first thing written is the tens figure.
+            .Find(each => each.Text is not null).Colour;
         Color white = WeaponReadoutRules.Snap(Colors.White);
         Expect.True(Tens(205) != white, "205 dims its leading nought");
         Expect.Equal(white, Tens(200));
@@ -357,8 +357,8 @@ public sealed class WeaponReadoutChecks
         var readout = new EnergyReadout();
         ReadoutLook look = Look();
         Color amber = new(look.Data.Reserve);
-        Texture2D auto = look.Picture(look.Data.Auto);
-        List<HudDrawing.Drawn> Drawn(int reserve, int tanks, bool refills) => DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, 99, 2, reserve, tanks, refills));
+        const string auto = "AUTO";
+        List<HudDrawing.Drawn> Drawn(int reserve, int tanks, bool refills) => DrawnBy((on, _) => readout.Draw(on, look, Vector2I.Zero, 99, 2, reserve, tanks, refills ? auto : null));
         ReadoutEnergyData at = look.Data.Energy;
         int x = at.ReservesX + 2, foot = at.ReservesY + 4;
         // 250 of 300: two squares full, the third half full, from its bottom, hollow above.
@@ -366,9 +366,9 @@ public sealed class WeaponReadoutChecks
         Expect.True(Fills(drawn, x, foot - 2, amber) && Fills(drawn, x + at.Pitch, foot - 2, amber), "two squares are full");
         Expect.True(Fills(drawn, x + 2 * at.Pitch, foot - 2, amber) && !Fills(drawn, x + 2 * at.Pitch, foot - 3, amber), "the third is half full from its foot");
         // AUTO follows the last square while they refill by themselves, dimmed while they are empty, and is gone while they do not.
-        Expect.Equal(WeaponReadoutRules.Snap(amber), drawn.Find(each => each.Picture == auto).Colour);
-        Expect.True(Drawn(0, 3, refills: true).Find(each => each.Picture == auto).Colour != WeaponReadoutRules.Snap(amber), "empty, AUTO is dimmed");
-        Expect.False(Drawn(250, 3, refills: false).Exists(each => each.Picture == auto), "AUTO is gone while they do not refill");
+        Expect.Equal(WeaponReadoutRules.Snap(amber), drawn.Find(each => each.Text?.Words == auto).Colour);
+        Expect.True(Drawn(0, 3, refills: true).Find(each => each.Text?.Words == auto).Colour != WeaponReadoutRules.Snap(amber), "empty, AUTO is dimmed");
+        Expect.False(Drawn(250, 3, refills: false).Exists(each => each.Text?.Words == auto), "AUTO is gone while they do not refill");
         Expect.False(Drawn(0, 0, refills: false).Exists(each => each.Area.HasPoint(new Vector2I(x, at.ReservesY))), "with no reserve tanks nothing stands there");
     }
 }

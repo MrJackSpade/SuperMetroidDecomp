@@ -23,21 +23,23 @@ namespace Game;
 /// is CLASSIC (<see cref="DisplaySettings.ShowsReadout"/>). In every style but CLASSIC it answers play (<see cref="HudAnswers"/>).
 /// </summary>
 /// <remarks>
-/// Its data names its pictures and places. "template" is its background. "digits" and "ammo_digits" are ten pictures
-/// each, nought to nine, which the styles other than CLASSIC draw: CLASSIC writes every figure and word of the strip in text
-/// nodes, in letterings of its own (<see cref="StripWords"/>, #5395). "tank_full" and "tank_empty" are an energy tank, and "tank_places" where each of the
-/// fourteen goes. "energy_at" is where the two digits of her energy go. "counters" gives, for "missiles",
+/// Its data names its pictures and places. "template" is its background. Every figure and word of the strip is text
+/// (#5395), in letterings of the strip's own (<see cref="StripWords"/>): CLASSIC writes them in text nodes over the strip, and the
+/// other styles in the HUD's drawing, each with its dark edge and its glow map, as their data gives them (<see cref="HudStylesData.Darks"/>,
+/// <see cref="HudStylesData.Glows"/>). "digits" are the ten pictures of her energy's figures, nought to nine, that the look of a mod's
+/// style is handed. "tank_full" and "tank_empty" are an energy tank, and "tank_places" where each of the fourteen goes.
+/// "energy_at" is where the two digits of her energy go. "counters" gives, for "missiles",
 /// "super_missiles" and "power_bombs", where its digits go ("x", "y"), how many "digits", and the "most_digits" it
 /// widens to, a digit to the left, for a count that needs them. "max_counters" gives the same for the most she can
-/// carry of each, VARIA's max ammo display (#3031), drawn in "max_digits" or, while it is what she has selected,
-/// "selected_max_digits", ten pictures each for the same styles. "icons" gives, for each of those three, "grapple_beam" and
+/// carry of each, VARIA's max ammo display (#3031), lit while it is what she has selected.
+/// "icons" gives, for each of those three, "grapple_beam" and
 /// "xray_scope", where it goes and its "picture" and "selected_picture".
 /// "auto_reserve" gives where the reserves' sign goes and its "full" and "empty" pictures, whose AUTO is written between their arrows, and "cleared", shown when
 /// she has reserves that do not refill by themselves; with the weapon readout shown the energy readout shows them. "minimap_at" is the top-left of the map, whose areas'
 /// files are in "area_folder"; "minimap_backing" is the picture of a cell of it that shows nothing, which lies under
 /// every cell, and is all that shows of the map in a room whose map is hidden. "timer" gives the countdown: its "label", the words written over it ("label_words"), the lettering of
 /// its "figures", and where each lies from the countdown's place ("label_at", "minutes_at", "seconds_at",
-/// "hundredths_at": the first of each pair of figures). Its child "Canvas" draws the pictures, its child "Timer" the
+/// "hundredths_at": the first of each pair of figures). Its child "Canvas" draws the pictures and, off the strip, the figures and words, its child "Timer" the
 /// countdown's words and figures (#4829); its child "Minimap" is the map.
 /// What the other styles draw is in a data file of their own (<see cref="StylesFile"/>, <see cref="HudStylesData"/>), and the
 /// readouts' in another (<see cref="ReadoutLook"/>).
@@ -82,11 +84,11 @@ public partial class Hud : GameHud
     /// <summary>How many updates the map's mark of where Samus is shows for, and then hides for.</summary>
     private const int BlinkUpdates = 8;
 
-    /// <summary>The ten pictures her energy's two figures are drawn with off the strip, from nought.</summary>
+    /// <summary>The ten pictures of her energy's figures off the strip, from nought, which the look of a mod's style is handed.</summary>
     private readonly List<string> _digits = [];
 
-    /// <summary>The ten pictures the counts of what she carries are drawn with off the strip, from nought.</summary>
-    private readonly List<string> _ammoDigits = [];
+    /// <summary>The letterings of what is written off the strip and of their dark edges, read so far, by their data files; none once the data is read again.</summary>
+    private readonly Dictionary<string, LetterFont> _letterings = new(StringComparer.Ordinal);
 
     /// <summary>Where on the strip each of her fourteen energy tanks goes, the first to fill first.</summary>
     private readonly List<Vector2I> _tankPlaces = [];
@@ -96,12 +98,6 @@ public partial class Hud : GameHud
 
     /// <summary>The counts of the most she can carry, over the icons; none where the data gives none.</summary>
     private readonly List<Counter> _maxCounters = [];
-
-    /// <summary>The ten pictures the most she can carry is drawn with off the strip, from nought, for what she has not selected.</summary>
-    private readonly List<string> _maxDigits = [];
-
-    /// <summary>The ten pictures the most she can carry is drawn with off the strip, from nought, for what she has selected.</summary>
-    private readonly List<string> _selectedMaxDigits = [];
 
     /// <summary>The icons of what she can select, one for each thing.</summary>
     private readonly List<Icon> _icons = [];
@@ -282,8 +278,11 @@ public partial class Hud : GameHud
         _template = data.Template;
         // The strip's parts are cut from its picture again, which may now be another.
         (_templateParts, _styles, _look) = (null, null, null);
-        Fill(_digits, data.Digits, "digits");
-        Fill(_ammoDigits, data.AmmoDigits, "ammo_digits");
+        _letterings.Clear();
+        _digits.Clear();
+        _digits.AddRange(data.Digits);
+        if (_digits.Count != 10)
+            throw new InvalidDataException("The HUD must list ten pictures as its \"digits\".");
         _tankFull = data.TankFull;
         _tankEmpty = data.TankEmpty;
         _tankPlaces.Clear();
@@ -297,8 +296,6 @@ public partial class Hud : GameHud
         _maxCounters.Clear();
         foreach ((string amount, HudCounterData counter) in data.MaxCounters)
             _maxCounters.Add(new Counter(amount, new Vector2I(counter.X, counter.Y), counter.Digits, counter.MostDigits));
-        Fill(_maxDigits, data.MaxDigits, "max_digits");
-        Fill(_selectedMaxDigits, data.SelectedMaxDigits, "selected_max_digits");
         _icons.Clear();
         foreach ((string selects, HudIconData icon) in data.Icons)
             _icons.Add(new Icon(selects, new Vector2I(icon.X, icon.Y), icon.Picture, icon.SelectedPicture));
@@ -316,14 +313,6 @@ public partial class Hud : GameHud
 
         LetStripWordsGo();
         (_minutesAt, _secondsAt, _hundredthsAt) = (Place(timer.MinutesAt), Place(timer.SecondsAt), Place(timer.HundredthsAt));
-
-        static void Fill(List<string> pictures, List<string> given, string name)
-        {
-            pictures.Clear();
-            pictures.AddRange(given);
-            if (pictures.Count != 10)
-                throw new InvalidDataException($"The HUD must list ten pictures as its \"{name}\".");
-        }
 
         static Vector2I Place(Point at) => new(at.X, at.Y);
     }
@@ -411,7 +400,7 @@ public partial class Hud : GameHud
         // In a mod's style that asks for it her energy and what she carries bring their own glow, their pictures' and their
         // rectangles' (#5157); the map and what is at the top are drawn as they come.
         drawing.Glows = ofMod?.Glows == true;
-        // The strip's figures and words are text nodes over its pictures; off it they are pictures with an edge and a glow.
+        // The strip's figures and words are text nodes over its pictures; off it they are the drawing's own words, with an edge and a glow.
         StripWords? words = classic ? StripWordsIn(content) : null;
         words?.Begin();
         if (classic)
@@ -458,24 +447,25 @@ public partial class Hud : GameHud
         }
         else
         {
+            string energyWord = session.Text.Get("hud_energy");
             if (words is not null)
-                words.Write("EnergyWord", StripWords.EnergyLetters, session.Text.Get("hud_energy"), StripWords.EnergyAt + energyLeft);
+                words.Write("EnergyWord", StripWords.EnergyLetters, energyWord, StripWords.EnergyAt + energyLeft);
             else
-                DrawOff(styles.EnergyLabel.Picture, new Vector2I(styles.EnergyLabel.X, styles.EnergyLabel.Y) + energyLeft);
+                WriteOff(StripWords.EnergyLetters, energyWord, StripWords.EnergyAt + energyLeft, GlowsOf(StripWords.EnergyLetters)[0]);
             int from = drawing.All.Count, whole = (int)Math.Floor(energyShown);
             for (int tank = 0; tank < tanks; tank++)
                 Draw(tank < whole / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank] + energyLeft);
             if (_stage is not null)
                 _energyDrawn = new EnergyDrawn(energy, tanks, left, drawing, from, drawing.All.Count, 0, null, null);
             if (energyShown == whole)
-                DrawNumber("Energy", whole % EnergyPerTank, _energyAt + energyLeft, 2, _digits, StripWords.Figures);
+                DrawNumber("Energy", whole % EnergyPerTank, _energyAt + energyLeft, 2, StripWords.Figures);
             else
                 DrawTurning(whole, energyShown - whole, _energyAt + energyLeft);
 
             foreach (Counter counter in _counters)
             {
                 if (inventory.Capacity(counter.Amount) > 0)
-                    DrawCount($"Count_{counter.Amount}", inventory.Amount(counter.Amount), counter, _ammoDigits, StripWords.Figures);
+                    DrawCount($"Count_{counter.Amount}", inventory.Amount(counter.Amount), counter, StripWords.Figures);
             }
 
             // The most she can carry of each, over its icon, lit with it while it is selected.
@@ -484,8 +474,7 @@ public partial class Hud : GameHud
                 if (inventory.Capacity(counter.Amount) <= 0)
                     continue;
                 bool isSelected = counter.Amount == selected;
-                DrawCount($"Most_{counter.Amount}", inventory.Capacity(counter.Amount), counter, isSelected ? _selectedMaxDigits : _maxDigits,
-                    isSelected ? StripWords.MostFiguresSelected : StripWords.MostFigures);
+                DrawCount($"Most_{counter.Amount}", inventory.Capacity(counter.Amount), counter, isSelected ? StripWords.MostFiguresSelected : StripWords.MostFigures);
             }
 
             // Reserves that refill by themselves show their sign, full or empty; on the strip, those that do not show its
@@ -494,9 +483,14 @@ public partial class Hud : GameHud
             {
                 bool holds = inventory.Amount(Amounts.ReserveEnergy) > 0;
                 Draw(holds ? _reserveFull : _reserveEmpty, _reserveAt + energyLeft);
-                words?.Write("Auto", holds ? StripWords.AutoFullLetters : StripWords.AutoEmptyLetters, session.Text.Get("hud_auto"), _reserveAt + StripWords.AutoAt + energyLeft);
                 if (_energyDrawn is { } drawn)
                     _energyDrawn = drawn with { Auto = drawing.All.Count - 1 };
+                // AUTO's light is in the glow map of the sign it is written on.
+                string autoWord = session.Text.Get("hud_auto"), autoLetters = holds ? StripWords.AutoFullLetters : StripWords.AutoEmptyLetters;
+                if (words is not null)
+                    words.Write("Auto", autoLetters, autoWord, _reserveAt + StripWords.AutoAt + energyLeft);
+                else
+                    WriteOff(autoLetters, autoWord, _reserveAt + StripWords.AutoAt + energyLeft, glow: null);
             }
             else if (classic && inventory.Capacity(Amounts.ReserveEnergy) > 0)
                 Draw(_reserveCleared, _reserveAt + left);
@@ -571,7 +565,7 @@ public partial class Hud : GameHud
         if (_answers is { } answers)
         {
             int energyEnd = readout
-                ? left.X + EnergyReadout.EndOf(look, tanks, inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank, inventory.Can(Abilities.AutoReserves)) : PartArea(0).End.X;
+                ? left.X + EnergyReadout.EndOf(look, tanks, inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank, AutoOf(session, inventory)) : PartArea(0).End.X;
             var around = new HudNames.Around(
                 -display.Margin.X, display.Size.X - display.Margin.X, right.Y, energyEnd, PartArea(2).Position.X,
                 Strip: !readout, Carries: _icons.Exists(icon => Carries(inventory, icon)), countdownShows ? countdownArea.Position.X - middleMoved.X : null);
@@ -620,27 +614,37 @@ public partial class Hud : GameHud
         void DrawOff(string picture, Vector2I at) =>
             drawing.EdgedPicture(content.LoadTexture(picture), at, Colors.White, glow: content.LoadMapOf(picture, "glow"));
 
+        // Words or figures in a lettering of the strip's written off it, with their dark edge and their glow map, where they have one.
+        void WriteOff(string lettering, string said, Vector2I at, string? glow) =>
+            drawing.Words(said, LetteringOf(content, lettering), at, Colors.White, dark: LetteringOf(content, DarkOf(lettering)), glow: glow is null ? null : content.LoadTexture(glow));
+
+        // The lettering of the dark edge under one of the strip's, and the glow maps of what is written in one.
+        string DarkOf(string lettering) => styles.Darks.TryGetValue(lettering, out string? dark) ? dark : throw new ContentException(StylesFile, $"has no dark edge of the lettering {lettering}.");
+        List<string> GlowsOf(string lettering) => styles.Glows.TryGetValue(lettering, out List<string>? glows) ? glows : throw new ContentException(StylesFile, $"has no glow maps of the lettering {lettering}.");
+
         // The two digits of her energy as each turns from the one value to the next.
         void DrawTurning(int whole, double share, Vector2I at)
         {
-            int going = Math.Max(0, whole) % EnergyPerTank, coming = Math.Max(0, whole + 1) % EnergyPerTank;
-            Texture2D Digit(int value) => content.LoadTexture(_digits[value]);
-            drawing.Turning(Digit(going / 10), Digit(coming / 10), share, at, Colors.White);
-            drawing.Turning(Digit(going % 10), Digit(coming % 10), share, at + new Vector2I(DigitWidth, 0), Colors.White);
+            string going = TwoDigits(whole), coming = TwoDigits(whole + 1);
+            LetterFont figures = LetteringOf(content, StripWords.Figures), dark = LetteringOf(content, DarkOf(StripWords.Figures));
+            for (int digit = 0; digit < 2; digit++)
+                drawing.TurningWords(going[digit..(digit + 1)], coming[digit..(digit + 1)], share, figures, at + new Vector2I(digit * DigitWidth, 0), Colors.White, dark: dark);
+
+            static string TwoDigits(int value) => (Math.Max(0, value) % EnergyPerTank).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         static void Write(Engine.Ui.PixelText? figures, int value) =>
             (figures ?? throw new InvalidOperationException("The countdown has not been made.")).Text = value.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
 
         // A count is drawn in its digits, or in more, as far as its most, a digit further left for each it needs.
-        void DrawCount(string part, int value, Counter counter, List<string> numerals, string lettering)
+        void DrawCount(string part, int value, Counter counter, string lettering)
         {
             int digits = DigitsShown(value, counter.Digits, counter.MostDigits);
-            DrawNumber(part, value, counter.At + middleMoved - new Vector2I((digits - counter.Digits) * DigitWidth, 0), digits, numerals, lettering);
+            DrawNumber(part, value, counter.At + middleMoved - new Vector2I((digits - counter.Digits) * DigitWidth, 0), digits, lettering);
         }
 
-        // The lowest digits of a number, noughts leading: written on the strip, in the lettering, and off it drawn in the pictures.
-        void DrawNumber(string part, int value, Vector2I at, int digits, List<string> numerals, string lettering)
+        // The lowest digits of a number, noughts leading, in the lettering: as one on the strip, and off it each with its own glow.
+        void DrawNumber(string part, int value, Vector2I at, int digits, string lettering)
         {
             int reach = 1;
             for (int place = 0; place < digits; place++)
@@ -653,10 +657,26 @@ public partial class Hud : GameHud
                 return;
             }
 
+            List<string> glows = GlowsOf(lettering);
             for (int digit = 0; digit < digits; digit++)
-                DrawOff(numerals[figures[digit] - '0'], at + new Vector2I(digit * DigitWidth, 0));
+                WriteOff(lettering, figures[digit..(digit + 1)], at + new Vector2I(digit * DigitWidth, 0), glows[figures[digit] - '0']);
         }
     }
+
+    /// <summary>The lettering whose data file is <paramref name="file"/>, read the first time it is written in off the strip.</summary>
+    /// <param name="content">The game's content it is read from.</param>
+    /// <param name="file">The data file, a path within the assets tree.</param>
+    private LetterFont LetteringOf(ContentLibrary content, string file)
+    {
+        if (!_letterings.TryGetValue(file, out LetterFont? lettering))
+            _letterings[file] = lettering = LetterFont.Read(content, file);
+        return lettering;
+    }
+
+    /// <summary>AUTO in the player's language, where her reserves refill her by themselves; null where they do not.</summary>
+    /// <param name="session">The game, whose text gives the word.</param>
+    /// <param name="inventory">What she has.</param>
+    private static string? AutoOf(GameSession session, Inventory inventory) => inventory.Can(Abilities.AutoReserves) ? session.Text.Get("hud_auto") : null;
 
     /// <summary>
     /// Shows itself for an update of her death that plays nothing of play, while her energy still rolls to what she has: with
@@ -877,11 +897,10 @@ public partial class Hud : GameHud
                 drawn.Readout is { } look ? [.. Enumerable.Range(0, drawn.Reserves).Select(reserve => ReserveIn(look.Data.Energy, reserve))] : [],
                 drawn.Auto is { } auto ? Within(auto) : null, drawn.Amount, _answers!.Energy);
 
-            // What lies within the edge of the picture drawn there.
+            // What is drawn there, within its edge.
             LookRect Within(int at)
             {
-                HudDrawing.Drawn picture = drawn.On.All[at];
-                Rect2I area = picture.Area.Grow(-picture.Scale);
+                Rect2I area = EnergyReadout.InsideOf(drawn.On.All[at]);
                 return new LookRect(area.Position.X, area.Position.Y, area.Size.X, area.Size.Y);
             }
 
@@ -1130,10 +1149,10 @@ public partial class Hud : GameHud
 
         _readout.Draw(drawing, look, place.Position + moved, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
         int reserves = inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank;
-        bool auto = inventory.Can(Abilities.AutoReserves);
+        string? auto = AutoOf(session, inventory);
         int from = drawing.All.Count, figures = _energyReadout.Draw(drawing, look, left, energy.Energy, energy.Tanks, inventory.Amount(Amounts.ReserveEnergy), reserves, auto);
         if (_stage is not null)
-            _energyDrawn = new EnergyDrawn(inventory.Amount(Inventory.Energy), energy.Tanks, left, drawing, from, figures, reserves, reserves > 0 && auto ? drawing.All.Count - 1 : null, look);
+            _energyDrawn = new EnergyDrawn(inventory.Amount(Inventory.Energy), energy.Tanks, left, drawing, from, figures, reserves, reserves > 0 && auto is not null ? drawing.All.Count - 1 : null, look);
         return place;
     }
 

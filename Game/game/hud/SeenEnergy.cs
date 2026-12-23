@@ -39,7 +39,7 @@ public sealed partial class SeenEnergy(Hud hud) : IViewOf
             return [Figure(over / 10, drawn.On.All[drawn.Figures]), Figure(over % 10, drawn.On.All[drawn.Figures + 1])];
 
             HudFigure Figure(int shows, HudDrawing.Drawn at) =>
-                new(shows, at.Area.Position.X + at.Scale, at.Area.Position.Y + at.Scale, LookColour.Of(at.Colour));
+                new(shows, at.Area.Position.X, at.Area.Position.Y, LookColour.Of(at.Colour));
         }
     }
 

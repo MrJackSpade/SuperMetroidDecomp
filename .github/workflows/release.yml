@@ -141,21 +141,22 @@ jobs:
           New-Item -ItemType Directory -Force (Split-Path $installed) | Out-Null
           Move-Item (Join-Path $env:RUNNER_TEMP 'templates\templates') $installed
           # The Windows game runs on our template, whose file dialog is modal (#4864). See docs/releases.md.
-          python .github/workflows/tools/release.py fetch-template windows "$env:GAME_DIR/.rebirth-engine"
+          python .github/workflows/tools/release.py fetch-template windows "$env:GAME_DIR/$env:ENGINE_FOLDER"
           if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
           if ($env:NEW_LAYOUT -eq 'true') {
             # The Windows diagnostic's own build runs on it too.
-            python .github/workflows/tools/release.py fetch-template windows Diagnostic/Windows/.rebirth-engine
+            python .github/workflows/tools/release.py fetch-template windows "Diagnostic/Windows/$env:ENGINE_FOLDER"
             if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
             # Our editor, checked against the sums its release keeps.
-            $ours = Join-Path $env:RUNNER_TEMP 'rebirth-editor'
-            gh release download $env:EDITOR_RELEASE --repo MrJackSpade/godot --pattern 'rebirth_editor_windows_x86_64.zip' --pattern 'SHA256SUMS.txt' --dir $ours
+            $ours = Join-Path $env:RUNNER_TEMP 'our-editor'
+            $zip = "$($env:EDITOR_NAME)_windows_x86_64"
+            gh release download $env:EDITOR_RELEASE --repo MrJackSpade/godot --pattern "$zip.zip" --pattern 'SHA256SUMS.txt' --dir $ours
             if ($LASTEXITCODE) { throw "the editor's download failed with $LASTEXITCODE" }
-            $expected = (Get-Content (Join-Path $ours 'SHA256SUMS.txt') | Where-Object { $_ -match '  rebirth_editor_windows_x86_64\.zip$' } | ForEach-Object { ($_ -split '\s+')[0] })
-            $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $ours 'rebirth_editor_windows_x86_64.zip')).Hash.ToLowerInvariant()
+            $expected = (Get-Content (Join-Path $ours 'SHA256SUMS.txt') | Where-Object { $_ -match "  $zip\.zip`$" } | ForEach-Object { ($_ -split '\s+')[0] })
+            $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $ours "$zip.zip")).Hash.ToLowerInvariant()
             if (@($expected).Count -ne 1 -or $actual -ne $expected) { throw "Our editor's zip has the SHA-256 $actual, not $expected." }
-            Expand-Archive (Join-Path $ours 'rebirth_editor_windows_x86_64.zip') $ours
-            $godot = Get-Item (Join-Path $ours 'rebirth_editor_windows_x86_64\godot.windows.editor.x86_64.mono.console.exe')
+            Expand-Archive (Join-Path $ours "$zip.zip") $ours
+            $godot = Get-Item (Join-Path $ours "$zip\godot.windows.editor.x86_64.mono.console.exe")
           } else {
             $godot = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'godot') -Recurse -Filter 'Godot_v*_mono_win64_console.exe' | Select-Object -First 1
           }
@@ -282,11 +283,11 @@ jobs:
           mv "$RUNNER_TEMP/templates/templates" ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
           if [ "$NEW_LAYOUT" = true ]; then
             # Our editor, checked against the sums its release keeps.
-            ours="$RUNNER_TEMP/rebirth-editor"
-            gh release download "$EDITOR_RELEASE" --repo MrJackSpade/godot --pattern 'rebirth_editor_linux_${{ matrix.machine }}.zip' --pattern SHA256SUMS.txt --dir "$ours"
-            (cd "$ours" && grep -F '  rebirth_editor_linux_${{ matrix.machine }}.zip' SHA256SUMS.txt | sha256sum --check)
-            unzip -q "$ours/rebirth_editor_linux_${{ matrix.machine }}.zip" -d "$ours"
-            godot="$ours/rebirth_editor_linux_${{ matrix.machine }}/godot.linuxbsd.editor.${{ matrix.machine }}.mono"
+            ours="$RUNNER_TEMP/our-editor"
+            gh release download "$EDITOR_RELEASE" --repo MrJackSpade/godot --pattern "${EDITOR_NAME}_linux_${{ matrix.machine }}.zip" --pattern SHA256SUMS.txt --dir "$ours"
+            (cd "$ours" && grep -F "  ${EDITOR_NAME}_linux_${{ matrix.machine }}.zip" SHA256SUMS.txt | sha256sum --check)
+            unzip -q "$ours/${EDITOR_NAME}_linux_${{ matrix.machine }}.zip" -d "$ours"
+            godot="$ours/${EDITOR_NAME}_linux_${{ matrix.machine }}/godot.linuxbsd.editor.${{ matrix.machine }}.mono"
             chmod +x "$godot"
           else
             godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.${{ matrix.machine }}')"
@@ -303,7 +304,7 @@ jobs:
         run: |
           set -euo pipefail
           # The Linux game runs on our template, whose SDL lets go of a removed controller (#4946). See docs/releases.md.
-          python3 .github/workflows/tools/release.py fetch-template ${{ matrix.template }} "$GAME_DIR/.rebirth-engine"
+          python3 .github/workflows/tools/release.py fetch-template ${{ matrix.template }} "$GAME_DIR/$ENGINE_FOLDER"
           mkdir -p out/rebirth-linux
           "$GODOT" --headless --path "$GAME_DIR" --export-release "${{ matrix.preset }}" "$PWD/out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }}"
           [ -s out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }} ]
@@ -369,14 +370,14 @@ jobs:
         run: |
           set -euo pipefail
           # Checked against the sums its release keeps. The export needs none of Godot's own templates.
-          ours="$RUNNER_TEMP/rebirth-editor"
-          gh release download "$MACOS_EDITOR_RELEASE" --repo MrJackSpade/godot --pattern rebirth_editor_macos_arm64.zip --pattern SHA256SUMS.txt --dir "$ours"
+          ours="$RUNNER_TEMP/our-editor"
+          gh release download "$MACOS_EDITOR_RELEASE" --repo MrJackSpade/godot --pattern "${EDITOR_NAME}_macos_arm64.zip" --pattern SHA256SUMS.txt --dir "$ours"
           (cd "$ours" && shasum -a 256 --check SHA256SUMS.txt)
-          unzip -q "$ours/rebirth_editor_macos_arm64.zip" -d "$ours"
-          godot="$ours/rebirth_editor_macos_arm64/godot.macos.editor.arm64.mono"
+          unzip -q "$ours/${EDITOR_NAME}_macos_arm64.zip" -d "$ours"
+          godot="$ours/${EDITOR_NAME}_macos_arm64/godot.macos.editor.arm64.mono"
           [ -x "$godot" ]
           echo "GODOT=$godot" >> "$GITHUB_ENV"
-          python3 .github/workflows/tools/release.py fetch-template macos "$GAME_DIR/.rebirth-engine"
+          python3 .github/workflows/tools/release.py fetch-template macos "$GAME_DIR/$ENGINE_FOLDER"
       - name: Build the game and import the project
         run: |
           set -euo pipefail
@@ -477,11 +478,11 @@ jobs:
             "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.7.tres
           if [ "$NEW_LAYOUT" = true ]; then
             # Our editor, checked against the sums its release keeps.
-            ours="$RUNNER_TEMP/rebirth-editor"
-            gh release download "$EDITOR_RELEASE" --repo MrJackSpade/godot --pattern rebirth_editor_linux_x86_64.zip --pattern SHA256SUMS.txt --dir "$ours"
-            (cd "$ours" && grep -F '  rebirth_editor_linux_x86_64.zip' SHA256SUMS.txt | sha256sum --check)
-            unzip -q "$ours/rebirth_editor_linux_x86_64.zip" -d "$ours"
-            godot="$ours/rebirth_editor_linux_x86_64/godot.linuxbsd.editor.x86_64.mono"
+            ours="$RUNNER_TEMP/our-editor"
+            gh release download "$EDITOR_RELEASE" --repo MrJackSpade/godot --pattern "${EDITOR_NAME}_linux_x86_64.zip" --pattern SHA256SUMS.txt --dir "$ours"
+            (cd "$ours" && grep -F "  ${EDITOR_NAME}_linux_x86_64.zip" SHA256SUMS.txt | sha256sum --check)
+            unzip -q "$ours/${EDITOR_NAME}_linux_x86_64.zip" -d "$ours"
+            godot="$ours/${EDITOR_NAME}_linux_x86_64/godot.linuxbsd.editor.x86_64.mono"
             chmod +x "$godot"
           else
             godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64')"
@@ -507,7 +508,7 @@ jobs:
           # The Android game runs on our own build of Godot's engine, without what it does not use (#4818): fetched from
           # our fork's release, checked, and swapped into the Android build template. See docs/releases.md.
           python .github/workflows/tools/release.py prepare-android-template \
-            ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine "$GAME_DIR/.rebirth-engine/android_source.zip"
+            ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine "$GAME_DIR/$ENGINE_FOLDER/android_source.zip"
           # The Android game is compiled ahead of time (#4778), linked by the Android NDK's clang from the PATH.
           ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
           [ -x "$ndk_bin/clang" ]
@@ -541,7 +542,7 @@ jobs:
             python .github/workflows/tools/release.py stamp-android Diagnostic/Android/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE" "Android Diagnostic"
             python .github/workflows/tools/release.py stamp-version Diagnostic/Android/project.godot "$RELEASE_VERSION" diagnostic
             python .github/workflows/tools/release.py prepare-android-template \
-              ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine-diagnostic Diagnostic/Android/.rebirth-engine/android_source.zip
+              ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine-diagnostic "Diagnostic/Android/$ENGINE_FOLDER/android_source.zip"
             dotnet build Diagnostic/Android/AndroidDiagnostic.csproj --configuration Debug --nologo
             "$GODOT" --headless --path Diagnostic/Android --import
             "$GODOT" --headless --path Diagnostic/Android --install-android-build-template --export-release "Android Diagnostic" "$PWD/out/rebirth-android/diagnostic-unsigned.apk"

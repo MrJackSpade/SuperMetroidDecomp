@@ -391,6 +391,12 @@ class ReleaseTests(unittest.TestCase):
             with patch.object(release, "GAME", game):
                 self.assertEqual(release.editor_release(), "rebirth-4.7.2-editor-7")
                 self.assertEqual(release.macos_editor_release(), "rebirth-4.7.2-macos-editor-7")
+                self.assertEqual((release.fork_name(), release.engine_folder()), ("rebirth", ".rebirth-engine"))
+                # A branch built on the fork's builds named for the engine names them so.
+                (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2-engine.8">\n</Project>\n')
+                self.assertEqual(release.editor_release(), "engine-4.7.2-editor-8")
+                self.assertEqual(release.macos_editor_release(), "engine-4.7.2-macos-editor-8")
+                self.assertEqual((release.fork_name(), release.engine_folder()), ("engine", ".export-engine"))
                 (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2">\n</Project>\n')
                 with self.assertRaisesRegex(ValueError, "names no SDK of our editor"):
                     release.editor_release()

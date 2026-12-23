@@ -46,15 +46,34 @@ def fork_release(folder):
     return (folder / "release.txt").read_text(encoding="utf-8").strip()
 
 
+# The SDK the game's project names (Game/Engine.csproj): our editor's packages, at <Godot version>-<name>.<n>, where the
+# name is what our fork's builds are named for: the engine, or, on a branch cut before they were (v2.2.0), the game.
+SDK = re.compile(r'<Project Sdk="Godot\.NET\.Sdk/(\d+\.\d+(?:\.\d+)?)-(engine|rebirth)\.(\d+)">')
+
+
+def fork_name():
+    # What the builds of our fork that the branch is built on are named for, which names the editor's release and its
+    # files, the folder a project's export engine is fetched into and the Android engine's build profile: "engine", or
+    # "rebirth" on a branch cut before the fork's names were the engine's, as its project's SDK says. A branch of the
+    # old layout, whose project names Godot's own SDK, is of the old names.
+    project = GAME / "Engine.csproj"
+    sdk = SDK.search(project.read_text(encoding="utf-8")) if project.is_file() else None
+    return sdk.group(2) if sdk else "rebirth"
+
+
+def engine_folder():
+    # The folder of a Godot project that our fork's templates are fetched into, which its export presets name.
+    return ".export-engine" if fork_name() == "engine" else ".rebirth-engine"
+
+
 def editor_release():
     # Our editor's release for the new layout, the one its C# packages were built with: the game's project names the SDK
-    # at <Godot version>-rebirth.<n> (Game/Engine.csproj), which the editor's release rebirth-<Godot version>-editor-<n>
+    # at <Godot version>-<name>.<n> (Game/Engine.csproj), which the editor's release <name>-<Godot version>-editor-<n>
     # builds (docs/releases.md). The editor rewrites a project whose SDK is not its own.
-    project = (GAME / "Engine.csproj").read_text(encoding="utf-8")
-    sdk = re.search(r'<Project Sdk="Godot\.NET\.Sdk/(\d+\.\d+(?:\.\d+)?)-rebirth\.(\d+)">', project)
+    sdk = SDK.search((GAME / "Engine.csproj").read_text(encoding="utf-8"))
     if sdk is None:
-        raise ValueError(f"{GAME / 'Engine.csproj'} names no SDK of our editor (Godot.NET.Sdk/<Godot version>-rebirth.<n>).")
-    return f"rebirth-{sdk.group(1)}-editor-{sdk.group(2)}"
+        raise ValueError(f"{GAME / 'Engine.csproj'} names no SDK of our editor (Godot.NET.Sdk/<Godot version>-engine.<n>).")
+    return f"{sdk.group(2)}-{sdk.group(1)}-editor-{sdk.group(3)}"
 
 
 # Whether the branch has the macOS build (#5359): one cut before it is released without.
@@ -352,7 +371,7 @@ def package_symbols(build, source, output):
 # against engine.sha256 there. See docs/releases.md.
 ANDROID_ENGINE_REPO = "MrJackSpade/godot"
 ANDROID_ENGINE_FOLDER = tool_folder("android-engine", "AndroidEngine")
-ANDROID_ENGINE_PROFILE = "rebirth.gdbuild"
+ANDROID_ENGINE_PROFILE = f"{fork_name()}.gdbuild"
 ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
 # The release's files the package takes, by the entries they replace: the engine's libraries for arm64, and the classes of
 # the Java library built from the engine's branch, which the engine calls (#5245). An engine released before carries no
@@ -399,7 +418,7 @@ TEMPLATE_FOLDERS = {"windows": "WindowsTemplate", "linux": "LinuxTemplate", "lin
 
 
 def fetch_template(system, folder):
-    # Downloads the template of `system` (windows, linux, linux-arm64 or macos) into `folder`, a project's .rebirth-engine, whose file
+    # Downloads the template of `system` (windows, linux, linux-arm64 or macos) into `folder`, a project's export engine folder (engine_folder), whose file
     # the system's preset names as its release template (export_presets.cfg), and checks it against the sum the
     # repository keeps. Without it the system's export fails: it is never built on Godot's own template.
     tools = tool_folder(f"{system}-template", TEMPLATE_FOLDERS[system])
@@ -534,7 +553,7 @@ def launch_one_game(template):
 
 def prepare_android_template(source, folder, out):
     # Godot's Android build template `source` with our engine in it, written to `out`, the game's
-    # .rebirth-engine/android_source.zip of the project exported, which its Android presets name as their source template
+    # android_source.zip in the export engine folder (engine_folder) of the project exported, which its Android presets name as their source template
     # (export_presets.cfg). Without it the Android export fails: it is never built on Godot's own engine.
     fetch_android_engine(folder)
     out = Path(out)
@@ -867,8 +886,11 @@ def main():
                   f"LAUNCHER_ON_LINUX={'true' if LAUNCHER_ON_LINUX else 'false'}\n"
                   f"ASSETS_PROJECT={'Extractor/Assets' if NEW_LAYOUT else 'extractor/SuperMetroid.RebirthAssets'}\n"
                   f"DIAGNOSTIC_PROJECT={'Diagnostic/Diagnostic' if NEW_LAYOUT else 'diagnostic/SuperMetroid.RebirthDiagnostic'}\n")
+        # The folder our fork's templates are fetched into, and what our editor's files are named, as the branch's fork
+        # builds are named (fork_name).
+        values += f"ENGINE_FOLDER={engine_folder()}\n"
         if NEW_LAYOUT:
-            values += f"EDITOR_RELEASE={editor_release()}\n"
+            values += f"EDITOR_RELEASE={editor_release()}\nEDITOR_NAME={fork_name()}_editor\n"
         if MACOS:
             values += f"MACOS_EDITOR_RELEASE={macos_editor_release()}\n"
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:

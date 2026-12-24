@@ -386,7 +386,8 @@ class ReleaseTests(unittest.TestCase):
 
     def test_the_editor_is_the_release_the_branchs_packages_were_built_with(self):
         with tempfile.TemporaryDirectory() as root:
-            game = Path(root)
+            game = Path(root) / "Game"
+            game.mkdir()
             (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2-rebirth.7">\n</Project>\n')
             with patch.object(release, "GAME", game):
                 self.assertEqual(release.editor_release(), "rebirth-4.7.2-editor-7")
@@ -400,6 +401,14 @@ class ReleaseTests(unittest.TestCase):
                 (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2">\n</Project>\n')
                 with self.assertRaisesRegex(ValueError, "names no SDK of our editor"):
                     release.editor_release()
+                # A branch whose engine names the version for every project, which then name none.
+                (game / "Engine.csproj").write_text('<Project>\n</Project>\n')
+                props = Path(root) / "Engine" / "Godot" / "GodotProject.props"
+                props.parent.mkdir(parents=True)
+                props.write_text('<Project>\n  <PropertyGroup>\n    <GodotSdkVersion>4.7.2-engine.9</GodotSdkVersion>\n  </PropertyGroup>\n</Project>\n')
+                self.assertEqual(release.editor_release(), "engine-4.7.2-editor-9")
+                self.assertEqual(release.macos_editor_release(), "engine-4.7.2-macos-editor-9")
+                self.assertEqual((release.fork_name(), release.engine_folder()), ("engine", ".export-engine"))
 
     def test_windows_version_is_the_releases_numbers_and_code_stamped_once(self):
         with tempfile.TemporaryDirectory() as root:

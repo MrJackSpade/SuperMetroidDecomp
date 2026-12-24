@@ -46,18 +46,28 @@ def fork_release(folder):
     return (folder / "release.txt").read_text(encoding="utf-8").strip()
 
 
-# The SDK the game's project names (Game/Engine.csproj): our editor's packages, at <Godot version>-<name>.<n>, where the
-# name is what our fork's builds are named for: the engine, or, on a branch cut before they were (v2.2.0), the game.
-SDK = re.compile(r'<Project Sdk="Godot\.NET\.Sdk/(\d+\.\d+(?:\.\d+)?)-(engine|rebirth)\.(\d+)">')
+# The SDK the game is built with: our editor's packages, at <Godot version>-<name>.<n>, where the name is what our fork's
+# builds are named for: the engine, or, on a branch cut before they were (v2.2.0), the game. The engine's
+# GodotProject.props names it for every project (GodotSdkVersion); on a branch cut before it did, the game's own project
+# does (Game/Engine.csproj).
+SDK = re.compile(r'(?:<GodotSdkVersion>|<Project Sdk="Godot\.NET\.Sdk/)(\d+\.\d+(?:\.\d+)?)-(engine|rebirth)\.(\d+)(?:</GodotSdkVersion>|">)')
+
+
+def sdk_named():
+    # What names the SDK on the branch, and the version it names; none where it names none of ours.
+    for file in (GAME.parent / "Engine" / "Godot" / "GodotProject.props", GAME / "Engine.csproj"):
+        sdk = SDK.search(file.read_text(encoding="utf-8")) if file.is_file() else None
+        if sdk:
+            return sdk
+    return None
 
 
 def fork_name():
     # What the builds of our fork that the branch is built on are named for, which names the editor's release and its
     # files, the folder a project's export engine is fetched into and the Android engine's build profile: "engine", or
-    # "rebirth" on a branch cut before the fork's names were the engine's, as its project's SDK says. A branch of the
+    # "rebirth" on a branch cut before the fork's names were the engine's, as its SDK says. A branch of the
     # old layout, whose project names Godot's own SDK, is of the old names.
-    project = GAME / "Engine.csproj"
-    sdk = SDK.search(project.read_text(encoding="utf-8")) if project.is_file() else None
+    sdk = sdk_named()
     return sdk.group(2) if sdk else "rebirth"
 
 
@@ -67,12 +77,11 @@ def engine_folder():
 
 
 def editor_release():
-    # Our editor's release for the new layout, the one its C# packages were built with: the game's project names the SDK
-    # at <Godot version>-<name>.<n> (Game/Engine.csproj), which the editor's release <name>-<Godot version>-editor-<n>
-    # builds (docs/releases.md). The editor rewrites a project whose SDK is not its own.
-    sdk = SDK.search((GAME / "Engine.csproj").read_text(encoding="utf-8"))
+    # Our editor's release for the new layout, the one its C# packages were built with: the SDK the branch names, at
+    # <Godot version>-<name>.<n>, is built by the editor's release <name>-<Godot version>-editor-<n> (docs/releases.md).
+    sdk = sdk_named()
     if sdk is None:
-        raise ValueError(f"{GAME / 'Engine.csproj'} names no SDK of our editor (Godot.NET.Sdk/<Godot version>-engine.<n>).")
+        raise ValueError(f"The branch names no SDK of our editor (<Godot version>-engine.<n>), in the engine's GodotProject.props or {GAME / 'Engine.csproj'}.")
     return f"{sdk.group(2)}-{sdk.group(1)}-editor-{sdk.group(3)}"
 
 

@@ -53,7 +53,7 @@ public sealed class DraygonCannonChecks
             Expect.Equal(new Vector2(cannon.Facing == Facing.Left ? 0 : 16, 16), shown.ShownMiddle, $"the middle of the pictures of {cannon.Name} from the cannon");
         }
 
-        string[] sided = [.. PictureNames.Of(ContentLibrary.ProjectFolder).All.Where(name => name.StartsWith("bosses/draygon_cannon/", StringComparison.Ordinal)
+        string[] sided = [.. PictureNames.Of(Game.DiskAssets.OfProject()).All.Where(name => name.StartsWith("bosses/draygon_cannon/", StringComparison.Ordinal)
             && (name.Contains("/left_", StringComparison.Ordinal) || name.Contains("/right_", StringComparison.Ordinal)))];
         Expect.Equal("", string.Join(" ", sided), "the pictures named for a side");
     }

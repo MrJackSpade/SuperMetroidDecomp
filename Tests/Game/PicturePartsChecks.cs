@@ -63,7 +63,7 @@ public sealed class PicturePartsChecks
     {
         ContentLibrary content = ContentLibrary.ForProject();
         CeresDestructionData scene = content.Data<CeresDestructionData>("cinematics/ceres_destruction.json");
-        IReadOnlyList<PicturePart> parts = PictureNames.Of(ContentLibrary.ProjectFolder).PartsOf(scene.Zebes)
+        IReadOnlyList<PicturePart> parts = PictureNames.Of(Game.DiskAssets.OfProject()).PartsOf(scene.Zebes)
             ?? throw new CheckFailedException($"{scene.Zebes} is not drawn from parts.");
         string[] stars = ["stars_upper_left", "stars_upper_right", "stars_lower_left", "stars_lower_right"];
         Expect.Equal(string.Join(" ", stars.Select(name => $"{scene.Timelines[name].Steps[0].Picture}@{Corner(name) + Vector2I.Down}")),
@@ -211,7 +211,7 @@ public sealed class PicturePartsChecks
     public void TheHigherListSaysWhetherAPictureIsStoredOrDrawn()
     {
         var tree = new Engine.Values.PictureNamesData();
-        tree.Deserialize(File.ReadAllText(Path.Combine(ContentLibrary.ProjectFolder, PictureNames.File)));
+        tree.Deserialize(File.ReadAllText(Path.Combine(Game.DiskAssets.ProjectFolder, PictureNames.File)));
         string id = tree.Pictures[Other].Id ?? throw new CheckFailedException("The other character has no id.");
         string stored = """
             {"pictures": {"mod/whole.png": {"id": "ID", "turn": 0, "size": [8, 8]}}}

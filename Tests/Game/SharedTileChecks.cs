@@ -30,7 +30,7 @@ public sealed class SharedTileChecks
     public void WhatSeveralSetsDrawAlikeIsOnePicture()
     {
         ContentLibrary content = ContentLibrary.ForProject();
-        PictureNames names = PictureNames.Of(ContentLibrary.ProjectFolder);
+        PictureNames names = PictureNames.Of(Game.DiskAssets.OfProject());
         string[] tiles = [.. names.All.Where(name => name.StartsWith("tiles/", StringComparison.Ordinal) && name.Count(letter => letter == '/') >= 2
             && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length)];
         Expect.True(tiles.Any(name => name.StartsWith(Shared, StringComparison.Ordinal)), "some pictures are shared");
@@ -84,7 +84,7 @@ public sealed class SharedTileChecks
             }
         }
 
-        string[] shared = [.. PictureNames.Of(ContentLibrary.ProjectFolder).All
+        string[] shared = [.. PictureNames.Of(Game.DiskAssets.OfProject()).All
             .Where(name => name.StartsWith(Shared, StringComparison.Ordinal) && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length)];
         Expect.True(shared.Length > 0, "some pictures are shared");
         Expect.Equal("", string.Join(" ", shared.Where(name => !shownIn.TryGetValue(name, out HashSet<string>? sets) || sets.Count < 2)));

@@ -28,7 +28,7 @@ public sealed class TileTurnChecks
     public void ATilesPictureHasOneNameAndItsLayoutSaysHowItIsTurned()
     {
         ContentLibrary content = ContentLibrary.ForProject();
-        PictureNames names = PictureNames.Of(ContentLibrary.ProjectFolder);
+        PictureNames names = PictureNames.Of(Game.DiskAssets.OfProject());
         Expect.Equal("", string.Join(" ", names.All.Where(name => System.Text.RegularExpressions.Regex.IsMatch(name, "^tiles/[^/]+/[0-9]+(_h|_v)[._]"))));
 
         var wrong = new List<string>();
@@ -66,7 +66,7 @@ public sealed class TileTurnChecks
     {
         ContentLibrary content = ContentLibrary.ForProject();
         string[] drawnAs = ["/86_vertical_spikes_idle_", "/156_horizontal_spikes_idle_", "/spikes_blue_upright_", "/spikes_pink_upright_", "/spikes_pink_lying_"];
-        string[] spikes = [.. PictureNames.Of(ContentLibrary.ProjectFolder).All.Where(name => name.StartsWith("tiles/", StringComparison.Ordinal)
+        string[] spikes = [.. PictureNames.Of(Game.DiskAssets.OfProject()).All.Where(name => name.StartsWith("tiles/", StringComparison.Ordinal)
             && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length && System.Text.RegularExpressions.Regex.IsMatch(name, "/(86|156|spikes)_"))];
         Expect.True(spikes.Length > 0, "there are spikes that move");
         foreach (IGrouping<string, string> drawn in spikes.GroupBy(name => name[..^"0.png".Length]))
@@ -98,7 +98,7 @@ public sealed class TileTurnChecks
         const string Belt = "tiles/wrecked_ship_power_on/269_";
         ContentLibrary content = ContentLibrary.ForProject();
         string[] four = [.. Enumerable.Range(0, 4).Select(step => $"{Belt}wrecked_ship_treadmill_idle_{step}.png")];
-        Expect.Equal(string.Join(" ", four), string.Join(" ", PictureNames.Of(ContentLibrary.ProjectFolder).All
+        Expect.Equal(string.Join(" ", four), string.Join(" ", PictureNames.Of(Game.DiskAssets.OfProject()).All
             .Where(name => name.StartsWith(Belt, StringComparison.Ordinal) && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length).Order(StringComparer.Ordinal)));
 
         TerrainLayoutData entrance = content.Data<TerrainLayoutData>("rooms/wrecked_ship/wrecked_ship_entrance_in_wrecked_ship_power_on.json");
@@ -158,7 +158,7 @@ public sealed class TileTurnChecks
     public void ATurnedPictureIsNamedInTheDripsAsTheGameNamesIt()
     {
         ContentLibrary content = ContentLibrary.ForProject();
-        PictureNames names = PictureNames.Of(ContentLibrary.ProjectFolder);
+        PictureNames names = PictureNames.Of(Game.DiskAssets.OfProject());
         int turned = 0;
         foreach (string file in content.FilesWithin("rooms").Where(file => file.EndsWith(".drips.json", StringComparison.Ordinal)))
         {

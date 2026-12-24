@@ -145,6 +145,15 @@ The one picture of a block of several tiles, and how the tiles lie on it.
 | `down` | a whole number | How many tiles the block is down. |
 | `tile_size` | a whole number | How many pixels a tile is across and down. |
 
+## CountedItemData
+
+An item the player holds a number of and uses up one at a time: which amount counts it, and what one does when used.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `amount` | text | The amount of the inventory that is how many the player holds, by its name. |
+| `when_used` | a [ItemEffectData](#itemeffectdata) | What one does as it is used. |
+
 ## DifficultiesValues
 
 What a game's data file of its difficulties gives: each difficulty a file may be played on, by its name.
@@ -220,6 +229,7 @@ A piece of equipment: what it lets the player do.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `grants` | an object, each name with true or false | Each ability it grants, by name, as true: a mod laid over the file adds one, or takes one away by giving it as false. |
+| `for_slots` | true or false; may be left out | Whether it is a piece for the loadout: it grants what it grants only while it is in a slot, and its switch says nothing. None for a piece that goes by its switch. |
 
 ## EquipmentListData
 
@@ -236,6 +246,17 @@ Which colouring of each thing a set of graphics shows: several sets draw a thing
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `colourings` | an object, each name with text | The colouring's name, by the thing's. |
+
+## ItemEffectData
+
+What an item does to the one who uses or buys it, named in data: each thing it does is given or left out, and those given are done in the order they stand here.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `expands` | an object, each name with a whole number; may be left out | The amounts it raises the most of, each by how much, by the amount's name. |
+| `adds` | an object, each name with a whole number; may be left out | The amounts it adds to, each by how much, by the amount's name; what there is no room for is not taken. |
+| `grants` | a list, each text; may be left out | The equipment it gives, by name. |
+| `records` | a list, each text; may be left out | The facts it records. |
 
 ## ItemInShellData
 
@@ -541,6 +562,14 @@ The scroll states the game keeps past some rooms' own screens.
 | --- | --- | --- |
 | `layouts` | an object, each name with a list, each one of [ScreenScroll](shared.md#screenscroll) | The states past each room's screens, by the room's layout. |
 
+## ShopData
+
+What a shop sells: each ware by a name, in the order they are offered.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `wares` | an object, each name with a [WareData](#waredata) | The wares, each by its name. |
+
 ## SoundHoldData
 
 How a sound holds the channel it sounds on (holds).
@@ -621,3 +650,12 @@ The hall of the guardians' statue in front of Tourian: its statues, its base, it
 | `floor_crumble` | a [PatchSequenceData](shared.md#patchsequencedata) | The floor's crumbling. |
 | `quake_sound` | text | The sound of the quake as the statue sinks. |
 | `release_sound` | text | The sound of a guardian's release. |
+
+## WareData
+
+One thing a shop sells: what it costs and what the buyer gets.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `price` | an object, each name with a whole number | What it costs: how much of each currency, by the amount's name. All of it is paid, or nothing is bought. |
+| `gives` | a [ItemEffectData](#itemeffectdata) | What the buyer gets. |

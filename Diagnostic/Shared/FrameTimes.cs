@@ -250,7 +250,7 @@ public sealed partial class FrameTimes : Node
 
     /// <summary>The folder the runs are written into, beside the assets tree: beside the exported game, in its own folder.</summary>
     private static string FolderPath => Path.Combine(
-        Path.GetDirectoryName(ContentLibrary.ProjectFolder) ?? throw new InvalidOperationException($"The assets' folder {ContentLibrary.ProjectFolder} is in no folder."),
+        Path.GetDirectoryName(Game.DiskAssets.ProjectFolder) ?? throw new InvalidOperationException($"The assets' folder {Game.DiskAssets.ProjectFolder} is in no folder."),
         Folder);
 
     /// <summary>

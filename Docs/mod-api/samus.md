@@ -284,6 +284,16 @@ What the data file of a player gives it.
 | `land_effect` | text | The effect left at the player's feet on landing, by the data file of its timeline; empty for none. |
 | `climb_per_pixel` | a whole number | The most pixels climbed for each pixel moved across a slope. |
 | `starting_energy` | a whole number | The energy the player starts a new game able to hold, and with. |
+| `starting_capacities` | an object, each name with a whole number; may be left out | The most of each other amount the player starts a new game able to hold, by the amount's name, holding none of it: a currency, or an item held by count. None for a player who starts able to hold energy alone. |
+| `loadout_slots` | a whole number; may be left out | How many slots the player's loadout has; none for no loadout. |
+| `ledge_grace_updates` | a whole number; may be left out | For how many updates after walking off a floor the jump pressed still jumps as from the ground; none for no such grace. |
+| `jump_press_buffer_updates` | a whole number; may be left out | A jump pressed in the air, held on or let go, counts as pressed afresh on the update after the player lands when it was pressed no more than this many updates before that update; none for a press that is not kept. |
+| `dash_ends_when_let_go` | true or false; may be left out | Whether a dash that has become momentum is lost as the dash action is let go; none for one that is kept. |
+| `dodge_action` | text; may be left out | The action whose press dodges, by name: a short burst ahead during which no hit lands on the player. None for no dodge. |
+| `dodge_speed` | a number; may be left out | How many pixels an update a dodge moves; none for no dodge. |
+| `dodge_updates` | a whole number; may be left out | How many updates a dodge lasts; none for no dodge. |
+| `dodge_needs` | text; may be left out | What the player must be able to do to dodge, by its name in the inventory; none for nothing. |
+| `swing` | a [SwingData](#swingdata); may be left out | The player's swing; none for a player who has none. |
 | `can_crouch` | true or false | Whether the player can crouch. |
 | `crouch_while_running` | true or false | Whether pressing down while running crouches; when not, the player runs on. |
 | `can_crawl` | true or false | Whether the player can take the low form. |
@@ -595,6 +605,33 @@ The light of Samus's suit as she takes one up.
 | `white` | a list, each a whole number | The levels of red, green and blue of white. |
 | `suits` | an object, each name with a [SuitLevelsData](#suitlevelsdata) | The levels of each suit's light, by the suit. |
 | `flair` | a [SuitFlairData](#suitflairdata); may be left out | The suit put on her piece by piece in place of the light's own look; none has the light show as the cartridge's does. |
+
+## SwingData
+
+A swing of the player's: a blow struck from where they stand, through poses, each with the box it strikes in.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `action` | text | The action whose press swings, by name. |
+| `needs` | text; may be left out | What the player must be able to do to swing, by its name in the inventory; none for nothing. |
+| `damage` | a whole number | How much damage it does before its target's reaction. |
+| `kinds` | a list, each text | The kinds its hit carries, by name. |
+| `poses` | a list, each a [SwingPoseData](#swingposedata) | Its poses, in order; the swing ends with the last. |
+| `knockback` | a number; may be left out | How many pixels an update what it hurts is pushed back; none for no knockback. |
+| `knockback_updates` | a whole number; may be left out | How many updates what it hurts is pushed back for; none for no knockback. |
+| `stop_updates` | a whole number; may be left out | How many updates play stops for as it lands; none for no stop. |
+
+## SwingPoseData
+
+One pose of a swing: how long it is held, and the box it strikes in, from the player's own place as they face right.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `updates` | a whole number | How many updates it is held. |
+| `x` | a whole number | How far ahead of the player's place the box begins; behind, below nought. |
+| `y` | a whole number | How far below the player's place the box begins; above, below nought. |
+| `width` | a whole number | How wide the box is; nought for a pose that strikes nothing. |
+| `height` | a whole number | How tall the box is; nought for a pose that strikes nothing. |
 
 ## WeaponPropertyData
 

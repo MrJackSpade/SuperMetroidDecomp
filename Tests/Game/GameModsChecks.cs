@@ -134,7 +134,7 @@ public sealed class GameModsChecks
         });
         play.Start();
         GameSession session = play.Session;
-        string file = session.Content.FileOf("code/mine.luau");
+        string file = session.Content.ModFileOf("code/mine.luau");
         File.WriteAllText(file, "return { quick_morph = 1 }");
         session.ReadModsAgain();
         ModFailure wrong = FailureOfDecisions(session);
@@ -182,7 +182,7 @@ public sealed class GameModsChecks
         play.Mods.PlayWith(lies);
         play.Start();
         GameSession session = play.Session;
-        Expect.Equal($"mine Mine Here {code}", $"{string.Join(" ", session.Mods.ForRecording().Select(mod => $"{mod.Id} {mod.Name}"))} {Path.GetFullPath(session.Content.FileOf("code/mine.luau"))}");
+        Expect.Equal($"mine Mine Here {code}", $"{string.Join(" ", session.Mods.ForRecording().Select(mod => $"{mod.Id} {mod.Name}"))} {Path.GetFullPath(session.Content.ModFileOf("code/mine.luau"))}");
         Expect.Equal(listed, File.ReadAllText(list));
 
         File.WriteAllText(code, "return { quick_morph = 1 }");

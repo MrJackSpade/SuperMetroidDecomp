@@ -45,7 +45,7 @@ public partial class BlastSheet : Node
     ];
 
     /// <summary>The assets, read as the game reads them: a picture is kept by what it shows, not at its name's path.</summary>
-    private static readonly Engine.Content.ContentLibrary Library = new(Assets);
+    private static readonly Engine.Content.ContentLibrary Library = new(new Game.DiskAssets(Assets));
 
     /// <summary>Which of <see cref="Spits"/> is shown or was shown last; -1 before the first.</summary>
     private int _spit = -1;

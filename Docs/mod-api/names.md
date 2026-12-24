@@ -410,6 +410,7 @@ The moments that are this game's own (moment), beside those of any room (room mo
 | `player_hurt` | The player has been hurt; by the name of what hurt them. |
 | `cue_reached` | An enemy's timeline has reached a cue; by the cue, or the enemy's name in the room. |
 | `trigger_entered` | The player has come into a trigger's region from outside it, while the trigger's condition holds; by the trigger's name in the room. Once for each time they come in, however long they stay. |
+| `trigger_used` | The player has used a trigger that is used by a press (used by), while its condition holds; by the trigger's name in the room. Once for each press. |
 | `baby_metroid_let_go` | The baby Metroid has drained Samus almost to nothing and lets her go, as her energy falls below 2 ($A9:F29A); by its name in the room, or its definition. |
 | `kraid_grows` | Kraid, an eighth of its health gone, begins to rise to its full height through the room's false roof; by its name in the room, or its definition. |
 

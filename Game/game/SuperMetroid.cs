@@ -140,6 +140,9 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>How the game's assets are made from the ROM the player supplies, which each build gives as its own.</summary>
     internal partial AssetsMaker AssetsMaker { get; }
 
+    /// <summary>The game's assets are files on the disk, made on the player's machine: the engine reads them there (<see cref="DiskAssets"/>).</summary>
+    public override Engine.Content.IAssetResolver Assets() => DiskAssets.OfProject();
+
     /// <summary>Started as RecompLauncher's setup step, the game makes its assets without a window and ends (#4672).</summary>
     /// <param name="arguments">The arguments the game was started with, which ask for the step or do not.</param>
     /// <param name="settings">The player's settings, which say what language the step's words are in (#4834).</param>
@@ -148,7 +151,7 @@ public partial class SuperMetroid : GameDefinition
         ArgumentNullException.ThrowIfNull(settings);
         if (!AssetsPreparation.IsAsked(arguments))
             return null;
-        var assets = new InstalledAssets(AssetsMaker, Engine.Content.ContentLibrary.InstalledFolder);
+        var assets = new InstalledAssets(AssetsMaker, DiskAssets.InstalledFolder);
         return AssetsPreparation.Run(assets, assets.Maker.Words(settings), arguments, Console.Out, Console.Error);
     }
 
@@ -164,8 +167,8 @@ public partial class SuperMetroid : GameDefinition
 #if TOOLS
         return null;
 #else
-        var assets = new InstalledAssets(AssetsMaker, Engine.Content.ContentLibrary.InstalledFolder);
-        if (Engine.Content.ContentLibrary.IsFolderAsked || !assets.IsNeeded)
+        var assets = new InstalledAssets(AssetsMaker, DiskAssets.InstalledFolder);
+        if (DiskAssets.IsFolderAsked || !assets.IsNeeded)
             return null;
         return AssetsSetup.Of(assets, assets.Maker.Words(settings), then);
 #endif

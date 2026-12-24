@@ -99,7 +99,7 @@ public sealed class BlockPictureChecks
         Expect.Equal("", string.Join("\n", wrong));
         Expect.True(shown > 0, "layouts show pictures of blocks");
         HashSet<string> any = [.. shownIn.Values.SelectMany(own => own)];
-        Expect.Equal("", string.Join(" ", PictureNames.Of(ContentLibrary.ProjectFolder).All.Where(name => name.StartsWith(Blocks, StringComparison.Ordinal)
+        Expect.Equal("", string.Join(" ", PictureNames.Of(Game.DiskAssets.OfProject()).All.Where(name => name.StartsWith(Blocks, StringComparison.Ordinal)
             && name.IndexOf('.', StringComparison.Ordinal) == name.Length - ".png".Length && !any.Contains(name))));
 
         // The blocks' pictures a set shows: those of the blocks it says a colouring of; a set that shows no block's has no file of colourings.

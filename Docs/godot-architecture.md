@@ -108,7 +108,11 @@ job, and if a second actor needs the same child it becomes an engine component.
 One coordinator owns advancing the game. It runs on Godot's normal `SceneTree`, from `_PhysicsProcess`, sixty
 updates per second. The game's own start draws the picture at most as often as it updates (`Engine.MaxFps`): the
 picture changes only on an update, so a screen refreshed faster than that would only have the same picture drawn
-again (#4883).
+again (#4883). A game that says it is shown finely (`GameDefinition.ShowsFinely`, plainly not, and Super Metroid is
+not) is drawn as often as the screen is refreshed, with what is in its room drawn between its places of the last two
+updates: Godot's own interpolation, on for the room's nodes and off for the loop's others, the HUD and the screens
+among them. A room set up, or shown outside an update as a passage does, is drawn where it is at once
+(`Room.ShowNow`). Play is updated as often, and to the same places, either way.
 
 ```mermaid
 flowchart TD
@@ -294,7 +298,11 @@ rotation. That is small enough to own.
 
 - Positions are fixed-point: whole pixels plus a fraction, in one position type. No floats in gameplay movement.
   A thing is shown at the whole pixel its place lies in (`PixelPosition.ToDisplay`), as the cartridge shows it: the
-  fraction is for moving, never for where a picture is drawn.
+  fraction is for moving, never for where a picture is drawn. That is the plain way. In a game shown finely
+  (`GameDefinition.ShowsFinely`) a thing is drawn at its place's part of a pixel too, and the room at the camera's
+  (`EntityNode.Show`, `ShownView.DrawnCornerOf`), on a window that shows each pixel of the standard screen as several
+  of its own. Tiles keep to whole pixels of the room, and the HUD and the screens to whole pixels of the display.
+  Nothing of play reads what is drawn: the view of play and everything placed by the view are in whole pixels.
 - One mover moves a body along one axis by a displacement and reports how far it got and what stopped it. The
   player, enemies and projectiles all use it.
 - Any actor may have a solid collider. A solid blocks the player and can be stood on, and when a solid moves, the
@@ -923,9 +931,13 @@ placed from the `ShownView` and fills the display, not the standard screen.
   baked copy per colour, unless the copies cover every case.
 - A meaningful blank frame keeps its identity and duration. Missing artwork is an error, never a silent blank.
 - No node per tile, and no baking of every possible combination of parts.
-- Assets never ship with the exported project. They are loaded from the installed assets folder, through
-  `ContentLibrary` only: a folder named `assets` beside the exported game's executable, or on Android in the
-  game's own folder of the device's storage (`ContentLibrary.InstalledFolder`). The engine
+- The engine reads every asset through what the game's definition gives (`IAssetResolver`, `GameDefinition.Assets`),
+  by the asset's path, and through `ContentLibrary` only: nothing of the engine opens an asset's file itself. Plainly
+  a game's assets are built into it, the files of the project's `res://assets` held in memory (`MemoryAssets`). Super
+  Metroid's never ship with the exported project: they are files on the disk, which the game gives a resolver of its
+  own for (`Game.DiskAssets`), in a folder named `assets` beside the exported game's executable, or on Android in the
+  game's own folder of the device's storage (`DiskAssets.InstalledFolder`). A mod's files are in its folder on the
+  disk wherever the game's assets are, and are laid over them by their paths. The engine
   reads a game's assets, and knows nothing of their being made. A game that has something of its own to do before it is
   prepared to be played gives a node that does it (`GameDefinition.SetupBeforePlay`), plainly none: the loop adds it, and
   goes on when it says it is done.
@@ -957,7 +969,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
   maker given a file it cannot make them from says so (`Game.WrongSourceException`), and the file is not
   kept. Started with `--assets=<folder>` (after `--` from the editor or Godot's command line), the game, the editor
   build and the capture scenes read their assets from that folder in place of the project's or the installed one
-  (`ContentLibrary.FolderArgument`, `ContentLibrary.ProjectFolder`), so assets made from another ROM, or edited, are
+  (`DiskAssets.FolderArgument`, `DiskAssets.ProjectFolder`), so assets made from another ROM, or edited, are
   tried without being copied over those; an exported game makes nothing into a folder named so, and a folder that is
   not there fails the start. Started with `--mod=<folder>` in the same way, the game is played with the mod in that folder
   for that run alone, read where it lies and never installed (`InstalledMods.PlayWith`, #5073).

@@ -38,7 +38,7 @@ public abstract class AssetsMaker
     /// </summary>
     /// <exception cref="WrongSourceException">The file is not one the assets can be made from.</exception>
     /// <param name="source">The file the player chose, kept as a plain file.</param>
-    /// <param name="folder">The folder the game reads its assets from (<see cref="ContentLibrary.InstalledFolder"/>).</param>
+    /// <param name="folder">The folder the game reads its assets from (<see cref="DiskAssets.InstalledFolder"/>).</param>
     /// <param name="words">The setup's words (<see cref="Words"/>), which the progress and a refusal are said in.</param>
     /// <param name="steps">Told how far the making has come, from whichever thread did the work.</param>
     public abstract void Make(string source, string folder, GameText words, IProgress<MakingProgress> steps);

@@ -204,7 +204,7 @@
       "name": "Pixel Effects",
       "author": "benwolfram",
       "description": "The 3D effects drawn on the game's pixels: the surfaces of water, lava and acid moving as liquids do, splashes spreading along them, bouncing off rock and settling, pushed aside by Samus and the enemies as they go in, wade, come out and swim just under, lava thick and oozing back, and water's a faint line a pixel high that steps with its waves and glints; heat shimmering through the room itself as the view moves, and Maridia's falling sand pouring solid and round, churning and clouding the water where it lands and breaking over Samus's head, and its still and sinking sand solid, heaped up about what stands in it; and Maridia's glass tube holding the water out of its air, its crack glowing faintly as it spreads, its shards dark glass with the lights on, a flash as it bursts, and the water rushing in as the air rises out in bubbles, clouded with froth and the powder and chips of its glass, heard cracking and bursting as glass and water; and the void the Murder Beam's charged shot tears in space drawing in what is about it by whole pixels.",
-      "revision": 7,
+      "revision": 8,
       "tags": [
         "graphics"
       ]
@@ -230,7 +230,7 @@
       "name": "Visor HUD",
       "author": "benwolfram",
       "description": "The HUD as light on Samus's visor, a style of its own under HUD in the graphics settings: it curves with the glass, shifts as she moves, powers on part by part, and warns in red as her energy runs low or time runs out; and it shows a station's work as a bar.",
-      "revision": 4,
+      "revision": 5,
       "options": [
         {
           "id": "station_bar_tells",

@@ -84,6 +84,26 @@ It has all a [PlaceData](shared.md#placedata) has, and:
 | `accurate_words` | text | The words they say in their place where the player has the time shown to the second (ACCURATE TIME). |
 | `put_up` | a list, each a whole number | How many are put up together at each step, in order, each number one or more; past these, and where there are none, one is put up after another, as the cartridge's are. |
 
+## ConversationStyleData
+
+How the game's conversations are shown: the box the words are typed in, where the one speaking is pictured, and how the words are typed.
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `font` | text | The data file of the lettering the words are in. |
+| `box_x` | a whole number | How far across the standard screen the box begins. |
+| `box_y` | a whole number | How far down the standard screen the box begins. |
+| `box_width` | a whole number | How wide the box is. |
+| `box_height` | a whole number | How tall the box is. |
+| `box_colour` | text | The box's colour, as "#rrggbb" or "#rrggbbaa". |
+| `portrait_x` | a whole number | How far across the standard screen the portrait's top left corner is. |
+| `portrait_y` | a whole number | How far down the standard screen the portrait's top left corner is. |
+| `words_x` | a whole number | How far across the standard screen the words begin. |
+| `words_y` | a whole number | How far down the standard screen the words begin. |
+| `updates_per_letter` | a whole number | How many updates each letter takes, until the words say otherwise. |
+| `letter_sound` | text | The sound of typing; empty for none. |
+| `letters_per_sound` | a whole number | How many letters each sound of typing is for. |
+
 ## DemoRecordingData
 
 A recorded demo: the room it is played in, and what is held through it.

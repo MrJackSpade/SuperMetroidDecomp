@@ -63,7 +63,7 @@ public sealed class ReduxColouredSamusChecks
             ActorVisual wireframe = Wireframe(play);
             Expect.True(play.Session.Content.Has(InColourPicture), $"{label}: the extractor draws her in colour");
             Expect.Equal(
-                inColour, play.Session.Content.FileOf(wireframe.Picture) == play.Session.Content.FileOf(InColourPicture),
+                inColour, play.Session.Content.WhereOf(wireframe.Picture) == play.Session.Content.WhereOf(InColourPicture),
                 $"{label}: whether the wireframe's place shows her in colour");
             Expect.Equal((light, ownInk), InksShown(wireframe), $"{label}: her suit's lightest ink and the ending's own");
         }

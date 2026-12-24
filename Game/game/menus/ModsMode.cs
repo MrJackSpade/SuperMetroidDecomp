@@ -880,7 +880,7 @@ public partial class ModsMode(string? opens = null) : GameMode
     /// <summary>The pages of its own <paramref name="mod"/> gives, while it is on, by their data files (#4979).</summary>
     /// <param name="mod">The mod, whose folder a page must lie in as the content now has it; one another mod lies over is not its.</param>
     private IEnumerable<string> PagesOf(InstalledMod mod) => Session.Content.FilesWithin(ScriptedPage.Folder).Select(file => $"{ScriptedPage.Folder}/{file}")
-        .Where(page => Path.GetFullPath(Session.Content.FileOf(page)).StartsWith(mod.Folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+        .Where(page => Path.GetFullPath(Session.Content.WhereOf(page)).StartsWith(mod.Folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>DETAILS, and PREVIEWS where the mod <paramref name="manifest"/> describes gives previews.</summary>
     /// <param name="manifest">What a mod installed, or one offered, says of itself.</param>

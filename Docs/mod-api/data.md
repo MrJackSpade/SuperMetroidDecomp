@@ -33,6 +33,9 @@ Every data file the game reads, by its path, a `*` standing for any part of one,
 | `menus/save_map/areas/*.json` | [AreaData](shared.md#areadata) | An area's map: its cells, its markers and its labels, and the sheets of their pictures. |
 | `samus/weapons/*.json` | [WeaponStatsData](samus.md#weaponstatsdata) | A weapon: what it fires, what that does, and what it costs. |
 | `messages/box.json` | [MessageBoxStyleData](screens.md#messageboxstyledata) | How message boxes look and pause play. |
+| `messages/conversation.json` | [ConversationStyleData](screens.md#conversationstyledata) | How the game's conversations are shown: the box the words are typed in, where the one speaking is pictured, and how the words are typed. |
+| `carried/*.json` | [CountedItemData](world.md#counteditemdata) | An item the player holds a number of and uses up one at a time: which amount counts it, and what one does when used. |
+| `shops/*.json` | [ShopData](world.md#shopdata) | What a shop sells: each ware by a name, in the order they are offered. |
 | `effects/backdrop_wave_*.json` | [BackdropWaveStepsData](world.md#backdropwavestepsdata) | The steps of a wave through a backdrop's colours. |
 | `effects/ceres_haze*.json` | [OverlayLookData](world.md#overlaylookdata) | How a layer over a room looks: its pictures, how it drifts, and how it is blended. |
 | `effects/fog.json` | [OverlayLookData](world.md#overlaylookdata) | How a layer over a room looks: its pictures, how it drifts, and how it is blended. |

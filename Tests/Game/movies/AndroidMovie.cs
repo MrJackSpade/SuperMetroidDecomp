@@ -17,7 +17,7 @@ namespace Game.Tests.Movies;
 /// </summary>
 /// <remarks>
 /// A device's launcher passes the game no arguments, so the computer leaves them in the game's own folder of the
-/// device's storage, beside its assets (<see cref="ContentLibrary.InstalledFolder"/>): <c>movie/arguments</c>, one a
+/// device's storage, beside its assets (<see cref="DiskAssets.InstalledFolder"/>): <c>movie/arguments</c>, one a
 /// line, as the movie runner takes them after Godot's <c>--</c>, the trace's folder given from
 /// <c>movie/repository</c>, which holds the trace and the movie's file by the paths the repository gives them.
 /// </remarks>
@@ -50,18 +50,18 @@ public partial class AndroidMovie : Node
         {
             Console.SetOut(TextWriter.Synchronized(new LogLines(GD.Print)));
             Console.SetError(TextWriter.Synchronized(new LogLines(GD.PrintErr)));
-            string place = Path.GetDirectoryName(ContentLibrary.InstalledFolder)
-                ?? throw new InvalidOperationException($"The assets' folder {ContentLibrary.InstalledFolder} is in no folder.");
+            string place = Path.GetDirectoryName(DiskAssets.InstalledFolder)
+                ?? throw new InvalidOperationException($"The assets' folder {DiskAssets.InstalledFolder} is in no folder.");
             string root = Path.Combine(place, "movie");
             string repository = Path.Combine(root, "repository");
             string[] arguments = File.ReadAllLines(Path.Combine(root, "arguments")).Where(line => line.Length > 0).ToArray();
             (string trace, _until) = MovieArguments.Read(arguments);
             _folder = Path.Combine(repository, trace);
             _folders = new MovieFolders(repository, OS.GetUserDataDir());
-            Console.WriteLine($"[movie] {_folder}, until {(_until == int.MaxValue ? "the end" : _until)}; assets in {ContentLibrary.InstalledFolder}");
+            Console.WriteLine($"[movie] {_folder}, until {(_until == int.MaxValue ? "the end" : _until)}; assets in {DiskAssets.InstalledFolder}");
 
             // Made off the drawing thread, as the game's own setup makes them, and told as the launcher's step tells it.
-            var assets = new InstalledAssets(((SuperMetroid)ProjectDefinition.Loaded).AssetsMaker, ContentLibrary.InstalledFolder);
+            var assets = new InstalledAssets(((SuperMetroid)ProjectDefinition.Loaded).AssetsMaker, DiskAssets.InstalledFolder);
             Engine.Shared.GameText words = assets.Maker.Words(new Engine.Configuration.ConfigurationRoot([], Game.Settings.SettingNames.Now));
             _making = Task.Run(() => AssetsPreparation.Run(assets, words, [], Console.Out, Console.Error));
         }

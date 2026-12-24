@@ -157,7 +157,9 @@ Ask these in order and stop at the first yes.
 6. Is it solid, does damage or a signal open it, and does it otherwise do nothing? **`Barrier`.**
 7. Is it part of the tile grid, and is everything it does one of the block rules? **A block**, however many
    tiles it covers.
-8. Is it a region with no body? Leads to another room: **`RoomExit`.** Does one thing on entry: **`Trigger`.** A body of
+8. Is it a region with no body? Leads to another room: **`RoomExit`.** Does one thing on entry, or each time the player
+   standing in it presses the action it names (a thing used by a press; a character talked to, where what it starts is a
+   conversation): **`Trigger`.** A body of
    liquid: **`Liquid`.** A room-wide condition: **`RoomEffect`.** A screen whose scrolling something changes:
    **`CameraZone`.** A height the view is kept above: **`ViewFloor`.**
 9. Is it a scripted sequence that belongs to one room? **`RoomSequence`.**
@@ -216,8 +218,9 @@ keeps landing on question 11 and none of section 5's kinds fits, that is the sig
 
 - **Exact places beside Godot's.** Everything placed in a room has `new PixelPosition Position`, hiding `Node2D`'s
   floating-point one. Gameplay reads and writes the exact one only; `EntityNode.Show` copies it to the node once per
-  update for drawing, and `EntityNode.StartingPlace` reads where a scene placed the node, once, as it enters its
-  room. Nothing else reads a node's own position.
+  update for drawing, whole pixels plainly and with its part of a pixel in a game shown finely
+  (`EntityNode.ShownFinely`, from `GameDefinition.ShowsFinely`), and `EntityNode.StartingPlace` reads where a scene
+  placed the node, once, as it enters its room. Nothing else reads a node's own position.
 - **Distances in files** are plain numbers of pixels, turned into `Pixels` as they are read. No arithmetic is done on
   the number.
 - **What every placed thing shares** is in `EntityNode`, a set of functions the bases call, not a base class.
@@ -243,7 +246,7 @@ which is what keeps move 4 true.
 | `GameRandom` | The gameplay random generator, one per session. Cosmetics never use it. Its sequence is the game's (`IRandomSequence`). |
 | `GameAction`, `GameInput`, `Pointer`, `Touch`, `Rumble` | Something the player can want, by name: an intent; what they want in one update; the pointer and the fingers in it; a rumble the player feels, which nothing in play reads. |
 | `GameClock` | The count of updates played. |
-| `Hit`, `HitKind` | One hit being delivered; a named kind of damage. |
+| `Hit`, `HitKind`, `HitKnockback` | One hit being delivered; a named kind of damage; how a hit pushes back the enemy it hurts, which is moved by its own body for those updates. A blow may also stop play for a few updates from the next (`Room.StopBriefly`): what acts is held and goes on from where it was. No hit of Super Metroid's pushes or stops. |
 | `Condition` | A yes-or-no question about the game's state, held as data. |
 | `RoomEntry` | How the player arrives in a room. |
 
@@ -295,8 +298,9 @@ in its layout: what stands at its exits (`ExitHead`), where a player arriving th
 as Super Metroid adds a relaid world's escape, `LaidEscape`), which the engine keeps and saves and never reads; play never
 asks what made it.
 
-**The modes.** The engine has `PlayingMode` (owns the room being played and steps it), `MessageBoxMode` and `Cinematic`
-(base), and the plain mode for each thing play hands over to: `RoomPassageMode` (a cut to the room an exit leads to; a game may make a `FadePassageMode` or a `ScrollPassageMode` in its place),
+**The modes.** The engine has `PlayingMode` (owns the room being played and steps it), `MessageBoxMode`, `ConversationMode`
+(what a character says, laid over play: asked for of the session as a message is, and given control once the update that
+asked has been played) and `Cinematic` (base), and the plain mode for each thing play hands over to: `RoomPassageMode` (a cut to the room an exit leads to; a game may make a `FadePassageMode` or a `ScrollPassageMode` in its place),
 `PausedMode` (play held until the pause is pressed again) and `LoadingMode` (play taken up from what is saved, the plain
 death). Every other mode is the game's. What play hands over to is the mode the `GameDefinition` makes: for a passage
 between rooms, a pause, a death; the plain one, unless the game makes its own.
@@ -468,7 +472,9 @@ belongs to an object in the room, or exist outside its room.
 | `ViewReach`, `HiddenArea` | What a display larger than the camera's view may show of a room: no further than the camera could show from where the player can get, and not an area the player has not reached. | Affect play. |
 | `IShownRules` | What a game says of how one room is shown on a display larger than the camera's view, asked by `ShownView` as it places the display; the definition gives a room its rules (`GameDefinition.ShownRulesOf`), plainly none. Super Metroid's rooms were drawn for a smaller screen, and say theirs in `Game/game/rooms/display` (`WideDisplay`, the screens marked `ScreenClosedToDisplay`, `ScreenShownToDisplay` and `ScreenShownFromTop`, and `TilesBeside`). | Affect play, or hold a particular room's fix. |
 | `CameraZone`, `ViewFloor` | One screen, told how to let the view in; a height the view is kept above. | Hold the screen's state, which is the room's. |
-| `Trigger` | A region that tells something a word when the player enters or touches it, or tells nothing and is only the moment of their coming into it. | Hold logic. |
+| `Trigger` | A region that tells something a word when the player enters or touches it, or tells nothing and is only the moment of their coming into it. One with `used_by` does so at each press of that action by a player standing in it instead, and one with `says` starts a conversation. | Hold logic. |
+| `ConversationPart`, `TaggedWords` | What a character may say, as data: lines, a portrait, the condition it is said under, the facts it records; and the tags written among words, done as the typing comes to them. | Show anything: `ConversationMode` and `TypedText` do. |
+| `CountedItem`, `ItemEffect`, `Shop` | An item held by count and used up; what an item does when used or bought, named in data (amounts expanded and added to, equipment granted, facts recorded); a shop's wares and prices, and the buying, all of the price or nothing. A currency is an amount of the inventory like any other. Super Metroid has none of the three. | Show anything, or be entered: a shop's screen and how it is come to are the game's. |
 | `Standing` | Where something stands among the room's things, against the player. | Say where a picture lies against the tiles. |
 
 **Why, and extending it.** A room is a container that forgets. That one decision is why "remembered as" and "present when"
@@ -490,6 +496,16 @@ where a game must give its own answer.
   turning in the air, wall jumping, knocked back, held, using a station, dying. A game adds its own.
 - **Standard mechanics are properties,** switched and tuned by the game, and each may name the equipment it needs. A
   game ties an item to a mechanic by naming it there, with no code.
+- **What a platformer's player is given by their values,** each off where its value is not given, and all off for
+  Samus: a jump's height by how long it is held (`jump_cut_speed`, which she does use), grace after walking off a floor
+  (`ledge_grace_updates`), a jump pressed in the air kept for the landing (`jump_press_buffer_updates`, beside
+  `jump_buffer_updates`, which keeps one still held), a dash lost as its action is let go (`dash_ends_when_let_go`), a
+  dodge during which no hit lands (`DodgingState`, by `dodge_action`), and a swing (`SwingingState`, by `swing`): a blow
+  through poses, each with the box it strikes in ahead of the player, striking a thing once. The plain choice of state
+  asks for the swing and the dodge, so a game that chooses its player's states itself, as Super Metroid does, has
+  neither unless it asks.
+- **A loadout** is slots beside the inventory's switches (`loadout_slots`): equipment marked `for_slots` grants what
+  it grants only while it is in a slot, and what is slotted is kept in a saved game.
 - **Being moved.** Anything that moves the player against their will asks for the matching state and passes its data.
   Nothing sets flags or velocities on the player.
 - **Does not:** know any enemy, boss, room object or item by type, or contain anything only Samus does.
@@ -712,6 +728,7 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 | Type | Job | Does not |
 | --- | --- | --- |
 | `ContentLibrary`, `AssetTree`, `PictureNames` | Turning a path into a texture, a sound, a font, a layout or values, through the mods laid over the assets. | Know how the assets are made, read the ROM or reference the extractor. |
+| `IAssetResolver`, `MemoryAssets` | Where a game's assets are: every asset's path, and what each holds. Held in memory, a folder of the project's read whole, unless the game gives its own. | Know what an asset is, or of mods, whose folders are laid over what it gives. |
 | `InstalledMods` | The mods installed, their order and their options. | Lay its folders itself. |
 | `DataForm`, `ModFailure` | What the files at a path are written as, for the reference of what mods reach; what went wrong in a mod, and where. | Look for what is wrong: a file is read as it is needed. |
 | `OwnFiles` | The project's own data, beneath the assets. | Hold anything of the cartridge's. |
@@ -744,7 +761,8 @@ committed and never shipped. Producing them is the asset extractor's job and no 
 game runs the extractor's program shipped beside it, and the Android game, which alone carries the extractor, calls it in
 one place (`RomAssets`). Having them made as the game starts, when they are missing or another version's, is the game's
 (`game/assets/`): `AssetsMaker` is the base of what makes them, `InstalledAssets` the assets installed and the version they
-are of, and `AssetsSetup` the screen that asks for the ROM. The engine is told only that the game has something to do first
+are of, `AssetsSetup` the screen that asks for the ROM, and `DiskAssets` the folder they are read from, which is what
+the game gives the engine to read them through (`GameDefinition.Assets`). The engine is told only that the game has something to do first
 (`GameDefinition.SetupBeforePlay`).
 
 - The line: **behaviour and structure are in the project; values are in files.** If a thing could be either, it is a value

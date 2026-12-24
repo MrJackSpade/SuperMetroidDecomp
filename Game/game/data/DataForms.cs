@@ -24,6 +24,11 @@ public static class DataForms
         DataForm.Of<AreaData>("menus/save_map/areas/*.json"),
         DataForm.Of<WeaponStatsData>("samus/weapons/*.json"),
         DataForm.Of<MessageBoxStyleData>("messages/box.json"),
+        // The engine's style for conversations. This game has none and names no such file, so nothing reads one.
+        DataForm.Of<ConversationStyleData>("messages/conversation.json"),
+        // The engine's items held by count and its shops. This game has neither and names no such file, so nothing reads one.
+        DataForm.Of<CountedItemData>("carried/*.json"),
+        DataForm.Of<ShopData>("shops/*.json"),
         DataForm.Of<BackdropWaveStepsData>("effects/backdrop_wave_*.json"),
         DataForm.Of<OverlayLookData>("effects/ceres_haze*.json"),
         DataForm.Of<OverlayLookData>("effects/fog.json"),

@@ -14,7 +14,7 @@ public sealed class DemoMusicChecks
     public void NoDemoBringsItsRoomsMusic()
     {
         var asking = new List<string>();
-        string[] demos = Directory.GetFiles(Path.Combine(ContentLibrary.ProjectFolder, "menus", "demos"), "*.json");
+        string[] demos = Directory.GetFiles(Path.Combine(Game.DiskAssets.ProjectFolder, "menus", "demos"), "*.json");
         Expect.True(demos.Length > 0, "the title has demos");
         foreach (string file in demos)
         {

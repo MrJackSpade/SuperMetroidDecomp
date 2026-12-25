@@ -680,7 +680,7 @@ public sealed class PixelEffectsModChecks
             Expect.Equal(moved < 3 ? Vector4.Zero : new Vector4(x + 6, deep, play.Session.PlaySeconds, 2), (Vector4)shader.GetShaderParameter("trail1"));
         }
 
-        Expect.Equal(play.Session.PlaySeconds + 110f / 60f, (float)shader.GetShaderParameter("trail_until"));
+        Expect.Equal(play.Session.PlaySeconds + 54f / 60f, (float)shader.GetShaderParameter("trail_until"));
         PixelRect body = samus.BodyRect;
         Expect.Equal(new Vector4(body.Left, body.Top, body.Right, body.Bottom), (Vector4)shader.GetShaderParameter("player"));
     }

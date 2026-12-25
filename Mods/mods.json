@@ -20,6 +20,16 @@
         "code"
       ]
     },
+    "smarter_enemies": {
+      "name": "Smarter Enemies",
+      "author": "MrJackSpade",
+      "description": "Enemies all over Zebes watch Samus, aim where she is going and pick their moment. They have no more health and do no more damage.",
+      "revision": 4,
+      "tags": [
+        "enemies",
+        "code"
+      ]
+    },
     "redux": {
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",

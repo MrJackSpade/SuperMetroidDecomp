@@ -148,14 +148,14 @@ public sealed class BoilingLiquidLookChecks
 
     /// <summary>The acid's lamps of <see cref="AcidRoom"/> come in by <see cref="AcidEntry"/> (<see cref="Shown"/>), turned halfway toward a sickly green, at half strength.</summary>
     private const string AcidLamps = """
-        Lamp0 True 907,163 0.68058825,0.6154902,0.08,1 0.44488654 True Pcf5 77 69 40 1.7 True
-        Lamp1 True 1072,163 0.68058825,0.6154902,0.08,1 0.39327738 True Pcf5 77 69 40 1.7 True
+        Lamp0 True 907,163 0.68058825,0.6154902,0.08,1 0.41317448 True Pcf5 77 69 40 1.7 True
+        Lamp1 True 1072,163 0.68058825,0.6154902,0.08,1 0.37558576 True Pcf5 77 69 40 1.7 True
         """;
 
     /// <summary>The lava's lamps of <see cref="LavaRoom"/> come in by <see cref="LavaEntry"/> (<see cref="Shown"/>), as the game lit them before a look could take their place.</summary>
     private const string LavaLamps = """
-        Lamp0 True 840,203 1,0.54901963,0.09411765,1 0.46137577 False Pcf5 77 69 40 1.7 True
-        Lamp1 True 896,203 1,0.54901963,0.09411765,1 0.44814774 True Pcf5 77 69 40 1.7 True
+        Lamp0 True 840,203 1,0.54901963,0.09411765,1 0.4957191 False Pcf5 77 69 40 1.7 True
+        Lamp1 True 896,203 1,0.54901963,0.09411765,1 0.51091784 True Pcf5 77 69 40 1.7 True
         """;
 
     /// <summary>Where a mod's look gives <c>load_liquid_lamps</c> and does nothing in it, it is handed the liquid and no lamp is made, and the hot liquid is drawn all the same.</summary>
@@ -271,6 +271,52 @@ public sealed class BoilingLiquidLookChecks
         }
 
         Expect.True(unlike > 0, "light meets rock somewhere the room is not solid, or passes where it is");
+    }
+
+    /// <summary>
+    /// The lava that chases Samus from the Speed Booster rises a pixel at a time, and its lamps are placed again at each: only
+    /// those in view, each standing where it does with the whole room looked at, wherever the view is and however high the lava.
+    /// </summary>
+    [Check]
+    public void OnlyTheLampsInViewArePlacedAndStandWhereTheyDo()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        Room room = play.Enter("rooms/norfair/speed_booster_hall.room", "ToSpeedBooster");
+        play.Session.DrawLooks();
+        Terrain terrain = room.Terrain;
+        Expect.True(terrain.HasShadows, "light meets the hall's rock");
+        Transform2D canvas = terrain.GetGlobalTransform();
+        System.Reflection.MethodInfo along = typeof(BoilingLiquid).GetMethod("LampsAlong", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        List<(float X, bool Shadows)> Placed(int level, int from, int to) => (List<(float X, bool Shadows)>)along.Invoke(null, [terrain, level, from, to])!;
+        int width = terrain.WidthInPixels, stood = 0;
+        for (int level = 180; level <= 474; level += 7)
+        {
+            // Every column of the room asked about on the canvas, as they were placed before.
+            bool Open(int x) => Enumerable.Range(0, TerrainShadows.Reach + 1).All(up => !terrain.StopsLightAt(canvas * new Vector2(x + 0.5f, level - 5 - up + 0.5f)));
+            var whole = new List<(float X, bool Shadows)>();
+            for (int x = 0; x < width; x++)
+            {
+                if (!Open(x))
+                    continue;
+                int start = x;
+                while (x < width && Open(x))
+                    x++;
+                int length = x - start, lamps = Math.Max(1, (int)Math.Round(length / 128f));
+                for (int at = 0; length >= 4 && at < lamps; at++)
+                    whole.Add((start + (at + 0.5f) * length / lamps, length >= 48));
+            }
+
+            stood += whole.Count;
+            Expect.Equal(string.Join(" ", whole), string.Join(" ", Placed(level, 0, width)), $"the lamps at {level}");
+            for (int from = -300; from < width; from += 211)
+            {
+                int to = from + 800;
+                Expect.Equal(string.Join(" ", whole.Where(lamp => lamp.X >= from && lamp.X < to)),
+                    string.Join(" ", Placed(level, from, to).Where(lamp => lamp.X >= from && lamp.X < to)), $"the lamps from {from} at {level}");
+            }
+        }
+
+        Expect.True(stood > 0, "lamps stand over the lava");
     }
 
     /// <summary>A room's hot liquid, the node that draws it, and the liquid it draws in the place of.</summary>

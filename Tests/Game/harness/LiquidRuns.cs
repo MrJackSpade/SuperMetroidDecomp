@@ -290,8 +290,10 @@ internal static class LiquidRuns
         foreach (PointLight2D lamp in lamps)
         {
             Expect.True(new Vector3(lamp.Color.R - wanted.R, lamp.Color.G - wanted.G, lamp.Color.B - wanted.B).Length() < 1e-4f, $"a lamp of {scene} is {lamp.Color}, not {wanted}");
-            bool flickers = Enumerable.Range(0, 16).Any(at => Math.Abs(lamp.Energy
-                - (acid ? 0.5f : 0.62f) * (1 + 0.08f * MathF.Sin(time * 3.1f + at * 1.7f) + 0.05f * MathF.Sin(time * 7.3f + at * 0.9f)) * play.Session.Light.Given) < 1e-4f);
+            // Each flickers by where it stands along the liquid.
+            float at = (lamp.Position.X + ((Node2D)lamp.GetParent()).Position.X) / 128;
+            bool flickers = Math.Abs(lamp.Energy
+                - (acid ? 0.5f : 0.62f) * (1 + 0.08f * MathF.Sin(time * 3.1f + at * 1.7f) + 0.05f * MathF.Sin(time * 7.3f + at * 0.9f)) * play.Session.Light.Given) < 1e-4f;
             Expect.True(flickers, $"a lamp of {scene} is as strong as {lamp.Energy}");
         }
         return room;

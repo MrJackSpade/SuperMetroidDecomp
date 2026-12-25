@@ -211,7 +211,7 @@ public sealed class ShotsInDepthLookChecks
 
         Expect.True(waiting[3].Picture.StartsWith("pickups/power_bomb_timeline/", StringComparison.Ordinal), waiting[3].Picture);
 
-        // A missile to be taken shows the picture of one fired straight up, turned as that is, and does not shine by its map;
+        // A missile to be taken shows the picture of one fired straight up, turned as that is, and shines by its map;
         // it flashes by its own. The Missile lies a pixel further right than the shot does from its place.
         foreach ((string missile, int right) in new[] { ("missile", 1), ("super_missile", 0) })
         {

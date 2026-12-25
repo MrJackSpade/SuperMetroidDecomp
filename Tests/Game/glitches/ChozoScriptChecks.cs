@@ -403,6 +403,21 @@ public sealed class ChozoScriptChecks
         }
     }
 
+    /// <summary>Each letter that is read, before the band draws its own words, is in the colour the band draws them in.</summary>
+    [Check]
+    public void EachLetterReadIsDrawnInTheColourOfTheBandsWords()
+    {
+        using ModPlaying play = Playing();
+        using VisorBand band = Opened(play, Item);
+        // By now some of the description is read, whose small lettering is black of itself (#5749), and some is not.
+        for (int update = 0; update < Begins + 50; update++)
+            band.Step();
+        Label[] read = [.. ScriptOf(band).FindChildren("Layer*", "Label", recursive: true, owned: false).Cast<Label>().Where(label => ((CanvasItem)label.GetParent()).Visible)];
+        Color[] words = [.. ColumnOf(band).GetChildren().OfType<BandWord>().Select(word => word.Ink).Distinct()];
+        Expect.True(read.Length > 60, $"{read.Length} letters are read");
+        Expect.True(read.All(label => words.Contains(label.LabelSettings.FontColor)), "each is in the colour of the band's words");
+    }
+
     /// <summary>In the lines of the Space Jump's message that name a button, the key stands a space after the script before it, and the script goes on a space after it.</summary>
     [Check]
     public void TheKeyStandsAWordsSpaceFromTheScriptOnEitherSide()

@@ -455,8 +455,8 @@ internal sealed partial class ChozoScript : Node2D
     /// <summary>A letter as the band writes it, a text node for each layer of its lettering; nothing for one the lettering has not.</summary>
     private sealed partial class BandLetter : Node2D
     {
-        /// <summary>How each of its text nodes draws, and the lettering's own colour for it.</summary>
-        private readonly List<(LabelSettings Drawn, Color Own)> _layers = [];
+        /// <summary>How each of its text nodes draws.</summary>
+        private readonly List<LabelSettings> _layers = [];
 
         /// <summary><paramref name="letter"/> in <paramref name="font"/>, not shown yet.</summary>
         public BandLetter(LetterFont font, char letter)
@@ -467,17 +467,17 @@ internal sealed partial class ChozoScript : Node2D
             foreach (LabelSettings layer in font.Layers)
             {
                 var drawn = new LabelSettings { Font = layer.Font, FontSize = layer.FontSize };
-                _layers.Add((drawn, layer.FontColor));
+                _layers.Add(drawn);
                 AddChild(new Label { Name = $"Layer{_layers.Count}", Text = letter.ToString(), LabelSettings = drawn, UseParentMaterial = true, MouseFilter = Control.MouseFilterEnum.Ignore });
             }
         }
 
-        /// <summary>Stands with its cell's corner at <paramref name="at"/>, its lettering's colours tinted <paramref name="tint"/>.</summary>
-        public void Stand(Vector2 at, Color tint)
+        /// <summary>Stands with its cell's corner at <paramref name="at"/>, all of it in <paramref name="ink"/> whatever the lettering's own colours, as the band's words are (<see cref="BandWord"/>): the small lettering's own is black (#5749).</summary>
+        public void Stand(Vector2 at, Color ink)
         {
             Position = at;
-            foreach ((LabelSettings drawn, Color own) in _layers)
-                drawn.FontColor = own * tint;
+            foreach (LabelSettings drawn in _layers)
+                drawn.FontColor = ink;
         }
     }
 

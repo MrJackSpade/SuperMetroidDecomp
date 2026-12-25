@@ -502,18 +502,9 @@ public partial class FxShots : Node
     /// </summary>
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // Her bubbles as she jumps under water (#5743), and the machine an elevator rests in, in each room that has one (#5742).
-        ("jumps_bub_equip_wl_46", "rooms/maridia/main_street.room", "ToCrabTunnel", -1, -1, Facing.Left, false, 46),
-        ("jumps_bub_equip_wl_54", "rooms/maridia/main_street.room", "ToCrabTunnel", -1, -1, Facing.Left, false, 54),
-        ("jumps_bub_equip_wl_64", "rooms/maridia/main_street.room", "ToCrabTunnel", -1, -1, Facing.Left, false, 64),
-        ("jumps_bub_dry_wl_46", "rooms/maridia/main_street.room", "ToCrabTunnel", -1, -1, Facing.Left, false, 46),
-        ("jumps_bub_dry_wl_54", "rooms/maridia/main_street.room", "ToCrabTunnel", -1, -1, Facing.Left, false, 54),
-        ("lift2_business_20", "rooms/norfair/business_center.room", "AtBusinessCenterElevator", 128, 680, Facing.Left, false, 20),
-        ("lift2_mainhall_20", "rooms/norfair/main_hall.room", "AtMainHallElevator", 1152, 648, Facing.Left, false, 20),
-        ("lift2_caterpillar_20", "rooms/brinstar/caterpillar.room", "AtCaterpillarElevator", 128, 680, Facing.Left, false, 20),
-        ("lift2_green_20", "rooms/brinstar/green_brinstar_main_shaft.room", "AtGreenBrinstarMainShaftElevator", 128, 680, Facing.Left, false, 20),
-        ("lift2_maridia_20", "rooms/maridia/maridia_elevator.room", "AtMaridiaElevator", 128, 678, Facing.Left, false, 20),
-        ("lift2_tourian_20", "rooms/tourian/tourian_first.room", "AtTourianFirstElevator", 128, 680, Facing.Left, false, 20),
+        // Ceres's shaft tilting with its steam (#5748), and an item's message decoding (#5749).
+        ("steam_ceresturns_every10", "rooms/ceres/ceres_elevator.room", "ToFallingTile", 128, 470, Facing.Left, false, 400),
+        ("chozo_every6_msg-speed_booster", "rooms/brinstar/skree_boost.room", "ToRedTower", -1, -1, Facing.Left, false, 176),
     ];
 
     /// <summary>The update a row "titlemods" presses the game's own L on at the title's rest, which opens the page of mods.</summary>
@@ -717,6 +708,13 @@ public partial class FxShots : Node
                     Func<GameMode> withFacts = begun;
                     begun = () => new ObjectivesThen(ObjectivesThen.Bosses, withFacts);
                     play = begun;
+                }
+
+                // A row "_ceresturns" plays in Ceres's shaft as she flees: Ridley gone, the way to the elevator blown open, so that it tilts (#5748).
+                if (room.Name.Contains("_ceresturns", StringComparison.Ordinal))
+                {
+                    Func<GameMode> level = play;
+                    return new FactThen("ceres_ridley_defeated", () => new FactThen(Game.Data.StoryEvents.CeresRidleyEscaped, () => new FactThen(Game.Data.StoryEvents.CeresElevatorDoorDestroyed, level)));
                 }
 
                 // A row "randomized" plays as a randomizer game does, in the world as authored.
@@ -2034,9 +2032,9 @@ public partial class FxShots : Node
                 _loop.AddChild(over);
             }
 
-            // A row "_msg-<message>" asks for that message on its 20th update.
+            // A row "_msg-<message>" asks for that message on its 20th update, held as an item's is.
             if (System.Text.RegularExpressions.Regex.Match(name, "_msg-([a-z_]+?)(?=_set-|_at[0-9]|$)") is { Success: true } asked && _frames == 20)
-                _loop.Session.RequestMessage(asked.Groups[1].Value);
+                _loop.Session.RequestMessage(asked.Groups[1].Value, holdUpdates: 360);
             // A row "fileselect..._filepage-<question>" turns the choice of saved game to that question (copyto, copyconfirm,
             // copydone, clearconfirm, cleardone) on its 40th update, asking about the first saved game and the second.
             if (System.Text.RegularExpressions.Regex.Match(name, "_filepage-([a-z]+)") is { Success: true } filePage && _frames == 40)
@@ -2188,12 +2186,12 @@ public partial class FxShots : Node
                 }
             }
 
-            // A row "_drops" lays a big energy, a small energy, a missile and a power bomb before Samus on its fifth update.
+            // A row "_drops" lays a big energy, a small energy, a missile, a super missile and a power bomb before Samus on its fifth update.
             if (name.Contains("_drops", StringComparison.Ordinal) && _frames == 5)
             {
                 Engine.World.Room dropRoom = Everything(_loop).OfType<Engine.World.Room>().First();
                 var standing = _loop.Session.Player.Position;
-                string[] kinds = ["big_energy", "small_energy", "missile", "power_bomb"];
+                string[] kinds = ["big_energy", "small_energy", "missile", "super_missile", "power_bomb"];
                 for (int k = 0; k < kinds.Length; k++)
                     dropRoom.Spawn(Engine.Actors.Pickups.Of(Engine.Actors.PickupType.Read(dropRoom.Content, $"pickups/{kinds[k]}.json"), standing + Engine.Shared.PixelOffset.FromWhole(30 + k * 24, -8)));
             }

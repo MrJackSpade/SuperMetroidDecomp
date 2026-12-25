@@ -1,13 +1,13 @@
 --!strict
--- A hopper takes the hop that comes down on Samus, and one on a ceiling waits until a hop will reach her.
+-- A hopper takes the hop that comes down on Samus, and one on a ceiling waits until a hop or two will reach her.
 local samus = require("code/samus.luau")
 
 local Hopper = {}
 
 -- How far a small hop and a big one go across, and how many updates they last.
 local SMALL, BIG, LASTS = 90, 102, 32
--- How near beneath one on a ceiling she must come: a hop is lowest half way along.
-local BENEATH = 64
+-- How far to the side of one on a ceiling she may be as it hops: it comes toward her a hop at a time.
+local BENEATH = 160
 -- Above this, in pixels, only a big hop reaches her.
 local HIGH = 20
 

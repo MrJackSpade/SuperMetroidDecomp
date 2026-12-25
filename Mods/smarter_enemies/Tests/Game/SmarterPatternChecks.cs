@@ -165,7 +165,7 @@ public sealed class SmarterPatternChecks
         }
     }
 
-    /// <summary>A Sidehopper takes a small hop to one near and a big one to one far; one on a ceiling waits for her to come beneath.</summary>
+    /// <summary>A Sidehopper takes a small hop to one near and a big one to one far; one on a ceiling waits for her to come within a hop or two.</summary>
     [Check]
     public void AHopperPicksItsHop()
     {
@@ -179,17 +179,17 @@ public sealed class SmarterPatternChecks
             hopper.BeTakenOut();
         }
 
-        Enemy above = Put(play, "sidehopper", Middle + 150, 46, enemy => ((Hopper)enemy).OnCeiling = true);
+        Enemy above = Put(play, "sidehopper", Middle + 230, 46, enemy => ((Hopper)enemy).OnCeiling = true);
         for (int update = 0; update < 120; update++)
         {
             Kept(play);
             Expect.Equal("ChoosingHop", Doing(above), "she is far off");
         }
 
-        Place(play, Middle + 120);
+        Place(play, Middle + 90);
         for (int update = 0; update < 60 && Doing(above) != "Hopping"; update++)
             Kept(play);
-        Expect.Equal("Hopping", Doing(above), "she is beneath");
+        Expect.Equal("Hopping", Doing(above), "she is 140 to the side");
     }
 
     /// <summary>A Puyo takes the hop that comes down nearest her.</summary>
@@ -332,6 +332,31 @@ public sealed class SmarterPatternChecks
 
             Expect.True(Nearest(true) <= 24, $"{kind} meets her within {Nearest(true)}, the game's own within {Nearest(false)}");
         }
+    }
+
+    /// <summary>A Rio swoops at her from 220 pixels to the side and comes down on her, where the game's own hangs on.</summary>
+    [Check]
+    public void ARioSwoopsFromFurtherAway()
+    {
+        int Nearest(bool smarter)
+        {
+            using GlitchPlay play = Begun(smarter);
+            Place(play, 180);
+            Enemy rio = Put(play, "rio", 400, 60);
+            int nearest = 999;
+            for (int update = 0; update < 120; update++)
+            {
+                Kept(play);
+                PixelPosition her = play.Session.Player.Position;
+                if (Math.Abs(rio.Position.Y.Whole - her.Y.Whole) < 24)
+                    nearest = Math.Min(nearest, Math.Abs(rio.Position.X.Whole - her.X.Whole));
+            }
+
+            return nearest;
+        }
+
+        Expect.Equal(999, Nearest(false));
+        Expect.True(Nearest(true) <= 24, $"it comes within {Nearest(true)} of her");
     }
 
     /// <summary>A Choot lets her stand beside it and springs under her jump; it ends where it began.</summary>

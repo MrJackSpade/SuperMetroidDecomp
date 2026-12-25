@@ -184,6 +184,40 @@ public sealed class SteamJetLookChecks
         Expect.True(jetted > 0, "the vent jetted");
     }
 
+    /// <summary>As Ceres's shaft tilts, a vent's puffs are shown leaving its mouth where the vent is shown, and not where it would stand were the shaft level (#5748).</summary>
+    [Check]
+    public void ThePuffsTiltWithTheShaft()
+    {
+        using var play = new ModPlaying(ModPlaying.NewGame, static _ => { });
+        play.Until(static session => session.Mode is Engine.Core.PlayingMode);
+        foreach (string fact in new[] { Game.Data.Bosses.Defeated(Game.Data.Bosses.CeresRidley), Game.Data.StoryEvents.CeresRidleyEscaped, Game.Data.StoryEvents.CeresElevatorDoorDestroyed })
+            play.Session.Progress.Record(fact);
+        Room room = play.Enter("rooms/ceres/ceres_elevator.room", "ToFallingTile");
+        play.Session.DrawLooks();
+        int seen = 0;
+        for (int update = 0; update < 400; update++)
+        {
+            play.Run(1);
+            play.Session.DrawLooks();
+            foreach (Engine.World.Objects.SteamVent vent in room.GetChildren().OfType<Engine.World.Objects.SteamVent>())
+            {
+                Vector2 shown = ((Node2D)vent).Position, level = new(vent.Position.X.Whole, vent.Position.Y.Whole);
+                if (shown.DistanceTo(level) < 30)
+                    continue;
+                foreach ((double x, double y, int age, _) in PuffsOf(vent.GetNode<SteamJet>("Steam")))
+                {
+                    if (age != 1)
+                        continue;
+                    seen++;
+                    Vector2 puff = SteamJet.ShownAt(room, vent, x, y);
+                    Expect.True(puff.DistanceTo(shown) < 14, $"a puff just thrown is shown at {puff}, its vent at {shown}, which would be at {level} were the shaft level");
+                }
+            }
+        }
+
+        Expect.True(seen > 0, "a vent jetted while the shaft was tilted");
+    }
+
     /// <summary>
     /// The vents of a Ceres room in the escape, which jet all four ways: each points the way its definition is named for, and
     /// has its pictures, drawn jetting left or up, turned over for a jet to the right or down (#5512).

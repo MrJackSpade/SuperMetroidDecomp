@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Actors.Components;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Engine.World.Objects;
@@ -23,11 +24,12 @@ namespace Game;
 /// It is set in the room's rock (<see cref="ISetInRock"/>), which it was drawn as a part of, and shakes with it.
 /// </para>
 /// </remarks>
+[ModOverridable]
 public partial class ArmedStation : Station, ISetInRock
 {
     /// <summary>The data file of the timeline of the arm that reaches out, drawn as the left one.</summary>
     [Export(PropertyHint.File)]
-    public string ArmTimeline { get; set; } = "";
+    public virtual string ArmTimeline { get; set; } = "";
 
     /// <summary>What <see cref="ArmTimeline"/> says, read as it enters its room; null before.</summary>
     private FrameTimeline? _reach;
@@ -68,10 +70,11 @@ public partial class ArmedStation : Station, ISetInRock
 
     /// <summary>The arm on a side of the station.</summary>
     /// <param name="side">The side of the station, not the way Samus faces.</param>
-    private ActorVisual ArmOn(Facing side) => GetNode<ActorVisual>($"Arms/{side}");
+    /// <returns>The arm's visual.</returns>
+    protected virtual ActorVisual ArmOn(Facing side) => GetNode<ActorVisual>($"Arms/{side}");
 
     /// <summary>Has the arm on the side Samus stands against begin its timeline and play its first update, where the station has begun to work since this was last asked.</summary>
-    private void ReachOutAsWorkBegins()
+    protected virtual void ReachOutAsWorkBegins()
     {
         bool atWork = WorkDone is < 1f;
         if (atWork && !_wasAtWork)
@@ -85,7 +88,7 @@ public partial class ArmedStation : Station, ISetInRock
     }
 
     /// <summary>Plays one update of the arm that is reaching out, if either is; one whose timeline is over is at rest again.</summary>
-    private void PlayArm()
+    protected virtual void PlayArm()
     {
         if (_reaching is not { } reaching)
             return;

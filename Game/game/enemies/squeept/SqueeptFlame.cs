@@ -1,4 +1,5 @@
 using Engine.Actors.Components;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -17,11 +18,12 @@ namespace Game.Enemies;
 /// It is never frozen itself. It has no data of its own: its pictures are its Squeept's, the timeline "flame" of
 /// its data file, drawn at the offset its own are.
 /// </remarks>
+[ModOverridable]
 public partial class SqueeptFlame : RoomObject
 {
     /// <summary>The group of the Squeept it is the flame of (<see cref="Enemy.Group"/>), which is placed before it.</summary>
     [Export]
-    public string Group { get; set; } = "";
+    public virtual string Group { get; set; } = "";
 
     /// <summary>The Squeept it follows, found as it enters its room; null until then.</summary>
     private Squeept? _squeept;

@@ -1,3 +1,4 @@
+using Engine.Mods;
 using Engine.World;
 
 namespace Game;
@@ -9,6 +10,7 @@ namespace Game;
 /// While one is, it strikes what it touches, again each time it can be struck, and strikes the blast's border with its
 /// own hit after the blast does, as the cartridge's Chainsaw runs the Power Bomb's own step (#4374).
 /// </summary>
+[ModOverridable]
 public partial class ChainsawShot : WaveShot
 {
     /// <summary>Whether its first update, on which it meets what it lies in whatever else, has been played.</summary>

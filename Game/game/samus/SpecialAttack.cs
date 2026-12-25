@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -12,6 +13,7 @@ namespace Game;
 /// ones wheel overhead, meet and rain down; the wave ones swing to and fro through her like weights on springs.
 /// While any is out she can neither fire nor charge.
 /// </summary>
+[ModOverridable]
 public partial class SpecialAttack : Projectile
 {
     /// <summary>The kinds of special attack.</summary>
@@ -32,7 +34,7 @@ public partial class SpecialAttack : Projectile
 
     /// <summary>Which kind this light belongs to.</summary>
     [Export]
-    public Kinds Kind { get; set; }
+    public virtual Kinds Kind { get; set; }
 
     /// <summary>
     /// Whether an attack of this light's kind is refused while <paramref name="first"/>, the light holding the first
@@ -40,18 +42,19 @@ public partial class SpecialAttack : Projectile
     /// the cartridge's routines for them look at that place's step. The wave and spazer attacks take the places over.
     /// </summary>
     /// <param name="first">The light that holds that place; null where a shot of another sort holds it, or nothing.</param>
-    public bool RefusedBy(SpecialAttack? first) => Kind is Kinds.Ice or Kinds.Plasma && first?.Kind == Kind;
+    /// <returns>True where it is refused.</returns>
+    public virtual bool RefusedBy(SpecialAttack? first) => Kind is Kinds.Ice or Kinds.Plasma && first?.Kind == Kind;
 
     /// <summary>The sound of the attack coming to its end, by name: the ice lights flying out, the spazer lights meeting, the wave lights going.</summary>
     [Export]
-    public string EndSound { get; set; } = "";
+    public virtual string EndSound { get; set; } = "";
 
     /// <summary>The sound of the wave lights swinging back through her.</summary>
     [Export]
-    public string PulseSound { get; set; } = "";
+    public virtual string PulseSound { get; set; } = "";
 
     /// <summary>How far the light has got, of the steps its kind goes through; a wave light stays at the first.</summary>
-    private enum Stage
+    protected internal enum Stage
     {
         /// <summary>An ice light circles her, a plasma one swells out, and a spazer one wheels half-way round her.</summary>
         First,
@@ -111,7 +114,7 @@ public partial class SpecialAttack : Projectile
     /// <param name="facingRight">Whether Samus faces right, when the ice and plasma lights turn clockwise.</param>
     /// <param name="lights">The attack's four lights, this one among them, in order.</param>
     /// <param name="values">Her values, for the ice attack's circle.</param>
-    public void Begin(int part, bool facingRight, IReadOnlyList<SpecialAttack> lights, SamusValues values)
+    public virtual void Begin(int part, bool facingRight, IReadOnlyList<SpecialAttack> lights, SamusValues values)
     {
         ArgumentNullException.ThrowIfNull(lights);
         ArgumentNullException.ThrowIfNull(values);
@@ -211,7 +214,7 @@ public partial class SpecialAttack : Projectile
     /// <summary>Plays one update of an ice light: it circles her for its lifetime, then flies outward until it leaves the view.</summary>
     /// <param name="room">The room, whose view it leaves.</param>
     /// <param name="samus">Samus, whom it stays about wherever she goes.</param>
-    private void StepIce(Room room, Player samus)
+    protected virtual void StepIce(Room room, Player samus)
     {
         Place(samus, 0);
         if (_stage == Stage.First)
@@ -239,7 +242,7 @@ public partial class SpecialAttack : Projectile
     /// <summary>Plays one update of a plasma light, turning about her: its ring swells, draws in, and bursts away out of the view.</summary>
     /// <param name="room">The room, whose view it leaves.</param>
     /// <param name="samus">Samus, whom it stays about wherever she goes.</param>
-    private void StepPlasma(Room room, Player samus)
+    protected virtual void StepPlasma(Room room, Player samus)
     {
         Place(samus, 0);
         _angle += _turn;
@@ -269,7 +272,7 @@ public partial class SpecialAttack : Projectile
     /// its reach passes 255 falls back onto Samus and grows outward again from what lies past it.
     /// </summary>
     /// <param name="step">How many pixels wider it grows each way.</param>
-    private void GrowRing(int step) => _radius = (_radius + step) % 256;
+    protected virtual void GrowRing(int step) => _radius = (_radius + step) % 256;
 
     /// <summary>
     /// Plays one update of a spazer light: it wheels half-way round her, meets the others overhead, wheels out and
@@ -277,7 +280,7 @@ public partial class SpecialAttack : Projectile
     /// </summary>
     /// <param name="room">The room, by whose view it falls and is gone.</param>
     /// <param name="samus">Samus, whom it stays about until it falls.</param>
-    private void StepSpazer(Room room, Player samus)
+    protected virtual void StepSpazer(Room room, Player samus)
     {
         switch (_stage)
         {
@@ -356,10 +359,10 @@ public partial class SpecialAttack : Projectile
     /// The shot a leading light becomes as it starts to fall: the trailing pair's, an uncharged shot with its own
     /// harm and pictures. Null for a light that falls as it is.
     /// </summary>
-    public ShotType? FallsAs { get; set; }
+    public virtual ShotType? FallsAs { get; set; }
 
     /// <summary>Has a spazer light fall from where it is, the leading pair stepping right and the trailing pair left, as the shot it falls as.</summary>
-    private void BeginFall()
+    protected virtual void BeginFall()
     {
         Position += PixelOffset.FromWhole(_part < 2 ? 16 : -16, 0);
         (_stage, Direction) = (Stage.Last, "down");
@@ -375,7 +378,7 @@ public partial class SpecialAttack : Projectile
     /// </summary>
     /// <param name="room">The room it is heard in and leaves.</param>
     /// <param name="samus">Samus, toward whose whole pixel it is drawn.</param>
-    private void StepWave(Room room, Player samus)
+    protected virtual void StepWave(Room room, Player samus)
     {
         if (_age >= Lifetime)
         {
@@ -397,7 +400,8 @@ public partial class SpecialAttack : Projectile
     /// <summary>A speed drawn a little further toward where she is, up to its limit.</summary>
     /// <param name="speed">The speed along one axis, less than nothing for left or up.</param>
     /// <param name="toward">How far she is along it, in whole pixels: less than nothing for left or up of it.</param>
-    private static Pixels Drawn(Pixels speed, int toward)
+    /// <returns>The speed after the pull.</returns>
+    protected virtual Pixels Drawn(Pixels speed, int toward)
     {
         Pixels limit = Pixels.FromWhole(8), gain = Pixels.FromNumber(0.25);
         if (toward < 0)
@@ -408,7 +412,7 @@ public partial class SpecialAttack : Projectile
     /// <summary>Puts the light at its angle and distance from her, or from a point above her.</summary>
     /// <param name="samus">Samus, by the whole pixel she is at.</param>
     /// <param name="above">How many pixels above her the point is; none for her own place.</param>
-    private void Place(Player samus, int above)
+    protected virtual void Place(Player samus, int above)
     {
         // Each way it lies from her is the radius times the cartridge's own sine, cut toward nothing.
         Position = PixelPosition.FromWhole(
@@ -418,7 +422,8 @@ public partial class SpecialAttack : Projectile
 
     /// <summary>Whether it lies past the view: more than 32 pixels beyond either side, or above its sixteenth row or below its last.</summary>
     /// <param name="room">The room, by where the game's view of it is.</param>
-    private bool HasLeftView(Room room)
+    /// <returns>True once it is past it.</returns>
+    protected virtual bool HasLeftView(Room room)
     {
         int x = Position.X.Whole - room.Session.Camera.Left, y = Position.Y.Whole - room.Session.Camera.Top;
         return x < -32 || x >= 288 || y < 16 || y >= 256;
@@ -427,7 +432,7 @@ public partial class SpecialAttack : Projectile
     /// <summary>Asks for one of the attack's sounds, on the weapons' channel.</summary>
     /// <param name="room">The room whose game it is heard in.</param>
     /// <param name="sound">The sound's name; empty for none.</param>
-    private static void Sound(Room room, string sound)
+    protected virtual void Sound(Room room, string sound)
     {
         if (sound.Length > 0)
             room.Session.Sounds.Request(sound, channel: "weapons");

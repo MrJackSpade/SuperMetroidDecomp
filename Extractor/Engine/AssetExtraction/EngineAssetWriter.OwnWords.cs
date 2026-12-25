@@ -467,6 +467,7 @@ public sealed partial class EngineAssetWriter
         ["shader_crash_facts"] = "Shader {step} of {steps}: {shader}\nGame {version}, shaders {shaders}\nGraphics card: {card}\nDriver: {driver}\nRenderer: {renderer}\nDevice: {device}, {system}\nReason: {reason}",
         ["shader_crash_unknown"] = "unknown",
         ["shader_crash_continue"] = "CONTINUE",
+        ["shader_crash_mod_off"] = "TURN OFF {mod}",
 
         // What Android's game asks before anything is opened (#5091), in Godot's own font: where the saves, the mods and the
         // options are to be kept, and why.

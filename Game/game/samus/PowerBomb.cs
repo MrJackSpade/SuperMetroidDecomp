@@ -3,6 +3,7 @@ using Engine.Collision;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -33,17 +34,18 @@ namespace Game;
 /// bomb's too, from where she has risen to, by "flash_blast_reaches", the first of which it reaches on the update it
 /// begins. It strikes no terrain and offers no flash.
 /// </remarks>
+[ModOverridable]
 public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
 {
     /// <summary>What its data file gives it, read as it is launched; null before.</summary>
     private PowerBombValues? _values;
 
     /// <summary>The values its data file gives it.</summary>
-    public PowerBombValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+    public virtual PowerBombValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
 
-    /// <inheritdoc/>
+    /// <summary>The data file its values are read from, by its path.</summary>
     [Export(PropertyHint.File)]
-    public string DataFile { get; set; } = "";
+    public virtual string DataFile { get; set; } = "";
 
     /// <summary>A power bomb is not tried against the enemies' shots as her shots are.</summary>
     protected override bool MeetsShots => false;
@@ -87,44 +89,44 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// blast's own sound has been asked for, until its last reach is done. While it waits for a flash's rise no blast
     /// is under way.
     /// </summary>
-    public bool IsExploding => _blasting && !_awaiting && !_over;
+    public virtual bool IsExploding => _blasting && !_awaiting && !_over;
 
     /// <summary>
     /// The step of the blast's ovals and glows (<see cref="ShownOvals"/>, <see cref="ShownGlows"/>) shown now: the
     /// update the blast last played, from nought; -1 while none is, before the fuse is out, through a crystal flash's
     /// rise and once the blast is over.
     /// </summary>
-    public int BlastShown => _blasting && !_awaiting && !_over ? _blastUpdate - 1 : -1;
+    public virtual int BlastShown => _blasting && !_awaiting && !_over ? _blastUpdate - 1 : -1;
 
     /// <summary>Whether the blast it plays is a crystal flash's, not its own.</summary>
-    public bool PlaysFlashBlast => _flash;
+    public virtual bool PlaysFlashBlast => _flash;
 
     /// <summary>The ovals of the blast it plays, its own or a crystal flash's.</summary>
-    public IReadOnlyList<int> ShownOvals => _flash ? Values.FlashBlastOvals : Values.BlastOvals;
+    public virtual IReadOnlyList<int> ShownOvals => _flash ? Values.FlashBlastOvals : Values.BlastOvals;
 
     /// <summary>The glows of the blast it plays, its own or a crystal flash's.</summary>
-    public IReadOnlyList<int> ShownGlows => _flash ? Values.FlashBlastGlows : Values.BlastGlows;
+    public virtual IReadOnlyList<int> ShownGlows => _flash ? Values.FlashBlastGlows : Values.BlastGlows;
 
     /// <summary>The reaches of the blast it plays, its own or a crystal flash's, one an update.</summary>
-    public IReadOnlyList<int> ShownReaches => _flash ? Values.FlashBlastReaches : Values.BlastReaches;
+    public virtual IReadOnlyList<int> ShownReaches => _flash ? Values.FlashBlastReaches : Values.BlastReaches;
 
     /// <summary>
     /// How many updates it lies there before its blast begins: its values' fuse, unless a game's rule has laid it with a
     /// shorter one (<see cref="ShortenFuse"/>).
     /// </summary>
-    public int FuseUpdates { get; private set; }
+    public virtual int FuseUpdates { get; private set; }
 
     /// <summary>Leaves its fuse no more than <paramref name="updates"/> updates long, as a game's rule that lays it with a shorter fuse does.</summary>
     /// <param name="updates">The most updates it may lie there; one shorter already is left as it is.</param>
-    public void ShortenFuse(int updates) => FuseUpdates = Math.Min(FuseUpdates, updates);
+    public virtual void ShortenFuse(int updates) => FuseUpdates = Math.Min(FuseUpdates, updates);
 
     /// <summary>How many updates are left of its fuse; nought once it is out.</summary>
-    public int FuseLeft => _blasting ? 0 : Math.Max(0, FuseUpdates - Age);
+    public virtual int FuseLeft => _blasting ? 0 : Math.Max(0, FuseUpdates - Age);
 
     /// <summary>How far down an oval reaches that reaches <paramref name="across"/> across.</summary>
     /// <param name="across">How far the oval reaches either side of the bomb, in pixels.</param>
     /// <returns>How far it reaches above and below, in pixels.</returns>
-    public float DownOf(float across) => across * Values.HeightParts / Math.Max(1, Values.WidthParts);
+    public virtual float DownOf(float across) => across * Values.HeightParts / Math.Max(1, Values.WidthParts);
 
     /// <summary>
     /// Whether the blast as it stands catches what lies at <paramref name="at"/>: nearer than its reach across, and
@@ -132,7 +134,8 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// goop among them). No blast under way catches nothing.
     /// </summary>
     /// <param name="at">The place in the room of the shot that asks, by its whole pixels.</param>
-    public bool Catches(PixelPosition at)
+    /// <returns>True where it does.</returns>
+    public virtual bool Catches(PixelPosition at)
     {
         if (!IsExploding || _blastUpdate == 0 || _reach <= 0)
             return false;
@@ -183,7 +186,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// (<c>draw_base()</c>). The bomb itself, its blast, its sound and its timing stay the game's.
     /// </summary>
     /// <param name="bomb">The bomb whose blast it is, which draws its own oval again where a look asks.</param>
-    private sealed class DrawnBlast(PowerBomb bomb) : Engine.Looks.IDrawnByLook
+    protected internal sealed class DrawnBlast(PowerBomb bomb) : Engine.Looks.IDrawnByLook
     {
         /// <summary>The name a look draws it by, after <c>draw_</c>.</summary>
         public const string Name = "power_bomb_blast";
@@ -219,7 +222,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
             return;
         }
 
-        Bomb.ThrowBall(this, FuseUpdates - Age);
+        BallThrow.By(this, FuseUpdates - Age);
         if (Age < FuseUpdates)
             return;
 
@@ -238,7 +241,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// own step, and on what it reaches as the update ends, as the cartridge's does.
     /// </summary>
     /// <param name="room">The room it lies in, which it leaves once its blast is over.</param>
-    public void StepOpening(Room room)
+    public virtual void StepOpening(Room room)
     {
         if (!_blasting || _awaiting)
             return;
@@ -277,7 +280,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
 
     /// <summary>No crystal flash takes the bomb whose blast is done: it leaves.</summary>
     /// <param name="room">The room it leaves; a bomb that does not wait stays in it.</param>
-    public void LeaveAfterBlast(Room room)
+    public virtual void LeaveAfterBlast(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
         if (_awaiting)
@@ -290,7 +293,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// </summary>
     /// <param name="at">Where in the room Samus has risen to, the middle of the flash's blast.</param>
     /// <exception cref="InvalidOperationException">The bomb does not wait for a crystal flash, or its data gives the flash's blast no reach.</exception>
-    public void BeginFlashBlast(PixelPosition at)
+    public virtual void BeginFlashBlast(PixelPosition at)
     {
         if (!_awaiting || Values.FlashBlastReaches.Length == 0)
             throw new InvalidOperationException("A power bomb begins a crystal flash's blast only while it waits for one, with reaches to give it.");
@@ -304,7 +307,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// nothing.
     /// </summary>
     /// <param name="room">The room, whose enemies and other things it reaches.</param>
-    public void StepClosing(Room room)
+    public virtual void StepClosing(Room room)
     {
         if (!_blasting || _awaiting || _blastUpdate == 0 || _reach <= 0)
             return;
@@ -361,7 +364,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// Whether the blast strikes the border of its reach on this update: it has grown, and it is no crystal flash's,
     /// which strikes no terrain, nor a bomb's that waits.
     /// </summary>
-    public bool StrikesItsBorder => _blasting && _blastUpdate > 0 && !_flash && !_awaiting;
+    public virtual bool StrikesItsBorder => _blasting && _blastUpdate > 0 && !_flash && !_awaiting;
 
     /// <summary>
     /// Strikes the border of the blast's reach as it stands with <paramref name="hit"/>, as its own strike does: what a
@@ -369,7 +372,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// </summary>
     /// <param name="room">The room whose blocks are struck.</param>
     /// <param name="hit">What they are struck with: the Chainsaw's own hit, say, in place of the blast's.</param>
-    public void StrikeBorder(Room room, Hit hit)
+    public virtual void StrikeBorder(Room room, Hit hit)
     {
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(hit);
@@ -384,7 +387,8 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <param name="room">The room whose blocks are struck.</param>
     /// <param name="across">How far across the reach goes either way, in pixels; up and down it goes in proportion, rounded down.</param>
     /// <param name="hit">What they are struck with.</param>
-    private void StrikeBorder(Room room, int across, Hit hit)
+    [ModName("strike_border_at")]
+    protected virtual void StrikeBorder(Room room, int across, Hit hit)
     {
         Terrain terrain = room.Terrain;
         int tile = terrain.TileSize, down = across * Values.HeightParts / Math.Max(1, Values.WidthParts);
@@ -410,13 +414,13 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <param name="column">The tile's column, counted from the room's left.</param>
     /// <param name="row">The tile's row, counted from the room's top.</param>
     /// <param name="hit">What it is struck with.</param>
-    private void StrikeTile(Room room, int column, int row, Hit hit)
+    protected virtual void StrikeTile(Room room, int column, int row, Hit hit)
     {
         int tile = room.Terrain.TileSize;
         room.Terrain.TakeHit(hit, new PixelRect(column * tile, row * tile, 1, 1));
         var square = new PixelRect(column * tile, row * tile, tile, tile);
         room.DeliverHit(hit, square, from: Launcher, landsOn: target => target is Engine.World.Objects.Barrier);
-        Engine.World.Objects.Item.StrikeIn(room, hit, square);
+        Engine.World.Objects.ItemStrike.In(room, hit, square);
     }
 
     /// <inheritdoc/>
@@ -445,7 +449,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
 
     /// <summary>Reads its values from its data file.</summary>
     /// <param name="content">Where the file is read from: the content of the room it is launched in.</param>
-    private void LoadValues(ContentLibrary content)
+    protected virtual void LoadValues(ContentLibrary content)
     {
         PowerBombValues values = content.Data<PowerBombValues>(DataFile);
         _values = values;

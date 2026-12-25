@@ -16,7 +16,7 @@ HashSet<string> stays =
 [
     "landing_holds_still", "fall_keeps_speed_off_floor", "rolling_builds_dash", "low_form_falls_as_jump", "jump_gathers_unheard",
     "wall_jump_steered", "body_attack_breaks_bomb_blocks", "speed_glow_kept_to_its_colours", "boost_paced_by_stage",
-    "jump_adds_half_dash", "spin_free_in_liquid", "spit_bursts_with_its_eye",
+    "jump_adds_half_dash", "spin_free_in_liquid",
     "wall_jump_reach", "landing_pictures", "spin_landing_pictures", "standing_turn_pictures", "turn_pictures", "mediums",
 ];
 

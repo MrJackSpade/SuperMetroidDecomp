@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// Its timelines are "idle" and "regrowing". The cues of "regrowing" are "regrow_start", which puts it a little way
 /// behind the grip, "regrow_step", which brings it a pixel nearer, and "regrown", which leaves it ready again.
 /// </remarks>
+[ModOverridable]
 public partial class EvirSpit : Enemy
 {
     /// <inheritdoc/>
@@ -23,7 +25,7 @@ public partial class EvirSpit : Enemy
     protected override EvirSpitValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It sits in the Evir's grip until Samus comes near across.</summary>
         Held,
@@ -42,13 +44,13 @@ public partial class EvirSpit : Enemy
     private int _regrowAcross;
 
     /// <summary>The Evir that holds it.</summary>
-    public Evir? Holder { get; set; }
+    public virtual Evir? Holder { get; set; }
 
     /// <summary>Whether it is on its way through the air.</summary>
-    public bool IsFlying => _doing == Doing.Flying;
+    public virtual bool IsFlying => _doing == Doing.Flying;
 
     /// <summary>Whether it is growing back in the Evir's grip.</summary>
-    public bool IsGrowingBack => _doing == Doing.GrowingBack;
+    public virtual bool IsGrowingBack => _doing == Doing.GrowingBack;
 
     /// <inheritdoc/>
     /// <remarks>
@@ -130,9 +132,9 @@ public partial class EvirSpit : Enemy
 
     /// <summary>Puts its whole pixels at <paramref name="place"/>'s: the part of a pixel its last flight left it at stays.</summary>
     /// <param name="place">The place in the room.</param>
-    private void PutAt(PixelPosition place) =>
+    protected virtual void PutAt(PixelPosition place) =>
         Position = new PixelPosition(Position.X.WithWhole(place.X.Whole), Position.Y.WithWhole(place.Y.Whole));
 
     /// <summary>The Evir that holds it.</summary>
-    private Evir TheHolder => Holder ?? throw new InvalidOperationException($"The Evir spine ball \"{Name}\" has no Evir.");
+    protected virtual Evir TheHolder => Holder ?? throw new InvalidOperationException($"The Evir spine ball \"{Name}\" has no Evir.");
 }

@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
 using Engine.Collision;
@@ -24,6 +25,7 @@ namespace Game.Enemies;
 /// One without power is read from a file of its own, which holds only the timelines of the poses it stands in and
 /// no glow, and stands in its pose wherever it is placed, doing nothing else.
 /// </remarks>
+[ModOverridable]
 public partial class WorkRobot : Enemy
 {
     /// <inheritdoc/>
@@ -34,11 +36,11 @@ public partial class WorkRobot : Enemy
 
     /// <summary>Whether the ship's power is on, so that it walks.</summary>
     [Export]
-    public bool Powered { get; set; } = true;
+    public virtual bool Powered { get; set; } = true;
 
     /// <summary>For one without power, the timeline of the pose it stands in.</summary>
     [Export]
-    public string Pose { get; set; } = "no_power_neutral";
+    public virtual string Pose { get; set; } = "no_power_neutral";
 
     /// <summary>How many more of its steps, "cool" cues and held-off lasers must count down before it may fire again.</summary>
     private int _cooldown;
@@ -142,7 +144,8 @@ public partial class WorkRobot : Enemy
     /// columns, its bottom reaches the view's top or below, and its top lies less than a view's height below the top
     /// of the room, wherever the view stands down the room: one lower in its room fires silently even in view.
     /// </summary>
-    private bool LaserIsHeard()
+    /// <returns>True where it is.</returns>
+    protected virtual bool LaserIsHeard()
     {
         PixelRect body = (Body ?? throw new InvalidOperationException($"The Work Robot \"{Name}\" has no body.")).RoomRect;
         Camera camera = Room.Session.Camera;
@@ -158,7 +161,8 @@ public partial class WorkRobot : Enemy
     /// Whether its step is heard. The cartridge asks for it only when its place lies past the view's left and top edges
     /// and no further than a view's width and height beyond them: a pixel to the right of and below the view itself.
     /// </summary>
-    private bool FootstepIsHeard()
+    /// <returns>True where it is.</returns>
+    protected virtual bool FootstepIsHeard()
     {
         // The display's too without TAS SYNC (GameSession.AboutPlay).
         PixelRect view = Room.Session.AboutPlay(Room.Session.Camera.View);
@@ -167,14 +171,16 @@ public partial class WorkRobot : Enemy
     }
 
     /// <summary>Counts its cooldown down by one.</summary>
-    private void Cool()
+    protected virtual void Cool()
     {
         if (_cooldown > 0)
             _cooldown--;
     }
 
     /// <summary>Takes the step a cue describes: a wall or a ledge turns it round.</summary>
-    private void Step(Cue parts)
+    /// <param name="parts">The cue, its name and what follows it.</param>
+    [ModName("take_step")]
+    protected virtual void Step(Cue parts)
     {
         Cool();
         int pixels = parts.Whole(1);
@@ -198,7 +204,7 @@ public partial class WorkRobot : Enemy
     }
 
     /// <summary>Flinches from a shot, toward or away from Samus, and holds its fire a while longer.</summary>
-    private void Flinch()
+    protected virtual void Flinch()
     {
         if (!Powered)
             return;
@@ -212,7 +218,8 @@ public partial class WorkRobot : Enemy
     /// from there. It is left at its own whole pixels, with the part of a pixel that move left it at.
     /// </summary>
     /// <param name="side">The side it feels on, whichever way it faces.</param>
-    private bool FeelsFloor(Facing side)
+    /// <returns>True where there is floor.</returns>
+    protected virtual bool FeelsFloor(Facing side)
     {
         Collider body = MovingBody();
         PixelPosition standing = Position;

@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -38,6 +39,7 @@ namespace Game.Enemies;
 /// point. The visuals named "Part1" through "Part7" are its parts in order, the hurtboxes "Hurtbox1" and "Hurtbox7"
 /// what a shot lands on, its first part and its last, and the hitboxes "Saw1" and "Saw2" its saws.
 /// </remarks>
+[ModOverridable]
 public partial class Shaktool : Enemy
 {
     /// <inheritdoc/>
@@ -48,11 +50,11 @@ public partial class Shaktool : Enemy
 
     /// <summary>Whether its chain curls clockwise to start with.</summary>
     [Export]
-    public bool StartsClockwise { get; set; } = true;
+    public virtual bool StartsClockwise { get; set; } = true;
 
     /// <summary>Whether it now and then stops as it curls and fires three orbs from its head. The game's own does not.</summary>
     [Export]
-    public bool Attacks { get; set; }
+    public virtual bool Attacks { get; set; }
 
     /// <summary>How many parts its chain has.</summary>
     private const int Parts = 7;
@@ -204,7 +206,8 @@ public partial class Shaktool : Enemy
 
     /// <summary>Which of its parts, counted from nought, <paramref name="hurtbox"/> is.</summary>
     /// <param name="hurtbox">The collider a hit landed on, named "Hurtbox" and the part's number from one; any other is an error.</param>
-    private int PartOf(Collider hurtbox)
+    /// <returns>The part's number, from 0.</returns>
+    protected virtual int PartOf(Collider hurtbox)
     {
         for (int index = 0; index < Parts; index++)
         {
@@ -270,7 +273,7 @@ public partial class Shaktool : Enemy
     /// Points the head midway between the way it hangs from the chain and the way the chain goes on from it, the part
     /// after it not yet turned this update.
     /// </summary>
-    private void FaceHead()
+    protected virtual void FaceHead()
     {
         int back = Wrapped(_angle[Head] + TurnParts / 2);
         int midway = Wrapped(back + Wrapped(_angle[Head + 1] - back) / 2 + (_headReversed ? TurnParts / 2 : 0));
@@ -280,11 +283,13 @@ public partial class Shaktool : Enemy
 
     /// <summary>An angle in 256ths of a step brought into one turn.</summary>
     /// <param name="angle">The angle, any number of turns either way.</param>
-    private static int Wrapped(int angle) => ((angle % TurnParts) + TurnParts) % TurnParts;
+    /// <returns>The same angle within one turn.</returns>
+    protected virtual int Wrapped(int angle) => ((angle % TurnParts) + TurnParts) % TurnParts;
 
     /// <summary>How far a part sits from the one before it at an angle: straight up at nothing, turning clockwise.</summary>
     /// <param name="angle">The angle, in 256ths of an angle step, of which only whole steps count.</param>
-    private PixelOffset Reach(int angle)
+    /// <returns>How far across and down it sits.</returns>
+    protected virtual PixelOffset Reach(int angle)
     {
         int steps = angle / PartsPerStep;
         return new PixelOffset(_orbit[Turns.Wrap(steps)], _orbit[Turns.Wrap(steps - Turns.PerTurn / 4)]);
@@ -292,12 +297,13 @@ public partial class Shaktool : Enemy
 
     /// <summary>The room a part takes up when it is at <paramref name="at"/>.</summary>
     /// <param name="at">Where in the room the part's middle is.</param>
-    private PixelRect PartRect(PixelPosition at) =>
+    /// <returns>The rectangle, in the room's pixels.</returns>
+    protected virtual PixelRect PartRect(PixelPosition at) =>
         new(at.X.Whole - Values.PartHalfSize, at.Y.Whole - Values.PartHalfSize, Values.PartHalfSize * 2, Values.PartHalfSize * 2);
 
     /// <summary>Puts a part where its angle has it about the part before, and turns its angle on.</summary>
     /// <param name="part">Which part, counted from nought; never the first, which has none before it.</param>
-    private void Orbit(int part)
+    protected virtual void Orbit(int part)
     {
         _at[part] = _at[part - 1] + Reach(_angle[part]);
         int by = _straightening ? Values.StraighteningTurn : _turn[part];
@@ -305,7 +311,7 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>Moves the far saw on; a wall in its way pauses the chain and turns it about.</summary>
-    private void DriveTail()
+    protected virtual void DriveTail()
     {
         const int tail = Parts - 1;
         PixelPosition before = _at[tail];
@@ -315,8 +321,10 @@ public partial class Shaktool : Enemy
         // it, each stopping against a wall: only its whole pixels go back before the move, and its parts of a pixel
         // stay where the orbit left them.
         PixelPosition stopped = new(orbited.X.WithWhole(before.X.Whole), orbited.Y.WithWhole(before.Y.Whole));
-        if (MovePart(ref stopped, orbited.X.Whole - before.X.Whole, 0, SlopeTreatment.Ignore)
-            || MovePart(ref stopped, 0, orbited.Y.Whole - before.Y.Whole, SlopeTreatment.Wall))
+        (stopped, bool blocked) = MovePart(stopped, orbited.X.Whole - before.X.Whole, 0, SlopeTreatment.Ignore);
+        if (!blocked)
+            (stopped, blocked) = MovePart(stopped, 0, orbited.Y.Whole - before.Y.Whole, SlopeTreatment.Wall);
+        if (blocked)
         {
             // Turning end for end puts its whole pixels back where they were; turning its orbit about leaves it where
             // the wall stopped it. Either way its parts of a pixel are as the move left them.
@@ -355,7 +363,7 @@ public partial class Shaktool : Enemy
     /// this update, the parts before it, whose turns this update are over, from the next.
     /// </summary>
     /// <param name="timelines">Each part's timeline, by name.</param>
-    private void StopFor(string[] timelines)
+    protected virtual void StopFor(string[] timelines)
     {
         _headPlaysNext = timelines[Head];
         for (int part = 0; part < Parts; part++)
@@ -376,7 +384,8 @@ public partial class Shaktool : Enemy
     /// <param name="across">How far right it goes, in whole pixels, left when less than nothing; nothing when it goes down.</param>
     /// <param name="down">How far down it goes, in whole pixels, up when less than nothing; nothing when it goes across.</param>
     /// <param name="slopes">Whether sloped ground stops it, as it does going down, or is passed over, as it is going across.</param>
-    private bool MovePart(ref PixelPosition at, int across, int down, SlopeTreatment slopes)
+    /// <returns>Where it ended, and whether anything stopped it.</returns>
+    protected virtual (PixelPosition At, bool Blocked) MovePart(PixelPosition at, int across, int down, SlopeTreatment slopes)
     {
         for (int moved = 0; moved < Math.Abs(across) + Math.Abs(down); moved++)
         {
@@ -390,13 +399,13 @@ public partial class Shaktool : Enemy
                 // most there is going right or down, as the cartridge's move of an enemy against a wall leaves it.
                 int fraction = across + down > 0 ? Pixels.FractionsPerPixel - 1 : 0;
                 at = across != 0 ? new PixelPosition(at.X.WithFraction(fraction), at.Y) : new PixelPosition(at.X, at.Y.WithFraction(fraction));
-                return true;
+                return (at, true);
             }
 
             at = next;
         }
 
-        return false;
+        return (at, false);
     }
 
     /// <summary>
@@ -408,7 +417,7 @@ public partial class Shaktool : Enemy
     /// <param name="across">1 when it goes right, -1 when left, 0 when it goes up or down.</param>
     /// <param name="down">1 when it goes down, -1 when up, 0 when it goes across.</param>
     /// <param name="slopes">What sloped ground is to the move, by which a tile stops it or not.</param>
-    private void CutAhead(PixelRect body, int across, int down, SlopeTreatment slopes)
+    protected virtual void CutAhead(PixelRect body, int across, int down, SlopeTreatment slopes)
     {
         Hit cut = new(1, HitSide.Enemies, new HitKind(HitKinds.Saw)) { Source = this };
         int size = Room.Terrain.TileSize;
@@ -430,10 +439,11 @@ public partial class Shaktool : Enemy
     /// <summary>The tile a pixel lies in, counted from the room's top left, below nought too.</summary>
     /// <param name="pixel">How far right or down the room the pixel is, less than nothing for one outside it to the left or above.</param>
     /// <param name="size">How many pixels a tile is along it.</param>
-    private static int TileOf(int pixel, int size) => pixel >= 0 ? pixel / size : (pixel - size + 1) / size;
+    /// <returns>The tile's number, less than nothing for one left of or above the room.</returns>
+    protected virtual int TileOf(int pixel, int size) => pixel >= 0 ? pixel / size : (pixel - size + 1) / size;
 
     /// <summary>Answers the far saw meeting a wall: the chain turns end for end, or the next time curls back the other way.</summary>
-    private void MeetWall()
+    protected virtual void MeetWall()
     {
         if (_turnsEndForEndNext)
         {
@@ -464,7 +474,7 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>Turns the chain end for end: the saws change places, and each part takes the mirrored angle of its opposite number.</summary>
-    private void TurnEndForEnd()
+    protected virtual void TurnEndForEnd()
     {
         _headReversed = !_headReversed;
         for (int right = 1; right <= Head; right++)
@@ -483,12 +493,15 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>The angle straight opposite, in whole steps.</summary>
-    private static int Opposite(int angle) => Wrapped(angle + TurnParts / 2) / PartsPerStep * PartsPerStep;
+    /// <param name="angle">The angle, in 256ths of a step.</param>
+    /// <returns>The angle half a turn on.</returns>
+    protected virtual int Opposite(int angle) => Wrapped(angle + TurnParts / 2) / PartsPerStep * PartsPerStep;
 
     /// <summary>Acts on a cue of one part's timeline.</summary>
     /// <param name="part">Which part, counted from nought.</param>
     /// <param name="cue">The cue, "lower", "raise", "recoil", "recover", "fire_orbs" or "resume"; any other is an error.</param>
-    private void OnPartCue(int part, string cue)
+    [ModName("on_link_cue")]
+    protected virtual void OnPartCue(int part, string cue)
     {
         switch (cue)
         {
@@ -516,13 +529,13 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>The way its head was last turned, in angle steps clockwise from straight up.</summary>
-    private int HeadAngle => _headWay * Turns.PerTurn / CartridgeAngles.EightWays.Count;
+    protected virtual int HeadAngle => _headWay * Turns.PerTurn / CartridgeAngles.EightWays.Count;
 
     /// <summary>
     /// Fires the three orbs of its attack from its head, the way that points: the first flies at once and the others set off
     /// after it. Each needs a place among what the room's enemies launch, and is not fired without one.
     /// </summary>
-    private void FireOrbs()
+    protected virtual void FireOrbs()
     {
         int across = Math.Sign(CartridgeAngles.SignedSine(HeadAngle)), down = Math.Sign(CartridgeAngles.SignedSine(HeadAngle - Turns.PerTurn / 4));
         int reach = across != 0 && down != 0 ? Values.OrbReachAslant : Values.OrbReach;
@@ -546,7 +559,7 @@ public partial class Shaktool : Enemy
     /// </summary>
     /// <param name="part">Which part, counted from nought.</param>
     /// <param name="angle">The angle, in whole angle steps, 256 to a turn.</param>
-    private void Nudge(int part, int angle)
+    protected virtual void Nudge(int part, int angle)
     {
         _at[part] += new PixelOffset(
             CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(256, angle)),
@@ -555,7 +568,8 @@ public partial class Shaktool : Enemy
 
     /// <summary>Moves a part's picture on, acting on its cues.</summary>
     /// <param name="part">Which part, counted from nought; the head has no player of its own, and is not moved.</param>
-    private void StepPart(int part)
+    [ModName("step_link")]
+    protected virtual void StepPart(int part)
     {
         if (_players[part] is not { } player)
             return;
@@ -564,7 +578,7 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>Puts the parts, their pictures, their colliders and the enemy itself where they are.</summary>
-    private void PlaceParts()
+    protected virtual void PlaceParts()
     {
         Position = _at[Head];
         for (int part = 0; part < Parts; part++)

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// Its timelines are "flying_left", "flying_right", "arcing_left" and "arcing_right". Its swoop follows the speed
 /// curve its data names.
 /// </remarks>
+[ModOverridable]
 public partial class Geega : Enemy
 {
     /// <inheritdoc/>
@@ -25,10 +27,10 @@ public partial class Geega : Enemy
 
     /// <summary>How far it flies each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 2;
+    public virtual double Speed { get; set; } = 2;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It is in its pipe, unseen, until Samus is in front of it.</summary>
         WaitingForSamus,
@@ -146,10 +148,11 @@ public partial class Geega : Enemy
     }
 
     /// <summary>The name of its flying timeline for the way it faces.</summary>
-    private string Flying => Facing == Facing.Left ? "flying_left" : "flying_right";
+    protected virtual string Flying => Facing == Facing.Left ? "flying_left" : "flying_right";
 
     /// <summary>Puts it back in its pipe if its middle has left the enemies' view, and returns whether it did.</summary>
-    private bool GoneBackToPipe()
+    /// <returns>True where it was put back.</returns>
+    protected virtual bool GoneBackToPipe()
     {
         if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
             return false;

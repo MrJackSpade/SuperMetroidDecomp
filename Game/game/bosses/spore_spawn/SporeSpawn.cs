@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
 using Engine.Actors.Components;
@@ -49,6 +50,7 @@ namespace Game.Enemies;
 /// Spawn hangs and the way its spores first drift. Its stalk and emitters go on while it flashes hurt. Its shot is
 /// "spore".
 /// </remarks>
+[ModOverridable]
 public partial class SporeSpawn : Boss
 {
     /// <inheritdoc/>
@@ -65,14 +67,14 @@ public partial class SporeSpawn : Boss
 
     /// <summary>Whether this is the husk left after the fight: solid, still and harmless.</summary>
     [Export]
-    public bool Husk { get; set; }
+    public virtual bool Husk { get; set; }
 
     /// <summary>
     /// The floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty
     /// for none. It is not in the room in a randomizer game, where Samus may come in above the chamber (#5004).
     /// </summary>
     [Export]
-    public NodePath ArenaView { get; set; } = new();
+    public virtual NodePath ArenaView { get; set; } = new();
 
     /// <summary>How many places in the ceiling its spores come from.</summary>
     private const int Emitters = 4;
@@ -84,7 +86,7 @@ public partial class SporeSpawn : Boss
     private static readonly string[] Parts = ["UpperShell", "LowerShell", "Core", "Crown"];
 
     /// <summary>How it moves, as its timelines' "movement:" cues say.</summary>
-    private enum Moving
+    protected internal enum Moving
     {
         /// <summary>It stays where it is.</summary>
         Idle,
@@ -257,7 +259,8 @@ public partial class SporeSpawn : Boss
     }
 
     /// <summary>Takes one of the room's places for what enemies launch, for a part of it; null when none is free.</summary>
-    private Effect? HoldPlace()
+    /// <returns>What holds the place; none when no place is free.</returns>
+    protected virtual Effect? HoldPlace()
     {
         Effect place = Effect.HoldingPlace(Position);
         return Room.Spawn(place) ? place : null;
@@ -289,7 +292,7 @@ public partial class SporeSpawn : Boss
     }
 
     /// <summary>What a hit on its core does while it flashes hurt: it swings, faster once weak, and the first of an opening shuts it.</summary>
-    private void ReactWhileFlashing()
+    protected virtual void ReactWhileFlashing()
     {
         _moving = Moving.Swinging;
         if (Health.Current < Values.FastSwingBelow)
@@ -412,7 +415,7 @@ public partial class SporeSpawn : Boss
     /// hardening, at once.
     /// </summary>
     /// <param name="shade">The step's name in its data; one its data does not have throws.</param>
-    private void ShowHardening(string shade)
+    protected virtual void ShowHardening(string shade)
     {
         foreach ((string name, ColourChange body, ColourChange stalk, ColourChange room) in _hardening)
         {
@@ -430,7 +433,8 @@ public partial class SporeSpawn : Boss
     /// <summary>Shows its body and its stalk in other colours at once, in place of those it showed them in before.</summary>
     /// <param name="body">The change of its body's colours.</param>
     /// <param name="stalk">The change of its stalk's colours, shown on each link.</param>
-    private void ShowColours(ColourChange body, ColourChange stalk)
+    [ModName("show_own_colours")]
+    protected virtual void ShowColours(ColourChange body, ColourChange stalk)
     {
         if (Visual is { } shown)
             body.ShowOn(shown, nameof(SporeSpawn));
@@ -514,7 +518,7 @@ public partial class SporeSpawn : Boss
     /// <param name="centreAcross">What is taken off how far across.</param>
     /// <param name="centreDown">What is taken off how far down.</param>
     /// <param name="holdsPlace">Whether it holds one of the room's places for what enemies launch while it plays.</param>
-    private void Scatter(string effect, int acrossBits, int downBits, int centreAcross, int centreDown, bool holdsPlace = false)
+    protected virtual void Scatter(string effect, int acrossBits, int downBits, int centreAcross, int centreDown, bool holdsPlace = false)
     {
         RandomDraw draw = Random.Draw();
         if (effect.Length == 0)
@@ -524,7 +528,7 @@ public partial class SporeSpawn : Boss
     }
 
     /// <summary>Counts each emitter's wait down, and opens any whose wait has run out.</summary>
-    private void ReleaseSpores()
+    protected virtual void ReleaseSpores()
     {
         if (_sporesHeldBack)
             return;
@@ -549,7 +553,7 @@ public partial class SporeSpawn : Boss
     /// of its stalk run from the ceiling to where it is now: the first at the ceiling, the others a quarter, a half and
     /// three quarters of the way from the stalk's bend.
     /// </summary>
-    private void ShowShellParts()
+    protected virtual void ShowShellParts()
     {
         _stalk?.Step();
         (int X, int Y) anchor = (_centre.X.Whole, _centre.Y.Whole - Values.StalkAnchorAbove);

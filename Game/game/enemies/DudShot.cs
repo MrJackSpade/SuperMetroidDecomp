@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// goes on through it, sounding the dud all the same; a bomb and what she strikes with her body never meet it. An enemy
 /// whose shot meets Samus and her shots only some of the time says when (<see cref="Meets"/>).
 /// </summary>
+[ModOverridable]
 public partial class DudShot : ValuedProjectile<DudShotValues>
 {
     /// <summary>Whether it meets Samus and her shots on this update.</summary>

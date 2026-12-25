@@ -29,14 +29,14 @@ public partial class MotherBrain : ITriggerTarget
 {
     /// <summary>The music of the escape, by name.</summary>
     [Export]
-    public string EscapeMusic { get; set; } = "";
+    public virtual string EscapeMusic { get; set; } = "";
 
     /// <summary>Where the way out is, in the room's pixels.</summary>
     [Export]
-    public Vector2I EscapeDoorPlace { get; set; } = new(16, 128);
+    public virtual Vector2I EscapeDoorPlace { get; set; } = new(16, 128);
 
     /// <summary>What she is doing in her last form.</summary>
-    private enum Third
+    protected internal enum Third
     {
         /// <summary>The giant Metroid is dead, and she takes her last form and a step back.</summary>
         RecoverMakeSomeDistance,
@@ -52,7 +52,7 @@ public partial class MotherBrain : ITriggerTarget
     }
 
     /// <summary>How she walks in her last form.</summary>
-    private enum ThirdWalk
+    protected internal enum ThirdWalk
     {
         /// <summary>She does not walk, as before the fight goes on.</summary>
         Inactive,
@@ -68,7 +68,7 @@ public partial class MotherBrain : ITriggerTarget
     }
 
     /// <summary>What her neck does in her last form.</summary>
-    private enum ThirdNeck
+    protected internal enum ThirdNeck
     {
         /// <summary>It goes on with what it was last told.</summary>
         Inactive,
@@ -90,7 +90,7 @@ public partial class MotherBrain : ITriggerTarget
     }
 
     /// <summary>The steps of her death and of the escape's beginning, in order.</summary>
-    private enum Death
+    protected internal enum Death
     {
         /// <summary>She backs to the end of the room; nothing of her can be met any more.</summary>
         MoveToBackOfRoom,
@@ -159,12 +159,12 @@ public partial class MotherBrain : ITriggerTarget
     /// <summary>One of the pieces thrown from the way out as it is blown open.</summary>
     /// <param name="Down">How far below the way out's place it starts, in pixels.</param>
     /// <param name="Rise">The speed down it starts with; up, where less than nothing.</param>
-    private sealed record DoorFragment(int Down, Pixels Rise);
+    protected internal sealed record DoorFragment(int Down, Pixels Rise);
 
     /// <summary>A piece of the way out in flight.</summary>
     /// <param name="sprite">The effect that shows it.</param>
     /// <param name="speed">How fast it sets off, across and down.</param>
-    private sealed class FlyingFragment(Effect sprite, PixelVelocity speed)
+    protected internal sealed class FlyingFragment(Effect sprite, PixelVelocity speed)
     {
         /// <summary>The effect that shows it, whose place is where it is.</summary>
         public Effect Sprite { get; } = sprite;
@@ -250,7 +250,7 @@ public partial class MotherBrain : ITriggerTarget
 
     /// <summary>Takes what her values give of her death and of the way out.</summary>
     /// <exception cref="InvalidDataException">A group of the places she bursts at is not four.</exception>
-    private void ReadDeathValues()
+    protected virtual void ReadDeathValues()
     {
         _deathExplosions.Clear();
         _deathExplosions.AddRange(Values.DeathExplosions.Select(group =>
@@ -264,8 +264,9 @@ public partial class MotherBrain : ITriggerTarget
         _escapeDoorChange = PatchSequence.From(Values.EscapeDoorChange);
     }
 
-    /// <inheritdoc/>
-    public void Triggered(string what)
+    /// <summary>Told a word by a trigger of the room, a rule or another thing of it.</summary>
+    /// <param name="what">The word; one she does not know is an error.</param>
+    public virtual void Triggered(string what)
     {
         if (what == "escape_text_done")
             _escapeTextDone = true;
@@ -277,7 +278,7 @@ public partial class MotherBrain : ITriggerTarget
 
     /// <summary>Plays one step of her fight in her last form.</summary>
     /// <returns>Whether the next step is played within this update too.</returns>
-    private bool StepThirdPhase()
+    protected virtual bool StepThirdPhase()
     {
         switch (_third)
         {
@@ -324,7 +325,7 @@ public partial class MotherBrain : ITriggerTarget
     /// advance spent by Samus's shots she backs off fast, then a little more, and starts again.
     /// </summary>
     /// <param name="roll">The number last drawn, whose second binary digit says how fast a step forward is.</param>
-    private void StepThirdWalk(uint roll)
+    protected virtual void StepThirdWalk(uint roll)
     {
         if (CurrentPose != Pose.Standing)
             return;
@@ -375,7 +376,7 @@ public partial class MotherBrain : ITriggerTarget
     }
 
     /// <summary>Her neck in her last form: it bobs, and after the hyper beam throws her head back, swings down again for a volley.</summary>
-    private void StepThirdNeck()
+    protected virtual void StepThirdNeck()
     {
         while (true)
         {
@@ -427,7 +428,7 @@ public partial class MotherBrain : ITriggerTarget
     /// <summary>Plays one step of her death and of the escape's beginning.</summary>
     /// <param name="samus">The player, let go of as the escape begins if she is still on her knees.</param>
     /// <returns>Whether the next step is played within this update too.</returns>
-    private bool StepDeath(Player samus)
+    protected virtual bool StepDeath(Player samus)
     {
         switch (_death)
         {
@@ -633,7 +634,7 @@ public partial class MotherBrain : ITriggerTarget
     /// The room does not stop shaking once the alarm has started: whenever something has given its shake a length
     /// and that has run out, it shakes on again with no length, with whatever look the room's shake has by then.
     /// </summary>
-    private void KeepShaking()
+    protected virtual void KeepShaking()
     {
         if (Room.ShakeStrength == 0)
             Room.RunShakeOn();
@@ -644,7 +645,7 @@ public partial class MotherBrain : ITriggerTarget
     /// four, smoke mostly, a small blast sometimes and now and then a big one.
     /// </summary>
     /// <param name="mixed">Whether it is the later kind, at all four places of a group and nearly twice as often.</param>
-    private void Burst(bool mixed)
+    protected virtual void Burst(bool mixed)
     {
         if (--_burstWait > 0 || _deathExplosions.Count == 0)
             return;
@@ -669,7 +670,7 @@ public partial class MotherBrain : ITriggerTarget
     }
 
     /// <summary>Her bursts stay on her body as it moves.</summary>
-    private void StepBodyBlasts()
+    protected virtual void StepBodyBlasts()
     {
         _bodyBlasts.RemoveAll(blast => !IsInstanceValid(blast.Blast) || Room.IsLeaving(blast.Blast));
         foreach ((Effect blast, PixelOffset from) in _bodyBlasts)
@@ -680,7 +681,8 @@ public partial class MotherBrain : ITriggerTarget
     /// Her corpse crumbles from the bottom up, a row at a time, each leaving a puff of dust beside it. Returns whether
     /// any of it is left.
     /// </summary>
-    private bool RotCorpse()
+    /// <returns>True while any of it is left.</returns>
+    protected virtual bool RotCorpse()
     {
         _rot ??= new RowCrumble(CorpseRows);
         _rot.Step(() =>
@@ -694,7 +696,7 @@ public partial class MotherBrain : ITriggerTarget
     }
 
     /// <summary>Dust and blasts go off at the way out, at its places in turn.</summary>
-    private void BurstAtEscapeDoor()
+    protected virtual void BurstAtEscapeDoor()
     {
         if (--_burstWait > 0 || _escapeDoorDust.Count == 0)
             return;
@@ -706,7 +708,7 @@ public partial class MotherBrain : ITriggerTarget
     }
 
     /// <summary>The pieces of the way out fly into the room, slowing and falling, and end in dust.</summary>
-    private void StepFlyingFragments()
+    protected virtual void StepFlyingFragments()
     {
         Pixels drag = Pixels.FromNumber(1 / 16.0), gravity = Pixels.FromNumber(0.125);
         foreach (FlyingFragment piece in _flyingFragments.ToList())

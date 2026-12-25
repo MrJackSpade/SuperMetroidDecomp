@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -17,6 +18,7 @@ namespace Game.Cinematics;
 /// Her data names her timeline "pulsing" and, by the data files of their timelines, the effects "ring" (which shows
 /// itself appearing and then loops), "small_explosion" and "big_explosion" (which loop).
 /// </remarks>
+[ModOverridable]
 public partial class IntroMotherBrain : Enemy
 {
     /// <inheritdoc/>
@@ -26,7 +28,7 @@ public partial class IntroMotherBrain : Enemy
     protected override IntroMotherBrainValues NewValues() => new();
 
     /// <summary>The parts of the scene she plays, in order.</summary>
-    private enum Phase
+    protected internal enum Phase
     {
         /// <summary>She pulses in her tank and missiles can hit her.</summary>
         TakingHits,
@@ -97,7 +99,7 @@ public partial class IntroMotherBrain : Enemy
     private Vector2I _rest;
 
     /// <summary>The room's picture, asked for only once she has entered the room.</summary>
-    private Backdrop RoomPicture => _picture ?? throw new InvalidOperationException("Mother Brain, as the opening remembers her, has not entered her room.");
+    protected virtual Backdrop RoomPicture => _picture ?? throw new InvalidOperationException("Mother Brain, as the opening remembers her, has not entered her room.");
 
     /// <summary>The number in <see cref="Waves"/> of the wave of rings to come next; past the last once all have come.</summary>
     private int _wave;
@@ -109,10 +111,10 @@ public partial class IntroMotherBrain : Enemy
     private int _left;
 
     /// <summary>Whether she has blown up for long enough that the page should turn.</summary>
-    public bool WantsNextPage { get; private set; }
+    public virtual bool WantsNextPage { get; private set; }
 
     /// <summary>Whether she has started blowing up.</summary>
-    public bool IsExploding => _phase != Phase.TakingHits;
+    public virtual bool IsExploding => _phase != Phase.TakingHits;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -175,7 +177,7 @@ public partial class IntroMotherBrain : Enemy
     }
 
     /// <summary>Takes her, her blasts and her rings out of the room, as the crossfade back to the page nears its end.</summary>
-    public void Leave()
+    public virtual void Leave()
     {
         foreach (Effect blast in _blasts)
             Room.Remove(blast);
@@ -189,7 +191,7 @@ public partial class IntroMotherBrain : Enemy
     }
 
     /// <summary>Counts down the blasts to come, and sets off those whose wait is over.</summary>
-    private void StepBlasts()
+    protected virtual void StepBlasts()
     {
         for (int index = _blastsToCome.Count - 1; index >= 0; index--)
         {
@@ -207,7 +209,7 @@ public partial class IntroMotherBrain : Enemy
     }
 
     /// <summary>Brings in the next wave of rings when it is due, and moves the rings there are until each strikes Samus or is gone.</summary>
-    private void StepRings()
+    protected virtual void StepRings()
     {
         if (_wave < Waves.Length && --_waveWait <= 0)
         {

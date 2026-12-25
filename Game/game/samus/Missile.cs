@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -15,6 +16,7 @@ namespace Game;
 /// a pixel. A fired one's count starts at nothing, and a turned one's at 240 ($90:BE39 and $90:BE58, $90:B303). So a turned one
 /// too gets its speed on the update after it was turned, with what it then takes of Samus's movement, and from a whole pixel.
 /// </remarks>
+[ModOverridable]
 public partial class Missile : Projectile
 {
     /// <summary>How much faster than a fired one a turned one sets off, along each axis it flies on, in pixels an update.</summary>

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 
@@ -9,6 +10,7 @@ namespace Game.Enemies;
 /// flames follow if the Torizo is letting them burn when the cue "floor_flames" of its timeline comes.
 /// </summary>
 /// <remarks>Its timelines are "wall_impact", "floor_impact" and "floor_flames".</remarks>
+[ModOverridable]
 public partial class TorizoEyeBeam : CuedProjectile
 {
     /// <summary>The Torizo whose eyes it came from; null until it is told.</summary>
@@ -16,7 +18,7 @@ public partial class TorizoEyeBeam : CuedProjectile
 
     /// <summary>Tells it which Torizo fired it.</summary>
     /// <param name="torizo">The Torizo, asked as the beam bursts on the floor whether it lets flames burn there.</param>
-    public void FiredBy(Torizo torizo) => _torizo = torizo;
+    public virtual void FiredBy(Torizo torizo) => _torizo = torizo;
 
     /// <inheritdoc/>
     protected override void OnOwnCue(Room room, Cue cue)

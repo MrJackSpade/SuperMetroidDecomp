@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 using Godot;
@@ -18,6 +19,7 @@ namespace Game.Enemies;
 /// are for the visuals of those names. Its data lists its eight cries under "cries". Its reactions are what it takes
 /// while frozen; unfrozen it takes only a power bomb's.
 /// </remarks>
+[ModOverridable]
 public partial class Metroid : Enemy
 {
     /// <inheritdoc/>
@@ -28,13 +30,13 @@ public partial class Metroid : Enemy
 
     /// <summary>How much ice damage freezes it.</summary>
     [Export]
-    public int IceDamageToFreeze { get; set; }
+    public virtual int IceDamageToFreeze { get; set; }
 
     /// <summary>The moves it makes as a bomb shakes it loose, one an update, in pixels: a small square back to where it was.</summary>
     private static readonly (int X, int Y)[] EscapeMoves = [(2, 0), (0, 2), (-2, 0), (0, -2)];
 
     /// <summary>How it is moving.</summary>
-    private enum Moving
+    protected internal enum Moving
     {
         /// <summary>It is pulled toward Samus, gathering speed.</summary>
         Homing,
@@ -125,14 +127,15 @@ public partial class Metroid : Enemy
 
     /// <summary>Whether <paramref name="hit"/> is a power bomb's blast.</summary>
     /// <param name="hit">Any hit that landed on it, told by its kinds.</param>
-    private static bool IsPowerBomb(Hit hit) => hit.Carries(new HitKind(HitKinds.PowerBomb));
+    /// <returns>True for a power bomb's.</returns>
+    protected virtual bool IsPowerBomb(Hit hit) => hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>
     /// What a hit that landed on it does unfrozen, beside any harm: a bomb shakes it loose from Samus, a power bomb's
     /// blast does no more to it, holding on or loose, and anything else knocks it back and may freeze it.
     /// </summary>
     /// <param name="hit">The hit: its kinds say what it does, and its damage how much of its ice counts toward freezing it.</param>
-    private void Struck(Hit hit)
+    protected virtual void Struck(Hit hit)
     {
         if (IsFrozen)
             return;
@@ -189,7 +192,7 @@ public partial class Metroid : Enemy
     /// takes a whole energy, with no hurt, flash or knockback.
     /// </summary>
     /// <param name="samus">The player it touches, whose suit lessens the share and whose energy is lost.</param>
-    private void Drain(Player samus)
+    protected virtual void Drain(Player samus)
     {
         int taken = _drained.Take(Values.DrainHundredths, ((IDrained)samus).SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
         if (taken > 0)
@@ -315,7 +318,7 @@ public partial class Metroid : Enemy
     /// <summary>Flies one update at the given speeds, down and then across, each stopped dead by whatever it meets.</summary>
     /// <param name="across">Its speed right, in pixels an update; left when less than nothing.</param>
     /// <param name="down">Its speed down, in pixels an update; up when less than nothing.</param>
-    private void Fly(Pixels across, Pixels down)
+    protected virtual void Fly(Pixels across, Pixels down)
     {
         Velocity = new PixelVelocity(Velocity.X, down);
         if (MoveDownBy(down).Blocked)
@@ -328,7 +331,8 @@ public partial class Metroid : Enemy
     /// <summary>One of its outer visuals' timelines started again and shown from its first step.</summary>
     /// <param name="player">What steps the visual's timeline now; null for none, which gives none back.</param>
     /// <param name="visual">The visual that shows it, by its node's name.</param>
-    private TimelinePlayer? Restarted(TimelinePlayer? player, string visual)
+    /// <returns>What steps the timeline, from its start; none where the visual has none.</returns>
+    protected virtual TimelinePlayer? Restarted(TimelinePlayer? player, string visual)
     {
         if (player is null)
             return null;
@@ -343,17 +347,20 @@ public partial class Metroid : Enemy
     /// way by 14.
     /// </summary>
     /// <param name="distance">How far past its aim it is along one axis, in whole pixels, right or down; what is given back is taken from its speed.</param>
-    internal static Pixels Pull(int distance) => Pixels.FromWhole(distance >> 2).Share(1, 256);
+    /// <returns>The pull, in pixels an update.</returns>
+    protected virtual Pixels Pull(int distance) => MetroidPull.Over(distance);
 
     /// <summary>A speed held within the fastest either way.</summary>
     /// <param name="speed">The speed along one axis, in pixels an update.</param>
     /// <param name="fastest">The most it may be, right or left, down or up; not below nothing.</param>
-    internal static Pixels Limited(Pixels speed, Pixels fastest) => speed >= fastest ? fastest : speed < -fastest ? -fastest : speed;
+    /// <returns>The speed, no faster than that either way.</returns>
+    internal virtual Pixels Limited(Pixels speed, Pixels fastest) => MetroidPull.Limited(speed, fastest);
 
     /// <summary>The whole-pixel speed it closes at along one axis: flat out toward its aim, the distance counted round a 256-pixel span.</summary>
     /// <param name="aim">Where in the room its aim is along the axis, in pixels.</param>
     /// <param name="at">Where in the room it is itself along the axis, in pixels.</param>
-    private int Closing(int aim, int at)
+    /// <returns>The speed, in whole pixels an update; less than nothing for left or up.</returns>
+    protected virtual int Closing(int aim, int at)
     {
         int apart = (((aim - at) % 256) + 256) % 256;
         if (apart >= 128)
@@ -364,7 +371,8 @@ public partial class Metroid : Enemy
     /// <summary>Moves one of its outer visuals on by one update.</summary>
     /// <param name="player">What steps the visual's timeline; null for none, which moves nothing.</param>
     /// <param name="visual">The visual that shows it, by its node's name.</param>
-    private void Step(TimelinePlayer? player, string visual)
+    [ModName("step_visual")]
+    protected virtual void Step(TimelinePlayer? player, string visual)
     {
         if (player is null || GetNodeOrNull<ActorVisual>(visual) is not { } shown)
             return;
@@ -377,14 +385,14 @@ public partial class Metroid : Enemy
     /// at half its strength, the picture it last showed held over the updates its timeline shows none, so it does not
     /// flash (the owner's, 2026-12-01). What it shows, and when its picture changes, are the timeline's.
     /// </summary>
-    private void StepShell()
+    protected virtual void StepShell()
     {
         _shell?.Step();
         ShowShell();
     }
 
     /// <summary>Shows its shell as its timeline stands, at half its strength, holding the picture it last showed over a step that shows none.</summary>
-    private void ShowShell()
+    protected virtual void ShowShell()
     {
         if (_shell is null || GetNodeOrNull<ActorVisual>("Shell") is not { } shell)
             return;

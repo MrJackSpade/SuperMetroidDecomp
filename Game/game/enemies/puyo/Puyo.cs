@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -18,6 +19,7 @@ namespace Game.Enemies;
 /// "grounded_slow", "grounded_medium", "grounded_fast", "upright", "tilted_left", "tilted_right", "tilted_far_left"
 /// and "tilted_far_right".
 /// </remarks>
+[ModOverridable]
 public partial class Puyo : Enemy
 {
     /// <inheritdoc/>
@@ -28,11 +30,11 @@ public partial class Puyo : Enemy
 
     /// <summary>How many updates it rests between hops.</summary>
     [Export]
-    public int HopCooldown { get; set; } = 32;
+    public virtual int HopCooldown { get; set; } = 32;
 
     /// <summary>How near across Samus must be, in pixels, for its ordinary hop to be the big one.</summary>
     [Export]
-    public int BigHopDistance { get; set; } = 96;
+    public virtual int BigHopDistance { get; set; } = 96;
 
     /// <summary>
     /// The names of its hops, as its data lists them: its three ordinary ones, the one that follows a bounce, and the
@@ -47,10 +49,10 @@ public partial class Puyo : Enemy
     /// <param name="SearchStep">The step the curve is gone along by to find where the hop starts on it, in 256ths of a mark.</param>
     /// <param name="CurveStep">How far along the curve the hop moves each update, in 256ths of a mark.</param>
     /// <param name="DropSpeed">How fast it drops once a wall or a ceiling has cut the hop short, in pixels an update.</param>
-    private sealed record HopValues(int Height, int Across, int SearchStep, int CurveStep, Pixels DropSpeed);
+    protected internal sealed record HopValues(int Height, int Across, int SearchStep, int CurveStep, Pixels DropSpeed);
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It rests on the ground before its next hop.</summary>
         Grounded,
@@ -62,6 +64,7 @@ public partial class Puyo : Enemy
         Falling,
     }
 
+    /// <summary>The hops its data gives it, each by its name.</summary>
     private readonly Dictionary<string, HopValues> _hops = new(StringComparer.Ordinal);
 
     /// <summary>The curve its hops rise and fall by, read as it enters its room; null until then.</summary>
@@ -134,7 +137,7 @@ public partial class Puyo : Enemy
     }
 
     /// <summary>Settles which hop comes now and which follows, turns it toward Samus, and finds where on the curve the hop starts.</summary>
-    private void BeginHop()
+    protected virtual void BeginHop()
     {
         bool ordinary = _next is Small or Big or Long;
         if (ordinary)
@@ -171,7 +174,7 @@ public partial class Puyo : Enemy
 
     /// <summary>Moves one update of a hop: up or down along the curve, and across.</summary>
     /// <param name="rising">Whether the hop is on its way up; no matter to a drop.</param>
-    private void Fly(bool rising)
+    protected virtual void Fly(bool rising)
     {
         if (_dropping)
         {
@@ -218,7 +221,8 @@ public partial class Puyo : Enemy
 
     /// <summary>Moves the hop one update. Returns whether the hop is over: landed, or turned into a drop.</summary>
     /// <param name="rising">Whether the hop is on its way up, back along the curve, and not down, on along it.</param>
-    private bool Move(bool rising)
+    /// <returns>True once the hop is over.</returns>
+    protected virtual bool Move(bool rising)
     {
         HopValues hop = _hops[_hop];
         SpeedCurve curve = Curve;
@@ -265,11 +269,11 @@ public partial class Puyo : Enemy
     }
 
     /// <summary>Turns the hop into a straight drop.</summary>
-    private void BeginDrop() => _dropping = true;
+    protected virtual void BeginDrop() => _dropping = true;
 
     /// <summary>Shows it leaning into the hop: far over while it is fastest, less so as it slows, upright at the top.</summary>
     /// <param name="rising">Whether the hop is on its way up, when it leans the way it goes; on its way down it leans back.</param>
-    private void ShowTilt(bool rising)
+    protected virtual void ShowTilt(bool rising)
     {
         bool leansRight = rising == (Facing == Facing.Right);
         int half = _launchPlace / 2, threeQuarters = _launchPlace / 4 + half;
@@ -279,5 +283,5 @@ public partial class Puyo : Enemy
     }
 
     /// <summary>The speed curve, once the Puyo is in its room.</summary>
-    private SpeedCurve Curve => _curve ?? throw new InvalidOperationException($"The Puyo \"{Name}\" is not in a room.");
+    protected virtual SpeedCurve Curve => _curve ?? throw new InvalidOperationException($"The Puyo \"{Name}\" is not in a room.");
 }

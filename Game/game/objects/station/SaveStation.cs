@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.World;
 using Engine.World.Objects;
 using Game.Settings;
@@ -18,6 +19,7 @@ namespace Game;
 /// It is set in the room's rock (<see cref="ISetInRock"/>), which it was drawn as a part of, and shakes with it.
 /// It lays the place a game saved at it resumes at (<see cref="Lays"/>), which a room's file does not place.
 /// </summary>
+[ModOverridable]
 public partial class SaveStation : Station, ISetInRock, Rooms.ILaysThings
 {
     /// <summary>
@@ -25,7 +27,8 @@ public partial class SaveStation : Station, ISetInRock, Rooms.ILaysThings
     /// there whether or not the station is, as a saved game may resume in a room whose station is not there now.
     /// </summary>
     /// <param name="content">Not needed: an entry point has no definition.</param>
-    public IEnumerable<Rooms.LaidThing> Lays(ContentLibrary content)
+    /// <returns>What it lays in the room with it.</returns>
+    public virtual IEnumerable<Rooms.LaidThing> Lays(ContentLibrary content)
     {
         if (ResumesAt.Length > 0)
         {

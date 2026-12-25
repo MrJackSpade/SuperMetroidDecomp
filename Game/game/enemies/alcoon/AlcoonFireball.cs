@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -10,6 +11,7 @@ namespace Game.Enemies;
 /// One of an Alcoon's fireballs: it leaves fast and slows, across only, to a steady speed, keeping whatever rise or
 /// fall it was breathed with. Its settings do the rest.
 /// </summary>
+[ModOverridable]
 public partial class AlcoonFireball : ValuedProjectile<AlcoonFireballValues>
 {
     /// <inheritdoc/>

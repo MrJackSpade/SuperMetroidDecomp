@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 
@@ -9,6 +10,7 @@ namespace Game.Enemies;
 /// block but carrying on all the same; from its next update it flies at the speed Crocomire aims it at, across and then
 /// down, and is gone without a trace where a block stops it either way.
 /// </summary>
+[ModOverridable]
 public partial class CrocomireFire : Projectile
 {
     /// <summary>The speed it flies at: the one it was launched at, until Crocomire aims it.</summary>
@@ -19,7 +21,7 @@ public partial class CrocomireFire : Projectile
 
     /// <summary>Gives it the speed it flies at from its next move on.</summary>
     /// <param name="aimed">Its speed across and down.</param>
-    public void Aim(PixelVelocity aimed) => _speed = aimed;
+    public virtual void Aim(PixelVelocity aimed) => _speed = aimed;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)

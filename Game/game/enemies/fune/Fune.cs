@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -13,6 +14,7 @@ namespace Game.Enemies;
 /// Its timelines are "idle_left", "idle_right", "active_left" and "active_right". The cue "fire" of the active ones
 /// lets the fireball go and "done" ends the spit. Its shot is "fireball".
 /// </remarks>
+[ModOverridable]
 public partial class Fune : Enemy
 {
     /// <inheritdoc/>
@@ -23,15 +25,15 @@ public partial class Fune : Enemy
 
     /// <summary>How many updates pass between its spits. None, and it waits for Samus to come level instead.</summary>
     [Export]
-    public int CooldownUpdates { get; set; }
+    public virtual int CooldownUpdates { get; set; }
 
     /// <summary>How near Samus's height must be to its own, in pixels, for one that waits for her to spit.</summary>
     [Export]
-    public int LevelDistance { get; set; }
+    public virtual int LevelDistance { get; set; }
 
     /// <summary>How fast its fireball flies, as a number of pixels an update.</summary>
     [Export]
-    public double LaunchSpeed { get; set; } = 2;
+    public virtual double LaunchSpeed { get; set; } = 2;
 
     /// <summary>For one that spits on a beat: the updates left before its next spit, which count only while it is not spitting.</summary>
     private Countdown _cooldown;
@@ -84,5 +86,7 @@ public partial class Fune : Enemy
     }
 
     /// <summary>The name of one of its timelines for the way it faces.</summary>
-    private string Named(string timeline) => Facing.Sided(timeline);
+    /// <param name="timeline">The timeline's name, without the way it faces.</param>
+    /// <returns>The name with the way it faces.</returns>
+    protected virtual string Named(string timeline) => Facing.Sided(timeline);
 }

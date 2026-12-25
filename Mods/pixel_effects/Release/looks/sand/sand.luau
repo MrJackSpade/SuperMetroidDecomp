@@ -50,9 +50,9 @@ local MOST_SPANS, MOST_BODIES, MOST_PUFFS = 16, 8, 8
 -- How long a puff of silt lasts, in updates.
 local PUFF_LASTS = PACE * 1.5
 
--- How many places of still sand the pass bed takes, each a rectangle of tiles of one kind, and how many bodies press on its top
--- in the pass lift: as many as the room's still sand and the bodies about the view need, the look failing where a room needs more.
-local MOST_PLACES, MOST_PRESSING = 48, 16
+-- How many bodies press on the still sand's top in the pass lift: as many as the bodies about the view need, the look failing
+-- where a room needs more.
+local MOST_PRESSING = 16
 
 -- The most the still sand's top is raised over where it lies, in pixels: its pens draw that far over it.
 local MOST_LIFT = 4
@@ -148,12 +148,12 @@ local function shades_of(room, x: number, y: number, clear: Colour): { Colour }
 end
 
 -- The still and sinking sand, as #5256 lays it (its LayBeds), by the room's tiles: its places, the tiles of still sand and the open
--- tile over each of its tops a body could pass through, which its top may rise into, gathered into rectangles of one kind; the
+-- tile over each of its tops a body could pass through, which its top may rise into, as a picture of a pixel a tile; the
 -- first tile of it, down each column from the left, with still sand all about it, whose colours are the sand's own; where its
 -- top meets the open down each column of the room's pixels, the first place of each run of places down it; and all of it, in the
 -- room's pixels. The passes lay it pixel by pixel from the pictures the game draws; its code, which cannot see them, works out
 -- where an enemy drops into it from its places. None where the room has no still sand, or none with still sand all about.
-local function lay_bed(room, kinds: { [number]: Kind }, columns: number, rows: number, closed: (number, number) -> boolean)
+local function lay_bed(kinds: { [number]: Kind }, columns: number, rows: number, closed: (number, number) -> boolean)
 	local function still_at(column: number, row: number): boolean
 		if column < 0 or row < 0 or column >= columns or row >= rows then
 			return true
@@ -191,47 +191,22 @@ local function lay_bed(room, kinds: { [number]: Kind }, columns: number, rows: n
 		end
 	end
 
-	-- Gathered into rectangles: runs along each row of one kind, and runs alike on the rows below put with them.
-	local runs = {}
+	-- What the pass bed reads of them, a pixel a tile: the kind (red, out of 255) and how fast it sinks (green, half its pixels an
+	-- update); nought in none.
+	local none = { red = 0, green = 0, blue = 0 }
+	local pixels = {}
+	local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
 	for row = 0, rows - 1 do
-		local column = 0
-		while column < columns do
+		for column = 0, columns - 1 do
 			local place = places[row * columns + column]
 			if place == nil then
-				column += 1
+				table.insert(pixels, none)
 			else
-				local right = column + 1
-				while right < columns and places[row * columns + right] ~= nil and places[row * columns + right].kind == place.kind
-					and places[row * columns + right].sinks == place.sinks do
-					right += 1
-				end
-				table.insert(runs, { left = column, right = right, top = row, bottom = row + 1, kind = place.kind, sinks = place.sinks })
-				column = right
+				table.insert(pixels, { red = place.kind / 255, green = math.min(place.sinks / 2, 1), blue = 0 })
+				left, top = math.min(left, column * TILE), math.min(top, row * TILE)
+				right, bottom = math.max(right, (column + 1) * TILE), math.max(bottom, (row + 1) * TILE)
 			end
 		end
-	end
-	local rects = {}
-	for _, run in runs do
-		local merged = false
-		for _, rect in rects do
-			if rect.bottom == run.top and rect.left == run.left and rect.right == run.right and rect.kind == run.kind and rect.sinks == run.sinks then
-				rect.bottom = run.bottom
-				merged = true
-				break
-			end
-		end
-		if not merged then
-			table.insert(rects, run)
-		end
-	end
-	if #rects > MOST_PLACES then
-		error(room:name() .. " has " .. #rects .. " places of still sand, and the pass bed takes " .. MOST_PLACES)
-	end
-
-	local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
-	for _, rect in rects do
-		left, top = math.min(left, rect.left * TILE), math.min(top, rect.top * TILE)
-		right, bottom = math.max(right, rect.right * TILE), math.max(bottom, rect.bottom * TILE)
 	end
 	local tops: { [number]: { number } } = {}
 	for column = 0, columns - 1 do
@@ -248,7 +223,7 @@ local function lay_bed(room, kinds: { [number]: Kind }, columns: number, rows: n
 		end
 	end
 	return {
-		rects = rects, reference = reference, tops = tops,
+		pixels = pixels, reference = reference, tops = tops,
 		bounds = { x = left, y = top - MOST_LIFT, width = right - left, height = bottom - top + MOST_LIFT },
 	}
 end
@@ -348,14 +323,9 @@ local function lay(look)
 	end
 
 	-- The still sand: its passes are handed its places and the tile its colours are read from, and are worked out afresh.
-	local bed = lay_bed(room, kinds, columns, rows, closed)
+	local bed = lay_bed(kinds, columns, rows, closed)
 	if bed ~= nil then
-		local pass = look:pass("bed")
-		for at, rect in bed.rects do
-			pass:set("place" .. (at - 1), rect.left * TILE, rect.top * TILE, rect.right * TILE, rect.bottom * TILE)
-			pass:set("place_kind" .. (at - 1), rect.kind, rect.sinks)
-		end
-		pass:set("place_count", #bed.rects)
+		look:pass("bed"):set_picture("places", look:make_picture(columns, rows, bed.pixels))
 		look:pass("candidates"):set("reference", bed.reference.x, bed.reference.y)
 	end
 	for _, name in LAID_PASSES do

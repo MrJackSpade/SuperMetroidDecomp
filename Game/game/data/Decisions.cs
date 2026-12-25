@@ -100,9 +100,6 @@ public static class Decisions
     /// <summary>A station's message that its work is done goes unsaid where the HUD's style tells of it (a look of the HUD's <c>tells_done</c>), and play goes on without waiting for it. Asked only with such a style.</summary>
     public static Decision HudTellsWorkDone { get; } = new("hud_tells_work_done");
 
-    /// <summary>An eye door's spit bursts as its eye is destroyed (Redux's $86:B704). The cartridge's flies on until it meets terrain, its burst written to another shot ($86:B6B9).</summary>
-    public static Decision SpitBurstsWithItsEye { get; } = new("spit_bursts_with_its_eye");
-
     /// <summary>Ridley flying off from Ceres passes Samus by and throws her not aside. The cartridge's throws her toward the nearer side of the screen as he passes ($A6:AAD7).</summary>
     public static Decision RidleyGetawayLeavesSamusBe { get; } = new("ridley_getaway_leaves_samus_be");
 
@@ -119,7 +116,6 @@ public static class Decisions
         InstantBomb, SuperMissileRecoil, DraygonLetsGoInDamageBoost, PassesFrozenEnemies, ReservesKeepTheRest,
         RefillHoldsSafety, PouringCanStop, SuitSearchReachesLast, ScopeShowsRockBehind, ScopeSeesThroughDarkenedRooms,
         HudTellsWorkDone,
-        SpitBurstsWithItsEye,
         RidleyGetawayLeavesSamusBe,
         StoredShineGlows,
     ];

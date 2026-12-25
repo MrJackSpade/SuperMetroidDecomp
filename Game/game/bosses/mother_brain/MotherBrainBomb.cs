@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Content;
 using Engine.Core;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -17,6 +18,7 @@ namespace Game.Enemies;
 /// Its data names the shot of its "flare", the fire it leaves, the "flame_damage" that fire's flames deal, and the
 /// effects of its "dust_effect" and "explosion_effect". Its settings say what it may leave when destroyed.
 /// </remarks>
+[ModOverridable]
 public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
 {
     private static readonly Pixels FallAcceleration = Pixels.FromNumber(7 / 256.0);
@@ -44,11 +46,11 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
     private int _bounce = -1;
 
     /// <summary>How many flames follow one another each way from its burst.</summary>
-    public int Flames { get; set; }
+    public virtual int Flames { get; set; }
 
     /// <summary>Goes, destroyed by the burst of one of Samus's bombs, leaving its dust and what it may drop.</summary>
     /// <param name="room">The room it is in, which they are left in.</param>
-    private void GoBombed(Room room)
+    protected virtual void GoBombed(Room room)
     {
         // It is gone first, giving back the place it held; then its dust, one of the enemies' shots on the cartridge,
         // takes the highest free place, and is not made with none free; and what it drops comes last.
@@ -56,7 +58,7 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
         if (Values.DustEffect.Length > 0)
             room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.DustEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Settings.Drops is { } drops)
-            Pickup.Dropped(room, drops, Position);
+            Pickups.Dropped(room, drops, Position);
     }
 
     /// <inheritdoc/>
@@ -108,7 +110,7 @@ public partial class MotherBrainBomb : ValuedProjectile<MotherBrainBombValues>
 
     /// <summary>Bursts where it is, and sends its fire along the floor.</summary>
     /// <param name="room">The room it is in, which its fire and its explosion are left in.</param>
-    private void Burst(Room room)
+    protected virtual void Burst(Room room)
     {
         // It is gone before its fire and its explosion are left, which may so take the place it held; the explosion
         // is one of the enemies' shots on the cartridge, and is not made with no place free. Its fire is what it goes

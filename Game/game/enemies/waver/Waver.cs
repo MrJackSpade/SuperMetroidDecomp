@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -12,6 +13,7 @@ namespace Game.Enemies;
 /// half wave. A floor or ceiling in its way turns the wave back on itself.
 /// </summary>
 /// <remarks>Its timelines are "steady_left", "steady_right", "spin_left" and "spin_right".</remarks>
+[ModOverridable]
 public partial class Waver : Enemy
 {
     /// <inheritdoc/>
@@ -52,5 +54,5 @@ public partial class Waver : Enemy
     }
 
     /// <summary>The timeline of level flight the way it faces.</summary>
-    private string Steady => Facing == Facing.Left ? "steady_left" : "steady_right";
+    protected virtual string Steady => Facing == Facing.Left ? "steady_left" : "steady_right";
 }

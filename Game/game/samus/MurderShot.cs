@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.World;
 
 namespace Game;
@@ -7,6 +8,7 @@ namespace Game;
 /// The charged shot of the Murder Beam (every beam switched on together): a shot as any other, whose look
 /// (<see cref="Effects.MurderBeamLook"/>, #4622) is made as it is launched.
 /// </summary>
+[ModOverridable]
 public partial class MurderShot : Projectile
 {
     /// <inheritdoc/>

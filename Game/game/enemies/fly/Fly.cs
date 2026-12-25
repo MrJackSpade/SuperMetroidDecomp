@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -12,6 +13,7 @@ namespace Game.Enemies;
 /// Mella and the Maridia fly are all this scene with their own data files. Nothing in the room stops it.
 /// </summary>
 /// <remarks>Its timeline is "flying".</remarks>
+[ModOverridable]
 public partial class Fly : Enemy
 {
     /// <inheritdoc/>
@@ -24,7 +26,7 @@ public partial class Fly : Enemy
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It wheels in its figure of eight, and once rested dives when Samus is near across.</summary>
         Wheeling,

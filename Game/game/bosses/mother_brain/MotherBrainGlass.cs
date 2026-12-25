@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -26,6 +27,7 @@ namespace Game.Enemies;
 /// <para>It shows its looks (#5311) the cue "mother_brain_glass_shattered" at the middle of the tank as its last pane
 /// bursts.</para>
 /// </remarks>
+[ModOverridable]
 public partial class MotherBrainGlass : Enemy
 {
     /// <inheritdoc/>
@@ -36,7 +38,7 @@ public partial class MotherBrainGlass : Enemy
 
     /// <summary>What is recorded once it is gone for good, so that the room is without it from then on.</summary>
     [Export]
-    public string RecordsFact { get; set; } = "";
+    public virtual string RecordsFact { get; set; } = "";
 
     /// <summary>One stage of the tank's breaking.</summary>
     /// <param name="Patch">The terrain patch that shows the tank as it then is.</param>
@@ -44,7 +46,7 @@ public partial class MotherBrainGlass : Enemy
     /// <param name="Hits">How many shots, counted from the first of all, it gives way at.</param>
     /// <param name="First">Where shards fly from as it bursts, in pixels across from its own place; empty for a stage that only cracks.</param>
     /// <param name="Second">Where more shards fly from a few updates after, in the same way.</param>
-    private sealed record GlassStage(string Patch, IReadOnlyList<Vector2I> Cells, int Hits, IReadOnlyList<int> First, IReadOnlyList<int> Second);
+    protected internal sealed record GlassStage(string Patch, IReadOnlyList<Vector2I> Cells, int Hits, IReadOnlyList<int> First, IReadOnlyList<int> Second);
 
     /// <summary>The colliders it stands and is struck by, a solid and a hurtbox for each cell it may be: those of its scene for the first.</summary>
     private readonly List<(Collider Solid, Collider Hurtbox)> _cells = [];
@@ -68,7 +70,7 @@ public partial class MotherBrainGlass : Enemy
     private bool _shattering;
 
     /// <summary>Counts a shot that landed on Mother Brain's head inside the tank.</summary>
-    public void CountHeadShot() => _hits++;
+    public virtual void CountHeadShot() => _hits++;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -105,7 +107,7 @@ public partial class MotherBrainGlass : Enemy
 
     /// <summary>Shows <paramref name="stage"/>: the room's blocks as its patch has them, and the glass over its cells.</summary>
     /// <param name="stage">The stage, one of <see cref="_stages"/>.</param>
-    private void Show(GlassStage stage)
+    protected virtual void Show(GlassStage stage)
     {
         Room.Terrain.ApplyPatch(stage.Patch);
         StandOver(stage.Cells);
@@ -118,7 +120,7 @@ public partial class MotherBrainGlass : Enemy
     /// behind it, the room's extension cells that continue that block, met as it is.
     /// </summary>
     /// <param name="cells">The blocks, across and down from its place; none for it to stand nowhere.</param>
-    private void StandOver(IReadOnlyList<Vector2I> cells)
+    protected virtual void StandOver(IReadOnlyList<Vector2I> cells)
     {
         int block = Room.Terrain.TileSize;
         PixelRect[] standing = [.. cells
@@ -219,7 +221,7 @@ public partial class MotherBrainGlass : Enemy
 
     /// <summary>Throws shards from the places given, each a chance way: mostly up or down, a little across.</summary>
     /// <param name="places">How far across from its own place each shard flies from, in pixels, one shard for each.</param>
-    private void Throw(IReadOnlyList<int> places)
+    protected virtual void Throw(IReadOnlyList<int> places)
     {
         Sound(Values.ShatterSound);
         foreach (int across in places)

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 
@@ -8,6 +9,7 @@ namespace Game.Enemies;
 /// One piece of the spike wall Crocomire's skeleton breaks through. It is thrown up and falls, gathering speed across
 /// faster and faster up to its own limit, and bursts into dust on the floor. It harms nothing.
 /// </summary>
+[ModOverridable]
 public partial class CrocomireSpikePiece : Projectile
 {
     /// <summary>How much its quickening across grows each update.</summary>
@@ -53,7 +55,7 @@ public partial class CrocomireSpikePiece : Projectile
     /// <param name="dust">The effect it leaves where it lands, by the data file of its timeline; empty for none.</param>
     /// <param name="crumbleSound">The sound of it crumbling as it lands, by name; empty for none.</param>
     /// <param name="landingSound">The sound of its landing, by name; empty for none.</param>
-    public void Begin(Pixels growth, Pixels mostQuickening, int fastest, Pixels launchSpeed, Pixels gravity, int landingY, string dust, string crumbleSound, string landingSound)
+    public virtual void Begin(Pixels growth, Pixels mostQuickening, int fastest, Pixels launchSpeed, Pixels gravity, int landingY, string dust, string crumbleSound, string landingSound)
     {
         (_growth, _mostQuickening, _fastest) = (growth, mostQuickening, fastest);
         (_fall, _gravity, _landingY) = (launchSpeed, gravity, landingY);

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -19,6 +20,7 @@ namespace Game.Cinematics;
 /// which a piece still in the air is gone; its effects "slime" (which loops)
 /// and "slime_splash" by the data files of their timelines; and its "hatch_sound" and "cry_sound".
 /// </remarks>
+[ModOverridable]
 public partial class IntroEgg : RoomObject
 {
     /// <inheritdoc/>
@@ -28,7 +30,7 @@ public partial class IntroEgg : RoomObject
     protected override IntroEggValues NewValues() => new();
 
     /// <summary>What the larva is doing.</summary>
-    private enum Baby
+    protected internal enum Baby
     {
         /// <summary>It lies in the egg until the shell bursts.</summary>
         WaitingForHatch,
@@ -122,13 +124,13 @@ public partial class IntroEgg : RoomObject
     private int _crying;
 
     /// <summary>Whether its remains have lain long enough that the page should turn.</summary>
-    public bool WantsNextPage { get; private set; }
+    public virtual bool WantsNextPage { get; private set; }
 
     /// <summary>
     /// Whether the larva is, this update, on the near side of Samus: it is until it dances, and then while it moves
     /// left; moving right, she is shown over it.
     /// </summary>
-    public bool BabyIsInFront { get; private set; }
+    public virtual bool BabyIsInFront { get; private set; }
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -187,7 +189,7 @@ public partial class IntroEgg : RoomObject
     }
 
     /// <summary>Takes the egg and the larva out of the room, as the crossfade back to the page nears its end.</summary>
-    public void Leave()
+    public virtual void Leave()
     {
         foreach ((Effect thing, _, _, _, _) in _thrown)
             Room.Remove(thing);
@@ -196,7 +198,7 @@ public partial class IntroEgg : RoomObject
     }
 
     /// <summary>The shell flies apart.</summary>
-    private void Burst()
+    protected virtual void Burst()
     {
         _burst = true;
         for (int piece = 0; piece < ShellPieces.Length; piece++)
@@ -214,7 +216,7 @@ public partial class IntroEgg : RoomObject
 
     /// <summary>Plays the larva's update: moves it, has it cry, and shows it and the egg on their side of Samus.</summary>
     /// <param name="samus">Samus, whom it rises above and then follows.</param>
-    private void StepBaby(Player samus)
+    protected virtual void StepBaby(Player samus)
     {
         switch (_baby)
         {
@@ -287,7 +289,8 @@ public partial class IntroEgg : RoomObject
     /// <param name="to">Where the place is along that axis.</param>
     /// <param name="speed">Its speed along it now.</param>
     /// <param name="limit">The most its speed may come to.</param>
-    private static Pixels Toward(int from, int to, Pixels speed, Pixels limit)
+    /// <returns>The speed after the step.</returns>
+    protected virtual Pixels Toward(int from, int to, Pixels speed, Pixels limit)
     {
         if (to >= from)
             return speed + Gain > limit ? limit : speed + Gain;
@@ -295,7 +298,7 @@ public partial class IntroEgg : RoomObject
     }
 
     /// <summary>Flies the shell's pieces and the slime: up at first, then falling, until they land.</summary>
-    private void StepThrown()
+    protected virtual void StepThrown()
     {
         for (int index = _thrown.Count - 1; index >= 0; index--)
         {
@@ -325,7 +328,7 @@ public partial class IntroEgg : RoomObject
     }
 
     /// <summary>Asks for the larva's cry, where its data names one.</summary>
-    private void Cry()
+    protected virtual void Cry()
     {
         if (Values.CrySound.Length > 0)
             Room.Session.Sounds.Request(Values.CrySound, channel: "objects");
@@ -333,7 +336,8 @@ public partial class IntroEgg : RoomObject
 
     /// <summary>One of its two visuals.</summary>
     /// <param name="name">The node's name: "Egg" or "Baby".</param>
+    /// <returns>The visual.</returns>
     /// <exception cref="InvalidOperationException">Its scene has no visual of that name.</exception>
-    private ActorVisual Visual(string name) => GetNodeOrNull<ActorVisual>(name)
+    protected virtual ActorVisual Visual(string name) => GetNodeOrNull<ActorVisual>(name)
         ?? throw new InvalidOperationException($"The egg has no visual named \"{name}\".");
 }

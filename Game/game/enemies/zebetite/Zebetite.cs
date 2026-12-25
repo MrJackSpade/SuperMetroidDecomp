@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -24,6 +25,7 @@ namespace Game.Enemies;
 /// <para>It shows its looks (#5311) the cues "zebetite_chipped", as a hit takes some of its health, and "zebetite_fell", as
 /// it falls, each of itself as it is then.</para>
 /// </remarks>
+[ModOverridable]
 public partial class Zebetite : Enemy
 {
     /// <inheritdoc/>
@@ -34,18 +36,20 @@ public partial class Zebetite : Enemy
 
     /// <summary>The fact recorded for each one that has fallen, with its number after it.</summary>
     [Export]
-    public string FallenFact { get; set; } = "zebetite_destroyed_";
+    public virtual string FallenFact { get; set; } = "zebetite_destroyed_";
 
     /// <summary>One of the barriers that stand in turn, as its data gives it.</summary>
     /// <param name="X">Where in the room its middle is across, in pixels.</param>
     /// <param name="Y">Where in the room its middle is down, in pixels; for a pair, the middle between its stubs.</param>
     /// <param name="HalfHeight">Half the height of its column, or of each of its stubs, in pixels.</param>
     /// <param name="Pair">Whether it is a pair of stubs, one above and one below, and not a single column.</param>
-    private sealed record Barrier(int X, int Y, int HalfHeight, bool Pair);
+    protected internal sealed record Barrier(int X, int Y, int HalfHeight, bool Pair);
 
     /// <summary>The barriers, in the order they stand.</summary>
     private readonly List<Barrier> _barriers = [];
+    /// <summary>The timeline one that stands alone shows, for each band of its health.</summary>
     private readonly HealthBands<string> _pictures = new();
+    /// <summary>The timeline each of a pair shows, for each band of its health.</summary>
     private readonly HealthBands<string> _pairPictures = new();
 
     /// <summary>Which of the barriers stands, counted from nought; as many as there are once all have fallen.</summary>
@@ -144,7 +148,7 @@ public partial class Zebetite : Enemy
     }
 
     /// <summary>Gives the other stub of its pair the health it has, and its flash.</summary>
-    private void ShareHealth()
+    protected virtual void ShareHealth()
     {
         if (_partner is not { IsDead: false } partner || !IsInstanceValid(partner))
             return;
@@ -157,7 +161,7 @@ public partial class Zebetite : Enemy
     }
 
     /// <summary>Shows its looks that a hit has taken some of its health.</summary>
-    private void ShowChipped()
+    protected virtual void ShowChipped()
     {
         if (Room.TellsLooks)
             Room.Shows("zebetite_chipped", Position, LookFacts);
@@ -184,7 +188,7 @@ public partial class Zebetite : Enemy
     }
 
     /// <summary>Makes the lower stub of the pair standing, an enemy of its own of this same definition.</summary>
-    private void MakeLower()
+    protected virtual void MakeLower()
     {
         var lower = (Zebetite)Room.Content.MakeEnemy(DataFile);
         lower._upper = this;
@@ -196,7 +200,7 @@ public partial class Zebetite : Enemy
     /// It falls. The lower stub of a pair is simply gone; the Zebetite is remembered fallen, and the next one along
     /// stands in its place, or with none left it is gone.
     /// </summary>
-    private void Fall()
+    protected virtual void Fall()
     {
         if (Room.TellsLooks)
             Room.Shows("zebetite_fell", Position, LookFacts);
@@ -224,7 +228,7 @@ public partial class Zebetite : Enemy
     /// Stands the barrier whose turn it is where it belongs, or is gone if none is left: at its upper stub where it is a
     /// pair, whose lower stub it makes on its first turn.
     /// </summary>
-    private void Stand()
+    protected virtual void Stand()
     {
         if (_standing >= _barriers.Count)
         {
@@ -241,7 +245,7 @@ public partial class Zebetite : Enemy
 
     /// <summary>Sizes its column.</summary>
     /// <param name="halfHeight">How far its hurtbox and its solid reach above and below its middle, in pixels; their width stays.</param>
-    private void Shape(int halfHeight)
+    protected virtual void Shape(int halfHeight)
     {
         foreach (string name in new[] { "Hurtbox", "Solid" })
         {
@@ -252,7 +256,7 @@ public partial class Zebetite : Enemy
     }
 
     /// <summary>Shows the picture for its health.</summary>
-    private void ShowHealth()
+    protected virtual void ShowHealth()
     {
         if (_standing >= _barriers.Count)
             return;
@@ -261,7 +265,7 @@ public partial class Zebetite : Enemy
     }
 
     /// <summary>Leaves the effect of its fall where it stood.</summary>
-    private void LeaveFallEffect()
+    protected virtual void LeaveFallEffect()
     {
         if (Values.FallEffect.Length > 0)
             LeaveEffect(Values.FallEffect, Position);

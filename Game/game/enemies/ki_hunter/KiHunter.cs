@@ -3,6 +3,7 @@ using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -21,6 +22,7 @@ namespace Game.Enemies;
 /// go and whose "think" follows it; and "wings_left", "wings_right" and "detached_wings" for the visual named
 /// "Wings". Its shot is "acid". Its loose wings turn by the speed curve its data names.
 /// </remarks>
+[ModOverridable]
 public partial class KiHunter : Enemy
 {
     /// <inheritdoc/>
@@ -31,17 +33,17 @@ public partial class KiHunter : Enemy
 
     /// <summary>Whether it is placed already without its wings.</summary>
     [Export]
-    public bool Wingless { get; set; }
+    public virtual bool Wingless { get; set; }
 
     /// <summary>The health at or below which it loses its wings.</summary>
     [Export]
-    public int WingsLostAtHealth { get; set; }
+    public virtual int WingsLostAtHealth { get; set; }
 
     /// <summary>Half a turn, in 256ths of a turn.</summary>
     private const int HalfTurn = Turns.PerTurn / 2;
 
     /// <summary>What it is doing: the first four on the wing, the rest without its wings.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It flies back and forth, bobbing, until Samus is near enough below.</summary>
         Patrolling,
@@ -75,7 +77,7 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>What has become of its wings.</summary>
-    private enum WingState
+    protected internal enum WingState
     {
         /// <summary>They are on it, and beat.</summary>
         Attached,
@@ -329,10 +331,10 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Whether it is doing one of the things it does on the wing.</summary>
-    private bool Flies => _doing is Doing.Patrolling or Doing.Swooping or Doing.Striking or Doing.Recovering;
+    protected virtual bool Flies => _doing is Doing.Patrolling or Doing.Swooping or Doing.Striking or Doing.Recovering;
 
     /// <summary>Flies one update of its patrol, and begins a swoop when Samus is near enough below.</summary>
-    private void Patrol()
+    protected virtual void Patrol()
     {
         if (MoveDownBy(_downSpeed).Blocked)
             _downSpeed = -_downSpeed;
@@ -367,7 +369,7 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Flies one update of its swoop: the turn quickens, and it moves to the next place on the oval.</summary>
-    private void Swoop()
+    protected virtual void Swoop()
     {
         // The turn is kept in 256ths of a step; only its whole steps are taken, rounded down, and only they are capped.
         _swoopTurn += _heading == Facing.Left ? -Values.SwoopQuickening : Values.SwoopQuickening;
@@ -402,14 +404,14 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Breaks off a swoop that met something: it climbs back toward its patrol.</summary>
-    private void Recover()
+    protected virtual void Recover()
     {
         _doing = Doing.Recovering;
         _downSpeed = Pixels.FromWhole(-1);
     }
 
     /// <summary>Moves one update of a hop.</summary>
-    private void Hop()
+    protected virtual void Hop()
     {
         if (MoveDownBy(_downSpeed).Blocked)
         {
@@ -438,10 +440,10 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Puts it where sloped ground has it under its middle: a move across of no distance, which meets nothing.</summary>
-    private void Align() => MoveAcrossBy(Pixels.Zero, Moves);
+    protected virtual void Align() => MoveAcrossBy(Pixels.Zero, Moves);
 
     /// <summary>Shows it and its wings flying the way it is heading.</summary>
-    private void FaceAlong()
+    protected virtual void FaceAlong()
     {
         Play(_heading == Facing.Right ? "flying_right" : "flying_left", restart: true);
         if (_wings == WingState.Attached)
@@ -449,7 +451,7 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Lets its wings go: they begin to flutter down from where it is.</summary>
-    private void LoseWings()
+    protected virtual void LoseWings()
     {
         _wingAt = (Position.X.Whole, Position.Y.Whole);
         _wingsPlayer = new TimelinePlayer(Timelines.Get("detached_wings"));
@@ -457,7 +459,7 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Starts its loose wings on an arc that swings them out and down.</summary>
-    private void BeginWingCircle()
+    protected virtual void BeginWingCircle()
     {
         _wings = WingState.Circling;
         _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(Values.WingArcClimb), Values.WingArcStep);
@@ -467,7 +469,7 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Moves its wings on by one update: with it while they are on, and fluttering down once they are loose.</summary>
-    private void StepWings()
+    protected virtual void StepWings()
     {
         if (_wings == WingState.Gone || WingsVisual is not { } visual || _wingsPlayer is null)
             return;
@@ -528,7 +530,7 @@ public partial class KiHunter : Enemy
     }
 
     /// <summary>Slows its loose wings along the curve, never quite to a stop.</summary>
-    private void SlowWings()
+    protected virtual void SlowWings()
     {
         int next = _wingPlace - Values.WingArcStep;
         _wingPlace = next < 0 ? SpeedCurve.PartsPerMark : next;
@@ -536,25 +538,29 @@ public partial class KiHunter : Enemy
 
     /// <summary>Whether an angle lies in the half turn from a quarter turn to three quarters.</summary>
     /// <param name="angle">Where on their arc its loose wings are, in 256ths of a turn.</param>
-    private static bool IsInMiddleHalfTurn(int angle) => Turns.Wrap(angle + Turns.PerTurn / 4) >= HalfTurn;
+    /// <returns>True for an angle in it.</returns>
+    protected virtual bool IsInMiddleHalfTurn(int angle) => Turns.Wrap(angle + Turns.PerTurn / 4) >= HalfTurn;
 
     /// <summary>The whole angle steps in a turn counted in 256ths of a step, rounded down.</summary>
     /// <param name="parts">How far it turns, in 256ths of a step; a backward turn, less than nothing, rounds to the further step.</param>
-    private static int FloorSteps(int parts) => (int)Math.Floor(parts / 256.0);
+    /// <returns>The whole steps.</returns>
+    protected virtual int FloorSteps(int parts) => (int)Math.Floor(parts / 256.0);
 
     /// <summary>How far across a point at <paramref name="angle"/> on a circle of <paramref name="radius"/> lies, in whole pixels, by the cartridge's short product.</summary>
     /// <param name="angle">The angle, in 256ths of a turn, none pointing right.</param>
     /// <param name="radius">How far from the middle the point is, in pixels.</param>
-    private static int CircleAcross(int angle, int radius) => CartridgeAngles.CircleCosine(angle, radius).Whole;
+    /// <returns>How far across, less than nothing for left.</returns>
+    protected virtual int CircleAcross(int angle, int radius) => CartridgeAngles.CircleCosine(angle, radius).Whole;
 
     /// <summary>How far down a point at <paramref name="angle"/> on a circle of <paramref name="radius"/> lies, in whole pixels, by the cartridge's short product; angles turn upward.</summary>
     /// <param name="angle">The angle, in 256ths of a turn, none pointing right and a quarter turn up.</param>
     /// <param name="radius">How far from the middle the point is, in pixels.</param>
-    private static int CircleDown(int angle, int radius) => CartridgeAngles.CircleSine(angle + HalfTurn, radius).Whole;
+    /// <returns>How far down, less than nothing for up.</returns>
+    protected virtual int CircleDown(int angle, int radius) => CartridgeAngles.CircleSine(angle + HalfTurn, radius).Whole;
 
     /// <summary>The visual of its wings.</summary>
-    private ActorVisual? WingsVisual => GetNodeOrNull<ActorVisual>("Wings");
+    protected virtual ActorVisual? WingsVisual => GetNodeOrNull<ActorVisual>("Wings");
 
     /// <summary>The speed curve its loose wings turn by.</summary>
-    private SpeedCurve Curve => _curve ?? throw new InvalidOperationException($"The Ki-Hunter \"{Name}\" is not in a room.");
+    protected virtual SpeedCurve Curve => _curve ?? throw new InvalidOperationException($"The Ki-Hunter \"{Name}\" is not in a room.");
 }

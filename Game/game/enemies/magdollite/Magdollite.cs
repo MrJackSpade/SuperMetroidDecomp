@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
 using Engine.Actors.Components;
@@ -37,6 +38,7 @@ namespace Game.Enemies;
 /// with no death.
 /// </para>
 /// </remarks>
+[ModOverridable]
 public partial class Magdollite : Enemy
 {
     /// <inheritdoc/>
@@ -47,32 +49,32 @@ public partial class Magdollite : Enemy
 
     /// <summary>How fast its pillar rises and falls, as a number of pixels an update.</summary>
     [Export]
-    public double Speed { get; set; } = 1;
+    public virtual double Speed { get; set; } = 1;
 
     /// <summary>How near across Samus must be, in pixels, for it to attack.</summary>
     [Export]
-    public int Range { get; set; } = 96;
+    public virtual int Range { get; set; } = 96;
 
     /// <summary>
     /// Where its pillar came in the original's list of the room's enemies, counting from nought. The original decides
     /// by this, and nothing else, whether a pillar that reaches its full height grows one last length there.
     /// </summary>
     [Export]
-    public int ListedAt { get; set; }
+    public virtual int ListedAt { get; set; }
 
     /// <summary>
     /// The enemy the room lists first after its overlay, its last part, written by the rooms' generator; empty where
     /// that place holds nothing the Godot room places.
     /// </summary>
     [Export]
-    public NodePath ListedAfter { get; set; } = new();
+    public virtual NodePath ListedAfter { get; set; } = new();
 
     /// <summary>The enemy the room lists second after its overlay, written by the rooms' generator; empty as <see cref="ListedAfter"/> is.</summary>
     [Export]
-    public NodePath ListedSecondAfter { get; set; } = new();
+    public virtual NodePath ListedSecondAfter { get; set; } = new();
 
     /// <summary>What its head is doing.</summary>
-    private enum HeadDoing
+    protected internal enum HeadDoing
     {
         /// <summary>It watches from the surface, and looks now and then whether Samus is within range.</summary>
         Waiting,
@@ -97,7 +99,7 @@ public partial class Magdollite : Enemy
     }
 
     /// <summary>What its pillar is doing.</summary>
-    private enum PillarDoing
+    protected internal enum PillarDoing
     {
         /// <summary>It is down, and waits for the head to let it go.</summary>
         Dormant,
@@ -116,7 +118,7 @@ public partial class Magdollite : Enemy
     }
 
     /// <summary>What the hand on top of its pillar is doing.</summary>
-    private enum HandDoing
+    protected internal enum HandDoing
     {
         /// <summary>It waits for the head to sink.</summary>
         WaitingForAttack,
@@ -187,10 +189,11 @@ public partial class Magdollite : Enemy
 
     /// <summary>The lava it has thrown that may still fly; what has ended is dropped as the glow next steps.</summary>
     private readonly List<Projectile> _lava = [];
+    /// <summary>The round of colours it glows by; none until its data has been read.</summary>
     private ColourSteps? _round;
 
     /// <summary>Its glow going round its steps, by its own count of updates.</summary>
-    private ColourSteps Round => _round ?? throw new InvalidOperationException($"The Magdollite \"{Name}\" is in no room.");
+    protected virtual ColourSteps Round => _round ?? throw new InvalidOperationException($"The Magdollite \"{Name}\" is in no room.");
 
     /// <summary>The name its glow's colours are shown under.</summary>
     private const string GlowColours = "Glow";
@@ -219,7 +222,7 @@ public partial class Magdollite : Enemy
     /// </summary>
     /// <param name="hit">The blast's hit, whose damage each part with health left loses.</param>
     /// <param name="part">The collider it met, by which the reaction both parts share with the head is found.</param>
-    private void StrikeTrailingParts(Hit hit, Collider part)
+    protected virtual void StrikeTrailingParts(Hit hit, Collider part)
     {
         int damage = DamageOf(ReactionTo(hit, part), hit);
         if (damage <= 0)
@@ -239,7 +242,7 @@ public partial class Magdollite : Enemy
 
     /// <summary>Takes the enemy at <paramref name="listed"/> out of the room with no death, if the room places one there and it still lives.</summary>
     /// <param name="listed">The path from this enemy to that one, as the room gives it; empty for none.</param>
-    private void TakeOut(NodePath listed)
+    protected virtual void TakeOut(NodePath listed)
     {
         if (!listed.IsEmpty && GetNodeOrNull<Enemy>(listed) is { IsDead: false } next)
             next.BeTakenOut();
@@ -284,14 +287,14 @@ public partial class Magdollite : Enemy
     /// Moves its glow on: as the cartridge's glow steps once the enemies have had their update, each step shows from
     /// the update its time comes, counted from the room's setup.
     /// </summary>
-    private void StepGlow()
+    protected virtual void StepGlow()
     {
         if (Round.GoTo(Updates + 1))
             ShowGlow();
     }
 
     /// <summary>Shows the step of its glow it has come to on all of it and on the lava it has thrown that still flies.</summary>
-    private void ShowGlow()
+    protected virtual void ShowGlow()
     {
         int step = Round.At;
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
@@ -377,22 +380,26 @@ public partial class Magdollite : Enemy
     protected override void WhileHurt() => StepGlow();
 
     /// <summary>The whole number a cue carries after its name.</summary>
-    private static int Number(Cue parts, int at) => parts.Whole(at);
+    /// <param name="parts">The cue, its name and what follows it.</param>
+    /// <param name="at">Which part of the cue, the name being 0.</param>
+    /// <returns>The number.</returns>
+    protected virtual int Number(Cue parts, int at) => parts.Whole(at);
 
     /// <summary>How far above the pillar's foot the hand sits when the pillar is <paramref name="lengths"/> long.</summary>
     /// <param name="lengths">How many lengths the pillar is; none counts as one.</param>
-    private int HandAbove(int lengths) => Values.PillarLength / 2 + Values.PillarLength * Math.Max(1, lengths);
+    /// <returns>How far above, in pixels.</returns>
+    protected virtual int HandAbove(int lengths) => Values.PillarLength / 2 + Values.PillarLength * Math.Max(1, lengths);
 
     /// <summary>Puts the head and the pillar's foot at one height.</summary>
     /// <param name="y">The height in the room, in whole pixels; each keeps the part of a pixel it had.</param>
-    private void SetHeadAndPillar(int y)
+    protected virtual void SetHeadAndPillar(int y)
     {
         Position = new PixelPosition(Position.X, Position.Y.WithWhole(y));
         _pillarY = _pillarY.WithWhole(y);
     }
 
     /// <summary>Moves the pillar on by one update: it rises to Samus's height, growing as it goes, and falls back shrinking.</summary>
-    private void StepPillar()
+    protected virtual void StepPillar()
     {
         Pixels speed = Pixels.FromNumber(Speed);
         switch (_pillar)
@@ -440,7 +447,7 @@ public partial class Magdollite : Enemy
     }
 
     /// <summary>Moves the hand on by one update: it rides the top of the pillar, and throws when the pillar is up.</summary>
-    private void StepHand()
+    protected virtual void StepHand()
     {
         _cooldown = _cooldown.Stepped();
         switch (_hand)
@@ -483,7 +490,7 @@ public partial class Magdollite : Enemy
 
     /// <summary>Acts on one cue of the hand's timeline.</summary>
     /// <param name="cue">The cue as the timeline writes it: its name, and any numbers it carries after colons.</param>
-    private void OnHandCue(string cue)
+    protected virtual void OnHandCue(string cue)
     {
         Cue parts = Cue.Of(cue);
         switch (parts[0])
@@ -517,7 +524,7 @@ public partial class Magdollite : Enemy
     }
 
     /// <summary>Moves the pillar's and hand's pictures on, puts them where they are, and sizes the hurtbox to cover head to hand.</summary>
-    private void ShowPillarParts()
+    protected virtual void ShowPillarParts()
     {
         if (_pillarPlayer is not null && GetNodeOrNull<ActorVisual>("Pillar") is { } pillar)
         {

@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -8,6 +9,7 @@ namespace Game.Enemies;
 
 /// <summary>A sonic boom a Torizo throws: it flies level, faster and faster, and breaks on the first wall.</summary>
 /// <remarks>Its timeline is "wall_impact".</remarks>
+[ModOverridable]
 public partial class TorizoSonicBoom : CuedProjectile
 {
     /// <inheritdoc/>

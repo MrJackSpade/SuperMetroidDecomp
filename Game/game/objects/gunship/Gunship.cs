@@ -3,6 +3,7 @@ using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Engine.World.Objects;
@@ -32,6 +33,7 @@ namespace Game.Objects;
 /// picture of it made once from the band's pixels in its glow's map). Presentation alone: nothing of play reads it.
 /// </para>
 /// </remarks>
+[ModOverridable]
 public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 {
     /// <inheritdoc/>
@@ -100,25 +102,25 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 
     /// <summary>What is told to "start" once it has left the planet: the departure that follows it.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> ToldWhenAway { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> ToldWhenAway { get; set; } = [];
 
     /// <summary>The question it asks once it has refilled her, by name, answered yes or no.</summary>
     [Export]
-    public string SaveQuestion { get; set; } = "";
+    public virtual string SaveQuestion { get; set; } = "";
 
     /// <summary>The message shown once the game is saved, by name.</summary>
     [Export]
-    public string SavedMessage { get; set; } = "";
+    public virtual string SavedMessage { get; set; } = "";
 
     /// <summary>
     /// The entry point a game saved in it resumes at: on the ship, with the view where the cartridge puts both as it
     /// loads a game saved there.
     /// </summary>
     [Export]
-    public string SavesAt { get; set; } = "";
+    public virtual string SavesAt { get; set; } = "";
 
     /// <summary>What it is doing: its landing, its rest, a visit of hers, and its leaving, in order; it bobs in those from the landing hatch to the engines.</summary>
-    private enum Phase
+    protected internal enum Phase
     {
         /// <summary>Coming down out of the sky with her aboard.</summary>
         DescendToLand,
@@ -206,13 +208,13 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// Whether she is inside it now: coming down with it and rising out of it, taken in, refilled, asked and let out
     /// again, or leaving the planet. Her visor gives off no light while she is (#4381): it showed through the hull.
     /// </summary>
-    public bool HasHerAboard => _phase is not (Phase.Idle or Phase.FinishLanding or Phase.FinishExit or Phase.WaitForHatchToOpen);
+    public virtual bool HasHerAboard => _phase is not (Phase.Idle or Phase.FinishLanding or Phase.FinishExit or Phase.WaitForHatchToOpen);
 
-    /// <inheritdoc/>
-    public float? WorkDone => _phase != Phase.Saving ? null : _timer == 0 ? 1 : 1 - _timer / (float)Values.SavingUpdates;
+    /// <summary>How much of its saving it has done, from 0 to 1; none while it is not saving.</summary>
+    public virtual float? WorkDone => _phase != Phase.Saving ? null : _timer == 0 ? 1 : 1 - _timer / (float)Values.SavingUpdates;
 
-    /// <inheritdoc/>
-    public string DoneMessage => SavedMessage;
+    /// <summary>The message that says its work is done.</summary>
+    public virtual string DoneMessage => SavedMessage;
 
     /// <summary>How many updates are left of the hatch's opening or closing, of the saving, or of the wait before the engines.</summary>
     private int _timer;
@@ -308,8 +310,9 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// once a band (<see cref="BandFans"/>).
     /// </summary>
     /// <param name="map">The glow's map of the picture its hull shows, in which the band is black.</param>
+    /// <returns>The picture of the light, made once for each picture of the hull.</returns>
     /// <exception cref="InvalidOperationException">The map shows no band.</exception>
-    private static ImageTexture BandFan(Texture2D map)
+    protected virtual ImageTexture BandFan(Texture2D map)
     {
         if (BandFans.TryGetValue(map, out ImageTexture? made))
             return made;
@@ -339,7 +342,8 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// <summary>The light a band of pixels lying in the last <see cref="BandRows"/> rows of a map so wide throws down (<see cref="BandFan"/>).</summary>
     /// <param name="band">Where each of the band's pixels lies in those rows, one at least.</param>
     /// <param name="mapWidth">How many pixels wide the map is.</param>
-    private static ImageTexture FanOf(List<(int X, int Y)> band, int mapWidth)
+    /// <returns>The picture of the light.</returns>
+    protected virtual ImageTexture FanOf(List<(int X, int Y)> band, int mapWidth)
     {
         // Centred on the middle of those rows: as far above it as below, so the light's middle is theirs.
         int width = mapWidth + 2 * BandSide, half = BandRows / 2 + BandFall, height = 2 * half;
@@ -393,8 +397,9 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
         return ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels));
     }
 
-    /// <inheritdoc/>
-    public void Triggered(string what)
+    /// <summary>Told a word by a trigger of the room, a rule or another thing of it.</summary>
+    /// <param name="what">The word; one it does not know is an error.</param>
+    public virtual void Triggered(string what)
     {
         if (what != "land")
             throw new ArgumentException($"The gunship can be told to \"land\", not \"{what}\".", nameof(what));
@@ -594,7 +599,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 
     /// <summary>With Samus standing on its hatch, a press of down takes her in.</summary>
     /// <param name="samus">Samus, who must be standing within 8 pixels of the ship's middle; she is turned to face forward.</param>
-    private void TakeSamusIn(Player samus)
+    protected virtual void TakeSamusIn(Player samus)
     {
         if (!samus.Input.WasPressed(GameAction.Down) || samus.State is not (StandingState or StandingForwardState))
             return;
@@ -623,7 +628,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// cartridge's ship asks, saves and opens its pad in one turn (<c>$A2:AB1F</c>).
     /// </summary>
     /// <param name="yes">What she answered; no where the ship has no question to ask.</param>
-    private void Answered(bool yes)
+    protected virtual void Answered(bool yes)
     {
         if (yes)
             Save();
@@ -631,7 +636,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     }
 
     /// <summary>The pad opens to let her out.</summary>
-    private void LetHerOut()
+    protected virtual void LetHerOut()
     {
         OpenHatch();
         _phase = Phase.WaitForExitHatch;
@@ -639,7 +644,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 
     /// <summary>Her answer has come back, where the HUD tells of the saving: a yes saves, as a station does as its work begins, with its sound, and she waits it out.</summary>
     /// <param name="yes">What she answered; a no lets her out at once.</param>
-    private void BeginSaving(bool yes)
+    protected virtual void BeginSaving(bool yes)
     {
         if (!yes)
         {
@@ -654,7 +659,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     }
 
     /// <summary>Saves the game, to resume at the entry point it names.</summary>
-    private void Save()
+    protected virtual void Save()
     {
         if (SavesAt.Length == 0)
             throw new InvalidOperationException($"The gunship \"{Name}\" names no entry point for a game saved in it to resume at.");
@@ -664,7 +669,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// <summary>Gives her <see cref="RefillEach"/> of her energy and of each kind of ammunition, her reserves taking the energy she has no room for.</summary>
     /// <param name="samus">Samus, whose inventory is filled, no further than full.</param>
     /// <returns>Whether she is still short of anything.</returns>
-    private static bool Refill(Player samus)
+    protected virtual bool Refill(Player samus)
     {
         Inventory inventory = samus.Inventory;
 
@@ -686,7 +691,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// </summary>
     /// <param name="samus">Samus, aboard, whom the clouds rise about.</param>
     /// <param name="toLeft">Whether they rise to the ship's left.</param>
-    private void RaiseDust(Player samus, bool toLeft)
+    protected virtual void RaiseDust(Player samus, bool toLeft)
     {
         for (int cloud = 0; cloud < DustAcross.Length; cloud++)
         {
@@ -701,7 +706,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 
     /// <summary>Rises with her a little faster than on the update before, up to nearly ten pixels an update, where its speed drops back to nine and grows again.</summary>
     /// <param name="samus">Samus, who is moved, the ship being set about her.</param>
-    private void Accelerate(Player samus)
+    protected virtual void Accelerate(Player samus)
     {
         _escapeSpeed += Pixels.FromNumber(0.25);
         if (_escapeSpeed >= Pixels.FromWhole(10))
@@ -712,20 +717,20 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 
     /// <summary>Sets the ship about Samus: its place a set height above her whole place, keeping its own part of a pixel.</summary>
     /// <param name="samus">Samus, aboard, whose height alone the ship is set by.</param>
-    private void PlaceAbout(Player samus) =>
+    protected virtual void PlaceAbout(Player samus) =>
         Position = new PixelPosition(Position.X, Position.Y.WithWhole(samus.Position.Y.Whole - TopAboveSamus));
 
     /// <summary>Moves the ship, and Samus with it.</summary>
     /// <param name="samus">Samus, aboard, moved as far as the ship is.</param>
     /// <param name="down">How far, less than nothing for up.</param>
-    private void MoveWithSamus(Player samus, Pixels down)
+    protected virtual void MoveWithSamus(Player samus, Pixels down)
     {
         Position += new PixelOffset(Pixels.Zero, down);
         samus.Position += new PixelOffset(Pixels.Zero, down);
     }
 
     /// <summary>It bobs where it hovers.</summary>
-    private void Bob()
+    protected virtual void Bob()
     {
         if (--_bobWait > 0)
             return;
@@ -735,7 +740,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     }
 
     /// <summary>Its hatch opens, with its sound, <see cref="_timer"/> counting it open.</summary>
-    private void OpenHatch()
+    protected virtual void OpenHatch()
     {
         ShowPad(Values.PadOpening);
         _timer = HatchUpdates;
@@ -746,7 +751,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
     /// Its hatch closes, with its sound, each time: behind Samus landed (<c>$A2:A982</c>), over her going in
     /// (<c>$A2:AA8F</c>) and behind her coming out (<c>$A2:ABA0</c>).
     /// </summary>
-    private void CloseHatch()
+    protected virtual void CloseHatch()
     {
         ShowPad(Values.PadClosing);
         _timer = HatchUpdates;
@@ -755,7 +760,7 @@ public partial class Gunship : RoomObject, IShowsWork, ITriggerTarget
 
     /// <summary>Starts a timeline of its hatch, shown from its next update.</summary>
     /// <param name="timeline">Where it lies in the assets tree; empty to leave the hatch as it is.</param>
-    private void ShowPad(string timeline)
+    protected virtual void ShowPad(string timeline)
     {
         if (timeline.Length > 0)
             _pad = new TimelinePlayer(FrameTimeline.Read(Room.Content, timeline));

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.World;
 
 namespace Game.Enemies;
@@ -7,6 +8,7 @@ namespace Game.Enemies;
 /// A piece of the statue hand that held the Bombs: it hangs where it broke off until the cue "fall" of its timeline,
 /// then falls at the speed it was let go with and lies where it lands.
 /// </summary>
+[ModOverridable]
 public partial class TorizoFragment : CuedProjectile
 {
     /// <inheritdoc/>

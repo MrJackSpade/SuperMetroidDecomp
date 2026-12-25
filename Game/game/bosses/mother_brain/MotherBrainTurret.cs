@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -17,6 +18,7 @@ namespace Game.Enemies;
 /// "bullet_7", each with the speed and look of a bullet going that way; its data gives "muzzles", where a bullet
 /// leaves it for each way, in the same order.
 /// </remarks>
+[ModOverridable]
 public partial class MotherBrainTurret : Enemy
 {
     /// <inheritdoc/>
@@ -27,11 +29,11 @@ public partial class MotherBrainTurret : Enemy
 
     /// <summary>The way it points to begin with.</summary>
     [Export]
-    public int StartsPointing { get; set; } = 2;
+    public virtual int StartsPointing { get; set; } = 2;
 
     /// <summary>The first and last of the ways it may point; it turns between them through the ways from the first round to the last.</summary>
     [Export]
-    public Vector2I Sweep { get; set; } = new(1, 3);
+    public virtual Vector2I Sweep { get; set; } = new(1, 3);
 
     /// <summary>Where a bullet leaves it, from its place, for each of the eight ways it can point.</summary>
     private readonly List<PixelOffset> _muzzles = [];
@@ -62,13 +64,13 @@ public partial class MotherBrainTurret : Enemy
     /// enemies have had theirs, as the cartridge's turret, one of the enemies' shots, goes on its own turn once Mother
     /// Brain has asked. What else goes on the same update, her Rinkas, finds its place still held.
     /// </summary>
-    public void PutOut() => _puttingOut = true;
+    public virtual void PutOut() => _puttingOut = true;
 
     /// <summary>Whether it has been put out (<see cref="PutOut"/>), to go on its place's next turn.</summary>
     private bool _puttingOut;
 
     /// <summary>Its place's turn: put out, it goes then, with smoke if it is in view and silently if not.</summary>
-    private void OnPlaceTurn()
+    protected virtual void OnPlaceTurn()
     {
         if (!_puttingOut || IsDead)
             return;
@@ -80,7 +82,7 @@ public partial class MotherBrainTurret : Enemy
     /// place free. Silently, as one out of view goes, and as play begun long after it went finds it gone.
     /// </summary>
     /// <param name="withSmoke">Whether it leaves smoke where it was.</param>
-    internal void GoOut(bool withSmoke)
+    internal virtual void GoOut(bool withSmoke)
     {
         if (_place is { } place)
             Room.Remove(place);
@@ -167,7 +169,8 @@ public partial class MotherBrainTurret : Enemy
     /// Whether the point a little right of and below it is in view: only then does it turn, fire, or smoke as it is put
     /// out. The cartridge's window, the display's too without TAS SYNC (<see cref="Engine.Core.GameSession.AboutPlay"/>).
     /// </summary>
-    private bool IsWatched()
+    /// <returns>True while the point is in view.</returns>
+    protected virtual bool IsWatched()
     {
         PixelRect view = Room.Session.Camera.View;
         PixelRect window = Room.Session.AboutPlay(new PixelRect(view.Left - Values.ViewAcross, view.Top - Values.ViewDown, Values.ViewWidth, Values.ViewHeight));
@@ -177,7 +180,8 @@ public partial class MotherBrainTurret : Enemy
 
     /// <summary>Whether a way lies within its sweep, going round from the first way to the last.</summary>
     /// <param name="way">The number of the way, 0 through 7.</param>
-    private bool IsAllowed(int way)
+    /// <returns>True for a way within its sweep.</returns>
+    protected virtual bool IsAllowed(int way)
     {
         int length = (Sweep.Y - Sweep.X + 8) % 8;
         return (way - Sweep.X + 8) % 8 <= length;
@@ -186,5 +190,6 @@ public partial class MotherBrainTurret : Enemy
     /// <summary>A bullet's speed along one axis.</summary>
     /// <param name="speed">The bullet's speed, the whole of which it has along each axis it moves on.</param>
     /// <param name="way">1 for right or down, -1 for left or up, 0 for no movement on the axis.</param>
-    private static Pixels Scaled(Pixels speed, int way) => way == 0 ? Pixels.Zero : way > 0 ? speed : -speed;
+    /// <returns>The speed along the axis; nothing for one it does not move on.</returns>
+    protected virtual Pixels Scaled(Pixels speed, int way) => way == 0 ? Pixels.Zero : way > 0 ? speed : -speed;
 }

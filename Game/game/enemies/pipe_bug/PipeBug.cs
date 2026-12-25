@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -12,6 +13,7 @@ namespace Game.Enemies;
 /// pause is ready again.
 /// </summary>
 /// <remarks>Its timelines are "rising_left", "rising_right", "shooting_left" and "shooting_right".</remarks>
+[ModOverridable]
 public partial class PipeBug : Enemy
 {
     /// <inheritdoc/>
@@ -21,7 +23,7 @@ public partial class PipeBug : Enemy
     protected override PipeBugValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    internal enum Doing
+    protected internal enum Doing
     {
         /// <summary>It is in its pipe, which has yet to come within the window in which enemies take turns.</summary>
         WaitingToBeSeen,
@@ -40,7 +42,7 @@ public partial class PipeBug : Enemy
     }
 
     /// <summary>What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.</summary>
-    internal Doing Now { get; set; }
+    internal virtual Doing Now { get; set; }
 
     /// <summary>Where it was placed, on whole pixels: its place in its pipe.</summary>
     private PixelPosition _pipe;

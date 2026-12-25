@@ -22,10 +22,10 @@ namespace Game.Enemies;
 public partial class MotherBrain
 {
     /// <summary>Where her mouth is from her head.</summary>
-    public static PixelOffset MouthOffset { get; } = PixelOffset.FromWhole(10, 16);
+    public virtual PixelOffset MouthOffset { get; } = PixelOffset.FromWhole(10, 16);
 
     /// <summary>What she is doing in her second fight.</summary>
-    private enum Fight
+    protected internal enum Fight
     {
         /// <summary>Just risen, she waits a little before she stretches.</summary>
         StretchingShakeHead,
@@ -71,7 +71,7 @@ public partial class MotherBrain
     }
 
     /// <summary>The steps of an attack she has decided on.</summary>
-    private enum Attack
+    protected internal enum Attack
     {
         /// <summary>She picks which attack it is, and makes it.</summary>
         Choose,
@@ -84,7 +84,7 @@ public partial class MotherBrain
     }
 
     /// <summary>The steps of her firing the beam from her hand.</summary>
-    private enum HandBeam
+    protected internal enum HandBeam
     {
         /// <summary>She backs off to the end of the room.</summary>
         BackUp,
@@ -143,7 +143,7 @@ public partial class MotherBrain
     private int _handBeamAngle;
 
     /// <summary>How many of her bombs are still bouncing.</summary>
-    private int BombCount
+    protected virtual int BombCount
     {
         get
         {
@@ -154,7 +154,7 @@ public partial class MotherBrain
 
     /// <summary>Moves her second fight on by one update.</summary>
     /// <param name="samus">The player she fights.</param>
-    private void StepSecondPhase(Player samus)
+    protected virtual void StepSecondPhase(Player samus)
     {
         switch (_fight)
         {
@@ -257,7 +257,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Decides what to do next: with her health gone, the end of this part of her fight; otherwise to pace, attack, or fire from her hand.</summary>
-    private void Think()
+    protected virtual void Think()
     {
         if (HeadHealth == 0)
         {
@@ -289,7 +289,7 @@ public partial class MotherBrain
     /// Her pacing. Each turn of thought earns her a little toward a step forward; a shot at her head takes it away, and
     /// with none left she backs off.
     /// </summary>
-    private void Pace()
+    protected virtual void Pace()
     {
         if (CurrentPose != Pose.Standing)
             return;
@@ -321,7 +321,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Takes a step forward, unless she is as far forward as she comes, and leaves her half way to earning the next.</summary>
-    private void StepForward()
+    protected virtual void StepForward()
     {
         WalkCredit = 128;
         if (Position.X.Whole < 128)
@@ -331,7 +331,8 @@ public partial class MotherBrain
     /// <summary>Walks forward toward a place. Returns whether she is there, or can go no further.</summary>
     /// <param name="targetX">How far across the room she is to pass, in pixels.</param>
     /// <param name="speed">How fast she steps, as the walks are named: "really_fast", "fast", "medium", "slow" or "really_slow".</param>
-    private bool WalkForward(int targetX, string speed)
+    /// <returns>True once she is there, or can go no further.</returns>
+    protected virtual bool WalkForward(int targetX, string speed)
     {
         int x = Position.X.Whole;
         if (x > targetX)
@@ -347,7 +348,8 @@ public partial class MotherBrain
     /// <summary>Walks backward toward a place. Returns whether she is there, or can go no further.</summary>
     /// <param name="targetX">How far across the room she is to come back to, in pixels.</param>
     /// <param name="speed">How fast she steps, as the walks are named: "really_fast", "fast", "medium", "slow" or "really_slow".</param>
-    private bool WalkBackward(int targetX, string speed)
+    /// <returns>True once she is there, or can go no further.</returns>
+    protected virtual bool WalkBackward(int targetX, string speed)
     {
         int x = Position.X.Whole;
         if (x <= targetX)
@@ -362,7 +364,7 @@ public partial class MotherBrain
 
     /// <summary>Has her crouch, beginning as she stands still.</summary>
     /// <returns>Whether she is crouched.</returns>
-    private bool TryCrouch()
+    protected virtual bool TryCrouch()
     {
         if (CurrentPose == Pose.Crouched)
             return true;
@@ -373,7 +375,7 @@ public partial class MotherBrain
 
     /// <summary>Has her get to her feet, from a crouch or from leaning; anything else she is doing is left to end.</summary>
     /// <returns>Whether she stands.</returns>
-    private bool TryStand()
+    protected virtual bool TryStand()
     {
         switch (CurrentPose)
         {
@@ -392,7 +394,7 @@ public partial class MotherBrain
 
     /// <summary>Picks an attack by where Samus is and by chance, and then rests a while.</summary>
     /// <param name="samus">The player, asked whether they move as in the air and how high they are.</param>
-    private void ChooseAttack(Player samus)
+    protected virtual void ChooseAttack(Player samus)
     {
         _attackCooldown = 64;
         _attack = Attack.Cooldown;
@@ -441,7 +443,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Before a bomb she nearly always backs off a little way first.</summary>
-    private void DecideBombWalk()
+    protected virtual void DecideBombWalk()
     {
         uint roll = Random.Last.Number & 0xFFFF;
         if (roll < 65408)
@@ -462,7 +464,7 @@ public partial class MotherBrain
     }
 
     /// <summary>As often as not she throws the bomb standing; otherwise she crouches first.</summary>
-    private void DecideBombCrouch()
+    protected virtual void DecideBombCrouch()
     {
         if ((Random.Draw().Number & 0x8000) == 0)
         {
@@ -476,7 +478,7 @@ public partial class MotherBrain
     }
 
     /// <summary>Starts her brain on the throw of a bomb, which its timeline's cue lets go.</summary>
-    private void ThrowBomb()
+    protected virtual void ThrowBomb()
     {
         PlayHead("bomb_phase2");
         (_fight, PhaseTimer) = (Fight.BombFired, 45);
@@ -484,7 +486,7 @@ public partial class MotherBrain
 
     /// <summary>Swings her head toward Samus's height, fast, before the laser.</summary>
     /// <param name="samus">The player she aims at.</param>
-    private void AimLaserQuickly(Player samus)
+    protected virtual void AimLaserQuickly(Player samus)
     {
         NeckMove move = HeadPosition.Y.Whole >= samus.Position.Y.Whole ? NeckMove.Raise : NeckMove.Lower;
         (LowerNeckMove, UpperNeckMove, NeckTurn) = (move, move, NeckQuick);
@@ -492,7 +494,7 @@ public partial class MotherBrain
     }
 
     /// <summary>The beam from her hand: she backs right off, waits for her bombs to be gone, and fires.</summary>
-    private void StepHandBeam()
+    protected virtual void StepHandBeam()
     {
         switch (_handBeam)
         {
@@ -529,7 +531,7 @@ public partial class MotherBrain
     /// Gathers the beam at her hand and aims it at Samus. With no place free in the room for its glow there is no beam,
     /// and what a beam still laying itself down goes by is left as it was.
     /// </summary>
-    private void BeginHandBeam()
+    protected virtual void BeginHandBeam()
     {
         if (!Room.HasFreePlace)
             return;
@@ -549,20 +551,22 @@ public partial class MotherBrain
     /// </summary>
     /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
     /// <param name="heading">The heading, in 256ths of a turn.</param>
-    private static PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
+    /// <returns>The speed across and down.</returns>
+    protected virtual PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
         CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
         CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
 
     /// <summary>A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.</summary>
     /// <param name="distance">The distance, or a speed an update.</param>
-    private static int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
+    /// <returns>The distance in whole 256ths of a pixel.</returns>
+    protected virtual int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
 
     /// <summary>
     /// Lays down the next piece of the beam from her hand: a step further along its line and knocked a little off it
     /// by chance. One that lands outside the fighting floor blows up instead. With no place free in the room for it
     /// nothing is laid down, nothing blows up and no number is drawn, and the beam goes on from where it was.
     /// </summary>
-    internal void LayHandBeamPiece()
+    internal virtual void LayHandBeamPiece()
     {
         if (!Room.HasFreePlace)
             return;
@@ -585,7 +589,7 @@ public partial class MotherBrain
     /// <summary>Acts on a cue of her brain's timeline.</summary>
     /// <param name="cue">The cue, its parts divided by colons; one not known here is left to the late fight's.</param>
     /// <param name="samus">The player her rings are aimed at.</param>
-    private void OnHeadCue(string cue, Player samus)
+    protected virtual void OnHeadCue(string cue, Player samus)
     {
         Cue parts = Cue.Of(cue);
         switch (parts[0])
@@ -677,7 +681,7 @@ public partial class MotherBrain
     /// as she can turn them. Angles here are in 256ths of a turn from straight down toward the right.
     /// </summary>
     /// <param name="target">The place in the room, Samus's or the giant Metroid's.</param>
-    private void AimRings(PixelPosition target)
+    protected virtual void AimRings(PixelPosition target)
     {
         // The cartridge aims from whole pixels to whole pixels, a quarter turn on so as to count from straight down.
         PixelPosition mouth = HeadPosition + MouthOffset;

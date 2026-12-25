@@ -24,7 +24,7 @@
       "name": "Super Metroid Redux",
       "author": "ShadowOne333",
       "description": "The Redux patch's changes.",
-      "revision": 13,
+      "revision": 15,
       "options": [
         {
           "id": "heavy_physics",
@@ -205,6 +205,12 @@
           "name": "Ceres Getaway",
           "description": "Ridley flies off from Ceres past Samus without throwing her aside, as in Redux.",
           "on": true
+        },
+        {
+          "id": "tractor_beam",
+          "name": "Tractor Beam",
+          "description": "A beam charge held for a second draws energy and ammunition drops toward Samus, faster the longer she holds it, as in Redux.",
+          "on": true
         }
       ],
       "tags": [
@@ -228,7 +234,7 @@
       "name": "Pixel Effects",
       "author": "benwolfram",
       "description": "The 3D effects drawn on the game's pixels: the surfaces of water, lava and acid moving as liquids do, splashes spreading along them, bouncing off rock and settling, pushed aside by Samus and the enemies as they go in, wade, come out and swim just under, lava thick and oozing back, and water's a faint line a pixel high that steps with its waves and glints; heat shimmering through the room itself as the view moves, and Maridia's falling sand pouring solid and round, churning and clouding the water where it lands and breaking over Samus's head, and its still and sinking sand solid, heaped up about what stands in it; and Maridia's glass tube holding the water out of its air, its crack glowing faintly as it spreads, its shards dark glass with the lights on, a flash as it bursts, and the water rushing in as the air rises out in bubbles, clouded with froth and the powder and chips of its glass, heard cracking and bursting as glass and water, and sweeping Samus along as it does; and the void the Murder Beam's charged shot tears in space drawing in what is about it by whole pixels.",
-      "revision": 9,
+      "revision": 10,
       "options": [
         {
           "id": "tube_inrush",

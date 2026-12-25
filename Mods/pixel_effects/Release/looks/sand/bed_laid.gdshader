@@ -19,122 +19,22 @@ uniform sampler2D pass_palette : filter_nearest, repeat_disable;
 uniform float fresh = 0.0;
 // The room's size, given to every look's shader: its pixels are the first so many cells across and down.
 uniform vec2 room_size;
-// How many of the places below the look's code gave.
-uniform float place_count = 0.0;
-// The places of the sand, each a rectangle of whole tiles (left, top, right, bottom in the room's pixels) and its kind.
-uniform vec4 place0 = vec4(0.0);
-uniform vec4 place1 = vec4(0.0);
-uniform vec4 place2 = vec4(0.0);
-uniform vec4 place3 = vec4(0.0);
-uniform vec4 place4 = vec4(0.0);
-uniform vec4 place5 = vec4(0.0);
-uniform vec4 place6 = vec4(0.0);
-uniform vec4 place7 = vec4(0.0);
-uniform vec4 place8 = vec4(0.0);
-uniform vec4 place9 = vec4(0.0);
-uniform vec4 place10 = vec4(0.0);
-uniform vec4 place11 = vec4(0.0);
-uniform vec4 place12 = vec4(0.0);
-uniform vec4 place13 = vec4(0.0);
-uniform vec4 place14 = vec4(0.0);
-uniform vec4 place15 = vec4(0.0);
-uniform vec4 place16 = vec4(0.0);
-uniform vec4 place17 = vec4(0.0);
-uniform vec4 place18 = vec4(0.0);
-uniform vec4 place19 = vec4(0.0);
-uniform vec4 place20 = vec4(0.0);
-uniform vec4 place21 = vec4(0.0);
-uniform vec4 place22 = vec4(0.0);
-uniform vec4 place23 = vec4(0.0);
-uniform vec4 place24 = vec4(0.0);
-uniform vec4 place25 = vec4(0.0);
-uniform vec4 place26 = vec4(0.0);
-uniform vec4 place27 = vec4(0.0);
-uniform vec4 place28 = vec4(0.0);
-uniform vec4 place29 = vec4(0.0);
-uniform vec4 place30 = vec4(0.0);
-uniform vec4 place31 = vec4(0.0);
-uniform vec4 place32 = vec4(0.0);
-uniform vec4 place33 = vec4(0.0);
-uniform vec4 place34 = vec4(0.0);
-uniform vec4 place35 = vec4(0.0);
-uniform vec4 place36 = vec4(0.0);
-uniform vec4 place37 = vec4(0.0);
-uniform vec4 place38 = vec4(0.0);
-uniform vec4 place39 = vec4(0.0);
-uniform vec4 place40 = vec4(0.0);
-uniform vec4 place41 = vec4(0.0);
-uniform vec4 place42 = vec4(0.0);
-uniform vec4 place43 = vec4(0.0);
-uniform vec4 place44 = vec4(0.0);
-uniform vec4 place45 = vec4(0.0);
-uniform vec4 place46 = vec4(0.0);
-uniform vec4 place47 = vec4(0.0);
-uniform vec2 place_kind0 = vec2(0.0);
-uniform vec2 place_kind1 = vec2(0.0);
-uniform vec2 place_kind2 = vec2(0.0);
-uniform vec2 place_kind3 = vec2(0.0);
-uniform vec2 place_kind4 = vec2(0.0);
-uniform vec2 place_kind5 = vec2(0.0);
-uniform vec2 place_kind6 = vec2(0.0);
-uniform vec2 place_kind7 = vec2(0.0);
-uniform vec2 place_kind8 = vec2(0.0);
-uniform vec2 place_kind9 = vec2(0.0);
-uniform vec2 place_kind10 = vec2(0.0);
-uniform vec2 place_kind11 = vec2(0.0);
-uniform vec2 place_kind12 = vec2(0.0);
-uniform vec2 place_kind13 = vec2(0.0);
-uniform vec2 place_kind14 = vec2(0.0);
-uniform vec2 place_kind15 = vec2(0.0);
-uniform vec2 place_kind16 = vec2(0.0);
-uniform vec2 place_kind17 = vec2(0.0);
-uniform vec2 place_kind18 = vec2(0.0);
-uniform vec2 place_kind19 = vec2(0.0);
-uniform vec2 place_kind20 = vec2(0.0);
-uniform vec2 place_kind21 = vec2(0.0);
-uniform vec2 place_kind22 = vec2(0.0);
-uniform vec2 place_kind23 = vec2(0.0);
-uniform vec2 place_kind24 = vec2(0.0);
-uniform vec2 place_kind25 = vec2(0.0);
-uniform vec2 place_kind26 = vec2(0.0);
-uniform vec2 place_kind27 = vec2(0.0);
-uniform vec2 place_kind28 = vec2(0.0);
-uniform vec2 place_kind29 = vec2(0.0);
-uniform vec2 place_kind30 = vec2(0.0);
-uniform vec2 place_kind31 = vec2(0.0);
-uniform vec2 place_kind32 = vec2(0.0);
-uniform vec2 place_kind33 = vec2(0.0);
-uniform vec2 place_kind34 = vec2(0.0);
-uniform vec2 place_kind35 = vec2(0.0);
-uniform vec2 place_kind36 = vec2(0.0);
-uniform vec2 place_kind37 = vec2(0.0);
-uniform vec2 place_kind38 = vec2(0.0);
-uniform vec2 place_kind39 = vec2(0.0);
-uniform vec2 place_kind40 = vec2(0.0);
-uniform vec2 place_kind41 = vec2(0.0);
-uniform vec2 place_kind42 = vec2(0.0);
-uniform vec2 place_kind43 = vec2(0.0);
-uniform vec2 place_kind44 = vec2(0.0);
-uniform vec2 place_kind45 = vec2(0.0);
-uniform vec2 place_kind46 = vec2(0.0);
-uniform vec2 place_kind47 = vec2(0.0);
+// What place each tile of the room lies in, a texel a tile, as the look's code found it: its kind (red, out of 255) and how fast its
+// sand sinks (green, half its pixels an update). A picture and not a list of places to look through: the driver of an Adreno 710
+// crashed on this shader with two arrays of 48 places built at each lookup, though whether for that is not known.
+uniform sampler2D places : hint_default_transparent, filter_nearest, repeat_disable;
 
 // The place the pixel at lies in: its kind (1 still sand that sinks, 2 still sand that holds up what stands in it, 3 an open tile
 // over still sand's top with a tile a body could pass through over it, 4 one with none), and how fast its sand sinks; nought where
 // it lies in none.
 vec2 place_at(vec2 at) {
-    vec4 places[48] = vec4[48](place0, place1, place2, place3, place4, place5, place6, place7, place8, place9, place10, place11, place12, place13, place14, place15, place16, place17, place18, place19, place20, place21, place22, place23, place24, place25, place26, place27, place28, place29, place30, place31, place32, place33, place34, place35, place36, place37, place38, place39, place40, place41, place42, place43, place44, place45, place46, place47);
-    vec2 kinds[48] = vec2[48](place_kind0, place_kind1, place_kind2, place_kind3, place_kind4, place_kind5, place_kind6, place_kind7, place_kind8, place_kind9, place_kind10, place_kind11, place_kind12, place_kind13, place_kind14, place_kind15, place_kind16, place_kind17, place_kind18, place_kind19, place_kind20, place_kind21, place_kind22, place_kind23, place_kind24, place_kind25, place_kind26, place_kind27, place_kind28, place_kind29, place_kind30, place_kind31, place_kind32, place_kind33, place_kind34, place_kind35, place_kind36, place_kind37, place_kind38, place_kind39, place_kind40, place_kind41, place_kind42, place_kind43, place_kind44, place_kind45, place_kind46, place_kind47);
-    for (int i = 0; i < 48; i++) {
-        if (i >= int(place_count)) {
-            break;
-        }
-        vec4 r = places[i];
-        if (at.x >= r.x && at.x < r.z && at.y >= r.y && at.y < r.w) {
-            return kinds[i];
-        }
+    ivec2 tile = ivec2(floor(at / look_tile_size));
+    ivec2 tiles = textureSize(places, 0);
+    if (tile.x < 0 || tile.y < 0 || tile.x >= tiles.x || tile.y >= tiles.y) {
+        return vec2(0.0);
     }
-    return vec2(0.0);
+    vec2 place = texelFetch(places, tile, 0).rg;
+    return vec2(round(place.r * 255.0), place.g * 2.0);
 }
 
 // The sand's own pixel at a point of the room, as #5256 reads it: the part of its tile drawn in front of the room's things, its
@@ -171,7 +71,13 @@ bool still(ivec2 tile) {
 
 // Whether a tile has still sand all about it.
 bool within(ivec2 tile) {
-    return still(tile + ivec2(-1, 0)) && still(tile + ivec2(1, 0)) && still(tile + ivec2(0, -1)) && still(tile + ivec2(0, 1));
+    for (int side = 0; side < 4; side++) {
+        int step = side % 2 * 2 - 1;
+        if (!still(tile + (side < 2 ? ivec2(step, 0) : ivec2(0, step)))) {
+            return false;
+        }
+    }
+    return true;
 }
 
 // Whether a colour is one of the sand's own.
@@ -201,12 +107,18 @@ bool sand_pixel(vec2 at) {
 
 // Whether a pixel is sand, or one of the darker pixels just above it that edge its top: it or one of the two below it is.
 bool sandy(vec2 at) {
-    return sand_pixel(at) || sand_pixel(at + vec2(0.0, 1.0)) || sand_pixel(at + vec2(0.0, 2.0));
+    for (int below = 0; below < 3; below++) {
+        if (sand_pixel(at + vec2(0.0, float(below)))) {
+            return true;
+        }
+    }
+    return false;
 }
 
-// Whether the pixel at a point of the room is laid as sand: on a place, shown, and sandy.
-bool laid(vec2 at) {
-    bool in_front;
+// Whether the pixel at a point of the room is laid as sand: on a place, shown, and sandy; and whether it lies in front of the
+// room's things.
+bool laid(vec2 at, out bool in_front) {
+    in_front = false;
     return place_at(at).x != 0.0 && shown_at(at, in_front).a > 0.5 && sandy(at);
 }
 
@@ -241,25 +153,34 @@ void fragment() {
         COLOR = vec4(0.0);
     } else {
         vec2 at = vec2(cell) + 0.5;
-        vec2 kind = place_at(at);
-        bool in_front;
-        vec4 shown = kind.x == 0.0 ? vec4(0.0) : shown_at(at, in_front);
-        if (shown.a < 0.5 || !sandy(at)) {
-            COLOR = vec4(0.0);
-        } else {
-            // How far below its top: from the first pixel laid as sand up its run of places, or deep past 64 pixels of it.
-            float first = at.y;
-            bool ended = false;
-            for (int k = 1; k <= 64; k++) {
-                vec2 up = at - vec2(0.0, float(k));
-                if (up.y < 0.0 || place_at(up).x == 0.0) {
-                    ended = true;
-                    break;
-                }
-                if (laid(up)) {
-                    first = up.y;
+        // Whether it is sand, and how far below its top: from the first pixel laid as sand up its run of places, or deep past 64
+        // pixels of it. The pixel itself is asked in the same loop as those over it: laid is large, and a driver writes it out
+        // again at each place it is called from.
+        bool sand = false;
+        bool in_front = false;
+        float first = at.y;
+        bool ended = false;
+        for (int k = 0; k <= 64; k++) {
+            vec2 up = at - vec2(0.0, float(k));
+            if (up.y < 0.0 || place_at(up).x == 0.0) {
+                ended = true;
+                break;
+            }
+            bool up_in_front;
+            if (laid(up, up_in_front)) {
+                first = up.y;
+                if (k == 0) {
+                    sand = true;
+                    in_front = up_in_front;
                 }
             }
+            if (!sand) {
+                break;
+            }
+        }
+        if (!sand) {
+            COLOR = vec4(0.0);
+        } else {
             float depth = 64.0;
             if (ended) {
                 depth = at.y - first;
@@ -273,7 +194,7 @@ void fragment() {
                 }
             }
             // How fast it sinks, in pixels an update: as fast as it pulls what is in it down, here or on the tile below.
-            float sinks = max(kind.y, place_at(at + vec2(0.0, look_tile_size)).y);
+            float sinks = max(place_at(at).y, place_at(at + vec2(0.0, look_tile_size)).y);
             COLOR = vec4(in_front ? 0.5 : 1.0, clamp(sinks / 2.0, 0.0, 1.0), min(depth, 255.0) / 255.0, 0.0);
         }
     }

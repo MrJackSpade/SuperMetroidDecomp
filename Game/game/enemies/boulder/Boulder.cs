@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -13,6 +14,7 @@ namespace Game.Enemies;
 /// landing, and some roll from the start.
 /// </summary>
 /// <remarks>Its timelines are "left" and "right". Its speeds, down and across, come from the speed curve its data names.</remarks>
+[ModOverridable]
 public partial class Boulder : Enemy
 {
     /// <inheritdoc/>
@@ -23,26 +25,26 @@ public partial class Boulder : Enemy
 
     /// <summary>How far below it Samus may be, in pixels, and still set it off.</summary>
     [Export]
-    public int TriggerHeight { get; set; } = 256;
+    public virtual int TriggerHeight { get; set; } = 256;
 
     /// <summary>How far ahead of it across Samus may be, in pixels, and still set it off.</summary>
     [Export]
-    public int TriggerReach { get; set; } = 64;
+    public virtual int TriggerReach { get; set; } = 64;
 
     /// <summary>How far above where it is placed it hangs, in pixels, before it drops. None, and it rolls from the start.</summary>
     [Export]
-    public int DropHeight { get; set; }
+    public virtual int DropHeight { get; set; }
 
     /// <summary>The way it rolls.</summary>
     [Export]
-    public Facing Rolls { get; set; } = Facing.Left;
+    public virtual Facing Rolls { get; set; } = Facing.Left;
 
     /// <summary>Whether it breaks the first time it lands rather than bouncing on.</summary>
     [Export]
-    public bool BreaksOnLanding { get; set; }
+    public virtual bool BreaksOnLanding { get; set; }
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It hangs, or stands where it will roll from, until Samus passes.</summary>
         Waiting,
@@ -209,7 +211,7 @@ public partial class Boulder : Enemy
     /// Breaks the boulder up: it is gone, leaving its dust, one of the enemies' shots on the cartridge, which holds one
     /// of the room's places while it plays and is not made with none free.
     /// </summary>
-    private void Break()
+    protected virtual void Break()
     {
         if (Values.BreakEffect.Length > 0)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.BreakEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));

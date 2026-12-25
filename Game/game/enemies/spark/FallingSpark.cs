@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -11,6 +12,7 @@ namespace Game.Enemies;
 /// A falling spark, dripped by a Spark: it falls, drifting a little to one side and leaving a trail, and where it
 /// meets the floor it skips up and skitters off sideways, four times as fast, until the timeline it skitters by ends.
 /// </summary>
+[ModOverridable]
 public partial class FallingSpark : ValuedProjectile<FallingSparkValues>
 {
     /// <inheritdoc/>

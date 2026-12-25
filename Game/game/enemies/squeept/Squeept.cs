@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// plays from its data file: the flame is a thing of the room in its own right, placed after it
 /// (<see cref="SqueeptFlame"/>). Its data lists the upward speeds its leaps start with under "launch_speeds".
 /// </remarks>
+[ModOverridable]
 public partial class Squeept : Enemy
 {
     /// <inheritdoc/>
@@ -24,7 +26,7 @@ public partial class Squeept : Enemy
     protected override SqueeptValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It is down in the lava, and leaps on its next turn.</summary>
         BeginLeap,
@@ -52,10 +54,10 @@ public partial class Squeept : Enemy
     private PixelPosition _placed;
 
     /// <summary>Whether it is on its way up, as it is while its flame shows.</summary>
-    public bool IsRising => Velocity.Y.IsNegative;
+    public virtual bool IsRising => Velocity.Y.IsNegative;
 
     /// <summary>The offset its pictures are drawn at, which its flame's are drawn at too.</summary>
-    public Vector2I PictureOffset => Visual?.PictureOffset ?? Vector2I.Zero;
+    public virtual Vector2I PictureOffset => Visual?.PictureOffset ?? Vector2I.Zero;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -146,7 +148,7 @@ public partial class Squeept : Enemy
 
     /// <summary>Moves it by its speed and lets gravity slow or quicken that.</summary>
     /// <param name="gravity">The speed down it gains each update, in pixels an update.</param>
-    private void Rise(Pixels gravity)
+    protected virtual void Rise(Pixels gravity)
     {
         Position += new PixelOffset(Pixels.Zero, Velocity.Y);
         Velocity = Velocity.WithY(Velocity.Y + gravity);

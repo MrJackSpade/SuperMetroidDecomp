@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Godot;
@@ -19,6 +20,7 @@ namespace Game.Enemies;
 /// update's step of its "brightening" from the dark to white, its "materialising" from white into its own colours and
 /// its "vanishing" to white; each ends on the update after its last step.
 /// </remarks>
+[ModOverridable]
 public partial class Covern : Enemy
 {
     /// <inheritdoc/>
@@ -28,7 +30,7 @@ public partial class Covern : Enemy
     protected override CovernValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It is gone for a while.</summary>
         Away,
@@ -52,6 +54,7 @@ public partial class Covern : Enemy
     /// <summary>The name its colours are shown under.</summary>
     private const string FadeColours = "CovernFade";
 
+    /// <summary>What it flickers by while it is coming into sight or going, as its data gives it.</summary>
     private Flicker _flicker = new([]);
 
     /// <summary>The colours it starts in, before it first appears.</summary>
@@ -196,14 +199,15 @@ public partial class Covern : Enemy
 
     /// <summary>Starts its colours on the steps of <paramref name="fade"/>.</summary>
     /// <param name="fade">The steps, one an update.</param>
-    private void BeginFade(ColourChange[] fade) => (_fade, _fadeStep) = (fade, 0);
+    protected virtual void BeginFade(ColourChange[] fade) => (_fade, _fadeStep) = (fade, 0);
 
     /// <summary>
     /// Shows its colours a step on along <paramref name="fade"/>, if they are on that fade's steps and it has one left,
     /// and returns whether they changed: a fade ends on the update they do not.
     /// </summary>
     /// <param name="fade">The steps, which must be the very ones its colours were started on.</param>
-    private bool StepFade(ColourChange[] fade)
+    /// <returns>True while the fade goes on.</returns>
+    protected virtual bool StepFade(ColourChange[] fade)
     {
         if (!ReferenceEquals(_fade, fade) || _fadeStep >= fade.Length)
             return false;
@@ -214,7 +218,7 @@ public partial class Covern : Enemy
     }
 
     /// <summary>Watches Samus for one update, and appears if she has stood still, or kept one course, long enough.</summary>
-    private void Watch()
+    protected virtual void Watch()
     {
         (int X, int Y) samus = (Target.X.Whole, Target.Y.Whole);
         bool still = _hasStillBox && Math.Abs(samus.X - _lastSamus.X) <= 1 && Math.Abs(samus.Y - _lastSamus.Y) <= 1
@@ -255,7 +259,7 @@ public partial class Covern : Enemy
 
     /// <summary>Appears ahead of Samus along her course, and starts flickering in.</summary>
     /// <param name="samus">Where she is, in pixels; with no course it appears right on her.</param>
-    private void Appear((int X, int Y) samus)
+    protected virtual void Appear((int X, int Y) samus)
     {
         // Heading up and to the right, it appears level with her: the cartridge's table has it so.
         // Only its whole pixels are put there: the part of a pixel its last bobbing left it at stays.
@@ -269,7 +273,7 @@ public partial class Covern : Enemy
     }
 
     /// <summary>Moves its flicker on by one update: at the end of a step that shows it, it is shown.</summary>
-    private void StepFlicker()
+    protected virtual void StepFlicker()
     {
         if (_flicker.Step())
             Visual?.SetShown(true);

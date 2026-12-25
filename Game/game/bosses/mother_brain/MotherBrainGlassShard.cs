@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Numerics;
 using Engine.Actors;
 using Engine.Content;
@@ -13,8 +14,10 @@ namespace Game.Enemies;
 /// (#5311) the cue "mother_brain_glass_shard_thrown" where it is thrown, and a look may draw it in its place by its data file's
 /// name.
 /// </summary>
+[ModOverridable]
 public partial class MotherBrainGlassShard : ValuedProjectile<MotherBrainGlassShardValues>
 {
+    /// <summary>Its speed, which its fall adds to.</summary>
     private PixelVelocity _speed;
 
     /// <inheritdoc/>

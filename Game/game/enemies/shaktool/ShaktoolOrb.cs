@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 
@@ -13,6 +14,7 @@ namespace Game.Enemies;
 /// On the cartridge the two look for the first by the place it held, and fly on after whatever has taken that place in the
 /// one moment between its hurting Samus and their next turn. Here they know the first itself.
 /// </remarks>
+[ModOverridable]
 public partial class ShaktoolOrb : Projectile
 {
     /// <summary>The speed it flies at, by which it moves itself.</summary>
@@ -34,7 +36,7 @@ public partial class ShaktoolOrb : Projectile
 
     /// <summary>Makes it one that waits, and then flies after <paramref name="lead"/> for as long as that is there.</summary>
     /// <param name="lead">The first orb.</param>
-    public void Follow(ShaktoolOrb lead) => (_lead, _flying) = (lead, false);
+    public virtual void Follow(ShaktoolOrb lead) => (_lead, _flying) = (lead, false);
 
     /// <inheritdoc/>
     protected override void OnCue(Room room, string cue)

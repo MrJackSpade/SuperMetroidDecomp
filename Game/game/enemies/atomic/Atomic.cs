@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -12,15 +13,16 @@ namespace Game.Enemies;
 /// Its timelines are the ways it can spin: "up_right_turning" and "up_left_turning", and each of them turning back
 /// the other way, "up_right_turning_back" and "up_left_turning_back".
 /// </remarks>
+[ModOverridable]
 public partial class Atomic : Enemy
 {
     /// <summary>The timeline of the way it spins.</summary>
     [Export]
-    public string Spin { get; set; } = "up_right_turning";
+    public virtual string Spin { get; set; } = "up_right_turning";
 
     /// <summary>How far it closes on Samus along each axis each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 0.5;
+    public virtual double Speed { get; set; } = 0.5;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom() => Play(Spin);

@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Collision;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Game.Data;
@@ -26,6 +27,7 @@ namespace Game.Enemies;
 /// cartridge's table for it is one entry short, so each sounds as the next combination's does and the last of them,
 /// Plasma with Ice and Wave, not at all. That is kept.</para>
 /// </remarks>
+[ModOverridable]
 public partial class Bang : Enemy
 {
     /// <summary>The names of its parts beside its core, which are those of the visuals they are shown on.</summary>
@@ -45,22 +47,22 @@ public partial class Bang : Enemy
 
     /// <summary>Whether it goes after Samus, and is knocked away by her shots. One that does not stays where it is placed.</summary>
     [Export]
-    public bool Chases { get; set; } = true;
+    public virtual bool Chases { get; set; } = true;
 
     /// <summary>How many updates pass between one gain of speed and the next.</summary>
     [Export]
-    public int AccelerationInterval { get; set; } = 5;
+    public virtual int AccelerationInterval { get; set; } = 5;
 
     /// <summary>How many updates pass between one loss of speed and the next.</summary>
     [Export]
-    public int DecelerationInterval { get; set; } = 2;
+    public virtual int DecelerationInterval { get; set; } = 2;
 
     /// <summary>The speed at which it stops gathering more, as a number of pixels, of which it goes nearly half.</summary>
     [Export]
-    public double MaximumSpeed { get; set; } = 3.99609375;
+    public virtual double MaximumSpeed { get; set; } = 3.99609375;
 
     /// <summary>How it is moving.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It floats still for a moment.</summary>
         Waiting,
@@ -113,12 +115,14 @@ public partial class Bang : Enemy
 
     /// <summary>Whether it grows in a stage, or idles.</summary>
     /// <param name="stage">The stage, from 0.</param>
-    private static bool Grows(int stage) => stage % 2 != 0;
+    /// <returns>True for a stage it grows in.</returns>
+    protected virtual bool Grows(int stage) => stage % 2 != 0;
 
     /// <summary>The timeline of its core or of its shell in a stage.</summary>
     /// <param name="part">"core" or "shell".</param>
     /// <param name="stage">The stage, from 0.</param>
-    private static string TimelineOf(string part, int stage) => $"{part}_{(Grows(stage) ? "growing" : "idling")}_{stage / 2}";
+    /// <returns>The timeline's name.</returns>
+    protected virtual string TimelineOf(string part, int stage) => $"{part}_{(Grows(stage) ? "growing" : "idling")}_{stage / 2}";
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -157,7 +161,7 @@ public partial class Bang : Enemy
 
     /// <summary>Goes on to another stage, its core's timeline of it from its start.</summary>
     /// <param name="stage">The stage, from 0.</param>
-    private void Enter(int stage)
+    protected virtual void Enter(int stage)
     {
         _stage = stage;
         Play(TimelineOf("core", stage), restart: true);
@@ -167,7 +171,7 @@ public partial class Bang : Enemy
     /// Dies: in its death's own burst, or, with as many of Samus's shots out as may be, in the other. The cartridge finds
     /// then that it has no place for the shot it would fire, and the burst it names is that of an enemy her touch kills.
     /// </summary>
-    private void Burst()
+    protected virtual void Burst()
     {
         Weapons weapons = Room.Player.Weapons;
         string pool = weapons.Named(Arsenal.Beam).Pool;
@@ -193,7 +197,7 @@ public partial class Bang : Enemy
     /// of its column, else along the diagonal; one neither left nor right of it, or neither above nor below, counts as
     /// right and as below.
     /// </summary>
-    private void FireBack()
+    protected virtual void FireBack()
     {
         Player samus = Room.Player;
         WeaponStats beam = samus.Weapons.Named(Arsenal.Beam);
@@ -222,7 +226,7 @@ public partial class Bang : Enemy
     }
 
     /// <summary>Plays one update of its moving about.</summary>
-    private void Move()
+    protected virtual void Move()
     {
         switch (_doing)
         {
@@ -275,7 +279,8 @@ public partial class Bang : Enemy
 
     /// <summary>Counts down the interval between changes of speed, and says when one is due.</summary>
     /// <param name="interval">How many updates the next interval lasts, once this one is over.</param>
-    private bool Tick(int interval)
+    /// <returns>True on the update a change is due.</returns>
+    protected virtual bool Tick(int interval)
     {
         _interval = _interval.Stepped();
         if (_interval.IsRunning)
@@ -317,8 +322,8 @@ public partial class Bang : Enemy
     protected override void AfterTimeline()
     {
         ShowCoreColours();
-        ShowStage(Electricity, ref _electricityStage, _stageLastTurn, Grows(_stageLastTurn) && _stageLastTurn >= FirstElectricStage ? "electricity" : "no_electricity");
-        ShowStage(Shell, ref _shellStage, _stage, TimelineOf("shell", _stage));
+        _electricityStage = ShowStage(Electricity, _electricityStage, _stageLastTurn, Grows(_stageLastTurn) && _stageLastTurn >= FirstElectricStage ? "electricity" : "no_electricity");
+        _shellStage = ShowStage(Shell, _shellStage, _stage, TimelineOf("shell", _stage));
         _stageLastTurn = _stage;
     }
 
@@ -327,22 +332,20 @@ public partial class Bang : Enemy
     /// <param name="shown">The stage it shows, which becomes the one given.</param>
     /// <param name="stage">The stage it is to show.</param>
     /// <param name="timeline">Its timeline of that stage.</param>
-    private void ShowStage(string part, ref int shown, int stage, string timeline)
+    /// <returns>The stage it shows now.</returns>
+    protected virtual int ShowStage(string part, int shown, int stage, string timeline)
     {
         if (shown != stage)
-        {
-            shown = stage;
             PlayPart(part, timeline, restart: true);
-        }
-
         StepPart(part);
+        return stage;
     }
 
     /// <summary>
     /// Shows its core in the colours of the beams Samus has on while it grows, as the cartridge draws it by her beams'
     /// palette then, and in its own otherwise.
     /// </summary>
-    private void ShowCoreColours()
+    protected virtual void ShowCoreColours()
     {
         if (Visual is not { } core || (!_inBeamColours && !_showsBeamColours) || Room.Player is not Samus samus)
             return;

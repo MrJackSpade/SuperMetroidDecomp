@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Mods;
 using Engine.World;
 using Engine.World.Objects;
 using Godot;
@@ -18,26 +19,27 @@ namespace Game.Rooms.Display;
 /// pixels; it stands at the room's corner. It lies under the room's liquid, its overlays and its fog, as what lies past the
 /// room's edges does (<see cref="RoomDepth.NotThere"/>), so the room's water lies over it as over the room.
 /// </remarks>
+[ModOverridable]
 public partial class TilesBeside : RoomObject
 {
     /// <summary>The other room's layout, whose tiles it draws.</summary>
     [Export]
-    public string LayoutFile { get; set; } = "";
+    public virtual string LayoutFile { get; set; } = "";
 
     /// <summary>Where the other room's top-left corner lies, in this room's pixels.</summary>
     [Export]
-    public Vector2I LiesAt { get; set; }
+    public virtual Vector2I LiesAt { get; set; }
 
     /// <summary>
     /// The other room's backdrop, in its set of graphics (<c>{graphics}</c> in its path), laid again and again from the
     /// other room's corner behind its tiles; empty for none.
     /// </summary>
     [Export]
-    public string Backdrop { get; set; } = "";
+    public virtual string Backdrop { get; set; } = "";
 
     /// <summary>The areas it shows the other room within, each a rectangle in this room's pixels.</summary>
     [Export]
-    public Godot.Collections.Array<Rect2I> Shows { get; set; } = [];
+    public virtual Godot.Collections.Array<Rect2I> Shows { get; set; } = [];
 
     /// <summary>The other room's layout, read as this one is entered; null before.</summary>
     private TerrainLayout? _layout;
@@ -79,7 +81,7 @@ public partial class TilesBeside : RoomObject
     /// <summary>Lays the other room's backdrop again and again from its corner, within <paramref name="shown"/>.</summary>
     /// <param name="backdrop">The picture, laid whole each time but where it is cut at the area's edge.</param>
     /// <param name="shown">One of the areas shown, in this room's pixels; what of it lies past the other room is left as it is.</param>
-    private void DrawBackdrop(Texture2D backdrop, Rect2I shown)
+    protected virtual void DrawBackdrop(Texture2D backdrop, Rect2I shown)
     {
         var size = (Vector2I)backdrop.GetSize();
         var room = new Rect2I(LiesAt, new Vector2I(_layout!.Columns, _layout.Rows) * _layout.TileSize);
@@ -101,7 +103,7 @@ public partial class TilesBeside : RoomObject
     /// <param name="layout">The other room's tiles, each drawn by its own picture and never as its room's play has it.</param>
     /// <param name="atlas">Where those pictures are drawn from.</param>
     /// <param name="shown">One of the areas shown, in this room's pixels.</param>
-    private void DrawTiles(TerrainLayout layout, TileAtlas atlas, Rect2I shown)
+    protected virtual void DrawTiles(TerrainLayout layout, TileAtlas atlas, Rect2I shown)
     {
         int size = layout.TileSize;
         int firstRow = Math.Max(0, Mathf.FloorToInt((float)(shown.Position.Y - LiesAt.Y) / size));

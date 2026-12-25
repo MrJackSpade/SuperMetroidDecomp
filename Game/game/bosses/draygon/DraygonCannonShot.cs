@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -11,15 +12,17 @@ namespace Game.Enemies;
 /// and then flies the way it was aimed when it appeared, until it has left the chamber. Its first move is the one after
 /// the cue, which comes once the update's move is made.
 /// </summary>
+[ModOverridable]
 public partial class DraygonCannonShot : ValuedProjectile<DraygonCannonShotValues>
 {
+    /// <summary>The speed it flies at once it is let loose.</summary>
     private PixelVelocity _aimed;
 
     /// <summary>Whether its timeline has let it loose: it flies from its next move.</summary>
     private bool _flying;
 
     /// <summary>Whether its timeline has let it loose, or it still gathers at its cannon's muzzle.</summary>
-    public bool IsLetLoose => _flying;
+    public virtual bool IsLetLoose => _flying;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)

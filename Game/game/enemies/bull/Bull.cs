@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// away the way the shot was going. Nothing in the room stops it.
 /// </summary>
 /// <remarks>Its timelines are "idle" and "shot".</remarks>
+[ModOverridable]
 public partial class Bull : Enemy
 {
     /// <inheritdoc/>
@@ -24,18 +26,18 @@ public partial class Bull : Enemy
 
     /// <summary>How many updates pass between one gain of speed and the next.</summary>
     [Export]
-    public int AccelerationInterval { get; set; } = 1;
+    public virtual int AccelerationInterval { get; set; } = 1;
 
     /// <summary>How many updates pass between one loss of speed and the next.</summary>
     [Export]
-    public int DecelerationInterval { get; set; } = 1;
+    public virtual int DecelerationInterval { get; set; } = 1;
 
     /// <summary>The speed at which it stops gathering more, as a number of pixels.</summary>
     [Export]
-    public double MaximumSpeed { get; set; } = 2;
+    public virtual double MaximumSpeed { get; set; } = 2;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It floats still for a moment.</summary>
         Waiting,
@@ -184,7 +186,7 @@ public partial class Bull : Enemy
 
     /// <summary>Knocks it away along <paramref name="hit"/>, unless a knock not long before still guards it.</summary>
     /// <param name="hit">The hit, whose direction alone is used; one with none knocks it upward.</param>
-    private void Knock(Hit hit)
+    protected virtual void Knock(Hit hit)
     {
         if (_guard.IsRunning)
             return;
@@ -199,7 +201,8 @@ public partial class Bull : Enemy
 
     /// <summary>Counts down the interval between changes of speed, and says when one is due.</summary>
     /// <param name="interval">How many updates the next interval lasts, once this one is over.</param>
-    private bool Tick(int interval)
+    /// <returns>True on the update a change is due.</returns>
+    protected virtual bool Tick(int interval)
     {
         _interval = _interval.Stepped();
         if (_interval.IsRunning)
@@ -209,8 +212,9 @@ public partial class Bull : Enemy
     }
 
     /// <summary>The angle from it to Samus, 0 straight right and a quarter turn straight down.</summary>
-    private int AngleToSamus() => CartridgeDrift.AngleToward(Position, Target);
+    /// <returns>The angle, in 256ths of a turn.</returns>
+    protected virtual int AngleToSamus() => CartridgeDrift.AngleToward(Position, Target);
 
     /// <summary>Drifts one update along its line.</summary>
-    private void Drift() => Position += CartridgeDrift.Step(_angle, _speed);
+    protected virtual void Drift() => Position += CartridgeDrift.Step(_angle, _speed);
 }

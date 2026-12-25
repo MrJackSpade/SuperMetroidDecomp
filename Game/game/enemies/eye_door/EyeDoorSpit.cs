@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -18,6 +19,7 @@ namespace Game.Enemies;
 /// Its timeline gives the cue "aim" to take aim, "fly" to set off, "stop" to come to rest, and "end" to take it
 /// away. Its data names its "burst_timeline".
 /// </remarks>
+[ModOverridable]
 public partial class EyeDoorSpit : ValuedProjectile<EyeDoorSpitValues>
 {
     /// <summary>A look draws it by its own data file's name (#5311), <c>eye_door_spit</c>: the kind of shot it is launched as is in its eye's file.</summary>
@@ -81,14 +83,11 @@ public partial class EyeDoorSpit : ValuedProjectile<EyeDoorSpitValues>
 
         // The cartridge's spit flies on once its eye is gone, until it meets terrain: its handler, finding its door's
         // bit set, writes the burst to $1B47+X and $1B8F+X with X the door's bit's byte, not its own index ($86:B6B9):
-        // another shot's fields, or with an odd X the halves of two. With the decision it bursts as its eye is
-        // destroyed, as Redux's fix of that write has it ($86:B704).
-        if (Launcher is EyeDoorEye { IsDestroyed: true } && room.Session.Decisions.To(Decisions.SpitBurstsWithItsEye, room))
-            Burst();
+        // another shot's fields, or with an odd X the halves of two.
     }
 
     /// <summary>Stops it where it is and starts its burst, whose timeline's cue "end" takes it away.</summary>
-    private void Burst()
+    protected virtual void Burst()
     {
         _flying = false;
         PlayTimeline(Values.BurstTimeline);
@@ -96,5 +95,6 @@ public partial class EyeDoorSpit : ValuedProjectile<EyeDoorSpitValues>
 
     /// <summary>So many 256ths of a pixel.</summary>
     /// <param name="count">How many; less than nothing for a distance left or up.</param>
-    private static Pixels TwoFiftySixths(int count) => Pixels.FromWhole(count).Share(1, 256);
+    /// <returns>The distance.</returns>
+    protected virtual Pixels TwoFiftySixths(int count) => Pixels.FromWhole(count).Share(1, 256);
 }

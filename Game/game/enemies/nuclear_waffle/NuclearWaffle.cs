@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -20,6 +21,7 @@ namespace Game.Enemies;
 /// a visual named "Link1" through "Link7" for the links, nearest the head first, and the hitbox "Head", which hurts as
 /// the enemy does.
 /// </remarks>
+[ModOverridable]
 public partial class NuclearWaffle : Enemy
 {
     /// <inheritdoc/>
@@ -30,19 +32,19 @@ public partial class NuclearWaffle : Enemy
 
     /// <summary>How far its sweep turns each update, in 256ths of an angle step.</summary>
     [Export]
-    public int TurnSpeed { get; set; } = 256;
+    public virtual int TurnSpeed { get; set; } = 256;
 
     /// <summary>The radius of its arc, in pixels.</summary>
     [Export]
-    public int OrbitRadius { get; set; } = 64;
+    public virtual int OrbitRadius { get; set; } = 64;
 
     /// <summary>Whether its sweep turns the other way round.</summary>
     [Export]
-    public bool Backward { get; set; }
+    public virtual bool Backward { get; set; }
 
     /// <summary>How many updates it waits in the lava between sweeps.</summary>
     [Export]
-    public int WaitUpdates { get; set; } = 64;
+    public virtual int WaitUpdates { get; set; } = 64;
 
     /// <summary>How many links of its chain burn and stop shots.</summary>
     private const int BurningLinks = 4;
@@ -52,7 +54,7 @@ public partial class NuclearWaffle : Enemy
 
     // How far through the surface a part of the chain is: under on the way out, in the air, or under again.
     /// <summary>How far through the lava's surface a part of the chain has come on this sweep.</summary>
-    private enum Passage
+    protected internal enum Passage
     {
         /// <summary>It is still under the lava on its way out.</summary>
         NotYetOut,
@@ -105,10 +107,10 @@ public partial class NuclearWaffle : Enemy
     private int _angle;
 
     /// <summary>The angle its sweep starts from, in 256ths of a step.</summary>
-    private int StartAngle => (Values.SweepMiddle + (Backward ? Values.SweepReach : -Values.SweepReach)) * 256;
+    protected virtual int StartAngle => (Values.SweepMiddle + (Backward ? Values.SweepReach : -Values.SweepReach)) * 256;
 
     /// <summary>The angle its sweep ends at.</summary>
-    private int EndAngle => (Values.SweepMiddle + (Backward ? -Values.SweepReach : Values.SweepReach)) * 256;
+    protected virtual int EndAngle => (Values.SweepMiddle + (Backward ? -Values.SweepReach : Values.SweepReach)) * 256;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -157,7 +159,7 @@ public partial class NuclearWaffle : Enemy
         int direction = Backward ? -1 : 1;
         int current = _angle - (_angle % 256);
         PixelPosition head = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        Cross(ref _head, current, head);
+        _head = Cross(_head, current, head);
         Position = PointAt(Clamp(current).Angle);
 
         // The burning links follow the head, the first half a spacing behind; the others lie between them. The sweep
@@ -167,7 +169,7 @@ public partial class NuclearWaffle : Enemy
         for (int link = 0; link < BurningLinks && _links[link] is not null; link++)
         {
             angle -= direction * Values.LinkSpacing * 256;
-            Cross(ref _burning[link], angle, head + _burningAt[link]);
+            _burning[link] = Cross(_burning[link], angle, head + _burningAt[link]);
             (int clamped, finished) = Clamp(angle);
             _burningAt[link] = PointAt(clamped) - Position;
         }
@@ -176,7 +178,7 @@ public partial class NuclearWaffle : Enemy
         for (int link = 0; link < TrailLinks; link++)
         {
             angle -= direction * Values.LinkSpacing * 256;
-            Cross(ref _trail[link], angle, head + _trailAt[link]);
+            _trail[link] = Cross(_trail[link], angle, head + _trailAt[link]);
             _trailAt[link] = PointAt(Clamp(angle).Angle) - Position;
         }
 
@@ -193,11 +195,13 @@ public partial class NuclearWaffle : Enemy
     /// <summary>Whether an angle of the sweep has come as far as <paramref name="mark"/>, the way the sweep turns.</summary>
     /// <param name="angle">The angle of a part of the chain, in 256ths of an angle step.</param>
     /// <param name="mark">The angle asked about, in the same.</param>
-    private bool HasReached(int angle, int mark) => Backward ? angle < mark : angle >= mark;
+    /// <returns>True once it has.</returns>
+    protected virtual bool HasReached(int angle, int mark) => Backward ? angle < mark : angle >= mark;
 
     /// <summary>An angle held within the sweep, and whether it has reached the sweep's end.</summary>
     /// <param name="angle">The angle of a part of the chain, in 256ths of an angle step; one trailing before the sweep's start is held at the start.</param>
-    private (int Angle, bool Finished) Clamp(int angle)
+    /// <returns>The angle, no further than the sweep's end; and whether it is there.</returns>
+    protected virtual (int Angle, bool Finished) Clamp(int angle)
     {
         if (HasReached(angle, EndAngle))
             return (EndAngle, true);
@@ -206,7 +210,8 @@ public partial class NuclearWaffle : Enemy
 
     /// <summary>The place on its arc at an angle of the sweep, on whole pixels by the cartridge's short product.</summary>
     /// <param name="angle">The angle, in 256ths of an angle step, of which only whole steps count.</param>
-    private PixelPosition PointAt(int angle) => _origin + CartridgeAngles.CircleOffset(Turns.Wrap(angle / 256), OrbitRadius);
+    /// <returns>The place in the room.</returns>
+    protected virtual PixelPosition PointAt(int angle) => _origin + CartridgeAngles.CircleOffset(Turns.Wrap(angle / 256), OrbitRadius);
 
     /// <summary>
     /// Notes how far through the lava's surface a part of the chain at <paramref name="angle"/> has come, and throws
@@ -215,14 +220,14 @@ public partial class NuclearWaffle : Enemy
     /// <param name="passage">How far that part had come, which is brought up to date.</param>
     /// <param name="angle">Where on the sweep it is, in 256ths of an angle step.</param>
     /// <param name="at">Where in the room its splash is left: where it was before this update moves it.</param>
-    private void Cross(ref Passage passage, int angle, PixelPosition at)
+    /// <returns>How far through the surface it is now.</returns>
+    protected virtual Passage Cross(Passage passage, int angle, PixelPosition at)
     {
         int outAt = (Values.SweepMiddle + (Backward ? Values.SurfaceReach : -Values.SurfaceReach)) * 256;
         int underAt = (Values.SweepMiddle + (Backward ? -Values.SurfaceReach : Values.SurfaceReach)) * 256;
         Passage now = HasReached(angle, underAt) ? Passage.BackUnder : HasReached(angle, outAt) ? Passage.Out : Passage.NotYetOut;
         if (now == passage)
-            return;
-        passage = now;
+            return now;
         // The burst is thrown the way that part of the chain is travelling across.
         bool leftward = now == Passage.Out ? Backward : now == Passage.BackUnder && !Backward;
         if (Values.SplashEffect.Length > 0)
@@ -232,10 +237,11 @@ public partial class NuclearWaffle : Enemy
             LeaveEffect(burst, at);
         if (now != Passage.BackUnder)
             Sound(Values.SurfaceSound);
+        return now;
     }
 
     /// <summary>Puts every link, and its picture, where the link is.</summary>
-    private void ShowLinks()
+    protected virtual void ShowLinks()
     {
         _linkPlayer?.Step();
         _trailPlayer?.Step();

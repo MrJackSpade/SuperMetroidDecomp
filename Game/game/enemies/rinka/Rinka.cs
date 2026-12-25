@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// <remarks>
 /// It plays "life", whose cue "hide" keeps it unseen and harmless while it forms and "fire" brings it out to take aim.
 /// </remarks>
+[ModOverridable]
 public partial class Rinka : Enemy, IReachedByBlast
 {
     /// <inheritdoc/>
@@ -26,13 +28,13 @@ public partial class Rinka : Enemy, IReachedByBlast
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
-    public RinkaSpawner? Source { get; set; }
+    public virtual RinkaSpawner? Source { get; set; }
 
     /// <summary>
     /// Whether it is one of Mother Brain's, which a source made: killed, it leaves only a puff, and forms again in its
     /// place in a little while rather than going (<see cref="DiesAtOnce"/>).
     /// </summary>
-    private bool Quiet => Source is not null;
+    protected virtual bool Quiet => Source is not null;
 
     /// <summary>
     /// The updates one of Mother Brain's, killed, waits once its hurt is over before it forms again, as the cartridge's
@@ -44,7 +46,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     private int _respawnIn;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It forms, unseen, until its life's cue "fire".</summary>
         Forming,
@@ -78,7 +80,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     private bool _inHiding;
 
     /// <summary>Forming it takes no shot and no touch, and a power bomb's blast reaches it all the same, but not once its life has hidden it.</summary>
-    public bool IsReachedByBlast => !IsDead && !_inHiding;
+    public virtual bool IsReachedByBlast => !IsDead && !_inHiding;
 
     /// <inheritdoc/>
     /// <remarks>
@@ -92,7 +94,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// it dies as a killed one does, leaving its death's effect and its drop, as the cartridge's special Rinka runs
     /// its death on its next main step once she has asked for it.
     /// </summary>
-    public void End() => _ending = true;
+    public virtual void End() => _ending = true;
 
     /// <summary>Whether it has been ended (<see cref="End"/>), to die on its next turn of its own.</summary>
     private bool _ending;
@@ -101,7 +103,8 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// Dies now if it has been ended, and says whether it did: in the death its data gives when no hit decides it, as
     /// the cartridge's ending gives it the small death explosion whatever killed it last.
     /// </summary>
-    private bool DiesForEnding()
+    /// <returns>True where it died.</returns>
+    protected virtual bool DiesForEnding()
     {
         if (!_ending)
             return false;
@@ -113,7 +116,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// Leaves its puff where it is, unless it is hidden. The puff is one of the enemies' shots on the cartridge: it
     /// holds one of the room's places while it plays, and is not made with none free.
     /// </summary>
-    private void LeavePuff()
+    protected virtual void LeavePuff()
     {
         if (!_hidden && Values.PuffEffect.Length > 0)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.PuffEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
@@ -132,7 +135,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     }
 
     /// <summary>Starts its life over where it stands: hidden, forming.</summary>
-    private void BeginForming()
+    protected virtual void BeginForming()
     {
         _doing = Doing.Forming;
         Hide(true);
@@ -245,7 +248,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// was placed, one of Mother Brain's where its source places it anew by the view then. It goes there by the whole
     /// pixels, keeping the fractions it flew to.
     /// </summary>
-    private void LeaveFlight()
+    protected virtual void LeaveFlight()
     {
         Vector2I spot = Source is { } source ? source.PlaceAnew() : new Vector2I(_home.X.Whole, _home.Y.Whole);
         Position = new PixelPosition(Position.X.WithWhole(spot.X), Position.Y.WithWhole(spot.Y));
@@ -267,7 +270,8 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// outside, and nothing above or left of the room. The screen is the part of the room play goes by: the cartridge's,
     /// and the display too without TAS SYNC (#4564).
     /// </summary>
-    private bool IsInFlightWindow()
+    /// <returns>True while it is inside.</returns>
+    protected virtual bool IsInFlightWindow()
     {
         PixelRect screen = Room.Session.PlayView;
         int x = Position.X.Whole, y = Position.Y.Whole;
@@ -278,7 +282,7 @@ public partial class Rinka : Enemy, IReachedByBlast
 
     /// <summary>Takes it out of sight and out of reach of shots and touch, or brings it back.</summary>
     /// <param name="hidden">True to hide it, false to bring it out.</param>
-    private void Hide(bool hidden)
+    protected virtual void Hide(bool hidden)
     {
         _hidden = hidden;
         Visual?.SetShown(!hidden);

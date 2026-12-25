@@ -823,8 +823,9 @@ mod answers them: they are the game's, where a decision is a rule a mod may chan
 **Decision.** A rule of play that could go another way: a question by name, answered the plain way (`Decision.Plainly`) unless the game
 answers it itself (`GameDefinition.OwnAnswers`) or data or a mod's code answers it (`Decision`, `DecisionAnswers`). What a
 player does only because the cartridge's did is a decision the game answers the cartridge's way. The engine's are `PlayerDecisions`, the game's `game/data/Decisions.cs`. What asks knows
-both answers. A new rule a mod switches on is a decision asked where the rule is, and never a setting passed about, a virtual
-member added for it, or a test of which mod is on.
+both answers. A new rule a mod switches on is a decision asked where the rule is, and never a setting passed about or a test of which mod is
+on; but what one enemy, shot, pickup or thing of a room does another way is that thing's code to change (overridden class), and no
+decision.
 A rule that goes thing by thing, as what the grapple beam takes hold of, is a decision asked about each thing, with the plain answer for that
 thing; a mod's code is given the thing and that answer.
 
@@ -847,14 +848,24 @@ no part of play and joins none of the parts above: it is shown after each update
 look's alone (`[ModKind(ForLooks = true)]`, as `SeenRoom`), and has a chance of its own. A kind is a look's or play's, never
 both, and no member of one gives or takes a thing of the other.
 
-**Code.** A class that stands in for what a mod's code is (`[ModStandIn]`, `engine/mods/`): `ScriptedEnemy`, `ScriptedShot`,
-`ScriptedObject`, `ScriptedSequence`, `ScriptedState`, and in the game, whose menus they are part of, `ScriptedMode` and
+**Overridden class.** Every enemy, boss, pickup, shot, room object and creature is marked `[ModOverridable]`, and a mod's code
+may take the place of any member of it, for each thing whose data names `code` or that is given its own where it is placed.
+The build writes a class deriving from it (`Modded` and its name) that asks the code for each member and does as the class
+does where the code has none, and such a thing is made as that (`ModClass`); every other is made as the class itself. So
+everything the class declares is virtual but its fields, which code reads and sets, and its constructors; it has a comment, and
+its types cross to code; and the build fails on what does not. A helper that several classes share is in a class of its own,
+not a static member of one of them. Of the mods that name code for one thing, the one laid over the rest gives all of it.
+`ScriptedEnemy` and `ScriptedObject` are such classes with nothing of their own, for what is wholly a mod's.
+
+**Code.** A class of any other kind that stands in for what a mod's code is (`[ModStandIn]`, `engine/mods/`):
+`ScriptedSequence`, `ScriptedState`, and in the game, whose menus they are part of, `ScriptedMode` and
 `ScriptedPage`. A control scheme's code and that of a rule of the controls (`SchemeCode`, `ControlRuleCode`, and the game's class of each, which is the kind and says what code is told of the player) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
 and nowhere else: a definition names it, a room places it, a decision or a moment is answered by it.
 
 - **What code is offered** is a member of the thing's own class marked `[ForMods]`, or, where what there is does not cross as
   it stands, a small private member beside it in `<Class>.ForMods.cs`. What it is asked for is a virtual member of the base
-  marked `[AsksMods]`. The comments of each, its summary and what it says of each thing
+  marked `[AsksMods]`. An overridden class needs neither mark: `[ModName]` gives a member another name to code where its own is
+  taken. The comments of each, its summary and what it says of each thing
   given and given back, are what the makers of mods read, and the build fails where one is missing.
 - Only numbers, true and false, text, places and things cross. A type that does not is not made to: the member is given
   another shape.

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -17,8 +18,10 @@ namespace Game.Enemies;
 /// timeline of its burst gives the cues "harmless", from which it no longer hurts; "drop", on which it leaves its
 /// drop; and "sound:" and a sound's name.
 /// </remarks>
+[ModOverridable]
 public partial class SporeSpawnSpore : ValuedProjectile<SporeSpawnSporeValues>
 {
+    /// <summary>How far it drifts on each update of its fall, over and over.</summary>
     private readonly List<PixelOffset> _drift = [];
 
     /// <summary>Whether it takes its path the other way across.</summary>
@@ -37,7 +40,7 @@ public partial class SporeSpawnSpore : ValuedProjectile<SporeSpawnSporeValues>
     private bool _harmless;
 
     /// <summary>Takes its drift from its values, once they are read.</summary>
-    private void ReadValues()
+    protected virtual void ReadValues()
     {
         _drift.Clear();
         _drift.AddRange(Values.Drift.Select(step => PixelOffset.FromWhole(step.X, step.Y)));
@@ -77,7 +80,7 @@ public partial class SporeSpawnSpore : ValuedProjectile<SporeSpawnSporeValues>
         else if (cue == "drop")
         {
             if (Settings.Drops is { } drops)
-                Pickup.Dropped(room, drops, Position);
+                Pickups.Dropped(room, drops, Position);
 
             // It is gone as it drops, and the place it held is free at once: of two spores whose bursts end on one
             // update with every place taken, the first finds no place for its drop and the second drops into the
@@ -118,7 +121,7 @@ public partial class SporeSpawnSpore : ValuedProjectile<SporeSpawnSporeValues>
     /// old game's spore did.
     /// </summary>
     /// <param name="room">The room it is in, whose player it may meet.</param>
-    private void MeetWhileHarmless(Room room)
+    protected virtual void MeetWhileHarmless(Room room)
     {
         var away = PixelOffset.FromWhole(room.Player.Position.X >= Position.X ? 1 : -1, 0);
         Hit touch = Hit with { Damage = 0, Direction = away };

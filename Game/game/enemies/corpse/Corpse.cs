@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// dust, row by row, and is gone.
 /// </summary>
 /// <remarks>Its data file names the timeline it lies in, "look", and how many "rows" of it there are to crumble.</remarks>
+[ModOverridable]
 public partial class Corpse : Enemy
 {
     /// <inheritdoc/>
@@ -30,7 +32,7 @@ public partial class Corpse : Enemy
 
     /// <summary>Where its dust rises from, from its middle, in pixels.</summary>
     [Export]
-    public Vector2I DustFrom { get; set; } = new(-14, 16);
+    public virtual Vector2I DustFrom { get; set; } = new(-14, 16);
 
     /// <summary>How its rows come apart; null until something disturbs it.</summary>
     private RowCrumble? _crumble;
@@ -79,7 +81,7 @@ public partial class Corpse : Enemy
     }
 
     /// <summary>Starts it crumbling at once.</summary>
-    private void Crumble()
+    protected virtual void Crumble()
     {
         _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
@@ -89,7 +91,7 @@ public partial class Corpse : Enemy
     /// Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one
     /// of the room's places while it plays and is not made with none free.
     /// </summary>
-    private void LeaveDust()
+    protected virtual void LeaveDust()
     {
         RandomDraw roll = Random.Last;
         int spread = roll.Part(1, 1) * 2 + roll.Part(3, 2) * 8;

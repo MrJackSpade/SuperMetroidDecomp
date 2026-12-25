@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -18,8 +19,10 @@ namespace Game.Enemies;
 /// "fly" sets a fireball off again, and "end" takes any of them away. A flame leaps one step along its surface as
 /// it appears and burns there. A flame does the harm of the fireball it came of; a flare does its own shot's.
 /// </remarks>
+[ModOverridable]
 public partial class RidleyFireball : ValuedProjectile<RidleyFireballValues>
 {
+    /// <summary>Its speed.</summary>
     private PixelVelocity _speed;
 
     /// <summary>Whether its timeline has brought it to rest.</summary>
@@ -32,13 +35,13 @@ public partial class RidleyFireball : ValuedProjectile<RidleyFireballValues>
     /// The damage its flames deal, which is the fire of its area's: a fireball of Ridley's gives them its own, and a
     /// bomb of Mother Brain's gives it as it bursts.
     /// </summary>
-    public int FlameDamage { get; set; }
+    public virtual int FlameDamage { get; set; }
 
     /// <summary>How many more flames follow from it, one after another.</summary>
-    public int Afterburns { get; set; }
+    public virtual int Afterburns { get; set; }
 
     /// <summary>Whether a flare's flames run across rather than up and down.</summary>
-    public bool RunsAcross { get; set; }
+    public virtual bool RunsAcross { get; set; }
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
@@ -134,7 +137,7 @@ public partial class RidleyFireball : ValuedProjectile<RidleyFireballValues>
     /// <param name="speed">How far and which way it leaps as it appears.</param>
     /// <param name="afterburns">How many more flames follow from it.</param>
     /// <param name="runsAcross">Whether it runs across, or up and down.</param>
-    private void LeaveFire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross) =>
+    protected virtual void LeaveFire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross) =>
         room.Spawn(Fire(room, shotFile, speed, afterburns, runsAcross, FlameDamage));
 
     /// <summary>Makes another piece of fire where it is, not yet in the room.</summary>
@@ -144,7 +147,8 @@ public partial class RidleyFireball : ValuedProjectile<RidleyFireballValues>
     /// <param name="afterburns">How many more flames follow from it.</param>
     /// <param name="runsAcross">Whether its flames run across, or up and down.</param>
     /// <param name="damage">The harm it does; null for its kind of shot's own.</param>
-    private RidleyFireball Fire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross, int? damage)
+    /// <returns>The fire, launched and not yet in the room.</returns>
+    protected virtual RidleyFireball Fire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross, int? damage)
     {
         ShotType shot = ShotType.Read(room.Content, shotFile);
         var fire = (RidleyFireball)shot.LaunchDoing(damage ?? shot.Damage, Position, speed, Side, Launcher, Hit.Source);

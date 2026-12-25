@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Collision;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 
@@ -21,6 +22,7 @@ namespace Game.Enemies;
 /// for 24 updates at a speed of 3, of which it goes nearly half; and its tongue moves every 8 updates.
 /// <para>Its timelines are "shut", "part_open" and "wide_open", drawn facing right and shown mirrored as it faces left.</para>
 /// </remarks>
+[ModOverridable]
 public partial class MouthCreature : Enemy
 {
     /// <summary>The timelines of its mouth, by how far it is open.</summary>
@@ -33,7 +35,7 @@ public partial class MouthCreature : Enemy
     protected override MouthCreatureValues NewValues() => new();
 
     /// <summary>How it is moving.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It floats still for a moment, and aims at Samus as that ends.</summary>
         Waiting,
@@ -99,10 +101,10 @@ public partial class MouthCreature : Enemy
     }
 
     /// <summary>Floats still for its wait.</summary>
-    private void Wait() => (_doing, _left) = (Doing.Waiting, Countdown.Of(Values.WaitUpdates));
+    protected virtual void Wait() => (_doing, _left) = (Doing.Waiting, Countdown.Of(Values.WaitUpdates));
 
     /// <summary>Takes its line toward where Samus is, to drift along from its next turn, from no speed.</summary>
-    private void Aim()
+    protected virtual void Aim()
     {
         _angle = CartridgeDrift.AngleToward(Position, Target);
         (_speed, _gain) = (Pixels.Zero, Pixels.Zero);
@@ -111,7 +113,7 @@ public partial class MouthCreature : Enemy
     }
 
     /// <summary>Drifts one update toward where Samus was, gathering speed, and stops once she is well off its line.</summary>
-    private void Chase()
+    protected virtual void Chase()
     {
         Drift();
         _interval = _interval.Stepped();
@@ -132,7 +134,7 @@ public partial class MouthCreature : Enemy
     }
 
     /// <summary>Drifts one update along its line, facing the way it goes; going straight up or down it faces as it did.</summary>
-    private void Drift()
+    protected virtual void Drift()
     {
         PixelOffset step = CartridgeDrift.Step(_angle, _speed);
         Position += step;

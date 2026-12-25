@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Godot;
@@ -30,6 +31,7 @@ namespace Game.Enemies;
 /// play reads it.
 /// </para>
 /// </remarks>
+[ModOverridable]
 public partial class FaceBlock : Enemy, Engine.World.ISetInRock
 {
     /// <inheritdoc/>
@@ -43,7 +45,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
 
     /// <summary>How near Samus must come, in pixels across and down, for it to look at her.</summary>
     [Export]
-    public int TriggerDistance { get; set; } = 64;
+    public virtual int TriggerDistance { get; set; } = 64;
 
     /// <summary>The name its glow's colours are asked under on its visual.</summary>
     private const string GlowColours = "face_block_glow";
@@ -133,7 +135,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// Its glow, its own: it begins on its first level, and each level lasts its updates and gives way to the next,
     /// round and round. The blocks of a room that wake together glow together only because each counts alike.
     /// </summary>
-    private void Glow()
+    protected virtual void Glow()
     {
         if (Visual is not { } visual)
             return;
@@ -190,7 +192,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     }
 
     /// <summary>Draws its glowing pixels where its picture lies.</summary>
-    private void DrawShine()
+    protected virtual void DrawShine()
     {
         if (_shining is not { } mask || Visual is not { } visual)
             return;
@@ -199,7 +201,8 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
 
     /// <summary>How bright a level of the glow is: the brightest channel of the brightest colour it shows.</summary>
     /// <param name="level">The level's colour swaps, as they fall on its picture; none at all is no brightness.</param>
-    private static float Brightness(IReadOnlyList<ColourSwap> level) =>
+    /// <returns>The brightness, from 0 to 1.</returns>
+    protected virtual float Brightness(IReadOnlyList<ColourSwap> level) =>
         level.Count == 0 ? 0 : level.Max(swap => Math.Max(swap.To.R, Math.Max(swap.To.G, swap.To.B)));
 
     /// <summary>
@@ -209,7 +212,8 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     /// </summary>
     /// <param name="picture">The picture shown, with its colours and, where it has one, its map of regions; one without colours is an error.</param>
     /// <param name="visual">The visual that shows it, which the glow's changes are turned into colour swaps for.</param>
-    private ImageTexture MaskOf(Texture2D picture, ActorVisual visual)
+    /// <returns>The mask, as large as the picture.</returns>
+    protected virtual ImageTexture MaskOf(Texture2D picture, ActorVisual visual)
     {
         if (GlowMasks.TryGetValue(picture, out ImageTexture? made))
             return made;
@@ -251,5 +255,5 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     }
 
     /// <summary>Whether the world has given Samus what wakes it.</summary>
-    private bool IsAwake => Room.Player.Inventory.Collected(Values.WakesWith);
+    protected virtual bool IsAwake => Room.Player.Inventory.Collected(Values.WakesWith);
 }

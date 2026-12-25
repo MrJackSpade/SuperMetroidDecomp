@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -25,6 +26,7 @@ namespace Game.Enemies;
 /// "housing_left" or "housing_right", and broken "broken_housing_left" or "broken_housing_right". It lies at the depth of
 /// the room's tiles and shakes with them, where the shield shakes as an enemy does.</para>
 /// </remarks>
+[ModOverridable]
 public partial class DraygonCannon : Enemy, ILatchable
 {
     /// <inheritdoc/>
@@ -39,15 +41,15 @@ public partial class DraygonCannon : Enemy, ILatchable
 
     /// <summary>Which of the chamber's cannons it is, as Draygon's data names the cannon of each of its turns.</summary>
     [Export]
-    public string Which { get; set; } = "";
+    public virtual string Which { get; set; } = "";
 
     /// <summary>Whether it is already broken when Samus arrives.</summary>
     [Export]
-    public bool StartsBroken { get; set; }
+    public virtual bool StartsBroken { get; set; }
 
     /// <summary>The room's patch that makes its two blocks the spikes they are once it is broken.</summary>
     [Export]
-    public string BrokenPatch { get; set; } = "";
+    public virtual string BrokenPatch { get; set; } = "";
 
     /// <summary>How far the corner of its pictures lies from its place as they are shown, in pixels, for each way it faces.</summary>
     private readonly Dictionary<Facing, Vector2I> _pictureOffsets = [];
@@ -74,10 +76,10 @@ public partial class DraygonCannon : Enemy, ILatchable
     }
 
     /// <summary>Whether it is broken.</summary>
-    public bool IsBroken { get; private set; }
+    public virtual bool IsBroken { get; private set; }
 
-    /// <inheritdoc/>
-    public bool CanBeLatched => IsBroken;
+    /// <summary>Whether the grapple beam can take hold of it now: once it is broken and its wires are bare.</summary>
+    public virtual bool CanBeLatched => IsBroken;
 
     /// <summary>Whether the line that holds it took hold of the lower of its two blocks.</summary>
     private bool _latchedLower;
@@ -86,7 +88,7 @@ public partial class DraygonCannon : Enemy, ILatchable
     /// Broken, it is two spike blocks, one above the other, and a line holds at the middle of whichever of the two
     /// its end reached, as the cartridge's line holds a block.
     /// </summary>
-    public PixelPosition LatchPoint
+    public virtual PixelPosition LatchPoint
     {
         get
         {
@@ -95,19 +97,20 @@ public partial class DraygonCannon : Enemy, ILatchable
         }
     }
 
-    /// <inheritdoc/>
-    public void Latched(PixelPosition at) =>
+    /// <summary>Called as the grapple beam takes hold of it.</summary>
+    /// <param name="at">Where in the room the beam's end is.</param>
+    public virtual void Latched(PixelPosition at) =>
         (_latched, _latchedLower) = (true, at.Y.Whole >= Position.Y.Whole + Room.Terrain.TileSize);
 
-    /// <inheritdoc/>
-    public void Unlatched() => _latched = false;
+    /// <summary>Called as the grapple beam lets go of it.</summary>
+    public virtual void Unlatched() => _latched = false;
 
     /// <inheritdoc/>
     public override bool IsHitBy(HitSide side) => !IsBroken && base.IsHitBy(side);
 
     /// <summary>Fires at Samus a shot that appears at <paramref name="from"/>, if it is whole.</summary>
     /// <param name="from">Where in the room the shot appears, which its aim at her is taken from too.</param>
-    public void FireAtSamusFrom(PixelPosition from)
+    public virtual void FireAtSamusFrom(PixelPosition from)
     {
         if (IsBroken)
             return;
@@ -148,7 +151,7 @@ public partial class DraygonCannon : Enemy, ILatchable
     /// place its data gives.
     /// </summary>
     /// <param name="visual">What shows them, showing one.</param>
-    private void FaceOutOfTheWall(ActorVisual visual)
+    protected virtual void FaceOutOfTheWall(ActorVisual visual)
     {
         visual.Turned = Facing == Facing.Right ? PictureTurn.FlipX : PictureTurn.None;
         var lies = new Rect2I(_pictureOffsets[Facing], (Vector2I)visual.ShownPicture!.GetSize());
@@ -168,7 +171,8 @@ public partial class DraygonCannon : Enemy, ILatchable
     }
 
     /// <summary>Shows its housing by the timeline of a name for the way it faces.</summary>
-    private void ShowHousing(string timeline)
+    /// <param name="timeline">The timeline's name, without the way it faces.</param>
+    protected virtual void ShowHousing(string timeline)
     {
         PlayPart(HousingPart, $"{timeline}_{Facing.Word()}");
         ShowPart(HousingPart);
@@ -201,7 +205,7 @@ public partial class DraygonCannon : Enemy, ILatchable
     }
 
     /// <summary>Breaks it: its shield is gone for good, it spits sparks, and its blocks become spikes.</summary>
-    private void Break()
+    protected virtual void Break()
     {
         IsBroken = true;
         Play("sparks", restart: true);

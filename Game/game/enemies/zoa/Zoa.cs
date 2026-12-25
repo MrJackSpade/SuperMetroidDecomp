@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its timelines are "rising_left", "rising_right", "shooting_left" and "shooting_right". A cue of the shooting
 /// timeline, "speed:" and a number of pixels, sets how fast it shoots across from then on.
 /// </remarks>
+[ModOverridable]
 public partial class Zoa : Enemy
 {
     /// <inheritdoc/>
@@ -25,7 +27,7 @@ public partial class Zoa : Enemy
     protected override ZoaValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It lies unseen where it was placed, until Samus is near across.</summary>
         Hidden,

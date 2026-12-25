@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -33,6 +34,7 @@ namespace Game.Enemies;
 /// and are shown mirrored for one that faces right: both its visuals stand on the middle of its door, which they are
 /// mirrored about. Its shots are "spit" and "sweat".
 /// </remarks>
+[ModOverridable]
 public partial class EyeDoorEye : Enemy
 {
     /// <inheritdoc/>
@@ -43,10 +45,10 @@ public partial class EyeDoorEye : Enemy
 
     /// <summary>The fact recorded once it is destroyed; it is placed only while that is not recorded.</summary>
     [Export]
-    public string DestroyedFact { get; set; } = "";
+    public virtual string DestroyedFact { get; set; } = "";
 
     /// <summary>What it is doing, each played as a timeline of its own whose end decides what comes next.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It is shut, and looks for Samus each time its timeline has played out.</summary>
         Closed,
@@ -68,7 +70,7 @@ public partial class EyeDoorEye : Enemy
     }
 
     /// <summary>Whether it has been destroyed.</summary>
-    public bool IsDestroyed => IsDead || _doing == Doing.Destroyed;
+    public virtual bool IsDestroyed => IsDead || _doing == Doing.Destroyed;
 
     /// <summary>What it is doing, whose timeline is the one playing.</summary>
     private Doing _doing;
@@ -93,14 +95,16 @@ public partial class EyeDoorEye : Enemy
     /// down, and for the growth around its door to pulse.
     /// </summary>
     private Vector2I _wakeReach, _inFrontReach, _pulseReach;
+    /// <summary>Where its spit leaves it when it looks left, where when it looks right, where its sweat falls from, and where its puffs of smoke are left, each from its place.</summary>
     private PixelOffset _spitFromLeft, _spitFromRight, _sweatFrom, _puffAt;
 
     /// <summary>The speed its sweat is thrown with, as it faces left and as it faces right.</summary>
     private PixelVelocity _sweatLeft, _sweatRight;
+    /// <summary>Where about it the smoke of its end is scattered.</summary>
     private Scatter _smoke;
 
     /// <summary>The way it faces, as its timelines that differ by it name it.</summary>
-    private string Side => Facing.Word();
+    protected virtual string Side => Facing.Word();
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -155,7 +159,7 @@ public partial class EyeDoorEye : Enemy
     /// Takes the shot it has yet to take, while it takes shots: a missile counts a hit and a super missile every hit
     /// it needs, and any other shot only makes the dud's sound.
     /// </summary>
-    private void TakeStrike()
+    protected virtual void TakeStrike()
     {
         if (!_takesShots || _strike is not { } hit)
             return;
@@ -250,7 +254,7 @@ public partial class EyeDoorEye : Enemy
     }
 
     /// <summary>Decides what it does next, each time what it was doing has played out.</summary>
-    private void OnTimelineDone()
+    protected virtual void OnTimelineDone()
     {
         switch (_doing)
         {
@@ -293,7 +297,7 @@ public partial class EyeDoorEye : Enemy
     }
 
     /// <summary>It watches Samus, unless she is right in front of it, when it keeps its lid down.</summary>
-    private void Watch()
+    protected virtual void Watch()
     {
         if (IsSamusWithin(_inFrontReach))
             Begin(Doing.Blinking, "blinking");
@@ -304,7 +308,7 @@ public partial class EyeDoorEye : Enemy
     /// <summary>Starts it on something, with the timeline of that from its start even where that is the one playing.</summary>
     /// <param name="doing">What it does from now on.</param>
     /// <param name="timeline">The timeline that plays it, whose cue "done" ends it.</param>
-    private void Begin(Doing doing, string timeline)
+    protected virtual void Begin(Doing doing, string timeline)
     {
         _doing = doing;
         Play(timeline, restart: true);
@@ -314,7 +318,7 @@ public partial class EyeDoorEye : Enemy
     /// Leaves a puff of smoke somewhere about it: where the number last drawn puts it. Another number is then drawn,
     /// if the smoke was made.
     /// </summary>
-    private void LeaveSmoke()
+    protected virtual void LeaveSmoke()
     {
         RandomDraw roll = Random.Last;
         if (Leave(Values.SmokeEffect, Position + _smoke.Place(roll)))
@@ -322,7 +326,7 @@ public partial class EyeDoorEye : Enemy
     }
 
     /// <summary>Leaves the puff of its destruction on its middle. A number is drawn for it too, if it was made, as for any smoke of its.</summary>
-    private void LeavePuff()
+    protected virtual void LeavePuff()
     {
         if (Leave(Values.PuffEffect, Position + _puffAt))
             Random.Draw();
@@ -335,12 +339,14 @@ public partial class EyeDoorEye : Enemy
     /// </summary>
     /// <param name="effect">The data file of the timeline the smoke plays; empty for none, which is not made.</param>
     /// <param name="at">Where in the room it is left.</param>
-    private bool Leave(string effect, PixelPosition at) =>
+    /// <returns>True where the room had a place for it.</returns>
+    protected virtual bool Leave(string effect, PixelPosition at) =>
         effect.Length > 0 && Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: Standing.Hindmost));
 
     /// <summary>Whether Samus is within so many blocks of it, across and down.</summary>
     /// <param name="blocks">The most blocks there may be between her block and its own, across (X) and down (Y), either way.</param>
-    private bool IsSamusWithin(Vector2I blocks)
+    /// <returns>True while she is that near.</returns>
+    protected virtual bool IsSamusWithin(Vector2I blocks)
     {
         PixelPosition samus = Room.Player.Position;
         return Math.Abs((samus.X.Whole >> 4) - (Position.X.Whole >> 4)) <= blocks.X
@@ -351,7 +357,7 @@ public partial class EyeDoorEye : Enemy
     /// The growth around its door pulses while Samus is anywhere near, a beat at a time. It goes the moment the eye
     /// is destroyed. Each beat, and its first, is chosen on the update after the last ended, and shows from then.
     /// </summary>
-    private void StepGrowth()
+    protected virtual void StepGrowth()
     {
         if (PartIsOver(Growth))
             PlayPart(Growth, IsSamusWithin(_pulseReach) ? $"part_pulse_{Side}" : "part_still", restart: true);

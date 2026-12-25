@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -17,6 +18,7 @@ namespace Game.Enemies;
 /// "leave_shell", whose cue "out" sets it crawling; and "spinning", whose cue "stoppable" lets Samus stop it by
 /// standing on it. Its hurtbox reaches a pixel past its solid collider on either side, so that a bump is felt.
 /// </remarks>
+[ModOverridable]
 public partial class BabyTurtle : Enemy
 {
     /// <inheritdoc/>
@@ -25,7 +27,7 @@ public partial class BabyTurtle : Enemy
     /// <inheritdoc/>
     protected override BabyTurtleValues NewValues() => new();
 
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It crawls with no one on it, and hides when Samus stands on it.</summary>
         Crawling,
@@ -121,7 +123,7 @@ public partial class BabyTurtle : Enemy
         Position = new PixelPosition(Position.X.WithWhole(x), Position.Y);
         _doing = Doing.Crawling;
         MoveAcrossBy(Facing.Toward(Pixels.FromWhole(_speed)));
-        if (GroupMembersOf<MamaTurtle>().FirstOrDefault() is { } mother)
+        if (GroupMembers.OfType<MamaTurtle>().FirstOrDefault() is { } mother)
             mother.Rouse();
     }
 
@@ -198,10 +200,10 @@ public partial class BabyTurtle : Enemy
     }
 
     /// <summary>The name of its crawling timeline for the way it faces.</summary>
-    private string Crawl => Facing == Facing.Left ? "crawling_left" : "crawling_right";
+    protected virtual string Crawl => Facing == Facing.Left ? "crawling_left" : "crawling_right";
 
     /// <summary>Spins one update across the room, turning at walls and sinking as it goes.</summary>
-    private void Spin()
+    protected virtual void Spin()
     {
         if (MoveAcrossBy(Facing.Toward(Pixels.FromWhole(_speed))).Blocked)
         {
@@ -216,7 +218,7 @@ public partial class BabyTurtle : Enemy
     /// Takes one crawling step, over its mother's shell if she lies in it. Samus standing on it is taken along as far
     /// across as the step asks, wall or not, and up or down as it went only while it walks the shell.
     /// </summary>
-    private void CrawlStep()
+    protected virtual void CrawlStep()
     {
         bool ridden = IsRiddenByPlayer(Riding.FeetAbove);
         Pixels step = Facing.Toward(Pixels.FromWhole(_speed));
@@ -225,7 +227,7 @@ public partial class BabyTurtle : Enemy
         int beforeY = Position.Y.Whole;
         Position = new PixelPosition(Position.X, Position.Y.WithWhole(_placedTop.Y.Whole));
         MoveAcrossBy(step);
-        if (GroupMembersOf<MamaTurtle>().FirstOrDefault() is not { LiesInShell: true } mother)
+        if (GroupMembers.OfType<MamaTurtle>().FirstOrDefault() is not { LiesInShell: true } mother)
             return;
         MoveDownBy(Pixels.FromWhole(mother.ShellSurface(Position.X.Whole - mother.Position.X.Whole) ?? 1));
         if (ridden)

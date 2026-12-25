@@ -3,6 +3,7 @@ using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -23,6 +24,7 @@ namespace Game.Enemies;
 /// pictures goes: there is a set for each beat of its membrane, named with an underscore and the beat's number from
 /// nought. Its data names the terrain patches that close and open its room.
 /// </remarks>
+[ModOverridable]
 public partial class BabyMetroid : Enemy
 {
     /// <inheritdoc/>
@@ -38,29 +40,29 @@ public partial class BabyMetroid : Enemy
 
     /// <summary>The Sidehopper it feeds on.</summary>
     [Export]
-    public NodePath Victim { get; set; } = new();
+    public virtual NodePath Victim { get; set; } = new();
 
     /// <summary>What is told "close" as its room closes and "open" as it opens again.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> ToldOfRoom { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> ToldOfRoom { get; set; } = [];
 
     /// <summary>The music of its attack, by name.</summary>
     [Export]
-    public string AttackMusic { get; set; } = "";
+    public virtual string AttackMusic { get; set; } = "";
 
     /// <summary>The music once it has let Samus go, by name.</summary>
     [Export]
-    public string AfterwardMusic { get; set; } = "";
+    public virtual string AfterwardMusic { get; set; } = "";
 
     /// <summary>
     /// How far across the room its arena starts, in pixels; it wakes once the view's left edge is at or left of this,
     /// and puts the view's left edge there as it does.
     /// </summary>
     [Export]
-    public int ArenaLeft { get; set; } = 512;
+    public virtual int ArenaLeft { get; set; } = 512;
 
     /// <summary>The steps of its scene, in order but for the last two, which come before it exits.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>
         /// It has fed already: brought in with the view lying before the room's left edge, as it is when Samus comes
@@ -260,7 +262,9 @@ public partial class BabyMetroid : Enemy
 
     /// <summary>Plays one step of what it is doing. Returns whether the next step is to be played at once.</summary>
     /// <param name="samus">Samus, whom it turns on.</param>
-    private bool Step(Player samus)
+    /// <returns>True where the next step is played on this update too.</returns>
+    [ModName("step_doing")]
+    protected virtual bool Step(Player samus)
     {
         PixelOffset shake = ShakeOffsets[Updates / 2 % 4];
         switch (_doing)
@@ -440,7 +444,7 @@ public partial class BabyMetroid : Enemy
     /// <summary>Clamped on Samus it takes her energy every update, slowing her and her fall, until she has almost none.</summary>
     /// <param name="samus">Its prey, who loses four energy an update, or two with what protects from draining.</param>
     /// <param name="shake">Where it shakes to on this update, from where it holds on to her.</param>
-    private void DrainSamus(Player samus, PixelOffset shake)
+    protected virtual void DrainSamus(Player samus, PixelOffset shake)
     {
         Inventory inventory = samus.Inventory;
         int energy = inventory.Amount(Inventory.Energy);
@@ -486,7 +490,8 @@ public partial class BabyMetroid : Enemy
     /// enough, or she has gone far to the left.
     /// </summary>
     /// <param name="samus">Samus, whom it hovers 18 pixels above the middle of.</param>
-    private bool FollowSamus(Player samus)
+    /// <returns>True once it is time to leave.</returns>
+    protected virtual bool FollowSamus(Player samus)
     {
         BuildLock(samus, 2);
         Velocity = GradualFlight.Toward(Position, Velocity, HoverTarget(samus.Position + PixelOffset.FromWhole(0, -18)), 8, Kick, Room.Session.Camera.View);
@@ -496,12 +501,13 @@ public partial class BabyMetroid : Enemy
     /// <summary>It grows surer of her the longer it is right over her, and less sure when it is not.</summary>
     /// <param name="samus">Samus, by how far across she is; how high she is does not matter.</param>
     /// <param name="reach">How far across from her, in pixels, no longer counts as right over her.</param>
-    private void BuildLock(Player samus, int reach) =>
+    protected virtual void BuildLock(Player samus, int reach) =>
         _lock = Math.Abs(Position.X.Whole - samus.Position.X.Whole) < reach ? _lock + 2 : Math.Max(0, _lock - 1);
 
     /// <summary>Where it hovers: usually high over the place, and now and then, for a moment, at the place itself.</summary>
     /// <param name="followed">The place it follows: Samus's, or just above her.</param>
-    private PixelPosition HoverTarget(PixelPosition followed)
+    /// <returns>The place it makes for.</returns>
+    protected virtual PixelPosition HoverTarget(PixelPosition followed)
     {
         if (_hover > 0)
         {
@@ -515,14 +521,14 @@ public partial class BabyMetroid : Enemy
     }
 
     /// <summary>Once it has let Samus go, anything she does to it sends it on its way.</summary>
-    private void StopFollowing()
+    protected virtual void StopFollowing()
     {
         if (_doing == Doing.ReleasedFollow)
             _doing = Doing.BeginExit;
     }
 
     /// <summary>Its membrane beats, slowly or fast; every few beats it cries.</summary>
-    private void StepMembrane()
+    protected virtual void StepMembrane()
     {
         // The membrane waits while a fade's count runs, as through a door's fade, when its turns go on.
         if (Room.Session.Service<SharedFadeCount>().IsPastStart)
@@ -538,19 +544,21 @@ public partial class BabyMetroid : Enemy
     }
 
     /// <summary>The Sidehopper it feeds on.</summary>
-    private DeadSidehopper Prey() =>
+    /// <returns>The Sidehopper; a room without it is an error.</returns>
+    protected virtual DeadSidehopper Prey() =>
         GetNodeOrNull(Victim) as DeadSidehopper
         ?? throw new InvalidOperationException($"The giant Metroid \"{Name}\" names no Sidehopper to feed on.");
 
     /// <summary>The rectangle of an enemy's body, about its place.</summary>
     /// <param name="enemy">The enemy; one with no body collider throws.</param>
-    private static PixelRect BodyOf(Enemy enemy) =>
+    /// <returns>The rectangle, in the room's pixels.</returns>
+    protected virtual PixelRect BodyOf(Enemy enemy) =>
         enemy.GetChildren().OfType<Collider>().FirstOrDefault(part => part.Role == ColliderRole.Body)?.Rect
         ?? throw new InvalidOperationException($"The enemy \"{enemy.Name}\" has no body collider.");
 
     /// <summary>Tells whatever listens that its room closes or opens.</summary>
     /// <param name="what">What they are told: "close" or "open".</param>
-    private void TellRoom(string what)
+    protected virtual void TellRoom(string what)
     {
         this.Tell(ToldOfRoom, what);
     }
@@ -558,14 +566,15 @@ public partial class BabyMetroid : Enemy
     /// <summary>Draws it toward a place.</summary>
     /// <param name="target">Where in the room it is drawn: its prey, Samus, a place beside her, or its way out.</param>
     /// <param name="divisor">How gently it is drawn: 1 the hardest, 16 the gentlest.</param>
-    private void FlyToward(PixelPosition target, int divisor) =>
+    protected virtual void FlyToward(PixelPosition target, int divisor) =>
         Velocity = GradualFlight.Toward(Position, Velocity, target, divisor, Kick, Room.Session.Camera.View);
 
     /// <summary>Whether it is over something at <paramref name="place"/> reaching that far from its middle.</summary>
     /// <param name="place">The middle of the thing.</param>
     /// <param name="reachAcross">How far the thing reaches either side of it, in pixels.</param>
     /// <param name="reachDown">How far it reaches above and below it, in pixels.</param>
-    private bool IsOver(PixelPosition place, int reachAcross, int reachDown)
+    /// <returns>True while it is over it.</returns>
+    protected virtual bool IsOver(PixelPosition place, int reachAcross, int reachDown)
     {
         PixelRect body = BodyOf(this);
         return Math.Abs(place.X.Whole - Position.X.Whole) < body.Width / 2 + reachAcross + 1
@@ -579,7 +588,7 @@ public partial class BabyMetroid : Enemy
     /// </summary>
     /// <param name="source">Where the thing is.</param>
     /// <param name="speed">The speed it is given, on top of its own.</param>
-    private void PushAwayFrom(PixelPosition source, Pixels speed)
+    protected virtual void PushAwayFrom(PixelPosition source, Pixels speed)
     {
         int away = Turns.Wrap(-CartridgeAngles.AngleClockwiseFromUp(source.X.Whole - Position.X.Whole, source.Y.Whole - Position.Y.Whole));
         int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
@@ -593,7 +602,7 @@ public partial class BabyMetroid : Enemy
     /// sets the place it holds on to: what it holds is followed only to the whole pixel.
     /// </summary>
     /// <param name="spot">The place, whose parts of a pixel are not used.</param>
-    private void StandOver(PixelPosition spot) =>
+    protected virtual void StandOver(PixelPosition spot) =>
         Position = new PixelPosition(Position.X.WithWhole(spot.X.Whole), Position.Y.WithWhole(spot.Y.Whole));
 
     /// <summary>
@@ -601,7 +610,8 @@ public partial class BabyMetroid : Enemy
     /// whether it is there, across and down.
     /// </summary>
     /// <param name="target">The place, gone by in whole pixels.</param>
-    private bool CloseOn(PixelPosition target)
+    /// <returns>True once it is there.</returns>
+    protected virtual bool CloseOn(PixelPosition target)
     {
         (bool thereAcross, Pixels across) = Close(Position.X.Whole, target.X.Whole, Velocity.X);
         (bool thereDown, Pixels down) = Close(Position.Y.Whole, target.Y.Whole, Velocity.Y);

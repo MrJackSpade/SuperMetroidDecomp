@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
 using Engine.Collision;
@@ -21,6 +22,7 @@ namespace Game.Enemies;
 /// "prepare_jump:&lt;left|right&gt;", which sets up its leap; and "jump:&lt;left|right&gt;", which launches it toward
 /// that wall. Its shot is "laser".
 /// </remarks>
+[ModOverridable]
 public partial class WallPirate : SpacePirate
 {
     /// <inheritdoc/>
@@ -31,22 +33,22 @@ public partial class WallPirate : SpacePirate
 
     /// <summary>The wall it starts on.</summary>
     [Export]
-    public Facing Wall { get; set; } = Facing.Left;
+    public virtual Facing Wall { get; set; } = Facing.Left;
 
     /// <summary>How fast its lasers fly, in pixels an update.</summary>
     [Export]
-    public int LaserSpeed { get; set; } = 4;
+    public virtual int LaserSpeed { get; set; } = 4;
 
     /// <summary>Whether its leap is the slower of the two.</summary>
     [Export]
-    public bool SlowJump { get; set; }
+    public virtual bool SlowJump { get; set; }
 
     /// <summary>How far across its leap carries it, in pixels: the width of its shaft.</summary>
     [Export]
-    public int JumpSpan { get; set; } = 96;
+    public virtual int JumpSpan { get; set; } = 96;
 
     /// <summary>What it is doing, as its timelines' cues set it.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It climbs its wall, and attacks when Samus is level with it.</summary>
         Climbing,
@@ -156,13 +158,13 @@ public partial class WallPirate : SpacePirate
     }
 
     /// <summary>The name of its climbing timeline for its wall and the way it climbs.</summary>
-    private string ClimbTimeline => $"moving_{(_climbsUp ? "up" : "down")}_{Wall.Word()}_wall";
+    protected virtual string ClimbTimeline => $"moving_{(_climbsUp ? "up" : "down")}_{Wall.Word()}_wall";
 
     /// <summary>
     /// Puts it against the wall it has reached: less than eleven pixels into its block it goes back to the half
     /// block it is in, the block's start or its middle, and further in it goes on to the next block's start.
     /// </summary>
-    private void SnapToWall()
+    protected virtual void SnapToWall()
     {
         int x = Position.X.Whole;
         int within = ((x % Values.BlockSize) + Values.BlockSize) % Values.BlockSize;

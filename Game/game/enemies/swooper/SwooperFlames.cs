@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -22,15 +23,17 @@ namespace Game.Enemies;
 /// swooper's freeze time and nothing else of its being frozen. Their data is their swooper's: its energy, its hurt
 /// and what it leaves, and its pictures, of which they play the timelines "flames_down" and "flames_up".
 /// </remarks>
+[ModOverridable]
 public partial class SwooperFlames : Enemy, IReachedByBlast
 {
+    /// <summary>The swooper whose tail they are; none until they have found it in their group.</summary>
     private Swooper? _swooper;
 
     /// <summary>Their data file is their swooper's, read as the swooper reads it.</summary>
     protected override SwooperValues NewValues() => new();
 
     /// <summary>A blast reaches them while they live, whatever passes them by otherwise.</summary>
-    public bool IsReachedByBlast => !IsDead;
+    public virtual bool IsReachedByBlast => !IsDead;
 
     /// <summary>No shot meets them.</summary>
     /// <param name="side">Whose shot it is, which makes no difference.</param>
@@ -45,7 +48,7 @@ public partial class SwooperFlames : Enemy, IReachedByBlast
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _swooper = GroupMembersOf<Swooper>().FirstOrDefault()
+        _swooper = GroupMembers.OfType<Swooper>().FirstOrDefault()
             ?? throw new InvalidOperationException($"The flames \"{Name}\" name no swooper they are the flames of.");
         Show(false);
     }
@@ -75,7 +78,7 @@ public partial class SwooperFlames : Enemy, IReachedByBlast
 
     /// <summary>Has all their pictures seen, or none.</summary>
     /// <param name="shown">True to have them seen, false to put them out of sight.</param>
-    private void Show(bool shown)
+    protected virtual void Show(bool shown)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
             visual.SetShown(shown);

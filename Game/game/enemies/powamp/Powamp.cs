@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -19,6 +20,7 @@ namespace Game.Enemies;
 /// say how full the balloon is. Its data gives how far above the body the balloon sits in each pose under
 /// "balloon_heights", and its wobble under "wiggle". Its shot is "spike".
 /// </remarks>
+[ModOverridable]
 public partial class Powamp : Enemy, ILatchable
 {
     /// <inheritdoc/>
@@ -29,14 +31,14 @@ public partial class Powamp : Enemy, ILatchable
 
     /// <summary>How far above where it rests it climbs while the grapple beam holds it, in pixels.</summary>
     [Export]
-    public int GrappleTravelDistance { get; set; } = 64;
+    public virtual int GrappleTravelDistance { get; set; } = 64;
 
     /// <summary>Whether nothing can touch it: neither Samus nor her shots.</summary>
     [Export]
-    public bool Untouchable { get; set; }
+    public virtual bool Untouchable { get; set; }
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It rests where it was placed, its balloon empty.</summary>
         Resting,
@@ -72,6 +74,7 @@ public partial class Powamp : Enemy, ILatchable
         Dying,
     }
 
+    /// <summary>How high its balloon stands above it on each timeline, in pixels, by the timeline's name.</summary>
     private readonly Dictionary<string, int> _balloonHeights = new(StringComparer.Ordinal);
 
     /// <summary>The steps of its wobble, each how far across from where it rests, in pixels; gone through in order and round again.</summary>
@@ -110,17 +113,18 @@ public partial class Powamp : Enemy, ILatchable
     /// <summary>Whether Samus's own body killed it, so that it throws its spikes as it dies and not after its balloon swells.</summary>
     private bool _burstsAsItDies;
 
-    /// <inheritdoc/>
-    public bool CanBeLatched => !IsDead && !IsDying && !Untouchable;
+    /// <summary>Whether the grapple beam can take hold of it now: while it is alive, not dying, and can be touched.</summary>
+    public virtual bool CanBeLatched => !IsDead && !IsDying && !Untouchable;
 
-    /// <inheritdoc/>
-    public PixelPosition LatchPoint => Position;
+    /// <summary>Where the grapple beam holds it: at its middle.</summary>
+    public virtual PixelPosition LatchPoint => Position;
 
-    /// <inheritdoc/>
-    public void Latched(PixelPosition at) => _latched = true;
+    /// <summary>Called as the grapple beam takes hold of it.</summary>
+    /// <param name="at">Where in the room the beam's end is.</param>
+    public virtual void Latched(PixelPosition at) => _latched = true;
 
-    /// <inheritdoc/>
-    public void Unlatched() => _latched = false;
+    /// <summary>Called as the grapple beam lets go of it.</summary>
+    public virtual void Unlatched() => _latched = false;
 
     /// <summary>
     /// One untouchable, or on its way to bursting, lets every hit pass. It still counts as one that can be hit, as the
@@ -162,7 +166,7 @@ public partial class Powamp : Enemy, ILatchable
     /// <param name="downSpeed">How fast it sinks, in pixels an update.</param>
     /// <param name="wiggleStep">The step of its wobble it takes next, counted from nought among those its data lists.</param>
     /// <param name="wiggleWait">The updates left before it takes that step, at least 1.</param>
-    internal void SinkFrom(Pixels downSpeed, int wiggleStep, int wiggleWait)
+    internal virtual void SinkFrom(Pixels downSpeed, int wiggleStep, int wiggleWait)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(wiggleStep);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(wiggleStep, _wiggle.Count);
@@ -323,11 +327,11 @@ public partial class Powamp : Enemy, ILatchable
     }
 
     /// <summary>Whether a fatal hit has landed and it is on its way to bursting.</summary>
-    private bool IsDying => _doing is Doing.FatallyHit or Doing.Dying;
+    protected virtual bool IsDying => _doing is Doing.FatallyHit or Doing.Dying;
 
     /// <summary>Climbs one update, wobbling, until it is as high as it goes or something stops it.</summary>
     /// <param name="held">Whether the grapple beam holds it, which has it climb the distance it is placed with and stay up after.</param>
-    private void Rise(bool held)
+    protected virtual void Rise(bool held)
     {
         Wiggle(stopWhenCentred: false);
         bool stopped = MoveDownBy(_downSpeed).Blocked;
@@ -344,7 +348,7 @@ public partial class Powamp : Enemy, ILatchable
 
     /// <summary>Carries on climbing until its wobble is back in the middle.</summary>
     /// <param name="held">Whether the grapple beam holds it, so that it then stays up and does not let its air out.</param>
-    private void FinishWiggle(bool held)
+    protected virtual void FinishWiggle(bool held)
     {
         if (!Wiggle(stopWhenCentred: true))
             MoveDownBy(_downSpeed);
@@ -359,7 +363,8 @@ public partial class Powamp : Enemy, ILatchable
     /// once it has come to a step in the middle, and stays there.
     /// </summary>
     /// <param name="stopWhenCentred">Whether it is to stop at a step in the middle; otherwise it wobbles on and false is returned.</param>
-    private bool Wiggle(bool stopWhenCentred)
+    /// <returns>True once it has come to rest in the middle.</returns>
+    protected virtual bool Wiggle(bool stopWhenCentred)
     {
         if (_wiggleWait.IsOver)
             return false;
@@ -375,7 +380,7 @@ public partial class Powamp : Enemy, ILatchable
     }
 
     /// <summary>Starts letting the air out of its balloon.</summary>
-    private void StartDeflating()
+    protected virtual void StartDeflating()
     {
         _doing = Doing.Deflating;
         _wait = Countdown.Of(Values.InflationUpdates);
@@ -386,7 +391,7 @@ public partial class Powamp : Enemy, ILatchable
     /// <param name="timeline">The timeline, by its name among the definition's <c>timelines</c>.</param>
     /// <param name="sinking">Whether the balloon is empty or emptying on it, and not filling.</param>
     /// <param name="pose">How full it is at first: "deflated", "halfway" or "full".</param>
-    private void StartBalloon(string timeline, bool sinking, string pose)
+    protected virtual void StartBalloon(string timeline, bool sinking, string pose)
     {
         _balloon = new TimelinePlayer(Timelines.Get(timeline));
         _balloonSinking = sinking;
@@ -394,7 +399,7 @@ public partial class Powamp : Enemy, ILatchable
     }
 
     /// <summary>Moves the balloon on by one update and puts it above the body, as high as its pose says.</summary>
-    private void ShowBalloon()
+    protected virtual void ShowBalloon()
     {
         if (_balloon is null || GetNodeOrNull<ActorVisual>("Balloon") is not { } visual)
             return;
@@ -418,7 +423,8 @@ public partial class Powamp : Enemy, ILatchable
     /// Throws its eight spikes out, one each way, and returns the place the last of them took among the room's places
     /// for what the enemies launch, counted from none; null when the room had no place for it.
     /// </summary>
-    private int? Burst()
+    /// <returns>The place's number; none where the room had no place for the last of them.</returns>
+    protected virtual int? Burst()
     {
         GetNodeOrNull<ActorVisual>("Balloon")?.SetShown(false);
         Pixels push = Pixels.FromNumber(Values.SpikeQuickening);

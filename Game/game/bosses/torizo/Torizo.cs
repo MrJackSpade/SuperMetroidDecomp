@@ -3,6 +3,7 @@ using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -48,6 +49,7 @@ namespace Game.Enemies;
 /// "orb", "sonic_boom", "initial_drool", "drool_0" to "drool_2", "swipe", "low_health_explosion", "death_explosion",
 /// "landing_dust_left" and "landing_dust_right", and for a golden one "egg", "super_missile" and "eye_beam".</para>
 /// </remarks>
+[ModOverridable]
 public partial class Torizo : Boss
 {
     /// <inheritdoc/>
@@ -58,11 +60,11 @@ public partial class Torizo : Boss
 
     /// <summary>Whether it is the golden one.</summary>
     [Export]
-    public bool Golden { get; set; }
+    public virtual bool Golden { get; set; }
 
     /// <summary>The music as it wakes, by name.</summary>
     [Export]
-    public string AwakeningMusic { get; set; } = "";
+    public virtual string AwakeningMusic { get; set; } = "";
 
     /// <summary>
     /// The last value of the fades' shared count at which a step of his body's fade counts as one: the step after
@@ -82,17 +84,17 @@ public partial class Torizo : Boss
 
     /// <summary>The golden one wakes when Samus is right of here and below it, in the room's pixels.</summary>
     [Export]
-    public Vector2I WakeCorner { get; set; } = new(368, 320);
+    public virtual Vector2I WakeCorner { get; set; } = new(368, 320);
 
     /// <summary>How far down the room the golden one comes to rest, in pixels.</summary>
     [Export]
-    public int FloorY { get; set; } = 375;
+    public virtual int FloorY { get; set; } = 375;
 
     /// <summary>The farthest down it ever feels for the ground as it walks, in pixels.</summary>
     private const int FarthestGroundReach = 15;
 
     /// <summary>What it does of itself each update beside its timeline, as the timeline's "stage:" cues say.</summary>
-    private enum Stage
+    protected internal enum Stage
     {
         /// <summary>Nothing: its timeline alone moves it.</summary>
         Idle,
@@ -114,7 +116,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>How its body moves while it fights, as its timeline's "motion:" cues say.</summary>
-    private enum Motion
+    protected internal enum Motion
     {
         /// <summary>It does not move of itself.</summary>
         Still,
@@ -130,7 +132,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>How much of Bomb Torizo has blown up; a dying Torizo of either kind counts as having lost both.</summary>
-    private enum Breakage
+    protected internal enum Breakage
     {
         /// <summary>Nothing of it has: it still has the health that keeps its gut in.</summary>
         Whole,
@@ -143,7 +145,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Where its belly's glow stands.</summary>
-    private enum BellyGlow
+    protected internal enum BellyGlow
     {
         /// <summary>Its fight has not lit it.</summary>
         Unlit,
@@ -279,20 +281,22 @@ public partial class Torizo : Boss
 
     /// <summary>What it scatters when it is gone.</summary>
     private DropTable _scatteredDrops = DropTable.Nothing;
+    /// <summary>Where about it its drops are scattered.</summary>
     private Scatter _dropScatter;
 
     /// <summary>The body it moves by from the start of its fight, from its place; null for one that keeps the body its scene gives it.</summary>
     private PixelRect? _fightBody;
 
     /// <summary>Whether the flames its eye beams leave on the floor are let burn at the moment.</summary>
-    public bool EyeBeamFlames { get; private set; }
+    public virtual bool EyeBeamFlames { get; private set; }
 
     /// <summary>Whether it faces right.</summary>
-    public bool FacesRight => Facing == Facing.Right;
+    public virtual bool FacesRight => Facing == Facing.Right;
 
     /// <summary>Gives its body a look.</summary>
     /// <param name="look">The look's name, which stands in its pictures' names from its next picture on.</param>
-    public void ShowLook(string look) => _look = look;
+    [ModName("take_look")]
+    public virtual void ShowLook(string look) => _look = look;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -415,7 +419,8 @@ public partial class Torizo : Boss
 
     /// <summary>Whether a hit is a shot's: a beam's, a missile's or a super missile's.</summary>
     /// <param name="hit">The hit, told by its kinds.</param>
-    private static bool IsProjectileHit(Hit hit) => hit.CarriesAny(
+    /// <returns>True for a shot's hit.</returns>
+    protected virtual bool IsProjectileHit(Hit hit) => hit.CarriesAny(
     [
         new HitKind(HitKinds.Beam), new HitKind(HitKinds.Charged), new HitKind(HitKinds.Ice), new HitKind(HitKinds.Wave),
         new HitKind(HitKinds.Spazer), new HitKind(HitKinds.Plasma), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile),
@@ -502,7 +507,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Moves its body as what it is doing says.</summary>
-    private void MoveBody()
+    protected virtual void MoveBody()
     {
         switch (_motion)
         {
@@ -557,7 +562,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Lets it fall, faster and faster; landing from a real fall shakes the room.</summary>
-    private void ApplyGravity()
+    protected virtual void ApplyGravity()
     {
         if (MoveDownBy(Velocity.Y).Blocked)
         {
@@ -575,7 +580,7 @@ public partial class Torizo : Boss
 
     /// <summary>Sets its speed down; any speed but the one it rests at means it is really falling.</summary>
     /// <param name="speed">Its speed down from now; up, where less than nothing.</param>
-    private void SetFall(Pixels speed)
+    protected virtual void SetFall(Pixels speed)
     {
         if (speed != Velocity.Y)
             _restingFall = false;
@@ -583,7 +588,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Leaves it pressing down on the ground at rest.</summary>
-    private void FallAtRest()
+    protected virtual void FallAtRest()
     {
         Velocity = Velocity.WithY(RestingFall);
         _restingFall = true;
@@ -867,7 +872,7 @@ public partial class Torizo : Boss
     /// <summary>Takes one of the ways out of its walk that a timeline offers, if Samus is where that way calls for.</summary>
     /// <param name="which">The way out: "jump_back", "sit" or "leap".</param>
     /// <param name="samus">The player, asked where they are and what they are doing.</param>
-    private void Branch(string which, Player samus)
+    protected virtual void Branch(string which, Player samus)
     {
         int distance = Math.Abs(samus.Position.X.Whole - Position.X.Whole);
         string foot = _leadingFoot.Word();
@@ -969,7 +974,7 @@ public partial class Torizo : Boss
     /// </summary>
     /// <param name="box">The part a shot meets, from its place in pixels, her touch meeting the same a pixel down and right; null for none.</param>
     /// <param name="sitting">Whether the pose is one of its sitting or standing-up ones.</param>
-    private void SetBox(PixelRect? box, bool sitting)
+    protected virtual void SetBox(PixelRect? box, bool sitting)
     {
         _sitting = sitting;
         foreach (Collider part in EntityNode.CollidersOf(this).Where(collider => collider.Role is ColliderRole.Hitbox or ColliderRole.Hurtbox))
@@ -981,7 +986,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Starts its death: it blows apart where it stands.</summary>
-    private void BeginDeath()
+    protected virtual void BeginDeath()
     {
         if (_dying)
             return;
@@ -992,7 +997,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Ends its death: it scatters what it drops and is gone.</summary>
-    private void FinishDeath()
+    protected virtual void FinishDeath()
     {
         DropScattered(_scatteredDrops, Values.DeathDrops, _dropScatter, PixelPosition.Origin);
 
@@ -1017,7 +1022,7 @@ public partial class Torizo : Boss
     /// glow shows over it unless it is the white of its flash.
     /// </summary>
     /// <param name="colouring">The change of its pictures' colours.</param>
-    private void ShowColouring(ColourChange colouring)
+    protected virtual void ShowColouring(ColourChange colouring)
     {
         _settled = colouring;
         _fadeMoved = null;
@@ -1028,7 +1033,7 @@ public partial class Torizo : Boss
 
     /// <summary>Names the colouring its fade runs toward; unless one has moved already, the fade starts from the colours shown.</summary>
     /// <param name="colouring">The colouring's name in its data.</param>
-    private void FadeToward(string colouring)
+    protected virtual void FadeToward(string colouring)
     {
         if (_fadeMoved is not > 0)
         {
@@ -1046,7 +1051,7 @@ public partial class Torizo : Boss
     /// count completes a fade on leaves it in the colouring faded toward, or in a colouring its hurt showed since its
     /// last step; on any other, its first step shows the colours it starts from and each one after moves a part more.
     /// </summary>
-    private void StepFade()
+    protected virtual void StepFade()
     {
         if (Room.Session.Service<SharedFadeCount>().TakeStep(SharedFadeLastStep))
         {
@@ -1072,7 +1077,7 @@ public partial class Torizo : Boss
     /// and each step after when the one before has had its updates, round and round; on the first update it has no
     /// health it ends, and the step it was on stays shown.
     /// </summary>
-    private void StepBellyGlow()
+    protected virtual void StepBellyGlow()
     {
         switch (_bellyGlow)
         {
@@ -1102,7 +1107,7 @@ public partial class Torizo : Boss
 
     /// <summary>Shows step <paramref name="step"/> of its belly's glow for that step's updates; a fade running goes on over it afresh.</summary>
     /// <param name="step">The step's number in <see cref="_bellyGlowSteps"/>.</param>
-    private void ShowGlowStep(int step)
+    protected virtual void ShowGlowStep(int step)
     {
         _glowStep = step;
         _glowStepLeft = _bellyGlowSteps[step].Updates;
@@ -1111,7 +1116,8 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Shows its colours on its visual, once they have changed and it shows a picture to change them on.</summary>
-    private void ShowColours()
+    [ModName("show_own_colours")]
+    protected virtual void ShowColours()
     {
         if (!_coloursToShow || Visual is not { } visual || visual.Picture.Length == 0)
             return;
@@ -1126,7 +1132,8 @@ public partial class Torizo : Boss
     /// the fade has moved since it first stepped over that step.
     /// </summary>
     /// <param name="visual">What draws it, by whose picture the changes are worked out.</param>
-    private IReadOnlyList<ColourSwap> ColoursOn(IRecoloured visual)
+    /// <returns>The colours, each with what it is shown as.</returns>
+    protected virtual IReadOnlyList<ColourSwap> ColoursOn(IRecoloured visual)
     {
         ColourChange? goal = _fadeMoved is > 0 ? Colouring(_fadeGoal) : null;
         IReadOnlyList<ColourSwap> shown = goal is null
@@ -1147,7 +1154,8 @@ public partial class Torizo : Boss
     }
 
     /// <summary>The colouring of the golden one's health: the first, highest first, whose least health it has.</summary>
-    private ColourChange HealthColouring()
+    /// <returns>The change of colours.</returns>
+    protected virtual ColourChange HealthColouring()
     {
         foreach ((int health, ColourChange colours) in _healthColourings)
         {
@@ -1159,7 +1167,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Now and then, when its health is low, a drop falls from it.</summary>
-    private void MaybeDrool()
+    protected virtual void MaybeDrool()
     {
         if (Health.Current == 0 || Health.Current >= Values.GutHealth)
             return;
@@ -1169,7 +1177,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Lets a drop fall from about its middle; with no place free in the room none falls, and no number is drawn for it.</summary>
-    private void Drool()
+    protected virtual void Drool()
     {
         if (!Room.HasFreePlace)
             return;
@@ -1183,7 +1191,7 @@ public partial class Torizo : Boss
     }
 
     /// <summary>Throws a gob out of its broken gut; with no place free in the room none is thrown, and no number is drawn for it.</summary>
-    private void SpewDrool()
+    protected virtual void SpewDrool()
     {
         if (!Room.HasFreePlace)
             return;
@@ -1199,7 +1207,8 @@ public partial class Torizo : Boss
     /// </summary>
     /// <param name="speed">The speed, what is finer than a 256th of a pixel dropped.</param>
     /// <param name="heading">The heading, in 256ths of a turn.</param>
-    private static PixelVelocity AlongHeading(Pixels speed, int heading)
+    /// <returns>The speed across and down.</returns>
+    protected virtual PixelVelocity AlongHeading(Pixels speed, int heading)
     {
         int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
         return new PixelVelocity(
@@ -1215,7 +1224,8 @@ public partial class Torizo : Boss
     /// <param name="from">Where it leaves the Torizo, from its place, as when it faces right.</param>
     /// <param name="across">Its speed the way the Torizo faces, before chance's nudge of up to half a pixel.</param>
     /// <param name="up">Its speed up, before the same.</param>
-    private Projectile? SpewOrb(string shot, PixelOffset from, Pixels across, Pixels up)
+    /// <returns>The shot; none where the room had no place for it.</returns>
+    protected virtual Projectile? SpewOrb(string shot, PixelOffset from, Pixels across, Pixels up)
     {
         if (!Room.HasFreePlace)
             return null;
@@ -1226,27 +1236,32 @@ public partial class Torizo : Boss
 
     /// <summary>A place given for when it faces right, turned to the way it faces.</summary>
     /// <param name="facingRight">How far the place lies from it when it faces right.</param>
-    public PixelOffset Ahead(PixelOffset facingRight) => FacesRight ? facingRight : new PixelOffset(-facingRight.X, facingRight.Y);
+    /// <returns>The place, for the way it faces.</returns>
+    public virtual PixelOffset Ahead(PixelOffset facingRight) => FacesRight ? facingRight : new PixelOffset(-facingRight.X, facingRight.Y);
 
     /// <summary>Whether it faces Samus; one facing left faces her when she is level with it too.</summary>
-    private bool FacesSamus() => FacesRight == Position.X.Whole < Room.Player.Position.X.Whole;
+    /// <returns>True while it does.</returns>
+    protected virtual bool FacesSamus() => FacesRight == Position.X.Whole < Room.Player.Position.X.Whole;
 
     /// <summary>Whether Samus is behind it; behind one facing right is anywhere left of it, behind one facing left anywhere not left of it.</summary>
-    private bool FacesAwayFromSamus() => FacesRight == Room.Player.Position.X.Whole < Position.X.Whole;
+    /// <returns>True while she is behind it.</returns>
+    protected virtual bool FacesAwayFromSamus() => FacesRight == Room.Player.Position.X.Whole < Position.X.Whole;
 
     /// <summary>The timeline that turns it about, for the kind of Torizo it is now.</summary>
-    private string TurnAbout()
+    /// <returns>The timeline's name.</returns>
+    protected virtual string TurnAbout()
     {
         string kind = _breakage == Breakage.GutAndFaceBlownUp ? "faceless_" : Golden ? "golden_" : "";
         return $"{kind}turning_{(FacesRight ? "left" : "right")}";
     }
 
     /// <summary>The way it faces, as its timelines name it.</summary>
-    private string Side => FacesRight ? "right" : "left";
+    protected virtual string Side => FacesRight ? "right" : "left";
 
     /// <summary>The way a cue names.</summary>
     /// <param name="side">"left" or "right"; anything else throws.</param>
-    private static Facing SideNamed(string side) => side switch
+    /// <returns>The way.</returns>
+    protected virtual Facing SideNamed(string side) => side switch
     {
         "left" => Facing.Left,
         "right" => Facing.Right,
@@ -1255,7 +1270,8 @@ public partial class Torizo : Boss
 
     /// <summary>The colouring of a name from its data.</summary>
     /// <param name="name">The name; one its data does not have throws.</param>
-    private ColourChange Colouring(string name) => _colourings.TryGetValue(name, out ColourChange? colouring)
+    /// <returns>The change of colours.</returns>
+    protected virtual ColourChange Colouring(string name) => _colourings.TryGetValue(name, out ColourChange? colouring)
         ? colouring
         : throw new InvalidOperationException($"The Torizo \"{Name}\" has no colouring named \"{name}\".");
 
@@ -1263,7 +1279,7 @@ public partial class Torizo : Boss
     /// The golden one's code held as its room begins (<see cref="Commands.GoldenTorizoCode"/>), jump, run, fire and item cancel and nothing else, fills Samus's energy and
     /// ammunition to set amounts and gives her most of her equipment, as the cartridge does.
     /// </summary>
-    private void GrantSecretCode()
+    protected virtual void GrantSecretCode()
     {
         Player samus = Room.Player;
         if (!samus.Input.IsHeld(Commands.GoldenTorizoCode))

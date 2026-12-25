@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 
 namespace Game.Enemies;
 
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// cartridge gives no boxes is a pose with none: nothing meets the pirate while it shows. What is left here is the
 /// values the three kinds of pirate share.
 /// </remarks>
+[ModOverridable]
 public abstract partial class SpacePirate : Enemy
 {
     /// <inheritdoc/>

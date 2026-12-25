@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -18,6 +19,7 @@ namespace Game;
 /// its middle point alone, as the cartridge's does: the room's edge, a solid tile or block, sloped ground that holds
 /// by the middle at or under its surface, and any other slope's whole tile.
 /// </summary>
+[ModOverridable]
 public partial class Bomb : Projectile
 {
     /// <summary>The blocks a burst strikes, from the block the bomb lies in, in the order it strikes them.</summary>
@@ -52,27 +54,13 @@ public partial class Bomb : Projectile
 
     /// <summary>Throws the bomb at a speed, to fall faster each update by the gravity of whoever threw it.</summary>
     /// <param name="speed">How far it goes each update to begin with, across and down.</param>
-    public void Throw(PixelVelocity speed) => (_thrown, _flight, _throwDown) = (true, speed, speed.Y);
+    public virtual void Throw(PixelVelocity speed) => (_thrown, _flight, _throwDown) = (true, speed, speed.Y);
 
     /// <summary>Whether the room stops a thrown bomb where it lies: what its middle point is in.</summary>
     /// <param name="room">The room it flies in, whose terrain is asked at that one pixel.</param>
-    private bool IsStopped(Room room) =>
+    /// <returns>True where it does.</returns>
+    protected virtual bool IsStopped(Room room) =>
         room.Terrain.IsSolidIn(new PixelRect(Position.X.Whole, Position.Y.Whole, 1, 1), SlopeTreatment.WholeUnlessMiddleHeld);
-
-    /// <summary>
-    /// Throws the morph ball of the Samus who laid <paramref name="bomb"/> if this is the update for it: the bomb has
-    /// <paramref name="fuseLeft"/> updates of its fuse left, and that is the count at which her bombs throw her, and
-    /// she lies against it.
-    /// </summary>
-    /// <param name="bomb">The bomb, or another projectile laid as one; one that is not Samus's throws nobody.</param>
-    /// <param name="fuseLeft">How many updates its fuse has left once this one is over.</param>
-    internal static void ThrowBall(Projectile bomb, int fuseLeft)
-    {
-        // An instant bomb does not throw her ($A0:F800).
-        if (bomb.Launcher is Samus samus && fuseLeft == samus.Values.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect)
-            && !samus.Decides(Decisions.InstantBomb))
-            samus.BombJump(bomb.Position);
-    }
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
@@ -83,7 +71,7 @@ public partial class Bomb : Projectile
         if (!_thrown)
         {
             // A bomb of a spread never throws her.
-            ThrowBall(this, fuseLeft);
+            BallThrow.By(this, fuseLeft);
             return;
         }
 
@@ -130,7 +118,7 @@ public partial class Bomb : Projectile
             var square = new PixelRect((column + byColumn) * size, (row + byRow) * size, size, size);
             room.Terrain.TakeHit(Hit, square);
             room.DeliverHit(Hit, square, from: Launcher, landsOn: Room.IsStandingThing);
-            Engine.World.Objects.Item.StrikeIn(room, Hit, square);
+            Engine.World.Objects.ItemStrike.In(room, Hit, square);
         }
     }
 }

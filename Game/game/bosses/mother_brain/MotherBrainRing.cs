@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -10,8 +11,10 @@ namespace Game.Enemies;
 /// One of the rings Mother Brain breathes. It sits at her mouth a moment, harmless, and then flies straight. It
 /// bursts on Samus, on the giant Metroid that shields her, and, with a jolt, where it leaves the fighting floor.
 /// </summary>
+[ModOverridable]
 public partial class MotherBrainRing : ValuedProjectile<MotherBrainRingValues>
 {
+    /// <summary>The Mother Brain who breathed it, at whose mouth it sits before it flies; null for none.</summary>
     private MotherBrain? _owner;
 
     /// <summary>The velocity it was launched with, which it flies at once it leaves her mouth.</summary>
@@ -22,7 +25,7 @@ public partial class MotherBrainRing : ValuedProjectile<MotherBrainRingValues>
 
     /// <summary>Has the ring sit at <paramref name="owner"/>'s mouth before it flies.</summary>
     /// <param name="owner">The Mother Brain who breathed it.</param>
-    public void HeldBy(MotherBrain owner) => _owner = owner;
+    public virtual void HeldBy(MotherBrain owner) => _owner = owner;
 
     /// <inheritdoc/>
     protected override bool DeliversHitNow => _held <= 0 && base.DeliversHitNow;
@@ -41,7 +44,7 @@ public partial class MotherBrainRing : ValuedProjectile<MotherBrainRingValues>
         if (_held > 0 && --_held > 0)
         {
             if (_owner is { } owner && IsInstanceValid(owner))
-                Position = owner.HeadPosition + MotherBrain.MouthOffset;
+                Position = owner.HeadPosition + owner.MouthOffset;
             return;
         }
 

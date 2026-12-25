@@ -233,7 +233,7 @@ public sealed class PixelParticlesModChecks
         using var world = WithTheMod(Pictured(new StandInWorld(Rows)).StartAt(40, 80));
         world.Assets.With("pickups/missile.json", """{ "name": "missile", "adds_to": "missiles", "quantity": 2, "lasts_updates": 50 }""");
         world.Player.Inventory.SetCapacity("missiles", 10);
-        world.Room.Spawn(Engine.Actors.Pickup.Of(Engine.Actors.PickupType.Read(world.Assets.Library, "pickups/missile.json"), PixelPosition.FromWhole(42, 70)));
+        world.Room.Spawn(Engine.Actors.Pickups.Of(Engine.Actors.PickupType.Read(world.Assets.Library, "pickups/missile.json"), PixelPosition.FromWhole(42, 70)));
         world.Room.Looks!.AfterUpdate(played: true);
         Expect.False(Thrown(world, "sparkle"), "nothing sparkles while it lies");
         world.Step(1);

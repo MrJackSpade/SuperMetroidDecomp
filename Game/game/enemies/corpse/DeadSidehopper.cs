@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -21,6 +22,7 @@ namespace Game.Enemies;
 /// step of its draining shows, from the stage after the Metroid latches on, the last the husk's; "drained" is the
 /// change one placed already dead lies in, the room's other dead's colours (#4436).
 /// </remarks>
+[ModOverridable]
 public partial class DeadSidehopper : Enemy
 {
     /// <inheritdoc/>
@@ -37,33 +39,33 @@ public partial class DeadSidehopper : Enemy
 
     /// <summary>Whether it is a husk from the start.</summary>
     [Export]
-    public bool AlreadyDead { get; set; }
+    public virtual bool AlreadyDead { get; set; }
 
     /// <summary>It starts to hop once the view's left edge is left of this, in the room's pixels.</summary>
     [Export]
-    public int WakesWhenViewLeftOf { get; set; } = 513;
+    public virtual int WakesWhenViewLeftOf { get; set; } = 513;
 
     /// <summary>Left of this, in the room's pixels, it hops through open air above a level floor; right of it, over the room's terrain.</summary>
     [Export]
-    public int TerrainFrom { get; set; } = 544;
+    public virtual int TerrainFrom { get; set; } = 544;
 
     /// <summary>
     /// Where it stands alive as its room is set up, in the room's pixels, wherever it was placed, as the cartridge
     /// puts its victim there; the level floor it hops on left of <see cref="TerrainFrom"/> is at this height.
     /// </summary>
     [Export]
-    public Vector2I StartPlace { get; set; } = new(488, 184);
+    public virtual Vector2I StartPlace { get; set; } = new(488, 184);
 
     /// <summary>How far its body reaches up and down from its middle while it lives, in pixels; drained, its colliders are the husk's.</summary>
     [Export]
-    public int LivingHalfHeight { get; set; } = 21;
+    public virtual int LivingHalfHeight { get; set; } = 21;
 
     /// <summary>Where its dust rises from, from its middle, in pixels.</summary>
     [Export]
-    public Vector2I DustFrom { get; set; } = new(-14, 16);
+    public virtual Vector2I DustFrom { get; set; } = new(-14, 16);
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It stands until the view has come near enough.</summary>
         WaitingForView,
@@ -103,6 +105,7 @@ public partial class DeadSidehopper : Enemy
         new(Pixels.FromNumber(1.125), Pixels.FromWhole(-2)), new(Pixels.FromWhole(3), Pixels.FromWhole(-4)),
     ];
 
+    /// <summary>What it is doing.</summary>
     private Doing _doing;
 
     /// <summary>How fast it moves in its hop, in pixels an update.</summary>
@@ -147,17 +150,18 @@ public partial class DeadSidehopper : Enemy
 
     /// <summary>Shows <paramref name="colours"/> on its pictures, in place of the drain's colours shown before.</summary>
     /// <param name="colours">The change; one that changes nothing gives its pictures back their own colours.</param>
-    private void ShowColours(ColourChange colours)
+    [ModName("show_own_colours")]
+    protected virtual void ShowColours(ColourChange colours)
     {
         if (Visual is { } visual)
             colours.ShowOn(visual, DrainColours);
     }
 
     /// <summary>The Metroid fed on it before Samus came back: it is gone from the room.</summary>
-    public void GoAsFedOn() => Vanish();
+    public virtual void GoAsFedOn() => Vanish();
 
     /// <summary>The Metroid has fed: the life begins to drain out of it.</summary>
-    public void BeginDraining()
+    public virtual void BeginDraining()
     {
         if (_stage == 0)
             _stage = 1;
@@ -293,14 +297,14 @@ public partial class DeadSidehopper : Enemy
 
     /// <summary>Has every collider of its reach <paramref name="halfHeight"/> up and down from its middle, as wide as before.</summary>
     /// <param name="halfHeight">How far each reaches up and down, in pixels.</param>
-    private void StandTall(int halfHeight)
+    protected virtual void StandTall(int halfHeight)
     {
         foreach (Collider part in EntityNode.CollidersOf(this))
             part.Rect = new PixelRect(part.Rect.Left, -halfHeight, part.Rect.Width, 2 * halfHeight);
     }
 
     /// <summary>Carries it through one update of a hop; when it comes down, the hop is over.</summary>
-    private void Hop()
+    protected virtual void Hop()
     {
         bool landed;
         if (Position.X.Whole >= TerrainFrom)
@@ -325,7 +329,7 @@ public partial class DeadSidehopper : Enemy
     }
 
     /// <summary>As a husk it lies until it is disturbed, and then crumbles away.</summary>
-    private void StepHusk()
+    protected virtual void StepHusk()
     {
         if (_crumble is null)
         {
@@ -345,7 +349,7 @@ public partial class DeadSidehopper : Enemy
     }
 
     /// <summary>Starts the husk crumbling at once.</summary>
-    private void Crumble()
+    protected virtual void Crumble()
     {
         _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
@@ -355,7 +359,7 @@ public partial class DeadSidehopper : Enemy
     /// Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one
     /// of the room's places while it plays and is not made with none free.
     /// </summary>
-    private void LeaveDust()
+    protected virtual void LeaveDust()
     {
         RandomDraw roll = Random.Last;
         int spread = roll.Part(1, 1) * 2 + roll.Part(3, 2) * 8;

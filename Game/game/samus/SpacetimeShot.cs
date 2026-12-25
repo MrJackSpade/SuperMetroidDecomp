@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.World;
 
 namespace Game;
@@ -8,6 +9,7 @@ namespace Game;
 /// for the beam's travel (<see cref="SpacetimeTravel"/>), whose gathering tears space about Samus
 /// (<see cref="SpacetimeFold"/>, #4623).
 /// </summary>
+[ModOverridable]
 public partial class SpacetimeShot : Projectile
 {
     /// <inheritdoc/>

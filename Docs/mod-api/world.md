@@ -282,6 +282,7 @@ A kind of item: what it grants, and how it is shown and announced.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `scene` | text; may be left out | The scene a thing placed by this file is made from (definition data); none for values no thing is placed by. |
+| `code` | text; may be left out | The file of code, by its path in the mod, whose functions take the place of the item's own of their names; what it has none of goes on as the item's own. |
 | `name` | text | Its name. |
 | `grants_equipment` | text; may be left out | The equipment it grants. |
 | `expands` | text; may be left out | The amount whose capacity it raises. |
@@ -545,6 +546,7 @@ A kind of pickup: what it adds to, how much, and how long it lasts.
 
 | Value | Written as | What it is |
 | --- | --- | --- |
+| `code` | text; may be left out | The file of code, by its path in the mod, whose functions take the place of the pickup's own of their names; what it has none of goes on as the pickup's own. |
 | `name` | text | Its name. |
 | `adds_to` | text | The amount it adds to. |
 | `then_to` | text; may be left out | The amount it adds to once the first is full. |

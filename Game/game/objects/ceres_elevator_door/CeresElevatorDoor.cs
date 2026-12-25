@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -19,6 +20,7 @@ namespace Game.Objects;
 /// the steps of the room's "glow", in order, each a change of colours, place by place, shown on the room's terrain,
 /// the floor and the floor's parts. The floor it is given has a part named "Platform".
 /// </remarks>
+[ModOverridable]
 public partial class CeresElevatorDoor : RoomObject
 {
     /// <inheritdoc/>
@@ -29,14 +31,14 @@ public partial class CeresElevatorDoor : RoomObject
 
     /// <summary>The shaft's picture, whose platform and glow it keeps flickering.</summary>
     [Export]
-    public NodePath Floor { get; set; } = new();
+    public virtual NodePath Floor { get; set; } = new();
 
     /// <summary>The platform's two pictures.</summary>
     [Export]
-    public Godot.Collections.Array<string> PlatformPictures { get; set; } = [];
+    public virtual Godot.Collections.Array<string> PlatformPictures { get; set; } = [];
 
     /// <summary>What becomes of it, in order.</summary>
-    private enum Phase
+    protected internal enum Phase
     {
         /// <summary>It stands shut, until the station's self-destruct has begun.</summary>
         Intact,
@@ -144,7 +146,7 @@ public partial class CeresElevatorDoor : RoomObject
     }
 
     /// <summary>Shows the platform and the glow as they are this update.</summary>
-    private void Flicker()
+    protected virtual void Flicker()
     {
         TurningFloor floor = GetNode(Floor) as TurningFloor
             ?? throw new InvalidOperationException($"The elevator door \"{Name}\" is to light \"{Floor}\", but that is no turning floor.");
@@ -162,7 +164,7 @@ public partial class CeresElevatorDoor : RoomObject
 
     /// <summary>Shows a picture on every visual it has.</summary>
     /// <param name="picture">Where the picture lies in the assets tree; empty for none, once it is gone.</param>
-    private void Show(string picture)
+    protected virtual void Show(string picture)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
             visual.Show(picture);

@@ -3,6 +3,7 @@ using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Core;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -53,6 +54,7 @@ namespace Game.Enemies;
 /// parts' change is shown on its arm, its foot, and the spikes and nails of its room. Its shots are "spit_rock",
 /// "rising_rock", "rising_rock_small" and "ceiling_rock". All its places are in the room's own pixels.</para>
 /// </remarks>
+[ModOverridable]
 public partial class Kraid : Boss
 {
     /// <inheritdoc/>
@@ -63,27 +65,27 @@ public partial class Kraid : Boss
 
     /// <summary>The things told when it grows to its full height, so that the view may follow it up.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> ToldWhenGrown { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> ToldWhenGrown { get; set; } = [];
 
     /// <summary>What they are told.</summary>
     [Export]
-    public string GrownMessage { get; set; } = "open";
+    public virtual string GrownMessage { get; set; } = "open";
 
     /// <summary>Where it waits under the floor, in the room's pixels.</summary>
     [Export]
-    public Vector2I RiseStart { get; set; } = new(176, 592);
+    public virtual Vector2I RiseStart { get; set; } = new(176, 592);
 
     /// <summary>How far down the room it has risen to at first.</summary>
     [Export]
-    public int RisenY { get; set; } = 457;
+    public virtual int RisenY { get; set; } = 457;
 
     /// <summary>How far down the room it stands at its full height.</summary>
     [Export]
-    public int GrownY { get; set; } = 296;
+    public virtual int GrownY { get; set; } = 296;
 
     /// <summary>How far down the room it has sunk away.</summary>
     [Export]
-    public int SunkY { get; set; } = 608;
+    public virtual int SunkY { get; set; } = 608;
 
     /// <summary>
     /// Whether it is what is left of it in a room where it has been beaten: sunk already and never seen, it takes
@@ -92,18 +94,18 @@ public partial class Kraid : Boss
     /// those colours already; but a door's fade in, sharing the count, lasts the longer for it.
     /// </summary>
     [Export]
-    public bool Sunk { get; set; }
+    public virtual bool Sunk { get; set; }
 
     /// <summary>How far across the room its lunge carries it.</summary>
     [Export]
-    public int LungeReachX { get; set; } = 92;
+    public virtual int LungeReachX { get; set; } = 92;
 
     /// <summary>How far across the room it starts its second walk from.</summary>
     [Export]
-    public int SecondPhaseStartX { get; set; } = 288;
+    public virtual int SecondPhaseStartX { get; set; } = 288;
 
     /// <summary>The parts of its fight, from the floor and back into it.</summary>
-    private enum Stage
+    protected internal enum Stage
     {
         /// <summary>It rises out of the floor to show its upper half (<see cref="Rise"/>).</summary>
         Rising,
@@ -122,7 +124,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>The steps of its rising out of the floor, in order.</summary>
-    private enum Rise
+    protected internal enum Rise
     {
         /// <summary>It waits under the floor, not shown.</summary>
         Wait,
@@ -144,7 +146,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>What its head is doing in the fight.</summary>
-    private enum Fight
+    protected internal enum Fight
     {
         /// <summary>It thinks before its mouth opens to spit; a shot at its body meanwhile sets its eye glowing instead.</summary>
         FirstThinking,
@@ -175,7 +177,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>The steps of its rising to its full height, in order.</summary>
-    private enum Growth
+    protected internal enum Growth
     {
         /// <summary>What is told of its growing is told, so that the view may follow it up.</summary>
         ReleaseCamera,
@@ -197,7 +199,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>The steps of its death, in order, until it has sunk.</summary>
-    private enum Death
+    protected internal enum Death
     {
         /// <summary>It cries out as its room fades to black.</summary>
         FadeOut,
@@ -213,7 +215,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>The steps of what follows once it has sunk, in order.</summary>
-    private enum Sinking
+    protected internal enum Sinking
     {
         /// <summary>Its body is no longer shown.</summary>
         HideBody,
@@ -229,7 +231,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>What its legs are doing.</summary>
-    private enum FootDoing
+    protected internal enum FootDoing
     {
         /// <summary>Nothing: it rises, grows or sinks.</summary>
         Resting,
@@ -269,7 +271,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>How the swing of its arm stands: not a plain swing, a plain swing not yet at its pause, or one past it.</summary>
-    private enum Swing
+    protected internal enum Swing
     {
         /// <summary>Its arm plays something other than its plain swing.</summary>
         Away,
@@ -286,19 +288,19 @@ public partial class Kraid : Boss
     /// <param name="RockX">How far across the room the rock falls, in pixels.</param>
     /// <param name="Change">The change to the terrain there.</param>
     /// <param name="Also">The changes to the pieces filled into the ceiling's gap that break with it; empty for one that has none.</param>
-    private sealed record Crumble(int At, int RockX, PatchSequence Change, IReadOnlyList<PatchSequence> Also);
+    protected internal sealed record Crumble(int At, int RockX, PatchSequence Change, IReadOnlyList<PatchSequence> Also);
 
     /// <summary>A walk it may take from where it stands.</summary>
     /// <param name="Weight">How likely it is, as a share of all the weights of the walks from there.</param>
     /// <param name="To">How far across the room it ends, in pixels.</param>
     /// <param name="Updates">How many updates it thinks once there.</param>
-    private sealed record Walk(int Weight, int To, int Updates);
+    protected internal sealed record Walk(int Weight, int To, int Updates);
 
     /// <summary>The colour of one of its eyes, as the steps of each channel.</summary>
     /// <param name="Red">Its red, as the number of a step of <see cref="_channelSteps"/>, none the darkest.</param>
     /// <param name="Green">Its green, counted the same way.</param>
     /// <param name="Blue">Its blue, counted the same way, which its glow leaves as it is.</param>
-    private readonly record struct EyeColour(int Red, int Green, int Blue);
+    protected internal readonly record struct EyeColour(int Red, int Green, int Blue);
 
     /// <summary>The name its eyes' colours are shown under.</summary>
     private const string EyeColours = "KraidEyes";
@@ -445,7 +447,7 @@ public partial class Kraid : Boss
     private int _openLeft;
 
     /// <summary>The count every gradual fade shares, by which his backdrop's fades are over.</summary>
-    private Compatibility.SharedFadeCount FadeCount => Room.Session.Service<Compatibility.SharedFadeCount>();
+    protected virtual Compatibility.SharedFadeCount FadeCount => Room.Session.Service<Compatibility.SharedFadeCount>();
 
     /// <summary>The number in <see cref="_ceilingRocks"/> of the piece of ceiling that breaks next.</summary>
     private int _nextCeilingRock;
@@ -481,23 +483,24 @@ public partial class Kraid : Boss
     private bool _armHarmless;
 
     /// <summary>Whether it stands at its full height and its spikes and nails are in play.</summary>
-    public bool HasGrown { get; private set; }
+    public virtual bool HasGrown { get; private set; }
 
     /// <summary>Whether it is dying or gone: its spikes and nails go with it.</summary>
-    public bool IsFinished => _stage is Stage.Dying or Stage.Sunk;
+    public virtual bool IsFinished => _stage is Stage.Dying or Stage.Sunk;
 
     /// <summary>How high Samus can be pushed up out of its body: no higher than this, in the room's pixels.</summary>
-    public int EjectionLimitY { get; private set; } = 324;
+    public virtual int EjectionLimitY { get; private set; } = 324;
 
     /// <summary>The count that moves on each time its spikes are set back at their heights; they follow it.</summary>
-    public int LintsPlaced { get; private set; }
+    public virtual int LintsPlaced { get; private set; }
 
     /// <summary>Whether it has begun to rise to its full height: its spikes are out of sight from then until each next comes out.</summary>
-    public bool HasBegunGrowing { get; private set; }
+    public virtual bool HasBegunGrowing { get; private set; }
 
     /// <summary>The left edge of its body, in the room's pixels, at a height in the room.</summary>
     /// <param name="y">The height, in the room's pixels.</param>
-    public int LeftEdgeAt(int y)
+    /// <returns>How far across the room the edge is, in pixels.</returns>
+    public virtual int LeftEdgeAt(int y)
     {
         int relative = y - Position.Y.Whole;
         foreach ((int from, int left) in _bodyEdge)
@@ -510,7 +513,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Where its arm is.</summary>
-    public PixelPosition ArmPosition => Position + PixelOffset.FromWhole(0, -44);
+    public virtual PixelPosition ArmPosition => Position + PixelOffset.FromWhole(0, -44);
 
     /// <summary>Has the lowest of its spikes fire at once, as a touch of its arm does.</summary>
     public event Action? ArmTouched;
@@ -585,18 +588,20 @@ public partial class Kraid : Boss
         _stage != Stage.Sunk && !(_stage == Stage.Dying && _death == Death.Sink) && base.IsHitBy(side);
 
     /// <summary>Whether the pieces of its arm stop shots at the moment.</summary>
-    private bool ArmTakesShots => !IsFinished && !_armHarmless;
+    protected virtual bool ArmTakesShots => !IsFinished && !_armHarmless;
 
     /// <summary>Whether a part is one of the pieces of its arm that shots meet.</summary>
     /// <param name="part">Any collider of its own, told by its name.</param>
-    private static bool IsArmShield(Collider part) => part.Name.ToString().StartsWith(ArmShield, StringComparison.Ordinal);
+    /// <returns>True for a piece of its arm.</returns>
+    protected virtual bool IsArmShield(Collider part) => part.Name.ToString().StartsWith(ArmShield, StringComparison.Ordinal);
 
     /// <summary>The name of the pieces of its arm that shots meet, before their number.</summary>
     private const string ArmShield = "ArmShield";
 
     /// <summary>Whether a part is one of the pieces of its foot, which stop shots.</summary>
     /// <param name="part">Any collider of its own, told by its name.</param>
-    private static bool IsFootShield(Collider part) => part.Name.ToString().StartsWith(FootShield, StringComparison.Ordinal);
+    /// <returns>True for a piece of its foot.</returns>
+    protected virtual bool IsFootShield(Collider part) => part.Name.ToString().StartsWith(FootShield, StringComparison.Ordinal);
 
     /// <summary>The name of the pieces of its foot, before their number.</summary>
     private const string FootShield = "FootShield";
@@ -633,7 +638,7 @@ public partial class Kraid : Boss
     public override bool Stops(Hit hit, Collider part) => part.Name == "Mouth";
 
     /// <summary>A hit in the mouth, harmful or not, sets its colours flashing and marks an opening yet to come.</summary>
-    private void MarkMouthHit()
+    protected virtual void MarkMouthHit()
     {
         (_flashStep, _flashLeft, _flashShowsHurt) = (0, _hurtFlashWait, false);
         if (_mouthReopens > 0)
@@ -726,7 +731,7 @@ public partial class Kraid : Boss
     /// </summary>
     /// <param name="updates">How many updates it waits from now.</param>
     /// <exception cref="InvalidOperationException">It is no longer waiting to rise.</exception>
-    public void WaitBeforeRising(int updates)
+    public virtual void WaitBeforeRising(int updates)
     {
         if (_stage != Stage.Rising || _rise != Rise.Wait)
             throw new InvalidOperationException("Kraid can be told how long to wait before rising only while it waits to rise.");
@@ -831,7 +836,7 @@ public partial class Kraid : Boss
     /// randomizer game, where she may come in by the door of the second and is let go back out by it, as Map Rando has it (#5066).
     /// </summary>
     /// <param name="samus">The player, kept to the first screen.</param>
-    private void StepRise(Player samus)
+    protected virtual void StepRise(Player samus)
     {
         if (samus.Position.X.Whole >= 256 && !Room.Session.Progress.Has(StoryEvents.AllItemsSpawn))
         {
@@ -900,7 +905,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Its fight: thinking, then its mouth opening, by itself to spit rocks or after its eye has glowed.</summary>
-    private void StepFight()
+    protected virtual void StepFight()
     {
         switch (_fight)
         {
@@ -991,7 +996,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Its rising to its full height through the ceiling.</summary>
-    private void StepGrowth()
+    protected virtual void StepGrowth()
     {
         switch (_growth)
         {
@@ -1061,7 +1066,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Its death: a last cry in the dark, and then it sinks, the platforms crumbling after it.</summary>
-    private void StepDeath()
+    protected virtual void StepDeath()
     {
         switch (_death)
         {
@@ -1127,7 +1132,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Once it has sunk the room comes back out of the dark, and it is gone.</summary>
-    private void StepSunk()
+    protected virtual void StepSunk()
     {
         switch (_sinking)
         {
@@ -1170,7 +1175,8 @@ public partial class Kraid : Boss
     /// door's fade sharing the count makes it. Returns whether it is done.
     /// </summary>
     /// <param name="fade">The room's colours at each step of the fade, the last those it ends on.</param>
-    private bool StepBackdropFade(List<ColourChange> fade)
+    /// <returns>True once the fade is over.</returns>
+    protected virtual bool StepBackdropFade(List<ColourChange> fade)
     {
         if (FadeCount.TakeStep(Values.BackdropFadeSteps - 1))
         {
@@ -1185,7 +1191,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>What its legs are doing: lunging and backing off at first, and walking to and fro once it has grown.</summary>
-    private void StepFoot()
+    protected virtual void StepFoot()
     {
         int x = Position.X.Whole;
         switch (_foot)
@@ -1325,7 +1331,7 @@ public partial class Kraid : Boss
     /// <param name="target">How far across the room it walks to, in pixels.</param>
     /// <param name="thinkUpdates">How many updates it stands there before its next walk.</param>
     /// <param name="from">How far across the room it stands, in pixels, which says which way it walks.</param>
-    private void WalkTo(int target, int thinkUpdates, int from)
+    protected virtual void WalkTo(int target, int thinkUpdates, int from)
     {
         _walkTarget = target;
         _footThink = thinkUpdates;
@@ -1336,7 +1342,8 @@ public partial class Kraid : Boss
 
     /// <summary>Picks where it walks next from where it stands, by chance and by the weights its data gives.</summary>
     /// <param name="from">How far across the room it stands, in pixels; where its data gives no walks from there, those from 352 are taken.</param>
-    private Walk ChooseWalk(int from)
+    /// <returns>The walk: where to, and how it goes there.</returns>
+    protected virtual Walk ChooseWalk(int from)
     {
         if (!_walks.TryGetValue(from, out List<Walk>? choices) && !_walks.TryGetValue(352, out choices))
             throw new InvalidOperationException($"Kraid's data gives it nowhere to walk to from {from}.");
@@ -1353,7 +1360,8 @@ public partial class Kraid : Boss
     }
 
     /// <summary>With an eighth of its health gone it stops what it is doing and rises to its full height.</summary>
-    private bool TryBeginGrowth()
+    /// <returns>True where it began to rise.</returns>
+    protected virtual bool TryBeginGrowth()
     {
         if (Health.Current >= _initialHealth / 8 * 7 || _stage != Stage.Fighting)
             return false;
@@ -1371,7 +1379,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Begins a spell of thinking, and sets its spikes back at their heights.</summary>
-    private void BeginFirstThinking()
+    protected virtual void BeginFirstThinking()
     {
         _fight = Fight.FirstThinking;
         LintsPlaced++;
@@ -1379,14 +1387,15 @@ public partial class Kraid : Boss
     }
 
     /// <summary>How long it thinks: a chance number of steps from one to seven, or two when chance gives none.</summary>
-    private int ThinkingUpdates()
+    /// <returns>How many updates it thinks for.</returns>
+    protected virtual int ThinkingUpdates()
     {
         int steps = Random.Last.Part(0, 3);
         return (steps == 0 ? 2 : steps) * Values.ThinkingStepUpdates;
     }
 
     /// <summary>Closes its mouth. If it has openings yet to come and was hit in the mouth, its eye soon glows again.</summary>
-    private void CloseMouth()
+    protected virtual void CloseMouth()
     {
         if (_mouthReopenMarked && _mouthReopens > 1)
         {
@@ -1401,7 +1410,7 @@ public partial class Kraid : Boss
 
     /// <summary>Pushes Samus out of its body, up and to the left, and hurts her.</summary>
     /// <param name="samus">The player, left alone while no part of her is past its left edge at her height.</param>
-    private void PushSamusOut(Player samus)
+    protected virtual void PushSamusOut(Player samus)
     {
         if (LeftEdgeAt(samus.Position.Y.Whole) >= samus.BodyRect.Right)
             return;
@@ -1413,7 +1422,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Throws a rock up out of the floor near it.</summary>
-    private void ThrowRisingRock()
+    protected virtual void ThrowRisingRock()
     {
         // Everything about it is read from the number last drawn: how far from Kraid it starts and on which side, how
         // fast it sets off to the right, in sixteenths of a pixel, and which of the two rocks it looks like.
@@ -1431,23 +1440,23 @@ public partial class Kraid : Boss
 
     /// <summary>Lets a rock fall from the ceiling.</summary>
     /// <param name="x">How far across the room it falls, in pixels.</param>
-    private void DropCeilingRock(int x)
+    protected virtual void DropCeilingRock(int x)
     {
         Pixels fall = Pixels.FromNumber(0.25 + Random.Last.Part(0, 6) / 256.0);
         Fire("ceiling_rock", PixelPosition.FromWhole(x, 312), new PixelVelocity(Pixels.Zero, fall));
     }
 
     /// <summary>Its arm's poses.</summary>
-    private ColliderPoses ArmPoses => _armPoses ?? throw new InvalidOperationException("Kraid's data has not been read.");
+    protected virtual ColliderPoses ArmPoses => _armPoses ?? throw new InvalidOperationException("Kraid's data has not been read.");
 
     /// <summary>Its foot's poses.</summary>
-    private ColliderPoses FootPoses => _footPoses ?? throw new InvalidOperationException("Kraid's data has not been read.");
+    protected virtual ColliderPoses FootPoses => _footPoses ?? throw new InvalidOperationException("Kraid's data has not been read.");
 
     /// <summary>
     /// Switches off the pieces of its arm that shots meet while its arm lets them through, and the pieces of its foot
     /// once it is dying.
     /// </summary>
-    private void ShowShields()
+    protected virtual void ShowShields()
     {
         foreach (Collider shield in EntityNode.CollidersOf(this))
         {
@@ -1458,13 +1467,13 @@ public partial class Kraid : Boss
 
     /// <summary>Moves it to a place across the room.</summary>
     /// <param name="x">How far across, in whole pixels; no part of a pixel is kept.</param>
-    private void SetX(int x) => Position = new PixelPosition(Pixels.FromWhole(x), Position.Y);
+    protected virtual void SetX(int x) => Position = new PixelPosition(Pixels.FromWhole(x), Position.Y);
 
     /// <summary>
     /// Its eye's glow: its head plays on and each eye's red and green brighten a step, and once every one is at its
     /// brightest its eyes begin to dim.
     /// </summary>
-    private void GlowEyes()
+    protected virtual void GlowEyes()
     {
         StepHead();
         int brightest = _channelSteps.Count - 1;
@@ -1480,7 +1489,8 @@ public partial class Kraid : Boss
     /// to the brightest. Returns whether its eyes' red and green were already the band's.
     /// </summary>
     /// <param name="band">The colour of each eye at the health it has, which they dim to.</param>
-    private bool DimEyes(EyeColour[] band)
+    /// <returns>True once they are all as that band has them.</returns>
+    protected virtual bool DimEyes(EyeColour[] band)
     {
         int brightest = _channelSteps.Count - 1;
         int Dimmed(int step, int to) => step == to ? step : step == 0 ? brightest : step - 1;
@@ -1500,7 +1510,8 @@ public partial class Kraid : Boss
     /// its room; over its body's and head's, its eyes' colours, save as it dies. A change is worked out for a visual
     /// by the pictures it shows, so one that shows none yet is shown it once it does.
     /// </summary>
-    private void ShowColours()
+    [ModName("show_own_colours")]
+    protected virtual void ShowColours()
     {
         ColourChange body = IsFinished ? _deathColours : _bodyColours;
         bool eyesShown = !IsFinished;
@@ -1527,7 +1538,7 @@ public partial class Kraid : Boss
 
     /// <summary>Shows its parts' colours on a nail of its room made since its turn, so that it never shows its own.</summary>
     /// <param name="nail">The nail, which asks this as it first comes out.</param>
-    public void ShowPartColoursOn(KraidNail nail)
+    public virtual void ShowPartColoursOn(KraidNail nail)
     {
         ArgumentNullException.ThrowIfNull(nail);
         nail.ShowColours(_partColours);
@@ -1536,7 +1547,7 @@ public partial class Kraid : Boss
     /// <summary>Shows a change of colours on one of its visuals, in place of the one shown there before.</summary>
     /// <param name="visual">The visual, which must show a picture by now.</param>
     /// <param name="colours">The change; nothing is done where it is the one last shown there.</param>
-    private void ShowOn(ActorVisual visual, ColourChange colours)
+    protected virtual void ShowOn(ActorVisual visual, ColourChange colours)
     {
         if (_shownColours.TryGetValue(visual, out ColourChange? shown) && ReferenceEquals(shown, colours))
             return;
@@ -1550,7 +1561,8 @@ public partial class Kraid : Boss
     /// shown as that eye is now.
     /// </summary>
     /// <param name="shown">The colours its body's change shows in place of others on the visual.</param>
-    private ColourSwap[] EyeSwaps(IReadOnlyList<ColourSwap> shown)
+    /// <returns>The swaps, one for each colour of its eyes.</returns>
+    protected virtual ColourSwap[] EyeSwaps(IReadOnlyList<ColourSwap> shown)
     {
         static bool Same(Color one, Color other) => one.R8 == other.R8 && one.G8 == other.G8 && one.B8 == other.B8;
         var swaps = new List<ColourSwap>();
@@ -1574,18 +1586,20 @@ public partial class Kraid : Boss
     /// The colour each of its eyes is pictured in and the one it shows now, for the glow of its eyes (the experiment of
     /// #3999, <see cref="KraidEyeGlow"/>); none as it dies, when its eyes take its body's colours. Presentation alone.
     /// </summary>
-    internal IReadOnlyList<(Color Pictured, Color Now)> EyesShown =>
+    internal virtual IReadOnlyList<(Color Pictured, Color Now)> EyesShown =>
         IsFinished ? [] : [.. _picturedEyes.Select((pictured, eye) => (ColourOf(pictured), ColourOf(_eyes[eye])))];
 
     /// <summary>A colour of its eyes as it is shown.</summary>
     /// <param name="eye">The colour, by the steps of its channels.</param>
-    private Color ColourOf(EyeColour eye) =>
+    /// <returns>The colour, as a picture has one.</returns>
+    protected virtual Color ColourOf(EyeColour eye) =>
         Color.Color8((byte)_channelSteps[eye.Red], (byte)_channelSteps[eye.Green], (byte)_channelSteps[eye.Blue]);
 
     /// <summary>The colours of his eyes <paramref name="given"/> under <paramref name="name"/>; at least one.</summary>
     /// <param name="given">The colours as its data writes them, one for each eye.</param>
     /// <param name="name">The name they have in its data, for the error where there are none.</param>
-    private EyeColour[] ReadEyes(List<string> given, string name)
+    /// <returns>The colours, in the order given.</returns>
+    protected virtual EyeColour[] ReadEyes(List<string> given, string name)
     {
         EyeColour[] eyes = [.. given.Select(ReadEye)];
         return eyes.Length > 0 ? eyes : throw new InvalidDataException($"Kraid must be given the colours of his eyes in \"{name}\".");
@@ -1593,7 +1607,8 @@ public partial class Kraid : Boss
 
     /// <summary>The colour of an eye <paramref name="text"/> names, by the steps of a channel of colour.</summary>
     /// <param name="text">Six hexadecimal digits, red, green and blue, each of which must be one of the channel's steps.</param>
-    private EyeColour ReadEye(string text)
+    /// <returns>The colour, by its steps.</returns>
+    protected virtual EyeColour ReadEye(string text)
     {
         if (text.Length != 6 || !text.All(Uri.IsHexDigit))
             throw new InvalidDataException($"Kraid's data names the eye colour \"{text}\", which is not six hexadecimal digits.");
@@ -1613,7 +1628,7 @@ public partial class Kraid : Boss
     /// </summary>
     /// <param name="mouth">How far it is open: "closed", "opening", "wider" or "open".</param>
     /// <param name="updates">How long it stays wide open; nothing is made of it for the other three.</param>
-    private void ShowMouth(string mouth, int updates)
+    protected virtual void ShowMouth(string mouth, int updates)
     {
         _mouth = mouth;
         if (mouth == "open")
@@ -1622,14 +1637,15 @@ public partial class Kraid : Boss
     }
 
     /// <summary>The colours of its body and head and of its parts as hurt as it is, and the colours of its eyes there.</summary>
-    private (ColourChange Body, ColourChange Parts, EyeColour[] Eyes) BandShade() => _healthShades.At(Health.Current);
+    /// <returns>The change of its body's colours, that of its parts', and its eyes' colours.</returns>
+    protected virtual (ColourChange Body, ColourChange Parts, EyeColour[] Eyes) BandShade() => _healthShades.At(Health.Current);
 
     /// <summary>
     /// Moves the flash of a hit in the mouth on, and shows its hurt colours while the flash says so and the colours of
     /// its band as hurt as it is otherwise. Each time the flash shows other colours its eyes take that set's colours at
     /// once, as they do on every update once its health is gone.
     /// </summary>
-    private void StepColours()
+    protected virtual void StepColours()
     {
         if (Health.IsEmpty)
         {
@@ -1656,7 +1672,7 @@ public partial class Kraid : Boss
     /// </summary>
     /// <param name="part">The name of the visual.</param>
     /// <param name="depth">The depth, one of <see cref="RoomDepth"/>'s.</param>
-    private void SetPartDepth(string part, int depth)
+    protected virtual void SetPartDepth(string part, int depth)
     {
         if (GetNodeOrNull<ActorVisual>(part) is { } visual)
         {
@@ -1666,7 +1682,7 @@ public partial class Kraid : Boss
     }
 
     /// <summary>Moves its head's timeline on by one update.</summary>
-    private void StepHead()
+    protected virtual void StepHead()
     {
         if (_headOver)
             return;
@@ -1702,7 +1718,8 @@ public partial class Kraid : Boss
     /// Moves one of its parts' timelines on, acts on its cues, and shows it. An arm its own cue has slowed shows its
     /// slow swing from its next step, and none of the cues left of the step it was on come.
     /// </summary>
-    private void StepOwnPart(string part)
+    /// <param name="part">The part's name.</param>
+    protected virtual void StepOwnPart(string part)
     {
         _armSlowedNow = false;
         AdvancePart(part);

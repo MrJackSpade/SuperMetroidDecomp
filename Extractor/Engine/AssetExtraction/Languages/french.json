@@ -744,6 +744,7 @@
   "shader_crash": "Le jeu s'est fermé la dernière fois pendant la préparation de ses shaders.\nFaites une capture de cet écran, puis ouvrez un ticket avec elle ou publiez-la sur Discord :\ngithub.com/MrJackSpade/SuperMetroidDecomp/issues\ndiscord.gg/N2W9pE7qWM",
   "shader_crash_continue": "CONTINUER",
   "shader_crash_facts": "Shader {step} sur {steps} : {shader}\nJeu {version}, shaders {shaders}\nCarte graphique : {card}\nPilote : {driver}\nRendu : {renderer}\nAppareil : {device}, {system}\nRaison : {reason}",
+  "shader_crash_mod_off": "DÉSACTIVER {mod}",
   "shader_crash_unknown": "inconnue",
   "shaders_preparing": "Préparation des shaders du jeu. Cela se fait une fois, puis à nouveau quand ils changent.",
   "space_jump_description": "AVEC LES BOTTES DE SAUT SPATIAL, SAMUS PEUT SAUTER SANS FIN DANS LES AIRS ET SURVOLER LES ESPACES OUVERTS. POUR CELA, APPUYEZ SUR {jump} JUSTE APRÈS LE SOMMET D'UN SAUT EN VRILLE.\nLE SAUT SPATIAL ET LE TURBO SONT INUTILISABLES DANS L'EAU SANS LA COMBINAISON GRAVITÉ.",

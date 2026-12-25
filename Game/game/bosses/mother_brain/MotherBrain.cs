@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -38,6 +39,7 @@ namespace Game.Enemies;
 /// not show (<see cref="Engine.Ui.ColourChange"/>); and "colours", her colours as her fight changes them
 /// (<see cref="MotherBrainColours"/>). All her places are in the room's own pixels.</para>
 /// </remarks>
+[ModOverridable]
 public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.IDarkened, IGoesOnAfterPause
 {
     /// <inheritdoc/>
@@ -57,22 +59,22 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
 
     /// <summary>How many updates a push of hers leaves Samus unhittable, as the cartridge's push does whether or not she already was.</summary>
     [Export]
-    public int PushUnhittableUpdates { get; set; } = 96;
+    public virtual int PushUnhittableUpdates { get; set; } = 96;
 
     /// <summary>How many updates a push of hers knocks Samus back for.</summary>
     [Export]
-    public int PushKnockbackUpdates { get; set; } = 5;
+    public virtual int PushKnockbackUpdates { get; set; } = 5;
 
     /// <summary>Where her body stands once it has risen, in the room's pixels, before it rises.</summary>
     [Export]
-    public Vector2I StandingPlace { get; set; } = new(59, 279);
+    public virtual Vector2I StandingPlace { get; set; } = new(59, 279);
 
     /// <summary>How far down the room her body has risen to.</summary>
     [Export]
-    public int RisenY { get; set; } = 188;
+    public virtual int RisenY { get; set; } = 188;
 
     /// <summary>The forms she takes in turn.</summary>
-    internal enum Form
+    protected internal enum Form
     {
         /// <summary>A brain in a glass tank, hurt by missiles alone.</summary>
         Glass,
@@ -91,7 +93,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     }
 
     /// <summary>The stages of her fight up to its last part.</summary>
-    internal enum Stage
+    protected internal enum Stage
     {
         /// <summary>She is in her tank (<see cref="StepGlass"/>).</summary>
         Glass,
@@ -110,7 +112,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     }
 
     /// <summary>How her body stands.</summary>
-    internal enum Pose
+    protected internal enum Pose
     {
         /// <summary>She stands upright and still, as she must to begin a step or an attack of her body's.</summary>
         Standing,
@@ -132,7 +134,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     }
 
     /// <summary>What a joint of her neck is doing.</summary>
-    internal enum NeckMove
+    protected internal enum NeckMove
     {
         /// <summary>It keeps its angle.</summary>
         None,
@@ -155,7 +157,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <param name="Top">Its top edge; above the place, where less than nothing.</param>
     /// <param name="Right">Its right edge.</param>
     /// <param name="Bottom">Its bottom edge.</param>
-    private sealed record Contact(int Left, int Top, int Right, int Bottom);
+    protected internal sealed record Contact(int Left, int Top, int Right, int Bottom);
 
     /// <summary>How far along the lower part of her neck each of its three joints lies from her shoulder, in pixels.</summary>
     private static readonly int[] NeckLowerLengths = [2, 10, 20];
@@ -182,13 +184,13 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     private PixelRect _brainRect;
 
     /// <summary>The form she is in.</summary>
-    internal Form CurrentForm { get; set; }
+    internal virtual Form CurrentForm { get; set; }
     /// <summary>The stage of her fight up to its last part.</summary>
-    internal Stage CurrentStage { get; set; }
+    internal virtual Stage CurrentStage { get; set; }
     /// <summary>How her body stands.</summary>
-    internal Pose CurrentPose { get; set; }
+    internal virtual Pose CurrentPose { get; set; }
     /// <summary>What is left of her brain's health.</summary>
-    internal int HeadHealth { get; set; }
+    internal virtual int HeadHealth { get; set; }
 
     /// <summary>What her brain is playing; null before it first plays anything.</summary>
     private TimelinePlayer? _headTimeline;
@@ -203,17 +205,17 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     private bool _headShown = true;
 
     /// <summary>Whether her brain is shown on her neck.</summary>
-    internal bool BrainOnNeck { get; set; }
+    internal virtual bool BrainOnNeck { get; set; }
     /// <summary>Whether her body pushes Samus away.</summary>
-    internal bool BodyTouches { get; set; }
+    internal virtual bool BodyTouches { get; set; }
     /// <summary>Whether her brain pushes Samus away.</summary>
-    internal bool BrainTouches { get; set; } = true;
+    internal virtual bool BrainTouches { get; set; } = true;
     /// <summary>Whether her neck pushes Samus away.</summary>
-    internal bool NeckTouches { get; set; }
+    internal virtual bool NeckTouches { get; set; }
     /// <summary>The count of the phase she is in.</summary>
-    internal int PhaseTimer { get; set; }
+    internal virtual int PhaseTimer { get; set; }
     /// <summary>For how many more updates her brain shakes.</summary>
-    internal int BrainShake { get; set; }
+    internal virtual int BrainShake { get; set; }
 
     /// <summary>For how many more updates her head is safe from hits, counted down as each ends, the one it was hit on among them.</summary>
     private int _headSafeUpdates;
@@ -228,29 +230,29 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
             _headSafeUpdates--;
     }
     /// <summary>The angle of the lower part of her neck, in 256ths of a step of angle.</summary>
-    internal int LowerNeck { get; set; }
+    internal virtual int LowerNeck { get; set; }
     /// <summary>The angle of the upper part of her neck, in 256ths of a step of angle.</summary>
-    internal int UpperNeck { get; set; }
+    internal virtual int UpperNeck { get; set; }
     /// <summary>How fast her neck turns, in 256ths of a step of angle an update.</summary>
-    internal int NeckTurn { get; set; } = NeckSteady;
+    internal virtual int NeckTurn { get; set; } = NeckSteady;
     /// <summary>Whether her neck moves.</summary>
-    internal bool NeckMoves { get; set; }
+    internal virtual bool NeckMoves { get; set; }
     /// <summary>What the lower part of her neck is doing.</summary>
-    internal NeckMove LowerNeckMove { get; set; }
+    internal virtual NeckMove LowerNeckMove { get; set; }
     /// <summary>What the upper part of her neck is doing.</summary>
-    internal NeckMove UpperNeckMove { get; set; }
+    internal virtual NeckMove UpperNeckMove { get; set; }
     /// <summary>What her walking has counted toward her next step.</summary>
-    internal int WalkCredit { get; set; }
+    internal virtual int WalkCredit { get; set; }
     /// <summary>Whether she drools.</summary>
-    internal bool Drools { get; set; }
+    internal virtual bool Drools { get; set; }
     /// <summary>Whether she breathes out her small purple breath.</summary>
-    internal bool Breathes { get; set; }
+    internal virtual bool Breathes { get; set; }
 
     /// <summary>What <see cref="Colours"/> gives; null until her values are read.</summary>
     private MotherBrainColours? _colours;
 
     /// <summary>Her colours as her fight changes them, read with her data.</summary>
-    private MotherBrainColours Colours =>
+    protected virtual MotherBrainColours Colours =>
         _colours ?? throw new InvalidOperationException("Mother Brain's colours are asked for before her data is read.");
 
     /// <summary>The colours her brain shows in her hurt flash.</summary>
@@ -263,7 +265,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     protected override bool ShowsHurtFlash => false;
 
     /// <summary>Where her head is.</summary>
-    public PixelPosition HeadPosition { get; internal set; }
+    public virtual PixelPosition HeadPosition { get; internal set; }
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -335,7 +337,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
             // In the tank only missiles tell, and each one that reaches her counts against the glass too.
             if (!missile)
                 return LeaveDud(hit);
-            GroupMembersOf<MotherBrainGlass>().FirstOrDefault()?.CountHeadShot();
+            GroupMembers.OfType<MotherBrainGlass>().FirstOrDefault()?.CountHeadShot();
         }
         else
         {
@@ -366,7 +368,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <summary>What a hit on her head does to her walking, once she is out of the tank.</summary>
     /// <param name="hit">The hit, whether or not it does her harm.</param>
     /// <param name="missile">Whether it is a missile's or a super missile's.</param>
-    private void OnLaterHeadHit(Hit hit, bool missile)
+    protected virtual void OnLaterHeadHit(Hit hit, bool missile)
     {
         if (CurrentStage == Stage.LateFight)
         {
@@ -500,9 +502,9 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
 
     /// <summary>In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.</summary>
     /// <param name="samus">The player, whose place across the room is asked.</param>
-    private void StepGlass(Player samus)
+    protected virtual void StepGlass(Player samus)
     {
-        bool glassGone = !GroupMembersOf<MotherBrainGlass>().Any();
+        bool glassGone = !GroupMembers.OfType<MotherBrainGlass>().Any();
         if (!glassGone)
             return;
         if (Room.ShakeStrength > 0 && BrainShake == 0)
@@ -517,9 +519,9 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     }
 
     /// <summary>She seems to die: her turrets are put out, her Rinkas' sources stop, the music falls silent and she sinks.</summary>
-    private void SeemToDie()
+    protected virtual void SeemToDie()
     {
-        foreach (MotherBrainTurret turret in GroupMembersOf<MotherBrainTurret>().ToList())
+        foreach (MotherBrainTurret turret in GroupMembers.OfType<MotherBrainTurret>().ToList())
             turret.PutOut();
         foreach (RinkaSpawner source in Room.GetChildren().OfType<RinkaSpawner>())
             source.Triggered("stop");
@@ -533,7 +535,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// brain moves only its picture.
     /// </summary>
     /// <param name="samus">The player, whose height her neck's bobbing goes by.</param>
-    private void PlaceHead(Player samus)
+    protected virtual void PlaceHead(Player samus)
     {
         if (BrainOnNeck)
         {
@@ -547,7 +549,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     }
 
     /// <summary>Puts her brain's shape where her head is.</summary>
-    private void PlaceBrainShape()
+    protected virtual void PlaceBrainShape()
     {
         if (GetNodeOrNull<Collider>("Brain") is { } brain)
         {
@@ -562,7 +564,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// reads the random number reads the update's last.
     /// </summary>
     /// <param name="room">The room she is in, whose player her brain's cues act on.</param>
-    public void StepClosing(Room room)
+    public virtual void StepClosing(Room room)
     {
         if (IsDead)
             return;
@@ -622,7 +624,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// by a cue of her brain's, it is gone straight on into there.
     /// </summary>
     /// <param name="timeline">The name of the timeline, begun again where her brain is playing it already.</param>
-    private void PlayHead(string timeline)
+    protected virtual void PlayHead(string timeline)
     {
         _headPlaying = timeline;
         _headTimeline = new TimelinePlayer(Timelines.Get(timeline));
@@ -638,7 +640,8 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// starts. Gives the step that update belongs to, which is the picture her brain shows; null with no timeline.
     /// </summary>
     /// <param name="samus">The player, whom some of the cues aim at.</param>
-    private TimelineStep? PlayBrain(Player samus)
+    /// <returns>The step to show; none while her brain plays nothing.</returns>
+    protected virtual TimelineStep? PlayBrain(Player samus)
     {
         TimelineStep? shown = null;
         _brainPlaying = true;
@@ -665,7 +668,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
 
     /// <summary>Turns the two parts of her neck, each as it has been told.</summary>
     /// <param name="samus">The player: her head bobs up again once it is as low as they are.</param>
-    private void StepNeckAngles(Player samus)
+    protected virtual void StepNeckAngles(Player samus)
     {
         const int Step = 256;
         int turn = NeckTurn;
@@ -741,7 +744,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     }
 
     /// <summary>Lays the joints of her neck out from her shoulder; angles are from straight down toward the right.</summary>
-    private void PlaceNeck()
+    protected virtual void PlaceNeck()
     {
         PixelPosition root = Position + PixelOffset.FromWhole(32, -50);
         int lower = Turns.Wrap(LowerNeck >> 8), upper = Turns.Wrap(UpperNeck >> 8);
@@ -757,7 +760,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
 
     /// <summary>Pushes Samus away from whichever part of her she has walked into, and hurts her if she is past the body's front.</summary>
     /// <param name="samus">The player, pushed by one part of her at most: her body first, then her brain, then her neck.</param>
-    private void PushSamusAway(Player samus)
+    protected virtual void PushSamusAway(Player samus)
     {
         if (BodyTouches && Pushes(samus, "body", Position))
             return;
@@ -777,7 +780,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <param name="part">The part, by its name among her contacts: "body", "brain" or "neck".</param>
     /// <param name="origin">Where that part is in the room, from which its rectangles lie.</param>
     /// <returns>Whether it reached her.</returns>
-    private bool Pushes(Player samus, string part, PixelPosition origin)
+    protected virtual bool Pushes(Player samus, string part, PixelPosition origin)
     {
         if (!_contacts.TryGetValue(part, out List<Contact>? rects))
             throw new InvalidOperationException($"Mother Brain's data gives no contact for her {part}.");
@@ -813,7 +816,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     }
 
     /// <summary>The parts of her body that stop shots, as her data places them for each picture of it.</summary>
-    private ColliderPoses Shapes => _shapes ?? throw new InvalidOperationException("Mother Brain's data has not been read.");
+    protected virtual ColliderPoses Shapes => _shapes ?? throw new InvalidOperationException("Mother Brain's data has not been read.");
 
     /// <summary>
     /// Leaves dust, smoke or a blast, if it is named: each is one of the enemies' shots on the cartridge, which holds
@@ -822,7 +825,7 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// </summary>
     /// <param name="effect">The data file of the effect's timeline; empty for nothing to be left.</param>
     /// <param name="at">Where in the room it is left.</param>
-    private void Leave(string effect, PixelPosition at)
+    protected virtual void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
             LeaveHoldingPlace(effect, at, staysWithin: Compatibility.EnemyView.Extent);
@@ -836,7 +839,8 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// <param name="at">Where it is left.</param>
     /// <param name="standing">Where it stands against the player; null for where what is launched and left lies.</param>
     /// <param name="staysWithin">The side of the square of the view it must lie in to go on (<see cref="Effect.StaysWithin"/>); null for none.</param>
-    private Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null, int? staysWithin = null)
+    /// <returns>The effect; none where the room had no place for it.</returns>
+    protected virtual Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null, int? staysWithin = null)
     {
         Effect made = Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: standing, staysWithin: staysWithin);
         return Room.Spawn(made) ? made : null;
@@ -848,10 +852,12 @@ public partial class MotherBrain : Boss, IClosingStep, Engine.Actors.Components.
     /// the place and sets no speed of its own starts with it, as on the cartridge.
     /// </summary>
     /// <param name="from">How far the blast lies from what it follows; its whole pixels alone count.</param>
-    private static PixelVelocity SpeedLeftByFollowing(PixelOffset from) =>
+    /// <returns>The speed left.</returns>
+    protected virtual PixelVelocity SpeedLeftByFollowing(PixelOffset from) =>
         new(Pixels.FromNumber(from.X.Whole / 256.0), Pixels.FromNumber(from.Y.Whole / 256.0));
 
     /// <summary>The whole number a part of a cue writes.</summary>
     /// <param name="text">The part between two of the cue's colons.</param>
-    private static int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+    /// <returns>The number.</returns>
+    protected virtual int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 }

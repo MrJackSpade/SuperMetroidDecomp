@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -21,6 +22,7 @@ namespace Game.Enemies;
 /// away, begins. They stand as part of the room, as the cartridge's hand is blocks of it: a move stopped by them is
 /// stopped as by a wall, and reaches what lies beside them, the Bombs above the palm among it.
 /// </remarks>
+[ModOverridable]
 public partial class BombTorizoHand : RoomObject
 {
     /// <inheritdoc/>
@@ -31,10 +33,10 @@ public partial class BombTorizoHand : RoomObject
 
     /// <summary>What has it crumble: that Samus has the Bombs, or in a randomizer game that she has taken what it holds (#5007).</summary>
     [Export]
-    public Condition? CrumblesWhen { get; set; }
+    public virtual Condition? CrumblesWhen { get; set; }
 
     /// <summary>How far it has come toward crumbling away.</summary>
-    private enum Stage
+    protected internal enum Stage
     {
         /// <summary>Its first update in the room, on which it does nothing.</summary>
         Starting,
@@ -53,13 +55,13 @@ public partial class BombTorizoHand : RoomObject
     /// <param name="Picture">The picture it shows; empty once the hand is cleared away.</param>
     /// <param name="Updates">How many updates the step lasts.</param>
     /// <param name="Fragment">The name of the piece thrown as it begins; empty for none.</param>
-    private sealed record CrumbleStep(string Picture, int Updates, string Fragment);
+    protected internal sealed record CrumbleStep(string Picture, int Updates, string Fragment);
 
     /// <summary>A piece that breaks off it.</summary>
     /// <param name="X">How far right of the hand's place it starts, in pixels.</param>
     /// <param name="Y">How far below the hand's place it starts, in pixels.</param>
     /// <param name="Shot">The data file of the shot it falls as.</param>
-    private sealed record Fragment(int X, int Y, string Shot);
+    protected internal sealed record Fragment(int X, int Y, string Shot);
 
     /// <summary>The steps of its crumbling, in order.</summary>
     private readonly List<CrumbleStep> _crumble = [];
@@ -159,7 +161,7 @@ public partial class BombTorizoHand : RoomObject
 
     /// <summary>Breaks a piece off and lets it fall.</summary>
     /// <param name="name">The piece's name in its data; one its data does not have throws.</param>
-    private void Throw(string name)
+    protected virtual void Throw(string name)
     {
         if (!_fragments.TryGetValue(name, out Fragment? fragment))
             throw new InvalidOperationException($"The Torizo's hand has no fragment named \"{name}\".");
@@ -170,7 +172,7 @@ public partial class BombTorizoHand : RoomObject
 
     /// <summary>Shows a picture on every visual it has.</summary>
     /// <param name="picture">The picture's path in the assets tree; empty for nothing to be shown.</param>
-    private void ShowPicture(string picture)
+    protected virtual void ShowPicture(string picture)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
             visual.Show(picture);

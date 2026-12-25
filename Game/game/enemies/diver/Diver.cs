@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 using Godot;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its timelines are "idle", "windup", whose cue "ready" releases the dive, and "dive". Its shot "debris" is the
 /// debris it throws up, and "debris" in its data lists where each piece starts and how fast.
 /// </remarks>
+[ModOverridable]
 public partial class Diver : Enemy
 {
     /// <inheritdoc/>
@@ -25,7 +27,7 @@ public partial class Diver : Enemy
     protected override DiverValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It hangs until Samus comes within reach to either side.</summary>
         Hanging,
@@ -151,7 +153,7 @@ public partial class Diver : Enemy
     }
 
     /// <summary>Dives one update: straight down by whole pixels, a little toward Samus, until the ground is under it.</summary>
-    private void Dive()
+    protected virtual void Dive()
     {
         Collider body = Body ?? throw new InvalidOperationException($"The diver \"{Name}\" has no body collider.");
         // Like the cartridge's, it looks only at the row its bottom edge would end in, and a slope there is no ground
@@ -176,7 +178,7 @@ public partial class Diver : Enemy
     /// Throws up the debris from its whole pixels: each listed piece, then each one's mirror image on the other side.
     /// With too few places free in the room the first thrown are the ones made.
     /// </summary>
-    private void ThrowDebris()
+    protected virtual void ThrowDebris()
     {
         foreach ((int side, Pixels across, Pixels up) in _debris)
             Fire("debris", PixelPosition.FromWhole(Position.X.Whole + side, Position.Y.Whole), new PixelVelocity(across, -up));

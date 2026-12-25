@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// lights nothing about it), and it lights the tiles about it alone, a three by three of them with it at the middle (its
 /// "Glow", a light that casts the terrain's shadows and shows in the room's air, the experiment of #3999), going with it
 /// as it dies. Presentation alone: nothing of play reads them.</remarks>
+[ModOverridable]
 public partial class Fireflea : Enemy
 {
     /// <inheritdoc/>
@@ -25,27 +27,27 @@ public partial class Fireflea : Enemy
 
     /// <summary>Whether it circles; one that does not bobs up and down.</summary>
     [Export]
-    public bool Circles { get; set; }
+    public virtual bool Circles { get; set; }
 
     /// <summary>How far above and below where it starts it bobs, or how far from its middle it circles, in pixels.</summary>
     [Export]
-    public int Radius { get; set; } = 16;
+    public virtual int Radius { get; set; } = 16;
 
     /// <summary>For one that bobs: how far it moves each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 0.5;
+    public virtual double Speed { get; set; } = 0.5;
 
     /// <summary>For one that bobs: whether it starts by going up.</summary>
     [Export]
-    public bool StartsUpward { get; set; }
+    public virtual bool StartsUpward { get; set; }
 
     /// <summary>For one that circles: how far round it goes each update, in 256ths of a turn; negative goes the other way.</summary>
     [Export]
-    public double TurnPerUpdate { get; set; } = 1;
+    public virtual double TurnPerUpdate { get; set; } = 1;
 
     /// <summary>The room effect that is told to "darken" as it dies.</summary>
     [Export]
-    public NodePath Darkens { get; set; } = new();
+    public virtual NodePath Darkens { get; set; } = new();
 
     /// <summary>Where it was placed: the middle of its bobbing, or of its circle.</summary>
     private PixelPosition _middle;
@@ -115,6 +117,7 @@ public partial class Fireflea : Enemy
     }
 
     /// <summary>Where on its circle it is now, on whole pixels: the cartridge's short product of its radius.</summary>
-    private PixelPosition OnCircle() =>
+    /// <returns>The place in the room.</returns>
+    protected virtual PixelPosition OnCircle() =>
         PixelPosition.FromWhole(_middle.X.Whole, _middle.Y.Whole) + CartridgeAngles.CircleOffset(_angle.Whole, Radius);
 }

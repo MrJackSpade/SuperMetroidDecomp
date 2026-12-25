@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -14,8 +15,10 @@ namespace Game.Enemies;
 /// with. A power bomb's blast clears every one it reaches and frees her of them all. Its settings say what a shot
 /// does to it in flight and what it may leave.
 /// </summary>
+[ModOverridable]
 public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
 {
+    /// <summary>Whether it has stuck to Samus.</summary>
     private bool _stuck;
 
     /// <summary>Which it is of those stuck to her, counted from one as it stuck, by which it sits lower down her.</summary>
@@ -55,7 +58,7 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
 
     /// <summary>Its own turn: following her while stuck, or flying on and sticking where it comes near her.</summary>
     /// <param name="room">The room it is in, whose player it sticks to.</param>
-    private void PlayTurn(Room room)
+    protected virtual void PlayTurn(Room room)
     {
         Player samus = room.Player;
         if (_stuck)

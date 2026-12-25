@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// <remarks>
 /// Its timelines are "body_left" and "body_right", and "arms_left" and "arms_right" for the visual named "Arms".
 /// </remarks>
+[ModOverridable]
 public partial class Evir : Enemy
 {
     /// <inheritdoc/>
@@ -26,22 +28,22 @@ public partial class Evir : Enemy
 
     /// <summary>How far it bobs each update, as a number of pixels.</summary>
     [Export]
-    public double BobSpeed { get; set; } = 0.5;
+    public virtual double BobSpeed { get; set; } = 0.5;
 
     /// <summary>How many updates it bobs one way before turning back.</summary>
     [Export]
-    public int BobUpdates { get; set; } = 64;
+    public virtual int BobUpdates { get; set; } = 64;
 
     /// <summary>
     /// How many updates its first bob lasts. Below nothing, the plain half of <see cref="BobUpdates"/>; the cartridge
     /// reads a number that belongs to another of the room's enemies, which a room gives here.
     /// </summary>
     [Export]
-    public int FirstBobUpdates { get; set; } = -1;
+    public virtual int FirstBobUpdates { get; set; } = -1;
 
     /// <summary>The definition of its spine ball, a data file of the assets.</summary>
     [Export]
-    public string Spit { get; set; } = "";
+    public virtual string Spit { get; set; } = "";
 
     /// <summary>Its spine ball; null until it is in a room, and where the room had no place free for one.</summary>
     private EvirSpit? _spit;
@@ -56,7 +58,7 @@ public partial class Evir : Enemy
     private bool _bobsDown;
 
     /// <summary>Where it holds its spine ball.</summary>
-    public PixelPosition Grip =>
+    public virtual PixelPosition Grip =>
         PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(Facing == Facing.Left ? -Values.GripAcross : Values.GripAcross, Values.GripDown);
 
     /// <inheritdoc/>
@@ -103,7 +105,7 @@ public partial class Evir : Enemy
     protected override void WhileHurt() => StepArms();
 
     /// <summary>Moves its arms on by one update, where they are for the way it faces.</summary>
-    private void StepArms()
+    protected virtual void StepArms()
     {
         if (_arms is null || GetNodeOrNull<ActorVisual>("Arms") is not { } arms)
             return;
@@ -122,7 +124,7 @@ public partial class Evir : Enemy
 
     /// <summary>Turns to face Samus, body and arms.</summary>
     /// <param name="restart">Whether its body's timeline starts over though it plays already; its arms' starts over only as they turn.</param>
-    private void FaceSamus(bool restart)
+    protected virtual void FaceSamus(bool restart)
     {
         Facing = TowardPlayer;
         Play(Facing == Facing.Left ? "body_left" : "body_right", restart);

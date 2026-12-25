@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// flickering ones switch its touch on and off. Its shot "falling_spark" is the spark it drips, and "spark_drifts" in
 /// its data lists the eight speeds across one can fall with.
 /// </remarks>
+[ModOverridable]
 public partial class Spark : Enemy, IShocksGrapple
 {
     /// <inheritdoc/>
@@ -25,7 +27,7 @@ public partial class Spark : Enemy, IShocksGrapple
     protected override SparkValues NewValues() => new();
 
     /// <summary>Her grapple's line touching it takes its own touch's damage from her.</summary>
-    public int GrappleShock => Values.ContactDamage;
+    public virtual int GrappleShock => Values.ContactDamage;
 
     /// <summary>What a spark does.</summary>
     public enum Kind
@@ -42,11 +44,11 @@ public partial class Spark : Enemy, IShocksGrapple
 
     /// <summary>What this spark does.</summary>
     [Export]
-    public Kind Does { get; set; }
+    public virtual Kind Does { get; set; }
 
     /// <summary>How many updates each spell of being on, of being off, or between drips lasts.</summary>
     [Export]
-    public int SpellUpdates { get; set; } = 64;
+    public virtual int SpellUpdates { get; set; } = 64;
 
     /// <summary>The eight speeds across a spark it drips can fall with, in pixels an update; none for a kind that drips none.</summary>
     private readonly List<Pixels> _drifts = [];

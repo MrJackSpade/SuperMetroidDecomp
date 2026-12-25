@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 
@@ -30,6 +31,7 @@ namespace Game;
 /// ceiling, which sets off a reaction on every update a shot reads it and so fills the room's object places (#4123).
 /// </para>
 /// </remarks>
+[ModOverridable]
 public partial class WaveShot : Projectile
 {
     /// <summary>The pixels within which the cartridge counts a coordinate.</summary>
@@ -95,7 +97,7 @@ public partial class WaveShot : Projectile
     /// </summary>
     /// <param name="room">The room whose blocks, and things standing on them, are struck.</param>
     /// <param name="edge">The strip at the shot's leading side, in the room's pixels.</param>
-    private void StrikePastTheCeiling(Room room, PixelRect edge)
+    protected virtual void StrikePastTheCeiling(Room room, PixelRect edge)
     {
         Terrain terrain = room.Terrain;
         int size = terrain.TileSize;
@@ -137,9 +139,11 @@ public partial class WaveShot : Projectile
 
     /// <summary><paramref name="pixel"/> as the cartridge counts it, within <see cref="CoordinateCycle"/>.</summary>
     /// <param name="pixel">A place across or down the room; one before its edge comes near the end of the count.</param>
-    private static int Counted(int pixel) => (pixel % CoordinateCycle + CoordinateCycle) % CoordinateCycle;
+    /// <returns>The pixel, within that cycle.</returns>
+    protected virtual int Counted(int pixel) => (pixel % CoordinateCycle + CoordinateCycle) % CoordinateCycle;
 
     /// <summary>How many screens a room <paramref name="pixels"/> long covers.</summary>
     /// <param name="pixels">The room's width or height; a part of a screen counts as one.</param>
-    private static int Screens(int pixels) => (pixels + ScreenPixels - 1) / ScreenPixels;
+    /// <returns>How many screens, a whole number.</returns>
+    protected virtual int Screens(int pixels) => (pixels + ScreenPixels - 1) / ScreenPixels;
 }

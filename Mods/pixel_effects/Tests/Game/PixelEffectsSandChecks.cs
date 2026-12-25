@@ -472,24 +472,23 @@ public sealed class PixelEffectsSandChecks
         }
 
         Expect.True(reference is not null, "the room has still sand with still sand all about it");
-        ShaderMaterial bed = CellsOf(room, "bed");
-        int count = (int)bed.GetShaderParameter("place_count").As<float>();
-        var got = new Dictionary<(int Column, int Row), Vector2>();
-        for (int at = 0; at < count; at++)
+        using Image places = CellsOf(room, "bed").GetShaderParameter("places").As<Texture2D>().GetImage();
+        Expect.Equal(new Vector2I(columns, rows), places.GetSize());
+        var got = new Dictionary<(int Column, int Row), (int Kind, int Sinks)>();
+        for (int column = 0; column < columns; column++)
         {
-            var place = bed.GetShaderParameter("place" + at).As<Vector4>();
-            var kind = bed.GetShaderParameter("place_kind" + at).As<Vector2>();
-            Expect.True(place.X % Tile == 0 && place.Y % Tile == 0 && place.Z % Tile == 0 && place.W % Tile == 0 && place.Z > place.X && place.W > place.Y, $"a place of whole tiles: {place}");
-            for (int column = (int)place.X / Tile; column < (int)place.Z / Tile; column++)
+            for (int row = 0; row < rows; row++)
             {
-                for (int row = (int)place.Y / Tile; row < (int)place.W / Tile; row++)
-                    Expect.True(got.TryAdd((column, row), kind), $"the tile at {column}, {row} lies in one place");
+                Color place = places.GetPixel(column, row);
+                if (place.R8 != 0 || place.G8 != 0)
+                    got[(column, row)] = (place.R8, place.G8);
             }
         }
 
-        static string Written(Dictionary<(int Column, int Row), Vector2> places) =>
-            string.Join("\n", places.OrderBy(place => place.Key.Column).ThenBy(place => place.Key.Row).Select(place => $"{place.Key.Column},{place.Key.Row} {place.Value.X} {place.Value.Y:0.###}"));
-        Expect.Equal(Written(wanted), Written(got));
+        // Each is held in the picture as its kind and half its pixels an update, out of 255.
+        static string Written(Dictionary<(int Column, int Row), (int Kind, int Sinks)> places) =>
+            string.Join("\n", places.OrderBy(place => place.Key.Column).ThenBy(place => place.Key.Row).Select(place => $"{place.Key.Column},{place.Key.Row} {place.Value.Kind} {place.Value.Sinks}"));
+        Expect.Equal(Written(wanted.ToDictionary(place => place.Key, place => ((int)place.Value.X, (int)Math.Round(Math.Min(place.Value.Y / 2, 1) * 255)))), Written(got));
         Expect.Equal(reference!.Value, CellsOf(room, "candidates").GetShaderParameter("reference").As<Vector2>());
 
         // It is laid once: its passes worked out afresh on the frame the look was laid, and kept from then.

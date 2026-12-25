@@ -4,6 +4,7 @@ using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -24,51 +25,52 @@ namespace Game;
 /// It takes its turn among the enemies, and holds still through a door's passage. The ride itself is the session's
 /// (<see cref="ElevatorJourney"/>). Its data names the timeline that shows it: "rest".
 /// </remarks>
+[ModOverridable]
 public partial class Elevator : RoomObject, Rooms.ILaysThings
 {
     /// <summary>Whether it takes Samus down; otherwise up.</summary>
     [Export]
-    public bool GoesDown { get; set; }
+    public virtual bool GoesDown { get; set; }
 
     /// <summary>What the door of its shaft is called in the room; empty for an elevator with none.</summary>
     [Export]
-    public string WayOut { get; set; } = "";
+    public virtual string WayOut { get; set; } = "";
 
     /// <summary>The room that door leads to, by its file.</summary>
     [Export]
-    public string LeadsToRoom { get; set; } = "";
+    public virtual string LeadsToRoom { get; set; } = "";
 
     /// <summary>The door of that room it leads to, by its name there.</summary>
     [Export]
-    public string LeadsToExit { get; set; } = "";
+    public virtual string LeadsToExit { get; set; } = "";
 
     /// <summary>What the place on it is called where a game taken up here begins; empty for an elevator with none.</summary>
     [Export]
-    public string BeginsAt { get; set; } = "";
+    public virtual string BeginsAt { get; set; } = "";
 
     /// <summary>The height in the room at which it stands as a ride arrives, in pixels.</summary>
     [Export]
-    public int ArrivesAtY { get; set; }
+    public virtual int ArrivesAtY { get; set; }
 
     /// <summary>The blocks it rests on, which Samus stands on to arm it: their rectangle in the room, in pixels.</summary>
     [Export]
-    public Rect2I RestsOn { get; set; }
+    public virtual Rect2I RestsOn { get; set; }
 
     /// <summary>How far it moves each update of a ride, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 1.5;
+    public virtual double Speed { get; set; } = 1.5;
 
     /// <summary>How far above it Samus's middle is held, in pixels.</summary>
     [Export]
-    public int HoldsSamusAbove { get; set; } = 26;
+    public virtual int HoldsSamusAbove { get; set; } = 26;
 
     /// <summary>The sound of it setting off, by name.</summary>
     [Export]
-    public string DepartureSound { get; set; } = "";
+    public virtual string DepartureSound { get; set; } = "";
 
     /// <summary>The sound asked for as it comes to rest, by name.</summary>
     [Export]
-    public string RestSound { get; set; } = "";
+    public virtual string RestSound { get; set; } = "";
 
     /// <summary>The width and height of the door of a shaft, in pixels.</summary>
     private static readonly Vector2I DoorSize = new(32, 16);
@@ -89,7 +91,8 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     /// elevator is not.
     /// </summary>
     /// <param name="content">Not needed: neither has a definition.</param>
-    public IEnumerable<Rooms.LaidThing> Lays(ContentLibrary content)
+    /// <returns>What it lays in the room with it.</returns>
+    public virtual IEnumerable<Rooms.LaidThing> Lays(ContentLibrary content)
     {
         if (WayOut.Length > 0)
         {
@@ -164,7 +167,8 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     /// </summary>
     /// <param name="under">In the room, in pixels, as wide as her body.</param>
     /// <param name="fromLeft">Whether her blocks are tried from the left, and not from the right.</param>
-    public bool IsStoodOn(PixelRect under, bool fromLeft)
+    /// <returns>True where it met them first.</returns>
+    public virtual bool IsStoodOn(PixelRect under, bool fromLeft)
     {
         if (under.Top < RestsOn.Position.Y || under.Top >= RestsOn.End.Y)
             return false;
@@ -178,7 +182,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
 
     /// <summary>FAST ELEVATORS (#3027), as Super Metroid Redux's are (<see cref="ElevatorPace"/>).</summary>
     [Configuration("Gameplay:FastElevators", Key = "PlaySettings:FastElevators")]
-    private partial bool FastElevators { get; }
+    protected virtual partial bool FastElevators { get; }
 
     /// <inheritdoc/>
     protected override void OnStep()
@@ -229,7 +233,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     /// <summary>Its door armed, it starts the ride on a fresh press of its way; without one the door is disarmed.</summary>
     /// <param name="journey">The session's ride, which is begun or whose door is disarmed.</param>
     /// <param name="samus">Samus, whose press is read, and whose shots, bombs and charge are gone as the ride begins.</param>
-    private void WaitForPress(ElevatorJourney journey, Player samus)
+    protected virtual void WaitForPress(ElevatorJourney journey, Player samus)
     {
         if (!samus.Input.WasPressed(GoesDown ? GameAction.Down : GameAction.Up))
         {
@@ -275,7 +279,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
 
     /// <summary>Carries the display with Samus on the ride that takes her away, at the height the ride shows her at.</summary>
     /// <param name="samus">Samus, where it holds her now.</param>
-    private void CarryDisplay(Player samus)
+    protected virtual void CarryDisplay(Player samus)
     {
         if (_shownBelowTop is { } below)
             Room.Session.Shown.CarryTopAt(samus.Position.Y.Whole - below);
@@ -289,7 +293,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     /// <param name="journey">The session's ride, ended as it comes to rest.</param>
     /// <param name="samus">Samus, held above it until then.</param>
     /// <param name="step">In pixels, either way as a positive number.</param>
-    private void ReturnToRest(ElevatorJourney journey, Player samus, double step)
+    protected virtual void ReturnToRest(ElevatorJourney journey, Player samus, double step)
     {
         bool stillReturning;
         if (GoesDown)
@@ -330,11 +334,11 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
 
     /// <summary>Moves it up or down, through whatever is there.</summary>
     /// <param name="pixels">Downward as a positive number, parts of a pixel among them.</param>
-    private void MoveBy(double pixels) => Position = new PixelPosition(Position.X, Position.Y + Pixels.FromNumber(pixels));
+    protected virtual void MoveBy(double pixels) => Position = new PixelPosition(Position.X, Position.Y + Pixels.FromNumber(pixels));
 
     /// <summary>Puts Samus above it: over its middle, keeping what part of a pixel she had across, and at a whole pixel's height.</summary>
     /// <param name="samus">Samus, whose speed up or down is taken from her too.</param>
-    private void Hold(Player samus)
+    protected virtual void Hold(Player samus)
     {
         samus.Position = new PixelPosition(
             samus.Position.X.WithWhole(Position.X.Whole), Pixels.FromWhole(Position.Y.Whole - HoldsSamusAbove));
@@ -342,7 +346,7 @@ public partial class Elevator : RoomObject, Rooms.ILaysThings
     }
 
     /// <summary>Shows its timeline, where its data has one, and moves it on an update.</summary>
-    private void StepRestLook()
+    protected virtual void StepRestLook()
     {
         if (!_timelines.Has("rest"))
             return;

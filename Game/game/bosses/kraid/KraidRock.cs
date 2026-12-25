@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -13,8 +14,10 @@ namespace Game.Enemies;
 /// Its settings say whether a shot breaks it and what it may leave.
 /// </summary>
 /// <remarks>The cue "stop" of its timeline brings it to rest.</remarks>
+[ModOverridable]
 public partial class KraidRock : ValuedProjectile<KraidRockValues>
 {
+    /// <summary>Its speed, which its fall adds to.</summary>
     private PixelVelocity _speed;
 
     /// <summary>Whether its timeline has brought it to rest.</summary>
@@ -54,25 +57,25 @@ public partial class KraidRock : ValuedProjectile<KraidRockValues>
     protected override void BeforeTravel(Room room)
     {
         if (!_stopped)
-            Travel(room);
+            TravelOn(room);
         if (!HasEnded && room.TellsLooks)
             room.Shows("kraid_rock_flying", Position, LookFacts);
     }
 
     /// <summary>Shows its looks that it is gone where it is now.</summary>
     /// <param name="room">The room whose looks are told, where any of them answers a cue.</param>
-    private void ShowShattered(Room room)
+    protected virtual void ShowShattered(Room room)
     {
         if (room.TellsLooks)
             room.Shows("kraid_rock_shattered", Position, LookFacts);
     }
 
     /// <summary>It as a look is told of it: what of the room it takes up and the colours of its picture, as they are now.</summary>
-    private Engine.Looks.ThingFacts LookFacts => new(Engine.Looks.LookRect.Of(Area), Engine.Looks.LookColour.OfShown(EntityNode.ChildrenOf<ActorVisual>(this)));
+    protected virtual Engine.Looks.ThingFacts LookFacts => new(Engine.Looks.LookRect.Of(Area), Engine.Looks.LookColour.OfShown(EntityNode.ChildrenOf<ActorVisual>(this)));
 
     /// <summary>Moves one update along its way, and leaves where it meets the terrain.</summary>
     /// <param name="room">The room it moves through, whose terrain ends it.</param>
-    private void Travel(Room room)
+    protected virtual void TravelOn(Room room)
     {
         if (MoveAcrossMeetingTerrain(room, _speed.X) || MoveDownMeetingTerrain(room, _speed.Y))
         {

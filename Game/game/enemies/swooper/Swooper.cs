@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -20,6 +21,7 @@ namespace Game.Enemies;
 /// colon saying how far below the body they are. Its flames' timelines are "flames_down" and "flames_up", which
 /// its flames play from its data file.
 /// </remarks>
+[ModOverridable]
 public partial class Swooper : Enemy
 {
     /// <inheritdoc/>
@@ -28,7 +30,7 @@ public partial class Swooper : Enemy
     /// <inheritdoc/>
     protected override SwooperValues NewValues() => new();
 
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It perches until Samus is within reach across and chance lets it go.</summary>
         Perched,
@@ -56,10 +58,10 @@ public partial class Swooper : Enemy
     private string? _flames;
 
     /// <summary>The timeline of the flames it shows now, by name; null while it shows none, as while it idles.</summary>
-    public string? FlamesShown => Playing != "idle" ? _flames : null;
+    public virtual string? FlamesShown => Playing != "idle" ? _flames : null;
 
     /// <summary>How far below it its flames lie, in pixels.</summary>
-    public int FlamesBelow { get; private set; }
+    public virtual int FlamesBelow { get; private set; }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom() => Play("idle");
@@ -176,7 +178,7 @@ public partial class Swooper : Enemy
     }
 
     /// <summary>Starts the climb back to the perch.</summary>
-    private void BeginClimb()
+    protected virtual void BeginClimb()
     {
         Velocity = Velocity.WithY(-Pixels.FromNumber(Values.ReturnSpeed));
         Play("climb_start");

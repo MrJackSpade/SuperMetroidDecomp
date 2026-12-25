@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -25,6 +26,7 @@ namespace Game.Objects;
 /// one it faces. Its visual "Mount" shows the socket; its "Beam" is the light it casts, and with the lights
 /// off its "AddedBeam" is the cartridge's wedge of light added to the screen in its place.
 /// </remarks>
+[ModOverridable]
 public partial class MorphBallEye : RoomObject
 {
     /// <inheritdoc/>
@@ -51,11 +53,11 @@ public partial class MorphBallEye : RoomObject
 
     /// <summary>The way it faces.</summary>
     [Export]
-    public Facing Faces { get; set; } = Facing.Left;
+    public virtual Facing Faces { get; set; } = Facing.Left;
 
     /// <summary>The side its socket is on.</summary>
     [Export]
-    public Side MountedOn { get; set; }
+    public virtual Side MountedOn { get; set; }
 
     /// <summary>
     /// The look it is drawn in where it is placed, the cartridge drawing it in one room's colours here and another's
@@ -63,18 +65,18 @@ public partial class MorphBallEye : RoomObject
     /// read. Empty where its pictures name no look.
     /// </summary>
     [Export]
-    public string Look { get; set; } = "";
+    public virtual string Look { get; set; } = "";
 
     /// <summary>How near Samus must come for it to open, in pixels across and down.</summary>
     [Export]
-    public Vector2I OpensWithin { get; set; } = new(128, 128);
+    public virtual Vector2I OpensWithin { get; set; } = new(128, 128);
 
     /// <summary>How near Samus must stay for it to stay open, in pixels across and down.</summary>
     [Export]
-    public Vector2I StaysOpenWithin { get; set; } = new(176, 128);
+    public virtual Vector2I StaysOpenWithin { get; set; } = new(176, 128);
 
     /// <summary>What the eye is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>Shut, until she comes near.</summary>
         WaitingForSamus,
@@ -90,7 +92,7 @@ public partial class MorphBallEye : RoomObject
     }
 
     /// <summary>What its light is doing.</summary>
-    private enum Beam
+    protected internal enum Beam
     {
         /// <summary>Nothing: there is none.</summary>
         Off,
@@ -183,7 +185,8 @@ public partial class MorphBallEye : RoomObject
 
     /// <summary>A picture its data names, in the look it is drawn in.</summary>
     /// <param name="picture">Its path, with <see cref="Enemy.LookPlaceholder"/> where the look's word goes; given back as it is where the eye has no look.</param>
-    private string InLook(string picture) =>
+    /// <returns>The picture's path in that look.</returns>
+    protected virtual string InLook(string picture) =>
         Look.Length > 0 ? picture.Replace(Enemy.LookPlaceholder, Look, StringComparison.Ordinal) : picture;
 
     /// <inheritdoc/>
@@ -282,7 +285,7 @@ public partial class MorphBallEye : RoomObject
     /// taken backward to count clockwise from right as its angle does. Its aims go from straight down round its left to
     /// straight up; on round its right they come again mirrored, the last first.
     /// </summary>
-    private void LookAt()
+    protected virtual void LookAt()
     {
         PixelPosition samus = Room.Player.Position;
         _angle = Turns.Wrap(-CartridgeAngles.AimAngle(samus.X.Whole - Position.X.Whole, samus.Y.Whole - Position.Y.Whole));
@@ -297,7 +300,7 @@ public partial class MorphBallEye : RoomObject
     /// and starts to fade the update after it finds the eye no longer open. It takes its step before the eye takes
     /// its own.
     /// </summary>
-    private void StepBeam()
+    protected virtual void StepBeam()
     {
         switch (_beam)
         {
@@ -342,7 +345,7 @@ public partial class MorphBallEye : RoomObject
     /// Shows its light as a wedge from it toward Samus, as wide as the beam is now and as bright, out to its end 512
     /// pixels away: with the lights on, a light of the room; with them off, the cartridge's wedge (#4786).
     /// </summary>
-    private void ShowBeam()
+    protected virtual void ShowBeam()
     {
         bool on = _beam != Beam.Off && _halfWidth > 0, lit = Room.Session.Light.Shows(Engine.World.Look.Lighting);
         ShowLight(on && lit);
@@ -355,7 +358,7 @@ public partial class MorphBallEye : RoomObject
     /// cartridge's fine sine points it.
     /// </summary>
     /// <param name="shown">Whether its light is on with the lights off; otherwise the wedge is hidden.</param>
-    private void ShowAdded(bool shown)
+    protected virtual void ShowAdded(bool shown)
     {
         if (GetNodeOrNull<Polygon2D>("AddedBeam") is not { } beam)
             return;
@@ -378,7 +381,7 @@ public partial class MorphBallEye : RoomObject
     /// is: stopped by the terrain, as her visor's is, fading into rock and showing in the room's air.
     /// </summary>
     /// <param name="shown">Whether its light is on with the lights on; otherwise the light is put out.</param>
-    private void ShowLight(bool shown)
+    protected virtual void ShowLight(bool shown)
     {
         if (GetNodeOrNull<PointLight2D>("Beam") is not { } beam)
             return;
@@ -406,14 +409,14 @@ public partial class MorphBallEye : RoomObject
 
     /// <summary>Starts the timeline of that name.</summary>
     /// <param name="name">"closed", "opening" or "closing".</param>
-    private void Play(string name)
+    protected virtual void Play(string name)
     {
         _look = new TimelinePlayer(_timelines.Get(name));
         ShowStep(_look.Shown);
     }
 
     /// <summary>Moves the timeline it is showing on by one update.</summary>
-    private void StepLook()
+    protected virtual void StepLook()
     {
         if (_look is null)
             return;
@@ -423,7 +426,7 @@ public partial class MorphBallEye : RoomObject
 
     /// <summary>Shows a step of its timeline the way it faces, or, for one of its looks, the other way: a glance away as it closes.</summary>
     /// <param name="step">The step, whose picture is drawn to the left.</param>
-    private void ShowStep(TimelineStep step)
+    protected virtual void ShowStep(TimelineStep step)
     {
         if (GetNodeOrNull<ActorVisual>("Visual") is not { } visual)
             return;
@@ -434,7 +437,7 @@ public partial class MorphBallEye : RoomObject
     /// <summary>Shows one of its aims, in place of its timeline's picture.</summary>
     /// <param name="aim">The aim, by its path in the assets tree, which looks to the left.</param>
     /// <param name="toRight">Whether it is mirrored, to look to the right.</param>
-    private void ShowAim(string aim, bool toRight)
+    protected virtual void ShowAim(string aim, bool toRight)
     {
         if (GetNodeOrNull<ActorVisual>("Visual") is not { } visual)
             return;
@@ -447,7 +450,7 @@ public partial class MorphBallEye : RoomObject
     /// round and round, on the eye and its socket. It glows with its room's face blocks only because each counts
     /// alike, as the face blocks do among themselves.
     /// </summary>
-    private void Glow()
+    protected virtual void Glow()
     {
         ColourSteps glow = _glow ?? throw new InvalidOperationException($"The Morph Ball eye \"{Name}\" is in no room.");
         glow.Step();

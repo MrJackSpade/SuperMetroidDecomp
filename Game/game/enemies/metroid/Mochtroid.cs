@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -12,6 +13,7 @@ namespace Game.Enemies;
 /// takes a bite of her energy every so often. It never clamps on, and shots hurt it as they would anything.
 /// </summary>
 /// <remarks>Its timelines are "free" and "attached".</remarks>
+[ModOverridable]
 public partial class Mochtroid : Enemy
 {
     /// <inheritdoc/>
@@ -66,9 +68,9 @@ public partial class Mochtroid : Enemy
         if (!touching)
         {
             Pixels fastest = Pixels.FromWhole(Values.FastestFlight);
-            Pixels down = Metroid.Limited(Velocity.Y - Metroid.Pull(Position.Y.Whole - Target.Y.Whole), fastest);
+            Pixels down = MetroidPull.Limited(Velocity.Y - MetroidPull.Over(Position.Y.Whole - Target.Y.Whole), fastest);
             Velocity = Velocity.WithY(MoveDownBy(down).Blocked ? Pixels.Zero : down);
-            Pixels across = Metroid.Limited(Velocity.X - Metroid.Pull(Position.X.Whole - Target.X.Whole), fastest);
+            Pixels across = MetroidPull.Limited(Velocity.X - MetroidPull.Over(Position.X.Whole - Target.X.Whole), fastest);
             Velocity = Velocity.WithX(MoveAcrossBy(across).Blocked ? Pixels.Zero : across);
             Play("free");
             return;

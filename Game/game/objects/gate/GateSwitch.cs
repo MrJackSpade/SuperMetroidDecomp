@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Engine.World.Objects;
@@ -19,18 +20,19 @@ namespace Game.Objects;
 /// are for one on the gate's left; on the right both are turned over about the middle of the gate's column, where its
 /// visual stands. It looks the same however often it is struck.
 /// </remarks>
+[ModOverridable]
 public partial class GateSwitch : Barrier
 {
     /// <summary>Its colour.</summary>
     [Export]
-    public Gate.Colour Colour { get; set; } = Gate.Colour.Blue;
+    public virtual Gate.Colour Colour { get; set; } = Gate.Colour.Blue;
 
     /// <summary>The side of its gate it is on.</summary>
     [Export]
-    public Facing Side { get; set; } = Facing.Left;
+    public virtual Facing Side { get; set; } = Facing.Left;
 
     /// <summary>The colour's name in its data.</summary>
-    private string ColourName => Colour.ToString().ToLowerInvariant();
+    protected virtual string ColourName => Colour.ToString().ToLowerInvariant();
 
     /// <inheritdoc/>
     public override GateSwitchValues Values => (GateSwitchValues)base.Values;

@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -11,6 +12,7 @@ namespace Game.Enemies;
 /// hurts.
 /// </summary>
 /// <remarks>Its timeline is "idle". Its solid collider is its top and its hitbox its spiked underside.</remarks>
+[ModOverridable]
 public partial class Kzan : Enemy
 {
     /// <inheritdoc/>
@@ -21,18 +23,18 @@ public partial class Kzan : Enemy
 
     /// <summary>The speed its drop starts at, as a number of pixels an update.</summary>
     [Export]
-    public double FallSpeed { get; set; } = 1;
+    public virtual double FallSpeed { get; set; } = 1;
 
     /// <summary>How many updates it waits at the top before dropping.</summary>
     [Export]
-    public int FallWait { get; set; } = 64;
+    public virtual int FallWait { get; set; } = 64;
 
     /// <summary>How far it drops, in pixels.</summary>
     [Export]
-    public int FallDistance { get; set; } = 64;
+    public virtual int FallDistance { get; set; } = 64;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It hangs at the top of its run.</summary>
         WaitingToFall,
@@ -86,7 +88,7 @@ public partial class Kzan : Enemy
     /// a Samus whose state makes no such move is left where she is.
     /// </summary>
     /// <param name="height">Where in the room it goes to, down from the top, part of a pixel and all.</param>
-    private void MoveTo(Pixels height)
+    protected virtual void MoveTo(Pixels height)
     {
         MoveWithRider(StandingBias, () => Position = Position with { Y = height }, riddenWhereItComes: true);
     }

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -17,9 +18,10 @@ namespace Game.Enemies;
 /// Its data names the timelines it changes to: "falling_timeline", "landing_timeline", "burning_timeline",
 /// "resting_timeline" and "rain_impact_timeline". Its settings let it through terrain, which it meets itself.
 /// </remarks>
+[ModOverridable]
 public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
 {
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It has been told nothing yet, or was shot down and dies where it is.</summary>
         Nothing,
@@ -79,7 +81,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     /// <summary>Sets it in the ring about Phantoon at the start of the fight, at an angle round it.</summary>
     /// <param name="phantoon">The Phantoon whose ring it is of, who says when the ring closes.</param>
     /// <param name="angle">Where on the ring it is, in 256ths of a turn clockwise from straight up.</param>
-    public void OrbitAtStart(Phantoon phantoon, int angle)
+    public virtual void OrbitAtStart(Phantoon phantoon, int angle)
     {
         (_phantoon, _angle, _radius, _doing) = (phantoon, angle, Values.RingRadius, Doing.RingWaiting);
         PlaceOnRing();
@@ -88,16 +90,16 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     /// <summary>Sets it spiralling out from Phantoon, starting at an angle round it.</summary>
     /// <param name="phantoon">The Phantoon it spirals about, going with him as he moves.</param>
     /// <param name="angle">The way it sets off, in 256ths of a turn clockwise from straight up.</param>
-    public void Spiral(Phantoon phantoon, int angle) => (_phantoon, _angle, _turn, _radius, _doing) = (phantoon, angle, 2, 0, Doing.Spiralling);
+    public virtual void Spiral(Phantoon phantoon, int angle) => (_phantoon, _angle, _turn, _radius, _doing) = (phantoon, angle, 2, 0, Doing.Spiralling);
 
     /// <summary>Sets it flying out from Phantoon in its rage, starting at an angle and turning as it goes.</summary>
     /// <param name="phantoon">The Phantoon it flies out from.</param>
     /// <param name="angle">The way it sets off, in 256ths of a turn clockwise from straight up.</param>
     /// <param name="turn">How far round it goes each update, in 256ths of a turn clockwise; the other way, where less than nothing.</param>
-    public void Rage(Phantoon phantoon, int angle, int turn) => (_phantoon, _angle, _turn, _radius, _doing) = (phantoon, angle, turn, 0, Doing.Raging);
+    public virtual void Rage(Phantoon phantoon, int angle, int turn) => (_phantoon, _angle, _turn, _radius, _doing) = (phantoon, angle, turn, 0, Doing.Raging);
 
     /// <summary>Lets it fall from Phantoon's mouth; it cannot hurt until it has landed.</summary>
-    public void Fall()
+    public virtual void Fall()
     {
         _doing = Doing.Falling;
         PlayTimeline(Values.FallingTimeline);
@@ -105,7 +107,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
 
     /// <summary>Hangs it in the air for some updates, and then lets it fall.</summary>
     /// <param name="hangUpdates">How many updates it hangs.</param>
-    public void Rain(int hangUpdates) => (_wait, _doing) = (hangUpdates, Doing.Hanging);
+    public virtual void Rain(int hangUpdates) => (_wait, _doing) = (hangUpdates, Doing.Hanging);
 
     /// <inheritdoc/>
     public override bool IsHitBy(HitSide side) => _doing != Doing.Falling && base.IsHitBy(side);
@@ -241,7 +243,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     }
 
     /// <summary>Leaves it burning out where it lies.</summary>
-    private void Rest()
+    protected virtual void Rest()
     {
         _doing = Doing.Still;
         Velocity = PixelVelocity.Zero;
@@ -252,7 +254,7 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
     /// Puts it on its circle about Phantoon: straight up at nothing, turning clockwise. As on the cartridge, each way is
     /// the radius counted within 256 times the sine in 256ths, cut off toward nothing.
     /// </summary>
-    private void PlaceOnRing()
+    protected virtual void PlaceOnRing()
     {
         if (_phantoon is not { } phantoon || !IsInstanceValid(phantoon))
             return;
@@ -261,5 +263,6 @@ public partial class PhantoonFlame : ValuedProjectile<PhantoonFlameValues>
 
     /// <summary>How far along an angle's sine its radius reaches, in whole pixels.</summary>
     /// <param name="angle">The angle, in 256ths of a turn.</param>
-    private int ReachAlong(int angle) => CartridgeAngles.SignedSine(angle) * (_radius % 256) / 256;
+    /// <returns>How far, in whole pixels.</returns>
+    protected virtual int ReachAlong(int angle) => CartridgeAngles.SignedSine(angle) * (_radius % 256) / 256;
 }

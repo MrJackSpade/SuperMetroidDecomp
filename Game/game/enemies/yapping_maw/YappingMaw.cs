@@ -3,6 +3,7 @@ using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -22,6 +23,7 @@ namespace Game.Enemies;
 /// "cooldown_left_down", "root_down" and "link_down" instead. Its data gives where it holds Samus for each way under "held_offsets". How fast it
 /// darts follows the speed curve its data names.
 /// </remarks>
+[ModOverridable]
 public partial class YappingMaw : Enemy
 {
     /// <inheritdoc/>
@@ -32,11 +34,11 @@ public partial class YappingMaw : Enemy
 
     /// <summary>How near Samus must come, in pixels, for it to strike.</summary>
     [Export]
-    public int ActivationDistance { get; set; } = 64;
+    public virtual int ActivationDistance { get; set; } = 64;
 
     /// <summary>Whether it hangs from the ceiling and strikes downward.</summary>
     [Export]
-    public bool StrikesDown { get; set; }
+    public virtual bool StrikesDown { get; set; }
 
     /// <summary>The steps of curl at which its neck is stretched as far as it goes.</summary>
     private const int FullStretch = 128;
@@ -53,7 +55,7 @@ public partial class YappingMaw : Enemy
     /// <summary>The distance on one axis, in pixels, from which it measures by that axis alone.</summary>
     private const int ShortProductReach = 255;
 
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It waits for Samus to come within reach.</summary>
         Watching,
@@ -283,7 +285,7 @@ public partial class YappingMaw : Enemy
     }
 
     /// <summary>Moves its strike on by one update: out to full stretch and back, faster all the while.</summary>
-    private void Strike()
+    protected virtual void Strike()
     {
         SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Yapping Maw \"{Name}\" is not in a room.");
         Bend();
@@ -322,7 +324,8 @@ public partial class YappingMaw : Enemy
     /// pixels of two short products along its aim at her offsets folded onto the lower right, each axis's offset the
     /// radius of its own, and the bearing its aim at her.
     /// </summary>
-    private (int Distance, int Bearing) Measure()
+    /// <returns>How far off she is, in pixels, and the bearing toward her.</returns>
+    protected virtual (int Distance, int Bearing) Measure()
     {
         int across = Target.X.Whole - _origin.X.Whole, down = Target.Y.Whole - _origin.Y.Whole;
         int farAcross = Math.Abs(across), farDown = Math.Abs(down);
@@ -344,7 +347,7 @@ public partial class YappingMaw : Enemy
     /// offsets, link by link and across before down, take their corrections in one chain within 65536, each passing the
     /// end moving the next one a pixel further.
     /// </summary>
-    private void Bend()
+    protected virtual void Bend()
     {
         int curl = _stretch.Whole;
         if (curl < 0 || curl > FullStretch)
@@ -362,31 +365,33 @@ public partial class YappingMaw : Enemy
             int down = Held(DownOf(linkAngle, radius / 2) - baselineDown);
             int correctionAcross = Held(AcrossOf(_bearing, across) - AcrossOf(0, across));
             int correctionDown = Held(DownOf(_bearing, across) - DownOf(0, across));
-            across = Chained(across, correctionAcross, ref passedEnd);
-            down = Chained(down, correctionDown, ref passedEnd);
+            (across, passedEnd) = Chained(across, correctionAcross, passedEnd);
+            (down, passedEnd) = Chained(down, correctionDown, passedEnd);
             _linkAt[link] = PixelOffset.FromWhole(unchecked((short)across), unchecked((short)down));
         }
     }
 
     /// <summary>An offset as the cartridge holds it, within 65536: one backward as its complement.</summary>
     /// <param name="offset">The offset, in pixels, less than nothing for left or up.</param>
-    private static int Held(int offset) => unchecked((ushort)offset);
+    /// <returns>The offset, from 0 to 65535.</returns>
+    protected virtual int Held(int offset) => unchecked((ushort)offset);
 
     /// <summary>An offset held within 65536 moved by a correction, and a pixel more if the one before passed the end; notes whether this one does.</summary>
     /// <param name="offset">Where a link's end was reckoned along one axis, held within 65536.</param>
     /// <param name="correction">What it is moved by, held within 65536 too.</param>
-    /// <param name="passedEnd">Whether the move before this one in the chain passed the end; whether this one did, after.</param>
-    private static int Chained(int offset, int correction, ref bool passedEnd)
+    /// <param name="passedEnd">Whether the move before this one in the chain passed the end.</param>
+    /// <returns>Where it is moved to, held within 65536, and whether this move passed the end.</returns>
+    protected virtual (int Offset, bool PassedEnd) Chained(int offset, int correction, bool passedEnd)
     {
         int moved = offset + correction + (passedEnd ? 1 : 0);
-        passedEnd = moved >= 65536;
-        return Held(moved);
+        return (Held(moved), moved >= 65536);
     }
 
     /// <summary>A link's offset across for a turn and a length: its offset down a quarter turn behind.</summary>
     /// <param name="angle">How far the link has turned, in 256ths of a whole turn.</param>
     /// <param name="length">How far from the middle of the turn its end lies, in pixels.</param>
-    private static int AcrossOf(int angle, int length) => DownOf(angle - QuarterTurn, length);
+    /// <returns>How far across, in pixels, held within 65536.</returns>
+    protected virtual int AcrossOf(int angle, int length) => DownOf(angle - QuarterTurn, length);
 
     /// <summary>
     /// A link's offset down for a turn and a length, as the cartridge reckons it: the fine sine read coarsely, reversed,
@@ -394,7 +399,8 @@ public partial class YappingMaw : Enemy
     /// </summary>
     /// <param name="angle">The turn, in 256ths of a whole one, counted round past either end.</param>
     /// <param name="length">How far from the middle of the turn the link's end lies, in pixels, of which only the part within 256 counts.</param>
-    private static int DownOf(int angle, int length)
+    /// <returns>How far down, in pixels, held within 65536.</returns>
+    protected virtual int DownOf(int angle, int length)
     {
         int wrapped = Turns.Wrap(angle);
         int share = CartridgeAngles.CoarseSizeOfFineSine(wrapped) * 2;
@@ -404,10 +410,11 @@ public partial class YappingMaw : Enemy
 
     /// <summary>Where the <paramref name="link"/>th of its links is, the last being its mouth: the root, then each link's far end as last bent.</summary>
     /// <param name="link">Which place along its neck, 0 for the root through 4 for its mouth.</param>
-    private PixelPosition Along(int link) => link == 0 ? _origin : _origin + _linkAt[link - 1];
+    /// <returns>The place in the room.</returns>
+    protected virtual PixelPosition Along(int link) => link == 0 ? _origin : _origin + _linkAt[link - 1];
 
     /// <summary>Keeps Samus in its mouth: at the whole pixel its hold puts her, with the part of a pixel she had.</summary>
-    private void HoldSamus()
+    protected virtual void HoldSamus()
     {
         PixelPosition at = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + _heldAt;
         Engine.Actors.Player samus = Room.Player;
@@ -422,11 +429,12 @@ public partial class YappingMaw : Enemy
     }
 
     /// <summary>Lets Samus go, if it holds her.</summary>
-    private void LetGo() => _hold.LetGo();
+    protected virtual void LetGo() => _hold.LetGo();
 
     /// <summary>Where it holds Samus when it has struck the given way.</summary>
     /// <param name="way">The way's name, as "up_right"; one its data gives no place for is an error.</param>
-    private PixelOffset HeldOffset(string way) =>
+    /// <returns>Where she is held, from its mouth.</returns>
+    protected virtual PixelOffset HeldOffset(string way) =>
         _heldOffsets.TryGetValue(way, out PixelOffset offset) ? offset : throw new InvalidOperationException($"The Yapping Maw \"{Name}\" has no held offset for \"{way}\".");
 
     /// <summary>
@@ -434,10 +442,11 @@ public partial class YappingMaw : Enemy
     /// with "_down" after.
     /// </summary>
     /// <param name="timeline">The name without it, as "root" or "cooldown_left".</param>
-    private string Oriented(string timeline) => StrikesDown ? timeline + "_down" : timeline;
+    /// <returns>The timeline's name for the way it strikes.</returns>
+    protected virtual string Oriented(string timeline) => StrikesDown ? timeline + "_down" : timeline;
 
     /// <summary>Puts its root and the links of its neck where they are.</summary>
-    private void ShowNeck()
+    protected virtual void ShowNeck()
     {
         _link?.Step();
         _root?.Step();

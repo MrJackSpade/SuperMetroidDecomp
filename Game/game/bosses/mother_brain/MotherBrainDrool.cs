@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// Its timeline gives the cue "drop" when it lets go, "fall" when it starts to fall, and "end" to take it away. Its
 /// data names its "splash_timeline".
 /// </remarks>
+[ModOverridable]
 public partial class MotherBrainDrool : ValuedProjectile<MotherBrainDroolValues>
 {
     private static readonly Pixels Gravity = Pixels.FromNumber(3 / 64.0);
@@ -36,7 +38,7 @@ public partial class MotherBrainDrool : ValuedProjectile<MotherBrainDroolValues>
     /// <summary>Hangs it from <paramref name="owner"/>'s head, at <paramref name="point"/> from it.</summary>
     /// <param name="owner">The Mother Brain it goes with; it is gone once she is.</param>
     /// <param name="point">How far from the place of her head it hangs.</param>
-    public void HangFrom(MotherBrain owner, PixelOffset point) => (_owner, _point) = (owner, point);
+    public virtual void HangFrom(MotherBrain owner, PixelOffset point) => (_owner, _point) = (owner, point);
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)

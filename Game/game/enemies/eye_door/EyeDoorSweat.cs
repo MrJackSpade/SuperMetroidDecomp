@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -15,8 +16,10 @@ namespace Game.Enemies;
 /// Its data names its "gravity", the speed it gains downward each update, and its "splash_effect", the data file of
 /// the timeline its splash plays.
 /// </remarks>
+[ModOverridable]
 public partial class EyeDoorSweat : ValuedProjectile<EyeDoorSweatValues>
 {
+    /// <summary>Its speed, which its fall adds to.</summary>
     private PixelVelocity _speed;
 
     /// <summary>It moves itself, across and then down, and meets terrain its own way: the speed it was thrown with is its own to keep.</summary>

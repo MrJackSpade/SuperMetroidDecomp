@@ -743,7 +743,10 @@ How what the player does becomes what Samus and the menus are told to do, by the
   drawing one takes the program with it, so before each is drawn what is known of it is kept on disk (`ShaderCrash`,
   #4970), and the next start shows it, for the player to send, and writes it to the log with what the system says of the
   end (`ShaderCrashScreen`, `LastExit`, which every start on Android logs: #4898); CONTINUE takes it away and draws the shaders again, never skips them, so that a
-  report left behind can never keep a player out. The shaders of the looks of the mods switched on (`LookShaders`) are
+  report left behind can never keep a player out. What is known of a mod's shader is kept apart from the game's own, with
+  the mod's folder (`ShaderCrash.OfLooks`, #5733): the screen is shown once the mods are known, whether or not the game's own
+  are to be drawn again, and has a button that goes on with that mod off, as MODS cannot be reached while the mod ends every
+  start. The shaders of the looks of the mods switched on (`LookShaders`) are
   made through `KeptShaders` too, read once the mods are laid, where one that does not compile is its mod's failure,
   naming the file and the line; the game's start draws them before play once the mods are known (`ShaderSetup.ForLooks`),
   again whenever they, Godot, the renderer, the card or its driver have changed.
@@ -933,7 +936,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
 - A mod's code is Luau, run by `Engine/Shared/Scripting` and linked into the game ahead of time. Only numbers, true and
   false, text and handles cross between the two, so that another language could stand behind the same boundary, and no
   exception crosses either way. Each folder laid has its own instance (`ModCode`), with no files, network, clock or
-  chance but the game's. What the game offers code and asks of it is marked on the game's own classes (`ModKind`, `ForMods`,
+  chance but the game's. What the game offers code and asks of it is marked on the game's own classes (`ModOverridable`, `ModKind`, `ForMods`,
   `AsksMods`), and `Engine/Shared/Generators/Mods` writes the bindings, the stand-ins' forwarding and the documents from the
   marks. Every build writes the documents (`docs/mod-api`, #5074), of the data a mod gives as of its code, and fails on anything a
   mod reaches that has no comment, and on a data class or a list of names that is neither told of nor says why not (`[NotForMods]`). Nothing stops code that goes on without end but the player, who is told of it

@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -12,6 +13,7 @@ namespace Game.Enemies;
 /// down, it may leave a pickup, as its settings say.
 /// </summary>
 /// <remarks>Its timelines are "wall_impact" and "floor_impact".</remarks>
+[ModOverridable]
 public partial class TorizoOrb : CuedProjectile
 {
     /// <inheritdoc/>

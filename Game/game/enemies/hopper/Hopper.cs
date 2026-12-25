@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its timelines are "landed", whose cue "ready" lets the next hop begin, and "jumping"; one placed on a ceiling uses
 /// "landed_ceiling" and "jumping_ceiling".
 /// </remarks>
+[ModOverridable]
 public partial class Hopper : Enemy
 {
     /// <inheritdoc/>
@@ -26,10 +28,10 @@ public partial class Hopper : Enemy
 
     /// <summary>Whether it hangs from a ceiling and hops downward.</summary>
     [Export]
-    public bool OnCeiling { get; set; }
+    public virtual bool OnCeiling { get; set; }
 
     /// <summary>What it is doing; the four steps before a hop take an update each.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It settles by a number drawn whether its next hop is a small one or a big one.</summary>
         ChoosingHop,
@@ -54,6 +56,7 @@ public partial class Hopper : Enemy
     }
 
     // Its moves are tried only where they end, as the cartridge's are: it passes what is thinner than its step.
+    /// <summary>Its hopping: when it leaps, how high and which way, and where it is in the leap.</summary>
     private readonly Hop _hop = new() { WaitUpdates = 0, Tries = WayTried.WhereItEnds };
 
     /// <summary>What it is doing.</summary>

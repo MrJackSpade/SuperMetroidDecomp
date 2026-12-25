@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Godot;
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// it hits her; another follows.
 /// </summary>
 /// <remarks>It plays "spinning". Its data gives "ledges": the left edge of Kraid's body it turns back from, for each height below "top".</remarks>
+[ModOverridable]
 public partial class KraidNail : Enemy
 {
     /// <inheritdoc/>
@@ -25,14 +27,14 @@ public partial class KraidNail : Enemy
 
     /// <summary>How many updates after Kraid has grown it sets off again.</summary>
     [Export]
-    public int FirstLaunchDelay { get; set; } = 64;
+    public virtual int FirstLaunchDelay { get; set; } = 64;
 
     /// <summary>Where one that starts from the far left waits, in the room's pixels.</summary>
     [Export]
-    public Vector2I FarLeftStart { get; set; } = new(50, 240);
+    public virtual Vector2I FarLeftStart { get; set; } = new(50, 240);
 
     /// <summary>What it is doing.</summary>
-    private enum Phase
+    protected internal enum Phase
     {
         /// <summary>It stands where it is until it is time to set off.</summary>
         WaitBeforeLaunch,
@@ -72,10 +74,10 @@ public partial class KraidNail : Enemy
     private ColourChange? _colours;
 
     /// <summary>Whether it started from the far left this time.</summary>
-    public bool StartedFarLeft { get; private set; }
+    public virtual bool StartedFarLeft { get; private set; }
 
     /// <summary>The speed it flies at.</summary>
-    public PixelVelocity Flight { get; private set; }
+    public virtual PixelVelocity Flight { get; private set; }
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -150,7 +152,8 @@ public partial class KraidNail : Enemy
     /// it by the picture it shows, so while it shows none it is shown none.
     /// </summary>
     /// <param name="colours">The change of colours Kraid's parts are in; nothing is done where it is the one last shown.</param>
-    public void ShowColours(ColourChange colours)
+    [ModName("take_kraids_colours")]
+    public virtual void ShowColours(ColourChange colours)
     {
         ArgumentNullException.ThrowIfNull(colours);
         if (Visual is not { } visual || visual.Picture.Length == 0 || ReferenceEquals(_colours, colours))
@@ -229,7 +232,7 @@ public partial class KraidNail : Enemy
 
     /// <summary>Sets it off: leftward, and up or down, whichever its fellow is not going.</summary>
     /// <param name="kraid">Its Kraid, beside whose body it sets off unless it starts from the far left.</param>
-    private void Launch(Kraid kraid)
+    protected virtual void Launch(Kraid kraid)
     {
         KraidNail? fellow = Room.Enemies.OfType<KraidNail>().FirstOrDefault(nail => nail != this && !nail.IsDead);
         bool fellowRising = fellow is not null && fellow.Flight.Y.IsNegative;
@@ -255,7 +258,8 @@ public partial class KraidNail : Enemy
 
     /// <summary>The left edge of Kraid's body that turns it back, from Kraid's place, at a height from Kraid's place.</summary>
     /// <param name="relativeY">How far below Kraid's place the nail is, in pixels; above, where less than nothing.</param>
-    private int LedgeLeft(int relativeY)
+    /// <returns>How far across from Kraid's place the edge is, in pixels.</returns>
+    protected virtual int LedgeLeft(int relativeY)
     {
         foreach ((int top, int left) in _ledges)
         {
@@ -268,7 +272,7 @@ public partial class KraidNail : Enemy
 
     /// <summary>Puts it out of play, unseen and untouchable, or brings it back.</summary>
     /// <param name="away">Whether it is out of play from now on.</param>
-    private void SetAway(bool away)
+    protected virtual void SetAway(bool away)
     {
         _away = away;
         Visual?.SetShown(!away);

@@ -1271,7 +1271,7 @@ public sealed class ExplosionsModChecks
         Room room = play.Enter("rooms/crateria/landing_site.room", "AtGunship");
         play.Run(2);
         Vector2I at = Air(play);
-        Pickup drop = Pickup.Of(PickupType.Read(play.Session.Content, "pickups/small_energy.json"), PixelPosition.FromWhole(at.X, at.Y));
+        Pickup drop = Pickups.Of(PickupType.Read(play.Session.Content, "pickups/small_energy.json"), PixelPosition.FromWhole(at.X, at.Y));
         Expect.True(room.Spawn(drop), "the drop is left");
         for (int update = 0; update < 20; update++)
         {

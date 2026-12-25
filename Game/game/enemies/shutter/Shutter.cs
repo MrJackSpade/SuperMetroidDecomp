@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -17,6 +18,7 @@ namespace Game.Enemies;
 /// strikes any of them and harms none.
 /// </summary>
 /// <remarks>Its timeline is "idle".</remarks>
+[ModOverridable]
 public partial class Shutter : Enemy
 {
     /// <inheritdoc/>
@@ -46,34 +48,34 @@ public partial class Shutter : Enemy
 
     /// <summary>What sets it moving.</summary>
     [Export]
-    public Triggers Trigger { get; set; }
+    public virtual Triggers Trigger { get; set; }
 
     /// <summary>For one on a timer, how many updates pass; for one that waits for Samus, how near she must come, in pixels across.</summary>
     [Export]
-    public int TriggerAmount { get; set; }
+    public virtual int TriggerAmount { get; set; }
 
     /// <summary>Whether it first moves up, not down.</summary>
     [Export]
-    public bool MovesUpFirst { get; set; }
+    public virtual bool MovesUpFirst { get; set; }
 
     /// <summary>How fast it moves, in pixels an update.</summary>
     [Export]
-    public double Speed { get; set; } = 1;
+    public virtual double Speed { get; set; } = 1;
 
     /// <summary>How far it travels, in pixels.</summary>
     [Export]
-    public int Travel { get; set; } = 32;
+    public virtual int Travel { get; set; } = 32;
 
     /// <summary>How many updates it rests after moving up before going back; negative to stay.</summary>
     [Export]
-    public int RestAfterUp { get; set; } = -1;
+    public virtual int RestAfterUp { get; set; } = -1;
 
     /// <summary>How many updates it rests after moving down before going back; negative to stay.</summary>
     [Export]
-    public int RestAfterDown { get; set; } = -1;
+    public virtual int RestAfterDown { get; set; } = -1;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It counts down to setting off.</summary>
         WaitForTimer,
@@ -225,7 +227,7 @@ public partial class Shutter : Enemy
     }
 
     /// <summary>Starts it sliding in its first direction, and is heard if it is in view.</summary>
-    private void SetOff()
+    protected virtual void SetOff()
     {
         _doing = MovesUpFirst ? Doing.MovingUp : Doing.MovingDown;
         SoundIfInView();
@@ -236,7 +238,7 @@ public partial class Shutter : Enemy
     /// with it by the whole pixels it moved; it pushes no one out of its way.
     /// </summary>
     /// <param name="up">Whether it slides up, to the top of its travel, and not down to the bottom.</param>
-    private void Move(bool up)
+    protected virtual void Move(bool up)
     {
         MoveWithRider(Riding.FeetAbove, () => Position += new PixelOffset(Pixels.Zero, Pixels.FromNumber(up ? -Speed : Speed)));
         bool arrived = up ? Position.Y.Whole <= _top : Position.Y.Whole >= _bottom;
@@ -254,7 +256,7 @@ public partial class Shutter : Enemy
     }
 
     /// <summary>What being struck does to it.</summary>
-    private void React()
+    protected virtual void React()
     {
         if (Trigger is not (Triggers.StruckOnce or Triggers.StruckEachTime))
         {
@@ -277,7 +279,7 @@ public partial class Shutter : Enemy
     }
 
     /// <summary>Sounds its start only while its middle is in the enemies' view.</summary>
-    private void SoundIfInView()
+    protected virtual void SoundIfInView()
     {
         if (Room.IsInView(Position.X.Whole, Position.Y.Whole))
             Sound(Values.ActivationSound);

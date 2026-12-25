@@ -32,11 +32,11 @@ public partial class Ridley
 {
     /// <summary>The things told once it has flown off, so that the station's last moments may begin.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> ToldWhenGone { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> ToldWhenGone { get; set; } = [];
 
     /// <summary>What they are told.</summary>
     [Export]
-    public string GoneMessage { get; set; } = "start";
+    public virtual string GoneMessage { get; set; } = "start";
 
     /// <summary>Its own colours, once it has shown itself.</summary>
     private ColourChange _ownColours = ColourChange.None;
@@ -50,10 +50,10 @@ public partial class Ridley
     /// <summary>A band of the hits it has taken, and the look it has in it.</summary>
     /// <param name="Hits">The fewest hits in the band, where its fight takes as many as on the cartridge.</param>
     /// <param name="Colours">The colours it shows from then on.</param>
-    private sealed record CeresBand(int Hits, ColourChange Colours);
+    protected internal sealed record CeresBand(int Hits, ColourChange Colours);
 
     /// <summary>What it is doing in its fight aboard Ceres, once it has left the ground.</summary>
-    private enum CeresPhase
+    protected internal enum CeresPhase
     {
         /// <summary>It rises faster and faster from the floor.</summary>
         LiftoffAccelerating,
@@ -135,7 +135,7 @@ public partial class Ridley
     }
 
     /// <summary>Where the baby Metroid's capsule is.</summary>
-    private enum Baby
+    protected internal enum Baby
     {
         /// <summary>In its arms.</summary>
         InArms,
@@ -184,10 +184,10 @@ public partial class Ridley
     private int _hits;
 
     /// <summary>How many times the hits its data gives it takes now: once where play is held to the cartridge's (#5394).</summary>
-    private int HitsTimes => Settings.CartridgePlay.Holds(Room.Session) ? 1 : Values.OwnPlayHitsTimes;
+    protected virtual int HitsTimes => Settings.CartridgePlay.Holds(Room.Session) ? 1 : Values.OwnPlayHitsTimes;
 
     /// <summary>How many hits end its fight aboard Ceres now, driving it off or killing it.</summary>
-    public int HitsToEndFight => Values.HitsToDriveOff * HitsTimes;
+    public virtual int HitsToEndFight => Values.HitsToDriveOff * HitsTimes;
 
     /// <summary>Where it was as it began to breathe fire, which it wavers about.</summary>
     private PixelPosition _fireballBase;
@@ -207,7 +207,8 @@ public partial class Ridley
     /// <summary>What a hit does to it aboard Ceres.</summary>
     /// <param name="hit">The hit, any of which counts as one, whatever its harm.</param>
     /// <param name="part">The part of it the hit met; its tail stops none.</param>
-    private HitResult CeresTakeHit(Hit hit, Collider part)
+    /// <returns>What became of the hit.</returns>
+    protected virtual HitResult CeresTakeHit(Hit hit, Collider part)
     {
         // Aboard Ceres his tail stops nothing: the cartridge resolves the tail's armour against her shots only in
         // Norfair, so here a shot passes the tail and may go on to strike him.
@@ -223,7 +224,7 @@ public partial class Ridley
     }
 
     /// <summary>Reads the bands of the hits he takes aboard Ceres.</summary>
-    private void ReadCeresBands()
+    protected virtual void ReadCeresBands()
     {
         _ceresBands.Clear();
         _ceresBands.AddRange(Values.HealthBands.Select(band => new CeresBand(
@@ -234,7 +235,7 @@ public partial class Ridley
     }
 
     /// <summary>While it fights, takes the colours of the band its hits have reached; before the first its own stay.</summary>
-    private void ShowCeresBand()
+    protected virtual void ShowCeresBand()
     {
         if (!_fighting)
             return;
@@ -244,7 +245,7 @@ public partial class Ridley
     }
 
     /// <summary>Sets it up for its fight aboard Ceres.</summary>
-    private void EnterCeres()
+    protected virtual void EnterCeres()
     {
         Position = PixelPosition.FromWhole(186, 169);
         Facing = Facing.Left;
@@ -257,7 +258,8 @@ public partial class Ridley
     }
 
     /// <summary>Aboard Ceres its fireballing may be cut short: the timeline to play instead, or none.</summary>
-    private string? CeresCutFireballingShort()
+    /// <returns>The timeline's name; none to go on breathing fire.</returns>
+    protected virtual string? CeresCutFireballingShort()
     {
         // With Samus nearly spent it stops breathing fire.
         if (Room.Player.Inventory.Amount(Inventory.Energy) >= Values.SamusLowEnergy)
@@ -268,7 +270,7 @@ public partial class Ridley
 
     /// <summary>Aboard Ceres, flying hard into the left wall shakes the room.</summary>
     /// <param name="proposed">Where its speed would take it, were nothing to stop it.</param>
-    private void ShakeOnHittingWall(PixelPosition proposed)
+    protected virtual void ShakeOnHittingWall(PixelPosition proposed)
     {
         // Flying hard into the left wall shakes the room.
         Pixels fastest = Velocity.X.Abs() > Velocity.Y.Abs() ? Velocity.X.Abs() : Velocity.Y.Abs();
@@ -277,7 +279,7 @@ public partial class Ridley
     }
 
     /// <summary>One update of it aboard Ceres.</summary>
-    private void BehaveOnCeres()
+    protected virtual void BehaveOnCeres()
     {
         Player samus = Room.Player;
         StepPieces();
@@ -303,7 +305,7 @@ public partial class Ridley
 
     /// <summary>One update of its fight.</summary>
     /// <param name="samus">The player it lunges at, whose low energy sends it off.</param>
-    private void StepCeresFight(Player samus)
+    protected virtual void StepCeresFight(Player samus)
     {
         int y = Position.Y.Whole;
         switch (_ceresPhase)
@@ -533,13 +535,13 @@ public partial class Ridley
     }
 
     /// <summary>Tells those that wait for it that it is gone.</summary>
-    private void TellGone()
+    protected virtual void TellGone()
     {
         this.Tell(ToldWhenGone, GoneMessage);
     }
 
     /// <summary>Hides all of it but the capsule, as it breaks up.</summary>
-    private void HideAllButCapsule()
+    protected virtual void HideAllButCapsule()
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>().Where(visual => visual.Name != CapsuleVisual))
             visual.SetShown(false);
@@ -550,7 +552,7 @@ public partial class Ridley
     /// <param name="heading">The heading it turns no further than, in the same, from straight down toward the right.</param>
     /// <param name="next">The leg that follows.</param>
     /// <param name="nextUpdates">How many updates that leg lasts.</param>
-    private void CeresSwoop(int turn, int heading, CeresPhase next, int nextUpdates)
+    protected virtual void CeresSwoop(int turn, int heading, CeresPhase next, int nextUpdates)
     {
         SetSwoopSpeed(turn, true, heading, Pixels.FromWhole(3));
         if (--_ceresTimer <= 0)
@@ -558,24 +560,24 @@ public partial class Ridley
     }
 
     /// <summary>Has it hover, before chance picks its next attack.</summary>
-    private void BeginHover() => (_ceresPhase, _hoverWait) = (CeresPhase.Hovering, 124);
+    protected virtual void BeginHover() => (_ceresPhase, _hoverWait) = (CeresPhase.Hovering, 124);
 
     /// <summary>Has it leave Ceres for good, up out of the room.</summary>
-    private void BeginRetreat()
+    protected virtual void BeginRetreat()
     {
         _ceresPhase = CeresPhase.Retreat;
         RaiseCeiling();
     }
 
     /// <summary>Lets it fly up out of the room.</summary>
-    private void RaiseCeiling()
+    protected virtual void RaiseCeiling()
     {
         Rect2I bounds = FlightBounds;
         FlightBounds = new Rect2I(bounds.Position.X, -192, bounds.Size.X, bounds.End.Y + 192);
     }
 
     /// <summary>Moves the capsule: in its arms or its feet, or falling to the floor.</summary>
-    private void StepBaby()
+    protected virtual void StepBaby()
     {
         switch (_baby)
         {

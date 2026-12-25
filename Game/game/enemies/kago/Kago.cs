@@ -1,3 +1,4 @@
+using Engine.Mods;
 using Engine.World;
 using Engine.Actors;
 using Engine.Collision;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// as by curling up just above it, is left safe for a while and knocked back if her state lets her be.
 /// </summary>
 /// <remarks>Its timelines are "slow" and, once it has been hit, "fast".</remarks>
+[ModOverridable]
 public partial class Kago : Enemy
 {
     /// <inheritdoc/>
@@ -26,7 +28,7 @@ public partial class Kago : Enemy
 
     /// <summary>How many hits it survives; the one after that removes it.</summary>
     [Export]
-    public int HitCount { get; set; } = 4;
+    public virtual int HitCount { get; set; } = 4;
 
     /// <summary>How many hits it has answered so far, each with a bug.</summary>
     private int _hits;
@@ -70,14 +72,15 @@ public partial class Kago : Enemy
     /// answers; a power bomb's blast only hurts it, as it hurts any enemy, and is not counted among its hits.
     /// </summary>
     /// <param name="hit">The hit that landed, told by its kinds.</param>
-    private static bool Answers(Hit hit) => !hit.Carries(new HitKind(HitKinds.PowerBomb));
+    /// <returns>True for a hit it answers.</returns>
+    protected virtual bool Answers(Hit hit) => !hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>
     /// Answers a hit: the room shakes, a bug comes out, and the hive goes once it has taken enough, counted among the
     /// room's killed. One the hit is killing already dies of it instead.
     /// </summary>
     /// <param name="dying">Whether the hit has emptied its health, so that its death takes it away and not this count.</param>
-    private void Struck(bool dying)
+    protected virtual void Struck(bool dying)
     {
         Room.Shake(Values.ShakeStrength, Values.ShakeUpdates, Values.ShakeWay, Values.ShakeReach);
         if (_hits == 0)
@@ -97,7 +100,7 @@ public partial class Kago : Enemy
     /// Lets out a bug, the last hit's as well: one of its shots, which holds one of the room's places while it
     /// lives. With none free no bug comes out.
     /// </summary>
-    private void LetOutBug()
+    protected virtual void LetOutBug()
     {
         if (!Room.HasFreePlace)
             return;

@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
 using Engine.Collision;
@@ -19,6 +20,7 @@ namespace Game.Enemies;
 /// above its middle; and "choose", which has it fire again if Samus is still level, or else walk on. Its shot is
 /// "laser".
 /// </remarks>
+[ModOverridable]
 public partial class WalkingPirate : SpacePirate
 {
     /// <inheritdoc/>
@@ -29,15 +31,15 @@ public partial class WalkingPirate : SpacePirate
 
     /// <summary>How far to either side of where it is placed its beat reaches, in pixels.</summary>
     [Export]
-    public int PatrolReach { get; set; } = 64;
+    public virtual int PatrolReach { get; set; } = 64;
 
     /// <summary>How fast its lasers fly, in pixels an update.</summary>
     [Export]
-    public int LaserSpeed { get; set; } = 4;
+    public virtual int LaserSpeed { get; set; } = 4;
 
     /// <summary>Whether it flinches when one of Samus's shots comes near.</summary>
     [Export]
-    public bool FlinchesFromShots { get; set; }
+    public virtual bool FlinchesFromShots { get; set; }
 
     /// <summary>Whether it walks on its turns, as its timelines' cues "walk" and "still" last said.</summary>
     private bool _walking;
@@ -108,10 +110,11 @@ public partial class WalkingPirate : SpacePirate
     }
 
     /// <summary>Whether Samus is near enough its own height to be fired on.</summary>
-    private bool IsLevelWithSamus => PlayerWithinDown(Values.FiringBand);
+    protected virtual bool IsLevelWithSamus => PlayerWithinDown(Values.FiringBand);
 
     /// <summary>Walks one update the way it faces; it stops to fire, and stops to look about where its beat ends.</summary>
-    private void Walk()
+    [ModName("walk_beat")]
+    protected virtual void Walk()
     {
         if (IsLevelWithSamus)
         {

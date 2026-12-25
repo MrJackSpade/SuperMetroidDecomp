@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -11,8 +12,10 @@ namespace Game.Enemies;
 /// A rock lobbed by a Polyp: it rises, slowing, from the place on the speed curve the Polyp gave it, and falls back
 /// faster and faster, drifting across all the while. Its settings carry it across and let it through terrain.
 /// </summary>
+[ModOverridable]
 public partial class PolypRock : ValuedProjectile<PolypRockValues>
 {
+    /// <summary>The curve its flight up and down follows; null until it is launched.</summary>
     private SpeedCurve? _curve;
 
     /// <summary>Where on its curve it is, in 256ths of a mark: back toward the start as it rises, and on again as it falls.</summary>
@@ -29,7 +32,7 @@ public partial class PolypRock : ValuedProjectile<PolypRockValues>
 
     /// <summary>Sets the mark of the curve its rise starts from: the further on, the higher it goes.</summary>
     /// <param name="mark">The mark, counted from the curve's start.</param>
-    public void StartAt(int mark) => _place = mark * SpeedCurve.PartsPerMark;
+    public virtual void StartAt(int mark) => _place = mark * SpeedCurve.PartsPerMark;
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)

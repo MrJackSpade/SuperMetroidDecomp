@@ -155,6 +155,7 @@ What every definition says, whatever it defines: the scene a thing made from it 
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `scene` | text; may be left out | The scene, a path of the project's: one of the kinds of thing the game has. |
+| `code` | text; may be left out | The file of a mod's code that takes the place of members of its class; none for a thing that is the game's own. |
 
 ## DigitFieldData
 
@@ -225,6 +226,7 @@ What the data file of an enemy gives it.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `scene` | text; may be left out | The scene a thing placed by this file is made from (definition data); none for values no thing is placed by. |
+| `code` | text; may be left out | The file of code, by its path in the mod, whose functions take the place of the enemy's own of their names; what it has none of goes on as the enemy's own. |
 | `health` | a whole number | How much damage destroys it. |
 | `contact_damage` | a whole number | The damage it does to the player on contact; zero for none. |
 | `reactions` | an object, each name with a [ReactionData](#reactiondata); may be left out | How it answers hits of each kind, each answer by a name of its own, so that a mod may add one or change one by its name; every hit does its full damage when none are given. |
@@ -525,6 +527,7 @@ What the data file of a room object gives it.
 | Value | Written as | What it is |
 | --- | --- | --- |
 | `scene` | text; may be left out | The scene a thing placed by this file is made from (definition data); none for values no thing is placed by. |
+| `code` | text; may be left out | The file of code, by its path in the mod, whose functions take the place of the thing's own of their names; what it has none of goes on as the thing's own. |
 | `colliders` | an object, each name with a [Box](#box); may be left out | The sizes of its colliders, each by its name; as its scene sizes them when not given. |
 | `picture_offset` | a [Point](#point); may be left out | Where its pictures lie from its place. |
 | `timelines` | an object, each name with a [TimelineData](#timelinedata); may be left out | Its timelines, each by its name. |
@@ -587,7 +590,6 @@ It has all a [EnemyValues](#enemyvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `code` | text | The file of code that behaves for it, by its path in the mod. |
 | `numbers` | an object, each name with a number; may be left out | The numbers its code asks for, each by its name. |
 | `poses` | an object, each name with a [ColliderPoseData](#colliderposedata); may be left out | The poses its code has it take, each by its name. |
 
@@ -599,7 +601,6 @@ It has all a [RoomObjectValues](#roomobjectvalues) has, and:
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `code` | text | The file of code that behaves for it, by its path in the mod. |
 | `numbers` | an object, each name with a number; may be left out | The numbers its code asks for, each by its name. |
 
 ## ShakeReach
@@ -629,7 +630,7 @@ A kind of shot something fires: the hit it delivers and the projectile that carr
 
 | Value | Written as | What it is |
 | --- | --- | --- |
-| `code` | text; may be left out | The file of code that behaves for its projectile, by its path in the mod, in place of a scene; none for one the game's own behaves for. |
+| `code` | text; may be left out | The file of code, by its path in the mod, whose functions take the place of its projectile's own of their names; what it has none of goes on as its projectile's own. |
 | `damage` | a whole number | The damage it does. |
 | `kinds` | a list, each text; may be left out | The kinds of hit it carries; contact alone when not given. |
 | `speed` | a [Pixels](#pixels); may be left out | How fast it is launched. |

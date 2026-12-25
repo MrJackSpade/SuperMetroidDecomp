@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -13,6 +14,7 @@ namespace Game.Enemies;
 /// "throw" lets it go. It arcs down and blows up on the first wall or floor it meets.
 /// </summary>
 /// <remarks>Its timelines are "held_right", "held_left" and "impact".</remarks>
+[ModOverridable]
 public partial class TorizoSuperMissile : CuedProjectile
 {
     /// <inheritdoc/>
@@ -29,7 +31,7 @@ public partial class TorizoSuperMissile : CuedProjectile
 
     /// <summary>Puts it in a Torizo's hand.</summary>
     /// <param name="torizo">The Torizo that caught it, with whose hand it goes until it is thrown.</param>
-    public void HeldBy(Torizo torizo)
+    public virtual void HeldBy(Torizo torizo)
     {
         _holder = torizo;
         ShowTimeline(torizo.FacesRight ? "held_right" : "held_left");

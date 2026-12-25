@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -13,25 +14,26 @@ namespace Game.Enemies;
 /// numbers up to that step, in 256ths of a pixel, times its multiplier, and never more than 255 256ths times it. Its
 /// timelines are "idle" and "bouncing".
 /// </remarks>
+[ModOverridable]
 public partial class Boyon : Enemy
 {
     /// <summary>What its bounce curve is multiplied by.</summary>
     [Export]
-    public int SpeedMultiplier { get; set; } = 1;
+    public virtual int SpeedMultiplier { get; set; } = 1;
 
     /// <summary>How high its bounce carries it, in pixels.</summary>
     [Export]
-    public int JumpHeight { get; set; } = 32;
+    public virtual int JumpHeight { get; set; } = 32;
 
     /// <summary>How near across Samus must come, in pixels, for it to bounce.</summary>
     [Export]
-    public int Reach { get; set; } = 80;
+    public virtual int Reach { get; set; } = 80;
 
     /// <summary>How many steps the curve has before its speed stops growing.</summary>
     private const int CurveSteps = 23;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>Its first update: it works out the step its bounce starts at.</summary>
         FindingBaseline,
@@ -115,7 +117,8 @@ public partial class Boyon : Enemy
 
     /// <summary>The speed of the bounce at a step down from the top of its arc.</summary>
     /// <param name="step">How many steps down from the top it is, the top being none.</param>
-    private Pixels SpeedAt(int step)
+    /// <returns>The speed, in pixels an update.</returns>
+    protected virtual Pixels SpeedAt(int step)
     {
         int parts = step < CurveSteps ? step * (step + 1) / 2 : 255;
         return Pixels.FromParts(0, parts * 256) * SpeedMultiplier;

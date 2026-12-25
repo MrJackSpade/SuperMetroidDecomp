@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World.Objects;
@@ -19,6 +20,7 @@ namespace Game.Objects;
 /// "falling", each ending in "_left" or "_right" for the way it faces. As it shoots up it leaves a trail of echoes of
 /// itself, the visuals under its node "Echoes", each one place in the trail; they play its "shinespark" timeline.
 /// </remarks>
+[ModOverridable]
 public partial class Dachora : Creature
 {
     /// <inheritdoc/>
@@ -29,26 +31,26 @@ public partial class Dachora : Creature
 
     /// <summary>The way it faces to begin with.</summary>
     [Export]
-    public Facing StartsFacing { get; set; } = Facing.Left;
+    public virtual Facing StartsFacing { get; set; } = Facing.Left;
 
     /// <summary>How near Samus must come for it to start, in pixels across and down.</summary>
     [Export]
-    public Vector2I StartsWithin { get; set; } = new(96, 64);
+    public virtual Vector2I StartsWithin { get; set; } = new(96, 64);
 
     /// <summary>How far across the room it turns back when running left, in pixels.</summary>
     [Export]
-    public int TurnsBackAt { get; set; } = 96;
+    public virtual int TurnsBackAt { get; set; } = 96;
 
     /// <summary>How far across the room the foot of its shaft is, in pixels: running right, it shoots up from here.</summary>
     [Export]
-    public int ShootsUpAt { get; set; } = 1152;
+    public virtual int ShootsUpAt { get; set; } = 1152;
 
     /// <summary>How fast things fall here, in pixels an update each update.</summary>
     [Export]
-    public double Gravity { get; set; } = 0.109375;
+    public virtual double Gravity { get; set; } = 0.109375;
 
     /// <summary>What it is doing, in the order it first does each.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>Standing, until Samus comes near.</summary>
         Waiting,
@@ -120,7 +122,8 @@ public partial class Dachora : Creature
     /// <summary>Whether its run began after a wall or the ceiling stopped it, and not from its blink or its turn.</summary>
     private bool _runAfterStop;
 
-    private string Side => Facing.Word();
+    /// <summary>The way it faces as its timelines are named: "left" or "right".</summary>
+    protected virtual string Side => Facing.Word();
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -144,7 +147,8 @@ public partial class Dachora : Creature
     /// <summary>The frames of one of its glows, each the colours it changes; a glow of none is an error.</summary>
     /// <param name="glow">The frames as its data gives them, each colour by the one shown in its place.</param>
     /// <param name="name">What the glow is called, for the error.</param>
-    private static ColourSwap[][] ReadGlow(List<Dictionary<string, string>> glow, string name)
+    /// <returns>The frames, each the colours it changes.</returns>
+    protected virtual ColourSwap[][] ReadGlow(List<Dictionary<string, string>> glow, string name)
     {
         ColourSwap[][] frames = [.. glow.Select(ColourChange.SwapsFrom)];
         return frames.Length > 0 ? frames : throw new InvalidDataException($"The Dachora must be given at least one frame of its {name} glow.");
@@ -241,7 +245,7 @@ public partial class Dachora : Creature
     /// the short count, the first place of the trail on odd ones, the next on even ones, and so on by turns; and all
     /// of them step on through the timeline they play.
     /// </summary>
-    private void StepEchoes()
+    protected virtual void StepEchoes()
     {
         _echoAnimation?.Step();
         _trail.Step(Position, Room.Session.Clock.ShortUpdates, _echoAnimation?.Shown);
@@ -249,7 +253,7 @@ public partial class Dachora : Creature
 
     /// <summary>Starts a run from rest: after a wall or the ceiling stopped it, or not.</summary>
     /// <param name="afterStop">Whether something had stopped it: such a run is silent and shows no glow at its fastest.</param>
-    private void BeginRun(bool afterStop)
+    protected virtual void BeginRun(bool afterStop)
     {
         (_doing, _speed, _glowing, _runAfterStop) = (Doing.Running, Pixels.Zero, 0, afterStop);
         Play($"running_{Side}", restart: true);
@@ -257,7 +261,7 @@ public partial class Dachora : Creature
     }
 
     /// <summary>One update of its run: it speeds up, follows the ground, and turns or shoots up where its run ends.</summary>
-    private void Run()
+    protected virtual void Run()
     {
         // At full speed a run from its blink or its turn is heard and glows the colours of speed, as Samus does,
         // brighter and brighter; a run after a wall or the ceiling stopped it is silent and shows no glow.
@@ -307,11 +311,11 @@ public partial class Dachora : Creature
     }
 
     /// <summary>Shows the shine glow's next frame, each update it gathers itself and flies: its frames over and over.</summary>
-    private void StepShineGlow() => ShowColours(_shineGlow[_glowing++ % _shineGlow.Length]);
+    protected virtual void StepShineGlow() => ShowColours(_shineGlow[_glowing++ % _shineGlow.Length]);
 
     /// <summary>Shows its pictures with the colours given changed; none shows them in their own colours. Its echoes keep their own.</summary>
     /// <param name="swaps">Each colour changed and what it is shown as, in place of those given last.</param>
-    private void ShowColours(IReadOnlyList<ColourSwap> swaps)
+    protected virtual void ShowColours(IReadOnlyList<ColourSwap> swaps)
     {
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
             visual.Recolour(nameof(Dachora), swaps);

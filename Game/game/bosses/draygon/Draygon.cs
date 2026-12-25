@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -45,6 +46,7 @@ namespace Game.Enemies;
 /// a number drawn are added and from which digit up. "dying_scatter" places the effects of its dying the same way,
 /// from its own place. All its places are in the room's own pixels.
 /// </remarks>
+[ModOverridable]
 public partial class Draygon : Boss
 {
     /// <inheritdoc/>
@@ -53,7 +55,7 @@ public partial class Draygon : Boss
     /// <inheritdoc/>
     protected override DraygonValues NewValues() => new();
 
-    private enum Phase
+    protected internal enum Phase
     {
         /// <summary>It waits out of sight, its brood waiting to dance.</summary>
         IntroDelay,
@@ -133,7 +135,7 @@ public partial class Draygon : Boss
     /// <param name="Y">How far down the room it starts, in pixels.</param>
     /// <param name="Heading">The way it drifts, a pixel an update, in turns of 256 from right through down.</param>
     /// <param name="Effect">The effect that shows it, by the data file of its timeline.</param>
-    private sealed record Burier(int X, int Y, int Heading, string Effect);
+    protected internal sealed record Burier(int X, int Y, int Heading, string Effect);
 
     /// <summary>The steps of its brood's dance, one an update, which each dancer takes in turn from where it waits.</summary>
     private readonly List<PixelOffset> _dance = [];
@@ -155,6 +157,7 @@ public partial class Draygon : Boss
 
     /// <summary>The rectangle of each of its colliders by name, for each way it faces.</summary>
     private readonly Dictionary<Facing, Dictionary<string, PixelRect>> _boxes = [];
+    /// <summary>The set of its pictures, by number, that each band of its health shows.</summary>
     private readonly HealthBands<int> _healthBands = new();
 
     /// <summary>For each number its choice of cannon can draw, the cannon that fires, empty for none, and where its shot appears.</summary>
@@ -165,6 +168,7 @@ public partial class Draygon : Boss
 
     /// <summary>What it scatters once it has sunk away.</summary>
     private DropTable _scatteredDrops = DropTable.Nothing;
+    /// <summary>Where about it its drops are scattered, and where about it the blasts of its death are.</summary>
     private Scatter _dropScatter, _dyingScatter;
 
     /// <summary>The last picture its body's timeline gave, which it goes on showing through steps with none.</summary>
@@ -280,11 +284,12 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Which band of its health it is in, from nothing up; its belly reddens from each to the next.</summary>
-    private int HealthBand => _healthBands.At(Health.Current);
+    protected virtual int HealthBand => _healthBands.At(Health.Current);
 
     /// <summary>A picture of its body or eye, in the colours of the health it has left.</summary>
     /// <param name="picture">The picture's path, which may hold "{health}".</param>
-    private string Coloured(string picture) =>
+    /// <returns>The picture's path in those colours.</returns>
+    protected virtual string Coloured(string picture) =>
         picture.Replace("{health}", "_health_" + HealthBand.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
     /// <inheritdoc/>
@@ -297,7 +302,9 @@ public partial class Draygon : Boss
     }
 
     /// <summary>A place taken by chance: a corner and, added to it each way, some binary digits of a number drawn.</summary>
-    private PixelOffset Scattered(Scatter scatter) => scatter.Place(Random.Draw());
+    /// <param name="scatter">The corner, and how many digits are added to it each way.</param>
+    /// <returns>The place taken, as an offset in pixels.</returns>
+    protected virtual PixelOffset Scattered(Scatter scatter) => scatter.Place(Random.Draw());
 
     /// <summary>
     /// Whether a hit can reach it: not from the moment it chases Samus until it lets her go or has flown off without
@@ -413,7 +420,7 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Whether its wall cannons fire during what it is doing now.</summary>
-    private bool CannonsFire => _phase switch
+    protected virtual bool CannonsFire => _phase switch
     {
         Phase.IntroDelay or Phase.IntroDance or Phase.SwoopSetupRight or Phase.SwoopSetupLeft or Phase.SwoopDown or
             Phase.SwoopApex or Phase.SwoopUp or Phase.GoopApproach or Phase.TryGrab or Phase.FlyUp => true,
@@ -422,7 +429,7 @@ public partial class Draygon : Boss
     };
 
     /// <summary>Whether its breath bubbles up during what it is doing now.</summary>
-    private bool Breathes => _phase switch
+    protected virtual bool Breathes => _phase switch
     {
         Phase.SwoopDown or Phase.GoopApproach or Phase.GoopRecovery => true,
         Phase.SwoopUp => _pass == Facing.Left,
@@ -439,7 +446,7 @@ public partial class Draygon : Boss
             // One of its cannons, or none, picked by chance, fires at Samus if it is still whole.
             (string turn, PixelPosition from) = _cannonTurns[Random.Draw().Part(_cannonChoice.From, _cannonChoice.Digits)];
             if (turn.Length > 0)
-                GroupMembersOf<DraygonCannon>().FirstOrDefault(cannon => cannon.Which == turn)?.FireAtSamusFrom(from);
+                GroupMembers.OfType<DraygonCannon>().FirstOrDefault(cannon => cannon.Which == turn)?.FireAtSamusFrom(from);
         }
 
         if (Breathes && Updates % 128 == 0 && Values.BubbleEffect.Length > 0)
@@ -788,7 +795,7 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Moves each of its brood that has set off one step along the dance; one that has finished is gone.</summary>
-    private void StepDancers()
+    protected virtual void StepDancers()
     {
         for (int index = _dancers.Count - 1; index >= 0; index--)
         {
@@ -808,7 +815,7 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Moves the brood that buries it one update on their way.</summary>
-    private void MoveBurialBrood()
+    protected virtual void MoveBurialBrood()
     {
         foreach ((Effect sprite, PixelOffset drift) in _burying)
             sprite.Position += drift;
@@ -818,7 +825,7 @@ public partial class Draygon : Boss
     /// Works out the heights of a swoop: up from the swim line faster and faster, as far as the height it started the
     /// fight at. A swoop goes down through them and then back up.
     /// </summary>
-    private void BuildSwoop()
+    protected virtual void BuildSwoop()
     {
         _swoopHeights.Clear();
         _swoopStartY = Position.Y.Whole;
@@ -840,19 +847,20 @@ public partial class Draygon : Boss
 
     /// <summary>The height of a swoop at one of its places; the place past the last is the height the swoop began at.</summary>
     /// <param name="place">The place among <see cref="_swoopHeights"/>, counted from the swim line, or their number for the one past the last.</param>
-    private int HeightAt(int place) => place == _swoopHeights.Count ? _swoopStartY : _swoopHeights[place];
+    /// <returns>How far down the room it is, in pixels.</returns>
+    protected virtual int HeightAt(int place) => place == _swoopHeights.Count ? _swoopStartY : _swoopHeights[place];
 
     /// <summary>Sets its speed across to cover a distance in the time half a swoop takes.</summary>
     /// <param name="distance">How far across it is to get in that time, in pixels, whichever way.</param>
     /// <param name="way">The way it goes, which its pass is then said to go.</param>
-    private void SetSwoopSpeed(int distance, Facing way)
+    protected virtual void SetSwoopSpeed(int distance, Facing way)
     {
         _acrossSpeed = way.Toward(Pixels.FromWhole(distance).Share(1, _swoopHeights.Count));
         _pass = way;
     }
 
     /// <summary>Swims one update along its goop pass, bobbing about the swim line: its height's whole pixels are set, its part of a pixel kept.</summary>
-    private void SwimAlong()
+    protected virtual void SwimAlong()
     {
         Position = new PixelPosition(
             Position.X + _acrossSpeed,
@@ -861,14 +869,15 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Stops its spitting for this pass: it swims on out of the chamber.</summary>
-    private void EndGoopSpitting()
+    protected virtual void EndGoopSpitting()
     {
         PlayPart("Arms", _pass == Facing.Right ? "arms_right" : "arms_left");
         _phase = Phase.GoopRecovery;
     }
 
     /// <summary>Whether its pass has carried it out of the chamber.</summary>
-    private bool HasLeftArena() => _pass == Facing.Right ? Position.X.Whole >= Values.RightSideDistance : Position.X.Whole < -80;
+    /// <returns>True once it is out of the chamber on the side it was flying to.</returns>
+    protected virtual bool HasLeftArena() => _pass == Facing.Right ? Position.X.Whole >= Values.RightSideDistance : Position.X.Whole < -80;
 
     /// <summary>
     /// Puts it at a place by whole pixels, as the cartridge writes its place. The part of a pixel it lay at, across
@@ -876,12 +885,12 @@ public partial class Draygon : Boss
     /// </summary>
     /// <param name="x">How far across the room, in whole pixels.</param>
     /// <param name="y">How far down the room, in whole pixels.</param>
-    private void PutAt(int x, int y) => Position = new PixelPosition(Position.X.WithWhole(x), Position.Y.WithWhole(y));
+    protected virtual void PutAt(int x, int y) => Position = new PixelPosition(Position.X.WithWhole(x), Position.Y.WithWhole(y));
 
     /// <summary>Moves it straight toward a place at a speed.</summary>
     /// <param name="target">The place, whose whole pixels alone are aimed at.</param>
     /// <param name="speed">How many pixels it moves this update.</param>
-    private void MoveToward(PixelPosition target, int speed)
+    protected virtual void MoveToward(PixelPosition target, int speed)
     {
         Drift(CartridgeAngles.AimAngle(target.X.Whole - Position.X.Whole, target.Y.Whole - Position.Y.Whole), speed);
     }
@@ -889,16 +898,17 @@ public partial class Draygon : Boss
     /// <summary>Moves it along a bearing, as the cartridge counts an angle, at a whole number of pixels an update.</summary>
     /// <param name="bearing">The bearing: none right, a quarter turn up.</param>
     /// <param name="speed">How many pixels it moves this update.</param>
-    private void Drift(int bearing, int speed) => Position += CartridgeAngles.VelocityAlong(bearing, speed).OverOneUpdate;
+    protected virtual void Drift(int bearing, int speed) => Position += CartridgeAngles.VelocityAlong(bearing, speed).OverOneUpdate;
 
     /// <summary>A speed that is a whole number of pixels, as the cartridge splits one along an angle.</summary>
     /// <param name="speed">The speed; one with a part of a pixel throws.</param>
-    private static int WholePixels(Pixels speed) => speed.Fraction == 0
+    /// <returns>The speed's whole pixels.</returns>
+    protected virtual int WholePixels(Pixels speed) => speed.Fraction == 0
         ? speed.Whole
         : throw new InvalidOperationException($"Draygon's shot speed {speed} is not a whole number of pixels.");
 
     /// <summary>Where its mouth is.</summary>
-    private PixelPosition Mouth => Position + PixelOffset.FromWhole(Facing == Facing.Right ? 32 : -32, -16);
+    protected virtual PixelPosition Mouth => Position + PixelOffset.FromWhole(Facing == Facing.Right ? 32 : -32, -16);
 
     /// <summary>
     /// Keeps Samus in its claws. Once she has struggled free it lets her be and flies off, but only after it has put
@@ -906,7 +916,7 @@ public partial class Draygon : Boss
     /// free still drags her.
     /// </summary>
     /// <param name="samus">The player, put in its claws while it holds them and left alone otherwise.</param>
-    private void CarrySamus(Player samus)
+    protected virtual void CarrySamus(Player samus)
     {
         if (!_holds)
             return;
@@ -926,7 +936,7 @@ public partial class Draygon : Boss
 
     /// <summary>Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.</summary>
     /// <param name="samus">The player it holds, who may struggle free meanwhile.</param>
-    private void StepTailWhip(Player samus)
+    protected virtual void StepTailWhip(Player samus)
     {
         CarrySamus(samus);
         if (_phase == Phase.TailWhip && --_wait <= 0)
@@ -934,7 +944,7 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Lets Samus go, if it holds her: she stands, on the ground or not, as the cartridge lets her go.</summary>
-    private void LetSamusGo()
+    protected virtual void LetSamusGo()
     {
         if (!_holds)
             return;
@@ -950,7 +960,8 @@ public partial class Draygon : Boss
     /// cartridge as here), and does nothing else on that update. The current's harm is done while it is hurt (<see cref="WhileHurt"/>). Returns whether that is so.
     /// </summary>
     /// <param name="samus">The player it holds, whose grapple's line is asked whether it holds onto something.</param>
-    private bool TakesCurrent(Player samus)
+    /// <returns>True on an update the current runs through it.</returns>
+    protected virtual bool TakesCurrent(Player samus)
     {
         if (samus is not IGrapples { LineHolds: true })
             return false;
@@ -975,7 +986,7 @@ public partial class Draygon : Boss
     /// Lets Samus go as its death does, whether it holds her or not: the cartridge's release stands her up wherever
     /// she is and whatever she was doing, a shinespark among it, with no speed left but her dash's.
     /// </summary>
-    private void StandSamusUp()
+    protected virtual void StandSamusUp()
     {
         _holds = false;
         Player samus = Room.Player;
@@ -998,7 +1009,7 @@ public partial class Draygon : Boss
     /// line drop her too, whether a line is out or none, as the cartridge's does: on her next update she is stood
     /// where she then is, so one its letting go left falling stands in the air once more and falls again from rest.
     /// </summary>
-    private void BeginDeath()
+    protected virtual void BeginDeath()
     {
         StandSamusUp();
         (Room.Player as IGrapples)?.DropFromLine();
@@ -1010,7 +1021,7 @@ public partial class Draygon : Boss
 
     /// <summary>Leaves smoke over where it lies, at random places, every eighth update.</summary>
     /// <param name="clock">The session's count of updates, by which every eighth is told.</param>
-    private void Smoke(long clock)
+    protected virtual void Smoke(long clock)
     {
         if (clock % 8 != 0 || Values.SmokeEffect.Length == 0)
             return;
@@ -1026,7 +1037,7 @@ public partial class Draygon : Boss
     /// </summary>
     /// <param name="samus">The player it watches.</param>
     /// <param name="side">The side its eye looks out to, which says where the eye is and which of its looks are shown.</param>
-    private void LookAt(Player samus, Facing side)
+    protected virtual void LookAt(Player samus, Facing side)
     {
         PixelPosition gaze = Position + PixelOffset.FromWhole(side == Facing.Right ? 24 : -24, -32);
         // Bubbles rise from by its eye all the while it watches her: one of the enemies' shots on the cartridge, which
@@ -1053,7 +1064,8 @@ public partial class Draygon : Boss
     /// whether the cue was one.
     /// </summary>
     /// <param name="cue">Any cue of its body's timelines or its parts'.</param>
-    private bool EyeFollowsFrom(string cue)
+    /// <returns>True for a cue that was one of those, which is acted on.</returns>
+    protected virtual bool EyeFollowsFrom(string cue)
     {
         const string follows = "track_eye:";
         if (!cue.StartsWith(follows, StringComparison.Ordinal))
@@ -1075,7 +1087,7 @@ public partial class Draygon : Boss
     /// first step sets its eye following Samus, and its eye blinks until her aim from it changes.
     /// </summary>
     /// <param name="way">The way it turns to, which may be the way it faces already.</param>
-    private void Face(Facing way)
+    protected virtual void Face(Facing way)
     {
         Facing = way;
         // Its belly and its shell lie where the way it faces puts them.
@@ -1143,7 +1155,7 @@ public partial class Draygon : Boss
     }
 
     /// <summary>Puts its body and eye where a lash of its tail has shifted them.</summary>
-    private void ShiftBody()
+    protected virtual void ShiftBody()
     {
         foreach (string layer in new[] { "Visual", "Eye" })
         {

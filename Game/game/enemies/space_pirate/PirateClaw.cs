@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -13,6 +14,7 @@ namespace Game.Enemies;
 /// leaves it outside the enemies' view, which only its flight asks, so one thrown from outside the view lasts the turn
 /// after it is thrown.
 /// </summary>
+[ModOverridable]
 public partial class PirateClaw : ValuedProjectile<PirateClawValues>
 {
     /// <summary>The speeds a returning claw counts through before it starts again from rest.</summary>

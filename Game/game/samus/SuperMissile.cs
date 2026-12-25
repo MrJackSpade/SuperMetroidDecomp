@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -19,6 +20,7 @@ namespace Game;
 /// the other way, so that of a missile flying aslant it trails by a move the other way. Slower than
 /// <see cref="FastFrom"/> along an axis, it only keeps to the missile's middle along that axis and tries nothing.
 /// </remarks>
+[ModOverridable]
 public partial class SuperMissile : Missile
 {
     /// <inheritdoc/>

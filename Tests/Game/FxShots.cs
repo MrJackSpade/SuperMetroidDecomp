@@ -345,7 +345,7 @@ public partial class MapWorldThen(bool revealAll, Func<GameMode> next, string? e
         if (revealAll)
         {
             foreach (string area in index.Rooms.Select(room => Session.Layout.PlaceOf(room).Area).Where(area => area.Length > 0).Distinct())
-                Session.Progress.Record(Engine.World.Objects.Station.MapRevealedFact(area));
+                Session.Progress.Record(Engine.World.Objects.StationWords.MapRevealedFact(area));
         }
 
         return next();
@@ -502,6 +502,8 @@ public partial class FxShots : Node
     /// </summary>
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // The screen after a start that ended drawing a mod's shader, with the button that turns the mod off (#5733).
+        ("shadercrash_mod", "rooms/crateria/climb.room", "ToParlor", -1, -1, Facing.Right, false, 30),
         // One drawing shown each way (2.2's sprite set): an eye door's eye facing right (#5573), door caps facing up and
         // down (#5504), the standing figure as a fixture (#5539), the entrance hall's whole statues (#5570) and a cannon's
         // housing in Draygon's room (#5549).
@@ -2347,20 +2349,41 @@ public partial class FxShots : Node
             }
 
             // A row "shadercrash" lays over everything the screen a start after a shader's crash begins with, with the facts
-            // of #4960's phone (#4970).
+            // of #4960's phone (#4970), or, for a row "shadercrash_mod", those of #5732's and the mod they name (#5733).
             if (name.StartsWith("shadercrash", StringComparison.Ordinal) && _frames == 2)
             {
-                var crash = new ShaderCrash(Path.Combine(Path.GetTempPath(), "shadercrash-shot", "drawing.txt"));
-                crash.Keep(new Dictionary<string, string>
+                string kept = Path.Combine(Path.GetTempPath(), "shadercrash-shot");
+                var crash = new ShaderCrash(Path.Combine(kept, "drawing.txt"));
+                Engine.Content.InstalledMods? mods = null;
+                if (name.StartsWith("shadercrash_mod", StringComparison.Ordinal))
                 {
-                    [ShaderCrash.Step] = "63", [ShaderCrash.Steps] = "87", [ShaderCrash.Shader] = "FlareInDepth", [ShaderCrash.Version] = "2.0.0-unstable.6",
-                    [ShaderCrash.Shaders] = "0123456789ab", [ShaderCrash.Card] = "Imagination Technologies PowerVR B-Series BXM-8-256",
-                    [ShaderCrash.Driver] = "OpenGL ES 3.2 build 1.15@6133110", [ShaderCrash.Renderer] = "gl_compatibility on opengl3",
-                    [ShaderCrash.Device] = "moto g56 5G", [ShaderCrash.System] = "Android 15",
-                });
+                    string mod = Path.Combine(kept, "mods", "pixel_effects");
+                    Directory.CreateDirectory(mod);
+                    File.WriteAllText(Path.Combine(mod, Engine.Content.InstalledMods.ManifestFile), "{ \"id\": \"pixel_effects\", \"name\": \"Pixel Effects\" }");
+                    File.WriteAllText(Path.Combine(kept, "mods", "installed.json"), "{ \"mods\": [{ \"id\": \"pixel_effects\", \"on\": true }], \"sources\": [] }");
+                    mods = new Engine.Content.InstalledMods(Path.Combine(kept, "mods"), static _ => true);
+                    crash.Keep(new Dictionary<string, string>
+                    {
+                        [ShaderCrash.Step] = "34", [ShaderCrash.Steps] = "54",
+                        [ShaderCrash.Shader] = "/storage/emulated/0/Super Metroid/mods/pixel_effects: looks/sand/bed_laid.gdshader",
+                        [ShaderCrash.Version] = "2.2.0-unstable.7", [ShaderCrash.Shaders] = "6b0382e1726a", [ShaderCrash.Card] = "Qualcomm Adreno (TM) 710",
+                        [ShaderCrash.Driver] = "1.3.284", [ShaderCrash.Renderer] = "mobile on vulkan", [ShaderCrash.Device] = "TMRV085G",
+                        [ShaderCrash.System] = "Android 36.532AA1_W_V025",
+                    }, mod);
+                }
+                else
+                {
+                    crash.Keep(new Dictionary<string, string>
+                    {
+                        [ShaderCrash.Step] = "63", [ShaderCrash.Steps] = "87", [ShaderCrash.Shader] = "FlareInDepth", [ShaderCrash.Version] = "2.0.0-unstable.6",
+                        [ShaderCrash.Shaders] = "0123456789ab", [ShaderCrash.Card] = "Imagination Technologies PowerVR B-Series BXM-8-256",
+                        [ShaderCrash.Driver] = "OpenGL ES 3.2 build 1.15@6133110", [ShaderCrash.Renderer] = "gl_compatibility on opengl3",
+                        [ShaderCrash.Device] = "moto g56 5G", [ShaderCrash.System] = "Android 15",
+                    });
+                }
                 var over = new CanvasLayer { Layer = 200 };
                 over.AddChild(new ColorRect { Color = Colors.Black, AnchorRight = 1, AnchorBottom = 1 });
-                over.AddChild(ShaderCrashScreen.Of(_loop.Session.Text, crash, () => { }));
+                over.AddChild(ShaderCrashScreen.Of(_loop.Session.Text, crash, () => { }, mods));
                 _loop.AddChild(over);
             }
 
@@ -2525,7 +2548,7 @@ public partial class FxShots : Node
                 var standing = _loop.Session.Player.Position;
                 string[] kinds = ["big_energy", "small_energy", "missile", "power_bomb"];
                 for (int k = 0; k < kinds.Length; k++)
-                    dropRoom.Spawn(Engine.Actors.Pickup.Of(Engine.Actors.PickupType.Read(dropRoom.Content, $"pickups/{kinds[k]}.json"), standing + Engine.Shared.PixelOffset.FromWhole(30 + k * 24, -8)));
+                    dropRoom.Spawn(Engine.Actors.Pickups.Of(Engine.Actors.PickupType.Read(dropRoom.Content, $"pickups/{kinds[k]}.json"), standing + Engine.Shared.PixelOffset.FromWhole(30 + k * 24, -8)));
             }
 
             // A row "_noenemies" takes the room's enemies away on its first frame, so nothing stands in Samus's way.

@@ -3,6 +3,7 @@ using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -18,6 +19,7 @@ namespace Game.Enemies;
 /// Its timelines are "crawling_left" and "crawling_right", "hop_left" and "hop_right", and "draining_left" and
 /// "draining_right". Its leaps follow the speed curve its data names.
 /// </remarks>
+[ModOverridable]
 public partial class Beetom : Enemy
 {
     /// <inheritdoc/>
@@ -28,7 +30,7 @@ public partial class Beetom : Enemy
 
     // The stages whose names begin with "Start" each take an update of their own, as the cartridge's do.
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It tells whether Samus is near enough to lunge at.</summary>
         Deciding,
@@ -306,10 +308,10 @@ public partial class Beetom : Enemy
     }
 
     /// <summary>Answers anything that lands on it: its next touch counts as taking hold afresh.</summary>
-    private void Struck() => _clings = false;
+    protected virtual void Struck() => _clings = false;
 
     /// <summary>Picks what to do far from Samus, by one fresh random number: idle, or a short or long hop either way.</summary>
-    private void ChooseFarAway()
+    protected virtual void ChooseFarAway()
     {
         RandomDraw draw = Random.Draw();
         switch (draw.Part(0, 3))
@@ -338,7 +340,7 @@ public partial class Beetom : Enemy
     /// <param name="rising">What it is then doing: which leap it rises in.</param>
     /// <param name="height">How high it climbs, in pixels.</param>
     /// <param name="marks">How many marks an update the climb goes back along the curve, by which its start on it is found.</param>
-    private void StartLeap(Doing rising, int height, int marks)
+    protected virtual void StartLeap(Doing rising, int height, int marks)
     {
         _place = Curve.PlaceForClimb(Pixels.FromWhole(height), marks * SpeedCurve.PartsPerMark);
         _doing = rising;
@@ -346,7 +348,7 @@ public partial class Beetom : Enemy
     }
 
     /// <summary>Crawls one update the way it is heading, turning round at a ledge or a wall.</summary>
-    private void Crawl()
+    protected virtual void Crawl()
     {
         _wait = _wait.Stepped();
         if (_wait.IsOver)
@@ -379,7 +381,7 @@ public partial class Beetom : Enemy
     /// <summary>Rises one update of a leap; a ceiling drops it, and the top of the leap turns it to falling.</summary>
     /// <param name="marks">How many of the curve's marks slower it rises each update.</param>
     /// <param name="falling">What it does from the leap's top on.</param>
-    private void Rise(int marks, Doing falling)
+    protected virtual void Rise(int marks, Doing falling)
     {
         if (MoveDownBy(-Curve.SpeedAt(_place)).Blocked)
         {
@@ -396,7 +398,7 @@ public partial class Beetom : Enemy
 
     /// <summary>Falls one update of a leap; the floor sets it deciding again.</summary>
     /// <param name="marks">How many of the curve's marks faster it falls each update.</param>
-    private void Fall(int marks)
+    protected virtual void Fall(int marks)
     {
         if (MoveDownBy(Curve.SpeedAt(_place)).Blocked)
         {
@@ -409,12 +411,12 @@ public partial class Beetom : Enemy
 
     /// <summary>Moves a fall on along the curve, as far as its fastest mark.</summary>
     /// <param name="marks">How many marks it moves on by.</param>
-    private void SpeedUpFall(int marks) =>
+    protected virtual void SpeedUpFall(int marks) =>
         _place = Math.Min(Values.FastestMark * SpeedCurve.PartsPerMark, _place + marks * SpeedCurve.PartsPerMark);
 
     /// <summary>Moves across one update of a leap; a wall turns it round and drops it.</summary>
     /// <param name="speed">How fast it goes the way it is heading, in pixels an update.</param>
-    private void LeapAcross(double speed)
+    protected virtual void LeapAcross(double speed)
     {
         if (!MoveAcrossBy(_heading.Toward(Pixels.FromNumber(speed))).Blocked)
             return;
@@ -423,7 +425,7 @@ public partial class Beetom : Enemy
     }
 
     /// <summary>Rides on Samus until she has shaken it off, and is then thrown clear.</summary>
-    private void Cling()
+    protected virtual void Cling()
     {
         if (_shakesLeft != 0)
         {
@@ -447,5 +449,5 @@ public partial class Beetom : Enemy
     }
 
     /// <summary>The speed curve its leaps follow.</summary>
-    private SpeedCurve Curve => _curve ?? throw new InvalidOperationException($"The Beetom \"{Name}\" is not in a room.");
+    protected virtual SpeedCurve Curve => _curve ?? throw new InvalidOperationException($"The Beetom \"{Name}\" is not in a room.");
 }

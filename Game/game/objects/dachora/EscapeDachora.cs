@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World.Objects;
 using Game.Data;
@@ -18,11 +19,12 @@ namespace Game.Objects;
 /// The lap a "low_tide_lap_ends:" names is what stands for it in the name of the high-tide timeline it turns to:
 /// "left_3" turns to "high_tide_after_left_3_lap", the high-tide laps going on from its third lap to the left.
 /// </remarks>
+[ModOverridable]
 public partial class EscapeDachora : Creature
 {
     /// <summary>The acid counts as low while its surface is at least this far down the room, in pixels.</summary>
     [Export]
-    public int LowTideSurface { get; set; } = 206;
+    public virtual int LowTideSurface { get; set; } = 206;
 
     /// <inheritdoc/>
     /// <remarks>Come into once the animals have escaped, its cell is empty: it has gone (the owner's, 2026-12-03, #4429).</remarks>

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -15,8 +16,10 @@ namespace Game.Enemies;
 /// she can be hurt, starting its smoke over each time, and stops shots or not as it did on its last move.
 /// </summary>
 /// <remarks>Its data names "smoke_timeline", whose cue "end" takes it away.</remarks>
+[ModOverridable]
 public partial class MotherBrainTurretBullet : ValuedProjectile<MotherBrainTurretBulletValues>
 {
+    /// <summary>The speed it flies at once it has left the turret.</summary>
     private PixelVelocity _speed;
 
     /// <summary>Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.</summary>

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -18,6 +19,7 @@ namespace Game.Enemies;
 /// does next; "spit", which lets the two gobs go; and "cry". Its shots are "spit" and "spike"; its sounds are named
 /// in its data.
 /// </remarks>
+[ModOverridable]
 public partial class FakeKraid : Enemy
 {
     /// <inheritdoc/>
@@ -137,7 +139,8 @@ public partial class FakeKraid : Enemy
     }
 
     /// <summary>The side of it Samus is on; level with it counts as left.</summary>
-    private Facing SideOfSamus() => Position.X.Whole < Room.Player.Position.X.Whole ? Facing.Right : Facing.Left;
+    /// <returns>The side: right or left.</returns>
+    protected virtual Facing SideOfSamus() => Position.X.Whole < Room.Player.Position.X.Whole ? Facing.Right : Facing.Left;
 
     /// <summary>
     /// How a step across is tried, as the cartridge moves an enemy across: only where it would end, and sloped ground

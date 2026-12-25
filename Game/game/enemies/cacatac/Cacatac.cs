@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// cue "spike:" and a direction throws one spike that way: "left", "up_left", "up", "up_right" or "right" from a
 /// floor, and the same with "down" from a ceiling. Its cue "patrol" sets it shuffling again. Its shot is "spike".
 /// </remarks>
+[ModOverridable]
 public partial class Cacatac : Enemy
 {
     /// <inheritdoc/>
@@ -24,19 +26,19 @@ public partial class Cacatac : Enemy
 
     /// <summary>Whether it hangs from a ceiling.</summary>
     [Export]
-    public bool OnCeiling { get; set; }
+    public virtual bool OnCeiling { get; set; }
 
     /// <summary>Whether it starts stopped, and stays so until an attack sets it shuffling.</summary>
     [Export]
-    public bool StartsStopped { get; set; }
+    public virtual bool StartsStopped { get; set; }
 
     /// <summary>How far to each side of where it starts it shuffles, in pixels.</summary>
     [Export]
-    public int TravelDistance { get; set; } = 32;
+    public virtual int TravelDistance { get; set; } = 32;
 
     /// <summary>How far it shuffles each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 0.5;
+    public virtual double Speed { get; set; } = 0.5;
 
     /// <summary>Whether it stands still: throwing its spikes, or from the start until its first attack is over.</summary>
     private bool _stopped;

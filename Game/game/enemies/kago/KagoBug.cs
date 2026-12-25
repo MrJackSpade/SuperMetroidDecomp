@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -19,9 +20,10 @@ namespace Game.Enemies;
 /// it. Its own data names the others: "jump_start_timeline", whose cue "jump" launches it; "falling_timeline"; and
 /// "landed_timeline", whose cue "wait" sets it waiting again, standing as it landed.
 /// </remarks>
+[ModOverridable]
 public partial class KagoBug : ValuedProjectile<KagoBugValues>
 {
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It waits, where it came out or where it landed, before it jumps.</summary>
         Waiting,
@@ -107,7 +109,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
 
     /// <summary>Plays its turn: it waits, sets itself, jumps or falls.</summary>
     /// <param name="room">The room it is in, whose blocks stop it.</param>
-    private void Behave(Room room)
+    protected virtual void Behave(Room room)
     {
         switch (_doing)
         {
@@ -174,7 +176,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
 
     /// <summary>Counts one update toward its sound, which it makes as the count runs out. Only waiting, jumping and falling count.</summary>
     /// <param name="room">The room it is in, through whose session the sound is asked for.</param>
-    private void StepSound(Room room)
+    protected virtual void StepSound(Room room)
     {
         if (_untilSound.IsOver)
             return;
@@ -185,7 +187,7 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
 
     /// <summary>Launches a jump: a random height, and back toward the hive when it has strayed, else either way by chance.</summary>
     /// <param name="room">The room it is in, whose number last drawn gives the jump its height and its side.</param>
-    private void Jump(Room room)
+    protected virtual void Jump(Room room)
     {
         StepSound(room);
         CheckClear();
@@ -202,14 +204,14 @@ public partial class KagoBug : ValuedProjectile<KagoBugValues>
     /// Lets shots land on it from now on once it is far enough across from its hive, where it is before it moves: it
     /// looks only while it waits, jumps or falls and as it starts a jump, never while it sets itself or lands.
     /// </summary>
-    private void CheckClear()
+    protected virtual void CheckClear()
     {
         if (Math.Abs(_hiveAt.X.Whole - Position.X.Whole) >= Values.ClearDistance)
             _clear = true;
     }
 
     /// <summary>Turns the jump into a fall.</summary>
-    private void BeginFall()
+    protected virtual void BeginFall()
     {
         _doing = Doing.Falling;
         PlayTimeline(Values.FallingTimeline);

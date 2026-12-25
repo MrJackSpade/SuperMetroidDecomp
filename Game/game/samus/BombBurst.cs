@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -19,6 +20,7 @@ namespace Game;
 /// <para>The beam's explosion is shown in the colours of the beams she has on, but for the wave beam's: a shot of those
 /// passes through walls and has no explosion here, so it is shown as without it.</para>
 /// </remarks>
+[ModOverridable]
 public partial class BombBurst : Projectile
 {
     /// <summary>
@@ -51,7 +53,8 @@ public partial class BombBurst : Projectile
     /// passes by a bomb whose count is not nought, and one sent on counts its speed there.
     /// </summary>
     /// <param name="area">What asks, in room pixels.</param>
-    public bool Reaches(PixelRect area) => !_sent && !HasEnded && Area.Overlaps(area);
+    /// <returns>True where it does.</returns>
+    public virtual bool Reaches(PixelRect area) => !_sent && !HasEnded && Area.Overlaps(area);
 
     /// <summary>
     /// Sent on, it is gone, and one that flies takes its place from where it was, before anything else meets it.
@@ -88,7 +91,8 @@ public partial class BombBurst : Projectile
             EndingRumble = null,
         };
         PixelVelocity speed = OwnSpeed(across, down);
-        var sent = new BombBurst { Name = "Projectile", _sent = true, _toSetOff = (samus, across, down) };
+        BombBurst sent = this is IModded ? (BombBurst)ModClass.For(typeof(BombBurst)).Make() : new BombBurst();
+        (sent.Name, sent.CodeFile, sent._sent, sent._toSetOff) = ("Projectile", CodeFile, true, (samus, across, down));
         sent.Launch(
             Hit with { Direction = speed.OverOneUpdate }, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole), speed, settings, samus);
         Room room = Room;
@@ -110,5 +114,6 @@ public partial class BombBurst : Projectile
     /// <summary>The speed one sent on has of itself, before what it takes of her movement.</summary>
     /// <param name="across">1 where it is sent right, 0 where it is sent down.</param>
     /// <param name="down">1 where it is sent down, 0 where it is sent right.</param>
-    private static PixelVelocity OwnSpeed(int across, int down) => new(SentSpeed * across, SentSpeed * down);
+    /// <returns>The speed.</returns>
+    protected virtual PixelVelocity OwnSpeed(int across, int down) => new(SentSpeed * across, SentSpeed * down);
 }

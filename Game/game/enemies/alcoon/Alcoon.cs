@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -17,6 +18,7 @@ namespace Game.Enemies;
 /// down; and "fire_left" and "fire_right", whose cues "fire:up", "fire:level" and "fire:down" each breathe a fireball
 /// and whose cue "start_walking" sets it pacing again. Its shot is "fireball".
 /// </remarks>
+[ModOverridable]
 public partial class Alcoon : Enemy
 {
     /// <inheritdoc/>
@@ -29,7 +31,7 @@ public partial class Alcoon : Enemy
     private static readonly MoveOptions StridesAcross = Compatibility.CartridgeMoves.Enemy with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It hides below the floor until Samus comes near.</summary>
         Hidden,
@@ -223,7 +225,7 @@ public partial class Alcoon : Enemy
     /// Takes one stride the way it faces, then is put where sloped ground has it under its middle; a wall turns it
     /// round and starts its pacing over. Before it has first come out it strides nowhere, and is only put so.
     /// </summary>
-    private void TakeStride()
+    protected virtual void TakeStride()
     {
         if (_walks && MoveAcrossBy(Facing.Toward(Pixels.FromWhole(Values.Stride)), StridesAcross).Blocked)
         {

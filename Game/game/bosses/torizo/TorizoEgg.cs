@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -14,6 +15,7 @@ namespace Game.Enemies;
 /// Its timelines are "hatching_left", "hatching_right", "hatched_left", "hatched_right", "break_left" and
 /// "break_right". The cue "hatch" of a hatching timeline brings the hatchling out, and "charge" sets it off.
 /// </remarks>
+[ModOverridable]
 public partial class TorizoEgg : CuedProjectile
 {
     /// <inheritdoc/>
@@ -23,7 +25,7 @@ public partial class TorizoEgg : CuedProjectile
     protected override TorizoEggValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It bounces about as an egg, and hatches where it is.</summary>
         Bouncing,
@@ -49,7 +51,7 @@ public partial class TorizoEgg : CuedProjectile
 
     /// <summary>Tells it which way the Torizo faced as it was laid.</summary>
     /// <param name="facing">The way it faced, and the egg first goes.</param>
-    public void Laid(Facing facing) => (_laid, _facing) = (facing, facing);
+    public virtual void Laid(Facing facing) => (_laid, _facing) = (facing, facing);
 
     /// <inheritdoc/>
     protected override void OnOwnCue(Room room, Cue cue)

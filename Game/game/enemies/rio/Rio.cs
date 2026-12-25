@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its timelines are "idle", "swoop_start", whose cue "finished" lets "swoop" follow it, "land", whose cue
 /// "finished" ends the landing, and "hover".
 /// </remarks>
+[ModOverridable]
 public partial class Rio : Enemy
 {
     /// <inheritdoc/>
@@ -24,7 +26,7 @@ public partial class Rio : Enemy
     /// <inheritdoc/>
     protected override RioValues NewValues() => new();
 
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It hovers until Samus is within reach across.</summary>
         Waiting,

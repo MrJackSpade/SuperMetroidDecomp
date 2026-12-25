@@ -1,3 +1,4 @@
+using Engine.Mods;
 using Engine.Shared;
 
 namespace Game.Enemies;
@@ -8,6 +9,7 @@ namespace Game.Enemies;
 /// each update he moves, and shows it himself. Out of his wall it touches Samus and stops her shots; inside the wall
 /// it meets neither, as it does not while it starts there.
 /// </summary>
+[ModOverridable]
 public partial class BotwoonSegment : DudShot
 {
     /// <summary>Whether it is out of his wall, where it meets Samus and her shots.</summary>
@@ -16,7 +18,7 @@ public partial class BotwoonSegment : DudShot
     /// <summary>Puts it at <paramref name="at"/>, in his wall or out of it.</summary>
     /// <param name="at">Where it is in the room, by its middle.</param>
     /// <param name="outOfWall">Whether it is out of his wall, and so meets Samus and her shots.</param>
-    public void Place(PixelPosition at, bool outOfWall) => (Position, _outOfWall) = (at, outOfWall);
+    public virtual void Place(PixelPosition at, bool outOfWall) => (Position, _outOfWall) = (at, outOfWall);
 
     /// <inheritdoc/>
     protected override bool Meets => _outOfWall;

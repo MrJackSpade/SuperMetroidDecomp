@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -33,6 +34,7 @@ namespace Game.Enemies;
 /// shots are "flame" and "starting_flame". All its places are in the room's own pixels: its room is a single
 /// screen.
 /// </remarks>
+[ModOverridable]
 public partial class Phantoon : Boss
 {
     /// <inheritdoc/>
@@ -48,7 +50,7 @@ public partial class Phantoon : Boss
     /// Samus and her shots.
     /// </summary>
     [Export]
-    public Godot.Collections.Array<NodePath> HiddenInFight { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> HiddenInFight { get; set; } = [];
 
     /// <summary>The patch of the room's terrain that is applied while the door is drawn as it is for the fight.</summary>
     private const string FightDoorPatch = "fight_door";
@@ -100,7 +102,7 @@ public partial class Phantoon : Boss
     /// a wave asked for is only set up, its angle a step short of nought; one set up turns its angle and is made
     /// anew with the width his last update left it. His body is then shown by it.
     /// </summary>
-    private void StepWave()
+    protected virtual void StepWave()
     {
         if (_waveAsked is { } lines)
         {
@@ -119,7 +121,7 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>The group his visuals are drawn in as one picture, which is faded, drawn out and broken up as a whole.</summary>
-    private VisualGroup Whole => GetNode<VisualGroup>(PartsGroup);
+    protected virtual VisualGroup Whole => GetNode<VisualGroup>(PartsGroup);
 
     /// <summary>
     /// How far the wave moves the row of his body on a line of the screen: the cartridge's sine at the wave's angle
@@ -128,7 +130,7 @@ public partial class Phantoon : Boss
     /// </summary>
     /// <param name="line">The line of the screen, counted from its top.</param>
     /// <returns>How far right the row moves, in pixels; left, where less than nothing.</returns>
-    private int WaveShiftAt(int line)
+    protected virtual int WaveShiftAt(int line)
     {
         int angle = _waveShown.Angle + (int)Math.Floor(line * (double)Turns.PerTurn / _waveLines);
         return -(Game.Compatibility.CartridgeAngles.SignedSine(angle) * _waveShown.Quarters / (256 * 4));
@@ -167,7 +169,7 @@ public partial class Phantoon : Boss
     ];
 
     /// <summary>What it is doing.</summary>
-    private enum Phase
+    protected internal enum Phase
     {
         /// <summary>It waits for its eye's timeline, whose cue says what comes next.</summary>
         WaitingOnEye,
@@ -277,10 +279,12 @@ public partial class Phantoon : Boss
 
     /// <summary>The sounds of its coming into sight, by name, heard in turn over and over.</summary>
     private readonly List<string> _appearSounds = [];
+    /// <summary>The set of its pictures, by number, that each band of its health shows.</summary>
     private readonly HealthBands<int> _healthBands = new();
 
     /// <summary>What it scatters when it is gone.</summary>
     private DropTable _scatteredDrops = DropTable.Nothing;
+    /// <summary>Where about it its drops are scattered.</summary>
     private Scatter _dropScatter;
 
     /// <summary>How many times it has been heard coming into sight.</summary>
@@ -377,10 +381,10 @@ public partial class Phantoon : Boss
     private Vector2I _clearedPlace;
 
     /// <summary>Whether its opening ring of flames has been told to close in on it.</summary>
-    public bool StartingFlamesClose => _phase == Phase.StartingFlamesOrbit;
+    public virtual bool StartingFlamesClose => _phase == Phase.StartingFlamesOrbit;
 
     /// <summary>The middle of the circles its flames turn in.</summary>
-    public PixelPosition FlameCentre => PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 16);
+    public virtual PixelPosition FlameCentre => PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 16);
 
     /// <summary>
     /// He can be reached only from when he begins to track Samus, or has come into view over his rain, until his eye
@@ -430,11 +434,12 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>Which band of its health it is in, from nothing up: it changes colour as it is worn down.</summary>
-    private int HealthBand => _healthBands.At(Health.Current);
+    protected virtual int HealthBand => _healthBands.At(Health.Current);
 
     /// <summary>One of its pictures, in the colours of the health it has left.</summary>
     /// <param name="picture">The picture's path, which may hold "{health}".</param>
-    private string Coloured(string picture) =>
+    /// <returns>The picture's path in those colours.</returns>
+    protected virtual string Coloured(string picture) =>
         picture.Replace("{health}", "_health_" + HealthBand.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
     /// <inheritdoc/>
@@ -455,7 +460,7 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>The one pixel at its middle.</summary>
-    private Collider Centre => GetNode<Collider>("Centre");
+    protected virtual Collider Centre => GetNode<Collider>("Centre");
 
     /// <inheritdoc/>
     public override Engine.World.HitResult TakeHit(Hit hit, Collider part)
@@ -494,7 +499,7 @@ public partial class Phantoon : Boss
     /// the health he has left as his body does, on the update it changes. And he is seen through, his colours added
     /// to the room's, but for the two windows in which he is solid: his swoop, and his turn in a flame rain.
     /// </summary>
-    private void ShowWhole()
+    protected virtual void ShowWhole()
     {
         Whole.ShowInOneColour(base.ShowsHurtFlash ? Colors.White : null);
         Whole.ShowAdded(_phase is not (Phase.Swooping or Phase.FadeInDuringRain or Phase.TrackDuringRain));
@@ -519,7 +524,7 @@ public partial class Phantoon : Boss
     /// <summary>His answer to a shot that meets him hurt, with the damage it did.</summary>
     /// <param name="hit">The shot's hit, whose kinds tell the super missile that enrages him.</param>
     /// <param name="damage">The harm it did him; none for one that did not hurt.</param>
-    private void AnswerShot(Hit hit, int damage)
+    protected virtual void AnswerShot(Hit hit, int damage)
     {
         Sound(Values.ShotCry);
         bool window = _phase is Phase.EyeTracks or Phase.TrackDuringRain;
@@ -984,7 +989,8 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>Counts its wait down by one update, and returns whether that ended it.</summary>
-    private bool Ends()
+    /// <returns>True on the update the wait ends.</returns>
+    protected virtual bool Ends()
     {
         if (_wait <= 0)
             return false;
@@ -997,7 +1003,7 @@ public partial class Phantoon : Boss
     /// through Samus's move and the enemies' shots, the top block of its column is solid and the rest is as it was.
     /// </summary>
     /// <param name="walled">Whether the door is drawn shut for the fight, or as it was.</param>
-    private void SetFightDoor(bool walled)
+    protected virtual void SetFightDoor(bool walled)
     {
         bool stands = Room.Terrain.IsPatchApplied(FightDoorPatch);
         if (walled && !stands && !Room.Terrain.IsPatchApplied(_doorHeldPatch))
@@ -1020,7 +1026,7 @@ public partial class Phantoon : Boss
 
     /// <summary>Shuts its eye after it has taken enough, and sends it off by the given way out.</summary>
     /// <param name="wayOut">The fading from sight that follows: before its rage, or the swoop's.</param>
-    private void CloseAfterDamage(Phase wayOut)
+    protected virtual void CloseAfterDamage(Phase wayOut)
     {
         _phase = wayOut;
         _swoopAfterWindow = false;
@@ -1034,7 +1040,7 @@ public partial class Phantoon : Boss
     /// Begins to track Samus, for a time picked by chance. Its eye opens to harm on its next turn; on the update
     /// between, as on the cartridge, the one pixel at its middle is all of it a shot can meet.
     /// </summary>
-    private void BeginTracking()
+    protected virtual void BeginTracking()
     {
         _swoopAfterWindow = false;
         (Centre.Enabled, _turningSolid) = (true, true);
@@ -1045,7 +1051,7 @@ public partial class Phantoon : Boss
 
     /// <summary>Sets up its next round: how long its eye stays shut, and which way round its figure of eight goes.</summary>
     /// <param name="clock">The session's count of updates: on an odd one it goes backward.</param>
-    private void SecondRoundSettings(long clock)
+    protected virtual void SecondRoundSettings(long clock)
     {
         _wait = 60;
         _eyeClosedWait = EyeClosedWaits[Random.Draw().Part(0, 3)];
@@ -1067,7 +1073,7 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>Moves it one update along its figure of eight: easing in, surging, and settling, over and over.</summary>
-    private void StepFigureEight()
+    protected virtual void StepFigureEight()
     {
         Pixels slow = Pixels.FromWhole(3).Share(1, 128), fast = Pixels.FromWhole(1).Share(1, 16);
         int sign = _pathBackward ? -1 : 1;
@@ -1117,7 +1123,7 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>Moves on the bursts of flames it drops as it drifts: a burst picked by chance, then a long pause.</summary>
-    private void StepFlameBursts()
+    protected virtual void StepFlameBursts()
     {
         if (--_burstWait > 0)
             return;
@@ -1139,7 +1145,7 @@ public partial class Phantoon : Boss
 
     /// <summary>Lets eight flames hang in a row across the room, to fall one after another, for it at <paramref name="across"/>.</summary>
     /// <param name="across">How far across the room it is taken to be, in pixels, which says the column that falls first.</param>
-    private void Rain(int across)
+    protected virtual void Rain(int across)
     {
         // The row starts one column on from the column it is over, and wraps round.
         int column = (across - 48) / 20 + 1;
@@ -1151,7 +1157,7 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>Starts a swoop.</summary>
-    private void BeginSwoop()
+    protected virtual void BeginSwoop()
     {
         Velocity = new PixelVelocity(Pixels.FromWhole(4), Pixels.FromWhole(4));
         _swoopTargetX = 0;
@@ -1162,7 +1168,7 @@ public partial class Phantoon : Boss
 
     /// <summary>Moves it one update of a swoop: pulled back and forth across the room after a spot that sweeps it, and toward a height.</summary>
     /// <param name="targetY">The height in the room it is pulled toward, in pixels.</param>
-    private void Swoop(int targetY)
+    protected virtual void Swoop(int targetY)
     {
         if (_swoopTargetReturning)
         {
@@ -1206,7 +1212,7 @@ public partial class Phantoon : Boss
     }
 
     /// <summary>Turns its eye to Samus: straight across or up and down when she is nearly level or nearly above, and slantwise otherwise.</summary>
-    private void LookAtSamus()
+    protected virtual void LookAtSamus()
     {
         PixelOffset to = Target - Position;
         int across = to.X.Whole, down = to.Y.Whole;
@@ -1220,16 +1226,18 @@ public partial class Phantoon : Boss
     /// Lets the fade run again. Its count is not started over: as on the cartridge, his fades share one count that
     /// only a fade running to its end starts over, so a fade broken off leaves the next to go on from where it stopped.
     /// </summary>
-    private void ResumeFade() => _fadeDone = false;
+    protected virtual void ResumeFade() => _fadeDone = false;
 
     /// <summary>Takes a step of fading in over <paramref name="steps"/> on the updates it fades on, and returns whether the fade is over.</summary>
     /// <param name="clock">The session's count of updates: a fade moves on the even ones.</param>
     /// <param name="steps">How many steps the whole fade takes.</param>
-    private bool FadeIn(long clock, int steps) => Fade(clock, steps, appearing: true);
+    /// <returns>True once it is wholly in sight.</returns>
+    protected virtual bool FadeIn(long clock, int steps) => Fade(clock, steps, appearing: true);
 
     /// <summary>Takes a step of fading out on the updates it fades on, and returns whether the fade is over.</summary>
     /// <param name="clock">The session's count of updates: a fade moves on the even ones.</param>
-    private bool FadeOut(long clock) => Fade(clock, Values.FadeSteps, appearing: false);
+    /// <returns>True once it is wholly out of sight.</returns>
+    protected virtual bool FadeOut(long clock) => Fade(clock, Values.FadeSteps, appearing: false);
 
     /// <summary>
     /// Takes a step of a fade. A fade's count runs from nothing to one past its length, the first step moving nothing
@@ -1240,7 +1248,7 @@ public partial class Phantoon : Boss
     /// <param name="steps">How many steps the whole fade takes.</param>
     /// <param name="appearing">Whether he fades into sight, or from it.</param>
     /// <returns>Whether the fade is over, as it stays until it is let run again.</returns>
-    private bool Fade(long clock, int steps, bool appearing)
+    protected virtual bool Fade(long clock, int steps, bool appearing)
     {
         if (_fadeDone)
             return true;
@@ -1265,7 +1273,8 @@ public partial class Phantoon : Boss
 
     /// <summary>Shows him as solid as <paramref name="alpha"/> at once; a fade after it starts from there.</summary>
     /// <param name="alpha">How solid, from 0 unseen to 1.</param>
-    private void ShowWhole(float alpha)
+    [ModName("show_whole_faded")]
+    protected virtual void ShowWhole(float alpha)
     {
         _shownFade = null;
         SetVisible(alpha);
@@ -1284,13 +1293,14 @@ public partial class Phantoon : Boss
     /// Shows it as solid as <paramref name="alpha"/>, parts and all: the opacity is of the whole picture its parts
     /// make together, so its eye covers its body where it lies over it, as on the cartridge.
     /// </summary>
-    private void SetVisible(float alpha) => Whole.ShowSolid(alpha);
+    /// <param name="alpha">How solid it is, from 0, not seen, to 1, wholly solid.</param>
+    protected virtual void SetVisible(float alpha) => Whole.ShowSolid(alpha);
 
     /// <summary>Says which of it shots can land on, and whether its touch hurts.</summary>
     /// <param name="eye">Whether its eye is there to be met.</param>
     /// <param name="body">Whether its body and tentacles are.</param>
     /// <param name="touch">Whether what is there hurts Samus as she touches it.</param>
-    private void SetHurtAreas(bool eye, bool body, bool touch)
+    protected virtual void SetHurtAreas(bool eye, bool body, bool touch)
     {
         foreach (Collider collider in Engine.World.EntityNode.CollidersOf(this))
         {
@@ -1307,7 +1317,7 @@ public partial class Phantoon : Boss
     /// Moves its parts' timelines on, and acts on their cues. Each part shows the step of the timeline that was moved
     /// on, as soon as its cues are done: one a cue began on another timeline shows that one from its next step.
     /// </summary>
-    private void StepOwnParts()
+    protected virtual void StepOwnParts()
     {
         foreach (string part in PartsPlaying.ToList())
         {

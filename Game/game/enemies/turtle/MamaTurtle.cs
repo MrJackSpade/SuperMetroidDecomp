@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -18,6 +19,7 @@ namespace Game.Enemies;
 /// and "spinning". Her data gives the height of her shell at each pixel out from her middle under "shell_left" and
 /// "shell_right". Her solid collider is her shell and her hitbox the part of her that hurts once she is awake.
 /// </remarks>
+[ModOverridable]
 public partial class MamaTurtle : Enemy
 {
     /// <inheritdoc/>
@@ -27,7 +29,7 @@ public partial class MamaTurtle : Enemy
     protected override MamaTurtleValues NewValues() => new();
 
     /// <summary>What she is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>She has just been placed, and is asleep from her next turn.</summary>
         Placed,
@@ -99,10 +101,10 @@ public partial class MamaTurtle : Enemy
     private Collider? _hurts;
 
     /// <summary>Whether she lies in her shell, asleep or only just woken, so that her babies walk over it.</summary>
-    public bool LiesInShell => _doing is Doing.Asleep or Doing.Woken;
+    public virtual bool LiesInShell => _doing is Doing.Asleep or Doing.Woken;
 
     /// <summary>Wakes her, if she is asleep.</summary>
-    public void Rouse()
+    public virtual void Rouse()
     {
         if (_doing == Doing.Placed)
             _doing = Doing.PlacedAndWoken;
@@ -115,7 +117,8 @@ public partial class MamaTurtle : Enemy
     /// pixels to the right of her middle; null beyond the shell's edge.
     /// </summary>
     /// <param name="across">How far right of her middle, in pixels; less than nothing for left.</param>
-    public int? ShellSurface(int across)
+    /// <returns>How far from her middle the shell's top is there; none past the shell's edge.</returns>
+    public virtual int? ShellSurface(int across)
     {
         int distance = Math.Abs(across);
         if (distance >= _shellLeft.Count)
@@ -336,7 +339,7 @@ public partial class MamaTurtle : Enemy
 
     /// <summary>Makes her shell, and the part of her that hurts, stand <paramref name="halfHeight"/> pixels each way from her middle.</summary>
     /// <param name="halfHeight">How many pixels; none, or fewer, and her shell stops no one.</param>
-    private void SetShellHeight(int halfHeight)
+    protected virtual void SetShellHeight(int halfHeight)
     {
         if (Solid is not { } shell)
             return;
@@ -345,10 +348,12 @@ public partial class MamaTurtle : Enemy
     }
 
     /// <summary>Her shell, which she meets the room's blocks with: she has no other body.</summary>
-    private Collider Shell() => Solid ?? throw new InvalidOperationException($"The Mama Turtle \"{Name}\" has no shell collider.");
+    /// <returns>The collider; a turtle with none is an error.</returns>
+    protected virtual Collider Shell() => Solid ?? throw new InvalidOperationException($"The Mama Turtle \"{Name}\" has no shell collider.");
 
     /// <summary>A speed turned round as the cartridge turns it: its whole pixels complemented and its fine part negated.</summary>
     /// <param name="speed">Her speed across, or what it gains, in pixels an update.</param>
-    private static Pixels Reversed(Pixels speed) =>
+    /// <returns>The speed the other way.</returns>
+    protected virtual Pixels Reversed(Pixels speed) =>
         Pixels.FromParts(~speed.Whole, (Pixels.FractionsPerPixel - speed.Fraction) % Pixels.FractionsPerPixel);
 }

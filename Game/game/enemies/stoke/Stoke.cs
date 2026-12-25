@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// it walking that way, and "attacking_left" and "attacking_right", whose cue "fire:left" or "fire:right" spits and
 /// whose walk after it has the walk's cue again. Its shot is "fireball".
 /// </remarks>
+[ModOverridable]
 public partial class Stoke : Enemy
 {
     /// <inheritdoc/>
@@ -32,7 +34,7 @@ public partial class Stoke : Enemy
 
     /// <summary>How far it walks each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 0.5;
+    public virtual double Speed { get; set; } = 0.5;
 
     /// <summary>Whether it walks on its turns: from the start, but for its attacks, until their timeline sets it walking again.</summary>
     private bool _walking;
@@ -89,5 +91,5 @@ public partial class Stoke : Enemy
     }
 
     /// <summary>Whether a solid block lies under any of it, within its reach for the floor.</summary>
-    private bool IsOverFloor => Room.Mover.TryDown(MovingBody(), Pixels.FromWhole(Values.FloorReach), FeelsFloor, out _).Blocked;
+    protected virtual bool IsOverFloor => Room.Mover.TryDown(MovingBody(), Pixels.FromWhole(Values.FloorReach), FeelsFloor, out _).Blocked;
 }

@@ -444,7 +444,7 @@ public sealed class ShotChecks
             Expect.Equal(before + speed.OverOneUpdate, shot.Position, $"and flies on, {update} updates on");
         }
 
-        play.Room.Spawn(Projectile.Of(
+        play.Room.Spawn(Projectiles.Of(
             new Hit(20, HitSide.Player, new HitKind(HitKinds.Beam)), shot.Position, PixelVelocity.Zero,
             new ProjectileSettings { MeetingTerrain = ProjectileTerrain.PassesThrough }, play.Samus));
         play.Steps(2);
@@ -484,7 +484,7 @@ public sealed class ShotChecks
     /// <param name="at">Its middle, in the room's pixels.</param>
     /// <param name="speed">How far it flies each update.</param>
     /// <returns>The shot, in no room yet.</returns>
-    internal static Projectile EnemysShot(PixelPosition at, PixelVelocity speed) => Projectile.Of(
+    internal static Projectile EnemysShot(PixelPosition at, PixelVelocity speed) => Projectiles.Of(
         new Hit(5, HitSide.Enemies, HitKind.Contact), at, speed,
         new ProjectileSettings { MeetingTerrain = ProjectileTerrain.PassesThrough, MetByShot = ProjectileMetBy.Destroyed, ViewMargin = -1 }, launcher: null);
 

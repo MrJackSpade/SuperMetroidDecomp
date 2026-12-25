@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
+using Engine.Mods;
 using Engine.World;
 using Engine.World.Objects;
 using Game.Rooms;
@@ -22,6 +23,7 @@ namespace Game.Objects;
 /// picture that slides up behind the housing: its timelines show the two together (#5499). They are drawn for a switch on
 /// its left, and its visual, which stands at the middle of its column, is turned about there for one on its right.
 /// </remarks>
+[ModOverridable]
 public partial class Gate : Barrier, ILaysThings
 {
     /// <summary>The colours a gate's switch may be, each set off by shots of its own.</summary>
@@ -42,22 +44,22 @@ public partial class Gate : Barrier, ILaysThings
 
     /// <summary>The colour of its switch.</summary>
     [Export]
-    public Colour SwitchColour { get; set; } = Colour.Blue;
+    public virtual Colour SwitchColour { get; set; } = Colour.Blue;
 
     /// <summary>The side of it its switch is on, which its housing reaches out to.</summary>
     [Export]
-    public Facing SwitchSide { get; set; } = Facing.Left;
+    public virtual Facing SwitchSide { get; set; } = Facing.Left;
 
     /// <summary>
     /// The updates from the one it opens on to the one its column has risen out of sight: four blocks at a pixel an
     /// update.
     /// </summary>
     [Export]
-    public int RiseUpdates { get; set; } = 64;
+    public virtual int RiseUpdates { get; set; } = 64;
 
     /// <summary>The updates from the one it starts to shut on to the one its column starts down: the open gate's wait.</summary>
     [Export]
-    public int LowerDelay { get; set; } = 16;
+    public virtual int LowerDelay { get; set; } = 16;
 
     /// <summary>The place its column holds, or null while it holds none.</summary>
     private Effect? _place;
@@ -83,14 +85,16 @@ public partial class Gate : Barrier, ILaysThings
     /// opens it or shuts it.
     /// </summary>
     /// <param name="content">What makes the switch from its definition.</param>
-    public IEnumerable<LaidThing> Lays(ContentLibrary content)
+    /// <returns>What it lays in the room with it.</returns>
+    public virtual IEnumerable<LaidThing> Lays(ContentLibrary content)
     {
         yield return new LaidThing(RoomLaying.Numbered("GateSwitch", this), LaidPlace.Beside, () => Switch(content));
     }
 
     /// <summary>A new switch of its own.</summary>
     /// <param name="content">What makes the switch from its definition.</param>
-    private GateSwitch Switch(ContentLibrary content)
+    /// <returns>The switch.</returns>
+    protected virtual GateSwitch Switch(ContentLibrary content)
     {
         const string file = "objects/gate_switch.json";
         var made = (GateSwitch)content.MakeFrom(file);
@@ -139,14 +143,14 @@ public partial class Gate : Barrier, ILaysThings
     }
 
     /// <summary>Takes one of the room's places for its column, if one is free.</summary>
-    private void TakePlace()
+    protected virtual void TakePlace()
     {
         Effect place = Effect.HoldingPlace(Position);
         _place = Room.Spawn(place) ? place : null;
     }
 
     /// <summary>Gives back the place its column held, if it held one.</summary>
-    private void GiveBackPlace()
+    protected virtual void GiveBackPlace()
     {
         if (_place is { } place)
             Room.Remove(place);

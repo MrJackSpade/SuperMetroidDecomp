@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// Its timelines are "still_left", "still_right", "moving_left" and "moving_right": the way it is heading, and
 /// whether it is rising or sinking. Its solid collider is what Samus stands on.
 /// </remarks>
+[ModOverridable]
 public partial class Tripper : Enemy
 {
     /// <inheritdoc/>
@@ -25,11 +27,11 @@ public partial class Tripper : Enemy
 
     /// <summary>How far it glides each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 0.5;
+    public virtual double Speed { get; set; } = 0.5;
 
     /// <summary>The mark of the speed curve its sinking and rising speed up to and stay at.</summary>
     [Export]
-    public int FastestMark { get; set; } = 16;
+    public virtual int FastestMark { get; set; } = 16;
 
     /// <summary>The curve it sinks and climbs by, read as it enters its room; null until then.</summary>
     private SpeedCurve? _curve;
@@ -111,7 +113,7 @@ public partial class Tripper : Enemy
 
     /// <summary>Shows it heading the way it faces, moving up or down or not, unless it already counts as showing that.</summary>
     /// <param name="moving">Whether it is to show its moving picture, and not its still one.</param>
-    private void Show(bool moving)
+    protected virtual void Show(bool moving)
     {
         if (moving == _showsMoving)
             return;
@@ -120,8 +122,12 @@ public partial class Tripper : Enemy
     }
 
     /// <summary>Moves it across by <paramref name="distance"/>, sloped ground no part of the move; returns whether a wall stopped it.</summary>
-    private bool GoAcross(Pixels distance) => MoveAcrossBy(distance).Blocked;
+    /// <param name="distance">How far, in pixels; less than nothing for leftward.</param>
+    /// <returns>True where a wall stopped it.</returns>
+    protected virtual bool GoAcross(Pixels distance) => MoveAcrossBy(distance).Blocked;
 
     /// <summary>Moves it down by <paramref name="distance"/>, upward when less than nothing; returns whether something stopped it.</summary>
-    private bool GoDown(Pixels distance) => MoveDownBy(distance).Blocked;
+    /// <param name="distance">How far, in pixels; less than nothing for upward.</param>
+    /// <returns>True where something stopped it.</returns>
+    protected virtual bool GoDown(Pixels distance) => MoveDownBy(distance).Blocked;
 }

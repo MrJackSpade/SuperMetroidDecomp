@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -19,6 +20,7 @@ namespace Game.Enemies;
 /// its group, which is named for it, and take their turns, are drawn and are met by what overlaps them straight after it.
 /// Its timelines are "rising_left", "rising_right", "flying_left" and "flying_right".
 /// </remarks>
+[ModOverridable]
 public partial class Gamet : Enemy
 {
     /// <inheritdoc/>
@@ -29,11 +31,11 @@ public partial class Gamet : Enemy
 
     /// <summary>How near across Samus must be, in pixels, to bring the five out.</summary>
     [Export]
-    public int TriggerWidth { get; set; } = 64;
+    public virtual int TriggerWidth { get; set; } = 64;
 
     /// <summary>How far each of the five flies each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 2;
+    public virtual double Speed { get; set; } = 2;
 
     /// <summary>
     /// The places of the five, the leader's first and then the others in the order they are made: how far below where it
@@ -49,10 +51,10 @@ public partial class Gamet : Enemy
     private bool _fiveMade;
 
     /// <summary>Whether it leads its five, which are the Gamets of its group (<see cref="Enemy.Group"/>).</summary>
-    private bool Leads => _place == 0;
+    protected virtual bool Leads => _place == 0;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It is in the pipe, unseen; the leader waits there for the rest to be back.</summary>
         InPipe,
@@ -86,7 +88,7 @@ public partial class Gamet : Enemy
     private int _departsIn;
 
     /// <summary>Whether it is back in its pipe, ready to come out with the others.</summary>
-    public bool IsInPipe => _doing == Doing.InPipe && !IsDead;
+    public virtual bool IsInPipe => _doing == Doing.InPipe && !IsDead;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -104,7 +106,7 @@ public partial class Gamet : Enemy
     /// first, as they would be once it had entered: what lands on several of the five where they lie together lands on it
     /// before the others.
     /// </summary>
-    private void MakeOthers()
+    protected virtual void MakeOthers()
     {
         _fiveMade = true;
         Group = Name;
@@ -218,19 +220,20 @@ public partial class Gamet : Enemy
 
     /// <summary>Sets it rising out of the pipe, facing right or left.</summary>
     /// <param name="right">Whether Samus is to the right of the leader, or straight above it, so that all five face right.</param>
-    private void ComeOut(bool right)
+    protected virtual void ComeOut(bool right)
     {
         Play(right ? "rising_right" : "rising_left", restart: true);
         _doing = Doing.Rising;
     }
 
     /// <summary>Counts one update toward flying off.</summary>
-    private void Tick()
+    protected virtual void Tick()
     {
         if (_departsIn > 0)
             _departsIn--;
     }
 
     /// <summary>The leader's five: itself and every other Gamet of its group that is there.</summary>
-    private IEnumerable<Gamet> Five() => Room.EnemiesInGroup(Group).OfType<Gamet>();
+    /// <returns>Those of the five that are in the room, the leader among them.</returns>
+    protected virtual IEnumerable<Gamet> Five() => Room.EnemiesInGroup(Group).OfType<Gamet>();
 }

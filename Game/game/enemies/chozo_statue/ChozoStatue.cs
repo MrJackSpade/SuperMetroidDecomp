@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -29,6 +30,7 @@ namespace Game.Enemies;
 /// the effect "plug_crumble".
 /// <code>"footstep_scatter": { "width": 16, "height": 16, "middle_x": 0, "middle_y": 3 }, "hand_plug": { "x": 64, "y": 160 }</code>
 /// </remarks>
+[ModOverridable]
 public partial class ChozoStatue : Enemy, IClosingStep
 {
     /// <inheritdoc/>
@@ -39,35 +41,35 @@ public partial class ChozoStatue : Enemy, IClosingStep
 
     /// <summary>What must be true for it to wake when Samus drops into its hand; null when nothing need be.</summary>
     [Export]
-    public Condition? WakesWhen { get; set; }
+    public virtual Condition? WakesWhen { get; set; }
 
     /// <summary>What must be true for its hand to notice her at all; null when nothing need be.</summary>
     [Export]
-    public Condition? ArmedWhen { get; set; }
+    public virtual Condition? ArmedWhen { get; set; }
 
     /// <summary>The fact recorded when it wakes; one whose fact is already recorded has done its work. Empty for none.</summary>
     [Export]
-    public string RecordsFact { get; set; } = "";
+    public virtual string RecordsFact { get; set; } = "";
 
     /// <summary>The fact of its having been used, recorded when it wakes, which changes nothing of it: it wakes again on another visit. Empty for none.</summary>
     [Export]
-    public string RecordsUse { get; set; } = "";
+    public virtual string RecordsUse { get; set; } = "";
 
     /// <summary>The screens of its room it opens to the view as its hand takes her, so that the view may follow where it carries her.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> OpenedAsItTakesHer { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> OpenedAsItTakesHer { get; set; } = [];
 
     /// <summary>The screens it opens then with the view aligned to their top.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> OpenedToTopAsItTakesHer { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> OpenedToTopAsItTakesHer { get; set; } = [];
 
     /// <summary>The screens it shuts to the view as it gives her back her freedom.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> ShutAsItFreesHer { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> ShutAsItFreesHer { get; set; } = [];
 
     /// <summary>The screens it opens then with the view aligned to their top.</summary>
     [Export]
-    public Godot.Collections.Array<NodePath> OpenedToTopAsItFreesHer { get; set; } = [];
+    public virtual Godot.Collections.Array<NodePath> OpenedToTopAsItFreesHer { get; set; } = [];
 
     /// <summary>Whether its timeline has said that it is ready to wake.</summary>
     private bool _ready;
@@ -86,6 +88,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
 
     /// <summary>Whether it holds Samus, from its hand's taking her until it lets her go.</summary>
     private bool _carrying;
+    /// <summary>The hold its hand has on Samus while it carries her.</summary>
     private readonly Hold _hold;
 
     /// <summary>A statue, with the hold its hand has on Samus.</summary>
@@ -233,7 +236,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// hand notices her on its next turn, as before.
     /// </summary>
     /// <param name="room">The room it is in, whose Samus is looked for.</param>
-    public void StepClosing(Room room)
+    public virtual void StepClosing(Room room)
     {
         ArgumentNullException.ThrowIfNull(room);
         if (_awake || _handPressed || _hand is not { Enabled: true } hand)
@@ -246,7 +249,8 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// <summary>Whether Samus has come down onto its hand as a ball, with everything it waits for done.</summary>
     /// <param name="samus">Samus, who must be a still ball in her own control and not moving up.</param>
     /// <param name="hand">The rectangle of its hand, in the room's pixels, whose top she must lie on.</param>
-    private bool SamusIsInHand(Player samus, PixelRect hand)
+    /// <returns>True once she is in it and it may begin.</returns>
+    protected virtual bool SamusIsInHand(Player samus, PixelRect hand)
     {
         if (ArmedWhen is { } armed && !armed.IsTrue(Room))
             return false;
@@ -267,7 +271,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
 
     /// <summary>Its hand has her: she is held, and the room is made ready for what it does.</summary>
     /// <param name="samus">Samus, in its hand.</param>
-    private void TakeHand(Player samus)
+    protected virtual void TakeHand(Player samus)
     {
         _handTaken = true;
         _carrying = true;
@@ -296,7 +300,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// <summary>Tells each of the screens at <paramref name="screens"/> how to let the view in.</summary>
     /// <param name="screens">The paths of the screens from the statue; one that can be told nothing throws.</param>
     /// <param name="what">What they are told: "open_fully", "open_to_top" or "close".</param>
-    private void Tell(Godot.Collections.Array<NodePath> screens, string what)
+    protected virtual void Tell(Godot.Collections.Array<NodePath> screens, string what)
     {
         Telling.Tell(this, screens, what);
     }
@@ -320,7 +324,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// <param name="stride">How far right it steps, in pixels, left when less than nothing; none for no step.</param>
     /// <param name="holdAcross">How far right of its middle it holds her, in pixels.</param>
     /// <param name="holdDown">How far below its middle it holds her, in pixels.</param>
-    private void Stride(Player samus, int stride, int holdAcross, int holdDown)
+    protected virtual void Stride(Player samus, int stride, int holdAcross, int holdDown)
     {
         if (stride != 0)
         {
@@ -346,7 +350,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// dust is thrown up a chance distance from the foot.
     /// </summary>
     /// <param name="across">How far right of its middle the foot comes down, in pixels.</param>
-    private void Tread(int across)
+    protected virtual void Tread(int across)
     {
         if (Values.PlugPatches.Length == 0)
             return;
@@ -373,10 +377,11 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// room's own tiles are, behind everything standing in the room.
     /// </summary>
     /// <param name="corner">The block's top-left in the room.</param>
-    private void Crumble(PixelPosition corner) => LeaveEffect(Values.PlugCrumble, corner, Standing.Hindmost);
+    protected virtual void Crumble(PixelPosition corner) => LeaveEffect(Values.PlugCrumble, corner, Standing.Hindmost);
 
     /// <summary>Holds Samus as she is, with the hold it may already have on her.</summary>
-    private void HoldAsSheIs(Player samus)
+    /// <param name="samus">Samus, held in the pose she is in.</param>
+    protected virtual void HoldAsSheIs(Player samus)
     {
         if (_hold.Holds)
             samus.HoldAsTheyAre(shownStill: true);
@@ -384,7 +389,8 @@ public partial class ChozoStatue : Enemy, IClosingStep
             _hold.TakeAsTheyAre(samus, shownStill: true);
     }
 
-    private void LetGo()
+    /// <summary>Lets go of Samus, if it holds her.</summary>
+    protected virtual void LetGo()
     {
         if (!_carrying)
             return;
@@ -394,5 +400,6 @@ public partial class ChozoStatue : Enemy, IClosingStep
 
     /// <summary>The number a part of a cue writes.</summary>
     /// <param name="text">The part; one that writes no whole number throws.</param>
-    private static int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+    /// <returns>The number.</returns>
+    protected virtual int Number(string text) => int.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 }

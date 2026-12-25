@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -13,6 +14,7 @@ namespace Game.Enemies;
 /// toward Samus when it is free to; a hard enough shake of the room makes any of them let go and fall.
 /// </summary>
 /// <remarks>Its timelines are named for the surface it is on: "floor", "ceiling", "left_wall" and "right_wall".</remarks>
+[ModOverridable]
 public partial class Crawler : Enemy
 {
     /// <inheritdoc/>
@@ -23,25 +25,25 @@ public partial class Crawler : Enemy
 
     /// <summary>The side the surface it starts on is on.</summary>
     [Export]
-    public SurfaceCrawl.Clings StartsOn { get; set; } = SurfaceCrawl.Clings.Below;
+    public virtual SurfaceCrawl.Clings StartsOn { get; set; } = SurfaceCrawl.Clings.Below;
 
     /// <summary>
     /// Whether it starts pressing left, not right: the way it crawls along a floor or ceiling, or the wall it presses
     /// into.
     /// </summary>
     [Export]
-    public bool PressesLeft { get; set; }
+    public virtual bool PressesLeft { get; set; }
 
     /// <summary>
     /// Whether it starts pressing up, not down: the way it crawls along a wall, or the ceiling it presses into. One
     /// placed pressing away from its surface turns about until it finds something to cling to, as on the cartridge.
     /// </summary>
     [Export]
-    public bool PressesUp { get; set; }
+    public virtual bool PressesUp { get; set; }
 
     /// <summary>How far it crawls each update, as a number of pixels; zero to stay put until it has fallen and landed once.</summary>
     [Export]
-    public double CrawlSpeed { get; set; } = 0.5;
+    public virtual double CrawlSpeed { get; set; } = 0.5;
 
     /// <summary>
     /// The shake that makes it let go of its surface, as its data gives it ("falls_with_shake": a super missile
@@ -83,7 +85,7 @@ public partial class Crawler : Enemy
     /// <param name="leftward">Whether it presses left, not right.</param>
     /// <param name="upward">Whether it presses up, not down.</param>
     /// <param name="settled">Whether it crawls from its next update, not the one after.</param>
-    internal void CrawlFrom(SurfaceCrawl.Clings side, bool leftward, bool upward, bool settled)
+    internal virtual void CrawlFrom(SurfaceCrawl.Clings side, bool leftward, bool upward, bool settled)
     {
         _settled = settled;
         _crawl.Start(side, leftward, upward);
@@ -122,7 +124,7 @@ public partial class Crawler : Enemy
     }
 
     /// <summary>Shows the timeline of the surface it is on.</summary>
-    private void ShowSurface() => Play(_crawl.Side switch
+    protected virtual void ShowSurface() => Play(_crawl.Side switch
     {
         SurfaceCrawl.Clings.Below => "floor",
         SurfaceCrawl.Clings.Above => "ceiling",

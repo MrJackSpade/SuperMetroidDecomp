@@ -47,10 +47,10 @@ public sealed partial class ExampleModChecks
     public void ALooksShaderIsMadeAsTheModsAreLaidAndItsRoomDrawsWithIt()
     {
         using var play = new ModPlaying(static () => GameLoad.OfNewGameIn("rooms/crateria/landing_site.room", "AtGunship", [], static _ => { }), new ProjectMod("example"));
-        IReadOnlyList<(string From, string Text)> looks = Engine.Looks.LookShaders.In(play.Session.Mods.Layers(playHeld: false), play.Session.Definition.AllLookPieces);
+        IReadOnlyList<Engine.Looks.LookShader> looks = Engine.Looks.LookShaders.In(play.Session.Mods.Layers(playHeld: false), play.Session.Definition.AllLookPieces);
         Expect.Equal(1, looks.Count(look => look.From.EndsWith("looks/landing_mist/mist.gdshader", StringComparison.Ordinal)));
-        foreach ((string from, string text) in looks)
-            Expect.True(KeptShaders.Holds(text), $"{from} is made as the mods are laid, before a room shows it");
+        foreach (Engine.Looks.LookShader look in looks)
+            Expect.True(KeptShaders.Holds(look.Text), $"{look.From} is made as the mods are laid, before a room shows it");
 
         play.Until(static session => session.RoomInPlay is not null);
         Room landing = play.Session.RoomInPlay!;
@@ -134,9 +134,9 @@ public sealed partial class ExampleModChecks
         var boss = (ScriptedEnemy)arena.Enemies.Single();
         PixelPosition stood = boss.Position;
         Expect.False(session.Player.Decides(PlayerDecisions.FallKeepsSpeedOffFloor), "the code answers no while the boss lives");
-        play.Until(_ => arena.Projectiles.OfType<ScriptedShot>().Any());
+        play.Until(_ => arena.Projectiles.OfType<Projectile>().Where(static shot => shot is IModded).Any());
         Expect.True(boss.Position != stood, "it flies as its code says");
-        ScriptedShot flame = arena.Projectiles.OfType<ScriptedShot>().First();
+        Projectile flame = arena.Projectiles.OfType<Projectile>().Where(static shot => shot is IModded).First();
         Pixels down = flame.Velocity.Y;
         play.Run(4);
         Expect.True(flame.HasEnded || flame.Velocity.Y - down == Pixels.FromNumber(0.25), $"its flames fall faster each update: {down} and then {flame.Velocity.Y}");
@@ -453,8 +453,8 @@ public sealed partial class ExampleModChecks
         // Out of the ball's way and safe from it, so that nothing but the room meets it.
         player.Position = PixelPosition.FromWhole(40, 100);
         player.BeInvincibleFor(1000);
-        ScriptedShot? ball = null;
-        play.Until(_ => (ball = arena.Projectiles.OfType<ScriptedShot>().FirstOrDefault()) is not null);
+        Projectile? ball = null;
+        play.Until(_ => (ball = arena.Projectiles.OfType<Projectile>().Where(static shot => shot is IModded).FirstOrDefault()) is not null);
         play.Until(_ => ball!.Velocity.Y > Pixels.Zero);
         play.Until(_ => ball!.HasEnded || ball.Velocity.Y.IsNegative);
         Expect.False(ball!.HasEnded, "it bounces");
@@ -497,7 +497,7 @@ public sealed partial class ExampleModChecks
             Pixels stood = hopper.Position.X;
             session.Sounds.TakeAccepted();
             hopper.TakeHit(new Hit(1, HitSide.Player, HitKind.Contact) { At = hopper.Position + PixelOffset.FromWhole(side * 8, 0) }, body);
-            Expect.Equal("20 0", $"{arena.Projectiles.OfType<ScriptedShot>().Count(shot => shot.Age == 0)} {arena.PlaceHolders.Count}");
+            Expect.Equal("20 0", $"{arena.Projectiles.OfType<Projectile>().Where(static shot => shot is IModded).Count(shot => shot.Age == 0)} {arena.PlaceHolders.Count}");
             Expect.Equal("example_spit example_spit", string.Join(" ", session.Sounds.TakeAccepted().Select(sound => $"{sound.Sound} {sound.Channel}")));
             bool hid = false;
             for (int update = 0; update < 10; update++)

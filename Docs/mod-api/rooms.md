@@ -743,7 +743,8 @@ What an enemy is. The base owns what every enemy has: health, reacting to a hit,
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `data_file` | text | The data file its values are read from (values). |
-| `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
+| `code` | text | The file of a mod's code whose functions take the place of its own, by its path in the mod, given where it is placed: for this one alone, in place of what its data file names. Empty for what its data file names. |
+| `present_when` | a [condition](names.md#conditions) | The condition it is in its room by, asked as the room is set up; none for an enemy that is always there. |
 | `starts_facing` | `left`: Toward the room's left edge.; `right`: Toward the room's right edge. | The way it faces when its room is set up. |
 | `always_active` | true or false | Whether it goes on behaving however far from the view it is. |
 | `respawns_when_killed` | true or false | Whether another just like it takes its place after it is killed: once what it left behind, its death effect and its drop, has gone, and a pause after that. Such an enemy is never recorded as gone. Turned off while it lives, none takes its place. |
@@ -1711,7 +1712,8 @@ A placed, interactive fixture of a room that is not an enemy. It owns its place,
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `data_file` | text | The data file its values are read from (values); none for a kind that takes nothing from one, as an item, which reads its item type, and a map station do: it keeps its kind's own values and reads nothing. |
-| `present_when` | a [condition](names.md#conditions) | The condition under which the thing is present when its room is set up; null when it always is. |
+| `code` | text | The file of a mod's code whose functions take the place of its own, by its path in the mod, given where it is placed: for this one alone, in place of what its data file names. Empty for what its data file names. |
+| `present_when` | a [condition](names.md#conditions) | The condition it is in its room by, asked as the room is set up; none for a thing that is always there. |
 | `remembered_as` | text | The name this thing is remembered by in progress, when what happens to it must outlast the room; empty when nothing about it is remembered. Unique across the whole game. |
 | `turns_with_enemies` | true or false | Whether this one takes its turn among the enemies, as where it is placed says. |
 | `turns_only_in_view` | true or false | Whether, taking its turn among the enemies, it takes one only while its place lies within the window the room's enemies take their turns in (the view widened as the game's definition says, and to either side by turn half width), as an enemy that is not always active does: outside it, it stands as it was. |

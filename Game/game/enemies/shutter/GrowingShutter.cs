@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
@@ -17,6 +18,7 @@ namespace Game.Enemies;
 /// Its timeline is "idle", which shows the whole shutter: while it grows, the middle of that picture is shown, as long
 /// as it has grown.
 /// </remarks>
+[ModOverridable]
 public partial class GrowingShutter : Enemy
 {
     /// <inheritdoc/>
@@ -27,19 +29,19 @@ public partial class GrowingShutter : Enemy
 
     /// <summary>How many updates pass before it grows; zero when it waits for Samus instead.</summary>
     [Export]
-    public int WaitUpdates { get; set; }
+    public virtual int WaitUpdates { get; set; }
 
     /// <summary>How near Samus must come, in pixels across, for one that waits for her.</summary>
     [Export]
-    public int WaitsForSamusWithin { get; set; }
+    public virtual int WaitsForSamusWithin { get; set; }
 
     /// <summary>Whether it grows upward, not downward.</summary>
     [Export]
-    public bool GrowsUp { get; set; }
+    public virtual bool GrowsUp { get; set; }
 
     /// <summary>How fast it grows, in pixels an update.</summary>
     [Export]
-    public double GrowthSpeed { get; set; } = 1;
+    public virtual double GrowthSpeed { get; set; } = 1;
 
     /// <summary>How many sections it grows, one after another.</summary>
     private const int Sections = 4;
@@ -117,7 +119,7 @@ public partial class GrowingShutter : Enemy
     }
 
     /// <summary>Shows as much of it as has grown, the middle of its picture, and makes it as tall as that.</summary>
-    private void ShowSection()
+    protected virtual void ShowSection()
     {
         // It reaches as far above its place as below it, and its whole picture lies about that place too.
         const int whole = Sections * SectionLength;

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Actors.Movement;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// path brings it down, and "samples", the places of one swing from where the swing began, each with the updates it
 /// is held for. Its timelines are "idle", "jumping" and "falling".
 /// </remarks>
+[ModOverridable]
 public partial class Choot : Enemy
 {
     /// <inheritdoc/>
@@ -25,23 +27,23 @@ public partial class Choot : Enemy
 
     /// <summary>The way it floats down, by the name of one of its falling paths.</summary>
     [Export]
-    public string FallingPath { get; set; } = "";
+    public virtual string FallingPath { get; set; } = "";
 
     /// <summary>How many swings of its path it floats down through; its spring carries it that high.</summary>
     [Export]
-    public int PatternLoops { get; set; } = 1;
+    public virtual int PatternLoops { get; set; } = 1;
 
     /// <summary>How many updates it waits, once Samus is near, before it springs.</summary>
     [Export]
-    public int JumpDelay { get; set; } = 16;
+    public virtual int JumpDelay { get; set; } = 16;
 
     /// <summary>A way of floating down, one swing of it.</summary>
     /// <param name="LoopFall">How far one swing brings it down, in pixels.</param>
     /// <param name="Samples">The places of the swing, each from where the swing began and held for so many updates.</param>
-    private sealed record Path(int LoopFall, IReadOnlyList<(PixelOffset Offset, int Updates)> Samples);
+    protected internal sealed record Path(int LoopFall, IReadOnlyList<(PixelOffset Offset, int Updates)> Samples);
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It rests until Samus comes near across.</summary>
         Resting,
@@ -188,9 +190,10 @@ public partial class Choot : Enemy
     }
 
     /// <summary>The path it floats down by.</summary>
-    private Path ThePath =>
+    protected virtual Path ThePath =>
         _paths.TryGetValue(FallingPath, out Path? path) ? path : throw new InvalidOperationException($"The Choot \"{Name}\" has no falling path named \"{FallingPath}\".");
 
     /// <summary>The error for using the Choot before it is in a room.</summary>
-    private InvalidOperationException NotInRoom() => new($"The Choot \"{Name}\" is not in a room.");
+    /// <returns>The error, to be thrown.</returns>
+    protected virtual InvalidOperationException NotInRoom() => new($"The Choot \"{Name}\" is not in a room.");
 }

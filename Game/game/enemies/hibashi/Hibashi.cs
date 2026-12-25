@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
 using Engine.Collision;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its timeline is "flame". Its cue "reach:&lt;rise&gt;:&lt;half height&gt;" puts the part that hurts that far above
 /// where the jet starts and makes it that tall each way, and "done" ends the burst.
 /// </remarks>
+[ModOverridable]
 public partial class Hibashi : Enemy
 {
     /// <inheritdoc/>
@@ -26,10 +28,10 @@ public partial class Hibashi : Enemy
 
     /// <summary>How many updates it rests between bursts.</summary>
     [Export]
-    public int RestUpdates { get; set; } = 64;
+    public virtual int RestUpdates { get; set; } = 64;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It is out of sight, counting down to its next burst.</summary>
         Resting,
@@ -116,7 +118,7 @@ public partial class Hibashi : Enemy
     /// by its reactions. It is one box for all three, as the cartridge's unseen part of the flame is, there only while
     /// the flame erupts and shaped by each step of the eruption.
     /// </summary>
-    private Collider Flame =>
+    protected virtual Collider Flame =>
         EntityNode.CollidersOf(this).FirstOrDefault(collider => collider.Role == ColliderRole.Hurtbox)
         ?? throw new InvalidOperationException($"The Hibashi \"{Name}\" has no hurtbox collider.");
 }

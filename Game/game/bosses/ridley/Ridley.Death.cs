@@ -28,7 +28,7 @@ public partial class Ridley
     /// <param name="Y">How far below his middle it starts, in pixels.</param>
     /// <param name="TailLink">The number of the link of his tail it was, where it starts instead; -1 for one that was none.</param>
     /// <param name="Updates">How many updates it lasts before it goes off.</param>
-    private sealed record Piece(string Effect, int X, int Y, int TailLink, int Updates);
+    protected internal sealed record Piece(string Effect, int X, int Y, int TailLink, int Updates);
 
     /// <summary>Where the blasts of his death go off, from his middle, taken in turn over and over.</summary>
     private readonly List<PixelOffset> _deathExplosions = [];
@@ -41,13 +41,14 @@ public partial class Ridley
 
     /// <summary>What each piece may leave as it goes off.</summary>
     private DropTable _pieceDrops = DropTable.Nothing;
+    /// <summary>What sets off the blasts of its death, one every few updates at each place about it in turn.</summary>
     private Emitter<PixelOffset> _explosions = new(ExplosionEvery, []);
 
     /// <summary>How many updates pass from one blast of his death to the next.</summary>
     private const int ExplosionEvery = 5;
 
     /// <summary>Reads what he is given for his death.</summary>
-    private void ReadDeathValues()
+    protected virtual void ReadDeathValues()
     {
         _deathExplosions.Clear();
         _deathExplosions.AddRange((Values.DeathExplosions ?? throw new InvalidDataException("Ridley must be given the places of his death's explosions.")).Select(at => PixelOffset.FromWhole(at.X, at.Y)));
@@ -59,10 +60,10 @@ public partial class Ridley
     }
 
     /// <summary>Has the blasts of his death begin, the first on this update.</summary>
-    private void BeginExploding() => _explosions.Begin();
+    protected virtual void BeginExploding() => _explosions.Begin();
 
     /// <summary>Sets off the blasts of its death, one every few updates, at places that come round in turn.</summary>
-    private void Explode()
+    protected virtual void Explode()
     {
         if (_explosions.Step() is not { } at)
             return;
@@ -75,7 +76,7 @@ public partial class Ridley
     /// Breaks it into its pieces, each flung a little to one side. Caught turning to face out of the screen, it breaks
     /// up as though it faced right, as on the cartridge.
     /// </summary>
-    private void BreakUp()
+    protected virtual void BreakUp()
     {
         bool right = Facing == Facing.Right || IsTurning;
         foreach (Piece piece in _breakup)
@@ -102,7 +103,7 @@ public partial class Ridley
     /// Moves its pieces: they slow across, fall, show on their first move and every other one after, and each goes
     /// off as it makes its last.
     /// </summary>
-    private void StepPieces()
+    protected virtual void StepPieces()
     {
         Pixels drag = Pixels.FromNumber(0.015625);
         for (int index = _pieces.Count - 1; index >= 0; index--)

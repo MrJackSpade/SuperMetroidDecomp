@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Collision;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -32,6 +33,7 @@ namespace Game.Enemies;
 /// sends it to the left, and reads the animation it then shows from its working memory ($7E:012C), which holds nothing of the
 /// Reflec's or the bomb's: what becomes of it is not settled by anything of the game's, so here it is a dud.</para>
 /// </remarks>
+[ModOverridable]
 public partial class Reflec : Enemy, ITurnsShots
 {
     /// <summary>The name its glow's colours are shown under.</summary>
@@ -76,7 +78,7 @@ public partial class Reflec : Enemy, ITurnsShots
 
     /// <summary>The way it faces, for good.</summary>
     [Export]
-    public Ways Faces { get; set; }
+    public virtual Ways Faces { get; set; }
 
     /// <summary>The steps of its glow; none until it is in a room.</summary>
     private ColourSteps? _glow;
@@ -114,7 +116,7 @@ public partial class Reflec : Enemy, ITurnsShots
     /// Shows the step its glow has come to by the count that starts over with each passage between rooms, so that one that has
     /// been out of view, and has taken no turns there, glows as the others do.
     /// </summary>
-    private void Glow() => _glow?.GoTo(Room.Session.Clock.ShortUpdates);
+    protected virtual void Glow() => _glow?.GoTo(Room.Session.Clock.ShortUpdates);
 
     /// <summary>Its touch does nothing to Samus, nor hers to it.</summary>
     /// <param name="part">Its collider that meets her, which makes no difference.</param>
@@ -151,7 +153,7 @@ public partial class Reflec : Enemy, ITurnsShots
     }
 
     /// <summary>A shot it turns is turned on Samus, whose shot it is, as on the cartridge ($A3:DC66).</summary>
-    public bool TurnsShotsOnTheirOwner => true;
+    public virtual bool TurnsShotsOnTheirOwner => true;
 
     /// <summary>
     /// The way a mirror along its face sends a shot on, whichever side of the face it came from: the cartridge's table of what
@@ -159,7 +161,7 @@ public partial class Reflec : Enemy, ITurnsShots
     /// </summary>
     /// <param name="hit">The hit of the shot.</param>
     /// <returns>1 for right or down, -1 for left or up, and 0 for neither.</returns>
-    public (int Across, int Down) TurnedWay(Hit hit)
+    public virtual (int Across, int Down) TurnedWay(Hit hit)
     {
         ArgumentNullException.ThrowIfNull(hit);
         (int across, int down) = WayOf(hit);
@@ -178,7 +180,8 @@ public partial class Reflec : Enemy, ITurnsShots
     /// has fly down.
     /// </summary>
     /// <param name="hit">The hit of the shot.</param>
-    private static (int Across, int Down) WayOf(Hit hit)
+    /// <returns>1 for right and -1 for left, and 1 for down and -1 for up; 0 for a way it does not fly.</returns>
+    protected virtual (int Across, int Down) WayOf(Hit hit)
     {
         int across = Sign(hit.Direction.X), down = Sign(hit.Direction.Y);
         return (across, down) != (0, 0) ? (across, down) : (0, hit.Carries(new HitKind(HitKinds.Spazer)) ? 1 : -1);
@@ -186,5 +189,6 @@ public partial class Reflec : Enemy, ITurnsShots
 
     /// <summary>1 for more than nothing, -1 for less, and 0 for nothing.</summary>
     /// <param name="distance">How far the shot goes along one axis.</param>
-    private static int Sign(Pixels distance) => distance.IsZero ? 0 : distance.IsNegative ? -1 : 1;
+    /// <returns>1, -1 or 0.</returns>
+    protected virtual int Sign(Pixels distance) => distance.IsZero ? 0 : distance.IsNegative ? -1 : 1;
 }

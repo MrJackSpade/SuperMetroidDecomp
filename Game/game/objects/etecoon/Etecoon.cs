@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World.Objects;
 using Godot;
@@ -20,6 +21,7 @@ namespace Game.Objects;
 /// "begin_running_left", "begin_running_right", "running_left", "running_right", "jumping_right",
 /// "clinging_to_right_wall", "clinging_to_left_wall", "wall_jump_left" and "wall_jump_right".
 /// </remarks>
+[ModOverridable]
 public partial class Etecoon : Creature
 {
     /// <inheritdoc/>
@@ -43,44 +45,44 @@ public partial class Etecoon : Creature
 
     /// <summary>What it does once it has climbed the shaft.</summary>
     [Export]
-    public Routes Route { get; set; }
+    public virtual Routes Route { get; set; }
 
     /// <summary>
     /// Whether it cries the Etecoons' theme, the item obtained melody, as it wakes: the one that runs left to where the
     /// lesson is given, as on the cartridge (#4742).
     /// </summary>
-    private bool CriesOnWaking => Route == Routes.RunLeftToTeachingStart;
+    protected virtual bool CriesOnWaking => Route == Routes.RunLeftToTeachingStart;
 
     /// <summary>How far across the room, in pixels, the first lesson is given.</summary>
     [Export]
-    public int FirstTeachingX { get; set; } = 537;
+    public virtual int FirstTeachingX { get; set; } = 537;
 
     /// <summary>Where its runs to the right start their leaps.</summary>
     [Export]
-    public int RunStartX { get; set; } = 600;
+    public virtual int RunStartX { get; set; } = 600;
 
     /// <summary>The middle of its long leap.</summary>
     [Export]
-    public int LongLeapMiddleX { get; set; } = 680;
+    public virtual int LongLeapMiddleX { get; set; } = 680;
 
     /// <summary>The end of its long leap.</summary>
     [Export]
-    public int LongLeapEndX { get; set; } = 840;
+    public virtual int LongLeapEndX { get; set; } = 840;
 
     /// <summary>The furthest across it takes the long leap from.</summary>
     [Export]
-    public int LongRunFromBefore { get; set; } = 832;
+    public virtual int LongRunFromBefore { get; set; } = 832;
 
     /// <summary>Samus hears it only when she is at least this far across the room.</summary>
     [Export]
-    public int HeardFromSamusX { get; set; } = 256;
+    public virtual int HeardFromSamusX { get; set; } = 256;
 
     /// <summary>How fast things fall here, in pixels an update each update.</summary>
     [Export]
-    public double Gravity { get; set; } = 0.109375;
+    public virtual double Gravity { get; set; } = 0.109375;
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>Asleep, until Samus comes level with it.</summary>
         Dormant,
@@ -451,7 +453,7 @@ public partial class Etecoon : Creature
     }
 
     /// <summary>Having climbed the shaft and landed, it does what its route says.</summary>
-    private void TakeRoute()
+    protected virtual void TakeRoute()
     {
         switch (Route)
         {
@@ -476,14 +478,14 @@ public partial class Etecoon : Creature
     }
 
     /// <summary>Crouches where it has got to, before a hop of the lesson.</summary>
-    private void BeginLessonPause()
+    protected virtual void BeginLessonPause()
     {
         (_doing, _timer) = (Doing.IdleBetweenTeachingJumps, HopCrouch);
         Play("hopping_left", restart: true);
     }
 
     /// <summary>It has struck its head on the way up: it hangs a moment and comes down.</summary>
-    private void Crest()
+    protected virtual void Crest()
     {
         Velocity = Velocity.WithY(Pixels.Zero);
         Play("hop_from_crest", restart: true);
@@ -491,7 +493,7 @@ public partial class Etecoon : Creature
 
     /// <summary>Sets which way it is on its way, and starts the count of the lesson's hops over; its speed is not changed.</summary>
     /// <param name="right">Whether that is to the right.</param>
-    private void Head(bool right)
+    protected virtual void Head(bool right)
     {
         _headsRight = right;
         _teachingHops = 0;
@@ -499,14 +501,14 @@ public partial class Etecoon : Creature
 
     /// <summary>Cries as it hops, where Samus is far enough across the room to hear it.</summary>
     /// <param name="samus">Samus, whose place across the room is set against <see cref="HeardFromSamusX"/>.</param>
-    private void JumpCry(Player samus)
+    protected virtual void JumpCry(Player samus)
     {
         if (samus.Position.X.Whole >= HeardFromSamusX)
             Sound(Values.JumpSound);
     }
 
     /// <summary>While the room shakes it stops what it is doing for a while, holding the picture it is on.</summary>
-    private void PauseForQuake()
+    protected virtual void PauseForQuake()
     {
         if (Room.ShakeStrength <= 0)
             return;
@@ -514,10 +516,14 @@ public partial class Etecoon : Creature
     }
 
     /// <summary>Moves it across at its speed. Returns whether something stopped it.</summary>
-    private bool MoveAcross() => MoveAcrossBy(Velocity.X).Blocked;
+    /// <returns>True where something stopped it.</returns>
+    [ModName("move_across_at_speed")]
+    protected virtual bool MoveAcross() => MoveAcrossBy(Velocity.X).Blocked;
 
     /// <summary>Moves it up or down at its speed, which gravity then adds to. Returns whether something stopped it.</summary>
-    private bool MoveDown()
+    /// <returns>True where something stopped it.</returns>
+    [ModName("move_down_at_speed")]
+    protected virtual bool MoveDown()
     {
         Pixels by = Velocity.Y;
         if (Velocity.Y < FastestFall)
@@ -528,16 +534,19 @@ public partial class Etecoon : Creature
     /// <summary>Whether Samus's middle is nearer than so far across from its own, however far up or down.</summary>
     /// <param name="samus">Samus, whose place is looked at.</param>
     /// <param name="distance">In whole pixels, itself too far.</param>
-    private bool WithinAcross(Player samus, int distance) => Math.Abs(Position.X.Whole - samus.Position.X.Whole) < distance;
+    /// <returns>True while she is nearer than that.</returns>
+    protected virtual bool WithinAcross(Player samus, int distance) => Math.Abs(Position.X.Whole - samus.Position.X.Whole) < distance;
 
     /// <summary>Whether Samus's middle is nearer than so far up or down from its own, however far across.</summary>
     /// <param name="samus">Samus, whose place is looked at.</param>
     /// <param name="distance">In whole pixels, itself too far.</param>
-    private bool WithinDown(Player samus, int distance) => Math.Abs(Position.Y.Whole - samus.Position.Y.Whole) < distance;
+    /// <returns>True while she is nearer than that.</returns>
+    protected virtual bool WithinDown(Player samus, int distance) => Math.Abs(Position.Y.Whole - samus.Position.Y.Whole) < distance;
 
     /// <summary>Whether Samus is to its left; one straight above or below it counts as to its right.</summary>
     /// <param name="samus">Samus; straight above or below is 32 pixels or more up or down and less than 32 across.</param>
-    private bool SamusIsToItsLeft(Player samus)
+    /// <returns>True while she is.</returns>
+    protected virtual bool SamusIsToItsLeft(Player samus)
     {
         PixelOffset to = samus.Position - Position;
         bool straightAboveOrBelow = Math.Abs(to.Y.Whole) >= 32 && Math.Abs(to.X.Whole) < 32;

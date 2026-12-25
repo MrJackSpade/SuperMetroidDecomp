@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its shot is "rock". Its data lists the sixteen speeds across a rock may leave with
 /// under "rock_drifts", and the eight waits between rocks under "cooldowns".
 /// </remarks>
+[ModOverridable]
 public partial class Polyp : Enemy
 {
     /// <inheritdoc/>
@@ -24,6 +26,7 @@ public partial class Polyp : Enemy
     /// <inheritdoc/>
     protected override PolypValues NewValues() => new();
 
+    /// <summary>What it is doing, each stage of it a state of its own.</summary>
     private readonly StateMachine<Polyp> _doing;
 
     /// <summary>A Polyp, waiting for Samus.</summary>
@@ -56,30 +59,44 @@ public partial class Polyp : Enemy
     /// <inheritdoc/>
     protected override void Behave() => _doing.Step();
 
+    /// <summary>Whether Samus is near enough for it to lob a rock.</summary>
+    /// <returns>True while she is.</returns>
+    protected virtual bool SamusIsNear() => PlayerWithin(Values.Reach, Values.Reach);
+
+    /// <summary>Lobs a rock, with two fresh numbers: its drift, and then its height.</summary>
+    protected virtual void Lob()
+    {
+        Pixels drift = _drifts[Random.Draw().Part(1, 4)];
+        int launchMark = Values.FirstLaunchMark + Random.Draw().Part(1, 4);
+        var rock = (PolypRock)Fire("rock", Position, new PixelVelocity(drift, Pixels.Zero));
+        rock.StartAt(launchMark);
+    }
+
+    /// <summary>The wait before the next rock, by a fresh number.</summary>
+    /// <returns>How many updates it waits.</returns>
+    protected virtual int DrawCooldown() => _cooldowns[Random.Draw().Part(1, 3)];
+
     /// <summary>Idle until Samus is near, which sets it to lob on its next update, wherever she is then.</summary>
-    private sealed class WaitingForSamus : State<Polyp>
+    protected internal sealed class WaitingForSamus : State<Polyp>
     {
         /// <inheritdoc/>
         public override State<Polyp> Step(Polyp polyp) =>
-            polyp.PlayerWithin(polyp.Values.Reach, polyp.Values.Reach) ? new AboutToLob() : this;
+            polyp.SamusIsNear() ? new AboutToLob() : this;
     }
 
     /// <summary>Lobbing a rock, with three fresh numbers: the drift, the height, and the wait before the next rock.</summary>
-    private sealed class AboutToLob : State<Polyp>
+    protected internal sealed class AboutToLob : State<Polyp>
     {
         /// <inheritdoc/>
         public override State<Polyp> Step(Polyp polyp)
         {
-            Pixels drift = polyp._drifts[polyp.Random.Draw().Part(1, 4)];
-            int launchMark = polyp.Values.FirstLaunchMark + polyp.Random.Draw().Part(1, 4);
-            var rock = (PolypRock)polyp.Fire("rock", polyp.Position, new PixelVelocity(drift, Pixels.Zero));
-            rock.StartAt(launchMark);
-            return new Cooling(Countdown.Of(polyp._cooldowns[polyp.Random.Draw().Part(1, 3)]));
+            polyp.Lob();
+            return new Cooling(Countdown.Of(polyp.DrawCooldown()));
         }
     }
 
     /// <summary>Waiting out the time before the next rock. One given no time to wait stays as it is.</summary>
-    private sealed class Cooling(Countdown left) : State<Polyp>
+    protected internal sealed class Cooling(Countdown left) : State<Polyp>
     {
         private Countdown _left = left;
 

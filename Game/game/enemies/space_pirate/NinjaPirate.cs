@@ -1,3 +1,4 @@
+using Engine.Mods;
 using System.Globalization;
 using Engine.Actors;
 using Engine.Actors.Components;
@@ -24,6 +25,7 @@ namespace Game.Enemies;
 /// &lt;down&gt;", which throws a claw from that far off its middle; and "shade:&lt;gold|own&gt;", which shows it in
 /// the colours of "gold_colours", the gold wall pirates' its dive-kick flashes in, or in its own again. Its shot is "claw".
 /// </remarks>
+[ModOverridable]
 public partial class NinjaPirate : SpacePirate, ITurnsShots
 {
     /// <inheritdoc/>
@@ -60,7 +62,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <summary>A shot fired level goes up and away from the way it came; any other goes straight down.</summary>
     /// <param name="hit">The hit of the shot it turned away, whose direction is the way the shot was going.</param>
     /// <returns>1 for right or down, -1 for left or up, and 0 for neither.</returns>
-    public (int Across, int Down) TurnedWay(Hit hit)
+    public virtual (int Across, int Down) TurnedWay(Hit hit)
     {
         ArgumentNullException.ThrowIfNull(hit);
         return hit.Direction.Y.IsZero && !hit.Direction.X.IsZero ? (hit.Direction.X.IsNegative ? 1 : -1, -1) : (0, 1);
@@ -68,11 +70,11 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
 
     /// <summary>Whether the post it starts at is the left one.</summary>
     [Export]
-    public bool StartsAtLeftPost { get; set; }
+    public virtual bool StartsAtLeftPost { get; set; }
 
     /// <summary>How far apart its two posts are, in pixels.</summary>
     [Export]
-    public int PostDistance { get; set; } = 128;
+    public virtual int PostDistance { get; set; } = 128;
 
     /// <inheritdoc/>
     protected override void OnDied()
@@ -82,7 +84,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     }
 
     /// <summary>What it is doing, mostly as its timelines' cues "state:" set it.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It does nothing but play its timeline.</summary>
         Still,
@@ -328,17 +330,21 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     }
 
     /// <summary>The name of one of its timelines for a side.</summary>
-    private static string Sided(string timeline, Facing side) => side.Sided(timeline);
+    /// <param name="timeline">The timeline's name, without a side.</param>
+    /// <param name="side">The side.</param>
+    /// <returns>The name with the side.</returns>
+    protected virtual string Sided(string timeline, Facing side) => side.Sided(timeline);
 
     // Its own and not the engine's side of the player, which is right where the two stand in one pixel column.
     /// <summary>The way it turns to face Samus: right only while her whole pixel lies right of its own, as on the cartridge.</summary>
-    private Facing FacingSamus => Position.X.Whole < Target.X.Whole ? Facing.Right : Facing.Left;
+    protected virtual Facing FacingSamus => Position.X.Whole < Target.X.Whole ? Facing.Right : Facing.Left;
 
     /// <summary>
     /// Flinches, facing Samus, if the shot it watches has come near; returns whether it did. It watches one shot: the
     /// one still flying in the highest of her shots' places that holds one, and no other when that one is far off.
     /// </summary>
-    private bool Flinches()
+    /// <returns>True where it flinched.</returns>
+    protected virtual bool Flinches()
     {
         if (((IShoots)Room.Player).HighestShotStands(flyingOnly: true) is not { } shot
             || Math.Abs(shot.X.Whole - Position.X.Whole) >= Values.FlinchDistance || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= Values.FlinchDistance)
@@ -351,7 +357,8 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     }
 
     /// <summary>Kicks, facing Samus, if she is close by whole pixels; returns whether it did.</summary>
-    private bool Kicks()
+    /// <returns>True where it kicked.</returns>
+    protected virtual bool Kicks()
     {
         if (!PlayerWithin(Values.KickDistance, Values.KickDistance))
             return false;
@@ -360,7 +367,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     }
 
     /// <summary>Leaves a puff of dust to either side of its feet.</summary>
-    private void LeaveDust()
+    protected virtual void LeaveDust()
     {
         if (Values.LandingDustEffect.Length == 0)
             return;

@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -17,6 +18,7 @@ namespace Game.Enemies;
 /// Its data gives "touch_areas", the parts of it Samus can brush, each with "left", "top", "right" and "bottom" from
 /// its middle. Its visual "Sand" is the heap.
 /// </remarks>
+[ModOverridable]
 public partial class DeadTorizo : Enemy
 {
     /// <inheritdoc/>
@@ -33,14 +35,14 @@ public partial class DeadTorizo : Enemy
 
     /// <summary>Where its dust rises from, in the room's pixels; each puff a little further along.</summary>
     [Export]
-    public Vector2I DustPlace { get; set; } = new(272, 188);
+    public virtual Vector2I DustPlace { get; set; } = new(272, 188);
 
     /// <summary>A part of it Samus can brush, its edges from its middle in pixels, less than nothing for left and above.</summary>
     /// <param name="Left">Its left edge.</param>
     /// <param name="Top">Its top edge.</param>
     /// <param name="Right">Its right edge.</param>
     /// <param name="Bottom">Its bottom edge.</param>
-    private sealed record Area(int Left, int Top, int Right, int Bottom);
+    protected internal sealed record Area(int Left, int Top, int Right, int Bottom);
 
     /// <summary>What the speed it sinks at grows by each update.</summary>
     private static readonly Pixels SinkGain = Pixels.FromNumber(1 / 256.0);
@@ -123,7 +125,7 @@ public partial class DeadTorizo : Enemy
     }
 
     /// <summary>Starts it crumbling at once.</summary>
-    private void Crumble()
+    protected virtual void Crumble()
     {
         _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
@@ -133,7 +135,7 @@ public partial class DeadTorizo : Enemy
     /// Leaves the puff of dust of a row reaching the ground: one of the enemies' shots on the cartridge, which holds one
     /// of the room's places while it plays and is not made with none free.
     /// </summary>
-    private void LeaveDust()
+    protected virtual void LeaveDust()
     {
         if (Values.DustEffect.Length > 0)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.DustEffect), PixelPosition.FromWhole(DustPlace.X + Random.Last.Part(0, 5), DustPlace.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
@@ -142,7 +144,8 @@ public partial class DeadTorizo : Enemy
     }
 
     /// <summary>Whether Samus is against any part of it; if she is, she is pushed off it.</summary>
-    private bool BrushedBySamus()
+    /// <returns>True on an update she is against it.</returns>
+    protected virtual bool BrushedBySamus()
     {
         Player samus = Room.Player;
         PixelRect body = samus.BodyRect;
@@ -163,7 +166,7 @@ public partial class DeadTorizo : Enemy
     }
 
     /// <summary>Shows as much of the heap of sand as has gathered, from the bottom up, where the husk lay.</summary>
-    private void ShowSand()
+    protected virtual void ShowSand()
     {
         if (GetNodeOrNull<ActorVisual>("Sand") is not { } sand)
             return;

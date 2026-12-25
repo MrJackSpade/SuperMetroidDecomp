@@ -3,6 +3,7 @@ using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -27,6 +28,7 @@ namespace Game.Enemies;
 /// each part does: under "shots", "shell" for one that swallows a shot and "soft" for one its reactions answer, which are answers of its data ("answers"); under
 /// "touches", "hurts" for one that hurts Samus and shoves her, and "shoves" for one that only shoves her.</para>
 /// </remarks>
+[ModOverridable]
 public partial class Oum : Enemy
 {
     /// <inheritdoc/>
@@ -36,7 +38,7 @@ public partial class Oum : Enemy
     protected override OumValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It bounces to rest where it was placed, then sits until Samus comes close across.</summary>
         Idle,
@@ -123,7 +125,7 @@ public partial class Oum : Enemy
 
     /// <summary>Starts the timeline named <paramref name="name"/> unless it is the one showing, or its placed idle stands for it.</summary>
     /// <param name="name">The timeline, by its name among the definition's <c>timelines</c>.</param>
-    private void Start(string name)
+    protected virtual void Start(string name)
     {
         if (!_showsPlacedIdle)
         {
@@ -138,7 +140,9 @@ public partial class Oum : Enemy
     }
 
     /// <summary>What the part of it Samus has met does at her touch, in the pose it is in.</summary>
-    private string TouchOf(Collider part) =>
+    /// <param name="part">The part Samus met.</param>
+    /// <returns>What it does at her touch, in the pose's own words.</returns>
+    protected virtual string TouchOf(Collider part) =>
         TouchAnswer(part) is { Length: > 0 } touch
             ? touch
             : throw new InvalidOperationException($"The Oum \"{Name}\"'s pose \"{PoseName}\" does not say what its part \"{part.Name}\" does.");
@@ -278,10 +282,10 @@ public partial class Oum : Enemy
     }
 
     /// <summary>The name of its rolling timeline for the way it faces and rolls.</summary>
-    private string RollTimeline => $"roll_{(_rollsBackward ? "backward" : "forward")}_{Facing.Word()}";
+    protected virtual string RollTimeline => $"roll_{(_rollsBackward ? "backward" : "forward")}_{Facing.Word()}";
 
     /// <summary>Sets it rolling forward.</summary>
-    private void StartRolling()
+    protected virtual void StartRolling()
     {
         _rollsBackward = false;
         Start(RollTimeline);
@@ -294,7 +298,8 @@ public partial class Oum : Enemy
     /// draws back by as much after, as the cartridge does: a wall that near turns it, and it ends that far short of it.
     /// </summary>
     /// <param name="pushSide">The side of it Samus is on, when she is near enough to be pushed; null when she is not.</param>
-    private bool Roll(Facing? pushSide)
+    /// <returns>True where a wall stopped it.</returns>
+    protected virtual bool Roll(Facing? pushSide)
     {
         Pixels reach = Pixels.FromWhole(_heading == pushSide ? Values.PushReach : 0);
         bool blocked = MoveAcrossBy(_heading.Toward(Pixels.FromWhole(Values.RollSpeed) + reach), RollsAcross).Blocked;
@@ -303,7 +308,7 @@ public partial class Oum : Enemy
     }
 
     /// <summary>Moves one update of a bounce: falling until it lands, each landing weaker, and rising between.</summary>
-    private void Bounce()
+    protected virtual void Bounce()
     {
         SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Oum \"{Name}\" is not in a room.");
         if (!_rising)
@@ -339,7 +344,8 @@ public partial class Oum : Enemy
 
     /// <summary>Moves it down, or up, as far as terrain lets it, takes whoever stands on it along, and returns whether something stopped it.</summary>
     /// <param name="distance">How far down, in pixels; up when less than nothing.</param>
-    private bool MoveDownWithRider(Pixels distance)
+    /// <returns>True where something stopped it.</returns>
+    protected virtual bool MoveDownWithRider(Pixels distance)
     {
         bool stopped = false;
         MoveWithRider(Riding.FeetAbove, () => stopped = MoveDownBy(distance).Blocked);

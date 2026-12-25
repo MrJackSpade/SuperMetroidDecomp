@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its timelines are "idle_left" and "idle_right"; "attack_left" and "attack_right", whose cue "spit" lets a fireball
 /// go; and "wings_left" and "wings_right" for the visual named "Wings". Its shot is "fireball".
 /// </remarks>
+[ModOverridable]
 public partial class Dragon : Enemy
 {
     /// <inheritdoc/>
@@ -25,7 +27,7 @@ public partial class Dragon : Enemy
     protected override DragonValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It waits below the surface.</summary>
         WaitingToRise,
@@ -67,7 +69,7 @@ public partial class Dragon : Enemy
     /// after that part: the body's onto its own wing, and the wing's onto this one.
     /// </summary>
     [Export]
-    public NodePath ListedAfterWing { get; set; } = new();
+    public virtual NodePath ListedAfterWing { get; set; } = new();
 
     /// <summary>The health its wing has left: the wing is a part with health of its own that only a power bomb's blast strikes.</summary>
     private int _wingHealth;
@@ -112,7 +114,7 @@ public partial class Dragon : Enemy
     /// </summary>
     /// <param name="hit">The blast's hit.</param>
     /// <param name="part">The part of its body the hit came on, whose answer to it the wing's is.</param>
-    private void StrikeWing(Hit hit, Collider part)
+    protected virtual void StrikeWing(Hit hit, Collider part)
     {
         Reaction reaction = ReactionTo(hit, part);
         int damage = DamageOf(reaction, hit);
@@ -239,10 +241,12 @@ public partial class Dragon : Enemy
     protected override void WhileHurt() => ShowWings();
 
     /// <summary>The name of one of its timelines for the way it faces.</summary>
-    private string Named(string timeline) => Facing.Sided(timeline);
+    /// <param name="timeline">The timeline's name, without the way it faces.</param>
+    /// <returns>The name with the way it faces.</returns>
+    protected virtual string Named(string timeline) => Facing.Sided(timeline);
 
     /// <summary>Moves its wings on by one update.</summary>
-    private void ShowWings()
+    protected virtual void ShowWings()
     {
         if (_wings is null || GetNodeOrNull<ActorVisual>("Wings") is not { } wings)
             return;

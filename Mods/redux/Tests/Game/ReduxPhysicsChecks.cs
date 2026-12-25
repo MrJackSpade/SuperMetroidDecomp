@@ -284,7 +284,7 @@ public sealed class ReduxPhysicsChecks
 
     /// <summary>
     /// Under Redux an eye door's spit bursts as its eye is destroyed: the patch fixes the cartridge's write to another
-    /// shot's place ($86:B704), by the decision spit_bursts_with_its_eye.
+    /// shot's place ($86:B704), by its own code for the spit (code/eye_door_spit.luau).
     /// </summary>
     [Check]
     public void UnderReduxAnEyeDoorsSpitBurstsWithItsEye()

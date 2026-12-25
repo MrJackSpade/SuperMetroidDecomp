@@ -314,7 +314,7 @@ public sealed class CartridgeSave
             }
 
             if (run[MapsBoughtAt + area] != 0)
-                facts.Add(Station.MapRevealedFact(Areas.All[area]));
+                facts.Add(StationWords.MapRevealedFact(Areas.All[area]));
         }
 
         foreach (int number in BitsSet(run, ItemsAt, DoorsAt - ItemsAt))

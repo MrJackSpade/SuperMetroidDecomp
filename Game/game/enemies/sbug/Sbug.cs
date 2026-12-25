@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Compatibility;
 using Godot;
@@ -15,6 +16,7 @@ namespace Game.Enemies;
 /// Its timelines are named for the way it points: "facing_up", "facing_up_left", "facing_left", "facing_down_left",
 /// "facing_down", "facing_down_right", "facing_right" and "facing_up_right".
 /// </remarks>
+[ModOverridable]
 public partial class Sbug : Enemy
 {
     /// <inheritdoc/>
@@ -38,26 +40,26 @@ public partial class Sbug : Enemy
 
     /// <summary>How fast it runs, in pixels an update.</summary>
     [Export]
-    public int Speed { get; set; } = 1;
+    public virtual int Speed { get; set; } = 1;
 
     /// <summary>The way it runs, in 256ths of a turn from straight right, turning upward.</summary>
     [Export]
-    public int Heading { get; set; }
+    public virtual int Heading { get; set; }
 
     /// <summary>How near Samus must come, in pixels across and down, to set it off.</summary>
     [Export]
-    public int ActivationDistance { get; set; } = 64;
+    public virtual int ActivationDistance { get; set; } = 64;
 
     /// <summary>How it runs once set off.</summary>
     [Export]
-    public Run Runs { get; set; }
+    public virtual Run Runs { get; set; }
 
     /// <summary>Its timelines from straight up on, an eighth of a turn between each and the next, in the order <see cref="FacingOf"/> counts them.</summary>
     private static readonly string[] Facings =
         ["facing_up", "facing_up_left", "facing_left", "facing_down_left", "facing_down", "facing_down_right", "facing_right", "facing_up_right"];
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It sits still until Samus is near.</summary>
         Waiting,
@@ -145,5 +147,6 @@ public partial class Sbug : Enemy
 
     /// <summary>The name of the timeline for pointing along <paramref name="heading"/>: eight ways, each an eighth of a turn wide.</summary>
     /// <param name="heading">The way it runs, in 256ths of a turn, counted as <see cref="Heading"/> is and round past a whole turn.</param>
-    private static string FacingOf(int heading) => Facings[Turns.Wrap(heading - 48) * Facings.Length / Turns.PerTurn];
+    /// <returns>The timeline's name.</returns>
+    protected virtual string FacingOf(int heading) => Facings[Turns.Wrap(heading - 48) * Facings.Length / Turns.PerTurn];
 }

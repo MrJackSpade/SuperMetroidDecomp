@@ -744,6 +744,7 @@
   "shader_crash": "L'ultima volta il gioco si è chiuso mentre preparava i suoi shader.\nFai uno screenshot di questa schermata, poi apri un ticket allegandolo o pubblicalo su Discord:\ngithub.com/MrJackSpade/SuperMetroidDecomp/issues\ndiscord.gg/N2W9pE7qWM",
   "shader_crash_continue": "CONTINUA",
   "shader_crash_facts": "Shader {step} di {steps}: {shader}\nGioco {version}, shader {shaders}\nScheda grafica: {card}\nDriver: {driver}\nRenderer: {renderer}\nDispositivo: {device}, {system}\nMotivo: {reason}",
+  "shader_crash_mod_off": "DISATTIVA {mod}",
   "shader_crash_unknown": "sconosciuto",
   "shaders_preparing": "Preparazione degli shader del gioco. Avviene una sola volta, e di nuovo quando cambiano.",
   "space_jump_description": "CON GLI STIVALI SALTO SPAZIALE, SAMUS PUÒ SALTARE DI CONTINUO IN ARIA E SORVOLARE GLI SPAZI APERTI. PER FARLO, PREMI {jump} SUBITO DOPO IL PUNTO PIÙ ALTO DI UN SALTO CON CAPRIOLA.\nIL SALTO SPAZIALE E L'ACCELERATORE NON FUNZIONANO NELL'ACQUA SENZA LA TUTA GRAVITÀ.",

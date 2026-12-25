@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -40,6 +41,7 @@ namespace Game.Enemies;
 /// "Part1" and on, which shots meet, and "Part1Touch" and on, which hurt. "flight_bounds" gives the least and
 /// greatest places its middle may be ("left", "top", "right", "bottom"), in the room's pixels.</para>
 /// </remarks>
+[ModOverridable]
 public partial class Ridley : Boss
 {
     /// <inheritdoc/>
@@ -57,13 +59,13 @@ public partial class Ridley : Boss
     public override bool Stops(Hit hit, Collider part) => !OnCeres && hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
     /// <summary>Whether this is its fight aboard Ceres station, not the one in Norfair: his definition there gives him colours of his own.</summary>
-    public bool OnCeres => Values.Colours.Own is not null;
+    public virtual bool OnCeres => Values.Colours.Own is not null;
 
     /// <summary>The least and greatest places its middle may be, in the room's pixels.</summary>
-    private Rect2I FlightBounds { get; set; }
+    protected virtual Rect2I FlightBounds { get; set; }
 
     /// <summary>The steps of its showing itself.</summary>
-    private enum Reveal
+    protected internal enum Reveal
     {
         /// <summary>It waits unseen in the dark, from when Samus has come through the door.</summary>
         Delay,
@@ -88,7 +90,7 @@ public partial class Ridley : Boss
     }
 
     /// <summary>How its claws hang: they reach lower the further its legs are out.</summary>
-    private enum Claws
+    protected internal enum Claws
     {
         /// <summary>Its legs are drawn up under it, or it stands.</summary>
         Standing,
@@ -158,40 +160,40 @@ public partial class Ridley : Boss
     private PixelVelocity _fireballSpeed;
 
     /// <summary>Its tail.</summary>
-    private RidleyTail Tail { get; } = new();
+    protected virtual RidleyTail Tail { get; } = new();
 
     /// <summary>Where it has got to in showing itself.</summary>
-    private Reveal Revealing { get; set; }
+    protected virtual Reveal Revealing { get; set; }
 
     /// <summary>Whether it has left the ground and its fight has begun.</summary>
-    private bool HasLiftedOff => Revealing == Reveal.Done;
+    protected virtual bool HasLiftedOff => Revealing == Reveal.Done;
 
     /// <summary>Whether it is turning about, facing out of the screen.</summary>
-    private bool IsTurning { get; set; }
+    protected virtual bool IsTurning { get; set; }
 
     /// <summary>Whether it is in the middle of a roar.</summary>
-    private bool IsRoaring { get; set; }
+    protected virtual bool IsRoaring { get; set; }
 
     /// <summary>How its claws hang.</summary>
-    private Claws ClawHeight { get; set; }
+    protected virtual Claws ClawHeight { get; set; }
 
     /// <summary>Whether its last move was stopped by the edge of where it may fly.</summary>
-    private bool HitBounds { get; set; }
+    protected virtual bool HitBounds { get; set; }
 
     /// <summary>Whether it flies and its tail moves; off while it is still unseen, and once it has broken up.</summary>
-    private bool IsInMotion { get; set; }
+    protected virtual bool IsInMotion { get; set; }
 
     /// <summary>Whether its body and tail pass through Samus and her shots.</summary>
-    private bool IsIntangible { get; set; } = true;
+    protected virtual bool IsIntangible { get; set; } = true;
 
     /// <summary>Whether it carries Samus in its claws.</summary>
-    private bool CarriesSamus => !OnCeres && _hold.Holds;
+    protected virtual bool CarriesSamus => !OnCeres && _hold.Holds;
 
     /// <summary>The way it faces, as its timelines name it.</summary>
-    private string Side => Facing.Word();
+    protected virtual string Side => Facing.Word();
 
     /// <summary>Where its claws are.</summary>
-    private PixelPosition ClawPosition => Position + PixelOffset.FromWhole(
+    protected virtual PixelPosition ClawPosition => Position + PixelOffset.FromWhole(
         IsTurning ? 0 : Facing == Facing.Left ? 12 : -12,
         ClawHeight switch { Claws.Standing => 35, Claws.Half => 46, _ => 56 });
 
@@ -233,13 +235,14 @@ public partial class Ridley : Boss
     }
 
     /// <summary>The colours it is in.</summary>
-    private ColourChange Colours => _fadeColours ?? (OnCeres ? _ceresBandColours ?? _ownColours : _band.Colours);
+    protected virtual ColourChange Colours => _fadeColours ?? (OnCeres ? _ceresBandColours ?? _ownColours : _band.Colours);
 
     /// <summary>
     /// Shows the colours it is in on each of its visuals, at once. A change is worked out for a visual by the pictures it
     /// shows, so one that shows none yet is shown them once it does.
     /// </summary>
-    private void ShowColours()
+    [ModName("show_own_colours")]
+    protected virtual void ShowColours()
     {
         ColourChange colours = Colours;
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
@@ -265,7 +268,7 @@ public partial class Ridley : Boss
     protected override void AfterTimeline() => PlacePose();
 
     /// <summary>Puts the parts of it that can be touched and shot where the pose it shows has them.</summary>
-    private void PlacePose()
+    protected virtual void PlacePose()
     {
         if (_pose == _posed)
             return;
@@ -317,7 +320,7 @@ public partial class Ridley : Boss
     /// moved, late in his own turn: the tip and the joint behind it stop the first shot that reaches them, unless he
     /// passes through her shots altogether just then.
     /// </summary>
-    private void MeetShotsWithTailArmour()
+    protected virtual void MeetShotsWithTailArmour()
     {
         (_armourMeetsShots, _armourStopped) = (true, false);
         TryPlayerShotsNow();
@@ -337,7 +340,8 @@ public partial class Ridley : Boss
 
     /// <summary>Whether a part of it is one of the armoured places of its tail.</summary>
     /// <param name="part">Any collider of its own, told by its name.</param>
-    private static bool IsTailArmour(Collider part) => part.Name == "TailTip" || part.Name == "TailJoint";
+    /// <returns>True for an armoured place.</returns>
+    protected virtual bool IsTailArmour(Collider part) => part.Name == "TailTip" || part.Name == "TailJoint";
 
     /// <summary>
     /// Its body hurts Samus by touch whenever it is not intangible, while it carries her too, as the cartridge's body
@@ -384,7 +388,7 @@ public partial class Ridley : Boss
 
     /// <summary>One update of it, in its hurt or out of it.</summary>
     /// <param name="hurt">Whether it is in its hurt, which tells in Norfair alone.</param>
-    private void BehaveAs(bool hurt)
+    protected virtual void BehaveAs(bool hurt)
     {
         if (OnCeres)
             BehaveOnCeres();
@@ -394,7 +398,7 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Called as its roar begins, before it takes off.</summary>
-    private void OnOpeningRoar()
+    protected virtual void OnOpeningRoar()
     {
         if (OnCeres)
             _roarHold = Values.RoarHoldUpdates;
@@ -403,10 +407,11 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Whether it may take off yet, asked each update once its roar has begun.</summary>
-    private bool MayTakeOff() => OnCeres ? --_roarHold <= 0 : NorfairMayTakeOff();
+    /// <returns>True once it may.</returns>
+    protected virtual bool MayTakeOff() => OnCeres ? --_roarHold <= 0 : NorfairMayTakeOff();
 
     /// <summary>Called as it leaves the ground.</summary>
-    private void OnLiftOff()
+    protected virtual void OnLiftOff()
     {
         if (OnCeres)
             _ceresPhase = CeresPhase.LiftoffAccelerating;
@@ -415,10 +420,11 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Asked at the points where its fireballing may be cut short: the timeline to play instead, or none.</summary>
-    private string? CutFireballingShort() => OnCeres ? CeresCutFireballingShort() : null;
+    /// <returns>The timeline's name; none to go on breathing fire.</returns>
+    protected virtual string? CutFireballingShort() => OnCeres ? CeresCutFireballingShort() : null;
 
     /// <summary>Its showing itself, one update of it. Its fight calls this until it has lifted off.</summary>
-    private void StepReveal()
+    protected virtual void StepReveal()
     {
         switch (Revealing)
         {
@@ -557,17 +563,18 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Called for a cue that is not one both fights share.</summary>
-    private void OnOwnCue(Cue cue) =>
+    /// <param name="cue">The cue, its name and what follows it.</param>
+    protected virtual void OnOwnCue(Cue cue) =>
         throw new InvalidOperationException($"Ridley's timeline \"{Playing}\" gives it the cue \"{cue.Text}\", which it does not know.");
 
     /// <summary>Where its fireballs leave its mouth.</summary>
-    private PixelPosition Muzzle => Position + PixelOffset.FromWhole(Facing == Facing.Left ? -25 : 25, -43);
+    protected virtual PixelPosition Muzzle => Position + PixelOffset.FromWhole(Facing == Facing.Left ? -25 : 25, -43);
 
     /// <summary>
     /// Aims its next fireball at Samus, within the arc ahead of and below it. Angles here are in 256ths of a turn from
     /// straight down, growing toward the right: the cartridge's aim a quarter turn on.
     /// </summary>
-    private void AimFireball()
+    protected virtual void AimFireball()
     {
         // The cartridge aims from whole pixels to whole pixels.
         PixelPosition samus = Room.Player.Position, muzzle = Muzzle;
@@ -585,17 +592,19 @@ public partial class Ridley : Boss
     /// </summary>
     /// <param name="speedIn256ths">The speed, in 256ths of a pixel an update.</param>
     /// <param name="heading">The heading, in 256ths of a turn.</param>
-    private static PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
+    /// <returns>The speed across and down.</returns>
+    protected virtual PixelVelocity AlongHeading(int speedIn256ths, int heading) => new(
         CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading)),
         CartridgeAngles.From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, heading + Turns.PerTurn / 4)));
 
     /// <summary>A distance in the 256ths of a pixel the cartridge holds a speed in, what is finer dropped.</summary>
     /// <param name="distance">The distance, or a speed an update.</param>
-    private static int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
+    /// <returns>The distance in whole 256ths of a pixel.</returns>
+    protected virtual int In256ths(Pixels distance) => distance.Whole * 256 + distance.Fraction / 256;
 
     /// <summary>Starts it on a timeline that has one for each way it faces.</summary>
     /// <param name="timeline">The timeline's name without its "_left" or "_right".</param>
-    private void PlayFacing(string timeline) => Play($"{timeline}_{Side}", restart: true);
+    protected virtual void PlayFacing(string timeline) => Play($"{timeline}_{Side}", restart: true);
 
     /// <summary>
     /// Pulls its speed toward a place, each way by a step that grows with the distance, the smaller the divisor the
@@ -604,7 +613,7 @@ public partial class Ridley : Boss
     /// <param name="target">The place in the room, whose whole pixels are asked.</param>
     /// <param name="divisor">What the distance is divided by, held between 1 and 16: the step is a 256th of a pixel for each pixel that gives.</param>
     /// <param name="reversalBoost">What more is taken off a speed carrying it away from the place; none unless given.</param>
-    private void FlyToward(PixelPosition target, int divisor, Pixels reversalBoost = default)
+    protected virtual void FlyToward(PixelPosition target, int divisor, Pixels reversalBoost = default)
     {
         divisor = Math.Clamp(divisor, 1, 16);
         Velocity = new PixelVelocity(
@@ -621,11 +630,12 @@ public partial class Ridley : Boss
     /// <param name="target">Where the place is that way, in whole pixels; already there, its speed stays as it is.</param>
     /// <param name="divisor">What the distance is divided by to give the step, in 256ths of a pixel.</param>
     /// <param name="reversalBoost">What more is taken off a speed carrying it away.</param>
+    /// <returns>Its speed after the pull.</returns>
     /// <remarks>
     /// The cartridge adds the steps one at a time (<see cref="SeekingSteps.Raise"/>, <see cref="SeekingSteps.Lower"/>); the reversal's boost and
     /// its check each start afresh, dropping any unit owed before them.
     /// </remarks>
-    private static Pixels Seek(Pixels speed, int at, int target, int divisor, Pixels reversalBoost)
+    protected virtual Pixels Seek(Pixels speed, int at, int target, int divisor, Pixels reversalBoost)
     {
         int fromTarget = at - target;
         if (fromTarget == 0)
@@ -667,7 +677,7 @@ public partial class Ridley : Boss
     /// </summary>
     /// <param name="target">The place in the room, whose whole pixels are asked.</param>
     /// <param name="divisor">What the distance is divided by, held between 1 and 16: the step is a 256th of a pixel for each pixel that gives.</param>
-    private void FlyPlainlyToward(PixelPosition target, int divisor)
+    protected virtual void FlyPlainlyToward(PixelPosition target, int divisor)
     {
         divisor = Math.Clamp(divisor, 1, 16);
         Velocity = new PixelVelocity(
@@ -680,8 +690,9 @@ public partial class Ridley : Boss
     /// <param name="at">Where it is that way, in whole pixels.</param>
     /// <param name="target">Where the place is that way, in whole pixels; already there, its speed stays as it is.</param>
     /// <param name="divisor">What the distance is divided by to give the step, in 256ths of a pixel.</param>
+    /// <returns>Its speed after the pull.</returns>
     /// <remarks>The cartridge adds the steps one at a time, as <see cref="Seek"/> does, with nothing starting afresh.</remarks>
-    private static Pixels SeekPlainly(Pixels speed, int at, int target, int divisor)
+    protected virtual Pixels SeekPlainly(Pixels speed, int at, int target, int divisor)
     {
         int fromTarget = at - target;
         if (fromTarget == 0)
@@ -718,7 +729,7 @@ public partial class Ridley : Boss
     /// <param name="clockwise">Whether it turns from straight down toward the left, or toward the right.</param>
     /// <param name="target">The heading it turns no further than.</param>
     /// <param name="speed">The speed it moves toward, by an eighth of a pixel an update.</param>
-    private void SetSwoopSpeed(int turn, bool clockwise, int target, Pixels speed)
+    protected virtual void SetSwoopSpeed(int turn, bool clockwise, int target, Pixels speed)
     {
         Pixels step = Pixels.FromNumber(0.125);
         _swoopSpeed = _swoopSpeed < speed
@@ -734,7 +745,7 @@ public partial class Ridley : Boss
     }
 
     /// <summary>The heading of its swoop.</summary>
-    private int SwoopHeading { get; set; }
+    protected virtual int SwoopHeading { get; set; }
 
     /// <summary>How fast it goes along its swoop's heading, kept from one swoop to the next.</summary>
     private Pixels _swoopSpeed;
@@ -743,7 +754,8 @@ public partial class Ridley : Boss
     /// <param name="place">The place in the room.</param>
     /// <param name="reachAcross">How far past half its body's width the place may lie across, in pixels.</param>
     /// <param name="reachDown">How far past half its body's height the place may lie up or down, in pixels.</param>
-    private bool IsNear(PixelPosition place, int reachAcross, int reachDown)
+    /// <returns>True while it is within the reach.</returns>
+    protected virtual bool IsNear(PixelPosition place, int reachAcross, int reachDown)
     {
         PixelRect body = Body?.Rect ?? default;
         return Math.Abs(Position.X.Whole - place.X.Whole) < body.Width / 2 + reachAcross + 1 &&
@@ -754,7 +766,7 @@ public partial class Ridley : Boss
     /// Moves it by its speed, stopping it dead at the edges of where it may fly, beats its wings, and moves its tail.
     /// Its fight calls this each update that it is in motion.
     /// </summary>
-    private void StepBody()
+    protected virtual void StepBody()
     {
         Rect2I bounds = FlightBounds;
         PixelPosition proposed = Position + Velocity.OverOneUpdate;
@@ -784,14 +796,14 @@ public partial class Ridley : Boss
 
     /// <summary>Called as it is about to move to a place, before the edges of where it may fly have stopped it.</summary>
     /// <param name="proposed">Where its speed would take it, were nothing to stop it.</param>
-    private void OnMoving(PixelPosition proposed)
+    protected virtual void OnMoving(PixelPosition proposed)
     {
         if (OnCeres)
             ShakeOnHittingWall(proposed);
     }
 
     /// <summary>Its wings beat by a count that runs down faster the faster it flies, and faster still when it climbs.</summary>
-    private void BeatWings()
+    protected virtual void BeatWings()
     {
         Pixels fastest = Velocity.X.Abs() > Velocity.Y.Abs() ? Velocity.X.Abs() : Velocity.Y.Abs();
         if (!fastest.IsZero)
@@ -816,7 +828,7 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Steers the tail by what it is doing: as it sways and lashes, or through its part in the pogo.</summary>
-    private void SteerTail()
+    protected virtual void SteerTail()
     {
         if (OnCeres || Tail.Action is RidleyTail.Doing.None or RidleyTail.Doing.Neutral)
             SteerTailPlainly();
@@ -825,7 +837,7 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Steers the tail as it sways and lashes.</summary>
-    private void SteerTailPlainly()
+    protected virtual void SteerTailPlainly()
     {
         if (Tail.Action != RidleyTail.Doing.Neutral)
             return;
@@ -861,11 +873,11 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Whether it is fighting, so that its tail may lash out.</summary>
-    private bool TailMayWhip => OnCeres ? _fighting : _mode != Mode.NotFighting;
+    protected virtual bool TailMayWhip => OnCeres ? _fighting : _mode != Mode.NotFighting;
 
     /// <summary>Aims a lash of its tail at Samus, or at a missile of hers that is close to its tip.</summary>
     /// <param name="turnsBeyond">How many whole turns the lash goes round beyond the way straight to its aim: none, or -1 for one less.</param>
-    private void AimTailWhip(int turnsBeyond)
+    protected virtual void AimTailWhip(int turnsBeyond)
     {
         if (IsTurning || !TailMayWhip)
             return;
@@ -885,7 +897,7 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Steers the tail, hangs it from the body, shows it, and lets its tip hurt Samus.</summary>
-    private void StepTail()
+    protected virtual void StepTail()
     {
         SteerTail();
         PixelPosition hip = Position + PixelOffset.FromWhole(IsTurning ? 0 : Facing == Facing.Left ? 32 : -32, 16);
@@ -911,13 +923,13 @@ public partial class Ridley : Boss
     }
 
     /// <summary>Which of its tail tip's pictures shows, by the way the tip points.</summary>
-    private int TailTipPicture => Turns.Wrap(Tail.Tip.Pointing - Values.TailTipArcStart) * _tailTipPictures.Count / Turns.PerTurn;
+    protected virtual int TailTipPicture => Turns.Wrap(Tail.Tip.Pointing - Values.TailTipArcStart) * _tailTipPictures.Count / Turns.PerTurn;
 
     /// <summary>
     /// Gives each link of its tail the visual that shows it, and its tip and the link before the tip the armoured
     /// places that stop shots there.
     /// </summary>
-    private void BindTail()
+    protected virtual void BindTail()
     {
         foreach (ChainLink link in Tail.Chain.Links)
             link.Visual = GetNodeOrNull<ActorVisual>($"Tail{link.Index}");

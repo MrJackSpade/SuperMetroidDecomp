@@ -153,7 +153,7 @@ public abstract partial class PlayedGame
     /// <param name="file">The kind of pickup, by its path among the assets, the game's or a mod's.</param>
     /// <param name="at">Where it lies, in the room's pixels.</param>
     /// <returns>The pickup, lying there.</returns>
-    public Pickup PlacePickup(string file, PixelPosition at) => Placed(Pickup.Of(PickupType.Read(Session.Content, file), at), file);
+    public Pickup PlacePickup(string file, PixelPosition at) => Placed(Pickups.Of(PickupType.Read(Session.Content, file), at), file);
 
     /// <summary>Puts <paramref name="thing"/> in the room, or fails the check where the room has no place for it.</summary>
     /// <typeparam name="T">What it is.</typeparam>

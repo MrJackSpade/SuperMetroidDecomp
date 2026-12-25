@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -13,6 +14,7 @@ namespace Game.Enemies;
 /// too, and one whose data says so can be latched onto by the grapple beam, which holds it still and flashing.
 /// </summary>
 /// <remarks>Its timelines are "left" and "right", and "frozen_left" and "frozen_right" where it has them.</remarks>
+[ModOverridable]
 public partial class Ripper : Enemy, ILatchable
 {
     /// <inheritdoc/>
@@ -23,30 +25,31 @@ public partial class Ripper : Enemy, ILatchable
 
     /// <summary>How far it flies each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 0.5;
+    public virtual double Speed { get; set; } = 0.5;
 
     /// <summary>The column left of which it turns back; with <see cref="PatrolRight"/> both zero, it has no bounds.</summary>
     [Export]
-    public int PatrolLeft { get; set; }
+    public virtual int PatrolLeft { get; set; }
 
     /// <summary>The column at or right of which it turns back.</summary>
     [Export]
-    public int PatrolRight { get; set; }
+    public virtual int PatrolRight { get; set; }
 
-    /// <inheritdoc/>
-    public bool CanBeLatched => Values.Latchable && !IsDead;
+    /// <summary>Whether the grapple beam can take hold of it now: while it is alive, for a kind whose data says it can be held.</summary>
+    public virtual bool CanBeLatched => Values.Latchable && !IsDead;
 
-    /// <inheritdoc/>
-    public PixelPosition LatchPoint => Position;
+    /// <summary>Where the grapple beam holds it: at its middle.</summary>
+    public virtual PixelPosition LatchPoint => Position;
 
     /// <summary>Whether the grapple's line holds it.</summary>
     private bool _latched;
 
-    /// <inheritdoc/>
-    public void Latched(PixelPosition at) => _latched = true;
+    /// <summary>Called as the grapple beam takes hold of it.</summary>
+    /// <param name="at">Where in the room the beam's end is.</param>
+    public virtual void Latched(PixelPosition at) => _latched = true;
 
-    /// <inheritdoc/>
-    public void Unlatched() => _latched = false;
+    /// <summary>Called as the grapple beam lets go of it.</summary>
+    public virtual void Unlatched() => _latched = false;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom() => ShowHeading();
@@ -97,7 +100,7 @@ public partial class Ripper : Enemy, ILatchable
     }
 
     /// <summary>Shows the timeline of the way it is flying.</summary>
-    private void ShowHeading() => Play(Facing.Word(), restart: true);
+    protected virtual void ShowHeading() => Play(Facing.Word(), restart: true);
 
     /// <summary>
     /// How its flight across is tried, as the cartridge moves an enemy across: only where it would end, and sloped

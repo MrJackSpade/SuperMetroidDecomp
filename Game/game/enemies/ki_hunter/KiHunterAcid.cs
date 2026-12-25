@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -17,8 +18,10 @@ namespace Game.Enemies;
 /// timeline is in, since each Ki-Hunter's acid is of that Ki-Hunter's colours. Its settings let it through terrain,
 /// which it meets itself.
 /// </remarks>
+[ModOverridable]
 public partial class KiHunterAcid : ValuedProjectile<KiHunterAcidValues>
 {
+    /// <summary>The speed it is spat at, which it flies by once it has formed.</summary>
     private PixelVelocity _launch;
 
     /// <summary>Whether its launch is due: its timeline has asked for it, and its next move is the jump forward.</summary>

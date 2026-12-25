@@ -238,6 +238,24 @@ public sealed class GameModsChecks
     }
 
     /// <summary>
+    /// The game started with a mod that draws a picture from one the game no longer makes, as an older Redux's Spazer + Plasma does,
+    /// says so before its title, naming the mod and its file, and goes on without it.
+    /// </summary>
+    [Check]
+    public void TheGameStartsWithoutAModThatDrawsFromAPictureThatIsGone()
+    {
+        using var play = new ModPlay();
+        play.Install("older", static folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "pictures.json"), """
+            { "pictures": { "samus/shots/combined/spazer/a246.png": { "size": [8, 8], "parts": [{ "picture": "samus/shots/characters/plasma/spazer/3.png", "x": 0, "y": 0 }] } } }
+            """));
+        play.Start();
+        Expect.Equal("older pictures.json", string.Join(", ", play.Session.Mods.AllSetAside.Select(wrong => $"{wrong.Mod} {wrong.File}")));
+        Expect.True(play.Session.Mode is ModFailureMode, $"{play.Session.Mode.GetType().Name} is in control");
+        play.Press(GameAction.Confirm);
+        Expect.True(play.Session.Mode is TitleMode, $"{play.Session.Mode.GetType().Name} is in control");
+    }
+
+    /// <summary>
     /// A saved game holds nothing of mods, and is played with them as they are now: updated, switched, its options switched
     /// and taken away; and what a save of an earlier build holds of them is passed over.
     /// </summary>

@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>It plays "budding" until Kraid has grown and "grown" after. As it gathers it shows, every other update,
 /// the colours of its hurt flash ("hurt_colours") in place of Kraid's.</remarks>
+[ModOverridable]
 public partial class KraidLint : Enemy
 {
     /// <inheritdoc/>
@@ -26,22 +28,22 @@ public partial class KraidLint : Enemy
 
     /// <summary>How far below Kraid's place it sits, in pixels; above, when less than nothing.</summary>
     [Export]
-    public int Height { get; set; }
+    public virtual int Height { get; set; }
 
     /// <summary>How far right of Kraid's place it comes out, in pixels; left, when less than nothing.</summary>
     [Export]
-    public int EmergeOffset { get; set; }
+    public virtual int EmergeOffset { get; set; }
 
     /// <summary>How many updates after Kraid has grown it first comes out.</summary>
     [Export]
-    public int InitialDelay { get; set; } = 64;
+    public virtual int InitialDelay { get; set; } = 64;
 
     /// <summary>Whether it is the one a touch of Kraid's arm sets off.</summary>
     [Export]
-    public bool FiresWhenArmTouched { get; set; }
+    public virtual bool FiresWhenArmTouched { get; set; }
 
     /// <summary>What it is doing.</summary>
-    private enum Phase
+    protected internal enum Phase
     {
         /// <summary>It buds in his belly until Kraid has grown, and does nothing.</summary>
         Inactive,
@@ -132,7 +134,8 @@ public partial class KraidLint : Enemy
     /// none.
     /// </summary>
     /// <param name="colours">The change of colours Kraid's parts are in, kept until he gives another.</param>
-    public void ShowColours(ColourChange colours)
+    [ModName("take_kraids_colours")]
+    public virtual void ShowColours(ColourChange colours)
     {
         ArgumentNullException.ThrowIfNull(colours);
         _kraidColours = colours;
@@ -140,7 +143,8 @@ public partial class KraidLint : Enemy
     }
 
     /// <summary>Shows it in its flash's colours or in Kraid's, whichever it shows this update.</summary>
-    private void ShowColours()
+    [ModName("show_own_colours")]
+    protected virtual void ShowColours()
     {
         ColourChange? colours = _flashing ? _flashColours : _kraidColours;
         if (colours is null || Visual is not { } visual || visual.Picture.Length == 0 || ReferenceEquals(_coloursShown, colours))
@@ -151,7 +155,7 @@ public partial class KraidLint : Enemy
 
     /// <summary>Has it show its flash's colours, or Kraid's again.</summary>
     /// <param name="flashing">Whether its flash's colours are shown, from now until it is told otherwise.</param>
-    private void SetFlashing(bool flashing)
+    protected virtual void SetFlashing(bool flashing)
     {
         _flashing = flashing;
         ShowColours();
@@ -190,7 +194,7 @@ public partial class KraidLint : Enemy
         {
             // As Kraid begins to rise to its full height its spikes go out of sight, until each next comes out.
             _hiddenForGrowth = true;
-            SetShown(false);
+            ShowAsPlatform(false);
         }
 
         if (kraid.HasGrown && !_begun)
@@ -219,7 +223,7 @@ public partial class KraidLint : Enemy
 
             case Phase.Produce:
                 _harmless = false;
-                SetShown(true);
+                ShowAsPlatform(true);
                 SetX(emerged);
                 if (++_travel >= Values.EmergePixels)
                     (_phase, _wait) = (Phase.Charge, Values.ChargeUpdates);
@@ -246,7 +250,7 @@ public partial class KraidLint : Enemy
                     _harmless = true;
                 if (Position.X.Whole >= Values.ReturnX)
                     break;
-                SetShown(false);
+                ShowAsPlatform(false);
                 (_phase, _wait, _travel) = (Phase.Align, Values.ReloadUpdates, 0);
                 break;
 
@@ -256,7 +260,7 @@ public partial class KraidLint : Enemy
     }
 
     /// <summary>Its point, meeting Samus, knocks her back and hurts her, and then is harmless until it comes out again.</summary>
-    private void StrikeSamus()
+    protected virtual void StrikeSamus()
     {
         Player samus = Room.Player;
         if (_harmless || !_shown || samus.IsInvincible)
@@ -272,7 +276,7 @@ public partial class KraidLint : Enemy
 
     /// <summary>Shows or hides it; hidden, it is no platform either.</summary>
     /// <param name="shown">Whether it is in sight and can be stood on.</param>
-    private void SetShown(bool shown)
+    protected virtual void ShowAsPlatform(bool shown)
     {
         _shown = shown;
         Visual?.SetShown(shown);
@@ -282,5 +286,5 @@ public partial class KraidLint : Enemy
 
     /// <summary>Puts it at a place across the room, at the height it is at.</summary>
     /// <param name="x">How far across, in whole pixels; no part of a pixel is kept.</param>
-    private void SetX(int x) => Position = new PixelPosition(Pixels.FromWhole(x), Position.Y);
+    protected virtual void SetX(int x) => Position = new PixelPosition(Pixels.FromWhole(x), Position.Y);
 }

@@ -3,6 +3,7 @@ using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Input;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
@@ -25,6 +26,7 @@ namespace Game.Enemies;
 /// still, unable to hide; "hide" stops it to hide; "shell_closed" is where it may shut its shell again;
 /// "move:&lt;x&gt;:&lt;y&gt;" shifts it round a corner. Its solid collider is what Samus stands on.
 /// </remarks>
+[ModOverridable]
 public partial class Yard : Enemy
 {
     /// <inheritdoc/>
@@ -35,18 +37,18 @@ public partial class Yard : Enemy
 
     /// <summary>The surface it starts on.</summary>
     [Export]
-    public SurfaceCrawl.Clings StartsOn { get; set; } = SurfaceCrawl.Clings.Below;
+    public virtual SurfaceCrawl.Clings StartsOn { get; set; } = SurfaceCrawl.Clings.Below;
 
     /// <summary>Whether it crawls clockwise round what it clings to.</summary>
     [Export]
-    public bool Clockwise { get; set; } = true;
+    public virtual bool Clockwise { get; set; } = true;
 
     /// <summary>How far it crawls each update, as a number of pixels.</summary>
     [Export]
-    public double CrawlSpeed { get; set; } = 0.5;
+    public virtual double CrawlSpeed { get; set; } = 0.5;
 
     /// <summary>What has been done to it, which decides how it answers Samus.</summary>
-    private enum Mood
+    protected internal enum Mood
     {
         /// <summary>It goes about its crawl, and hides when Samus looks its way.</summary>
         Calm,
@@ -68,7 +70,7 @@ public partial class Yard : Enemy
     }
 
     /// <summary>What it is doing.</summary>
-    private enum Doing
+    protected internal enum Doing
     {
         /// <summary>It stays where it is: turning at a corner, or in its shell where it landed.</summary>
         Still,
@@ -162,12 +164,13 @@ public partial class Yard : Enemy
     }
 
     /// <summary>The way it crawls: the surface it is on and the way along it.</summary>
-    private string Way => WayOf(_crawl.Side, Clockwise);
+    protected virtual string Way => WayOf(_crawl.Side, Clockwise);
 
     /// <summary>The name of crawling on a surface one way round.</summary>
     /// <param name="side">The side of it the surface is on.</param>
     /// <param name="clockwise">Whether it goes clockwise round what it clings to.</param>
-    private static string WayOf(SurfaceCrawl.Clings side, bool clockwise) => side switch
+    /// <returns>The way's name, as its timelines are named.</returns>
+    protected virtual string WayOf(SurfaceCrawl.Clings side, bool clockwise) => side switch
     {
         SurfaceCrawl.Clings.Below => clockwise ? "floor_right" : "floor_left",
         SurfaceCrawl.Clings.Above => clockwise ? "ceiling_left" : "ceiling_right",
@@ -184,7 +187,7 @@ public partial class Yard : Enemy
     /// <param name="side">The side of it the surface it is turned round on is on.</param>
     /// <param name="clockwise">Whether it goes clockwise once turned.</param>
     /// <returns>The other surface, or null for a way that begins by its own rule.</returns>
-    private static SurfaceCrawl.Clings? BegunAs(SurfaceCrawl.Clings side, bool clockwise) => (side, clockwise) switch
+    protected virtual SurfaceCrawl.Clings? BegunAs(SurfaceCrawl.Clings side, bool clockwise) => (side, clockwise) switch
     {
         (SurfaceCrawl.Clings.Left, false) => SurfaceCrawl.Clings.Above,
         (SurfaceCrawl.Clings.Above, true) => SurfaceCrawl.Clings.Left,
@@ -196,7 +199,8 @@ public partial class Yard : Enemy
     /// does, so that a plasma beam flies on: bombs alone do it harm.
     /// </summary>
     /// <param name="hit">The hit, told by its kinds.</param>
-    private static bool KnocksShell(Hit hit) =>
+    /// <returns>True for a hit that does.</returns>
+    protected virtual bool KnocksShell(Hit hit) =>
         hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
 
     /// <inheritdoc/>
@@ -275,7 +279,7 @@ public partial class Yard : Enemy
         base.Touch(part);
         _speed = Pixels.FromNumber(CrawlSpeed);
         if (_mood != Mood.Calm)
-            TurnRound();
+            TurnShellRound();
         _mood = Mood.Calm;
     }
 
@@ -316,7 +320,7 @@ public partial class Yard : Enemy
     /// Crawls one update. At a corner it stops and plays its turn, which leads into the crawl beyond; along a floor or
     /// ceiling, soon after a turn, it does not feel ahead and goes round without stopping.
     /// </summary>
-    private void Crawl()
+    protected virtual void Crawl()
     {
         bool alongWall = _crawl.Side is SurfaceCrawl.Clings.Left or SurfaceCrawl.Clings.Right;
         bool stopsToTurn = alongWall || _turnRest.IsOver;
@@ -349,7 +353,8 @@ public partial class Yard : Enemy
     /// Whether what it clings to is still there, a little beyond a crawling step away: whether a move that far toward
     /// it would end in solid ground. It does not move.
     /// </summary>
-    private bool StillClings()
+    /// <returns>True while it is there.</returns>
+    protected virtual bool StillClings()
     {
         Pixels reach = _crawl.Speed + Pixels.FromWhole(Values.HidingProbeReach);
         return _feelsAcross
@@ -362,7 +367,7 @@ public partial class Yard : Enemy
     /// so that a moonwalk toward it, which looks away from it, is watching it, and one away from it is not.
     /// </summary>
     /// <param name="samus">The room's player, whose place and pose say whether it is watched.</param>
-    private void WatchSamus(Player samus)
+    protected virtual void WatchSamus(Player samus)
     {
         if (_mood is not (Mood.Calm or Mood.Hiding))
             return;
@@ -392,7 +397,7 @@ public partial class Yard : Enemy
     /// it feels for a ceiling where its wall is, or for a wall where its ceiling is, and finding none turns as from
     /// there.
     /// </summary>
-    private void TurnRound()
+    protected virtual void TurnShellRound()
     {
         if (_mood == Mood.Hiding || _doing == Doing.Still)
             return;
@@ -418,7 +423,8 @@ public partial class Yard : Enemy
     }
 
     /// <summary>Lets it fall off what it clings to.</summary>
-    private void Drop()
+    [ModName("let_go")]
+    protected virtual void Drop()
     {
         if (_mood == Mood.Dropped)
             return;
@@ -428,7 +434,7 @@ public partial class Yard : Enemy
     }
 
     /// <summary>Puts it in the air, shown the way its shell faces.</summary>
-    private void TakeOff()
+    protected virtual void TakeOff()
     {
         _doing = Doing.Airborne;
         _settlesAs = null;
@@ -439,7 +445,7 @@ public partial class Yard : Enemy
     }
 
     /// <summary>Answers a shot: it is knocked into the air, the way Samus faces, unless it is falling or kicked already.</summary>
-    private void KnockedByShot()
+    protected virtual void KnockedByShot()
     {
         if (_mood is Mood.Calm or Mood.Angry or Mood.Hiding or Mood.Launched)
         {
@@ -456,7 +462,8 @@ public partial class Yard : Enemy
 
     /// <summary>A speed turned back, as the original turns it: its whole pixels and its fraction each negated on their own.</summary>
     /// <param name="speed">The speed along one axis, in pixels an update.</param>
-    private static Pixels Reversed(Pixels speed) =>
+    /// <returns>The speed the other way.</returns>
+    protected virtual Pixels Reversed(Pixels speed) =>
         Pixels.FromParts(-speed.Whole, (Pixels.FractionsPerPixel - speed.Fraction) % Pixels.FractionsPerPixel);
 
     /// <summary>
@@ -464,7 +471,8 @@ public partial class Yard : Enemy
     /// the drag changes only the fraction.
     /// </summary>
     /// <param name="speed">Its speed across, in pixels an update; less than nothing for left.</param>
-    private Pixels Slowed(Pixels speed)
+    /// <returns>The speed after the drag.</returns>
+    protected virtual Pixels Slowed(Pixels speed)
     {
         Pixels drag = Pixels.FromNumber(Values.AirDrag);
         Pixels slowed = speed.IsNegative ? speed + drag : speed - drag;
@@ -476,14 +484,15 @@ public partial class Yard : Enemy
     /// there gravity changes only the fraction.
     /// </summary>
     /// <param name="speed">Its speed down, in pixels an update; less than nothing for up.</param>
-    private Pixels Fallen(Pixels speed)
+    /// <returns>The speed after the fall.</returns>
+    protected virtual Pixels Fallen(Pixels speed)
     {
         Pixels faster = speed + Pixels.FromNumber(Values.Gravity);
         return faster.Whole < Values.FallSpeedLimit ? faster : speed.WithFraction(faster.Fraction);
     }
 
     /// <summary>Moves it one update through the air: bouncing off walls, and off the floor until it lands gently enough.</summary>
-    private void Fly()
+    protected virtual void Fly()
     {
         if (_mood != Mood.Dropped)
         {
@@ -518,7 +527,7 @@ public partial class Yard : Enemy
     /// Brings it to rest on the floor in its shut shell: after a plain fall it is calm; after a kick or a shot it is
     /// angry, and turns its shell to face Samus. It comes out crawling the way its shell faces.
     /// </summary>
-    private void Land()
+    protected virtual void Land()
     {
         _flight = PixelVelocity.Zero;
         _turnRest = Countdown.Of(Values.TurnRestUpdates);

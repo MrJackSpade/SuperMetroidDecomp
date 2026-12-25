@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
+using Engine.Mods;
 using Engine.Shared;
 using Game.Data;
 using Godot;
@@ -16,6 +17,7 @@ namespace Game.Enemies;
 /// Its timelines are "moving_left" and "moving_right", each of which starts with the cue "move:left" or "move:right"
 /// that sets it walking that way.
 /// </remarks>
+[ModOverridable]
 public partial class Owtch : Enemy
 {
     /// <inheritdoc/>
@@ -48,19 +50,19 @@ public partial class Owtch : Enemy
 
     /// <summary>What it is doing when the room is entered: walking left or right, sinking, or underground.</summary>
     [Export]
-    public Doing StartsBy { get; set; }
+    public virtual Doing StartsBy { get; set; }
 
     /// <summary>How many updates it stays under the sand.</summary>
     [Export]
-    public int UndergroundWait { get; set; } = 64;
+    public virtual int UndergroundWait { get; set; } = 64;
 
     /// <summary>How far it walks each update, as a number of pixels.</summary>
     [Export]
-    public double Speed { get; set; } = 0.5;
+    public virtual double Speed { get; set; } = 0.5;
 
     /// <summary>How far to either side of where it is placed it walks, in pixels.</summary>
     [Export]
-    public int TravelDistance { get; set; } = 32;
+    public virtual int TravelDistance { get; set; } = 32;
 
     /// <summary>What it is doing.</summary>
     private Doing _doing;
@@ -174,7 +176,7 @@ public partial class Owtch : Enemy
     }
 
     /// <summary>By chance, a fresh number each update of walking, starts it burrowing.</summary>
-    private void MaybeSink()
+    protected virtual void MaybeSink()
     {
         if (((Random.Draw().Part(0, 8) + Updates) & 0xFF) >= Values.SinkChance)
             return;

@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Engine.World.Objects;
@@ -15,11 +16,12 @@ namespace Game.Enemies;
 /// to "stop", it puts its Rinka out and makes no more. The view is the part of the room play goes by: the cartridge's,
 /// and the display too without TAS SYNC (<see cref="Engine.Core.GameSession.PlayView"/>, #4568).
 /// </summary>
+[ModOverridable]
 public partial class RinkaSpawner : Spawner, ITriggerTarget
 {
     /// <summary>Which of the places is this source's own.</summary>
     [Export]
-    public int OwnPlace { get; set; }
+    public virtual int OwnPlace { get; set; }
 
     /// <summary>The Rinka it made last, which it puts out when it is stopped; null before its first.</summary>
     private Rinka? _rinka;
@@ -46,8 +48,9 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     /// <summary>It takes its place itself as it makes its Rinka, by the view its first is chosen by.</summary>
     protected override bool PlacesItself => true;
 
-    /// <inheritdoc/>
-    public void Triggered(string what)
+    /// <summary>Told a word by a trigger of the room, a rule or another thing of it: "stop", which ends its Rinka and has it make no more.</summary>
+    /// <param name="what">The word; any but "stop" is an error.</param>
+    public virtual void Triggered(string what)
     {
         if (what != "stop")
             throw new ArgumentException($"A Rinka source can be told to \"stop\", not \"{what}\".", nameof(what));
@@ -82,13 +85,14 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     }
 
     /// <summary>Gives up the place its Rinka held, for one of its killed and waiting to form again.</summary>
-    public void GiveUpPlace() => HeldPlace = -1;
+    public virtual void GiveUpPlace() => HeldPlace = -1;
 
     /// <summary>
     /// Holds again the place it last took, for a Rinka of its killed that now forms again there, as the cartridge's
     /// takes back the spawn point it last reserved: the place, in the room's pixels.
     /// </summary>
-    public Vector2I HoldPlaceAgain()
+    /// <returns>The place, in the room's pixels.</returns>
+    public virtual Vector2I HoldPlaceAgain()
     {
         HeldPlace = LastPlace;
         return Places[LastPlace];
@@ -98,7 +102,8 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     /// Gives up the place its Rinka held and takes one again by the view as it stands, for a Rinka of its that has
     /// left its window and forms again: the place it is to form at, in the room's pixels.
     /// </summary>
-    public Vector2I PlaceAnew()
+    /// <returns>The place, in the room's pixels.</returns>
+    public virtual Vector2I PlaceAnew()
     {
         HeldPlace = -1;
         return TakePlace(Room.Session.PlayView) ?? throw new InvalidOperationException($"The Rinka source \"{Name}\" took no place.");

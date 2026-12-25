@@ -1,5 +1,5 @@
 --!strict
--- A crawler (Zoomer, Zeela, Sova, Sciser, Zero, Viola) that has Samus on its floor turns to her and goes twice as fast, and one on a ceiling lets go as she comes beneath.
+-- A crawler (Zoomer, Zeela, Sova, Sciser, Zero, Viola) that has Samus on its floor turns to her and goes twice as fast, and one on a ceiling or a wall lets go as she comes beneath.
 local samus = require("code/samus.luau")
 
 local Crawler = {}
@@ -8,6 +8,8 @@ local Crawler = {}
 local SIGHT, ABOVE, NEAR = 128, 48, 12
 -- How far below a ceiling it drops on her, how nearly beneath it she must come, and how it falls, as the game's own does.
 local DROPS_FROM, BENEATH, GRAVITY, FASTEST_FALL = 200, 10, 0.5, 4
+-- How nearly beneath one on a wall: she stands beside the wall, and not under it.
+local BENEATH_WALL = 20
 
 function Crawler.on_enter_room(self)
 	self:base_on_enter_room()
@@ -20,14 +22,14 @@ local function sees_her_on_its_floor(self)
 end
 
 -- Whether she will be beneath it as it comes down, on ground that it will land on too.
-local function can_drop_on_her(self)
+local function can_drop_on_her(self, beneath)
 	local player = self:room():player()
 	local down = self:player_down()
 	if down < 24 or down > DROPS_FROM or not player:is_on_ground() then
 		return false
 	end
 	local x = self:position()
-	return math.abs(samus.across_in(player, down / FASTEST_FALL + 4) - x) <= BENEATH and self:has_clear_line_to_player()
+	return math.abs(samus.across_in(player, down / FASTEST_FALL + 4) - x) <= beneath and self:has_clear_line_to_player()
 end
 
 function Crawler.behave(self)
@@ -51,8 +53,8 @@ function Crawler.behave(self)
 			self:crawl_from("below", self:toward_player() == "left", false, true)
 		end
 		self:base_behave()
-	-- One that keeps still where it was put keeps to its ceiling.
-	elseif on == "ceiling" and self:crawl_speed() > 0 and can_drop_on_her(self) then
+	-- One that keeps still where it was put keeps to its ceiling or its wall.
+	elseif on ~= "floor" and self:crawl_speed() > 0 and can_drop_on_her(self, if on == "ceiling" then BENEATH else BENEATH_WALL) then
 		self.falling = 0
 	end
 end

@@ -16,41 +16,41 @@ LitAsOneBody = true
 [node name="LeftZap" type="Node2D" parent="."]
 script = ExtResource("3")
 Glow = 0.6
-Strength = 0.2
+Strength = 0.0
 GlowsByMap = true
 Map = "left_zap"
 
 [node name="RightZap" type="Node2D" parent="."]
 script = ExtResource("3")
 Glow = 0.6
-Strength = 0.2
+Strength = 0.0
 GlowsByMap = true
 Map = "right_zap"
 
 [node name="LeftFoot" type="Node2D" parent="."]
 script = ExtResource("3")
 Glow = 0.6
-Strength = 0.2
+Strength = 0.0
 GlowsByMap = true
 Map = "left_foot"
 
 [node name="LeftEngine" type="Node2D" parent="."]
 script = ExtResource("3")
 Glow = 0.6
-Strength = 0.2
+Strength = 0.0
 GlowsByMap = true
 Map = "left_engine"
 
 [node name="RightEngine" type="Node2D" parent="."]
 script = ExtResource("3")
 Glow = 0.6
-Strength = 0.2
+Strength = 0.0
 GlowsByMap = true
 Map = "right_engine"
 
 [node name="RightFoot" type="Node2D" parent="."]
 script = ExtResource("3")
 Glow = 0.6
-Strength = 0.2
+Strength = 0.0
 GlowsByMap = true
 Map = "right_foot"

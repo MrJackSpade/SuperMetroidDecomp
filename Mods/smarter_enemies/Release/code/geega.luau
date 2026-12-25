@@ -1,21 +1,35 @@
 --!strict
--- A Geega flies at the height from which its dip meets Samus.
-local samus = require("code/samus.luau")
+-- A Geega flies out of its pipe after Samus, turning as she gets past it.
+local chase = require("code/chase.luau")
 
 local Geega = {}
 
--- How far its dip takes it down, how fast it changes its height, and how far from its pipe's at most.
-local DIP, CHANGES, FURTHEST = 41, 1, 48
+function Geega.on_enter_room(self)
+	self:base_on_enter_room()
+	-- The way its pipe opens, which it watches for her by once it is back in it.
+	self.opens = self:facing()
+	self.chasing = false
+end
 
 function Geega.behave(self)
-	if self:doing() == "flying" then
+	if self.chasing then
+		if self:gone_back_to_pipe() then
+			self.chasing = false
+			self:set_facing(self.opens)
+			self:play(self:flying(), true)
+			return
+		end
 		local x, y = self:position()
-		local _, pipe = self:pipe()
-		local player = self:room():player()
-		local wanted = math.clamp(samus.down_in(player, 16) - DIP, pipe - FURTHEST, pipe + FURTHEST)
-		self:set_position(x, y + math.clamp(wanted - y, -CHANGES, CHANGES))
+		if chase.fly(self, x, y, self:speed(), 0) then
+			self:play(self:flying(), true)
+		end
+		return
 	end
 	self:base_behave()
+	if self:doing() == "flying" then
+		self.chasing = true
+		chase.begin(self, self:speed())
+	end
 end
 
 return Geega

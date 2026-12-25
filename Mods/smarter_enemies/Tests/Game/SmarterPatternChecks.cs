@@ -77,7 +77,7 @@ public sealed class SmarterPatternChecks
     public void TheyAimWhereSheIsGoing()
     {
         using GlitchPlay play = Begun(true);
-        foreach (string kind in new[] { "mellow", "bull", "rio", "skree", "yapping_maw" })
+        foreach (string kind in new[] { "mellow", "bull", "rio", "yapping_maw" })
         {
             Held(play, 30, 300);
             Enemy enemy = Put(play, kind, 420, 90);
@@ -131,6 +131,37 @@ public sealed class SmarterPatternChecks
 
             Expect.True(Together(false) > 0, $"the game's own {kind} dive together");
             Expect.Equal(0, Together(true), kind);
+        }
+    }
+
+    /// <summary>A Skree and a Metaree dive at her from as far to the side as 35 degrees reaches, which the game's own do not, and not from further.</summary>
+    [Check]
+    public void ADiverSlantsAtHer()
+    {
+        foreach (string kind in new[] { "skree", "metaree" })
+        {
+            (bool Dove, int Nearest, int Across) Dives(bool smarter, int away)
+            {
+                using GlitchPlay play = Begun(smarter);
+                Enemy diver = Put(play, kind, Middle + away, 60);
+                int nearest = 999, across = 0;
+                bool dove = false;
+                for (int update = 0; update < 120 && !diver.IsDead; update++)
+                {
+                    Kept(play);
+                    dove |= Doing(diver) == "Diving";
+                    int x = diver.Position.X.Whole, y = diver.Position.Y.Whole;
+                    across = Math.Max(across, Middle + away - x);
+                    nearest = Math.Min(nearest, Math.Max(Math.Abs(x - Middle), Math.Abs(y - Standing) - 16));
+                }
+
+                return (dove, nearest, across);
+            }
+
+            Expect.False(Dives(false, 90).Dove, $"the game's own {kind} hangs");
+            (bool dove, int nearest, int across) = Dives(true, 90);
+            Expect.True(dove && nearest <= 12 && across >= 78, $"{kind}: dove {dove}, came within {nearest}, {across} across");
+            Expect.False(Dives(true, 115).Dove, $"{kind}: she is out of its reach");
         }
     }
 
@@ -319,30 +350,83 @@ public sealed class SmarterPatternChecks
         Expect.Equal((Middle + 40, 160), (choot.Position.X.Whole, choot.Position.Y.Whole));
     }
 
-    /// <summary>A Geega flies so that its dip meets her; the five Gamets spread twice as far as their own spread.</summary>
+    /// <summary>A Zeb, a Geega and the Gamets fly past her, turn, and come at her again, at her height; the game's own fly off.</summary>
     [Check]
-    public void PipeBugsTakeHerHeight()
+    public void PipeBugsTurnAndFollowHer()
+    {
+        foreach ((string kind, int away, int y) in new[] { ("zeb", 50, 216), ("geega", 110, 180), ("gamet", 30, 216) })
+        {
+            (int Passes, int Turns) Flies(bool smarter)
+            {
+                using GlitchPlay play = Begun(smarter);
+                Enemy bug = Put(play, kind, Middle + away, y, enemy => enemy.StartsFacing = Facing.Left);
+                int passes = 0, turns = 0;
+                bool near = false;
+                Facing? went = null;
+                for (int update = 0; update < 700; update++)
+                {
+                    Kept(play);
+                    if ((bug is PipeBug pipe ? pipe.Now.ToString() : Doing(bug)) is not ("Flying" or "FlyingOn" or "Dipping" or "Climbing"))
+                    {
+                        (went, near) = (null, false);
+                        continue;
+                    }
+
+                    turns += went is { } before && before != bug.Facing ? 1 : 0;
+                    went = bug.Facing;
+                    bool now = Math.Abs(bug.Position.X.Whole - Middle) < 10 && Math.Abs(bug.Position.Y.Whole - Standing) < 24;
+                    passes += now && !near ? 1 : 0;
+                    near = now;
+                }
+
+                return (passes, turns);
+            }
+
+            Expect.Equal(0, Flies(false).Turns, $"the game's own {kind} never turns");
+            (int passes, int turned) = Flies(true);
+            Expect.True(turned >= 2 && passes >= 3, $"{kind} turns {turned} times and comes at her {passes} times");
+        }
+    }
+
+    /// <summary>A Zeb that is after her goes up as she does.</summary>
+    [Check]
+    public void APipeBugFollowsHerUp()
     {
         using GlitchPlay play = Begun(true);
-        Enemy geega = Put(play, "geega", Middle + 110, 180, enemy => enemy.StartsFacing = Facing.Left);
-        for (int update = 0; update < 120 && Doing(geega) != "Dipping"; update++)
+        Enemy zeb = Put(play, "zeb", Middle + 50, 216);
+        for (int update = 0; update < 200 && ((PipeBug)zeb).Now.ToString() != "Flying"; update++)
             Kept(play);
-        Expect.Equal("Dipping", Doing(geega));
-        Expect.True(Math.Abs(geega.Position.Y.Whole - (Standing - 41)) <= 2, $"it dips from {geega.Position.Y.Whole}");
-        geega.BeTakenOut();
-
-        Place(play, Middle);
-        Put(play, "gamet", Middle + 30, 216);
-        int spread = 0;
         for (int update = 0; update < 260; update++)
         {
-            Place(play, Middle);
+            play.Session.Player.Position = PixelPosition.FromWhole(Middle, 110);
+            play.Session.Player.Velocity = PixelVelocity.Zero;
             Kept(play);
-            int[] at = [.. play.Room.Enemies.OfType<Gamet>().Where(static gamet => Doing(gamet) == "WaitingToFly").Select(static gamet => gamet.Position.Y.Whole)];
-            spread = Math.Max(spread, at.Length < 2 ? 0 : at.Max() - at.Min());
         }
 
-        Expect.True(spread > 80, $"they spread over {spread}");
+        Expect.True(Math.Abs(zeb.Position.Y.Whole - 110) < 24, $"it is at {zeb.Position.Y.Whole}, with her at 110");
+    }
+
+    /// <summary>A crawler on a wall lets go with her beneath it, and one that is not over her does not.</summary>
+    [Check]
+    public void ACrawlerFallsFromAWall()
+    {
+        foreach ((bool smarter, int her) in new[] { (false, 992), (true, 992), (true, 900) })
+        {
+            using GlitchPlay play = Begun(smarter);
+            // The room's right wall begins at 1008.
+            Enemy zoomer = Put(play, "zoomer", 1000, 100, enemy => (((Crawler)enemy).StartsOn, ((Crawler)enemy).PressesUp) = (Engine.Actors.Movement.SurfaceCrawl.Clings.Right, true));
+            bool fell = false;
+            int before = zoomer.Position.Y.Whole;
+            for (int update = 0; update < 80; update++)
+            {
+                Place(play, her);
+                Kept(play);
+                fell |= zoomer.Position.Y.Whole - before >= 3;
+                before = zoomer.Position.Y.Whole;
+            }
+
+            Expect.Equal(smarter && her == 992, fell, $"smarter {smarter}, with her at {her}: it is at {zoomer.Position}");
+        }
     }
 
     /// <summary>A Beetom keeps still while she looks at it, and comes at her while she looks away.</summary>
@@ -511,24 +595,21 @@ public sealed class SmarterPatternChecks
         Expect.True(Goes(false) > 20 && Goes(true) < -40, "it turns to her");
     }
 
-    /// <summary>A walking pirate near her backs off, and its lasers leave at her height; one on a wall waits for her to leave the ground.</summary>
+    /// <summary>A walking pirate near her backs off, and its lasers pass through her; one on a wall waits for her to leave the ground.</summary>
     [Check]
     public void PiratesKeepOffAndTakeHerHeight()
     {
         using GlitchPlay play = Begun(true);
         Enemy walks = Put(play, "walking_pirate_green", Middle + 60, 200, enemy => (((WalkingPirate)enemy).PatrolReach, enemy.StartsFacing) = (160, Facing.Left));
-        var heights = new HashSet<int>();
         int furthest = 0;
         for (int update = 0; update < 500; update++)
         {
             Place(play, Middle);
             Kept(play);
             furthest = Math.Max(furthest, walks.Position.X.Whole - Middle);
-            heights.UnionWith(play.Room.Projectiles.Where(shot => ReferenceEquals(shot.Launcher, walks)).Select(static shot => shot.Position.Y.Whole));
         }
 
         Expect.True(furthest >= 70, $"it backs off to {furthest}");
-        Expect.True(heights.Count > 0 && heights.All(static y => Math.Abs(y - Standing) <= 2), $"its lasers go at {string.Join(" ", heights)}");
         walks.BeTakenOut();
 
         foreach (bool jumps in new[] { false, true })
@@ -544,6 +625,39 @@ public sealed class SmarterPatternChecks
 
             Expect.True(jumps ? went is > 15 and < 40 : went >= 70, $"jumping {jumps}: it goes after {went}");
             climbs.BeTakenOut();
+        }
+    }
+
+    /// <summary>
+    /// A walking pirate's lasers leave its claws, as the game's own do, no more than eight pixels above or below its middle, whether she is
+    /// level with it, above it or below it, and slant to pass through her.
+    /// </summary>
+    [Check]
+    public void APiratesLasersLeaveItsClawsAndSlantToHer()
+    {
+        foreach (int lower in new[] { -30, 0, 30 })
+        {
+            using GlitchPlay play = Begun(true);
+            Enemy pirate = Put(play, "walking_pirate_green", Middle + 130, 130, enemy => enemy.StartsFacing = Facing.Left);
+            var seen = new HashSet<ulong>();
+            int nearest = 999;
+            for (int update = 0; update < 260; update++)
+            {
+                // Both are held where they are, in the air.
+                pirate.Position = PixelPosition.FromWhole(Middle + 130, 130);
+                play.Session.Player.Position = PixelPosition.FromWhole(Middle, 130 + lower);
+                play.Session.Player.Velocity = PixelVelocity.Zero;
+                Kept(play);
+                foreach (Projectile laser in play.Room.Projectiles.Where(shot => ReferenceEquals(shot.Launcher, pirate)))
+                {
+                    if (seen.Add(laser.GetInstanceId()))
+                        Expect.True(Math.Abs(laser.Position.Y.Whole - 130) <= 11, $"with her {lower} lower one leaves at {laser.Position.Y.Whole - 130}");
+                    if (Math.Abs(laser.Position.X.Whole - Middle) < 6)
+                        nearest = Math.Min(nearest, Math.Abs(laser.Position.Y.Whole - (130 + lower)));
+                }
+            }
+
+            Expect.True(seen.Count > 0 && nearest <= 14, $"with her {lower} lower, of {seen.Count} the nearest passes {nearest} off");
         }
     }
 

@@ -25,9 +25,11 @@ public partial class DemoExportPlugin : EditorExportPlugin
     /// <summary>
     /// The folders whose folders are each one thing's, its scenes and what they are made of: the export carries a thing's
     /// folder only where a demo uses it. A thing's code makes its other scenes by their paths (an eye door its sweat), so
-    /// the whole folder goes with the scene a room names.
+    /// the whole folder goes with the scene a room names. The objects are not among them: the world is read before the first
+    /// demo, every room of it, and what a room's elevators, gates, items, save stations and doors lay beside themselves is made
+    /// then (<see cref="Game.Rooms.RoomLaying"/>), whichever rooms the demos are played in.
     /// </summary>
-    private static readonly string[] ThingFolders = ["res://game/enemies/", "res://game/bosses/", "res://game/objects/", "res://game/cinematics/"];
+    private static readonly string[] ThingFolders = ["res://game/enemies/", "res://game/bosses/", "res://game/cinematics/"];
 
     /// <summary>The game's own data files, in which a room names a definition by its path.</summary>
     private const string World = "res://game/world/";

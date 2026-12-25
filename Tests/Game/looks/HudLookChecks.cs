@@ -502,7 +502,7 @@ public sealed class HudLookChecks
                 HudName? name = hud.GetChildren().OfType<HudName>().SingleOrDefault(node => node.Visible);
                 (Vector2I energy, Vector2I middle, Vector2I map) = answers.Moved;
                 if (name is not null)
-                    Expect.Equal((Vector2)middle, name.Position);
+                    Expect.Equal(Vector2.Zero, name.Position, "FLOATING's own keeps to its place");
                 each.Add(Form(answers.Energy, Turning(), (energy.X, energy.Y, middle.X, middle.Y, map.X, map.Y),
                     canvas.Shown.Where(thing => thing.Picture == label).Select(thing => (float?)thing.Colour.R).SingleOrDefault(),
                     name?.Lines.Select(line => $"{line.Text} {line.At.X} {line.At.Y} {line.Under}"), name?.Rules.Select(rule => $"{rule.Position.X} {rule.Position.Y} {rule.Size.X}")));

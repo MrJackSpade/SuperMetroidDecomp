@@ -23,7 +23,7 @@ public partial class MotherBrainTurretBullet : ValuedProjectile<MotherBrainTurre
     private PixelVelocity _speed;
 
     /// <summary>Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.</summary>
-    private bool _shotDown;
+    private bool _smokes;
 
     /// <summary>Whether it has touched Samus unshot, and so has one more move to make.</summary>
     private bool _touchedSamus;
@@ -37,12 +37,12 @@ public partial class MotherBrainTurretBullet : ValuedProjectile<MotherBrainTurre
     /// stopping none it stops them after its first move, not after its second, and so on. Held still, it keeps what its
     /// last move left.
     /// </remarks>
-    public override bool IsHitBy(HitSide side) => !_shotDown && (_lastMovedAt ?? Age) % 2 == 0 && base.IsHitBy(side);
+    public override bool IsHitBy(HitSide side) => !_smokes && (_lastMovedAt ?? Age) % 2 == 0 && base.IsHitBy(side);
 
     /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
-        _shotDown = true;
+        _smokes = true;
         PlayTimeline(Values.SmokeTimeline);
         return HitResult.Destroyed;
     }
@@ -58,7 +58,7 @@ public partial class MotherBrainTurretBullet : ValuedProjectile<MotherBrainTurre
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
-        if (_shotDown || _lastMovedAt is not null)
+        if (_smokes || _lastMovedAt is not null)
             return;
         Position += _speed.OverOneUpdate;
         // The old bullet moves once more on the update after it touches Samus, before its smoke stops it.
@@ -75,7 +75,7 @@ public partial class MotherBrainTurretBullet : ValuedProjectile<MotherBrainTurre
             return;
 
         // Its smoke from a shot is gone the moment it touches Samus, leaving nothing.
-        if (_shotDown)
+        if (_smokes)
         {
             Leave(room);
             return;

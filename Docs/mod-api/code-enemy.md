@@ -2194,19 +2194,19 @@ Sets it: a copy of the timeline it shows, played for the look alone while it tak
 | --- | --- | --- |
 | `shown_out_of_turn` | something of the game's own, to keep and to give back; may be left out | A copy of the timeline it shows, played for the look alone while it takes no turn but is in sight; dropped as it next takes a turn. |
 
-#### `self:rest()`
+#### `self:rest_timeline()`
 
 The timeline it showed first, as it entered the room: its rest.
 
 **Gives** text.
 
-#### `self:set_rest(rest)`
+#### `self:set_rest_timeline(rest_timeline)`
 
 Sets it: the timeline it showed first, as it entered the room: its rest.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `rest` | text | The timeline it showed first, as it entered the room: its rest. |
+| `rest_timeline` | text | The timeline it showed first, as it entered the room: its rest. |
 
 #### `self:interrupted()`
 

@@ -190,7 +190,7 @@ public partial class MotherBrainBaby : Enemy
     private int _timer;
 
     /// <summary>How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.</summary>
-    private int _health;
+    private int _energyLeft;
 
     /// <summary>The number in <see cref="Route"/> of the place it is making for on its way to Samus.</summary>
     private int _leg;
@@ -243,7 +243,7 @@ public partial class MotherBrainBaby : Enemy
     private const string OwnColours = "Colours";
 
     /// <summary>Whether it can take no more of Mother Brain's rings.</summary>
-    public virtual bool IsSpent => _health == 0;
+    public virtual bool IsSpent => _energyLeft == 0;
 
     /// <inheritdoc/>
     protected override void ReadValues(ContentLibrary content)
@@ -269,12 +269,12 @@ public partial class MotherBrainBaby : Enemy
     /// <param name="damage">What the ring would take from Samus, taken from what it can still bear.</param>
     public virtual void TakeRing(int damage)
     {
-        if (_health == 0)
+        if (_energyLeft == 0)
             return;
         _pendingCries++;
         _ringShake = 16;
         FlashFor(16);
-        _health = Math.Max(0, _health - damage);
+        _energyLeft = Math.Max(0, _energyLeft - damage);
     }
 
     /// <inheritdoc/>
@@ -302,7 +302,7 @@ public partial class MotherBrainBaby : Enemy
         Position = new PixelPosition(
             Pixels.FromWhole(ArrivalPlace.X), Pixels.FromParts(ArrivalPlace.Y, _mother?.PartOfAPixelLeftInFirstPlace ?? 0));
         Velocity = PixelVelocity.Zero;
-        _health = Values.ShieldingHealth;
+        _energyLeft = Values.ShieldingHealth;
         (_phase, _timer) = (Phase.DashOntoScreen, 249);
         (_fadeStep, _fadeWait) = (0, 1);
         _blasts.Begin();
@@ -462,9 +462,9 @@ public partial class MotherBrainBaby : Enemy
                     PlaceAt(samus.Position + jolt + jolt + OnSamus);
                 }
 
-                if (_health != 0)
+                if (_energyLeft != 0)
                     return false;
-                _health = 320;
+                _energyLeft = 320;
                 _phase = Phase.ReleaseSamus;
                 return false;
 
@@ -492,7 +492,7 @@ public partial class MotherBrainBaby : Enemy
                 FlyToward(start, 16, Gentle);
                 if (!IsAt(start, 4))
                     return false;
-                _health = 79;
+                _energyLeft = 79;
                 mother.FireLastBabyAttack();
                 _phase = Phase.BeginCharge;
                 return false;
@@ -506,7 +506,7 @@ public partial class MotherBrainBaby : Enemy
 
             case Phase.Charge:
                 FlyToward(head + PixelOffset.FromWhole(0, -32), 4, Hard);
-                if (_health != 0)
+                if (_energyLeft != 0)
                     return false;
                 Play("taking_fatal_blow", restart: true);
                 Velocity = PixelVelocity.Zero;

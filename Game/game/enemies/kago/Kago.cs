@@ -73,6 +73,7 @@ public partial class Kago : Enemy
     /// </summary>
     /// <param name="hit">The hit that landed, told by its kinds.</param>
     /// <returns>True for a hit it answers.</returns>
+    [ModName("answers_hit")]
     protected virtual bool Answers(Hit hit) => !hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>

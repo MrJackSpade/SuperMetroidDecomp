@@ -81,19 +81,19 @@ The timeline each of a pair shows, for each band of its health.
 
 **Gives** something of the game's own, to keep and to give back.
 
-#### `self:standing_field()`
+#### `self:barrier_now()`
 
 Which of the barriers stands, counted from nought; as many as there are once all have fallen.
 
 **Gives** whole number.
 
-#### `self:set_standing_field(standing_field)`
+#### `self:set_barrier_now(barrier_now)`
 
 Sets it: which of the barriers stands, counted from nought; as many as there are once all have fallen.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `standing_field` | whole number | Which of the barriers stands, counted from nought; as many as there are once all have fallen. |
+| `barrier_now` | whole number | Which of the barriers stands, counted from nought; as many as there are once all have fallen. |
 
 #### `self:upper()`
 

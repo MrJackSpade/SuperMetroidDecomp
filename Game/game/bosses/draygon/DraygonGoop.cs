@@ -25,7 +25,7 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
     private int _place;
 
     /// <summary>How many more updates it stays stuck.</summary>
-    private int _left;
+    private int _stuckFor;
 
     /// <inheritdoc/>
     protected override bool DeliversHitNow => !_stuck && base.DeliversHitNow;
@@ -63,7 +63,7 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
         Player samus = room.Player;
         if (_stuck)
         {
-            if (samus.BodyPowers.Any(power => power.IsActive) || --_left <= 0)
+            if (samus.BodyPowers.Any(power => power.IsActive) || --_stuckFor <= 0)
             {
                 samus.SpeedHalvings = Math.Max(0, samus.SpeedHalvings - 1);
                 Leave(room);
@@ -82,7 +82,7 @@ public partial class DraygonGoop : ValuedProjectile<DraygonGoopValues>
                 return;
             samus.SpeedHalvings++;
             _place = samus.SpeedHalvings;
-            _left = Values.StuckUpdates;
+            _stuckFor = Values.StuckUpdates;
             _stuck = true;
 
             // Sticking ends what a hit left her of being safe from the next, as the cartridge's goop clears her hurt

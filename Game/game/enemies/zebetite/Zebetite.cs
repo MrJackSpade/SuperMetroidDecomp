@@ -53,7 +53,7 @@ public partial class Zebetite : Enemy
     private readonly HealthBands<string> _pairPictures = new();
 
     /// <summary>Which of the barriers stands, counted from nought; as many as there are once all have fallen.</summary>
-    private int _standing;
+    private int _barrierNow;
 
     /// <summary>The upper stub of the pair this is the lower stub of; none for the Zebetite itself.</summary>
     private Zebetite? _upper;
@@ -89,8 +89,8 @@ public partial class Zebetite : Enemy
         if (_upper is { } upper)
         {
             // The lower stub stands under its upper one, as long as it is, with its health.
-            (_standing, _partner) = (upper._standing, upper);
-            Barrier barrier = _barriers[_standing];
+            (_barrierNow, _partner) = (upper._barrierNow, upper);
+            Barrier barrier = _barriers[_barrierNow];
             Position = upper.Position + PixelOffset.FromWhole(0, Values.PairOffset * 2);
             Health.Take(Health.Current - upper.Health.Current);
             Shape(barrier.HalfHeight);
@@ -98,9 +98,9 @@ public partial class Zebetite : Enemy
             return;
         }
 
-        _standing = 0;
-        while (_standing < _barriers.Count && Room.Session.Progress.Has(FallenFact + _standing))
-            _standing++;
+        _barrierNow = 0;
+        while (_barrierNow < _barriers.Count && Room.Session.Progress.Has(FallenFact + _barrierNow))
+            _barrierNow++;
         Stand();
     }
 
@@ -212,9 +212,9 @@ public partial class Zebetite : Enemy
             return;
         }
 
-        Room.Session.Progress.Record(FallenFact + _standing);
-        _standing++;
-        if (_standing >= _barriers.Count)
+        Room.Session.Progress.Record(FallenFact + _barrierNow);
+        _barrierNow++;
+        if (_barrierNow >= _barriers.Count)
         {
             Die();
             return;
@@ -230,13 +230,13 @@ public partial class Zebetite : Enemy
     /// </summary>
     protected virtual void Stand()
     {
-        if (_standing >= _barriers.Count)
+        if (_barrierNow >= _barriers.Count)
         {
             Vanish();
             return;
         }
 
-        Barrier barrier = _barriers[_standing];
+        Barrier barrier = _barriers[_barrierNow];
         Position = PixelPosition.FromWhole(barrier.X, barrier.Pair ? barrier.Y - Values.PairOffset : barrier.Y);
         _makesLower = barrier.Pair;
         Shape(barrier.HalfHeight);
@@ -258,9 +258,9 @@ public partial class Zebetite : Enemy
     /// <summary>Shows the picture for its health.</summary>
     protected virtual void ShowHealth()
     {
-        if (_standing >= _barriers.Count)
+        if (_barrierNow >= _barriers.Count)
             return;
-        HealthBands<string> pictures = _barriers[_standing].Pair ? _pairPictures : _pictures;
+        HealthBands<string> pictures = _barriers[_barrierNow].Pair ? _pairPictures : _pictures;
         GetNodeOrNull<ActorVisual>("Visual")?.Show(pictures.At(Health.Current));
     }
 

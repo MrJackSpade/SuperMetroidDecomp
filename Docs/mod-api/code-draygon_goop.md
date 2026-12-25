@@ -49,19 +49,19 @@ Sets it: which it is of those stuck to her, counted from one as it stuck, by whi
 | --- | --- | --- |
 | `place` | whole number | Which it is of those stuck to her, counted from one as it stuck, by which it sits lower down her. |
 
-#### `self:left()`
+#### `self:stuck_for()`
 
 How many more updates it stays stuck.
 
 **Gives** whole number.
 
-#### `self:set_left(left)`
+#### `self:set_stuck_for(stuck_for)`
 
 Sets it: how many more updates it stays stuck.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `left` | whole number | How many more updates it stays stuck. |
+| `stuck_for` | whole number | How many more updates it stays stuck. |
 
 ### draygon_goop: what your code may give
 

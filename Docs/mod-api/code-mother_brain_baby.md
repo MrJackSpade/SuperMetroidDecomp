@@ -243,19 +243,19 @@ Sets it: how many more updates it goes on with what it is doing, where that has 
 | --- | --- | --- |
 | `timer` | whole number | How many more updates it goes on with what it is doing, where that has a length. |
 
-#### `self:health_field()`
+#### `self:energy_left()`
 
 How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.
 
 **Gives** whole number.
 
-#### `self:set_health_field(health_field)`
+#### `self:set_energy_left(energy_left)`
 
 Sets it: how much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `health_field` | whole number | How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies. |
+| `energy_left` | whole number | How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies. |
 
 #### `self:leg()`
 

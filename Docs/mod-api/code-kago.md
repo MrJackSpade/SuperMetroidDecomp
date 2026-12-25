@@ -61,7 +61,7 @@ How many hits it survives; the one after that removes it.
 
 **Gives** whole number.
 
-#### `answers(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
+#### `answers_hit(self, hit_damage, hit_kinds, hit_from_x, hit_from_y)`
 
 Whether the hive answers `hit` by shaking the room and letting out a bug. Shots and bombs it answers; a power bomb's blast only hurts it, as it hurts any enemy, and is not counted among its hits.
 

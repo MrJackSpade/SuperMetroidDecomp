@@ -28,19 +28,19 @@ Sets it: the speed it flies at once it has left the turret.
 | `x` | number | The speed it flies at once it has left the turret. Across. |
 | `y` | number | The speed it flies at once it has left the turret. Down. |
 
-#### `self:shot_down()`
+#### `self:smokes()`
 
 Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.
 
 **Gives** boolean.
 
-#### `self:set_shot_down(shot_down)`
+#### `self:set_smokes(smokes)`
 
 Sets it: whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `shot_down` | boolean | Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots. |
+| `smokes` | boolean | Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots. |
 
 #### `self:touched_samus()`
 

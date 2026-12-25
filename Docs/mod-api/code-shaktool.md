@@ -263,7 +263,7 @@ What steps each part's timeline; null for the head, whose timeline is the enemy'
 
 **Gives** table, a list of something of the game's own, to keep and to give back.
 
-#### `self:health_field()`
+#### `self:health_of_parts()`
 
 The health of each part, its own and full as it enters its room.
 

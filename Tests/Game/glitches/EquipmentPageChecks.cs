@@ -87,15 +87,23 @@ public sealed class EquipmentPageChecks
         {
             devices.Watch(options);
             var sampler = new InputSampler(new MappedDevices(devices));
+            void Send(Key key, bool pressed)
+            {
+                var @event = new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed };
+                Input.ParseInputEvent(@event);
+                Input.FlushBufferedEvents();
+                devices._Input(@event);
+            }
+
+            // A key held goes down once, and is down until it is let go.
             void Hold(int updates, params Key[] keys)
             {
+                foreach (Key key in keys)
+                    Send(key, pressed: true);
                 for (int update = 0; update < updates; update++)
-                {
-                    foreach (Key key in keys)
-                        devices._Input(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true });
                     play.Session.Step(sampler.Sample(play.Session.Schemes));
-                }
-
+                foreach (Key key in keys)
+                    Send(key, pressed: false);
                 play.Session.Step(sampler.Sample(play.Session.Schemes));
             }
 

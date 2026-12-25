@@ -96,7 +96,8 @@ scheme is also given Samus's state and the player's configuration (#5088):
 - A recording is of the schemes' inputs, so that one played again goes through the scheme again, and it carries the mods that
   give schemes. A demo and a recorded movie hold the inputs of CLASSIC, which answers and settles them (`ControlSchemes.IntentsOfRecorded`), and no choice of the player's reaches them.
 
-- Held buttons and presses are kept until the update that samples them, so a tap between two updates is not lost.
+- Held buttons and presses are kept until the update that samples them, so a tap between two updates is not lost,
+  nor is the press of a button let go and pressed again between them, as in a frame that ran long (#5740).
 - Input is sampled once per update. A rendered frame may contain several updates or none; rendering never consumes
   or duplicates a press.
 - The pointer is part of an update's input (`GameInput.Pointer`, #4627): the pixel of the display it stands in, whether

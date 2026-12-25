@@ -15,7 +15,7 @@ namespace Game.Tests.Glitches;
 
 /// <summary>
 /// What of the HUD answers play as FLOATING draws it (<see cref="HudAnswers"/>): her energy rolls to a new value, the escape's countdown
-/// clicks bright each new second, and the HUD's parts move with her, each by its depth. CLASSIC has none of it, a mod's style is
+/// clicks bright each new second, and the HUD's parts keep still. CLASSIC has none of it, a mod's style is
 /// told of it and draws all but her energy itself, and play goes the same with it and without.
 /// </summary>
 public sealed class FloatingHudChecks
@@ -191,17 +191,13 @@ public sealed class FloatingHudChecks
         }
     }
 
-    /// <summary>
-    /// As she sets off, jumps up and comes down the HUD's parts move against her, her energy further than what is in the middle; as a hit shakes
-    /// it her energy goes furthest and the map least; and at rest each is in its place. With REDUCED MOTION, in CLASSIC and in a mod's
-    /// style, whose glass moves instead, nothing is drawn out of its place.
-    /// </summary>
+    /// <summary>As she sets off, jumps up, comes down and is hit the HUD's parts keep to their places, in the game's own styles and as a mod's style has the game draw of it.</summary>
     [Check]
-    public void ThePartsMoveWithHerEachByItsDepth()
+    public void ThePartsKeepStillAsSheMoves()
     {
-        foreach ((string style, bool still) in new[] { (HudStyles.Floating, false), (HudStyles.Floating, true), (HudStyles.Classic, false), (MadeHud.Style, false) })
+        foreach (string style in new[] { HudStyles.Floating, HudStyles.Classic, MadeHud.Style })
         {
-            using GlitchPlay play = Standing(style, still: still);
+            using GlitchPlay play = Standing(style);
             Vector2I[] rest = Places(play, style);
             Vector2 control = ((Control)play.Hud.FindChild("EnergyControl", recursive: true, owned: false)).Position;
             var moved = new List<string>();
@@ -219,19 +215,7 @@ public sealed class FloatingHudChecks
                 Expect.Equal(control, ((Control)play.Hud.FindChild("EnergyControl", recursive: true, owned: false)).Position, "her energy's control stays where it is");
             }
 
-            if (style != HudStyles.Floating || still)
-            {
-                Expect.Equal("(0, 0) (0, 0) (0, 0)", string.Join("|", moved.Distinct()), $"{style}, still {still}");
-                continue;
-            }
-
-            // Her energy, the weapon readout and the map.
-            foreach ((int update, string places) in new[]
-            {
-                (8, "(0, 0) (0, 0) (0, 0)"), (12, "(-2, 0) (-1, 0) (-1, 0)"), (20, "(0, 2) (0, 1) (0, 1)"), (32, "(0, 0) (0, 0) (0, 0)"), (40, "(0, -2) (0, -1) (0, -1)"),
-                (79, "(0, 0) (0, 0) (0, 0)"), (80, "(3, 0) (2, 0) (1, 0)"), (82, "(-3, 2) (-2, 1) (-1, 1)"), (84, "(5, 2) (3, 1) (2, 1)"), (149, "(0, 0) (0, 0) (0, 0)"),
-            })
-                Expect.Equal(places, moved[update], $"update {update}");
+            Expect.Equal("(0, 0) (0, 0) (0, 0)", string.Join("|", moved.Distinct()), style);
         }
     }
 

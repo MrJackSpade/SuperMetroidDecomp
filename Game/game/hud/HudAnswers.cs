@@ -8,10 +8,11 @@ namespace Game;
 
 /// <summary>
 /// What of the HUD answers play in every style but CLASSIC, made as the style is chosen and let go of as another is: her energy rolls to
-/// a new value (<see cref="EnergyRoll"/>), the HUD's parts move with her, each by its depth (<see cref="HudMotion"/>), and each new
-/// second of an escape's countdown flashes it bright; and the area, station or boss she comes to is named (<see cref="HudNames"/>).
-/// With REDUCED MOTION her energy shows at once, a name whole at once, and nothing moves. The HUD draws by it in FLOATING; in a mod's
-/// style it draws her energy by it, and tells the look of it all (<see cref="Engine.Looks.HudFacts"/>), which draws the rest.
+/// a new value (<see cref="EnergyRoll"/>), and each new second of an escape's countdown flashes it bright; and the area, station or boss
+/// she comes to is named (<see cref="HudNames"/>). How far the HUD's parts move with her, each by its depth (<see cref="HudMotion"/>), is
+/// worked out for a mod's style alone. With REDUCED MOTION her energy shows at once, a name whole at once, and nothing moves. The HUD
+/// draws by it in FLOATING, its parts still; in a mod's style it draws her energy by it, and tells the look of it all
+/// (<see cref="Engine.Looks.HudFacts"/>), which draws the rest.
 /// </summary>
 /// <remarks>
 /// It reads play and changes nothing of it: it counts updates of its own, one for each the HUD is shown for, and what moves by play
@@ -39,7 +40,7 @@ internal sealed class HudAnswers(HudNames names)
     /// <summary>Whether her energy has yet to roll to what she has.</summary>
     public bool Rolls { get; private set; }
 
-    /// <summary>How far each part of the HUD lies from its place: her energy; what is carried, the weapon readout and the countdown; and the map.</summary>
+    /// <summary>How far each part of the HUD lies from its place in a mod's style: her energy; what is carried, the weapon readout and the countdown; and the map.</summary>
     public (Vector2I Energy, Vector2I Middle, Vector2I Map) Moved => (HudMotion.At(_moved, EnergyNear), _moved, HudMotion.At(_moved, MapNear));
 
     /// <summary>The names of the areas, the stations and the bosses she comes to.</summary>

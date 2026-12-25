@@ -95,7 +95,7 @@ public partial class Shaktool : Enemy
     private readonly TimelinePlayer?[] _players = new TimelinePlayer?[Parts];
 
     /// <summary>The health of each part, its own and full as it enters its room.</summary>
-    private readonly Health[] _health = new Health[Parts];
+    private readonly Health[] _healthOfParts = new Health[Parts];
 
     /// <summary>Whether the chain is stopped, at a wall or to attack, until the cue "resume" of a part's timeline.</summary>
     private bool _paused;
@@ -162,7 +162,7 @@ public partial class Shaktool : Enemy
         {
             _angle[part] = _startAngle[part];
             _turn[part] = _startTurn[part];
-            _health[part] = new Health(Values.MaxHealth);
+            _healthOfParts[part] = new Health(Values.MaxHealth);
             if (part > 0)
                 _at[part] = _at[part - 1] + Reach(_angle[part]);
             if (part != Head)
@@ -191,7 +191,7 @@ public partial class Shaktool : Enemy
     }
 
     /// <inheritdoc/>
-    protected override Health HealthOf(Collider part) => _health[PartOf(part)];
+    protected override Health HealthOf(Collider part) => _healthOfParts[PartOf(part)];
 
     /// <summary>
     /// The machine dies where the part that was struck lies, as the cartridge's struck part died where it was and

@@ -73,6 +73,23 @@ public sealed class OverriddenEnemyChecks
         Expect.True(room.Enemies.OfType<Boyon>().All(static boyon => boyon.GetType() == typeof(Boyon)), "each is a plain Boyon");
     }
 
+    /// <summary>What a fly keeps to itself is what its code reads and sets by the name, though the class of every enemy has a field called the same.</summary>
+    [Check]
+    public void AFlysOwnRestIsItsCodes()
+    {
+        using ModPlaying play = Playing(static mods => MadeMod.Install(mods, (InstalledMods.ManifestFile, InstalledMods.MadeManifest("fly", "fly").Serialize()), ("enemies/mellow.json", """{ "code": "code/fly.luau" }"""), ("code/fly.luau", """
+            return { on_enter_room = function(self)
+                self:base_on_enter_room()
+                self:set_rest(7)
+                self:set_velocity(self:rest(), 0)
+            end }
+            """)));
+        Room room = play.Enter(BoyonRoom, Entry);
+        Enemy fly = play.Session.Content.MakeEnemy("enemies/mellow.json");
+        room.Spawn(fly);
+        Expect.Equal(Pixels.FromWhole(7), fly.Velocity.X);
+    }
+
     /// <summary>Of two mods that name code for one enemy, the one laid over the other is the whole of its code: what only the other gives is not run.</summary>
     [Check]
     public void TheModLaidOverTheOtherGivesAllTheCode()

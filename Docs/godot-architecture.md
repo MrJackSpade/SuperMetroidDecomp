@@ -662,8 +662,8 @@ How what the player does becomes what Samus and the menus are told to do, by the
   the words turn all at once, and a message that can be dismissed before all would be read is in the player's letters from the first.
   While play is held to the cartridge's (`CartridgePlay.Holds`) every style takes the same updates. What a style draws, and where, is in `hud/styles.json`, not in code.
   - Every style but CLASSIC answers play, by one working-out (`HudAnswers`, made as the style is chosen and let go of as another is). Her
-    energy's figures and tanks roll to a new value (`EnergyRoll`), each new second of an escape's countdown flashes it bright, and the HUD's
-    parts move with her (`HudMotion`), her energy furthest and the map least. The pointer's controls stay where they are.
+    energy's figures and tanks roll to a new value (`EnergyRoll`), each new second of an escape's countdown flashes it bright. How far the
+    HUD's parts move with her (`HudMotion`), her energy furthest and the map least, is worked out for a mod's style alone: FLOATING's keep still.
     It counts updates of its own, reads play and changes nothing of it, and holds still while play is held; her energy rolls on
     to nought as she dies, by her death's own updates. With REDUCED MOTION her energy shows at once, a name is whole at once, and nothing moves.
   - Where the HUD draws itself, in FLOATING, it draws what that says. Where a mod's look draws the HUD, the HUD draws her energy as it rolls,

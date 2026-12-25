@@ -591,19 +591,19 @@ Sets it: the look its body has, put into its pictures' names.
 | --- | --- | --- |
 | `look_field` | text | The look its body has, put into its pictures' names. |
 
-#### `self:interrupted()`
+#### `self:left_off_at()`
 
 Where its timeline was as its gut blew up, for it to go on from.
 
 **Gives** something of the game's own, to keep and to give back.
 
-#### `self:set_interrupted(interrupted)`
+#### `self:set_left_off_at(left_off_at)`
 
 Sets it: where its timeline was as its gut blew up, for it to go on from.
 
 | Given | Written as | What it is |
 | --- | --- | --- |
-| `interrupted` | something of the game's own, to keep and to give back | Where its timeline was as its gut blew up, for it to go on from. |
+| `left_off_at` | something of the game's own, to keep and to give back | Where its timeline was as its gut blew up, for it to go on from. |
 
 #### `self:settled()`
 

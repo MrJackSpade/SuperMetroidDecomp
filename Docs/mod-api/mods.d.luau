@@ -1727,10 +1727,10 @@ export type Enemy = {
     --   shown_out_of_turn: A copy of the timeline it shows, played for the look alone while it takes no turn but is in sight; dropped as it next takes a turn.
     set_shown_out_of_turn: (self: Enemy, shown_out_of_turn: any?) -> (),
     -- The timeline it showed first, as it entered the room: its rest.
-    rest: (self: Enemy) -> string,
+    rest_timeline: (self: Enemy) -> string,
     -- Sets it: the timeline it showed first, as it entered the room: its rest.
-    --   rest: The timeline it showed first, as it entered the room: its rest.
-    set_rest: (self: Enemy, rest: string) -> (),
+    --   rest_timeline: The timeline it showed first, as it entered the room: its rest.
+    set_rest_timeline: (self: Enemy, rest_timeline: string) -> (),
     -- The place in the timeline it broke off for another (interrupt); none while it has broken off none.
     interrupted: (self: Enemy) -> any?,
     -- Sets it: the place in the timeline it broke off for another (interrupt); none while it has broken off none.
@@ -10776,10 +10776,10 @@ export type DraygonGoop = ValuedProjectile & {
     --   place: Which it is of those stuck to her, counted from one as it stuck, by which it sits lower down her.
     set_place: (self: DraygonGoop, place: number) -> (),
     -- How many more updates it stays stuck.
-    left: (self: DraygonGoop) -> number,
+    stuck_for: (self: DraygonGoop) -> number,
     -- Sets it: how many more updates it stays stuck.
-    --   left: How many more updates it stays stuck.
-    set_left: (self: DraygonGoop, left: number) -> (),
+    --   stuck_for: How many more updates it stays stuck.
+    set_stuck_for: (self: DraygonGoop, stuck_for: number) -> (),
     [string]: any,
 }
 
@@ -11712,7 +11712,7 @@ export type KagoCode = EnemyCode & {
     --   hit_from_x: How far across the room the hit came from; nil for one that came from nowhere.
     --   hit_from_y: How far down the room the hit came from; nil for one that came from nowhere.
     --   Gives: True for a hit it answers.
-    answers: ((self: Kago, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> boolean)?,
+    answers_hit: ((self: Kago, hit_damage: number, hit_kinds: string, hit_from_x: number?, hit_from_y: number?) -> boolean)?,
     -- Answers a hit: the room shakes, a bug comes out, and the hive goes once it has taken enough, counted among the room's killed. One the hit is killing already dies of it instead.
     --   dying: Whether the hit has emptied its health, so that its death takes it away and not this count.
     struck: ((self: Kago, dying: boolean) -> ())?,
@@ -14802,10 +14802,10 @@ export type MotherBrainBaby = Enemy & {
     --   timer: How many more updates it goes on with what it is doing, where that has a length.
     set_timer: (self: MotherBrainBaby, timer: number) -> (),
     -- How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.
-    health_field: (self: MotherBrainBaby) -> number,
+    energy_left: (self: MotherBrainBaby) -> number,
     -- Sets it: how much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.
-    --   health_field: How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.
-    set_health_field: (self: MotherBrainBaby, health_field: number) -> (),
+    --   energy_left: How much more of Mother Brain's rings it can take before it lets go of Samus, and later before it dies.
+    set_energy_left: (self: MotherBrainBaby, energy_left: number) -> (),
     -- The number in route of the place it is making for on its way to Samus.
     leg: (self: MotherBrainBaby) -> number,
     -- Sets it: the number in route of the place it is making for on its way to Samus.
@@ -15300,10 +15300,10 @@ export type MotherBrainTurretBullet = ValuedProjectile & {
     --   y: The speed it flies at once it has left the turret. Down.
     set_speed: (self: MotherBrainTurretBullet, x: number, y: number) -> (),
     -- Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.
-    shot_down: (self: MotherBrainTurretBullet) -> boolean,
+    smokes: (self: MotherBrainTurretBullet) -> boolean,
     -- Sets it: whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.
-    --   shot_down: Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.
-    set_shot_down: (self: MotherBrainTurretBullet, shot_down: boolean) -> (),
+    --   smokes: Whether one of Samus's shots has made it smoke, which moves no more and stops no more shots.
+    set_smokes: (self: MotherBrainTurretBullet, smokes: boolean) -> (),
     -- Whether it has touched Samus unshot, and so has one more move to make.
     touched_samus: (self: MotherBrainTurretBullet) -> boolean,
     -- Sets it: whether it has touched Samus unshot, and so has one more move to make.
@@ -18180,7 +18180,7 @@ export type Shaktool = Enemy & {
     -- What steps each part's timeline; null for the head, whose timeline is the enemy's own.
     players: (self: Shaktool) -> {any},
     -- The health of each part, its own and full as it enters its room.
-    health_field: (self: Shaktool) -> {any},
+    health_of_parts: (self: Shaktool) -> {any},
     -- Whether the chain is stopped, at a wall or to attack, until the cue "resume" of a part's timeline.
     paused: (self: Shaktool) -> boolean,
     -- Sets it: whether the chain is stopped, at a wall or to attack, until the cue "resume" of a part's timeline.
@@ -19180,10 +19180,10 @@ export type Torizo = Boss & {
     --   look_field: The look its body has, put into its pictures' names.
     set_look_field: (self: Torizo, look_field: string) -> (),
     -- Where its timeline was as its gut blew up, for it to go on from.
-    interrupted: (self: Torizo) -> any,
+    left_off_at: (self: Torizo) -> any,
     -- Sets it: where its timeline was as its gut blew up, for it to go on from.
-    --   interrupted: Where its timeline was as its gut blew up, for it to go on from.
-    set_interrupted: (self: Torizo, interrupted: any) -> (),
+    --   left_off_at: Where its timeline was as its gut blew up, for it to go on from.
+    set_left_off_at: (self: Torizo, left_off_at: any) -> (),
     -- The colouring last shown whole: the one it starts in, one its hurt shows, or one a fade reached.
     settled: (self: Torizo) -> any,
     -- Sets it: the colouring last shown whole: the one it starts in, one its hurt shows, or one a fade reached.
@@ -20177,10 +20177,10 @@ export type Zebetite = Enemy & {
     -- The timeline each of a pair shows, for each band of its health.
     pair_pictures: (self: Zebetite) -> any,
     -- Which of the barriers stands, counted from nought; as many as there are once all have fallen.
-    standing_field: (self: Zebetite) -> number,
+    barrier_now: (self: Zebetite) -> number,
     -- Sets it: which of the barriers stands, counted from nought; as many as there are once all have fallen.
-    --   standing_field: Which of the barriers stands, counted from nought; as many as there are once all have fallen.
-    set_standing_field: (self: Zebetite, standing_field: number) -> (),
+    --   barrier_now: Which of the barriers stands, counted from nought; as many as there are once all have fallen.
+    set_barrier_now: (self: Zebetite, barrier_now: number) -> (),
     -- The upper stub of the pair this is the lower stub of; none for the Zebetite itself.
     upper: (self: Zebetite) -> Zebetite?,
     -- Sets it: the upper stub of the pair this is the lower stub of; none for the Zebetite itself.

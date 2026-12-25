@@ -244,7 +244,7 @@ public partial class Torizo : Boss
     private string _look = "";
 
     /// <summary>Where its timeline was as its gut blew up, for it to go on from.</summary>
-    private TimelineMark _interrupted;
+    private TimelineMark _leftOffAt;
 
     /// <summary>The colouring last shown whole: the one it starts in, one its hurt shows, or one a fade reached.</summary>
     private ColourChange _settled = ColourChange.None;
@@ -477,7 +477,7 @@ public partial class Torizo : Boss
                 MaybeDrool();
                 if (_breakage == Breakage.Whole && Health.Current < Values.GutHealth)
                 {
-                    _interrupted = MarkTimeline();
+                    _leftOffAt = MarkTimeline();
                     Play("bomb_torizo_gut_blowing_up", restart: true);
                     break;
                 }
@@ -731,7 +731,7 @@ public partial class Torizo : Boss
                 break;
 
             case "resume_interrupted":
-                ResumeTimeline(_interrupted);
+                ResumeTimeline(_leftOffAt);
                 break;
 
             case "swipe":

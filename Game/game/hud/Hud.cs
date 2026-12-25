@@ -384,11 +384,9 @@ public partial class Hud : GameHud
         Escape escape = session.Service<Escape>();
         bool mayName = PauseSeen(session) is null && !(readout && escape.IsShown);
         _answers?.Step(session, room, mayName);
-        // Where the HUD draws itself, in FLOATING, each part lies as far from its place as it has moved with her, and its controls
-        // stay where they are; the look of a mod's style is told of it, and draws it. Her energy rolls in both.
+        // Where the HUD draws itself, in FLOATING, its parts keep to their places; the look of a mod's style is told how far each has
+        // moved with her, for it to draw. Her energy rolls in both.
         HudAnswers? drawnBy = ofMod is null ? _answers : null;
-        (Vector2I energyMoved, Vector2I middleMoved, Vector2I mapMoved) = drawnBy?.Moved ?? default;
-        Vector2I energyLeft = left + energyMoved, mapRight = right + mapMoved;
         // In a mod's style that asks for it her energy and what she carries bring their own glow, their pictures' and their
         // rectangles' (#5157); the map and what is at the top are drawn as they come.
         drawing.Glows = ofMod?.Glows == true;
@@ -415,7 +413,7 @@ public partial class Hud : GameHud
         {
             bool has = Carries(inventory, icon);
             if (has && !readout)
-                Draw(icon.Selects == selected ? icon.SelectedPicture : icon.Picture, icon.At + middleMoved);
+                Draw(icon.Selects == selected ? icon.SelectedPicture : icon.Picture, icon.At);
 
             // An icon is a control while it shows.
             _iconControls[icon.Selects].Visible = has && !readout;
@@ -437,24 +435,24 @@ public partial class Hud : GameHud
         _readoutControl.Visible = readout;
         if (readout)
         {
-            itemsArea = DrawReadouts(session, samus, drawing, look, energyLeft, middleMoved, styleInset, (energyShown, tanks), armed, weapon, steps);
+            itemsArea = DrawReadouts(session, samus, drawing, look, left, styleInset, (energyShown, tanks), armed, weapon, steps);
         }
         else
         {
             string energyWord = session.Text.Get("hud_energy");
             if (words is not null)
-                words.Write("EnergyWord", StripWords.EnergyLetters, energyWord, StripWords.EnergyAt + energyLeft);
+                words.Write("EnergyWord", StripWords.EnergyLetters, energyWord, StripWords.EnergyAt + left);
             else
-                WriteOff(StripWords.EnergyLetters, energyWord, StripWords.EnergyAt + energyLeft, GlowsOf(StripWords.EnergyLetters)[0]);
+                WriteOff(StripWords.EnergyLetters, energyWord, StripWords.EnergyAt + left, GlowsOf(StripWords.EnergyLetters)[0]);
             int from = drawing.All.Count, whole = (int)Math.Floor(energyShown);
             for (int tank = 0; tank < tanks; tank++)
-                Draw(tank < whole / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank] + energyLeft);
+                Draw(tank < whole / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank] + left);
             if (_stage is not null)
                 _energyDrawn = new EnergyDrawn(energy, energyShown, tanks, left, drawing, from, drawing.All.Count, 0, null, null);
             if (energyShown == whole)
-                DrawNumber("Energy", whole % EnergyPerTank, _energyAt + energyLeft, 2, StripWords.Figures);
+                DrawNumber("Energy", whole % EnergyPerTank, _energyAt + left, 2, StripWords.Figures);
             else
-                DrawTurning(whole, energyShown - whole, _energyAt + energyLeft);
+                DrawTurning(whole, energyShown - whole, _energyAt + left);
 
             foreach (Counter counter in _counters)
             {
@@ -476,15 +474,15 @@ public partial class Hud : GameHud
             if (inventory.Can(Abilities.AutoReserves))
             {
                 bool holds = inventory.Amount(Amounts.ReserveEnergy) > 0;
-                Draw(holds ? _reserveFull : _reserveEmpty, _reserveAt + energyLeft);
+                Draw(holds ? _reserveFull : _reserveEmpty, _reserveAt + left);
                 if (_energyDrawn is { } drawn)
                     _energyDrawn = drawn with { Auto = drawing.All.Count - 1 };
                 // AUTO's light is in the glow map of the sign it is written on.
                 string autoWord = session.Text.Get("hud_auto"), autoLetters = holds ? StripWords.AutoFullLetters : StripWords.AutoEmptyLetters;
                 if (words is not null)
-                    words.Write("Auto", autoLetters, autoWord, _reserveAt + StripWords.AutoAt + energyLeft);
+                    words.Write("Auto", autoLetters, autoWord, _reserveAt + StripWords.AutoAt + left);
                 else
-                    WriteOff(autoLetters, autoWord, _reserveAt + StripWords.AutoAt + energyLeft, glow: null);
+                    WriteOff(autoLetters, autoWord, _reserveAt + StripWords.AutoAt + left, glow: null);
             }
             else if (classic && inventory.Capacity(Amounts.ReserveEnergy) > 0)
                 Draw(_reserveCleared, _reserveAt + left);
@@ -499,7 +497,7 @@ public partial class Hud : GameHud
         if (!classic)
         {
             Texture2D border = content.LoadTexture(styles.MapBorder.Picture);
-            Vector2I at = new Vector2I(styles.MapBorder.X, styles.MapBorder.Y) + mapRight;
+            Vector2I at = new Vector2I(styles.MapBorder.X, styles.MapBorder.Y) + right;
             drawing.Fill(new Rect2I(at, (Vector2I)border.GetSize()), Colors.Black, edge: 1);
             drawing.Picture(border, at);
         }
@@ -507,10 +505,10 @@ public partial class Hud : GameHud
         for (int row = 0; row < MinimapCells.Y; row++)
         {
             for (int column = 0; column < MinimapCells.X; column++)
-                drawing.Picture(backing, _minimapAt + mapRight + new Vector2I(column * backing.GetWidth(), row * backing.GetHeight()));
+                drawing.Picture(backing, _minimapAt + right + new Vector2I(column * backing.GetWidth(), row * backing.GetHeight()));
         }
 
-        ShowMinimap(session, room, _minimapAt + mapRight);
+        ShowMinimap(session, room, _minimapAt + right);
 
         // What a mod's style shows at the top of the display lies in its middle, where the weapon readout leaves the strip's
         // items' place free, and else under the map, which the cartridge's countdown settles under: the escape's countdown,
@@ -533,7 +531,7 @@ public partial class Hud : GameHud
                 (int x, int y) = escape.ScreenPlace;
                 at = new Vector2I(
                     x + right.X * (x - Escape.CentreX) / (Escape.SettledX - Escape.CentreX),
-                    y + display.Margin.Y * (y - Escape.SettledY) / (Escape.CentreY - Escape.SettledY)) + middleMoved;
+                    y + display.Margin.Y * (y - Escape.SettledY) / (Escape.CentreY - Escape.SettledY));
             }
 
             _countdownFrom ??= session.Clock.Updates;
@@ -562,11 +560,11 @@ public partial class Hud : GameHud
                 ? left.X + EnergyReadout.EndOf(look, tanks, inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank, AutoOf(session, inventory)) : PartArea(0).End.X;
             var around = new HudNames.Around(
                 -display.Margin.X, display.Size.X - display.Margin.X, right.Y, energyEnd, PartArea(2).Position.X,
-                Strip: !readout, Carries: _icons.Exists(icon => Carries(inventory, icon)), countdownShows ? countdownArea.Position.X - middleMoved.X : null);
+                Strip: !readout, Carries: _icons.Exists(icon => Carries(inventory, icon)), countdownShows ? countdownArea.Position.X : null);
             HudNames.Showing? now = mayName ? answers.Names.Now(room, around, VisorOptics.Moves(session.Configuration)) : null;
             if (_name is { } name)
             {
-                (name.Position, name.Visible) = (middleMoved, now is not null);
+                name.Visible = now is not null;
                 if (now is not null)
                 {
                     name.Show(now.Lines, now.Rules);
@@ -639,7 +637,7 @@ public partial class Hud : GameHud
         void DrawCount(string part, int value, Counter counter, string lettering)
         {
             int digits = DigitsShown(value, counter.Digits, counter.MostDigits);
-            DrawNumber(part, value, counter.At + middleMoved - new Vector2I((digits - counter.Digits) * DigitWidth, 0), digits, lettering);
+            DrawNumber(part, value, counter.At - new Vector2I((digits - counter.Digits) * DigitWidth, 0), digits, lettering);
         }
 
         // The lowest digits of a number, noughts leading, in the lettering: as one on the strip, and off it each with its own glow.
@@ -1125,22 +1123,21 @@ public partial class Hud : GameHud
 
     /// <summary>
     /// Has the readouts read play, where it <paramref name="steps"/>, and draws them: her energy at the top left, and what
-    /// she has selected at the bottom right, at the size <paramref name="weapon"/> sets, <paramref name="styleInset"/> further in as the style has it, clear of the touch controls,
-    /// and <paramref name="moved"/> from there as the HUD moves with her. Gives the column's place.
+    /// she has selected at the bottom right, at the size <paramref name="weapon"/> sets, <paramref name="styleInset"/> further in as the style has it, clear of the touch controls.
+    /// Gives the column's place.
     /// </summary>
     /// <param name="session">The game, whose display says where the bottom right is and whose clock when she was last hurt.</param>
     /// <param name="samus">The player, whose inventory, weapons and hurt are read.</param>
     /// <param name="drawing">What the readouts are added to.</param>
     /// <param name="look">The pictures, places and colours they are drawn with.</param>
     /// <param name="left">What her energy's places are moved by, to the display's left edge and in from it.</param>
-    /// <param name="moved">How far from its place the column is drawn, as the HUD moves with her.</param>
     /// <param name="styleInset">How much further in from the edges the style keeps the column, in pixels.</param>
     /// <param name="energy">Her energy, tanks and all, and how many tanks are shown.</param>
     /// <param name="armed">What is armed, and what can be.</param>
     /// <param name="weapon">The size the player has the weapon readout at.</param>
     /// <param name="steps">Whether this is the first showing of an update, on which the readouts move on.</param>
     private Rect2I DrawReadouts(
-        GameSession session, Player samus, HudDrawing drawing, ReadoutLook look, Vector2I left, Vector2I moved, int styleInset, (double Energy, int Tanks) energy, Schemes.Armament armed, ReadoutSize weapon, bool steps)
+        GameSession session, Player samus, HudDrawing drawing, ReadoutLook look, Vector2I left, int styleInset, (double Energy, int Tanks) energy, Schemes.Armament armed, ReadoutSize weapon, bool steps)
     {
         Inventory inventory = samus.Inventory;
         int scale = weapon == ReadoutSize.Large ? 2 : 1;
@@ -1158,7 +1155,7 @@ public partial class Hud : GameHud
             _readout.Step(ReadingOf(samus, armed));
         }
 
-        _readout.Draw(drawing, look, place.Position + moved, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
+        _readout.Draw(drawing, look, place.Position, scale, inventory.Can, VisorOptics.Moves(session.Configuration));
         int reserves = inventory.Capacity(Amounts.ReserveEnergy) / EnergyPerTank;
         string? auto = AutoOf(session, inventory);
         int from = drawing.All.Count, figures = _energyReadout.Draw(drawing, look, left, energy.Energy, energy.Tanks, inventory.Amount(Amounts.ReserveEnergy), reserves, auto);
